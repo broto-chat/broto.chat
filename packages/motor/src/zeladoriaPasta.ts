@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import { rodaComLimites } from './comando'
 import { pastaDoAgente } from './ferramentas/comum'
 import type { MaquinasDoMotor } from './motor/base'
@@ -10,14 +10,14 @@ const PATH_DO_SISTEMA = '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin'
 const LIMITES_DA_ZELADORIA = { segundos: 120, maxSaidaKb: 256 }
 
 export function rodaNaPastaDoAgente(o: {
-  db: Banco
+  db: Db
   dataDir: string
   maquinas?: Pick<MaquinasDoMotor, 'ligada' | 'pede'>
 }): DepsZeladoria['roda'] {
   return async (agente, comando) => {
     const lim = LIMITES_DA_ZELADORIA
     if (agente.maquinaId) {
-      const m = o.db.maquina(agente.maquinaId)
+      const m = o.db.machine(agente.maquinaId)
       if (!o.maquinas?.ligada(agente.maquinaId) || /^win/i.test(m?.sistema?.so ?? '')) return null
       const r = await o.maquinas.pede<{ codigo: number; saida: string }>(
         agente.maquinaId,

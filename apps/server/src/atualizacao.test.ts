@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, VERSAO } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { Atualizador, COMANDO_DOCKER, COMANDO_VPS, novidadeDe, UNIDADE_ATUALIZADOR } from './atualizacao'
@@ -57,7 +57,7 @@ describe('Atualizador', () => {
   let agora = 1_000_000
   let hora = 4
   let comAtualizador = true
-  const db = new Banco()
+  const db = new Db()
   const novo = (modo: 'vps' | 'docker' | 'nenhum' = 'vps') =>
     new Atualizador({
       db,
@@ -126,7 +126,7 @@ describe('Atualizador', () => {
   })
 
   test('at dawn, with no agent working, it asks for the new version by itself', async () => {
-    db.defineEstadoServidor('atualizacao', { pedidoEm: null, recusada: null, procurouEm: null })
+    db.setServerState('atualizacao', { pedidoEm: null, recusada: null, procurouEm: null })
     rmSync(join(dir, 'atualizar.resultado'), { force: true })
     const a = novo()
     hora = 3
@@ -139,7 +139,7 @@ describe('Atualizador', () => {
   })
 
   test('with automatic off, it only warns', async () => {
-    db.defineEstadoServidor('atualizacao', { pedidoEm: null, recusada: null })
+    db.setServerState('atualizacao', { pedidoEm: null, recusada: null })
     const a = novo()
     a.mudaAutomatica(false)
     await a.tique()
@@ -149,7 +149,7 @@ describe('Atualizador', () => {
 
   test('GitHub error stays in the state, without breaking anything', async () => {
     const a = new Atualizador({
-      db: new Banco(),
+      db: new Db(),
       dataDir: dir,
       versao: VERSAO,
       canal: 'estavel',
@@ -191,7 +191,7 @@ describe('routes', () => {
     resposta = release(`v${NOVA}`)
     app = criaApp({
       config: cfg,
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('a'.repeat(32)),
       buscaAtualizacao: busca,
       existeArquivo: (c) => c === UNIDADE_ATUALIZADOR,

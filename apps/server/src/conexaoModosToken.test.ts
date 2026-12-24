@@ -6,14 +6,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { type Cifra, criaCifra } from './cifra'
 
 const dir = temporaryFolder('broto-modos-token-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cifra: Cifra
 let cookie = ''
@@ -58,7 +58,7 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-const tokenGuardado = async (id: string) => cifra.decifra(banco.segredo(ws, `conexao:${id}:token`) as string)
+const tokenGuardado = async (id: string) => cifra.decifra(banco.secret(ws, `conexao:${id}:token`) as string)
 
 describe('Atlassian by token', () => {
   test('personal API token becomes Basic with the email', async () => {

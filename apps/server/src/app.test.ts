@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, VERSAO, VERSAO_MINIMA_APP } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { novoGancho } from '@broto/motor'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -13,7 +13,7 @@ const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', CONEXOES_S
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
@@ -282,7 +282,7 @@ describe('api', () => {
   test('return link of a watch wakes the agent once and then disappears', async () => {
     const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
     const g = novoGancho()
-    const v = banco.criaVigia({
+    const v = banco.createWatcher({
       workspaceId: ws,
       agenteId: seiva.id,
       conversaId: null,
@@ -298,7 +298,7 @@ describe('api', () => {
     expect((await app.app.request('/api/hook/inventado', { method: 'POST' })).status).toBe(404)
     const r = await app.app.request(`/api/hook/${g.token}`, { method: 'POST', body: 'build 812 verde' })
     expect(r.status).toBe(202)
-    expect(banco.vigia(v.id)?.estado).toBe('fired')
+    expect(banco.watcher(v.id)?.estado).toBe('fired')
     await app.motor.ocioso()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('build 812 verde')
@@ -368,7 +368,7 @@ describe('api', () => {
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const seiva = w.dados.agentes[0]
     // uma menção vinda de um agente, como o motor faria
-    banco.criaMensagem({
+    banco.createMessage({
       conversaId: geral.id,
       autorTipo: 'agent',
       autorId: seiva.id,
@@ -393,7 +393,7 @@ test('with WEB_DIR, an existing file is served as is and any other route gets th
   writeFileSync(join(web, 'assets', 'app.js'), 'console.log(1)')
   const a = criaApp({
     config: config({ DATA_DIR: d, OLLAMA_URL: 'http://127.0.0.1:1', WEB_DIR: web }),
-    db: new Banco(),
+    db: new Db(),
     cifra: await criaCifra('x'.repeat(32)),
   })
   try {

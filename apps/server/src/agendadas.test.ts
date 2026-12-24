@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { ScheduledMessage } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -12,7 +12,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-agendadas-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -44,10 +44,10 @@ const pede = (metodo: string, caminho: string, corpo?: unknown) =>
   })
 
 test('schedules, lists, cancels and sends on time as the person', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@ag.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
   const daqui = (ms: number) => Date.now() + ms
 
   expect(
@@ -85,11 +85,11 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
   expect(lista.map((x) => x.estado).sort()).toEqual(['canceled', 'scheduled'])
 
   // o horário chega: vence e sai como mensagem da Ana, uma vez só
-  banco.mudaAgendada(a.id, 'scheduled', { quando: Date.now() - 1 })
+  banco.changeScheduled(a.id, 'scheduled', { quando: Date.now() - 1 })
   await Promise.all([app.enviaAgendadas(), app.enviaAgendadas()])
-  const enviada = banco.agendada(a.id)
+  const enviada = banco.scheduled(a.id)
   expect(enviada?.estado).toBe('sent')
-  const ms = banco.mensagens(conv.id).filter((m) => m.texto === 'Good morning, Seiva: you can start.')
+  const ms = banco.messages(conv.id).filter((m) => m.texto === 'Good morning, Seiva: you can start.')
   expect(ms.length).toBe(1)
   expect(ms[0]?.autorTipo).toBe('person')
   expect(ms[0]?.autorId).toBe(ana.id)
@@ -97,7 +97,7 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
 })
 
 test('channel archived at send time: fails with the reason, does not send', async () => {
-  const ana = banco.pessoaPorEmail('ana@ag.test')
+  const ana = banco.personByEmail('ana@ag.test')
   if (!ana) throw new Error('sem dados')
   const canal = (await (await pede('POST', '/conversations', { nome: 'avisos' })).json()) as { id: string }
   const a = (await (
@@ -106,29 +106,29 @@ test('channel archived at send time: fails with the reason, does not send', asyn
       quando: Date.now() + 120_000,
     })
   ).json()) as ScheduledMessage
-  banco.atualizaConversa(canal.id, { arquivada: true })
-  banco.mudaAgendada(a.id, 'scheduled', { quando: Date.now() - 1 })
+  banco.updateConversation(canal.id, { arquivada: true })
+  banco.changeScheduled(a.id, 'scheduled', { quando: Date.now() - 1 })
   await app.enviaAgendadas()
-  const depois = banco.agendada(a.id)
+  const depois = banco.scheduled(a.id)
   expect(depois?.estado).toBe('failed')
   expect(depois?.motivo).toContain('arquivado')
-  expect(banco.mensagens(canal.id).some((m) => m.texto === 'aviso')).toBe(false)
+  expect(banco.messages(canal.id).some((m) => m.texto === 'aviso')).toBe(false)
 })
 
 test('thread from another conversation at send time: fails with the reason, does not send', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@ag.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
-  const outra = banco.criaConversaRapida(ws, ana.id, seiva)
-  const raiz = banco.criaMensagem({
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
+  const outra = banco.createFastConversation(ws, ana.id, seiva)
+  const raiz = banco.createMessage({
     conversaId: outra.id,
     threadId: null,
     autorTipo: 'person',
     autorId: ana.id,
     texto: 'raiz de outra conversa',
   })
-  const a = banco.criaAgendada({
+  const a = banco.createScheduled({
     workspaceId: ws,
     conversaId: conv.id,
     threadId: raiz.id,
@@ -137,15 +137,15 @@ test('thread from another conversation at send time: fails with the reason, does
     quando: Date.now() - 1,
   })
   await app.enviaAgendadas()
-  const depois = banco.agendada(a.id)
+  const depois = banco.scheduled(a.id)
   expect(depois?.estado).toBe('failed')
   expect(depois?.mensagemId).toBeFalsy()
-  expect(banco.mensagens(conv.id).some((m) => m.texto === 'na thread errada')).toBe(false)
+  expect(banco.messages(conv.id).some((m) => m.texto === 'na thread errada')).toBe(false)
 })
 
 test('whoever left the workspace before the time: fails, does not send', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@ag.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@ag.test')
   if (!seiva || !ana) throw new Error('sem dados')
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
@@ -153,11 +153,11 @@ test('whoever left the workspace before the time: fails, does not send', async (
     body: JSON.stringify({ nome: 'Beto', email: 'beto@ag.test', senha: 'senha-bem-longa-2' }),
   })
   expect(r.status).toBeLessThan(300)
-  const beto = banco.pessoaPorEmail('beto@ag.test')
+  const beto = banco.personByEmail('beto@ag.test')
   if (!beto) throw new Error('sem Beto')
-  banco.adicionaMembro(ws, beto.id, 'member')
-  const conv = banco.criaConversaRapida(ws, beto.id, seiva)
-  const a = banco.criaAgendada({
+  banco.addMember(ws, beto.id, 'member')
+  const conv = banco.createFastConversation(ws, beto.id, seiva)
+  const a = banco.createScheduled({
     workspaceId: ws,
     conversaId: conv.id,
     threadId: null,
@@ -165,11 +165,11 @@ test('whoever left the workspace before the time: fails, does not send', async (
     texto: 'de quem saiu',
     quando: Date.now() - 1,
   })
-  banco.removeMembro(ws, beto.id)
+  banco.removeMember(ws, beto.id)
   await app.enviaAgendadas()
-  const depois = banco.agendada(a.id)
+  const depois = banco.scheduled(a.id)
   expect(depois?.estado).toBe('failed')
-  expect(banco.mensagens(conv.id).some((m) => m.texto === 'de quem saiu')).toBe(false)
+  expect(banco.messages(conv.id).some((m) => m.texto === 'de quem saiu')).toBe(false)
 })
 
 test('the one that did not leave goes back to the queue with retry, and can also be cancelled', async () => {
@@ -183,15 +183,15 @@ test('the one that did not leave goes back to the queue with retry, and can also
     ).json()) as ScheduledMessage
   const a = await criar()
   expect((await pede('POST', `/scheduled/${a.id}/retry`)).status).toBe(409)
-  banco.mudaAgendada(a.id, 'scheduled', { estado: 'failed', motivo: 'O canal foi arquivado.' })
+  banco.changeScheduled(a.id, 'scheduled', { estado: 'failed', motivo: 'O canal foi arquivado.' })
   const r = await pede('POST', `/scheduled/${a.id}/retry`)
   expect(r.status).toBe(200)
-  const depois = banco.agendada(a.id)
+  const depois = banco.scheduled(a.id)
   expect(depois?.estado).toBe('scheduled')
   expect(depois?.motivo).toBeNull()
   expect(depois?.quando).toBeGreaterThan(Date.now())
   const b = await criar()
-  banco.mudaAgendada(b.id, 'scheduled', { estado: 'failed', motivo: 'erro' })
+  banco.changeScheduled(b.id, 'scheduled', { estado: 'failed', motivo: 'erro' })
   expect((await pede('DELETE', `/scheduled/${b.id}`)).status).toBe(200)
-  expect(banco.agendada(b.id)?.estado).toBe('canceled')
+  expect(banco.scheduled(b.id)?.estado).toBe('canceled')
 })

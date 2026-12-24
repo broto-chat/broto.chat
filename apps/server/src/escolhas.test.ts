@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { FERRAMENTAS } from '@broto/motor'
 import type { Part } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
@@ -13,7 +13,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-escolhas-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -62,12 +62,12 @@ test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per r
 })
 
 test('one tap replies: the choice becomes the person message and the card closes for everyone', async () => {
-  const [seiva] = banco.agentes(ws)
+  const [seiva] = banco.agents(ws)
   if (!seiva) throw new Error('sem agente')
-  const ana = banco.pessoaPorEmail('ana@escolhas.test')
+  const ana = banco.personByEmail('ana@escolhas.test')
   if (!ana) throw new Error('sem pessoa')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
-  const m = banco.criaMensagem({
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
+  const m = banco.createMessage({
     conversaId: conv.id,
     autorTipo: 'agent',
     autorId: seiva.id,
@@ -80,15 +80,15 @@ test('one tap replies: the choice becomes the person message and the card closes
   expect(r.status).toBe(200)
   expect(r.dados.resposta.texto).toBe('> Qual ambiente?\nStaging')
   expect(r.dados.resposta.autorTipo).toBe('person')
-  const cartao = banco.mensagem(m.id)?.partes[0]
+  const cartao = banco.message(m.id)?.partes[0]
   expect(cartao?.tipo === 'choices' && cartao.resposta?.opcao).toBe(1)
   expect(cartao?.tipo === 'choices' && cartao.resposta?.pessoaId).toBe(ana.id)
 
   const de_novo = await pede('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 0 })
   expect(de_novo.status).toBe(409)
-  const dela = banco.mensagens(conv.id).filter((x) => x.autorTipo === 'person')
+  const dela = banco.messages(conv.id).filter((x) => x.autorTipo === 'person')
   expect(dela).toHaveLength(1)
 
-  const sem = banco.criaMensagem({ conversaId: conv.id, autorTipo: 'agent', autorId: seiva.id, texto: 'oi' })
+  const sem = banco.createMessage({ conversaId: conv.id, autorTipo: 'agent', autorId: seiva.id, texto: 'oi' })
   expect((await pede('POST', `/api/w/${ws}/messages/${sem.id}/choice`, { opcao: 0 })).status).toBe(404)
 })

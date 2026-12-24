@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Apps } from './apps'
 import { BUSCAR_FERRAMENTAS, USAR_FERRAMENTA } from './buscaFerramentas'
@@ -35,9 +35,9 @@ type Chama = (nome: string, a: Record<string, unknown>) => Promise<{ texto: stri
 function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
   const dataDir = temporaryFolder('broto-ponte-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const pedidos: Pedido[] = []
   let motor: Motor
   const claudeFalso: Provedor = {
@@ -68,7 +68,7 @@ function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
     limiteFerramentas: 5,
     enderecoPonte: () => 'http://localhost:3000',
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -79,7 +79,7 @@ function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
     responsavelId: p.id,
   })
   const conversa = motor.direta(w.id, p.id, agente)
-  const e = db.criaExecucao({
+  const e = db.createRun({
     workspaceId: w.id,
     agenteId: agente.id,
     conversaId: conversa.id,
@@ -96,7 +96,7 @@ test("the bridge carries broto's, the search and the dispatcher, never the app's
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('ready')
+  expect(db.getRun(e.id)?.estado).toBe('ready')
   expect(lista).toContain(BUSCAR_FERRAMENTAS)
   expect(lista).toContain(USAR_FERRAMENTA)
   expect(lista.some((n) => n.startsWith('git__'))).toBe(false)
@@ -116,7 +116,7 @@ test("search through the bridge returns the app's schema and usage; the dispatch
   })
   motor.enfileira(e)
   await motor.ocioso()
-  expect(db.execucao(e.id)?.estado).toBe('ready')
+  expect(db.getRun(e.id)?.estado).toBe('ready')
   expect(achado).toContain('git__listar_issue')
   expect(achado).toContain('esquema: {"type":"object"')
   expect(achado).toContain(`Chame com ${USAR_FERRAMENTA}`)
@@ -126,7 +126,7 @@ test("search through the bridge returns the app's schema and usage; the dispatch
   expect(fora.texto).toContain(BUSCAR_FERRAMENTAS)
   const passos =
     db
-      .execucao(e.id)
+      .getRun(e.id)
       ?.passos.map((p) => p.texto)
       .join('\n') ?? ''
   expect(passos).toContain('git__listar_issue')
@@ -140,10 +140,10 @@ test("through the dispatcher, the approval is the real tool's", async () => {
     return 'ok'
   })
   motor.enfileira(e)
-  let ap = db.aprovacoes(w.id, 'pending')[0]
+  let ap = db.approvals(w.id, 'pending')[0]
   for (let i = 0; i < 200 && !ap; i++) {
     await Bun.sleep(10)
-    ap = db.aprovacoes(w.id, 'pending')[0]
+    ap = db.approvals(w.id, 'pending')[0]
   }
   expect(ap?.ferramenta).toBe('git__fechar_issue')
   expect(ap?.risco).toBe('high')

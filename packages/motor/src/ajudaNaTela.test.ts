@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { dicaDePaginaVazia } from './ferramentas/web'
@@ -21,10 +21,10 @@ afterEach(() => {
 function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
   const dataDir = temporaryFolder('broto-ajuda-tela-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const maquina = db.createMachine({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
   const vistos: Pedido[] = []
   let i = 0
   const provedor: Provedor = {
@@ -55,7 +55,7 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
     maquinas: central,
     ...(comMaquinaDoTime ? { maquinaPadrao: () => maquina.id } : {}),
   })
-  const teo = db.criaAgente(w.id, {
+  const teo = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -67,8 +67,8 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
   })
   const conversa = motor.direta(w.id, p.id, teo)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: teo.id,
       conversaId: conversa.id,
@@ -104,8 +104,8 @@ describe('team machine', () => {
 
   test('a machine from another workspace does not count', async () => {
     const { db, motor, pede, vistos } = prepara([], false)
-    const outro = db.criaWorkspace('Outro', db.criaPessoa('rui@b.c', 'Rui', 'x').id)
-    const alheia = db.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'h2')
+    const outro = db.createWorkspace('Outro', db.createPerson('rui@b.c', 'Rui', 'x').id)
+    const alheia = db.createMachine({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'h2')
     ;(motor as unknown as { o: { maquinaPadrao: () => string } }).o.maquinaPadrao = () => alheia.id
     pede('abra o site')
     await motor.ocioso()
@@ -120,14 +120,14 @@ describe('pedir_ajuda_na_tela', () => {
     ])
     const e = pede('veja as experiências do site')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
+    const [ap] = db.approvals(w.id, 'pending')
     expect(ap?.ferramenta).toBe('pedir_ajuda_na_tela')
     expect(ap?.titulo).toBe('I need you on the screen: Entrar na conta Google da empresa')
-    db.respondeAprovacao(ap?.id ?? '', 'Entrei com a conta suporte@')
+    db.replyApproval(ap?.id ?? '', 'Entrei com a conta suporte@')
     motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const depois = JSON.stringify(vistos.at(-1)?.turnos)
     expect(depois).toContain('Ana did what you asked on the screen')
     expect(depois).toContain('Entrei com a conta suporte@')
@@ -141,10 +141,10 @@ describe('pedir_ajuda_na_tela', () => {
     ])
     const e = pede('entre no painel')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    const [ap] = db.approvals(w.id, 'pending')
     motor.decide(ap?.id ?? '', 'declined', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
   })
 })
@@ -164,11 +164,11 @@ describe('decision after the agent stopped', () => {
     ])
     const e = pede('teste o login do homolog')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pending')
-    db.atualizaExecucao(e.id, { estado: 'stopped' })
+    const [ap] = db.approvals(w.id, 'pending')
+    db.updateRun(e.id, { estado: 'stopped' })
     motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    const nova = db.execucoes(w.id).find((x) => x.id !== e.id)
+    const nova = db.runs(w.id).find((x) => x.id !== e.id)
     expect(nova?.conversaId).toBe(e.conversaId)
     const primeiro = vistos.at(-1)?.turnos?.[0]
     const pedido = primeiro && 'texto' in primeiro ? String(primeiro.texto) : ''
@@ -184,9 +184,9 @@ describe('decision after the agent stopped', () => {
     ])
     pede('entre na conta')
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    const [ap] = db.approvals(w.id, 'pending')
     motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucoes(w.id)).toHaveLength(1)
+    expect(db.runs(w.id)).toHaveLength(1)
   })
 })

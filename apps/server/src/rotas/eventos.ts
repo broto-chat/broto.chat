@@ -26,9 +26,9 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
       return vista.v
     }
     const participa = (id: Id) => {
-      const conv = db.conversa(id)
+      const conv = db.conversation(id)
       if (!conv || conv.workspaceId !== ws.id) return null
-      return db.participantes(id).some((x) => x.tipo === 'person' && x.id === eu)
+      return db.participants(id).some((x) => x.tipo === 'person' && x.id === eu)
     }
     return streamSSE(c, async (s) => {
       const fila: { a: Notice; id: string }[] = []
@@ -36,7 +36,7 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
       let fora = false
       const entrega = (a: Notice, id: string) => {
         if (fora) return
-        if (!db.membro(ws.id, eu)) {
+        if (!db.member(ws.id, eu)) {
           fora = true
           acorda?.()
           return

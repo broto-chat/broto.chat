@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { enviaAuditoria, ocultaSegredos, periodoDaAuditoria } from './auditoria-exporta'
@@ -17,7 +17,7 @@ const falso = (async (url: string, init: RequestInit) => {
   if (falha) throw new Error('sem rede')
   return new Response('ok')
 }) as unknown as typeof fetch
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -47,7 +47,7 @@ beforeAll(async () => {
     senha: '12345678',
   })
   ws = JSON.parse(c.texto).workspaces[0].id
-  banco.registra({
+  banco.register({
     workspaceId: ws,
     tipo: 'teste.coisa',
     atorTipo: 'system',

@@ -16,9 +16,9 @@ import { MotorVigias } from './vigias'
 
 export abstract class MotorRotinas extends MotorVigias {
   direta(workspaceId: Id, pessoaId: Id, agente: Agent): Conversation {
-    const c = this.db.diretaComAgente(workspaceId, pessoaId, agente.id)
+    const c = this.db.directWithAgent(workspaceId, pessoaId, agente.id)
     if (c) return c
-    const nova = this.db.criaConversa(
+    const nova = this.db.createConversation(
       workspaceId,
       'direct',
       agente.nome,
@@ -38,7 +38,7 @@ export abstract class MotorRotinas extends MotorVigias {
   }
 
   disparaRotina(r: Routine, extra = '', chave: string | null = null, externo = false, titulo = r.nome) {
-    const agente = this.db.agente(r.agenteId)
+    const agente = this.db.agent(r.agenteId)
     const ws = this.db.workspace(r.workspaceId)
     if (!agente || !ws || agente.arquivado || agente.pausado) return null
     const { evento, novo } = this.recebe({
@@ -55,18 +55,18 @@ export abstract class MotorRotinas extends MotorVigias {
       titulo,
     })
     if (novo) {
-      const atual = this.db.atualizaRotina(r.id, { ultimaEm: agora(), ultimoEstado: 'queued' })
+      const atual = this.db.updateRoutine(r.id, { ultimaEm: agora(), ultimoEstado: 'queued' })
       if (atual) this.avisa(ws.id, { tipo: 'rotina', rotina: atual })
     }
     return { evento, novo }
   }
 
   verificaRotinas(t = agora()) {
-    for (const r of this.db.rotinasVencidas(t)) {
-      const agente = this.db.agente(r.agenteId)
+    for (const r of this.db.expiredRoutines(t)) {
+      const agente = this.db.agent(r.agenteId)
       const ws = this.db.workspace(r.workspaceId)
       if (!agente || !ws || agente.arquivado) {
-        this.db.atualizaRotina(r.id, { ativa: false })
+        this.db.updateRoutine(r.id, { ativa: false })
         continue
       }
       const unica = r.quando === 'once'
@@ -80,10 +80,10 @@ export abstract class MotorRotinas extends MotorVigias {
       }
       const fim = unica || proximaEm === null ? { ativa: false } : {}
       if (agente.pausado) {
-        this.db.atualizaRotina(r.id, { proximaEm, ...fim })
+        this.db.updateRoutine(r.id, { proximaEm, ...fim })
         continue
       }
-      if (!this.db.avancaRotina(r.id, r.proximaEm, { proximaEm, ultimaEm: t, ...fim })) continue
+      if (!this.db.advanceRoutine(r.id, r.proximaEm, { proximaEm, ultimaEm: t, ...fim })) continue
       this.recebe({
         workspaceId: ws.id,
         agenteId: agente.id,
@@ -95,24 +95,24 @@ export abstract class MotorRotinas extends MotorVigias {
         texto: r.instrucao,
         titulo: r.nome,
       })
-      const atual = this.db.rotina(r.id)
+      const atual = this.db.routine(r.id)
       if (atual) this.avisa(ws.id, { tipo: 'rotina', rotina: atual })
     }
   }
 
   bate(t = agora()) {
-    this.db.renovaLeases(this.workerId, [...this.emCurso.keys()], this.leaseMs)
-    const caidas = this.db.execucoesSemDono(t)
-    if (this.db.recuperaExecucoes(t) > 0) {
+    this.db.renewLeases(this.workerId, [...this.emCurso.keys()], this.leaseMs)
+    const caidas = this.db.runsWithoutOwner(t)
+    if (this.db.recoverRuns(t) > 0) {
       for (const e of caidas) this.marcaInterrompida(e)
       this.enfileira()
     }
   }
 
   protected marcaInterrompida(e: Run) {
-    const agente = this.db.agente(e.agenteId)
+    const agente = this.db.agent(e.agenteId)
     const { t } = tradutorNucleo(this.idiomaDaVez(e.pessoaId, agente))
-    this.db.registra({
+    this.db.register({
       workspaceId: e.workspaceId,
       tipo: 'execucao.interrompida',
       atorTipo: 'system',
@@ -124,7 +124,7 @@ export abstract class MotorRotinas extends MotorVigias {
     const texto = t('rotina.reiniciado')
     const jaAvisou = e.passos.some((p) => textos.includes(p.texto))
     const passo: Step = { texto, estado: 'esperando', em: agora() }
-    this.db.atualizaExecucao(e.id, { passos: [...e.passos, passo] })
+    this.db.updateRun(e.id, { passos: [...e.passos, passo] })
     if (agente && !jaAvisou && !e.rotinaId && !e.segundoPlano && !this.semPessoa(e))
       this.posta(e, agente, texto, [])
   }

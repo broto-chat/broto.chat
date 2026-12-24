@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Notice } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -11,7 +11,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-eventos-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -121,14 +121,14 @@ describe('/events only delivers what the person sees (#593)', () => {
     // a Bia vê o agente: sem a regra, receberia o pedido inteiro
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(true)
 
-    const e = banco.criaExecucao({
+    const e = banco.createRun({
       workspaceId: ws,
       agenteId,
       conversaId: dm.id,
       pedido: 'PEDIDO-SECRETO',
       titulo: 'TITULO-SECRETO',
     })
-    const ap = banco.criaAprovacao({
+    const ap = banco.createApproval({
       workspaceId: ws,
       execucaoId: e.id,
       agenteId,
@@ -184,13 +184,13 @@ describe('/events only delivers what the person sees (#593)', () => {
   test('whoever decides the request sees it whole even outside the conversation (#662)', async () => {
     // uma DM da Bia com o agente: a Ana não participa, mas é dona e decide os pedidos
     const agenteId: string = (await ana('GET', `/api/w/${ws}`)).dados.agentes[0].id
-    const dmBia = banco.criaConversa(ws, 'direct', 'bia', [
+    const dmBia = banco.createConversation(ws, 'direct', 'bia', [
       { tipo: 'person', id: biaId },
       { tipo: 'agent', id: agenteId },
     ])
     expect((await ana('GET', `/api/w/${ws}/conversations/${dmBia.id}`)).status).toBe(404)
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'DA-BIA' })
-    const ap = banco.criaAprovacao({
+    const e = banco.createRun({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'DA-BIA' })
+    const ap = banco.createApproval({
       workspaceId: ws,
       execucaoId: e.id,
       agenteId,
@@ -222,13 +222,13 @@ describe('/events only delivers what the person sees (#593)', () => {
     })
     expect(novo.status).toBeLessThan(300)
     const agenteId: string = (novo.dados.agente ?? novo.dados).id
-    banco.criaMemoria({ workspaceId: ws, agenteId, texto: 'MEMORIA-RESTRITA', origem: 'person' })
+    banco.createMemory({ workspaceId: ws, agenteId, texto: 'MEMORIA-RESTRITA', origem: 'person' })
     expect(
       (await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: 'setores', setores: [] })).status,
     ).toBeLessThan(300)
     expect((await bia('GET', `/api/w/${ws}`)).dados.agentes.some((a: Json) => a.id === agenteId)).toBe(false)
 
-    const maquinaId = banco.criaMaquina(
+    const maquinaId = banco.createMachine(
       { workspaceId: ws, nome: 'mac', tipo: 'connected' },
       'hash-de-teste',
     ).id

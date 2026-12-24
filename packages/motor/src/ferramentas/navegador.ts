@@ -103,7 +103,7 @@ export const ferramentas: Ferramenta[] = [
       const bytes = Buffer.from(r.base64, 'base64')
       await writeFile(alvo, bytes)
       const formato = extname(caminho).slice(1).toLowerCase() || 'bin'
-      const e = ctx.db.criaEntrega({
+      const e = ctx.db.createDelivery({
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
         execucaoId: ctx.execucao.id,
@@ -143,8 +143,8 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'low',
     titulo: (a) => `I need you on the screen: ${texto(a.o_que).slice(0, 160)}`,
     async executa(ctx) {
-      const ap = ctx.chamadaId ? ctx.db.aprovacaoDaChamada(ctx.execucao.id, ctx.chamadaId) : null
-      const quem = ap?.decididaPor ? (ctx.db.pessoa(ap.decididaPor)?.nome ?? 'The person') : 'The person'
+      const ap = ctx.chamadaId ? ctx.db.callApproval(ctx.execucao.id, ctx.chamadaId) : null
+      const quem = ap?.decididaPor ? (ctx.db.person(ap.decididaPor)?.nome ?? 'The person') : 'The person'
       const nota = ap?.resposta && ap.resposta !== 'feito' ? ` Note: ${ap.resposta}` : ''
       const base = `${quem} did what you asked on the screen and handed control back.${nota} Look again before carrying on: the page may have changed.`
       if (!(await esperaTelaLivre(ctx)))

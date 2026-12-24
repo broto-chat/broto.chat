@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Id } from '@broto/tipos'
 import { leEventoGithub } from '@broto/tipos'
 import type { Context } from 'hono'
@@ -31,7 +31,7 @@ type Rotas = Roteador
 interface OpcoesGithubApp {
   app: Rotas
   w: Rotas
-  db: Banco
+  db: Db
   cifra: Cifra
   publico: string
   buscaGithub: typeof fetch
@@ -71,7 +71,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     quem: Id | null,
     dados: Record<string, unknown> = {},
   ) =>
-    db.registra({
+    db.register({
       workspaceId: ws,
       tipo,
       atorTipo: quem ? 'person' : 'system',
@@ -81,11 +81,11 @@ function rotasGithubApp(o: OpcoesGithubApp) {
     })
 
   const credenciais = async (ws: Id): Promise<Credenciais | null> => {
-    const v = db.segredo(ws, SEGREDO_GITHUB_APP)
+    const v = db.secret(ws, SEGREDO_GITHUB_APP)
     return v ? (JSON.parse(await cifra.decifra(v)) as Credenciais) : null
   }
   const instalacao = async (ws: Id): Promise<Instalacao | null> => {
-    const v = db.segredo(ws, SEGREDO_GITHUB_INSTALACAO)
+    const v = db.secret(ws, SEGREDO_GITHUB_INSTALACAO)
     return v ? (JSON.parse(await cifra.decifra(v)) as Instalacao) : null
   }
 
@@ -232,7 +232,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       pem: j.pem,
       webhookSecret: j.webhook_secret ?? '',
     }
-    db.guardaSegredo(ws.id, SEGREDO_GITHUB_APP, await cifra.cifra(JSON.stringify(cred)))
+    db.saveSecret(ws.id, SEGREDO_GITHUB_APP, await cifra.cifra(JSON.stringify(cred)))
     erros.delete(ws.id)
     rastro(ws.id, 'github.app_criado', `Created the app ${cred.slug} on GitHub`, quem, {
       appId: cred.appId,
@@ -297,7 +297,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       )
     }
     const conta = j.account?.login ?? ''
-    db.guardaSegredo(ws.id, SEGREDO_GITHUB_INSTALACAO, await cifra.cifra(JSON.stringify({ id, conta })))
+    db.saveSecret(ws.id, SEGREDO_GITHUB_INSTALACAO, await cifra.cifra(JSON.stringify({ id, conta })))
     tokens.delete(ws.id)
     erros.delete(ws.id)
     rastro(ws.id, 'github.instalado', `Installed the app on ${conta || 'an account'}`, quem, {
@@ -328,8 +328,8 @@ function rotasGithubApp(o: OpcoesGithubApp) {
         method: 'DELETE',
         jwt: jwtDoApp(cred.appId, cred.pem),
       }).catch(() => null)
-    db.apagaSegredo(ws.id, SEGREDO_GITHUB_APP)
-    db.apagaSegredo(ws.id, SEGREDO_GITHUB_INSTALACAO)
+    db.deleteSecret(ws.id, SEGREDO_GITHUB_APP)
+    db.deleteSecret(ws.id, SEGREDO_GITHUB_INSTALACAO)
     tokens.delete(ws.id)
     erros.delete(ws.id)
     rastro(
@@ -389,7 +389,7 @@ function rotasGithubApp(o: OpcoesGithubApp) {
       if (j.action === 'deleted') {
         const atual = await instalacao(ws)
         if (atual && j.installation?.id === atual.id) {
-          db.apagaSegredo(ws, SEGREDO_GITHUB_INSTALACAO)
+          db.deleteSecret(ws, SEGREDO_GITHUB_INSTALACAO)
           tokens.delete(ws)
           rastro(ws, 'github.instalacao_removida', 'The app was uninstalled on GitHub', null, {
             instalacaoId: j.installation?.id,

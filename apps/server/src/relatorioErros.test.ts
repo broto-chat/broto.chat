@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { criaLog, RegistroErros, semDadosPessoais } from './observabilidade'
@@ -41,7 +41,7 @@ async function sobe() {
   const erros = new RegistroErros()
   const r = criaApp({
     config: cfg,
-    db: new Banco(),
+    db: new Db(),
     cifra: await criaCifra('z'.repeat(32)),
     log: criaLog('error', 'json', () => {}),
     erros,
@@ -168,7 +168,7 @@ test('500 error on a workspace route goes into that workspace log, not the serve
   } as unknown as PreviasDeLink
   const r = criaApp({
     config: config({ OLLAMA_URL: 'http://127.0.0.1:1' }),
-    db: new Banco(),
+    db: new Db(),
     cifra: await criaCifra('z'.repeat(32)),
     log: criaLog('error', 'json', () => {}),
     erros,

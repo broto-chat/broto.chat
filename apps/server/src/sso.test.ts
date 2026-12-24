@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-sso-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 /** DNS de mentira para a prova de domínio: nome → registros TXT */
 const dns = new Map<string, string[][]>()
 
@@ -383,8 +383,8 @@ describe('SSO only gets into an account linked to it (#688)', () => {
 
   test('workspace that did not prove the account domain does not link SSO to it, even with them as a member', async () => {
     // Rita (acme.com) entra no workspace do Mal, que controla o provedor e afirma o e-mail dela
-    const rita = banco.pessoaPorEmail('rita@acme.com')
-    banco.adicionaMembro(wsMal, rita?.id ?? '', 'member')
+    const rita = banco.personByEmail('rita@acme.com')
+    banco.addMember(wsMal, rita?.id ?? '', 'member')
     const r = await eu('POST', `/api/sso/${wsMal}/link`)
     expect(r.status).toBe(403)
     expect(r.dados.erro).toContain('Só o workspace que provou o domínio')
@@ -470,7 +470,7 @@ describe('SSO: adjustments from the #689 review (#712)', () => {
     expect(await estado()).toBe(true)
     await app.reverificaDominiosSso() // 2ª falta seguida: solta
     expect(await estado()).toBe(false)
-    expect(banco.donoDoDominioSso('acme.com')).toBeNull()
+    expect(banco.ssoDomainOwner('acme.com')).toBeNull()
     // dá para provar de novo
     expect((await prova(eu, ws, 'acme.com')).dados.provado).toBe(true)
   })
@@ -501,10 +501,10 @@ describe('SSO: adjustments from the #689 review (#712)', () => {
     ])
     expect([ra.status, rb.status].sort()).toEqual([200, 409])
     const venceu = ra.status === 200 ? a.w : b.w
-    expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
+    expect(banco.ssoDomainOwner(dominio)).toBe(venceu)
     // quem perdeu continua sem a prova, mesmo tentando de novo
     const perdeu = ra.status === 200 ? b : a
     expect((await perdeu.quem('POST', `/api/w/${perdeu.w}/sso/domains/verify`, { dominio })).status).toBe(409)
-    expect(banco.donoDoDominioSso(dominio)).toBe(venceu)
+    expect(banco.ssoDomainOwner(dominio)).toBe(venceu)
   })
 })

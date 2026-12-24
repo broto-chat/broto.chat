@@ -43,21 +43,21 @@ export function rotas({
       cargo: c.get('cargo'),
       permissoes: [...permissoes(c)],
       escopo: v.escopo,
-      membros: db.membros(ws.id),
+      membros: db.members(ws.id),
       setores: v.setores,
-      cargosTime: db.cargosTime(ws.id),
+      cargosTime: db.teamRoles(ws.id),
       meuUso: usoDaPessoa(ws, p.id),
       agentes: v.agentes,
-      conversas: db.conversasDe(ws.id, p.id),
+      conversas: db.conversationsOf(ws.id, p.id),
       aprovacoes: db
-        .aprovacoes(ws.id, 'pending')
+        .approvals(ws.id, 'pending')
         .filter((a) => v.ve(a.agenteId))
         .map(l.aprovacao),
-      propostas: db.propostas(ws.id, 'open').filter((x) => v.ve(x.agenteId)),
-      habilidades: doEscopo(c, db.habilidades(ws.id), (h) => h.agenteId),
-      conexoes: db.conexoes(ws.id),
-      integracoes: db.integracoes(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
-      maquinas: db.maquinas(ws.id),
+      propostas: db.proposals(ws.id, 'open').filter((x) => v.ve(x.agenteId)),
+      habilidades: doEscopo(c, db.skills(ws.id), (h) => h.agenteId),
+      conexoes: db.connections(ws.id),
+      integracoes: db.integrations(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
+      maquinas: db.machines(ws.id),
       provedores: PROVIDERS,
       grupos: TOOL_GROUPS,
     })
@@ -159,15 +159,15 @@ export function rotas({
           .optional(),
       }),
     )
-    if (b.ajustes?.principalId) doWs(db.agente(b.ajustes.principalId), c.get('workspace'))
+    if (b.ajustes?.principalId) doWs(db.agent(b.ajustes.principalId), c.get('workspace'))
     if (b.ajustes?.maquinaPadraoId) {
       exige(c, 'maquinas.gerenciar')
-      doWs(db.maquina(b.ajustes.maquinaPadraoId), c.get('workspace'))
+      doWs(db.machine(b.ajustes.maquinaPadraoId), c.get('workspace'))
     }
     if (b.ajustes?.permissoesTodos) exige(c, 'cargos.gerenciar')
     const antes = c.get('workspace')
-    const ws = db.atualizaWorkspace(antes.id, b)
-    if (b.ajustes?.sso && ws) db.soltaDominiosSso(ws.id, ws.ajustes.sso.dominios)
+    const ws = db.updateWorkspace(antes.id, b)
+    if (b.ajustes?.sso && ws) db.dropSsoDomains(ws.id, ws.ajustes.sso.dominios)
     const mudou = Object.fromEntries(
       Object.entries(b.ajustes ?? {}).filter(
         ([k, v]) =>
@@ -186,7 +186,7 @@ export function rotas({
         depois: mudou,
       })
     if (b.ajustes?.limites || b.ajustes?.permissoesTodos)
-      db.registra({
+      db.register({
         workspaceId: antes.id,
         tipo: b.ajustes.limites ? 'workspace.limites' : 'workspace.permissoes',
         atorTipo: 'person',
@@ -205,21 +205,21 @@ export function rotas({
   w.get('/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    const conversas = db.conversasDe(ws.id, c.get('pessoa').id)
+    const conversas = db.conversationsOf(ws.id, c.get('pessoa').id)
     const dados = {
       formato: 'broto.chat/1',
       exportadoEm: new Date().toISOString(),
       workspace: ws,
-      membros: db.membros(ws.id),
-      agentes: db.agentes(ws.id, true).map((a) => ({ ...a, memorias: db.memorias(a.id) })),
-      conversas: conversas.map((cv) => ({ ...cv, mensagens: db.mensagens(cv.id, { limite: 100_000 }) })),
-      tarefas: db.tarefas(ws.id),
-      rotinas: db.rotinas(ws.id).map(({ token: _, ...r }) => r),
-      habilidades: db.habilidades(ws.id),
-      wiki: db.paginas(ws.id),
-      entregas: db.entregas(ws.id, 100_000),
-      cofre: db.cofre(ws.id),
-      auditoria: db.eventos(ws.id, 100_000),
+      membros: db.members(ws.id),
+      agentes: db.agents(ws.id, true).map((a) => ({ ...a, memorias: db.memories(a.id) })),
+      conversas: conversas.map((cv) => ({ ...cv, mensagens: db.messages(cv.id, { limite: 100_000 }) })),
+      tarefas: db.tasks(ws.id),
+      rotinas: db.routines(ws.id).map(({ token: _, ...r }) => r),
+      habilidades: db.skills(ws.id),
+      wiki: db.pages(ws.id),
+      entregas: db.deliveries(ws.id, 100_000),
+      cofre: db.vault(ws.id),
+      auditoria: db.events(ws.id, 100_000),
     }
     c.header('content-disposition', `attachment; filename="broto-${ws.nome.replace(/[^\w-]+/g, '-')}.json"`)
     return c.json(dados)
@@ -230,9 +230,9 @@ export function rotas({
     if (c.get('cargo') !== 'owner') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
     const b = await corpo(c, z.object({ confirma: z.string() }))
     if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
-    for (const e of db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
+    for (const e of db.runs(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
       motor.para(e.id)
-    db.apagaWorkspace(ws.id)
+    db.deleteWorkspace(ws.id)
     return c.json({ ok: true })
   })
 }

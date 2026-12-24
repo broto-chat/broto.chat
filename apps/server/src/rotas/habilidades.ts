@@ -1,4 +1,4 @@
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { nomeDeHabilidade } from '@broto/motor'
 import { forSkillMd, type Id, ofSkillMd } from '@broto/tipos'
 import { z } from 'zod'
@@ -9,34 +9,34 @@ import { corpo, doWs, ErroPedido } from '../http/pedido'
 import { achaSkills, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
 
 export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
-  w.get('/skills', (c) => c.json(db.habilidades(c.get('workspace').id, true)))
+  w.get('/skills', (c) => c.json(db.skills(c.get('workspace').id, true)))
 
   w.post('/skills', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaHabilidade)
-    if (b.agenteId) doWs(db.agente(b.agenteId), ws)
-    if (db.habilidadePorNome(ws.id, b.nome, true))
+    if (b.agenteId) doWs(db.agent(b.agenteId), ws)
+    if (db.skillByName(ws.id, b.nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
-    const h = db.criaHabilidade({ workspaceId: ws.id, ...b })
+    const h = db.createSkill({ workspaceId: ws.id, ...b })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
   })
 
   w.patch('/skills/:id', async (c) => {
     const ws = c.get('workspace')
-    const h = doWs(db.habilidade(c.req.param('id')), ws)
+    const h = doWs(db.skill(c.req.param('id')), ws)
     const b = await corpo(c, esquemaHabilidade.partial())
-    if (b.nome && b.nome !== h.nome && db.habilidadePorNome(ws.id, b.nome, true))
+    if (b.nome && b.nome !== h.nome && db.skillByName(ws.id, b.nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const mudancas = Object.fromEntries(Object.entries(b).filter(([k]) => k in enviado))
-    const nova = db.atualizaHabilidade(h.id, mudancas)
+    const nova = db.updateSkill(h.id, mudancas)
     if (nova) avisa(ws.id, { tipo: 'habilidade', habilidade: nova })
     return c.json(nova)
   })
 
   w.get('/skills/:id/skill', (c) => {
-    const h = doWs(db.habilidade(c.req.param('id')), c.get('workspace'))
+    const h = doWs(db.skill(c.req.param('id')), c.get('workspace'))
     c.header('content-type', 'text/markdown; charset=utf-8')
     c.header('content-disposition', `attachment; filename="${h.nome}.SKILL.md"`)
     return c.body(forSkillMd(h))
@@ -48,7 +48,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       c,
       z.object({ texto: z.string().min(1).max(60_000), agenteId: z.string().nullable().default(null) }),
     )
-    if (b.agenteId) doWs(db.agente(b.agenteId), ws)
+    if (b.agenteId) doWs(db.agent(b.agenteId), ws)
     let lida: ReturnType<typeof ofSkillMd>
     try {
       lida = ofSkillMd(b.texto)
@@ -56,9 +56,9 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       throw new ErroPedido(400, 'Could not read the skill: {reason}.', { reason: erro as Error })
     }
     const nome = nomeDeHabilidade(lida.nome)
-    if (db.habilidadePorNome(ws.id, nome, true))
+    if (db.skillByName(ws.id, nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: nome })
-    const h = db.criaHabilidade({ workspaceId: ws.id, ...lida, nome, agenteId: b.agenteId })
+    const h = db.createSkill({ workspaceId: ws.id, ...lida, nome, agenteId: b.agenteId })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
   })
@@ -103,7 +103,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
           titulo: s.titulo,
           descricao: s.descricao,
           anexos: s.anexos.length,
-          existe: Boolean(db.habilidadePorNome(ws.id, nome, true)),
+          existe: Boolean(db.skillByName(ws.id, nome, true)),
         }
       }),
     })
@@ -118,26 +118,26 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
         agenteId: z.string().nullable().default(null),
       }),
     )
-    if (b.agenteId) doWs(db.agente(b.agenteId), ws)
+    if (b.agenteId) doWs(db.agent(b.agenteId), ws)
     const a = await achaNoGithub(b.url, ws.id)
     const querem = new Set(b.caminhos)
-    const criadas: ReturnType<typeof db.criaHabilidade>[] = []
+    const criadas: ReturnType<typeof db.createSkill>[] = []
     const puladas: { nome: string; motivo: string }[] = []
     for (const s of a.skills) {
       if (!querem.has(s.caminho)) continue
       const nome = nomeDeHabilidade(s.nome)
-      if (db.habilidadePorNome(ws.id, nome, true)) {
+      if (db.skillByName(ws.id, nome, true)) {
         puladas.push({ nome, motivo: tr(c, 'already exists') })
         continue
       }
       const { caminho: _caminho, anexos, ...lida } = s
-      const h = db.criaHabilidade({ workspaceId: ws.id, ...lida, nome, agenteId: b.agenteId })
-      new TabelaAnexos(db).troca(h.id, anexos)
+      const h = db.createSkill({ workspaceId: ws.id, ...lida, nome, agenteId: b.agenteId })
+      new AttachmentTable(db).swap(h.id, anexos)
       avisa(ws.id, { tipo: 'habilidade', habilidade: h })
       criadas.push(h)
     }
     if (criadas.length)
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'habilidade.importada',
         atorTipo: 'person',
@@ -150,18 +150,18 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
 
   w.delete('/skills/:id', (c) => {
     const ws = c.get('workspace')
-    const h = doWs(db.habilidade(c.req.param('id')), ws)
-    db.apagaHabilidade(h.id)
+    const h = doWs(db.skill(c.req.param('id')), ws)
+    db.deleteSkill(h.id)
     avisa(ws.id, { tipo: 'habilidade', habilidade: h, removida: true })
     return c.json({ ok: true })
   })
 
   w.post('/skills/:id/activate', (c) => {
     const ws = c.get('workspace')
-    const h = doWs(db.habilidade(c.req.param('id')), ws)
+    const h = doWs(db.skill(c.req.param('id')), ws)
     if (h.estado !== 'proposed') throw new ErroPedido(409, 'This skill is already active.')
-    const nova = db.ativaHabilidade(h.id)
-    db.registra({
+    const nova = db.enableSkill(h.id)
+    db.register({
       workspaceId: ws.id,
       tipo: 'habilidade.ativada',
       atorTipo: 'person',

@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
 import { type Config, VERSAO } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Apps, GanchosGestao, Motor } from '@broto/motor'
 import { describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
 import { type Context, Hono } from 'hono'
@@ -43,7 +43,7 @@ import type { VozLocal } from './vozLocal'
 
 export interface Dependencias {
   config: Config
-  db: Banco
+  db: Db
   cifra: Cifra
   motor?: Motor
   apps?: Apps
@@ -276,7 +276,7 @@ export function criaApp(d: Dependencias) {
     const p = pessoaDoPedido(c, db)
     if (!p) throw new ErroPedido(401, 'Sign in to your account.')
     const wsId = c.req.param('ws') ?? ''
-    const cargo = db.cargo(wsId, p.id)
+    const cargo = db.role(wsId, p.id)
     const ws = db.workspace(wsId)
     if (!cargo || !ws) throw new ErroPedido(404, 'Workspace not found.')
     c.set('pessoa', p)
@@ -308,7 +308,7 @@ export function criaApp(d: Dependencias) {
 
   const nuvens = d.nuvens ?? criaNuvens()
 
-  relogios.aCada(() => db.expiraGravacoes(), 60_000)
+  relogios.aCada(() => db.expireRecordings(), 60_000)
   const liga = criaLiga({ db, apps, avisa })
 
   const { entregaGithub, vigiaGithub, avisoRotinaGithub, ligaFerramentasGithub } = criaGithub({
@@ -400,7 +400,7 @@ export function criaApp(d: Dependencias) {
   const { maquinaDoTime, religaMaquinas } = criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa })
 
   const confereContasIaAntigas = () => {
-    for (const w of db.todosWorkspaces()) fundo.confereEnderecosContasIa(w.id)
+    for (const w of db.allWorkspaces()) fundo.confereEnderecosContasIa(w.id)
   }
 
   return {

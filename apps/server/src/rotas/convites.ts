@@ -7,7 +7,7 @@ import { corpo, ErroPedido } from '../http/pedido'
 
 export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: Contexto) {
   app.get('/api/invite/:token', (c) => {
-    const cv = db.convitePorToken(c.req.param('token'))
+    const cv = db.inviteByToken(c.req.param('token'))
     if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
     const ws = db.workspace(cv.workspaceId)
     return c.json({ workspace: ws?.nome ?? '', email: cv.email, cargo: cv.cargo })
@@ -15,9 +15,9 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
 
   app.post('/api/invite/:token/accept', (c) => {
     const p = eu(c)
-    const cv = db.aceitaConvite(c.req.param('token'), p.id)
+    const cv = db.acceptInvite(c.req.param('token'), p.id)
     if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
-    db.registra({
+    db.register({
       workspaceId: cv.workspaceId,
       tipo: 'pessoa.entrou',
       atorTipo: 'person',
@@ -25,7 +25,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
       resumo: `${p.nome} joined the workspace`,
       dados: { conviteId: cv.id },
     })
-    return c.json({ workspaceId: cv.workspaceId, workspaces: db.workspacesDe(p.id) })
+    return c.json({ workspaceId: cv.workspaceId, workspaces: db.workspacesOf(p.id) })
   })
 
   w.post('/invites', async (c) => {
@@ -39,10 +39,10 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
         cargo: enumeraAceitandoAntigo('invites.role', ['admin', 'member']).default('member'),
       }),
     )
-    const ja = db.pessoaPorEmail(b.email)
-    if (ja && db.cargo(ws.id, ja.id))
+    const ja = db.personByEmail(b.email)
+    if (ja && db.role(ws.id, ja.id))
       throw new ErroPedido(409, '{name} is already on the team.', { name: ja.nome })
-    const cv = db.criaConvite({ workspaceId: ws.id, email: b.email, cargo: b.cargo, criadoPor: p.id })
+    const cv = db.createInvite({ workspaceId: ws.id, email: b.email, cargo: b.cargo, criadoPor: p.id })
     registraMudancaDaTela(c, {
       alvoTipo: 'convite',
       alvoId: cv.id,
@@ -71,7 +71,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
         })
         .catch((e) => log.error('convite', { erro: describeError(e) }))
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'pessoa.convidada',
       atorTipo: 'person',
@@ -84,7 +84,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
 
   w.delete('/invites/:id', (c) => {
     exige(c, 'pessoas.convidar')
-    db.apagaConvite(c.get('workspace').id, c.req.param('id'))
+    db.deleteInvite(c.get('workspace').id, c.req.param('id'))
     return c.json({ ok: true })
   })
 }

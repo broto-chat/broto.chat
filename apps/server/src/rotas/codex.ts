@@ -31,7 +31,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     return e
   }
   const registra = (c: Context<{ Variables: Vars }>, tipo: string, resumo: string, contaId: string) =>
-    db.registra({
+    db.register({
       workspaceId: c.get('workspace').id,
       tipo,
       atorTipo: 'person',
@@ -45,9 +45,9 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
     if (b.contaId) {
-      const conta = doWs(db.contaIa(b.contaId), ws)
+      const conta = doWs(db.aiAccount(b.contaId), ws)
       if (conta.removidaEm || conta.provedor !== 'codex') throw new ErroPedido(404, 'Not found.')
-    } else if (db.contasIa(ws.id).length >= cfg.MAX_CONTAS_IA)
+    } else if (db.aiAccounts(ws.id).length >= cfg.MAX_CONTAS_IA)
       throw new ErroPedido(
         409,
         'Each space can have up to {max} AI accounts. Remove one before adding another.',
@@ -87,14 +87,18 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     if (e.estado !== 'pronta') throw new ErroPedido(409, e.erro ?? 'The sign-in has not finished yet.')
     let conta: AiAccount
     if (e.contaId) {
-      conta = db.atualizaContaIa(e.contaId, { estado: 'active', limiteAte: null, motivo: null }) as AiAccount
+      conta = db.updateAiAccount(e.contaId, { estado: 'active', limiteAte: null, motivo: null }) as AiAccount
       registra(c, 'conta_ia.entrou', `Signed in again to the Codex account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || 'Codex'
       let apelido = base
-      for (let i = 2; db.contasIa(ws.id).some((x) => x.apelido.toLowerCase() === apelido.toLowerCase()); i++)
+      for (
+        let i = 2;
+        db.aiAccounts(ws.id).some((x) => x.apelido.toLowerCase() === apelido.toLowerCase());
+        i++
+      )
         apelido = `${base} ${i}`
-      conta = db.criaContaIa({
+      conta = db.createAiAccount({
         workspaceId: ws.id,
         provedor: 'codex',
         apelido,
@@ -128,7 +132,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     } finally {
       instalando = false
     }
-    db.registra({
+    db.register({
       workspaceId: c.get('workspace').id,
       tipo: 'codex.instalado',
       atorTipo: 'person',

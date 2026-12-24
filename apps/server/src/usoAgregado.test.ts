@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { PRICE_VERSION, PRICES } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -19,7 +19,7 @@ const cfg = config({
   CADASTRO_ABERTO: 'true',
   LIMITE_TENTATIVAS: '1000',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 
 beforeAll(async () => {
@@ -62,7 +62,7 @@ test('aggregates by model, agent and account, with cost and table version, witho
       modelo: 'claude-sonnet-5-5',
     })
   ).dados.agente
-  const conta = banco.criaContaIa({
+  const conta = banco.createAiAccount({
     workspaceId: ws,
     provedor: 'anthropic',
     apelido: 'Pessoal',
@@ -71,12 +71,12 @@ test('aggregates by model, agent and account, with cost and table version, witho
     ultimos4: 'ZZ99',
     criadoPor: null,
   })
-  const e1 = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'um' })
-  banco.atualizaExecucao(e1.id, { tokens: { entrada: 1_000_000, saida: 100_000 }, contaId: conta.id })
-  const e2 = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'dois' })
-  banco.atualizaExecucao(e2.id, { tokens: { entrada: 1_000_000, saida: 100_000 }, contaId: conta.id })
+  const e1 = banco.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'um' })
+  banco.updateRun(e1.id, { tokens: { entrada: 1_000_000, saida: 100_000 }, contaId: conta.id })
+  const e2 = banco.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'dois' })
+  banco.updateRun(e2.id, { tokens: { entrada: 1_000_000, saida: 100_000 }, contaId: conta.id })
 
-  expect(banco.execucao(e1.id)?.modelo).toBe('claude-sonnet-5-5')
+  expect(banco.getRun(e1.id)?.modelo).toBe('claude-sonnet-5-5')
 
   const r = await u('GET', `/api/w/${ws}/usage/aggregate?dias=7`)
   expect(r.status).toBe(200)
@@ -126,7 +126,7 @@ test('account from another workspace does not show in the aggregate', async () =
       modelo: 'claude-sonnet-5-5',
     })
   ).dados.agente
-  const alheia = banco.criaContaIa({
+  const alheia = banco.createAiAccount({
     workspaceId: wsA,
     provedor: 'anthropic',
     apelido: 'DeOutro',
@@ -135,8 +135,8 @@ test('account from another workspace does not show in the aggregate', async () =
     ultimos4: 'AB12',
     criadoPor: null,
   })
-  const e = banco.criaExecucao({ workspaceId: wsB, agenteId: agente.id, pedido: 'x' })
-  banco.atualizaExecucao(e.id, { tokens: { entrada: 10, saida: 10 }, contaId: alheia.id })
+  const e = banco.createRun({ workspaceId: wsB, agenteId: agente.id, pedido: 'x' })
+  banco.updateRun(e.id, { tokens: { entrada: 10, saida: 10 }, contaId: alheia.id })
   const r = await u('GET', `/api/w/${wsB}/usage/aggregate?dias=7`)
   expect(r.status).toBe(200)
   expect(r.texto).not.toContain('DeOutro')

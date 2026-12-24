@@ -1,15 +1,15 @@
-import type { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import type { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { type Skill, skillFolder } from '@broto/tipos'
 
 const MAX_NO_TEXTO = 20_000
 
 export async function anexosNaPasta(
-  db: Banco,
+  db: Db,
   h: Pick<Skill, 'id' | 'nome'>,
   escrever: (caminho: string, dados: Buffer) => Promise<void>,
 ): Promise<string> {
-  const anexos = new TabelaAnexos(db).lista(h.id)
+  const anexos = new AttachmentTable(db).list(h.id)
   if (!anexos.length) return ''
   const pasta = skillFolder(h.nome)
   const nomes = anexos.map((a) => a.caminho).join(', ')

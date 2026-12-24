@@ -6,14 +6,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { type Cifra, criaCifra } from './cifra'
 
 const dir = temporaryFolder('broto-cabecalhos-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cifra: Cifra
 let cookie = ''
@@ -59,7 +59,7 @@ afterAll(async () => {
 })
 
 const segredo = async (id: string, tipo: string) => {
-  const v = banco.segredo(ws, `conexao:${id}:${tipo}`)
+  const v = banco.secret(ws, `conexao:${id}:${tipo}`)
   return v ? cifra.decifra(v) : undefined
 }
 
@@ -143,7 +143,7 @@ describe('reconnect', () => {
     const r = await pede('POST', `/api/w/${ws}/connections`, { app: 'notion' })
     const id = r.dados.conexao.id
     expect((await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, { token: 'x' })).status).toBe(400)
-    banco.guardaSegredo(ws, `conexao:${id}:oauth`, await cifra.cifra('{"tokens":{"access_token":"velho"}}'))
+    banco.saveSecret(ws, `conexao:${id}:oauth`, await cifra.cifra('{"tokens":{"access_token":"velho"}}'))
     await pede('POST', `/api/w/${ws}/connections/${id}/reconnect`, {})
     expect((await segredo(id, 'oauth')) ?? '').not.toContain('velho')
   })

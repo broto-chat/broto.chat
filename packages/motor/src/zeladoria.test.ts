@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
-import { TabelaZeladoria } from '@broto/db/zeladoria'
+import { Db } from '@broto/db'
+import { HousekeepingTable } from '@broto/db/housekeeping'
 import { type Agent, HOUSEKEEPING_OPTIONS, responseDecision, type Task } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { disponiveis, FERRAMENTAS } from './ferramentas'
@@ -185,11 +185,11 @@ test('the card answer becomes a decision only when it is one of the options', ()
 })
 
 function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> } = {}) {
-  const db = new Banco()
-  const rita = db.criaPessoa('rita@a.com', 'Rita', 'x')
-  const w = db.criaWorkspace('Time', rita.id)
+  const db = new Db()
+  const rita = db.createPerson('rita@a.com', 'Rita', 'x')
+  const w = db.createWorkspace('Time', rita.id)
   const novo = (nome: string, extra: Partial<Agent> = {}) =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: '',
       cor: 'ouro',
@@ -200,9 +200,9 @@ function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> 
       ...extra,
     })
   const seiva = novo('Seiva')
-  db.atualizaWorkspace(w.id, { ajustes: { principalId: seiva.id } })
+  db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
   const teo = novo('Teo', { acessos: { comandos: 'escrever' } })
-  const eventos: Parameters<Banco['criaEvento']>[0][] = []
+  const eventos: Parameters<Db['createEvent']>[0][] = []
   const comandos: string[] = []
   let relogio = Date.now()
   let saidaRoteiro = ''
@@ -228,7 +228,7 @@ function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> 
   })
   return {
     db,
-    tab: new TabelaZeladoria(db),
+    tab: new HousekeepingTable(db),
     w,
     rita,
     seiva,
@@ -257,7 +257,7 @@ describe('Zeladoria', () => {
     const x = cena()
     await x.z.zela(x.w.id)
     await x.z.zela(x.w.id)
-    const zeladores = x.db.agentes(x.w.id).filter((a) => a.funcao === 'Housekeeping')
+    const zeladores = x.db.agents(x.w.id).filter((a) => a.funcao === 'Housekeeping')
     expect(zeladores.map((a) => a.nome)).toEqual(['Zeca'])
     expect(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId).toBe(zeladores[0]?.id)
     expect(zeladores[0]?.provedor).toBe(x.seiva.provedor)
@@ -267,21 +267,21 @@ describe('Zeladoria', () => {
     const x = cena()
     await x.z.zela(x.w.id)
     const id = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
-    x.db.atualizaAgente(id, { arquivado: true })
+    x.db.updateAgent(id, { arquivado: true })
     expect(await x.z.zela(x.w.id)).toBeNull()
     expect(x.db.workspace(x.w.id)?.ajustes.zeladoria).toEqual({ ligada: false, agenteId: null })
-    expect(x.db.agentes(x.w.id).some((a) => a.funcao === 'Housekeeping')).toBe(false)
+    expect(x.db.agents(x.w.id).some((a) => a.funcao === 'Housekeeping')).toBe(false)
   })
 
   test('stalled task: a note to the owner, after the deadline the question goes to the person', async () => {
     const x = cena()
-    const t = x.db.criaTarefa({
+    const t = x.db.createTask({
       workspaceId: x.w.id,
       titulo: 'Arrumar o login',
       agenteId: x.teo.id,
       criadaPor: x.rita.id,
     })
-    x.db.atualizaTarefa(t.id, { estado: 'doing' })
+    x.db.updateTask(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     const r1 = await x.z.zela(x.w.id)
     expect(r1?.cutucados).toBe(1)
@@ -299,7 +299,7 @@ describe('Zeladoria', () => {
     const pedido = x.eventos.at(-1)
     expect(pedido).toMatchObject({ agenteId: zeca, tipo: 'routine', pessoaId: x.rita.id })
     expect(pedido?.conversaId).toBe(`dm:${x.rita.id}:${zeca}`)
-    const achado = x.tab.porChave(x.w.id, `tarefa:${t.id}`)
+    const achado = x.tab.byKey(x.w.id, `tarefa:${t.id}`)
     expect(achado?.estado).toBe('asked')
     expect(pedido?.texto).toContain(achado?.pergunta as string)
 
@@ -311,7 +311,7 @@ describe('Zeladoria', () => {
 
   test('stalled tasks wake gradually: two per round, one per agent', async () => {
     const x = cena()
-    const bia = x.db.criaAgente(x.w.id, {
+    const bia = x.db.createAgent(x.w.id, {
       nome: 'Bia',
       funcao: '',
       cor: 'ouro',
@@ -326,8 +326,8 @@ describe('Zeladoria', () => {
       ['C', bia.id],
       ['D', bia.id],
     ] as const) {
-      const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo, agenteId, criadaPor: x.rita.id })
-      x.db.atualizaTarefa(t.id, { estado: 'doing' })
+      const t = x.db.createTask({ workspaceId: x.w.id, titulo, agenteId, criadaPor: x.rita.id })
+      x.db.updateTask(t.id, { estado: 'doing' })
     }
     x.avanca(PARADA_APOS_MS + HORA)
     const r1 = await x.z.zela(x.w.id)
@@ -346,16 +346,16 @@ describe('Zeladoria', () => {
 
   test('the run from the nudge itself does not reset the deadline: a note, then the question', async () => {
     const x = cena()
-    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
-    x.db.atualizaTarefa(t.id, { estado: 'doing' })
+    const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
+    x.db.updateTask(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(1)
 
-    const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'recado', tarefaId: t.id })
+    const e = x.db.createRun({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'recado', tarefaId: t.id })
     x.avanca(ZELAR_A_CADA_MS)
     expect((await x.z.zela(x.w.id))?.resolvidos).toBe(0)
-    x.db.atualizaExecucao(e.id, { estado: 'ready' })
-    x.db.atualizaTarefa(t.id, { estado: 'doing' })
+    x.db.updateRun(e.id, { estado: 'ready' })
+    x.db.updateTask(t.id, { estado: 'doing' })
 
     x.avanca(PARADA_APOS_MS + HORA)
     expect((await x.z.zela(x.w.id))?.cutucados).toBe(0)
@@ -367,22 +367,22 @@ describe('Zeladoria', () => {
 
   test('a task that moved again resolves the finding', async () => {
     const x = cena()
-    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
-    x.db.atualizaTarefa(t.id, { estado: 'doing' })
+    const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
+    x.db.updateTask(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     await x.z.zela(x.w.id)
-    x.db.atualizaTarefa(t.id, { estado: 'done' })
+    x.db.updateTask(t.id, { estado: 'done' })
     const r = await x.z.zela(x.w.id)
     expect(r?.resolvidos).toBe(1)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
+    expect(x.tab.byKey(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
   test('a clean copy pushed with finished work leaves on its own; with unsaved work, it becomes a note', async () => {
     const x = cena()
-    const e1 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
-    const e2 = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'b' })
-    x.db.atualizaExecucao(e1.id, { estado: 'ready' })
-    x.db.atualizaExecucao(e2.id, { estado: 'ready' })
+    const e1 = x.db.createRun({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
+    const e2 = x.db.createRun({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'b' })
+    x.db.updateRun(e1.id, { estado: 'ready' })
+    x.db.updateRun(e2.id, { estado: 'ready' })
     const limpa = `trabalhos/${e1.id.slice(0, 8)}-feat-a`
     const suja = `trabalhos/${e2.id.slice(0, 8)}-feat-b`
     x.roteiro([`COPIA\t${limpa}\t0\t0\t0\t100\tfeat/a`, `COPIA\t${suja}\t2\t0\t0\t100\tfeat/b`].join('\n'))
@@ -397,29 +397,29 @@ describe('Zeladoria', () => {
     expect(x.comandos.some((c) => c.includes(suja) && c.includes('worktree remove'))).toBe(false)
     expect(x.eventos.at(-1)).toMatchObject({ agenteId: x.teo.id, tipo: 'routine' })
     expect(x.eventos.at(-1)?.texto).toContain(suja)
-    expect(x.tab.porChave(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('nudged')
+    expect(x.tab.byKey(x.w.id, `copia:${x.teo.id}:${suja}`)?.estado).toBe('nudged')
   })
 
   test('an agent without a terminal has no copies to check', async () => {
     const x = cena()
-    x.db.atualizaAgente(x.teo.id, { acessos: { comandos: 'nenhum' } })
+    x.db.updateAgent(x.teo.id, { acessos: { comandos: 'nenhum' } })
     await x.z.zela(x.w.id)
     expect(x.comandos.filter((c) => c === ROTEIRO_COPIAS)).toEqual([])
   })
 
   test('discontinuing a copy saves it in a commit and removes the folder on the next pass', async () => {
     const x = cena()
-    const e = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
-    x.db.atualizaExecucao(e.id, { estado: 'failed' })
+    const e = x.db.createRun({ workspaceId: x.w.id, agenteId: x.teo.id, pedido: 'a' })
+    x.db.updateRun(e.id, { estado: 'failed' })
     const pasta = `trabalhos/${e.id.slice(0, 8)}-feat-c`
     x.roteiro(`COPIA\t${pasta}\t1\t0\t0\t100\tfeat/c`)
     x.avanca(2 * DIA)
     await x.z.zela(x.w.id)
-    const a = x.tab.porChave(x.w.id, `copia:${x.teo.id}:${pasta}`)
+    const a = x.tab.byKey(x.w.id, `copia:${x.teo.id}:${pasta}`)
     if (!a) throw new Error('sem achado')
-    x.tab.muda(a.id, { estado: 'asked', pergunta: 'p' })
+    x.tab.change(a.id, { estado: 'asked', pergunta: 'p' })
     const zeca = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
-    aplicaDecisao({ db: x.db, recebe: () => {} }, x.tab.achado(a.id) as never, 'discontinue', {
+    aplicaDecisao({ db: x.db, recebe: () => {} }, x.tab.finding(a.id) as never, 'discontinue', {
       pessoaId: x.rita.id,
       agenteId: zeca,
     })
@@ -428,20 +428,20 @@ describe('Zeladoria', () => {
     expect(x.comandos.some((c) => c.includes("commit -q --no-verify -m 'wip: saved by housekeeping'"))).toBe(
       true,
     )
-    expect(x.tab.achado(a.id)?.estado).toBe('resolved')
+    expect(x.tab.finding(a.id)?.estado).toBe('resolved')
   })
 })
 
 describe('aplicaDecisao', () => {
   const prepara = () => {
     const x = cena()
-    const t = x.db.criaTarefa({
+    const t = x.db.createTask({
       workspaceId: x.w.id,
       titulo: 'Relatório',
       agenteId: x.teo.id,
       criadaPor: x.rita.id,
     })
-    const a = x.tab.abre({
+    const a = x.tab.doOpen({
       workspaceId: x.w.id,
       tipo: 'stalled_task',
       chave: `tarefa:${t.id}`,
@@ -462,10 +462,10 @@ describe('aplicaDecisao', () => {
   test('discontinuing archives the task with a comment from whoever decided', () => {
     const { x, t, a, aplica } = prepara()
     expect(aplica('discontinue')).toContain('discontinued')
-    const depois = x.db.tarefa(t.id)
+    const depois = x.db.task(t.id)
     expect(depois?.arquivada).toBe(true)
     expect(depois?.comentarios.at(-1)?.texto).toContain('decision of Rita')
-    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'resolved', decisao: 'discontinue' })
+    expect(x.tab.finding(a.id)).toMatchObject({ estado: 'resolved', decisao: 'discontinue' })
   })
 
   test('continuing returns it to the agent and gives slack before looking again', () => {
@@ -473,7 +473,7 @@ describe('aplicaDecisao', () => {
     aplica('continue')
     expect(eventos).toHaveLength(1)
     expect(eventos[0]).toMatchObject({ agenteId: x.teo.id, tipo: 'task' })
-    const depois = x.tab.achado(a.id)
+    const depois = x.tab.finding(a.id)
     expect(depois?.estado).toBe('nudged')
     expect((depois?.ate ?? 0) - x.agora).toBeGreaterThan(2 * DIA)
   })
@@ -482,8 +482,8 @@ describe('aplicaDecisao', () => {
     const { x, a, eventos, aplica } = prepara()
     aplica('later')
     expect(eventos).toHaveLength(0)
-    expect(x.tab.achado(a.id)?.estado).toBe('snoozed')
-    expect((x.tab.achado(a.id)?.ate ?? 0) - x.agora).toBe(14 * DIA)
+    expect(x.tab.finding(a.id)?.estado).toBe('snoozed')
+    expect((x.tab.finding(a.id)?.ate ?? 0) - x.agora).toBe(14 * DIA)
   })
 })
 
@@ -492,9 +492,9 @@ describe('decidir_zeladoria', () => {
   const prepara = async () => {
     const x = cena()
     await x.z.zela(x.w.id)
-    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
-    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Relatório', agenteId: x.teo.id })
-    const a = x.tab.abre({
+    const zeca = x.db.agent(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
+    const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'Relatório', agenteId: x.teo.id })
+    const a = x.tab.doOpen({
       workspaceId: x.w.id,
       tipo: 'forgotten_task',
       chave: `tarefa:${t.id}`,
@@ -503,8 +503,8 @@ describe('decidir_zeladoria', () => {
       pasta: null,
       motivo: 'esquecida',
     })
-    x.tab.muda(a.id, { estado: 'asked', pergunta: 'A tarefa #1 parou. O que faço com ela?' })
-    const execucao = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: zeca.id, pedido: 'zeladoria' })
+    x.tab.change(a.id, { estado: 'asked', pergunta: 'A tarefa #1 parou. O que faço com ela?' })
+    const execucao = x.db.createRun({ workspaceId: x.w.id, agenteId: zeca.id, pedido: 'zeladoria' })
     const pasta = temporaryFolder('broto-zeladoria-')
     const ctx = (agente: Agent) =>
       ({
@@ -518,7 +518,7 @@ describe('decidir_zeladoria', () => {
         recebe: () => {},
       }) as unknown as Contexto
     const cartao = (pergunta: string, opcoes: string[], resposta: string) => {
-      const ap = x.db.criaAprovacao({
+      const ap = x.db.createApproval({
         workspaceId: x.w.id,
         execucaoId: execucao.id,
         agenteId: zeca.id,
@@ -532,7 +532,7 @@ describe('decidir_zeladoria', () => {
         motivo: '',
         liberavel: false,
       })
-      x.db.respondeAprovacao(ap.id, resposta)
+      x.db.replyApproval(ap.id, resposta)
       x.db.decide(ap.id, 'approved', x.rita.id)
     }
     const limpa = () => rmSync(pasta, { recursive: true, force: true })
@@ -543,7 +543,7 @@ describe('decidir_zeladoria', () => {
     const { x, a, ctx, limpa } = await prepara()
     expect(disponiveis(x.teo.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
     expect(disponiveis(x.seiva.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
-    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
+    const zeca = x.db.agent(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
     expect(disponiveis(zeca.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(true)
     await expect(ferramenta?.executa(ctx(x.teo), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
       'only the team housekeeper',
@@ -562,7 +562,7 @@ describe('decidir_zeladoria', () => {
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
       'no answer yet',
     )
-    expect(x.tab.achado(a.id)?.estado).toBe('asked')
+    expect(x.tab.finding(a.id)?.estado).toBe('asked')
     limpa()
   })
 
@@ -584,7 +584,7 @@ describe('decidir_zeladoria', () => {
     )
     const r = await ferramenta?.executa(ctx(zeca), { achado: a.id })
     expect(String(r)).toContain('discontinued')
-    expect(x.db.tarefa(t.id)?.arquivada).toBe(true)
+    expect(x.db.task(t.id)?.arquivada).toBe(true)
     // de novo: já decidido, nada muda
     expect(String(await ferramenta?.executa(ctx(zeca), { achado: a.id }))).toContain(
       'not waiting for a decision',
@@ -603,10 +603,10 @@ describe('script on the real folder', () => {
   test('lists, removes the clean copy and saves the dirty one in a commit on the branch', async () => {
     const dataDir = temporaryFolder('broto-zeladoria-git-')
     try {
-      const db = new Banco()
-      const rita = db.criaPessoa('r@a.com', 'Rita', 'x')
-      const w = db.criaWorkspace('T', rita.id)
-      const teo = db.criaAgente(w.id, {
+      const db = new Db()
+      const rita = db.createPerson('r@a.com', 'Rita', 'x')
+      const w = db.createWorkspace('T', rita.id)
+      const teo = db.createAgent(w.id, {
         nome: 'Teo',
         funcao: '',
         cor: 'ouro',
@@ -697,10 +697,10 @@ describe('script on the real folder', () => {
 
 test('whoever created the task and left the team does not get the question: it goes to whoever looks after the janitor', async () => {
   const x = cena()
-  x.db.adicionaMembro(x.w.id, x.rita.id, 'owner')
-  const ex = x.db.criaPessoa('ex@a.com', 'Ex', 'x')
-  const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Velha', agenteId: x.teo.id, criadaPor: ex.id })
-  x.db.atualizaTarefa(t.id, { estado: 'review' })
+  x.db.addMember(x.w.id, x.rita.id, 'owner')
+  const ex = x.db.createPerson('ex@a.com', 'Ex', 'x')
+  const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'Velha', agenteId: x.teo.id, criadaPor: ex.id })
+  x.db.updateTask(t.id, { estado: 'review' })
   x.avanca(4 * DIA)
   await x.z.zela(x.w.id)
   expect(x.eventos.at(-1)?.pessoaId).toBe(x.rita.id)
@@ -728,7 +728,7 @@ describe('storage, brain and archived folders', () => {
     const x = cena()
     x.espaco(x.teo.id, { pasta: 100, livre: 100 * GB, total: 200 * GB })
     await x.z.zela(x.w.id)
-    expect(x.tab.medicao(x.teo.id)?.pastaKb).toBe(100)
+    expect(x.tab.measurement(x.teo.id)?.pastaKb).toBe(100)
     const antes = x.comandos.filter((c) => c === ROTEIRO_ESPACO).length
     x.avanca(HORA)
     await x.z.zela(x.w.id)
@@ -750,12 +750,12 @@ describe('storage, brain and archived folders', () => {
     x.espaco(x.teo.id, { pasta: GB, livre: 60 * GB, total: 100 * GB })
     x.avanca(7 * HORA)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, 'disco:servidor')?.estado).toBe('resolved')
+    expect(x.tab.byKey(x.w.id, 'disco:servidor')?.estado).toBe('resolved')
   })
 
   test('a brain with an empty note gets one notice a week', async () => {
     const x = cena()
-    x.db.criaPagina({
+    x.db.createPage({
       workspaceId: x.w.id,
       slug: 'vazia',
       titulo: 'Vazia',
@@ -772,7 +772,7 @@ describe('storage, brain and archived folders', () => {
 
   test('an agent folder archived a month ago: the janitor asks, and discontinuing deletes', async () => {
     const x = cena()
-    const velho = x.db.criaAgente(x.w.id, {
+    const velho = x.db.createAgent(x.w.id, {
       nome: 'Rui',
       funcao: '',
       cor: 'ouro',
@@ -781,14 +781,14 @@ describe('storage, brain and archived folders', () => {
       modelo: 'demo',
       responsavelId: x.rita.id,
     })
-    x.db.atualizaAgente(velho.id, { arquivado: true, estado: 'sleeping' })
+    x.db.updateAgent(velho.id, { arquivado: true, estado: 'sleeping' })
     x.espaco(velho.id, { pasta: 2 * GB, livre: 100 * GB, total: 200 * GB })
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `pasta:${velho.id}`)).toBeNull()
+    expect(x.tab.byKey(x.w.id, `pasta:${velho.id}`)).toBeNull()
 
     x.avanca(31 * DIA)
     await x.z.zela(x.w.id)
-    const a = x.tab.porChave(x.w.id, `pasta:${velho.id}`)
+    const a = x.tab.byKey(x.w.id, `pasta:${velho.id}`)
     expect(a?.estado).toBe('asked')
     expect(a?.pergunta).toContain('Rui was archived 31 days ago and the folder still takes 2,0 GB')
     expect(x.comandos.includes(COMANDO_APAGAR_PASTA)).toBe(false)
@@ -801,12 +801,12 @@ describe('storage, brain and archived folders', () => {
     const r = await x.z.zela(x.w.id)
     expect(r?.apagadas).toEqual(['Rui'])
     expect(x.comandos.includes(COMANDO_APAGAR_PASTA)).toBe(true)
-    expect(x.tab.medicao(velho.id)).toBeNull()
+    expect(x.tab.measurement(velho.id)).toBeNull()
   })
 
   test('continuing on an archived folder keeps it for 90 days', () => {
     const x = cena()
-    const a = x.tab.abre({
+    const a = x.tab.doOpen({
       workspaceId: x.w.id,
       tipo: 'archived_folder',
       chave: 'pasta:x',
@@ -819,8 +819,8 @@ describe('storage, brain and archived folders', () => {
       pessoaId: x.rita.id,
       agenteId: x.seiva.id,
     })
-    expect(x.tab.achado(a.id)).toMatchObject({ estado: 'snoozed', decisao: 'continue' })
-    expect((x.tab.achado(a.id)?.ate ?? 0) - x.agora).toBe(90 * DIA)
+    expect(x.tab.finding(a.id)).toMatchObject({ estado: 'snoozed', decisao: 'continue' })
+    expect((x.tab.finding(a.id)?.ate ?? 0) - x.agora).toBe(90 * DIA)
   })
 })
 
@@ -859,20 +859,20 @@ describe('judgment and weekly summary', () => {
         return '{"substituidaPor": 2, "porque": "o login novo cobre o mesmo pedido"}'
       },
     })
-    x.db.atualizaAgente(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
-    const velha = x.db.criaTarefa({
+    x.db.updateAgent(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
+    const velha = x.db.createTask({
       workspaceId: x.w.id,
       titulo: 'Login antigo',
       agenteId: x.teo.id,
       criadaPor: x.rita.id,
     })
-    x.db.atualizaTarefa(velha.id, { estado: 'review' })
-    x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Login novo', agenteId: x.teo.id })
+    x.db.updateTask(velha.id, { estado: 'review' })
+    x.db.createTask({ workspaceId: x.w.id, titulo: 'Login novo', agenteId: x.teo.id })
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
     expect(pedidos[0]).toContain('Stalled task: #1')
     expect(pedidos[0]).toContain('#2 [todo] Login novo')
-    const a = x.tab.porChave(x.w.id, `tarefa:${velha.id}`)
+    const a = x.tab.byKey(x.w.id, `tarefa:${velha.id}`)
     expect(a?.pergunta).toContain(
       'It looks like #2 (Login novo) took its place: o login novo cobre o mesmo pedido.',
     )
@@ -881,27 +881,27 @@ describe('judgment and weekly summary', () => {
 
   test('without a reliable judgment, asks the simple way', async () => {
     const x = cena({ julga: async () => 'talvez' })
-    x.db.atualizaAgente(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
-    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
-    x.db.atualizaTarefa(t.id, { estado: 'review' })
-    x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Y', agenteId: x.teo.id })
+    x.db.updateAgent(x.seiva.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
+    const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id, criadaPor: x.rita.id })
+    x.db.updateTask(t.id, { estado: 'review' })
+    x.db.createTask({ workspaceId: x.w.id, titulo: 'Y', agenteId: x.teo.id })
     x.avanca(4 * DIA)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.pergunta).toMatch(
+    expect(x.tab.byKey(x.w.id, `tarefa:${t.id}`)?.pergunta).toMatch(
       /nobody looked\. What should I do with it\?$/,
     )
   })
 
   test('tarefa apagada resolve o achado dela', async () => {
     const x = cena()
-    const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
-    x.db.atualizaTarefa(t.id, { estado: 'doing' })
+    const t = x.db.createTask({ workspaceId: x.w.id, titulo: 'X', agenteId: x.teo.id })
+    x.db.updateTask(t.id, { estado: 'doing' })
     x.avanca(PARADA_APOS_MS + HORA)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('nudged')
-    x.db.apagaTarefa(t.id)
+    expect(x.tab.byKey(x.w.id, `tarefa:${t.id}`)?.estado).toBe('nudged')
+    x.db.deleteTask(t.id)
     await x.z.zela(x.w.id)
-    expect(x.tab.porChave(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
+    expect(x.tab.byKey(x.w.id, `tarefa:${t.id}`)?.estado).toBe('resolved')
   })
 
   test('the summary says what was cleaned and decided, and disappears when nothing happened', () => {
@@ -927,7 +927,7 @@ describe('judgment and weekly summary', () => {
   test('a week after the janitor joins, it sends the summary once', async () => {
     const x = cena()
     await x.z.zela(x.w.id)
-    x.db.registra({
+    x.db.register({
       workspaceId: x.w.id,
       tipo: 'zeladoria.limpeza',
       atorTipo: 'system',

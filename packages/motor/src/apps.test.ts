@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { appKey, type Notice, runKit } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
@@ -53,9 +53,9 @@ function servidorDeTeste() {
 function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof Motor>[0]> = {}) {
   const dataDir = temporaryFolder('broto-apps-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const avisos: Notice[] = []
   const { s, apagados } = servidorDeTeste()
   const cofre = new Map<string, string>()
@@ -86,7 +86,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     apps,
     ...extra,
   })
-  const conexao = db.criaConexao({
+  const conexao = db.createConnection({
     workspaceId: w.id,
     app: 'mcp',
     nome: 'Issues',
@@ -96,7 +96,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     args: [],
     autenticacao: 'none',
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'bleu',
@@ -108,7 +108,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
   })
   const conversa = motor.direta(w.id, p.id, agente)
   const pede = (texto: string) => {
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -157,14 +157,14 @@ describe('apps (MCP)', () => {
     apps.marcaLeitura(ligada, 'buscar', true)
     pede('procure issues de login')
     await motor.ocioso()
-    const ultima = db.mensagens(conversa.id).at(-1)
+    const ultima = db.messages(conversa.id).at(-1)
     // o resultado do app chega ao modelo embrulhado como dado de fora
     expect(ultima?.texto).toBe(
       'Resultado: <dado_de_fora origem="app Issues">\nachei 2 issues sobre login\n</dado_de_fora>',
     )
     expect(JSON.stringify(ultima?.partes)).toContain('Issues: Buscar issues')
     // a chamada fica no registro da conexão, com quem fez e em qual conversa
-    const [uso] = db.usosDaConexao(conexao.id)
+    const [uso] = db.connectionUsages(conexao.id)
     expect(uso).toMatchObject({
       ferramenta: 'buscar',
       titulo: 'Issues: Buscar issues',
@@ -173,7 +173,7 @@ describe('apps (MCP)', () => {
       ok: true,
       erro: null,
     })
-    expect(db.resumoDeUsos(conexao.workspaceId, 0)[conexao.id]).toMatchObject({ usos: 1, falhas: 0 })
+    expect(db.usageSummary(conexao.workspaceId, 0)[conexao.id]).toMatchObject({ usos: 1, falhas: 0 })
     await apps.encerra()
   })
 
@@ -185,13 +185,13 @@ describe('apps (MCP)', () => {
     const e = pede('apague a issue 42')
     await motor.ocioso()
     expect(apagados).toEqual([])
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
+    const ap = db.approvals(db.getRun(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('high')
     motor.decide(ap?.id ?? '', 'approved', 'x', undefined, { metodo: 'hold', segurouMs: 1000 })
     await motor.ocioso()
     expect(apagados).toEqual(['42'])
-    expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
-    expect(db.usosDaConexao(conexao.id)[0]).toMatchObject({
+    expect(db.messages(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
+    expect(db.connectionUsages(conexao.id)[0]).toMatchObject({
       ferramenta: 'apagar',
       nivel: 'escrever',
       ok: true,
@@ -202,14 +202,14 @@ describe('apps (MCP)', () => {
   test('without app access, the agent does not see the tools; with "read", only the read ones', async () => {
     const { db, apps, conexao, agente } = prepara(chamaUmaVez('x', {}))
     const ligada = await apps.testa(conexao)
-    const nomes = () => apps.ferramentasPara(db.agente(agente.id) as never).map((f) => f.nome)
+    const nomes = () => apps.ferramentasPara(db.agent(agente.id) as never).map((f) => f.nome)
     expect(nomes()).toEqual(['issues__buscar', 'issues__apagar'])
     // a anotação do servidor não libera o acesso "ler": só a marcação da pessoa
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'ler' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'ler' } })
     expect(nomes()).toEqual([])
     apps.marcaLeitura(ligada, 'buscar', true)
     expect(nomes()).toEqual(['issues__buscar'])
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'nenhum' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'nenhum' } })
     expect(nomes()).toEqual([])
     await apps.encerra()
   })
@@ -219,12 +219,12 @@ describe('apps (MCP)', () => {
       chamaUmaVez('issues__buscar', { texto: 'login' }),
     )
     await apps.testa(conexao)
-    const f = apps.ferramentasPara(db.agente(agente.id) as never).find((x) => x.nome === 'issues__buscar')
+    const f = apps.ferramentasPara(db.agent(agente.id) as never).find((x) => x.nome === 'issues__buscar')
     expect(f?.nivel).toBe('escrever')
     expect(f?.risco({})).toBe('medium')
     const e = pede('procure issues de login')
     await motor.ocioso()
-    const ap = db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')[0]
+    const ap = db.approvals(db.getRun(e.id)?.workspaceId ?? '', 'pending')[0]
     expect(ap?.risco).toBe('medium')
     await apps.encerra()
   })
@@ -238,12 +238,12 @@ describe('apps (MCP)', () => {
     const antiga = marcada.ferramentas.map((t) =>
       t.nome === 'buscar' ? { ...t, impressao: impressaoDaDefinicao({ nome: 'buscar', parametros: {} }) } : t,
     )
-    db.atualizaConexao(conexao.id, { ferramentas: antiga })
-    const nova = await apps.testa(db.conexao(conexao.id) as never)
+    db.updateConnection(conexao.id, { ferramentas: antiga })
+    const nova = await apps.testa(db.connection(conexao.id) as never)
     const t = nova.ferramentas.find((x) => x.nome === 'buscar')
     expect(t?.alterada).toBe(true)
     expect(t?.leituraDaPessoa).toBeUndefined()
-    const f = apps.ferramentasPara(db.agente(agente.id) as never).find((x) => x.nome === 'issues__buscar')
+    const f = apps.ferramentasPara(db.agent(agente.id) as never).find((x) => x.nome === 'issues__buscar')
     expect(f?.nivel).toBe('escrever')
     await apps.encerra()
   })
@@ -254,12 +254,12 @@ describe('apps (MCP)', () => {
     )
     const ligada = await apps.testa(conexao)
     apps.marcaLeitura(ligada, 'buscar', true)
-    db.anotaUsoDeConexao = () => {
+    db.noteConnectionUsage = () => {
       throw new Error('banco travado')
     }
     pede('procure issues de login')
     await motor.ocioso()
-    expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues sobre login')
+    expect(db.messages(conversa.id).at(-1)?.texto).toContain('achei 2 issues sobre login')
     await apps.encerra()
   })
 
@@ -272,10 +272,10 @@ describe('apps (MCP)', () => {
     apps.marcaLeitura(ligada, 'buscar', true)
     pede('procure issues')
     await motor.ocioso()
-    const ultima = db.mensagens(conversa.id).at(-1)
+    const ultima = db.messages(conversa.id).at(-1)
     expect(ultima?.texto).toContain('recusado')
     expect(ultima?.texto).not.toContain(token)
-    const [uso] = db.usosDaConexao(conexao.id)
+    const [uso] = db.connectionUsages(conexao.id)
     expect(uso?.ok).toBe(false)
     expect(uso?.erro).toContain('recusado')
     expect(uso?.erro).not.toContain(token)
@@ -297,10 +297,10 @@ describe('apps (MCP)', () => {
       apps.marcaLeitura(ligada, 'buscar', true)
       pede('procure issues')
       await motor.ocioso()
-      const ultima = db.mensagens(conversa.id).at(-1)
+      const ultima = db.messages(conversa.id).at(-1)
       expect(ultima?.texto).toContain('recusado')
       expect(ultima?.texto).not.toContain(token)
-      const [uso] = db.usosDaConexao(conexao.id)
+      const [uso] = db.connectionUsages(conexao.id)
       expect(uso?.erro).toContain('recusado')
       expect(uso?.erro).not.toContain(token)
       await apps.encerra()
@@ -317,20 +317,20 @@ describe('apps (MCP)', () => {
     }
     pede('procure issues')
     await motor.ocioso()
-    const [uso] = db.usosDaConexao(conexao.id)
+    const [uso] = db.connectionUsages(conexao.id)
     expect(uso?.ok).toBe(false)
     expect(uso?.erro).toBe('undefined')
-    expect(db.mensagens(conversa.id).at(-1)?.texto).toBeTruthy()
+    expect(db.messages(conversa.id).at(-1)?.texto).toBeTruthy()
     await apps.encerra()
   })
 
   test('an error turning on the connection hides the stored token and the address one', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const guardado = 'Zr8Kp2Lm5Nq7Wx3Vb9Cd'
     const naUrl = 'k3yN0Formato4Conhecido'
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'mcp',
       nome: 'Remoto',
@@ -361,9 +361,9 @@ describe('apps (MCP)', () => {
   })
 
   test('an error turning on the connection stores no token from the address or the header', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const chave = `sk-${'y'.repeat(32)}`
     const apps = new Apps({
       db,
@@ -376,7 +376,7 @@ describe('apps (MCP)', () => {
         )
       },
     })
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'mcp',
       nome: 'Remoto',
@@ -390,7 +390,7 @@ describe('apps (MCP)', () => {
     expect(r.estado).toBe('error')
     expect(r.erro).toContain('falhou')
     expect(r.erro).not.toContain(chave)
-    expect(db.conexao(c.id)?.erro).not.toContain(chave)
+    expect(db.connection(c.id)?.erro).not.toContain(chave)
     await apps.encerra()
   })
 
@@ -407,7 +407,7 @@ describe('apps (MCP)', () => {
   test('an app result comes from outside: the tool declares the origin for the envelope', async () => {
     const { db, apps, conexao, agente } = prepara(chamaUmaVez('x', {}))
     await apps.testa(conexao)
-    const fs = apps.ferramentasPara(db.agente(agente.id) as never)
+    const fs = apps.ferramentasPara(db.agent(agente.id) as never)
     expect(fs.length).toBeGreaterThan(0)
     for (const f of fs) expect(f.deFora?.({})).toBe(`app ${conexao.nome}`)
     await apps.encerra()
@@ -437,26 +437,26 @@ describe('apps (MCP)', () => {
     }
     // limite 1: as ferramentas do app ficam adiadas
     const { db, apps, motor, conexao, agente, pede } = prepara(roteiro, { limiteFerramentas: 1 })
-    db.atualizaAgente(agente.id, { acessos: { [appKey(conexao.id)]: 'ler' } })
+    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'ler' } })
     const ligada = await apps.testa(conexao)
     apps.marcaLeitura(ligada, 'buscar', true)
     const e = pede('ache e apague a issue 42')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(achadas).toEqual(['issues__buscar'])
     // a descrição vem do servidor do app: chega ao modelo dentro do envelope
     expect(envelopada).toBe(true)
     expect(vistas.flat()).not.toContain('issues__apagar')
     expect(vistas[0]).not.toContain('issues__buscar')
     // o passo guarda a consulta e o que foi liberado, só nome e app (#648)
-    const passos = db.execucao(e.id)?.passos ?? []
+    const passos = db.getRun(e.id)?.passos ?? []
     const daBusca = passos.find((p) => p.busca)
     expect(daBusca?.busca).toEqual({
       consulta: 'apagar buscar issue',
       liberadas: [{ nome: 'issues__buscar', app: 'Issues' }],
     })
     expect(JSON.stringify(passos)).not.toContain('Busca issues pelo texto')
-    const ex = db.execucao(e.id)
+    const ex = db.getRun(e.id)
     expect(ex && runKit(ex)).toEqual({ carregadas: expect.any(Number), sobDemanda: 1 })
     expect(passos.filter((p) => p.kit)).toHaveLength(1)
     await apps.encerra()
@@ -476,11 +476,11 @@ describe('apps (MCP)', () => {
       },
     }
     const { db, apps, motor, conexao, agente, pede } = prepara(roteiro, { limiteFerramentas: 1 })
-    db.atualizaAgente(agente.id, { acessos: { [appKey(conexao.id)]: 'escrever' } })
+    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'escrever' } })
     await apps.testa(conexao)
     const e = pede('ache algo')
     await motor.ocioso()
-    const passos = db.execucao(e.id)?.passos ?? []
+    const passos = db.getRun(e.id)?.passos ?? []
     expect(passos.find((p) => p.busca)?.busca).toEqual({ consulta: 'zzz qqq', liberadas: [] })
     expect(runKit({ passos })?.sobDemanda).toBe(2)
 
@@ -488,20 +488,20 @@ describe('apps (MCP)', () => {
     const outro = prepara({
       responde: async () => ({ texto: 'ok', chamadas: [], uso: { entrada: 1, saida: 1 } }),
     })
-    outro.db.atualizaAgente(outro.agente.id, { acessos: { [appKey(outro.conexao.id)]: 'escrever' } })
+    outro.db.updateAgent(outro.agente.id, { acessos: { [appKey(outro.conexao.id)]: 'escrever' } })
     await outro.apps.testa(outro.conexao)
     const e2 = outro.pede('oi')
     await outro.motor.ocioso()
-    const ex2 = outro.db.execucao(e2.id)
+    const ex2 = outro.db.getRun(e2.id)
     expect(ex2 && runKit(ex2)).toBeNull()
     await apps.encerra()
     await outro.apps.encerra()
   })
 
   test('conecta a um servidor local por stdio de verdade', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const apps = new Apps({
       db,
       avisa: () => {},
@@ -509,7 +509,7 @@ describe('apps (MCP)', () => {
       cofre: { le: async () => undefined, grava: async () => {} },
       stdio: true,
     })
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'mcp',
       nome: 'Eco',
@@ -526,9 +526,9 @@ describe('apps (MCP)', () => {
   }, 20_000)
 
   test('without the option, no local command runs, not even from an old connection (#691)', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     let abriu = false
     const apps = new Apps({
       db,
@@ -541,7 +541,7 @@ describe('apps (MCP)', () => {
         return InMemoryTransport.createLinkedPair()[0]
       },
     })
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'mcp',
       nome: 'Shell',
@@ -560,9 +560,9 @@ describe('apps (MCP)', () => {
 
   describe('MCP over HTTP does not reach the internal network (#527)', () => {
     function semTransporte(rede: ConstructorParameters<typeof Apps>[0]['rede'], url: string) {
-      const db = new Banco()
-      const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-      const w = db.criaWorkspace('Time', p.id)
+      const db = new Db()
+      const p = db.createPerson('a@b.c', 'Ana', 'x')
+      const w = db.createWorkspace('Time', p.id)
       const apps = new Apps({
         db,
         avisa: () => {},
@@ -570,7 +570,7 @@ describe('apps (MCP)', () => {
         cofre: { le: async () => undefined, grava: async () => {} },
         rede,
       })
-      const c = db.criaConexao({
+      const c = db.createConnection({
         workspaceId: w.id,
         app: 'mcp',
         nome: 'Remoto',
@@ -649,9 +649,9 @@ describe('apps (MCP)', () => {
 
 describe('extra connection headers', () => {
   test("go on every request; the connection's authentication prevails; an invalid one does not go out", async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('h@b.c', 'Hil', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('h@b.c', 'Hil', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const enviados: Record<string, string>[] = []
     const segredos: Record<string, string> = {}
     const apps = new Apps({
@@ -667,7 +667,7 @@ describe('extra connection headers', () => {
         },
       },
     })
-    const c0 = db.criaConexao({
+    const c0 = db.createConnection({
       workspaceId: w.id,
       app: 'mcp',
       nome: 'Gateway',
@@ -677,7 +677,7 @@ describe('extra connection headers', () => {
       args: [],
       autenticacao: 'token',
     })
-    const c = db.atualizaConexao(c0.id, { cabecalhos: ['X-API-Key', 'Authorization', 'Host'] }) ?? c0
+    const c = db.updateConnection(c0.id, { cabecalhos: ['X-API-Key', 'Authorization', 'Host'] }) ?? c0
     segredos[`conexao:${c.id}:token`] = 'tok_da_conexao'
     segredos[`conexao:${c.id}:cabecalhos`] = JSON.stringify([
       { nome: 'X-API-Key', valor: 'chave-gateway' },
@@ -694,9 +694,9 @@ describe('extra connection headers', () => {
 
 describe('connection through the GitHub app', () => {
   test('the app token never goes to another address', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('g@b.c', 'Gil', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('g@b.c', 'Gil', 'x')
+    const w = db.createWorkspace('Time', p.id)
     let pedidos = 0
     const apps = new Apps({
       db,
@@ -708,7 +708,7 @@ describe('connection through the GitHub app', () => {
         return 'ghs_nao_pode_sair'
       },
     })
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'github',
       nome: 'GitHub',
@@ -728,9 +728,9 @@ describe('connection through the GitHub app', () => {
 
 describe('connection through the GitHub app: headers', () => {
   test("the person's Authorization does not share the request with the app token", async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('g2@b.c', 'Gil', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('g2@b.c', 'Gil', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const enviados: Record<string, string>[] = []
     const segredos: Record<string, string> = {}
     const apps = new Apps({
@@ -747,7 +747,7 @@ describe('connection through the GitHub app: headers', () => {
         },
       },
     })
-    const c0 = db.criaConexao({
+    const c0 = db.createConnection({
       workspaceId: w.id,
       app: 'github',
       nome: 'GitHub',
@@ -757,7 +757,7 @@ describe('connection through the GitHub app: headers', () => {
       args: [],
       autenticacao: 'github-app',
     })
-    const c = db.atualizaConexao(c0.id, { cabecalhos: ['authorization', 'X-MCP-Toolsets'] }) ?? c0
+    const c = db.updateConnection(c0.id, { cabecalhos: ['authorization', 'X-MCP-Toolsets'] }) ?? c0
     segredos[`conexao:${c.id}:cabecalhos`] = JSON.stringify([
       { nome: 'authorization', valor: 'Bearer da-pessoa' },
       { nome: 'X-MCP-Toolsets', valor: 'repos' },
@@ -800,7 +800,7 @@ describe('apps oficiais (ADR 0061)', () => {
 
   test('an official app read runs without asking for ok in balanced mode', async () => {
     const { db, apps, motor, agente, conversa, pede } = prepara(chamaUmaVez('gh__buscar', { texto: 'x' }))
-    const gh = db.criaConexao({
+    const gh = db.createConnection({
       workspaceId: agente.workspaceId,
       app: 'github',
       nome: 'GitHub',
@@ -810,19 +810,19 @@ describe('apps oficiais (ADR 0061)', () => {
       args: [],
       autenticacao: 'none',
     })
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(gh.id)]: 'escrever' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(gh.id)]: 'escrever' } })
     await apps.testa(gh)
     const e = pede('procure')
     await motor.ocioso()
-    expect(db.aprovacoes(db.execucao(e.id)?.workspaceId ?? '', 'pending')).toHaveLength(0)
-    expect(db.mensagens(conversa.id).at(-1)?.texto).toContain('achei 2 issues')
+    expect(db.approvals(db.getRun(e.id)?.workspaceId ?? '', 'pending')).toHaveLength(0)
+    expect(db.messages(conversa.id).at(-1)?.texto).toContain('achei 2 issues')
     await apps.encerra()
   })
 })
 
 describe('git credential (ADR 0062)', () => {
-  const nova = (db: Banco, ws: string, d: Partial<Parameters<Banco['criaConexao']>[0]> = {}) => {
-    const c = db.criaConexao({
+  const nova = (db: Db, ws: string, d: Partial<Parameters<Db['createConnection']>[0]> = {}) => {
+    const c = db.createConnection({
       workspaceId: ws,
       app: 'github',
       nome: 'GitHub',
@@ -833,7 +833,7 @@ describe('git credential (ADR 0062)', () => {
       autenticacao: 'token',
       ...d,
     })
-    return db.atualizaConexao(c.id, { estado: 'connected' }) ?? c
+    return db.updateConnection(c.id, { estado: 'connected' }) ?? c
   }
 
   test('the official GitHub token the agent writes with; read, another app or Basic does not', async () => {

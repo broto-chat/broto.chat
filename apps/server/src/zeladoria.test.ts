@@ -1,11 +1,11 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
-import { TabelaZeladoria } from '@broto/db/zeladoria'
+import { Db } from '@broto/db'
+import { HousekeepingTable } from '@broto/db/housekeeping'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const db = new Banco()
+const db = new Db()
 const { app, encerra } = criaApp({
   config: config({
     DATA_DIR: '/tmp/broto-zeladoria',
@@ -35,8 +35,8 @@ test('the panel shows open findings, measurements and what housekeeping did; tur
   const ws = (
     await pede('POST', '/api/account/signup', { nome: 'Rita', email: 'r@z.com', senha: 'senha-bem-longa-1' })
   ).dados.workspaces[0].id
-  const tabela = new TabelaZeladoria(db)
-  tabela.abre({
+  const tabela = new HousekeepingTable(db)
+  tabela.doOpen({
     workspaceId: ws,
     tipo: 'forgotten_task',
     chave: 'tarefa:x',
@@ -45,7 +45,7 @@ test('the panel shows open findings, measurements and what housekeeping did; tur
     pasta: null,
     motivo: 'has been in review for 4 days',
   })
-  const resolvido = tabela.abre({
+  const resolvido = tabela.doOpen({
     workspaceId: ws,
     tipo: 'brain',
     chave: 'cerebro',
@@ -54,14 +54,14 @@ test('the panel shows open findings, measurements and what housekeeping did; tur
     pasta: null,
     motivo: 'm',
   })
-  tabela.muda(resolvido.id, { estado: 'resolved' })
+  tabela.change(resolvido.id, { estado: 'resolved' })
 
   const p = await pede('GET', `/api/w/${ws}/housekeeping`)
   expect(p.status).toBe(200)
   expect(p.dados.ligada).toBe(true)
   expect(p.dados.achados.map((a: Json) => a.motivo)).toEqual(['has been in review for 4 days'])
 
-  const zeca = db.criaAgente(ws, {
+  const zeca = db.createAgent(ws, {
     nome: 'Zeca',
     funcao: 'Zeladoria',
     cor: 'turquoise',
@@ -69,14 +69,14 @@ test('the panel shows open findings, measurements and what housekeeping did; tur
     provedor: 'demo',
     modelo: 'demo',
   })
-  db.atualizaAgente(zeca.id, { arquivado: true })
+  db.updateAgent(zeca.id, { arquivado: true })
 
   const desligada = await pede('PUT', `/api/w/${ws}/housekeeping`, { ligada: false })
   expect(desligada.dados.ligada).toBe(false)
 
   const ligada = await pede('PUT', `/api/w/${ws}/housekeeping`, { ligada: true })
   expect(ligada.dados).toMatchObject({ ligada: true, zeladorId: zeca.id })
-  expect(db.agente(zeca.id)?.arquivado).toBe(false)
+  expect(db.agent(zeca.id)?.arquivado).toBe(false)
   expect(ligada.dados.feitos.map((f: Json) => f.resumo)).toEqual([
     'Turned on the housekeeping',
     'Turned off the housekeeping',

@@ -32,7 +32,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
   })
 
   const gravacaoDaPessoa = (c: Context, id: string) => {
-    const g = db.gravacao(id)
+    const g = db.recording(id)
     if (!g || g.workspaceId !== c.get('workspace').id || g.pessoaId !== c.get('pessoa').id)
       throw new ErroPedido(404, 'Recording not found (it disappears on its own after 24 hours).')
     return g
@@ -43,13 +43,13 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaGravacao)
     const passos = filterSteps(b.passos)
-    const g = db.criaGravacao({
+    const g = db.createRecording({
       workspaceId: ws.id,
       pessoaId: c.get('pessoa').id,
       titulo: redact(b.titulo),
       passos,
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'gravacao.criada',
       atorTipo: 'person',
@@ -77,15 +77,15 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
         descricao: z.string().trim().max(300).default(''),
       }),
     )
-    if (db.habilidadePorNome(ws.id, b.nome, true))
+    if (db.skillByName(ws.id, b.nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
-    const h = db.aprovaGravacao(g.id, {
+    const h = db.approveRecording(g.id, {
       nome: b.nome,
       titulo: redact(b.titulo ?? g.titulo),
       descricao: redact(b.descricao),
       instrucao: stepInstruction(g.passos),
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'gravacao.aprovada',
       atorTipo: 'person',
@@ -101,8 +101,8 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))
-    db.apagaGravacao(g.id)
-    db.registra({
+    db.deleteRecording(g.id)
+    db.register({
       workspaceId: ws.id,
       tipo: 'gravacao.descartada',
       atorTipo: 'person',

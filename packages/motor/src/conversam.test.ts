@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Agent } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
@@ -37,9 +37,9 @@ function roteiros(por: Record<string, Chamada[]>): (a: Agent) => Provedor {
 function prepara(por: Record<string, Chamada[]>) {
   const dataDir = temporaryFolder('broto-conversam-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const r = roteiros(por)
   const motor = new Motor({
     db,
@@ -51,7 +51,7 @@ function prepara(por: Record<string, Chamada[]>) {
     provedorDe: (a) => r(a),
   })
   const novo = (nome: string) =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'Dev',
       cor: 'turquoise',
@@ -63,12 +63,12 @@ function prepara(por: Record<string, Chamada[]>) {
     })
   const teo = novo('Teo')
   const bia = novo('Bia')
-  const canal = db.criaConversa(w.id, 'channel', 'produto', [])
-  db.adicionaParticipante(canal.id, { tipo: 'agent', id: teo.id })
+  const canal = db.createConversation(w.id, 'channel', 'produto', [])
+  db.addParticipant(canal.id, { tipo: 'agent', id: teo.id })
   const conversa = motor.direta(w.id, p.id, teo)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: teo.id,
       conversaId: conversa.id,
@@ -94,11 +94,11 @@ describe('agentes conversam', () => {
     })
     pede('avise o time no #produto')
     await motor.ocioso()
-    const noCanal = db.mensagens(canal.id)
+    const noCanal = db.messages(canal.id)
     expect(noCanal.some((m) => m.autorTipo === 'agent' && m.texto.includes('deploy'))).toBe(true)
     // a Bia foi acordada no canal e respondeu lá
     expect(noCanal.some((m) => m.autorTipo === 'agent' && m.autorId === bia.id)).toBe(true)
-    const final = db.mensagens(conversa.id).at(-1)
+    const final = db.messages(conversa.id).at(-1)
     expect(final?.partes.some((x) => x.tipo === 'speech' && x.onde === '#produto')).toBe(true)
   })
 
@@ -107,10 +107,10 @@ describe('agentes conversam', () => {
       Teo: [chama('falar', { para: '#produto', texto: '@Bia pode olhar?' })],
       Bia: [chama('falar', { para: '#produto', texto: '@Teo I looked, and you?' })],
     })
-    db.adicionaParticipante(canal.id, { tipo: 'agent', id: teo.id })
+    db.addParticipant(canal.id, { tipo: 'agent', id: teo.id })
     pede('avise a Bia')
     await motor.ocioso()
-    const doTeo = db.execucoes(canal.workspaceId, { limite: 50 }).filter((e) => e.agenteId === teo.id)
+    const doTeo = db.runs(canal.workspaceId, { limite: 50 }).filter((e) => e.agenteId === teo.id)
     // o Teo rodou uma vez só (o pedido da Ana); a menção da Bia não o acordou de novo
     expect(doTeo).toHaveLength(1)
   })
@@ -119,11 +119,11 @@ describe('agentes conversam', () => {
     const { db, motor, conversa, pede, w } = prepara({
       Teo: [chama('falar', { para: '#vendas', texto: 'oi' }), chama('falar', { para: 'Zeca', texto: 'oi' })],
     })
-    db.criaConversa(w.id, 'channel', 'vendas', [])
+    db.createConversation(w.id, 'channel', 'vendas', [])
     pede('fale com todo mundo')
     await motor.ocioso()
     const passos = db
-      .mensagens(conversa.id)
+      .messages(conversa.id)
       .flatMap((m) => m.partes)
       .flatMap((x) => (x.tipo === 'steps' ? x.itens : []))
     expect(passos.filter((x) => x.estado === 'falhou')).toHaveLength(2)
@@ -131,7 +131,7 @@ describe('agentes conversam', () => {
 
   test("talking with an agent's name teaches chamar_agente, with or without #", async () => {
     const { db, teo, conversa, w } = prepara({})
-    const execucao = db.criaExecucao({
+    const execucao = db.createRun({
       workspaceId: w.id,
       agenteId: teo.id,
       conversaId: conversa.id,
@@ -149,14 +149,14 @@ describe('agentes conversam', () => {
     const { db, motor, p, teo, w, pede } = prepara({
       Teo: [chama('falar', { para: 'Ana', texto: 'Terminei.' })],
     })
-    const outra = db.criaPessoa('rui@b.c', 'Rui', 'x')
-    db.adicionaMembro(w.id, outra.id, 'member')
+    const outra = db.createPerson('rui@b.c', 'Rui', 'x')
+    db.addMember(w.id, outra.id, 'member')
     // a Ana pede numa conversa com o Rui presente? Não: o Teo fala com a Ana, numa conversa direta nova
     const e = pede('me avise')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const direta = motor.direta(w.id, p.id, teo)
-    expect(db.mensagens(direta.id).length).toBeGreaterThan(0)
+    expect(db.messages(direta.id).length).toBeGreaterThan(0)
   })
 
   test('asking: waits for the answer and the agent carries on with it', async () => {
@@ -165,13 +165,13 @@ describe('agentes conversam', () => {
     })
     const e = pede('suba a versão')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
+    const [ap] = db.approvals(w.id, 'pending')
     expect(ap?.ferramenta).toBe('perguntar')
-    db.respondeAprovacao(ap?.id ?? '', 'teste')
+    db.replyApproval(ap?.id ?? '', 'teste')
     motor.decide(ap?.id ?? '', 'approved', p.id)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
-    expect(db.aprovacao(ap?.id ?? '')?.resposta).toBe('teste')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
+    expect(db.approval(ap?.id ?? '')?.resposta).toBe('teste')
   })
 })

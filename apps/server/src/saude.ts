@@ -1,6 +1,6 @@
 import { statfsSync } from 'node:fs'
 import { enderecoLocal } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/tipos'
 import { compareSemver } from '@broto/tipos/versions'
 import { traduzNoIdioma } from './http/idioma'
@@ -22,8 +22,8 @@ export interface UltimaCopia {
 
 export const comparaVersao = (a: string, b: string): number => Math.sign(compareSemver(a, b))
 
-export function registraVersao(db: Banco, versao: string, agora = Date.now()): EstadoVersao {
-  const antes = db.estadoServidor<EstadoVersao>('versao')
+export function registraVersao(db: Db, versao: string, agora = Date.now()): EstadoVersao {
+  const antes = db.serverState<EstadoVersao>('versao')
   if (antes && antes.valor.atual === versao) return antes.valor
   const novo: EstadoVersao = {
     atual: versao,
@@ -31,12 +31,12 @@ export function registraVersao(db: Banco, versao: string, agora = Date.now()): E
     voltou: antes ? comparaVersao(versao, antes.valor.atual) < 0 : false,
     desde: agora,
   }
-  db.defineEstadoServidor('versao', novo, agora)
+  db.setServerState('versao', novo, agora)
   return novo
 }
 
-export function registraCopia(db: Banco, destino: string, agora = Date.now()) {
-  db.defineEstadoServidor('copia', { em: agora, destino } satisfies UltimaCopia, agora)
+export function registraCopia(db: Db, destino: string, agora = Date.now()) {
+  db.setServerState('copia', { em: agora, destino } satisfies UltimaCopia, agora)
 }
 
 export function lerDisco(pasta: string): { livre: number; total: number } | null {

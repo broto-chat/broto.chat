@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { InstallationMode, ServerNews as Novidade, UpdateResult, UpdateState } from '@broto/tipos'
 import { Falha } from './falha'
 import { comparaVersao } from './saude'
@@ -97,7 +97,7 @@ export async function procuraNovidade(
 }
 
 export interface OpcoesAtualizador {
-  db: Banco
+  db: Db
   dataDir: string
   versao: string
   canal: string
@@ -130,11 +130,11 @@ export class Atualizador {
   }
 
   private guardado(): Guardado {
-    return { ...PADRAO, ...(this.o.db.estadoServidor<Partial<Guardado>>('atualizacao')?.valor ?? {}) }
+    return { ...PADRAO, ...(this.o.db.serverState<Partial<Guardado>>('atualizacao')?.valor ?? {}) }
   }
 
   private guarda(muda: Partial<Guardado>) {
-    this.o.db.defineEstadoServidor('atualizacao', { ...this.guardado(), ...muda }, this.agora())
+    this.o.db.setServerState('atualizacao', { ...this.guardado(), ...muda }, this.agora())
   }
 
   get podeAplicar() {
@@ -232,7 +232,7 @@ export class Atualizador {
       !e.atualizandoDesde &&
       e.nova.versao !== recusada &&
       this.hora() === 4 &&
-      this.o.db.trabalhando() === 0 &&
+      this.o.db.working() === 0 &&
       !(e.resultado && !e.resultado.ok && this.agora() - e.resultado.em < 20 * HORA)
     ) {
       this.pede()

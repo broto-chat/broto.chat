@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Machine } from '@broto/tipos'
 import { CentralMaquinas } from './maquinas'
 
 describe('machine "on this server" (#550)', () => {
   const central = new CentralMaquinas({
-    db: new Banco(),
+    db: new Db(),
     avisa: () => {},
     enderecoInterno: () => 'http://127.0.0.1:3000',
     dataDir: '/tmp/broto-teste',
@@ -55,7 +55,7 @@ describe('machine "on this server" (#550)', () => {
 
   test('with the compiled program too', () => {
     const outra = new CentralMaquinas({
-      db: new Banco(),
+      db: new Db(),
       avisa: () => {},
       enderecoInterno: () => 'http://127.0.0.1:3000',
       dataDir: '/tmp/broto-teste',

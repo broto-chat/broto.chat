@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { DEFAULT_PREFERENCES } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -11,7 +11,7 @@ import type { Email } from './email'
 const dir = temporaryFolder('broto-email-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 const enviados: Email[] = []
 
 beforeAll(async () => {
@@ -82,13 +82,13 @@ test('failure and delivery email only for whoever sees the agent and the convers
       convite: cv.dados.link.split('/convite/')[1],
     })
   ).dados.pessoa.id
-  banco.definePreferencias(ws, anaId, querTudo)
-  banco.definePreferencias(ws, biaId, querTudo)
+  banco.setPreferences(ws, anaId, querTudo)
+  banco.setPreferences(ws, biaId, querTudo)
   const w = banco.workspace(ws)
   if (!w) throw new Error('sem workspace')
 
   const agente = (nome: string, setorId: string | null) =>
-    banco.criaAgente(ws, {
+    banco.createAgent(ws, {
       nome,
       funcao: nome,
       cor: 'verde',
@@ -99,45 +99,45 @@ test('failure and delivery email only for whoever sees the agent and the convers
       responsavelId: anaId,
     })
   const max = agente('Max', null)
-  const otto = agente('Otto', banco.criaSetor(ws, { nome: 'Financeiro', cor: 'verde' }).id)
+  const otto = agente('Otto', banco.createDepartment(ws, { nome: 'Financeiro', cor: 'verde' }).id)
 
   // 1. falha numa DM da Ana com o Max: a Bia não participa nem decide os pedidos do Max
-  const dm = banco.criaConversa(ws, 'direct', 'Max', [
+  const dm = banco.createConversation(ws, 'direct', 'Max', [
     { tipo: 'person', id: anaId },
     { tipo: 'agent', id: max.id },
   ])
-  const ex = banco.criaExecucao({
+  const ex = banco.createRun({
     workspaceId: ws,
     agenteId: max.id,
     conversaId: dm.id,
     pedido: 'p',
     titulo: 't',
   })
-  const falha = banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'ERRO-DA-DM' })
+  const falha = banco.updateRun(ex.id, { estado: 'failed', erro: 'ERRO-DA-DM' })
   if (!falha) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha })
   expect(para()).toEqual(['ana@acme.com'])
 
   // a mesma falha sem conversa (rotina) vai para as duas
-  const ex2 = banco.criaExecucao({ workspaceId: ws, agenteId: max.id, pedido: 'p', titulo: 't' })
-  const falha2 = banco.atualizaExecucao(ex2.id, { estado: 'failed', erro: 'x' })
+  const ex2 = banco.createRun({ workspaceId: ws, agenteId: max.id, pedido: 'p', titulo: 't' })
+  const falha2 = banco.updateRun(ex2.id, { estado: 'failed', erro: 'x' })
   if (!falha2) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha2 })
   expect(para()).toEqual(['ana@acme.com', 'bia@acme.com'])
 
   // 2. a Bia passa a ver só o que é dela: Otto (setor Financeiro) fica de fora
-  banco.mudaVisaoDoMembro(ws, biaId, { escopo: 'proprio' })
-  const ex3 = banco.criaExecucao({ workspaceId: ws, agenteId: otto.id, pedido: 'p', titulo: 't' })
-  const falha3 = banco.atualizaExecucao(ex3.id, { estado: 'failed', erro: 'ERRO-DO-SETOR' })
+  banco.changeMemberView(ws, biaId, { escopo: 'proprio' })
+  const ex3 = banco.createRun({ workspaceId: ws, agenteId: otto.id, pedido: 'p', titulo: 't' })
+  const falha3 = banco.updateRun(ex3.id, { estado: 'failed', erro: 'ERRO-DO-SETOR' })
   if (!falha3) throw new Error('no run')
   enviados.length = 0
   app.avisa(ws, { tipo: 'execucao', execucao: falha3 })
   expect(para()).toEqual(['ana@acme.com'])
 
   // entrega sem conversa do Otto: só quem vê o agente
-  const entrega = banco.criaEntrega({
+  const entrega = banco.createDelivery({
     workspaceId: ws,
     agenteId: otto.id,
     execucaoId: ex3.id,

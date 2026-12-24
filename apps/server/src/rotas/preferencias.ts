@@ -3,7 +3,7 @@ import type { Contexto } from '../http/contexto'
 import { corpo } from '../http/pedido'
 
 export function rotas({ w, db }: Contexto) {
-  w.get('/preferences', (c) => c.json(db.preferencias(c.get('workspace').id, c.get('pessoa').id)))
+  w.get('/preferences', (c) => c.json(db.preferences(c.get('workspace').id, c.get('pessoa').id)))
 
   w.put('/preferences', async (c) => {
     const hora = z.string().regex(/^\d{2}:\d{2}$/)
@@ -28,6 +28,6 @@ export function rotas({ w, db }: Contexto) {
         }),
       }),
     )
-    return c.json(db.definePreferencias(c.get('workspace').id, c.get('pessoa').id, b))
+    return c.json(db.setPreferences(c.get('workspace').id, c.get('pessoa').id, b))
   })
 }

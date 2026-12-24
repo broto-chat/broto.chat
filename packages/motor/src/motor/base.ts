@@ -1,5 +1,5 @@
 import { hostname } from 'node:os'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Agent,
   type Check,
@@ -25,7 +25,7 @@ import { lerContextoLocal, orcamentoDeContexto } from '../runtimesLocais'
 import { agora } from './comum'
 
 export interface OpcoesMotor {
-  db: Banco
+  db: Db
   dataDir: string
   avisa: (workspaceId: Id, aviso: Notice) => void
   chave: (workspaceId: Id, nome: string) => string | undefined
@@ -62,7 +62,7 @@ export interface OpcoesMotor {
   freios?: Partial<PoliticaFreios>
 }
 
-export type NovoEvento = Parameters<Banco['criaEvento']>[0]
+export type NovoEvento = Parameters<Db['createEvent']>[0]
 
 export interface MaquinasDoMotor {
   ligada(maquinaId: Id): boolean
@@ -127,7 +127,7 @@ export abstract class MotorBase {
   protected async esperaDecisao(aprovacaoId: Id, sinal?: AbortSignal) {
     const fim = Date.now() + 30 * 60_000
     while (Date.now() < fim && !sinal?.aborted) {
-      const ap = this.db.aprovacao(aprovacaoId)
+      const ap = this.db.approval(aprovacaoId)
       if (ap && ap.estado === 'expired') return 'expired'
       if (ap && ap.estado !== 'pending') return ap.estado
       await new Promise((r) => setTimeout(r, 1000))
@@ -154,8 +154,8 @@ export abstract class MotorBase {
     this.trava = { motivo, desde: agora() }
     const ids = [...this.emCurso.keys()]
     for (const ctrl of this.emCurso.values()) ctrl.abort()
-    this.db.devolveParaFila(ids)
-    const paradas = ids.map((id) => this.db.execucao(id)).filter((e): e is Run => Boolean(e))
+    this.db.returnForQueue(ids)
+    const paradas = ids.map((id) => this.db.getRun(id)).filter((e): e is Run => Boolean(e))
     for (const e of paradas) {
       this.estado(e.workspaceId, e.agenteId, 'idle')
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: e })
@@ -184,7 +184,7 @@ export abstract class MotorBase {
 
   recebe(d: NovoEvento) {
     const espera = d.tipo === 'message' ? this.juntaMs : 0
-    const r = this.db.criaEvento({ ...d, prontoEm: d.prontoEm ?? agora() + espera })
+    const r = this.db.createEvent({ ...d, prontoEm: d.prontoEm ?? agora() + espera })
     if (r.novo) {
       if (espera) this.depois(espera + 5, () => this.enfileira())
       else this.enfileira()
@@ -214,18 +214,18 @@ export abstract class MotorBase {
 
   protected reducoes(conversaId: Id, agenteId: Id): unknown {
     try {
-      return this.o.db.reducoesConversa(conversaId, agenteId)
+      return this.o.db.conversationReductions(conversaId, agenteId)
     } catch {
       return null
     }
   }
 
   protected estado(ws: Id, agenteId: Id, estado: Agent['estado'], atividade = '') {
-    const a = this.db.defineEstado(agenteId, estado, atividade)
+    const a = this.db.setState(agenteId, estado, atividade)
     if (a) this.avisa(ws, { tipo: 'agente', agente: a })
     if (estado === 'replied' || estado === 'failed') {
       this.depois(8000, () => {
-        const atual = this.db.agente(agenteId)
+        const atual = this.db.agent(agenteId)
         if (atual?.estado === estado) this.estado(ws, agenteId, 'idle')
       })
     }

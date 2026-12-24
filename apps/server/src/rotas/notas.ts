@@ -15,7 +15,7 @@ export function rotas({ app, db }: Contexto) {
 
   app.get('/api/account/release-notes', (c) => {
     const p = eu(c)
-    const vistas = db.notasVistas(p.id)
+    const vistas = db.seenNotes(p.id)
     const vista =
       vistas
         .filter((v) => comparaVersao(v, VERSAO) < 0)
@@ -33,7 +33,7 @@ export function rotas({ app, db }: Contexto) {
   })
 
   app.post('/api/account/release-notes/viewed', (c) => {
-    db.marcaNotaVista(eu(c).id, VERSAO)
+    db.seenNoteMark(eu(c).id, VERSAO)
     return c.json({ ok: true })
   })
 }

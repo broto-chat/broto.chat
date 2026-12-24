@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { InboxHealthServer } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -94,12 +94,12 @@ test('comparaVersao', () => {
 })
 
 test('registraVersao keeps the previous one, marks the return and does not repeat', () => {
-  const db = new Banco()
+  const db = new Db()
   expect(registraVersao(db, '0.2.0', 10)).toMatchObject({ anterior: null, voltou: false })
   expect(registraVersao(db, '0.2.0', 20).desde).toBe(10)
   expect(registraVersao(db, '0.3.0', 30)).toMatchObject({ anterior: '0.2.0', voltou: false, desde: 30 })
   expect(registraVersao(db, '0.2.0', 40)).toMatchObject({ anterior: '0.3.0', voltou: true })
-  db.fecha()
+  db.close()
 })
 
 describe('rota /servidor/saude', () => {
@@ -117,7 +117,7 @@ describe('rota /servidor/saude', () => {
     const r = criaApp({
       disco: () => ({ livre: 50 * 1024 ** 3, total: 100 * 1024 ** 3 }),
       config: cfg,
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('s'.repeat(32)),
     })
     const pede = (caminho: string, o: { corpo?: unknown; cookie?: string; metodo?: string } = {}) =>

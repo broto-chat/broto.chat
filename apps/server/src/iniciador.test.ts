@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
 type Json = any
 const dir = temporaryFolder('broto-inic-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -21,7 +21,7 @@ const chama = async (caminho: string) => {
   return { r, json: (await r.json()) as Json }
 }
 const evento = (tipo: string, atorTipo: 'person' | 'agent' | 'system', atorId: string | null, dados = {}) =>
-  banco.registra({ workspaceId: ws, tipo, atorTipo, atorId, resumo: tipo, dados })
+  banco.register({ workspaceId: ws, tipo, atorTipo, atorId, resumo: tipo, dados })
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
@@ -34,8 +34,8 @@ beforeAll(async () => {
   cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
   const corpo = (await r.json()) as Json
   ws = corpo.workspaces[0].id
-  pessoaId = banco.membros(ws)[0]?.id as string
-  agenteId = banco.agentes(ws)[0]?.id as string
+  pessoaId = banco.members(ws)[0]?.id as string
+  agenteId = banco.agents(ws)[0]?.id as string
 })
 afterAll(() => {
   app.encerra()
@@ -44,16 +44,16 @@ afterAll(() => {
 
 describe('initiator in the trail (#317)', () => {
   test('the server fills in: person, system, routine, handoff, memory', () => {
-    const rotina = banco.criaRotina({
+    const rotina = banco.createRoutine({
       workspaceId: ws,
       agenteId,
       nome: 'r',
       quando: 'todo dia',
       instrucao: 'x',
     })
-    const xr = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x', rotinaId: rotina.id })
-    const xp = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x', pessoaId })
-    const xs = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x' })
+    const xr = banco.createRun({ workspaceId: ws, agenteId, pedido: 'x', rotinaId: rotina.id })
+    const xp = banco.createRun({ workspaceId: ws, agenteId, pedido: 'x', pessoaId })
+    const xs = banco.createRun({ workspaceId: ws, agenteId, pedido: 'x' })
 
     expect(evento('a.pessoa', 'person', pessoaId)).toMatchObject({
       iniciador: 'person',
@@ -68,7 +68,7 @@ describe('initiator in the trail (#317)', () => {
       iniciador: 'person',
       iniciadorId: pessoaId,
     })
-    const dl = banco.criaDelegacao({
+    const dl = banco.createDelegation({
       workspaceId: ws,
       deAgenteId: agenteId,
       paraAgenteId: agenteId,
@@ -96,16 +96,16 @@ describe('initiator in the trail (#317)', () => {
   })
 
   test('invented id or from another workspace does not become an initiator', () => {
-    const outro = banco.criaWorkspace('Outro', pessoaId)
-    const agenteOutro = banco.agentes(outro.id)[0]?.id as string
-    const rotinaOutra = banco.criaRotina({
+    const outro = banco.createWorkspace('Outro', pessoaId)
+    const agenteOutro = banco.agents(outro.id)[0]?.id as string
+    const rotinaOutra = banco.createRoutine({
       workspaceId: outro.id,
       agenteId: agenteOutro ?? agenteId,
       nome: 'r',
       quando: 'todo dia',
       instrucao: 'x',
     })
-    const xOutra = banco.criaExecucao({
+    const xOutra = banco.createRun({
       workspaceId: outro.id,
       agenteId: agenteOutro ?? agenteId,
       pedido: 'x',
@@ -149,7 +149,7 @@ describe('initiator in the trail (#317)', () => {
       `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at)
        VALUES ('velho', '${ws}', 'antigo', 'pessoa', 'p', 'antigo', '{}', 1)`,
     )
-    const velho = banco.eventos(ws, 1000).find((e) => e.id === 'velho')
+    const velho = banco.events(ws, 1000).find((e) => e.id === 'velho')
     expect(velho?.iniciador).toBe('unrecorded')
     expect(velho?.iniciadorId).toBeNull()
   })

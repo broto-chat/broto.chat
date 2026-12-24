@@ -5,7 +5,7 @@ import { ErroPedido } from '../http/pedido'
 
 export function rotas({ app, db, motor }: Contexto) {
   const chamaGancho = async (c: Context) => {
-    const v = db.vigiaDoToken(hashDoToken(c.req.param('token') ?? ''))
+    const v = db.tokenWatcher(hashDoToken(c.req.param('token') ?? ''))
     if (v?.tipo !== 'hook' || v.estado !== 'active' || v.expiraEm <= Date.now())
       throw new ErroPedido(404, 'Link not found or expired.')
     const corpo =
@@ -18,7 +18,7 @@ export function rotas({ app, db, motor }: Contexto) {
       null
     if (!motor.chamaGancho(v, corpo.slice(0, 16_000), entrega ? entrega.slice(0, 200) : null))
       throw new ErroPedido(404, 'Link not found or expired.')
-    db.registra({
+    db.register({
       workspaceId: v.workspaceId,
       tipo: 'vigia.gancho',
       atorTipo: 'system',

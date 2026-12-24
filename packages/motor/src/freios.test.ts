@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { Freios, MAX_ALERTAS } from './freios'
 import { Motor } from './motor'
@@ -47,10 +47,10 @@ describe('freios', () => {
 
 describe('engine brakes', () => {
   const montar = (freios: object) => {
-    const db = new Banco()
-    const pes = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', pes.id)
-    const agente = db.criaAgente(w.id, {
+    const db = new Db()
+    const pes = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', pes.id)
+    const agente = db.createAgent(w.id, {
       nome: 'Teo',
       funcao: 'Dev',
       cor: 'turquoise',
@@ -70,11 +70,11 @@ describe('engine brakes', () => {
       freios,
     })
     const evento = (tipo: 'webhook' | 'routine', titulo: string) =>
-      db.criaEvento({ workspaceId: w.id, agenteId: agente.id, tipo, titulo, texto: titulo, prontoEm: 0 })
+      db.createEvent({ workspaceId: w.id, agenteId: agente.id, tipo, titulo, texto: titulo, prontoEm: 0 })
     return { db, w, agente, pes, motor, evento }
   }
-  const fecha = (db: Banco, w: { id: string }) => {
-    for (const e of db.execucoes(w.id)) db.atualizaExecucao(e.id, { estado: 'ready' })
+  const fecha = (db: Db, w: { id: string }) => {
+    for (const e of db.runs(w.id)) db.updateRun(e.id, { estado: 'ready' })
   }
 
   test('a repeated alert becomes a summary and creates no run', () => {
@@ -84,9 +84,9 @@ describe('engine brakes', () => {
     fecha(db, w)
     evento('webhook', 'disco cheio')
     expect(motor.consomeEventos()).toBe(0)
-    expect(db.execucoes(w.id)).toHaveLength(1)
-    expect(db.eventosEntrada(w.id).map((e) => e.estado)).toContain('discarded')
-    expect(db.eventos(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(true)
+    expect(db.runs(w.id)).toHaveLength(1)
+    expect(db.inputEvents(w.id).map((e) => e.estado)).toContain('discarded')
+    expect(db.events(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(true)
   })
 
   test('job cap refuses with a trace', () => {
@@ -96,13 +96,13 @@ describe('engine brakes', () => {
     fecha(db, w)
     evento('routine', 'b')
     expect(motor.consomeEventos()).toBe(0)
-    expect(db.execucoes(w.id)).toHaveLength(1)
-    expect(db.eventos(w.id).some((e) => e.tipo === 'freio.teto')).toBe(true)
+    expect(db.runs(w.id)).toHaveLength(1)
+    expect(db.events(w.id).some((e) => e.tipo === 'freio.teto')).toBe(true)
   })
 
   test("a person's message is not dropped by the cap: it stays in the inbox and the conversation gets a single notice", () => {
     const { db, w, agente, pes, motor } = montar({ tetoTrabalhos: 1, janelaAlertaMs: 0 })
-    const conversa = db.criaConversa(
+    const conversa = db.createConversation(
       w.id,
       'direct',
       'Ana e Teo',
@@ -113,7 +113,7 @@ describe('engine brakes', () => {
       { agenteId: agente.id },
     )
     const msg = (texto: string) =>
-      db.criaEvento({
+      db.createEvent({
         workspaceId: w.id,
         agenteId: agente.id,
         tipo: 'message',
@@ -127,8 +127,8 @@ describe('engine brakes', () => {
     msg('dois')
     expect(motor.consomeEventos()).toBe(0)
     expect(motor.consomeEventos()).toBe(0)
-    expect(db.eventosEntrada(w.id).filter((e) => e.estado === 'pending')).toHaveLength(1)
-    const avisos = db.mensagens(conversa.id).filter((m) => m.texto.includes('vou esperar'))
+    expect(db.inputEvents(w.id).filter((e) => e.estado === 'pending')).toHaveLength(1)
+    const avisos = db.messages(conversa.id).filter((m) => m.texto.includes('vou esperar'))
     expect(avisos).toHaveLength(1)
   })
 
@@ -139,6 +139,6 @@ describe('engine brakes', () => {
     fecha(db, w)
     evento('routine', 'manual')
     expect(motor.consomeEventos()).toBe(1)
-    expect(db.eventos(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(false)
+    expect(db.events(w.id).some((e) => e.tipo === 'freio.alerta')).toBe(false)
   })
 })

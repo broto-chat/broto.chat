@@ -29,16 +29,16 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const t = texto(a.texto).trim().slice(0, 500)
       if (!t) throw new Error('nothing to save')
-      const ja = ctx.db.memorias(ctx.agente.id).find((m) => sameMemory(m.texto, t))
+      const ja = ctx.db.memories(ctx.agente.id).find((m) => sameMemory(m.texto, t))
       if (ja) {
         if (t.length > ja.texto.length) {
-          const m = ctx.db.atualizaMemoria(ja.id, { texto: t })
+          const m = ctx.db.updateMemory(ja.id, { texto: t })
           if (m) ctx.avisa({ tipo: 'memoria', memoria: m })
           return 'I already knew that; updated it with the new text.'
         }
         return 'Already saved.'
       }
-      const m = ctx.db.criaMemoria({
+      const m = ctx.db.createMemory({
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
         texto: t,
@@ -60,7 +60,7 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => `Search memory: ${texto(a.busca)}`,
     async executa(ctx, a) {
       if (!termosDaBusca(texto(a.busca)).length) throw new Error('say what to search for')
-      const todas = ctx.db.memorias(ctx.agente.id, 'active')
+      const todas = ctx.db.memories(ctx.agente.id, 'active')
       const ids = (await ctx.buscaSimilar?.(todas, texto(a.busca))) ?? null
       if (ids?.length) {
         const porId = new Map(todas.map((m) => [m.id, m]))
@@ -84,9 +84,9 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'low',
     titulo: (a) => `Follow /${nomeDeHabilidade(texto(a.nome))}`,
     async executa(ctx, a) {
-      const h = ctx.db.habilidadePorNome(ctx.agente.workspaceId, nomeDeHabilidade(texto(a.nome)))
+      const h = ctx.db.skillByName(ctx.agente.workspaceId, nomeDeHabilidade(texto(a.nome)))
       if (!h || (h.agenteId && h.agenteId !== ctx.agente.id)) throw new Error('skill not found')
-      ctx.db.usaHabilidade(h.id)
+      ctx.db.useSkill(h.id)
       const arquivos = await anexosNaPasta(ctx.db, h, (c, d) => arquivosDe(ctx).escrever(c, d))
       return `${h.titulo}\n\n${h.instrucao}${arquivos}`
     },
@@ -110,10 +110,10 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const nome = nomeDeHabilidade(texto(a.nome))
       if (!nome) throw new Error('invalid name')
-      const existe = ctx.db.habilidadePorNome(ctx.agente.workspaceId, nome, true)
+      const existe = ctx.db.skillByName(ctx.agente.workspaceId, nome, true)
       const h = existe
-        ? ctx.db.atualizaHabilidade(existe.id, { titulo: texto(a.titulo), instrucao: texto(a.instrucao) })
-        : ctx.db.criaHabilidade({
+        ? ctx.db.updateSkill(existe.id, { titulo: texto(a.titulo), instrucao: texto(a.instrucao) })
+        : ctx.db.createSkill({
             workspaceId: ctx.agente.workspaceId,
             nome,
             titulo: texto(a.titulo, nome),

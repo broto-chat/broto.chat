@@ -35,7 +35,7 @@ function contexto(execucao: Record<string, unknown>) {
     },
     agente: { id: 'a1' },
     db: {
-      criaMensagem: (d: Record<string, unknown>) => {
+      createMessage: (d: Record<string, unknown>) => {
         const m = { id: `m${criadas.length}`, ...d }
         criadas.push(m)
         return m

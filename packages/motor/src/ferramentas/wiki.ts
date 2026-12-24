@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Agent,
   checkSensitive,
@@ -21,9 +21,9 @@ export const nomeDeSlug = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 60)
 
-export function slugLivre(db: Banco, ws: string, base: string) {
+export function slugLivre(db: Db, ws: string, base: string) {
   let s = base
-  for (let i = 2; db.paginaPorSlug(ws, s); i++) s = `${base}-${i}`
+  for (let i = 2; db.pageBySlug(ws, s); i++) s = `${base}-${i}`
   return s
 }
 
@@ -52,7 +52,7 @@ export const ferramentas: Ferramenta[] = [
       if (!ws) throw new Error('workspace is gone')
       const tipo = texto(a.tipo).trim()
       const achados = ctx.db
-        .buscaCerebro(ws.id, texto(a.consulta), { ...(tipo ? { tipo } : {}), limite: 12 })
+        .brainSearch(ws.id, texto(a.consulta), { ...(tipo ? { tipo } : {}), limite: 12 })
         .filter((x) => visivel(x.nota, ctx.agente))
         .slice(0, 6)
       if (!achados.length)
@@ -86,7 +86,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
-      const n = ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota)))
+      const n = ctx.db.pageBySlug(ws.id, nomeDeSlug(texto(a.nota)))
       if (!n || n.estado === 'archived' || !visivel(n, ctx.agente))
         throw new Error(`note ${texto(a.nota)} does not exist`)
       const t = typeOf(ws.ajustes.cerebro, n.tipo)
@@ -140,7 +140,7 @@ export const ferramentas: Ferramenta[] = [
       const titulo = texto(a.titulo).trim().slice(0, 120)
       const resumo = texto(a.resumo).trim().replace(/\s+/g, ' ').slice(0, 200)
       if (!titulo || !resumo) throw new Error('missing the title or the summary')
-      const existe = texto(a.nota) ? ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota))) : null
+      const existe = texto(a.nota) ? ctx.db.pageBySlug(ws.id, nomeDeSlug(texto(a.nota))) : null
       if (texto(a.nota) && !existe)
         throw new Error(`note ${texto(a.nota)} does not exist; leave nota empty to create`)
       const t = regras.tipos.find((x) => x.id === (texto(a.tipo).trim() || existe?.tipo))
@@ -164,13 +164,13 @@ export const ferramentas: Ferramenta[] = [
       if (existe) {
         n =
           revisa && existe.estado === 'active'
-            ? ctx.db.atualizaPagina(existe.id, {
+            ? ctx.db.updatePage(existe.id, {
                 proposta: { titulo, resumo, corpo, motivo, agenteId: ctx.agente.id, em: Date.now() },
                 editorTipo: existe.editorTipo,
                 editorId: existe.editorId,
                 revisadaEm: existe.revisadaEm,
               })
-            : ctx.db.atualizaPagina(existe.id, {
+            : ctx.db.updatePage(existe.id, {
                 titulo,
                 resumo,
                 corpo,
@@ -179,7 +179,7 @@ export const ferramentas: Ferramenta[] = [
                 editorId: ctx.agente.id,
               })
       } else {
-        n = ctx.db.criaPagina({
+        n = ctx.db.createPage({
           workspaceId: ws.id,
           slug: slugLivre(ctx.db, ws.id, nomeDeSlug(titulo) || 'nota'),
           titulo,
@@ -193,7 +193,7 @@ export const ferramentas: Ferramenta[] = [
         })
       }
       if (!n) throw new Error('could not save')
-      ctx.db.registra({
+      ctx.db.register({
         workspaceId: ws.id,
         tipo: revisa ? 'cerebro.sugerido' : existe ? 'cerebro.alterado' : 'cerebro.criado',
         atorTipo: 'agent',

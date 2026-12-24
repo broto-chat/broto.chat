@@ -42,7 +42,7 @@ export abstract class MotorDesfecho extends MotorControle {
     if (!e.conversaId) return
     const chave = `${e.conversaId}:${e.threadId ?? ''}`
     if (this.resumindo.has(chave)) return
-    const anterior = this.db.resumoConversa(e.conversaId, e.threadId)
+    const anterior = this.db.conversationSummary(e.conversaId, e.threadId)
     const linhas = depoisDo(this.linhasDa(e.conversaId, e.threadId), anterior)
     if (linhas.length < JANELA + DOBRA_A_PARTIR) return
     const dobrar = linhas.slice(0, linhas.length - JANELA)
@@ -63,11 +63,11 @@ export abstract class MotorDesfecho extends MotorControle {
             pasta: pastaDoAgente(this.o.dataDir, agente.id),
           })
           texto = r.texto.trim()
-          this.db.atualizaExecucao(e.id, { tokens: r.uso })
+          this.db.updateRun(e.id, { tokens: r.uso })
         } catch {}
       }
       if (!texto) texto = resumoExtrativo(anterior?.texto ?? '', dobrar)
-      this.db.salvaResumoConversa(
+      this.db.saveConversationSummary(
         e.conversaId,
         e.threadId,
         texto.slice(0, 6000),
@@ -114,7 +114,7 @@ export abstract class MotorDesfecho extends MotorControle {
     }
     this.ultimaVerificacao = v
     if (!v.permitir)
-      this.db.registra({
+      this.db.register({
         workspaceId: ws.id,
         tipo: 'autonomia.barrada',
         atorTipo: 'agent',
@@ -131,7 +131,7 @@ export abstract class MotorDesfecho extends MotorControle {
   protected postaPedido(e: Run, agente: Agent, aprovacaoId: Id, titulo: string) {
     if (!e.conversaId) return
     const ultima = this.db
-      .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
+      .messages(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
       .at(-1)
     const juntaNela =
       ultima &&
@@ -142,7 +142,7 @@ export abstract class MotorDesfecho extends MotorControle {
       ultima.partes.every((p) => p.tipo === 'approval')
     if (ultima && juntaNela) {
       const partes: Part[] = [...ultima.partes, { tipo: 'approval', aprovacaoId }]
-      const m = this.db.atualizaMensagem(ultima.id, {
+      const m = this.db.updateMessage(ultima.id, {
         texto: textoDoPedido(partes.length, titulo, this.idiomaDaVez(e.pessoaId, agente)),
         partes,
       })
@@ -158,7 +158,7 @@ export abstract class MotorDesfecho extends MotorControle {
 
   protected posta(e: Run, agente: Agent, texto: string, partes: Part[]) {
     if (!e.conversaId) return null
-    const m = this.db.criaMensagem({
+    const m = this.db.createMessage({
       conversaId: e.conversaId,
       threadId: e.threadId,
       autorTipo: 'agent',
@@ -173,7 +173,7 @@ export abstract class MotorDesfecho extends MotorControle {
 
   protected semPessoa(e: Run) {
     if (e.delegacaoId) return false
-    const eventos = this.db.eventosDaExecucao(e.id)
+    const eventos = this.db.runEvents(e.id)
     if (!eventos.length) return false
     return !eventos.some(
       (ev) =>
@@ -186,7 +186,7 @@ export abstract class MotorDesfecho extends MotorControle {
   protected repete(e: Run, agente: Agent, texto: string) {
     if (!e.conversaId || !texto) return false
     const ultima = this.db
-      .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 3 })
+      .messages(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 3 })
       .at(-1)
     const repetiu =
       !!ultima &&
@@ -195,7 +195,7 @@ export abstract class MotorDesfecho extends MotorControle {
       agora() - ultima.criadoEm < 30 * 60_000 &&
       equalAlmost(ultima.texto, texto, 0.35)
     if (repetiu)
-      this.db.registra({
+      this.db.register({
         workspaceId: e.workspaceId,
         tipo: 'agente.calou',
         atorTipo: 'agent',
@@ -209,14 +209,14 @@ export abstract class MotorDesfecho extends MotorControle {
   protected statusDeNovo(e: Run, agente: Agent, texto: string) {
     if (!e.conversaId || !ehStatusSemNovidade(texto)) return false
     const anterior = this.db
-      .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 30 })
+      .messages(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 30 })
       .filter(
         (m) => m.autorTipo === 'agent' && m.autorId === agente.id && agora() - m.criadoEm < 3 * 3_600_000,
       )
       .at(-1)
     const repetiu = Boolean(anterior && ehStatusSemNovidade(anterior.texto))
     if (repetiu)
-      this.db.registra({
+      this.db.register({
         workspaceId: e.workspaceId,
         tipo: 'agente.calou',
         atorTipo: 'agent',
@@ -228,23 +228,23 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected acordaMarcados(e: Run, agente: Agent, m: Message) {
-    const conv = e.conversaId ? this.db.conversa(e.conversaId) : null
+    const conv = e.conversaId ? this.db.conversation(e.conversaId) : null
     if (conv?.tipo !== 'channel' || !m.texto) return
     const modos = conv.respostas ?? {}
-    const quemPediu = e.delegacaoId ? this.db.delegacao(e.delegacaoId)?.deAgenteId : null
+    const quemPediu = e.delegacaoId ? this.db.delegation(e.delegacaoId)?.deAgenteId : null
     const candidatos = this.db
-      .agentes(e.workspaceId)
+      .agents(e.workspaceId)
       .filter((a) => !a.arquivado && a.id !== agente.id && a.id !== quemPediu && modos[a.id] !== 'nunca')
     const ids = textMarked(m.texto, candidatos)
     if (!ids.length) return
-    const eventos = this.db.eventosDaExecucao(e.id)
+    const eventos = this.db.runEvents(e.id)
     const daPessoa = eventos.some(
       (ev) =>
         ev.tipo === 'message' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
     )
     const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => keyDepth(ev.chave)))) + 1
     if (passo > MAX_CHAIN) {
-      this.db.registra({
+      this.db.register({
         workspaceId: e.workspaceId,
         tipo: 'agente.cadeia_longa',
         atorTipo: 'agent',
@@ -264,7 +264,7 @@ export abstract class MotorDesfecho extends MotorControle {
       if (vezes.length >= 8) continue
       this.pares.set(par, [...vezes, t])
       const acorda = () => {
-        this.db.adicionaParticipante(conv.id, { tipo: 'agent', id })
+        this.db.addParticipant(conv.id, { tipo: 'agent', id })
         this.recebe({
           workspaceId: e.workspaceId,
           agenteId: id,
@@ -286,7 +286,7 @@ export abstract class MotorDesfecho extends MotorControle {
         (sim) => {
           if (sim) acorda()
           else
-            this.db.registra({
+            this.db.register({
               workspaceId: e.workspaceId,
               tipo: 'agente.nao_acordou',
               atorTipo: 'agent',
@@ -318,16 +318,16 @@ export abstract class MotorDesfecho extends MotorControle {
       esforco: 'low',
       pasta: pastaDoAgente(this.o.dataDir, alvo.id),
     })
-    this.db.atualizaExecucao(e.id, { tokens: r.uso })
+    this.db.updateRun(e.id, { tokens: r.uso })
     return deveAcordar(r.texto)
   }
 
   protected cumprePromessa(e: Run, agente: Agent, texto: string) {
     const minutos = promisedReturn(texto)
     if (minutos === null || this.comVolta.has(e.id) || !e.conversaId) return
-    if (this.db.delegacoesDaOrigem(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))) return
+    if (this.db.originDelegations(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))) return
     const trecho = texto.replace(/\s+/g, ' ').slice(0, 300)
-    const r = this.db.criaRotina({
+    const r = this.db.createRoutine({
       workspaceId: e.workspaceId,
       agenteId: agente.id,
       nome: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.retornoNome', { trecho: trecho.slice(0, 60) }),
@@ -338,7 +338,7 @@ export abstract class MotorDesfecho extends MotorControle {
     })
     this.comVolta.add(e.id)
     this.avisa(e.workspaceId, { tipo: 'rotina', rotina: r })
-    this.db.registra({
+    this.db.register({
       workspaceId: e.workspaceId,
       tipo: 'agente.retorno_marcado',
       atorTipo: 'system',
@@ -357,7 +357,7 @@ export abstract class MotorDesfecho extends MotorControle {
     const limpo = semSilencio(texto).trim()
     const reagiu =
       e.conversaId && !limpo && !partes.length && temSilencio(texto)
-        ? this.db.agenteReagiuDesde(agente.id, e.conversaId as Id, e.criadoEm)
+        ? this.db.agentReactedSince(agente.id, e.conversaId as Id, e.criadoEm)
         : false
     const calado =
       reagiu ||
@@ -375,19 +375,19 @@ export abstract class MotorDesfecho extends MotorControle {
     )
     if (e.tarefaId) this.segueTarefa(e, agente, texto)
     if (e.rotinaId) {
-      const r = this.db.atualizaRotina(e.rotinaId, { ultimoEstado: 'ready' })
+      const r = this.db.updateRoutine(e.rotinaId, { ultimoEstado: 'ready' })
       if (r) this.avisa(e.workspaceId, { tipo: 'rotina', rotina: r })
     }
   }
 
   protected esperaAlguem(e: Run) {
     if (this.comVolta.has(e.id)) return true
-    if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pending')) return true
-    return this.db.delegacoesDaOrigem(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))
+    if (this.db.runApprovals(e.id).some((a) => a.estado === 'pending')) return true
+    return this.db.originDelegations(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))
   }
 
   protected segueTarefa(e: Run, agente: Agent, resposta = '') {
-    const t = this.db.tarefa(e.tarefaId as Id)
+    const t = this.db.task(e.tarefaId as Id)
     if (!t) return
     const abertos = t.plano.filter((i) => !i.feito)
     if (!abertos.length && t.plano.length >= 2) {
@@ -398,13 +398,13 @@ export abstract class MotorDesfecho extends MotorControle {
       return
     }
     const emSegundoPlano = this.db
-      .trabalhosDoAgente(agente.id, 20)
+      .agentJobs(agente.id, 20)
       .some(
         (x) => x.id !== e.id && x.tarefaId === t.id && ['queued', 'running', 'waiting'].includes(x.estado),
       )
     if (emSegundoPlano && abertos.length) {
       if (t.estado !== 'doing') {
-        const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
+        const x = this.db.updateTask(t.id, { estado: 'doing' })
         if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       }
       return
@@ -414,10 +414,10 @@ export abstract class MotorDesfecho extends MotorControle {
     const parado = this.marcaDaVolta.get(t.id) === marca
     if ((abertos.length || !t.plano.length) && (espera || (parado && abertos.length))) {
       this.marcaDaVolta.delete(t.id)
-      const x = this.db.atualizaTarefa(t.id, { estado: 'doing' })
+      const x = this.db.updateTask(t.id, { estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       if (parado && !espera) {
-        const c = this.db.comentaTarefa(t.id, {
+        const c = this.db.commentTask(t.id, {
           autorTipo: 'agent',
           autorId: agente.id,
           texto: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.voltouSemAvancar', {
@@ -432,7 +432,7 @@ export abstract class MotorDesfecho extends MotorControle {
     }
     if (t.continuar && abertos.length && t.voltas < MAX_TASK_ROUNDS && !agente.pausado) {
       this.marcaDaVolta.set(t.id, marca)
-      const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
+      const x = this.db.updateTask(t.id, { voltas: t.voltas + 1, estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
       const proximo = abertos[0] as TaskPlanItem
       this.recebe({
@@ -452,15 +452,15 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected paraRevisao(ws: Id, tarefaId: Id) {
-    const x = this.db.atualizaTarefa(tarefaId, { estado: 'review' })
+    const x = this.db.updateTask(tarefaId, { estado: 'review' })
     if (x) this.avisa(ws, { tipo: 'tarefa', tarefa: x })
   }
 
   protected continuaTarefa(e: Run, agente: Agent, tarefaId: Id, extra = '') {
-    const t = this.db.tarefa(tarefaId)
+    const t = this.db.task(tarefaId)
     const proximo = t?.plano.find((i) => !i.feito)
     if (!t || !proximo) return
-    const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
+    const x = this.db.updateTask(t.id, { voltas: t.voltas + 1, estado: 'doing' })
     if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     this.recebe({
       workspaceId: e.workspaceId,
@@ -476,7 +476,7 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected async avaliaTarefa(e: Run, agente: Agent, resposta: string) {
-    const t = this.db.tarefa(e.tarefaId as Id)
+    const t = this.db.task(e.tarefaId as Id)
     if (!t) return
     let texto = 'APPROVED: no model to evaluate'
     if (agente.provedor !== 'demo') {
@@ -489,7 +489,7 @@ export abstract class MotorDesfecho extends MotorControle {
         esforco: 'medium',
         pasta: pastaDoAgente(this.o.dataDir, agente.id),
       })
-      this.db.atualizaExecucao(e.id, { tokens: r.uso })
+      this.db.updateRun(e.id, { tokens: r.uso })
       texto = r.texto
     }
     const a = leAvaliacao(
@@ -498,14 +498,14 @@ export abstract class MotorDesfecho extends MotorControle {
     )
     const tr = tradutorNucleo(this.idiomaDe(agente))
     const comenta = (msg: string) => {
-      const x = this.db.comentaTarefa(t.id, { autorTipo: 'agent', autorId: agente.id, texto: msg })
+      const x = this.db.commentTask(t.id, { autorTipo: 'agent', autorId: agente.id, texto: msg })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     }
     if (!a.aprovado && t.continuar && t.voltas < MAX_TASK_ROUNDS && !agente.pausado) {
       const plano = t.plano.map((i) =>
         a.refazer.includes(i.id) ? { ...i, feito: false, verificacao: '' } : i,
       )
-      this.db.atualizaTarefa(t.id, { plano })
+      this.db.updateTask(t.id, { plano })
       comenta(tr.t('desfecho.avaliacaoRefazer', { itens: a.refazer.join(', '), motivo: a.motivo }))
       this.continuaTarefa(e, agente, t.id, `The evaluation asked to redo: ${a.motivo}\n\n`)
       return

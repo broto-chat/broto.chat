@@ -22,8 +22,8 @@ export function rotas({
     `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/machine/install.sh | sh -s -- --token ${token}`
 
   const chaveDaNuvem = async (ws: Id, n: ProvedorNuvem) => {
-    const it = db.itemCofrePorNome(ws, n.chave)
-    const v = it && db.valorCofre(it.id)
+    const it = db.vaultItemByName(ws, n.chave)
+    const v = it && db.vaultValue(it.id)
     return v ? await cifra.decifra(v) : null
   }
 
@@ -37,7 +37,7 @@ export function rotas({
         chave,
         regioes,
         tamanhos,
-        temChave: Boolean(db.itemCofrePorNome(ws.id, chave)),
+        temChave: Boolean(db.vaultItemByName(ws.id, chave)),
       })),
     })
   })
@@ -67,15 +67,15 @@ export function rotas({
   const esperaIp = async (ws: Id, maquinaId: Id, n: ProvedorNuvem, token: string, idExterno: string) => {
     for (let i = 0; i < 30; i++) {
       await Bun.sleep(i === 0 ? 5_000 : 10_000)
-      const m = db.maquina(maquinaId)
+      const m = db.machine(maquinaId)
       if (!m?.nuvem) return
       const ip = await n.ipPublico(token, idExterno).catch(() => null)
       if (ip) {
-        const nova = db.atualizaMaquina(m.id, { nuvem: { ...m.nuvem, ip } })
+        const nova = db.updateMachine(m.id, { nuvem: { ...m.nuvem, ip } })
         if (nova) avisa(ws, { tipo: 'maquina', maquina: nova })
         for (let j = 0; j < 30; j++) {
           await Bun.sleep(20_000)
-          const agora = db.maquina(maquinaId)
+          const agora = db.machine(maquinaId)
           if (agora?.estado !== 'new') return
         }
         return falhouNaNuvem(
@@ -92,13 +92,13 @@ export function rotas({
     )
   }
   const falhouNaNuvem = (ws: Id, maquinaId: Id, erro: string) => {
-    const m = db.maquina(maquinaId)
+    const m = db.machine(maquinaId)
     if (m?.estado !== 'new') return
-    const nova = db.atualizaMaquina(m.id, { estado: 'error', erro })
+    const nova = db.updateMachine(m.id, { estado: 'error', erro })
     if (nova) avisa(ws, { tipo: 'maquina', maquina: nova })
   }
 
-  w.get('/machines', (c) => c.json(db.maquinas(c.get('workspace').id)))
+  w.get('/machines', (c) => c.json(db.machines(c.get('workspace').id)))
 
   w.post('/machines', async (c) => {
     exige(c, 'maquinas.gerenciar')
@@ -127,7 +127,7 @@ export function rotas({
         throw new ErroPedido(400, 'Save the API key as {name} in the vault first.', { name: nuvem.chave })
     }
     const token = novoToken()
-    const m = db.criaMaquina({ workspaceId: ws.id, nome: b.nome, tipo: b.tipo }, hashToken(token))
+    const m = db.createMachine({ workspaceId: ws.id, nome: b.nome, tipo: b.tipo }, hashToken(token))
     try {
       if (nuvem && chaveNuvem) {
         const regiao = b.regiao ?? nuvem.regioes[0]?.id ?? ''
@@ -138,20 +138,20 @@ export function rotas({
           tamanho,
           cloudInit: cloudInitDaVps(cfg.PUBLIC_URL.replace(/\/$/, ''), token),
         })
-        const nova = db.atualizaMaquina(m.id, {
+        const nova = db.updateMachine(m.id, {
           nuvem: { provedor: nuvem.id, idExterno, regiao, tamanho, ip: null },
         })
         if (nova) Object.assign(m, nova)
         void esperaIp(ws.id, m.id, nuvem, chaveNuvem, idExterno)
       } else if (b.tipo === 'server') {
-        db.guardaSegredo(ws.id, `maquina:${m.id}`, await cifra.cifra(token))
+        db.saveSecret(ws.id, `maquina:${m.id}`, await cifra.cifra(token))
         maquinas.ligaNoServidor(m, token)
       } else if (b.tipo === 'docker') await maquinas.ligaNoDocker(m, token)
     } catch (e) {
-      db.apagaMaquina(m.id)
+      db.deleteMachine(m.id)
       throw ErroPedido.de(400, e)
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'maquina.criada',
       atorTipo: 'person',
@@ -169,20 +169,20 @@ export function rotas({
   w.post('/machines/:id/token', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
     if (m.tipo !== 'connected') throw new ErroPedido(400, 'Only connected machines can rotate their token.')
     const token = novoToken()
     maquinas.remove(m)
-    db.atualizaMaquina(m.id, { tokenHash: hashToken(token), estado: 'new' })
+    db.updateMachine(m.id, { tokenHash: hashToken(token), estado: 'new' })
     return c.json({ token, comando: comandoMaquina(token) })
   })
 
   w.patch('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ nome: z.string().trim().min(1).max(60) }))
-    const nova = db.atualizaMaquina(m.id, b)
+    const nova = db.updateMachine(m.id, b)
     if (b.nome !== m.nome)
       registraMudancaDaTela(c, {
         alvoTipo: 'maquina',
@@ -199,7 +199,7 @@ export function rotas({
   w.delete('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
     if (m.nuvem) {
       const n = nuvens.find((x) => x.id === m.nuvem?.provedor)
       const chave = n && (await chaveDaNuvem(ws.id, n))
@@ -209,13 +209,13 @@ export function rotas({
         })
     }
     maquinas.remove(m)
-    const usam = db.agentes(ws.id).filter((a) => a.maquinaId === m.id)
-    db.apagaMaquina(m.id)
+    const usam = db.agents(ws.id).filter((a) => a.maquinaId === m.id)
+    db.deleteMachine(m.id)
     if (db.workspace(ws.id)?.ajustes.maquinaPadraoId === m.id) {
-      db.atualizaWorkspace(ws.id, { ajustes: { maquinaPadraoId: null } })
+      db.updateWorkspace(ws.id, { ajustes: { maquinaPadraoId: null } })
       avisa(ws.id, { tipo: 'workspace' })
     }
-    db.apagaSegredo(ws.id, `maquina:${m.id}`)
+    db.deleteSecret(ws.id, `maquina:${m.id}`)
     registraMudancaDaTela(c, {
       alvoTipo: 'maquina',
       alvoId: m.id,
@@ -225,7 +225,7 @@ export function rotas({
       depois: { apagada: true },
     })
     for (const a of usam) {
-      const x = db.agente(a.id)
+      const x = db.agent(a.id)
       if (x) avisa(ws.id, { tipo: 'agente', agente: x })
     }
     avisa(ws.id, { tipo: 'maquina', maquina: m, removida: true })
@@ -233,7 +233,7 @@ export function rotas({
   })
 
   w.get('/machines/:id/health', async (c) => {
-    const m = doWs(db.maquina(c.req.param('id')), c.get('workspace'))
+    const m = doWs(db.machine(c.req.param('id')), c.get('workspace'))
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     return c.json(await maquinas.pede<HealthResponse>(m.id, { tipo: 'saude' }, 10_000))
   })
@@ -241,10 +241,10 @@ export function rotas({
   w.post('/machines/:id/restart', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     await maquinas.pede(m.id, { tipo: 'reinicia' }, 10_000)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'maquina.reiniciada',
       atorTipo: 'person',
@@ -257,17 +257,17 @@ export function rotas({
 
   w.get('/machines/:id/log', (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
     return c.json({
-      eventos: db.eventos(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
+      eventos: db.events(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
       ordens: maquinas.registro(m.id).slice(0, 100),
     })
   })
 
   w.get('/machines/:id/screen/:agente/photo', async (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
-    const a = doWs(db.agente(c.req.param('agente')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
     const t = await maquinas.tela(m.id, a.id).catch((e) => {
@@ -280,8 +280,8 @@ export function rotas({
 
   w.get('/machines/:id/screen/:agente/thumbnail', async (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
-    const a = doWs(db.agente(c.req.param('agente')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     if (!maquinas.ligada(m.id)) return c.body(null, 204)
     const largura = Math.min(960, Math.max(160, Number(c.req.query('largura')) || 480))
@@ -294,8 +294,8 @@ export function rotas({
 
   w.get('/machines/:id/screen/:agente', (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
-    const a = doWs(db.agente(c.req.param('agente')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     return c.json(maquinas.estadoTela(m.id, a.id))
   })
@@ -303,8 +303,8 @@ export function rotas({
   w.get('/machines/:id/screen/:agente/usage', async (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa')
-    const m = doWs(db.maquina(c.req.param('id')), ws)
-    const a = doWs(db.agente(c.req.param('agente')), ws)
+    const m = doWs(db.machine(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     const JANELA = 120_000
     const vazio = { agora: Date.now(), janelaMs: JANELA, atual: null, ultimo: null, recentes: [] }
@@ -313,11 +313,11 @@ export function rotas({
     if (!uso) return c.json(vazio)
     const agora = Date.now()
     const visto = (u: { conversaId: string | null; agenteId: string; em: number; acoes: number }) => {
-      const conv = u.conversaId ? db.conversa(u.conversaId) : null
+      const conv = u.conversaId ? db.conversation(u.conversaId) : null
       const pode =
         conv &&
         conv.workspaceId === ws.id &&
-        db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === eu.id)
+        db.participants(conv.id).some((x) => x.tipo === 'person' && x.id === eu.id)
       return {
         conversaId: pode ? u.conversaId : null,
         ...(pode && conv ? { conversaTitulo: conv.nome } : {}),

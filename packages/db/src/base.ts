@@ -1,95 +1,95 @@
 import { Database } from 'bun:sqlite'
 import { chmodSync, existsSync } from 'node:fs'
-import { ESQUEMA_EM_INGLES } from './esquemaEmIngles'
-import { hashDoGatilho, type Linha, s } from './linhas'
-import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
-import { MIGRACOES } from './migracoes'
+import { ENGLISH_SCHEMA } from './englishSchema'
+import { type Line, s, triggerHash } from './lines'
+import { MIGRATIONS } from './migrations'
+import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 
-export const VERSAO_DO_ESQUEMA_EM_INGLES = MIGRACOES.indexOf(MIGRACAO_NOMES_EM_INGLES) + 1
+export const ENGLISH_SCHEMA_VERSION = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION) + 1
 
-export class BaseBanco {
+export class BaseDatabase {
   readonly sql: Database
 
-  constructor(caminho = ':memory:') {
-    this.sql = new Database(caminho, { create: true, strict: true })
+  constructor(path = ':memory:') {
+    this.sql = new Database(path, { create: true, strict: true })
     this.sql.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
-    this.migra()
-    this.guardaTokensDeGatilho()
-    if (caminho !== ':memory:' && !caminho.startsWith('file:')) {
-      for (const sufixo of ['', '-wal', '-shm']) {
-        if (existsSync(caminho + sufixo)) chmodSync(caminho + sufixo, 0o600)
+    this.migrate()
+    this.saveTriggerTokens()
+    if (path !== ':memory:' && !path.startsWith('file:')) {
+      for (const suffix of ['', '-wal', '-shm']) {
+        if (existsSync(path + suffix)) chmodSync(path + suffix, 0o600)
       }
     }
   }
 
-  private migra() {
-    let versao = (this.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
-    if (versao === 0) {
+  private migrate() {
+    let version = (this.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
+    if (version === 0) {
       this.sql.transaction(() => {
-        this.sql.exec(ESQUEMA_EM_INGLES)
-        this.sql.exec(`PRAGMA user_version = ${VERSAO_DO_ESQUEMA_EM_INGLES}`)
+        this.sql.exec(ENGLISH_SCHEMA)
+        this.sql.exec(`PRAGMA user_version = ${ENGLISH_SCHEMA_VERSION}`)
       })()
-      versao = VERSAO_DO_ESQUEMA_EM_INGLES
+      version = ENGLISH_SCHEMA_VERSION
     }
-    for (let i = versao; i < MIGRACOES.length; i++) {
+    for (let i = version; i < MIGRATIONS.length; i++) {
       this.sql.transaction(() => {
-        this.sql.exec(MIGRACOES[i] as string)
+        this.sql.exec(MIGRATIONS[i] as string)
         this.sql.exec(`PRAGMA user_version = ${i + 1}`)
       })()
     }
   }
 
-  private guardaTokensDeGatilho() {
-    const velhos = this.todos('SELECT id, token FROM routines WHERE token IS NOT NULL')
-    if (velhos.length === 0) return
+  private saveTriggerTokens() {
+    const old = this.all('SELECT id, token FROM routines WHERE token IS NOT NULL')
+    if (old.length === 0) return
     this.sql.transaction(() => {
-      for (const l of velhos)
-        this.roda(
+      for (const l of old)
+        this.exec(
           'UPDATE routines SET token_hash = ?, token = NULL WHERE id = ?',
-          hashDoGatilho(s(l.token)),
+          triggerHash(s(l.token)),
           s(l.id),
         )
     })()
   }
 
   protected um(q: string, ...p: unknown[]) {
-    return this.sql.query(q).get(...(p as never[])) as Linha | null
+    return this.sql.query(q).get(...(p as never[])) as Line | null
   }
-  protected todos(q: string, ...p: unknown[]) {
-    return this.sql.query(q).all(...(p as never[])) as Linha[]
+  protected all(q: string, ...p: unknown[]) {
+    return this.sql.query(q).all(...(p as never[])) as Line[]
   }
-  protected roda(q: string, ...p: unknown[]) {
+  protected exec(q: string, ...p: unknown[]) {
     return this.sql.query(q).run(...(p as never[]))
   }
 
-  fecha() {
+  close() {
     this.sql.close()
   }
 
-  static copiaDe(origem: string, destino: string) {
-    if (!existsSync(origem)) throw new Error(`database not found: ${origem}`)
-    const sql = new Database(origem, { readonly: true })
+  static copyOf(origin: string, destination: string) {
+    if (!existsSync(origin)) throw new Error(`database not found: ${origin}`)
+    const sql = new Database(origin, { readonly: true })
     try {
-      sql.run(`VACUUM INTO '${destino.replaceAll("'", "''")}'`)
+      sql.run(`VACUUM INTO '${destination.replaceAll("'", "''")}'`)
     } finally {
       sql.close()
     }
   }
 
-  static defineEstadoNoArquivo(arquivo: string, chave: string, valor: unknown, em = Date.now()) {
-    const sql = new Database(arquivo)
+  static setStateInFile(file: string, key: string, value: unknown, inIn = Date.now()) {
+    const sql = new Database(file)
     try {
       sql.exec('PRAGMA busy_timeout = 5000')
-      const tem = sql
+      const has = sql
         .query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'server_state'")
         .get()
-      if (!tem) return false
+      if (!has) return false
       sql
         .query(
           `INSERT INTO server_state (key, value, updated_at) VALUES (?, ?, ?)
            ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
         )
-        .run(chave, JSON.stringify(valor), em)
+        .run(key, JSON.stringify(value), inIn)
       return true
     } finally {
       sql.close()

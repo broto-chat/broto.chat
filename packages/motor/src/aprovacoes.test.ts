@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
@@ -37,9 +37,9 @@ function roteiro(comandos: string[]): Provedor & { pedidos: Pedido[] } {
 function cena(comandos: string[]) {
   const dataDir = temporaryFolder('broto-aprov-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@a.com', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('ana@a.com', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const provedor = roteiro(comandos)
   const motor = new Motor({
     db,
@@ -51,7 +51,7 @@ function cena(comandos: string[]) {
     provedorDe: () => provedor,
     juntaMs: 0,
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -62,15 +62,15 @@ function cena(comandos: string[]) {
     responsavelId: p.id,
   })
   const conversa = motor.direta(w.id, p.id, agente)
-  db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'rode' })
-  const e = db.criaExecucao({
+  db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'rode' })
+  const e = db.createRun({
     workspaceId: w.id,
     agenteId: agente.id,
     conversaId: conversa.id,
     pedido: 'rode',
   })
   motor.enfileira(e)
-  const ignoradas = () => db.eventos(w.id, 100, { tipo: 'aprovacao.ignorada' })
+  const ignoradas = () => db.events(w.id, 100, { tipo: 'aprovacao.ignorada' })
   return { db, p, w, motor, e, provedor, dataDir, ignoradas }
 }
 
@@ -80,19 +80,19 @@ describe('approvals tied to the request (#533)', () => {
     pastas.push(arq.replace(/\/ordem\.txt$/, ''))
     const { db, p, w, motor, e } = cena([`echo um >> ${arq}`, `echo dois >> ${arq}`, `echo tres >> ${arq}`])
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
-    const aps = db.aprovacoesDaExecucao(e.id)
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
+    const aps = db.runApprovals(e.id)
     expect(aps.map((a) => a.chamadaId)).toEqual(['c1', 'c2', 'c3'])
     // decide do último para o primeiro: nada roda antes de todas estarem decididas
     motor.decide(aps[2]?.id ?? '', 'approved', p.id, 'phone')
     motor.decide(aps[1]?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
     motor.decide(aps[0]?.id ?? '', 'approved', p.id, 'inbox')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['um', 'dois', 'tres'])
-    expect(db.eventos(w.id, 100, { tipo: 'comando.executado' })).toHaveLength(3)
+    expect(db.events(w.id, 100, { tipo: 'comando.executado' })).toHaveLength(3)
   })
 
   test('two decisions at the same time (Conversation and notch) give a single execution', async () => {
@@ -100,7 +100,7 @@ describe('approvals tied to the request (#533)', () => {
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, w, motor, e, provedor, ignoradas } = cena([`echo vez >> ${arq}`])
     await motor.ocioso()
-    const [ap] = db.aprovacoesDaExecucao(e.id)
+    const [ap] = db.runApprovals(e.id)
     const versao = ap?.versao
     // as duas chegam antes de o motor andar
     const a = motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation', { versao })
@@ -108,10 +108,10 @@ describe('approvals tied to the request (#533)', () => {
     expect(a?.estado).toBe('approved')
     expect(b).toBeNull()
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['vez'])
     expect(provedor.pedidos).toHaveLength(2)
-    expect(db.eventos(w.id, 100, { tipo: 'aprovacao.aprovada' })).toHaveLength(1)
+    expect(db.events(w.id, 100, { tipo: 'aprovacao.aprovada' })).toHaveLength(1)
     const [ig] = ignoradas()
     expect(ig?.dados).toMatchObject({ aprovacaoId: ap?.id, motivo: 'ja_resolvida', onde: 'phone' })
   })
@@ -121,13 +121,13 @@ describe('approvals tied to the request (#533)', () => {
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, motor, e, ignoradas } = cena([`echo vez >> ${arq}`])
     await motor.ocioso()
-    const [ap] = db.aprovacoesDaExecucao(e.id)
+    const [ap] = db.runApprovals(e.id)
     motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
     // chega atrasada (notch sem rede) e, de quebra, com a decisão contrária
     expect(motor.decide(ap?.id ?? '', 'declined', p.id, 'phone')).toBeNull()
     await motor.ocioso()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('approved')
+    expect(db.approval(ap?.id ?? '')?.estado).toBe('approved')
     expect(readFileSync(arq, 'utf8').trim().split('\n')).toEqual(['vez'])
     expect(ignoradas()[0]?.dados).toMatchObject({
       motivo: 'ja_resolvida',
@@ -139,7 +139,7 @@ describe('approvals tied to the request (#533)', () => {
   test('an old version does not decide and stays in the trace; the right version decides', async () => {
     const { db, p, motor, e, ignoradas } = cena(['echo um'])
     await motor.ocioso()
-    const [ap] = db.aprovacoesDaExecucao(e.id)
+    const [ap] = db.runApprovals(e.id)
     const vista = ap?.versao ?? ''
     expect(vista).toMatch(/^[0-9a-f]{16}$/)
     // o pedido mudou depois que a pessoa viu (outro comando no lugar)
@@ -147,11 +147,11 @@ describe('approvals tied to the request (#533)', () => {
       JSON.stringify({ comando: 'echo outro' }),
       ap?.id ?? '',
     ])
-    const nova = db.aprovacao(ap?.id ?? '')?.versao
+    const nova = db.approval(ap?.id ?? '')?.versao
     expect(nova).not.toBe(vista)
     expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'phone', { versao: vista })).toBeNull()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('pending')
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    expect(db.approval(ap?.id ?? '')?.estado).toBe('pending')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
     expect(ignoradas()[0]?.dados).toMatchObject({
       motivo: 'versao_velha',
       versaoPedido: nova,
@@ -163,12 +163,12 @@ describe('approvals tied to the request (#533)', () => {
   test('a decision for an expired request is ignored and the execution does not return twice', async () => {
     const { db, p, motor, e, provedor, ignoradas } = cena(['echo um'])
     await motor.ocioso()
-    const [ap] = db.aprovacoesDaExecucao(e.id)
+    const [ap] = db.runApprovals(e.id)
     expect(motor.expira(ap?.id ?? '')?.estado).toBe('expired')
     expect(motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation', { versao: ap?.versao })).toBeNull()
     await motor.ocioso()
-    expect(db.aprovacao(ap?.id ?? '')?.estado).toBe('expired')
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.approval(ap?.id ?? '')?.estado).toBe('expired')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(provedor.pedidos).toHaveLength(2)
     expect(ignoradas()[0]?.dados).toMatchObject({ motivo: 'ja_resolvida', estado: 'expired' })
   })
@@ -183,9 +183,9 @@ describe('aprovar o resto deste trabalho', () => {
   test('with the work released, the next request that backtracks runs without asking', async () => {
     const dataDir = temporaryFolder('broto-aprov-trab-')
     pastas.push(dataDir)
-    const db = new Banco()
-    const p = db.criaPessoa('t@a.com', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('t@a.com', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     let volta = 0
     const provedor: Provedor = {
       async responde(): Promise<Resposta> {
@@ -209,7 +209,7 @@ describe('aprovar o resto deste trabalho', () => {
       provedorDe: () => provedor,
       juntaMs: 0,
     })
-    const agente = db.criaAgente(w.id, {
+    const agente = db.createAgent(w.id, {
       nome: 'Teo',
       funcao: 'Dev',
       cor: 'turquoise',
@@ -220,7 +220,7 @@ describe('aprovar o resto deste trabalho', () => {
       responsavelId: p.id,
     })
     const conversa = motor.direta(w.id, p.id, agente)
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -228,13 +228,13 @@ describe('aprovar o resto deste trabalho', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    const [primeira] = db.aprovacoes(w.id, 'pending')
+    const [primeira] = db.approvals(w.id, 'pending')
     expect(primeira?.liberavel).toBe(true)
     motor.trabalhoLiberado.add(e.id)
     motor.decide(primeira?.id as string, 'approved', p.id)
     await motor.ocioso()
-    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(0)
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.approvals(w.id, 'pending')).toHaveLength(0)
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     expect(volta).toBe(3)
   })
 })

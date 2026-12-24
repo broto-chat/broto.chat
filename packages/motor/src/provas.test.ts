@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { buildInbox, readStates } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { ferramenta } from './ferramentas'
@@ -10,10 +10,10 @@ const pasta = temporaryFolder('broto-provas-')
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 
 function cena() {
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -22,8 +22,8 @@ function cena() {
     modelo: 'demo',
     responsavelId: p.id,
   })
-  const t = db.criaTarefa({ workspaceId: w.id, titulo: 'Arrastar cartões', agenteId: agente.id })
-  const e = db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' })
+  const t = db.createTask({ workspaceId: w.id, titulo: 'Arrastar cartões', agenteId: agente.id })
+  const e = db.createRun({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' })
   const partes: unknown[] = []
   const ctx = { db, agente, execucao: e, pasta, avisa: () => {}, partes, enfileira: () => {} }
   const anexa = (a: Record<string, unknown>) =>
@@ -54,7 +54,7 @@ describe('anexar_prova', () => {
       funcao: 'trabalho-tarefas',
     })
     expect(String(r)).toContain('1 proof(s)')
-    const x = db.tarefa(t.id)
+    const x = db.task(t.id)
     expect(x?.provas).toHaveLength(1)
     expect(x?.provas[0]).toMatchObject({
       tipo: 'imagem',
@@ -72,7 +72,7 @@ describe('anexar_prova', () => {
       estados: 'A fazer -> Fazendo: arrastar\nFazendo -> Feito: arrastar',
     })
     await anexa({ titulo: 'Testes', saida: '12 pass\n0 fail' })
-    const provas = db.tarefa(t.id)?.provas ?? []
+    const provas = db.task(t.id)?.provas ?? []
     expect(provas.map((p) => p.tipo)).toEqual(['estados', 'saida'])
     expect(provas[0]?.texto).toBe('A fazer -> Fazendo: arrastar\nFazendo -> Feito: arrastar')
   })
@@ -87,7 +87,7 @@ describe('anexar_prova', () => {
 
   test('the inbox says how many proofs the review has, or that it has none', async () => {
     const { db, t, anexa, w } = cena()
-    const em = (x: ReturnType<typeof db.tarefa>) =>
+    const em = (x: ReturnType<typeof db.task>) =>
       buildInbox({
         pessoa: { id: 'p', nome: 'Ana' },
         agentes: [],
@@ -101,10 +101,10 @@ describe('anexar_prova', () => {
         paginas: [],
         desde: 0,
       }).find((i) => i.tipo === 'revisao')?.texto
-    const revisao = db.atualizaTarefa(t.id, { estado: 'review' })
+    const revisao = db.updateTask(t.id, { estado: 'review' })
     expect(em(revisao)).toBe('Ready for your review · no proofs')
     await anexa({ titulo: 'Testes', saida: 'ok' })
-    expect(em(db.tarefa(t.id))).toBe('Ready for your review · 1 proof')
+    expect(em(db.task(t.id))).toBe('Ready for your review · 1 proof')
     expect(w.id).toBeTruthy()
   })
 })

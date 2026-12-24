@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { AiAccount, VoiceSituation } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -135,7 +135,7 @@ describe('the engine chosen in Settings', () => {
 })
 
 const dir = temporaryFolder('broto-voz-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -220,10 +220,10 @@ const envia = (conv: string, corpo: unknown) =>
   })
 
 test('the voice becomes the message text; without a transcript, only the audio goes and the agent knows', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@voz.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@voz.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
 
   const vz = await app.app.request(`http://localhost/api/w/${ws}/voice`, { headers: { cookie } })
   expect(await vz.json()).toMatchObject({
@@ -343,10 +343,10 @@ describe('dictation and chosen engine', () => {
   })
 
   test('voice message the screen already transcribed does not go through the engine again', async () => {
-    const [seiva] = banco.agentes(ws)
-    const ana = banco.pessoaPorEmail('ana@voz.test')
+    const [seiva] = banco.agents(ws)
+    const ana = banco.personByEmail('ana@voz.test')
     if (!seiva || !ana) throw new Error('sem dados')
-    const conv = banco.criaConversaRapida(ws, ana.id, seiva)
+    const conv = banco.createFastConversation(ws, ana.id, seiva)
     const antes = chamadasVoz
     const a = await sobe(conv.id)
     const r = await envia(conv.id, {

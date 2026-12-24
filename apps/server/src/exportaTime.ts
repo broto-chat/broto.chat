@@ -1,13 +1,13 @@
-import type { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import type { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { forSkillMd, TEAM_FORMAT, type TeamPackage, type Workspace } from '@broto/tipos'
 
-export function exportaTime(db: Banco, ws: Workspace): TeamPackage {
-  const agentes = db.agentes(ws.id).filter((a) => !a.arquivado)
+export function exportaTime(db: Db, ws: Workspace): TeamPackage {
+  const agentes = db.agents(ws.id).filter((a) => !a.arquivado)
   const ids = new Set(agentes.map((a) => a.id))
-  const habilidades = db.habilidades(ws.id)
-  const tabela = new TabelaAnexos(db)
-  const canais = db.canais(ws.id).filter((c) => !c.arquivada && !c.rapida)
+  const habilidades = db.skills(ws.id)
+  const tabela = new AttachmentTable(db)
+  const canais = db.channels(ws.id).filter((c) => !c.arquivada && !c.rapida)
   const canalIds = new Set(canais.map((c) => c.id))
   return {
     formato: TEAM_FORMAT,
@@ -25,7 +25,7 @@ export function exportaTime(db: Banco, ws: Workspace): TeamPackage {
       habilidades: habilidades.filter((h) => h.agenteId === a.id).map((h) => h.id),
     })),
     habilidades: habilidades.map((h) => {
-      const anexos = tabela.lista(h.id)
+      const anexos = tabela.list(h.id)
       return { chave: h.id, markdown: forSkillMd(h), ...(anexos.length ? { anexos } : {}) }
     }),
     canais: canais.map((c) => ({
@@ -33,12 +33,12 @@ export function exportaTime(db: Banco, ws: Workspace): TeamPackage {
       nome: c.nome,
       descricao: c.descricao,
       agentes: db
-        .participantes(c.id)
+        .participants(c.id)
         .filter((p) => p.tipo === 'agent' && ids.has(p.id))
         .map((p) => ({ chave: p.id, sempre: c.respostas?.[p.id] === 'sempre' })),
     })),
     rotinas: db
-      .rotinas(ws.id)
+      .routines(ws.id)
       .filter((r) => ids.has(r.agenteId))
       .map((r) => ({
         chave: r.id,
@@ -52,7 +52,7 @@ export function exportaTime(db: Banco, ws: Workspace): TeamPackage {
         ativa: r.ativa,
       })),
     memorias: agentes.flatMap((a) =>
-      db.memorias(a.id, 'active').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
+      db.memories(a.id, 'active').map((m) => ({ chave: m.id, agente: a.id, titulo: null, texto: m.texto })),
     ),
     deFora: [],
   }

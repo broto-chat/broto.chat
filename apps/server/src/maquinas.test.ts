@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { conectaMaquina } from '../../maquina/src/conecta'
 import { filtroSomenteVer, recursos } from '../../maquina/src/tela'
@@ -11,7 +11,7 @@ import { hashSenha } from './auth'
 import { criaCifra } from './cifra'
 
 const dir = temporaryFolder('broto-maq-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let srv: ReturnType<typeof Bun.serve>
 let base = ''
@@ -81,8 +81,8 @@ describe('machines', () => {
     const id = r.dados.maquina.id
     maquina = conectaMaquina({ servidor: base, token: r.dados.token, raiz: join(dir, 'm') })
     expect(await ate(() => app.maquinas.ligada(id))).toBe(true)
-    expect(await ate(() => banco.maquina(id)?.estado === 'connected')).toBe(true)
-    expect(banco.maquina(id)?.sistema?.cpus).toBeGreaterThan(0)
+    expect(await ate(() => banco.machine(id)?.estado === 'connected')).toBe(true)
+    expect(banco.machine(id)?.sistema?.cpus).toBeGreaterThan(0)
     const e = await app.maquinas.exec(id, {
       agente: 'a1',
       comando: 'echo oi-$FULANO; pwd',
@@ -155,20 +155,20 @@ describe('machines', () => {
     expect(minusculo.status).toBe(400)
     const { FERRAMENTAS } = await import('@broto/motor')
     const rodar = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
-    const agente = banco.agente(seiva.id)
+    const agente = banco.agent(seiva.id)
     if (!rodar || !agente) throw new Error('faltou algo')
     const saida = await rodar.executa(
       {
         db: banco,
         agente,
-        execucao: banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'x' }),
+        execucao: banco.createRun({ workspaceId: ws, agenteId: agente.id, pedido: 'x' }),
         pasta: join(dir, 'p'),
         avisa: () => {},
         partes: [],
         enfileira: () => {},
         maquina: { id: maq.id, central: app.maquinas },
         cofre: async (id) => {
-          const v = banco.valorCofre(id)
+          const v = banco.vaultValue(id)
           return v ? (await criaCifra('y'.repeat(32))).decifra(v) : null
         },
       },
@@ -176,15 +176,15 @@ describe('machines', () => {
     )
     expect(String(saida)).toContain('o token é ••••')
     expect(String(saida)).not.toContain('segredo-123456')
-    expect(banco.itemCofrePorNome(ws, 'TOKEN_X')?.usadoEm).toBeGreaterThan(0)
+    expect(banco.vaultItemByName(ws, 'TOKEN_X')?.usadoEm).toBeGreaterThan(0)
   })
 
   test('screen use: 120 s window, server time and title only of a conversation the person sees', async () => {
     const maq = (await pede('GET', `/api/w/${ws}/machines`)).dados[0]
-    const ag = banco.agentes(ws)[0]?.id ?? ''
-    const pid = banco.membros(ws)[0]?.id ?? ''
-    const minha = banco.criaConversa(ws, 'channel', 'meu-canal', [{ tipo: 'person', id: pid }])
-    const alheia = banco.criaConversa(ws, 'channel', 'segredo', [])
+    const ag = banco.agents(ws)[0]?.id ?? ''
+    const pid = banco.members(ws)[0]?.id ?? ''
+    const minha = banco.createConversation(ws, 'channel', 'meu-canal', [{ tipo: 'person', id: pid }])
+    const alheia = banco.createConversation(ws, 'channel', 'segredo', [])
     // a máquina anota o uso antes de agir: a ação pode falhar sem tela, o aviso fica
     await app.maquinas
       .pede(maq.id, { tipo: 'teclado', agente: ag, conversa: minha.id, texto: 'x' })
@@ -206,7 +206,7 @@ describe('machines', () => {
 
   test('taking over the screen through the person path records tela.assumida; just viewing does not', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
-    const ag = banco.agentes(ws)[0]?.id ?? ''
+    const ag = banco.agents(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
       const v = new WebSocket(
         `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=${modo}`,
@@ -220,22 +220,22 @@ describe('machines', () => {
       })
       return v
     }
-    const antes = banco.eventos(ws, 50, { tipo: 'tela.' }).length
+    const antes = banco.events(ws, 50, { tipo: 'tela.' }).length
     const ver = await abre('ver')
     await Bun.sleep(200)
     ver.close()
-    expect(banco.eventos(ws, 50, { tipo: 'tela.' }).length).toBe(antes)
+    expect(banco.events(ws, 50, { tipo: 'tela.' }).length).toBe(antes)
     const assume = await abre('assumir')
-    expect(await ate(() => banco.eventos(ws, 50, { tipo: 'tela.' }).length === antes + 1)).toBe(true)
+    expect(await ate(() => banco.events(ws, 50, { tipo: 'tela.' }).length === antes + 1)).toBe(true)
     assume.close()
-    const e = banco.eventos(ws, 50, { tipo: 'tela.assumida' })[0]
+    const e = banco.events(ws, 50, { tipo: 'tela.assumida' })[0]
     expect(e?.atorTipo).toBe('person')
     expect(e?.dados).toMatchObject({ maquinaId: id, agenteId: ag })
   })
 
   test('returning the screen records the moment and who was in control; just viewing does not (#651)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
-    const ag = banco.agentes(ws)[0]?.id ?? ''
+    const ag = banco.agents(ws)[0]?.id ?? ''
     const abre = async (modo: string) => {
       const v = new WebSocket(
         `${base.replace('http', 'ws')}/api/w/${ws}/machines/${id}/screen/${ag}?modo=${modo}`,
@@ -247,31 +247,31 @@ describe('machines', () => {
       })
       return v
     }
-    const antes = banco.devolucaoTela(ws, id, ag)
-    const nEventos = banco.eventos(ws, 50, { tipo: 'tela.devolvida' }).length
+    const antes = banco.screenReturn(ws, id, ag)
+    const nEventos = banco.events(ws, 50, { tipo: 'tela.devolvida' }).length
     const ver = await abre('ver')
     ver.close()
     await Bun.sleep(200)
-    expect(banco.devolucaoTela(ws, id, ag)).toEqual(antes)
+    expect(banco.screenReturn(ws, id, ag)).toEqual(antes)
     await Bun.sleep(5)
     const a1 = await abre('assumir')
     await Bun.sleep(100)
     a1.close()
-    expect(await ate(() => (banco.devolucaoTela(ws, id, ag)?.em ?? 0) > (antes?.em ?? 0))).toBe(true)
-    const d1 = banco.devolucaoTela(ws, id, ag)
+    expect(await ate(() => (banco.screenReturn(ws, id, ag)?.em ?? 0) > (antes?.em ?? 0))).toBe(true)
+    const d1 = banco.screenReturn(ws, id, ag)
     expect(d1?.pessoaId).toBeTruthy()
     await Bun.sleep(20)
     const a2 = await abre('assumir')
     await Bun.sleep(100)
     a2.close()
-    expect(await ate(() => (banco.devolucaoTela(ws, id, ag)?.em ?? 0) > (d1?.em ?? 0))).toBe(true)
+    expect(await ate(() => (banco.screenReturn(ws, id, ag)?.em ?? 0) > (d1?.em ?? 0))).toBe(true)
     const r = await pede('GET', `/api/w/${ws}/machines/${id}/screen/${ag}`)
-    expect(r.dados.devolucao.em).toBe(banco.devolucaoTela(ws, id, ag)?.em)
-    expect(banco.eventos(ws, 50, { tipo: 'tela.devolvida' }).length).toBe(nEventos + 2)
+    expect(r.dados.devolucao.em).toBe(banco.screenReturn(ws, id, ag)?.em)
+    expect(banco.events(ws, 50, { tipo: 'tela.devolvida' }).length).toBe(nEventos + 2)
     // outro workspace, outra máquina ou outro agente: nada
-    expect(banco.devolucaoTela('outro-ws', id, ag)).toBeNull()
-    expect(banco.devolucaoTela(ws, 'outra-maquina', ag)).toBeNull()
-    expect(banco.devolucaoTela(ws, id, 'outro-agente')).toBeNull()
+    expect(banco.screenReturn('outro-ws', id, ag)).toBeNull()
+    expect(banco.screenReturn(ws, 'outra-maquina', ag)).toBeNull()
+    expect(banco.screenReturn(ws, id, 'outro-agente')).toBeNull()
   })
 
   test('the view-only filter lets screen requests through and drops keyboard and mouse', () => {
@@ -391,12 +391,12 @@ describe('machines', () => {
 
   test('returning the screen with an open help request answers the request and the agent goes on (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
-    const ag = banco.agentes(ws)[0]?.id ?? ''
+    const ag = banco.agents(ws)[0]?.id ?? ''
     // as sessões dos testes de antes terminam de fechar (cada devolução chamaria o aoDevolver)
     expect(await ate(() => !app.maquinas.assumidaPor(id, ag))).toBe(true)
     await Bun.sleep(300)
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId: ag, pedido: 'veja o site' })
-    const ap = banco.criaAprovacao({
+    const e = banco.createRun({ workspaceId: ws, agenteId: ag, pedido: 'veja o site' })
+    const ap = banco.createApproval({
       workspaceId: ws,
       execucaoId: e.id,
       agenteId: ag,
@@ -422,15 +422,15 @@ describe('machines', () => {
     })
     await Bun.sleep(100)
     v.close()
-    expect(await ate(() => banco.aprovacao(ap.id)?.estado === 'approved')).toBe(true)
-    expect(banco.aprovacao(ap.id)?.resposta).toBe('feito')
+    expect(await ate(() => banco.approval(ap.id)?.estado === 'approved')).toBe(true)
+    expect(banco.approval(ap.id)?.resposta).toBe('feito')
   })
 
   test('taking over the screen: only whoever looks after the agent or manages machines; watching, any member (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
-    const ag = banco.agentes(ws)[0]?.id ?? ''
-    const bia = banco.criaPessoa('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
-    banco.adicionaMembro(ws, bia.id, 'member')
+    const ag = banco.agents(ws)[0]?.id ?? ''
+    const bia = banco.createPerson('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
+    banco.addMember(ws, bia.id, 'member')
     const entrou = await fetch(`${base}/api/account/sign-in`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -458,8 +458,8 @@ describe('machines', () => {
 
   test('team machine: only this workspace; deleted, the agents keep only the folder (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
-    const outro = banco.criaWorkspace('Outro', banco.criaPessoa('zeca@ex.com', 'Zeca', 'x').id)
-    const alheia = banco.criaMaquina({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'hx')
+    const outro = banco.createWorkspace('Outro', banco.createPerson('zeca@ex.com', 'Zeca', 'x').id)
+    const alheia = banco.createMachine({ workspaceId: outro.id, nome: 'Dele', tipo: 'server' }, 'hx')
     expect((await pede('PATCH', `/api/w/${ws}`, { ajustes: { maquinaPadraoId: alheia.id } })).status).toBe(
       404,
     )
@@ -472,7 +472,7 @@ describe('machines', () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     expect((await pede('DELETE', `/api/w/${ws}/machines/${id}`)).status).toBe(200)
     expect(await ate(() => !app.maquinas.ligada(id))).toBe(true)
-    expect(banco.agentes(ws).every((a) => a.maquinaId === null)).toBe(true)
+    expect(banco.agents(ws).every((a) => a.maquinaId === null)).toBe(true)
     expect(banco.workspace(ws)?.ajustes.maquinaPadraoId).toBeNull()
   })
 })

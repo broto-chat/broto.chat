@@ -53,7 +53,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
       patchId: v.patchId ?? null,
     })
   if (v.contrato || v.errosDoContrato.length)
-    ctx.db.registra({
+    ctx.db.register({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'contrato.verificado',
       atorTipo: 'agent',
@@ -74,7 +74,7 @@ async function verificaNoAgente(ctx: Contexto, pasta: string, comPortoes: boolea
         portoesFalhos: v.portoes.filter((p) => !p.ok).map((p) => p.nome),
       },
     })
-  if (v.ok && v.contrato && v.portoes.length && ctx.execucao.tarefaId && ctx.db.tarefa(ctx.execucao.tarefaId))
+  if (v.ok && v.contrato && v.portoes.length && ctx.execucao.tarefaId && ctx.db.task(ctx.execucao.tarefaId))
     guardaProva(ctx, {
       tipo: 'saida',
       titulo: verificador.PROVA_DO_CONTRATO,
@@ -110,9 +110,9 @@ async function podeJuntar(
   if (!principal) return null
   const nivel = principal.confianca?.nivel ?? 0
   const recentes = ctx.db
-    .eventos(ctx.agente.workspaceId, 20, { tipo: 'contrato.verificado', dado: ['repositorio', repositorio] })
+    .events(ctx.agente.workspaceId, 20, { tipo: 'contrato.verificado', dado: ['repositorio', repositorio] })
     .map((e) => (e.dados as { ok?: boolean }).ok === true)
-  const tarefa = ctx.execucao.tarefaId ? ctx.db.tarefa(ctx.execucao.tarefaId) : null
+  const tarefa = ctx.execucao.tarefaId ? ctx.db.task(ctx.execucao.tarefaId) : null
   const temProva = !!tarefa?.provas.some((p) => !verificador.PROVAS_DO_BROTO.has(p.titulo))
   const r = readiness(nivel, principal, { ...remoto.historico, verificacoes: recentes }, temProva)
   if (!r.pode)
@@ -283,12 +283,12 @@ export const ferramentas: Ferramenta[] = [
         throw new Error(`could not read docs/adr in ${pasta}: ${r.saida.slice(-300)}`)
       const semana = Date.now() - 7 * 24 * 3_600_000
       const reservados = ctx.db
-        .eventos(ctx.agente.workspaceId, 2000, { desde: semana, tipo: 'adr.reservado' })
+        .events(ctx.agente.workspaceId, 2000, { desde: semana, tipo: 'adr.reservado' })
         .filter((ev) => ev.dados?.repo === repo)
         .map((ev) => Number(ev.dados?.numero) || 0)
       const numero = Math.max(0, ...usados, ...reservados) + 1
       const id = String(numero).padStart(4, '0')
-      ctx.db.registra({
+      ctx.db.register({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'adr.reservado',
         atorTipo: 'agent',

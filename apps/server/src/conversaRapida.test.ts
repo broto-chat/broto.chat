@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -13,7 +13,7 @@ let cookie = ''
 let ws = ''
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('x'.repeat(32)) })
+  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('x'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()

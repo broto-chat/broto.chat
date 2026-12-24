@@ -105,14 +105,14 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
 
   w.get('/team/imported', (c) => {
     exige(c, 'agentes.criar')
-    return c.json({ pacotes: db.pacotesImportados(c.get('workspace').id) })
+    return c.json({ pacotes: db.importedPackages(c.get('workspace').id) })
   })
 
   w.get('/team/export', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const dia = new Date().toISOString().slice(0, 10)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'time.exportado',
       atorTipo: 'person',

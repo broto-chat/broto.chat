@@ -6,8 +6,8 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -166,7 +166,7 @@ describe('routes', () => {
   const dir = temporaryFolder('broto-skills-github-')
   let app: ReturnType<typeof criaApp>
   let cifra: Awaited<ReturnType<typeof criaCifra>>
-  const banco = new Banco()
+  const banco = new Db()
   beforeAll(async () => {
     cifra = await criaCifra('s'.repeat(32))
     app = criaApp({
@@ -238,15 +238,15 @@ describe('routes', () => {
     expect(i.status).toBe(201)
     expect(i.dados.criadas.map((h) => h.nome)).toEqual(['escrever-adr'])
     expect(i.dados.puladas.map((h) => h.nome)).toEqual(['revisar-pr'])
-    const manual = banco.habilidadePorNome(ws as string, 'revisar-pr')
+    const manual = banco.skillByName(ws as string, 'revisar-pr')
     expect((await chama('DELETE', `${base}/${manual?.id}`)).status).toBe(200)
     const outra = await chama('POST', `${base}/github/import`, {
       url,
       caminhos: ['skills/revisar-pr/SKILL.md'],
     })
     expect(outra.status).toBe(201)
-    const comAnexo = banco.habilidadePorNome(ws as string, 'revisar-pr')
-    expect(new TabelaAnexos(banco).lista(comAnexo?.id ?? '')).toEqual([
+    const comAnexo = banco.skillByName(ws as string, 'revisar-pr')
+    expect(new AttachmentTable(banco).list(comAnexo?.id ?? '')).toEqual([
       { caminho: 'scripts/checa.sh', conteudo: 'gh pr diff "$1"' },
     ])
 
@@ -259,7 +259,7 @@ describe('routes', () => {
     const semApp = await chama('POST', `${base}/github/preview`, { url: privado })
     expect(semApp.status).toBe(502)
     expect(semApp.dados.erro).toContain('ligue o app do GitHub ao time')
-    const c = banco.criaConexao({
+    const c = banco.createConnection({
       workspaceId: ws as string,
       app: 'github',
       nome: 'GitHub',
@@ -269,8 +269,8 @@ describe('routes', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'connected' })
-    banco.guardaSegredo(ws as string, `conexao:${c.id}:token`, await cifra.cifra('ghp_time'))
+    banco.updateConnection(c.id, { estado: 'connected' })
+    banco.saveSecret(ws as string, `conexao:${c.id}:token`, await cifra.cifra('ghp_time'))
     const comApp = await chama('POST', `${base}/github/preview`, { url: privado })
     expect(comApp.status).toBe(200)
     expect(comApp.dados.skills.map((s) => s.nome)).toEqual(['segredo'])

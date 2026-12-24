@@ -33,20 +33,20 @@ export function rotas({
   const nomeSegredoConta = (id: Id) => `conta-ia:${id}`
   const VOLTA_CONTA_MS = 10 * 60_000
   const purgaContas = () => {
-    for (const velha of db.purgaContasIaRemovidas(Date.now() - VOLTA_CONTA_MS)) {
-      db.apagaSegredo(velha.workspaceId, nomeSegredoConta(velha.id))
+    for (const velha of db.purgeRemovedAiAccounts(Date.now() - VOLTA_CONTA_MS)) {
+      db.deleteSecret(velha.workspaceId, nomeSegredoConta(velha.id))
       if (velha.provedor === 'claude-code') void loginsClaude.remove(pastaDaConta(cfg.DATA_DIR, velha.id))
       if (velha.provedor === 'codex') void loginsCodex().remove(pastaDaConta(cfg.DATA_DIR, velha.id))
     }
   }
   const confereEnderecosContasIa = (ws: Id) => {
-    for (const conta of db.contasIa(ws)) {
+    for (const conta of db.aiAccounts(ws)) {
       if (conta.provedor !== 'openai' || !conta.enderecoBase || conta.estado === 'disabled') continue
       const recusa = recusaEnderecoNuvem(conta.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
       const nossa = conta.estado === 'invalid' && ehMotivoDoEndereco(conta.motivo)
       if (recusa && conta.estado !== 'invalid') {
-        db.atualizaContaIa(conta.id, { estado: 'invalid', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
-        db.registra({
+        db.updateAiAccount(conta.id, { estado: 'invalid', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
+        db.register({
           workspaceId: ws,
           tipo: 'conta_ia.endereco_recusado',
           atorTipo: 'system',
@@ -56,14 +56,14 @@ export function rotas({
         })
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       } else if (!recusa && nossa) {
-        db.atualizaContaIa(conta.id, { estado: 'active', motivo: null })
+        db.updateAiAccount(conta.id, { estado: 'active', motivo: null })
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       }
     }
   }
   const conferidaEm = new Map<Id, number>()
   const confereLogins = (ws: Id) => {
-    for (const conta of db.contasIa(ws)) {
+    for (const conta of db.aiAccounts(ws)) {
       const login = conta.provedor === 'claude-code' || (conta.provedor === 'codex' && !conta.ultimos4)
       if (!login || conta.estado === 'disabled') continue
       if (Date.now() - (conferidaEm.get(conta.id) ?? 0) < 10 * 60_000) continue
@@ -73,11 +73,11 @@ export function rotas({
         conta.provedor === 'codex' ? loginsCodex().status(pasta) : loginsClaude.status(pasta)
       void confere.then((st) => {
         if (st.incerto) return
-        const atual = db.contaIa(conta.id)
+        const atual = db.aiAccount(conta.id)
         if (!atual || atual.removidaEm) return
         if (!st.logado && atual.estado !== 'invalid')
-          db.atualizaContaIa(conta.id, { estado: 'invalid', limiteAte: null, motivo: st.motivo ?? null })
-        else if (st.logado && atual.estado === 'invalid') db.atualizaContaIa(conta.id, { estado: 'active' })
+          db.updateAiAccount(conta.id, { estado: 'invalid', limiteAte: null, motivo: st.motivo ?? null })
+        else if (st.logado && atual.estado === 'invalid') db.updateAiAccount(conta.id, { estado: 'active' })
         else return
         avisa(ws, { tipo: 'contas_ia', workspaceId: ws })
       })
@@ -88,7 +88,7 @@ export function rotas({
   const ultimos4De = (credencial?: string) =>
     credencial && credencial.length >= 12 ? credencial.slice(-4) : ''
   const exigeVagaConta = (workspaceId: Id) => {
-    if (db.contasIa(workspaceId).length >= cfg.MAX_CONTAS_IA)
+    if (db.aiAccounts(workspaceId).length >= cfg.MAX_CONTAS_IA)
       throw new ErroPedido(
         409,
         'Each space can have up to {max} AI accounts. Remove one before adding another.',
@@ -96,7 +96,7 @@ export function rotas({
       )
   }
   const eventoConta = (c: Context<{ Variables: Vars }>, tipo: string, resumo: string, contaId: Id) =>
-    db.registra({
+    db.register({
       workspaceId: c.get('workspace').id,
       tipo,
       atorTipo: 'person',
@@ -121,7 +121,7 @@ export function rotas({
     purgaContas()
     confereLogins(c.get('workspace').id)
     confereEnderecosContasIa(c.get('workspace').id)
-    return c.json(db.contasIa(c.get('workspace').id))
+    return c.json(db.aiAccounts(c.get('workspace').id))
   })
 
   w.post('/ai-accounts/claude/sign-in', async (c) => {
@@ -129,7 +129,7 @@ export function rotas({
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ contaId: z.string().max(80).optional() }))
     if (b.contaId) {
-      const conta = doWs(db.contaIa(b.contaId), ws)
+      const conta = doWs(db.aiAccount(b.contaId), ws)
       if (conta.removidaEm || conta.provedor !== 'claude-code') throw new ErroPedido(404, 'Not found.')
     } else exigeVagaConta(ws.id)
     try {
@@ -178,7 +178,7 @@ export function rotas({
     const email = feita.status.email ?? ''
     const repetida = email
       ? db
-          .contasIa(ws.id)
+          .aiAccounts(ws.id)
           .find(
             (x) =>
               x.provedor === 'claude-code' &&
@@ -195,7 +195,7 @@ export function rotas({
     }
     let conta: AiAccount
     if (feita.contaId) {
-      conta = db.atualizaContaIa(feita.contaId, {
+      conta = db.updateAiAccount(feita.contaId, {
         estado: 'active',
         limiteAte: null,
         ...(email ? { email } : {}),
@@ -205,9 +205,13 @@ export function rotas({
     } else {
       const base = b.apelido || (email ? `Claude ${email.split('@')[0]}` : 'Claude')
       let apelido = base
-      for (let i = 2; db.contasIa(ws.id).some((x) => x.apelido.toLowerCase() === apelido.toLowerCase()); i++)
+      for (
+        let i = 2;
+        db.aiAccounts(ws.id).some((x) => x.apelido.toLowerCase() === apelido.toLowerCase());
+        i++
+      )
         apelido = `${base} ${i}`
-      conta = db.criaContaIa({
+      conta = db.createAiAccount({
         ...(feita.reservada ? { id: feita.reservada } : {}),
         workspaceId: ws.id,
         provedor: 'claude-code',
@@ -266,18 +270,18 @@ export function rotas({
       if (b.runtime || b.modelo) throw new ErroPedido(400, 'Runtime and model only apply to a local account.')
     } else if (b.enderecoBase || b.runtime || b.modelo)
       throw new ErroPedido(400, 'Address, runtime and model only apply to a local account.')
-    if (db.contasIa(ws.id).some((x) => x.apelido.toLowerCase() === b.apelido.toLowerCase()))
+    if (db.aiAccounts(ws.id).some((x) => x.apelido.toLowerCase() === b.apelido.toLowerCase()))
       throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
     exigeVagaConta(ws.id)
     const { credencial, enderecoBase, ...resto } = b
-    const conta = db.criaContaIa({
+    const conta = db.createAiAccount({
       workspaceId: ws.id,
       ...resto,
       ...(enderecoBase ? { enderecoBase: enderecoBase.replace(/\/+$/, '') } : {}),
       ultimos4: ultimos4De(credencial),
       criadoPor: c.get('pessoa').id,
     })
-    if (credencial) db.guardaSegredo(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(credencial))
+    if (credencial) db.saveSecret(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(credencial))
     await carregaChaves(ws.id)
     eventoConta(c, 'conta_ia.criada', `Added the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
@@ -288,9 +292,9 @@ export function rotas({
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
-    if (!db.reordenaContasIa(ws.id, b.ids))
+    if (!db.reorderAiAccounts(ws.id, b.ids))
       throw new ErroPedido(400, 'The new order must include every account, once each.')
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'conta_ia.reordenada',
       atorTipo: 'person',
@@ -299,13 +303,13 @@ export function rotas({
       dados: { ids: b.ids },
     })
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(db.contasIa(ws.id))
+    return c.json(db.aiAccounts(ws.id))
   })
 
   w.patch('/ai-accounts/:id', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
-    const conta = doWs(db.contaIa(c.req.param('id')), ws)
+    const conta = doWs(db.aiAccount(c.req.param('id')), ws)
     if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(
       c,
@@ -319,7 +323,7 @@ export function rotas({
     if (
       b.apelido &&
       db
-        .contasIa(ws.id)
+        .aiAccounts(ws.id)
         .some((x) => x.id !== conta.id && x.apelido.toLowerCase() === b.apelido?.toLowerCase())
     )
       throw new ErroPedido(409, 'An account named {name} already exists.', { name: b.apelido })
@@ -330,7 +334,7 @@ export function rotas({
         409,
         "This account's credential is no longer valid. Replace the credential to reactivate it.",
       )
-    const nova = db.atualizaContaIa(conta.id, b)
+    const nova = db.updateAiAccount(conta.id, b)
     eventoConta(c, 'conta_ia.alterada', `Changed the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(nova)
@@ -339,13 +343,13 @@ export function rotas({
   w.put('/ai-accounts/:id/credential', async (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
-    const conta = doWs(db.contaIa(c.req.param('id')), ws)
+    const conta = doWs(db.aiAccount(c.req.param('id')), ws)
     if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
     if (conta.provedor === 'claude-code' || (conta.provedor === 'ollama' && !conta.enderecoBase))
       throw new ErroPedido(400, 'This account does not use a key.')
     const b = await corpo(c, z.object({ credencial: esquemaConta.shape.credencial.unwrap() }))
-    db.guardaSegredo(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(b.credencial))
-    const nova = db.trocaCredencialContaIa(conta.id, ultimos4De(b.credencial))
+    db.saveSecret(ws.id, nomeSegredoConta(conta.id), await cifra.cifra(b.credencial))
+    const nova = db.swapAiAccountCredential(conta.id, ultimos4De(b.credencial))
     await carregaChaves(ws.id)
     eventoConta(
       c,
@@ -360,9 +364,9 @@ export function rotas({
   w.delete('/ai-accounts/:id', (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
-    const conta = doWs(db.contaIa(c.req.param('id')), ws)
+    const conta = doWs(db.aiAccount(c.req.param('id')), ws)
     if (conta.removidaEm) throw new ErroPedido(404, 'Not found.')
-    db.removeContaIa(conta.id)
+    db.removeAiAccount(conta.id)
     eventoConta(c, 'conta_ia.removida', `Removed the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json({ ok: true, voltaAte: Date.now() + VOLTA_CONTA_MS })
@@ -371,11 +375,11 @@ export function rotas({
   w.post('/ai-accounts/:id/restore', (c) => {
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
-    const conta = doWs(db.contaIa(c.req.param('id')), ws)
+    const conta = doWs(db.aiAccount(c.req.param('id')), ws)
     if (!conta.removidaEm || conta.removidaEm < Date.now() - VOLTA_CONTA_MS)
       throw new ErroPedido(404, 'Not found.')
     exigeVagaConta(ws.id)
-    const volta = db.restauraContaIa(conta.id)
+    const volta = db.restoreAiAccount(conta.id)
     eventoConta(c, 'conta_ia.restaurada', `Brought back the AI account ${conta.apelido}`, conta.id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(volta)

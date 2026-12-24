@@ -34,10 +34,10 @@ export const wsDe = (ctx: Contexto) => ctx.db.workspace(ctx.agente.workspaceId) 
 export const emNomeDe = (ctx: Contexto) => ctx.execucao.pessoaId ?? ctx.agente.responsavelId
 
 export function achaAgente(ctx: Contexto, nome: string): Agent {
-  const a = ctx.db.agentePorNome(ctx.agente.workspaceId, nome.replace(/^@/, '').trim())
+  const a = ctx.db.agentByName(ctx.agente.workspaceId, nome.replace(/^@/, '').trim())
   if (!a || a.arquivado) {
     const nomes = ctx.db
-      .agentes(ctx.agente.workspaceId)
+      .agents(ctx.agente.workspaceId)
       .map((x) => x.nome)
       .join(', ')
     throw new Error(`there is no agent "${nome}". Agents: ${nomes}`)
@@ -50,7 +50,7 @@ function resolveSetor(ctx: Contexto, d: Record<string, unknown>) {
   const { setor, ...resto } = d
   if (setor === null || setor === '') return { ...resto, setorId: null }
   const s = ctx.db
-    .setores(ctx.agente.workspaceId)
+    .departments(ctx.agente.workspaceId)
     .find((x) => x.nome.toLowerCase() === txt(setor).toLowerCase())
   if (!s) throw new Error(`there is no sector "${txt(setor)}"`)
   return { ...resto, setorId: s.id }
@@ -59,7 +59,7 @@ function resolveSetor(ctx: Contexto, d: Record<string, unknown>) {
 export const igual = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 function achaPessoa(ctx: Contexto, ref: string) {
-  const todas = ctx.db.membros(ctx.agente.workspaceId)
+  const todas = ctx.db.members(ctx.agente.workspaceId)
   const p = todas.find((x) => igual(x.email, ref) || igual(x.nome, ref.replace(/^@/, '')))
   if (!p) throw new Error(`there is no "${ref}" on the team. People: ${todas.map((x) => x.nome).join(', ')}`)
   return p
@@ -72,13 +72,13 @@ function acha<T extends { nome: string }>(lista: T[], ref: string, o: string): T
   return x
 }
 
-const achaCargo = (ctx: Contexto, ref: string) => acha(ctx.db.cargosTime(ctx.agente.workspaceId), ref, 'role')
+const achaCargo = (ctx: Contexto, ref: string) => acha(ctx.db.teamRoles(ctx.agente.workspaceId), ref, 'role')
 const achaSetorPorNome = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.setores(ctx.agente.workspaceId), ref, 'sector')
+  acha(ctx.db.departments(ctx.agente.workspaceId), ref, 'sector')
 const achaCofre = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.cofre(ctx.agente.workspaceId), ref, 'vault item')
+  acha(ctx.db.vault(ctx.agente.workspaceId), ref, 'vault item')
 const achaApp = (ctx: Contexto, ref: string) => {
-  const lista = ctx.db.conexoes(ctx.agente.workspaceId)
+  const lista = ctx.db.connections(ctx.agente.workspaceId)
   return lista.find((c) => igual(c.slug, ref)) ?? acha(lista, ref, 'app')
 }
 export const nomeCanal = (v: unknown) =>
@@ -86,7 +86,7 @@ export const nomeCanal = (v: unknown) =>
 
 function achaCanal(ctx: Contexto, ref: string) {
   const nome = nomeCanal(ref)
-  const todos = ctx.db.canais(ctx.agente.workspaceId)
+  const todos = ctx.db.channels(ctx.agente.workspaceId)
   const c = todos.find((x) => x.nome.toLowerCase() === nome)
   if (!c)
     throw new Error(
@@ -98,13 +98,13 @@ function achaCanal(ctx: Contexto, ref: string) {
 function achaMembro(ctx: Contexto, ref: string): Participant {
   const r = ref.trim()
   if (r.startsWith('@')) return { tipo: 'agent', id: achaAgente(ctx, r).id }
-  const pessoa = ctx.db.membros(ctx.agente.workspaceId).find((x) => igual(x.email, r) || igual(x.nome, r))
+  const pessoa = ctx.db.members(ctx.agente.workspaceId).find((x) => igual(x.email, r) || igual(x.nome, r))
   if (pessoa) return { tipo: 'person', id: pessoa.id }
   return { tipo: 'agent', id: achaAgente(ctx, r).id }
 }
 
 const achaMaquina = (ctx: Contexto, ref: string) =>
-  acha(ctx.db.maquinas(ctx.agente.workspaceId), ref, 'machine')
+  acha(ctx.db.machines(ctx.agente.workspaceId), ref, 'machine')
 
 const lista = (v: unknown): string[] =>
   (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [])
@@ -131,7 +131,7 @@ function resolveModo(d: Record<string, unknown>) {
 
 function acessosValendo(ctx: Contexto, item: ManagementItem, alvoId: string | null) {
   if (item.tipo !== 'criar_agente' && item.tipo !== 'alterar_agente') return ''
-  const a = alvoId ? ctx.db.agente(alvoId) : null
+  const a = alvoId ? ctx.db.agent(alvoId) : null
   if (!a) return ''
   const grupos =
     item.tipo === 'criar_agente' ? ['comandos', 'arquivos'] : Object.keys(item.dados.acessos ?? {})
@@ -178,7 +178,7 @@ export function aplica(ctx: Contexto, item: ManagementItem, motivo: string): str
     acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
   }
   ctx.partes.push(parte)
-  return `Change applied: ${describeItem(item, (id) => ctx.db.agente(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
+  return `Change applied: ${describeItem(item, (id) => ctx.db.agent(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
 }
 
 export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ManagementItem {
@@ -429,7 +429,7 @@ export const SEM_VOLTA =
   ' Deleting cannot be undone: I do not do it directly; send it in propor_mudancas for a person to apply with the button.'
 
 export function propoe(ctx: Contexto, titulo: string, porque: string, itens: ManagementItem[]) {
-  const p = ctx.db.criaProposta({
+  const p = ctx.db.createProposal({
     workspaceId: ctx.agente.workspaceId,
     agenteId: ctx.agente.id,
     execucaoId: ctx.execucao.id,
@@ -440,7 +440,7 @@ export function propoe(ctx: Contexto, titulo: string, porque: string, itens: Man
   })
   ctx.avisa({ tipo: 'proposta', proposta: p })
   ctx.partes.push({ tipo: 'proposal', propostaId: p.id })
-  ctx.db.registra({
+  ctx.db.register({
     workspaceId: p.workspaceId,
     tipo: 'gestao.proposta',
     atorTipo: 'agent',

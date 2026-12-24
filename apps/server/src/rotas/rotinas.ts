@@ -21,7 +21,7 @@ export function rotas({
   w.get('/routines', (c) => {
     const ws = c.get('workspace').id
     return c.json(
-      doEscopo(c, db.rotinas(ws), (r) => r.agenteId).map((r) => {
+      doEscopo(c, db.routines(ws), (r) => r.agenteId).map((r) => {
         const f = r.gatilho === 'github' ? readGithubWhen(r.quando) : null
         const aviso = f ? avisoRotinaGithub(r, f.repo) : ''
         return { ...comDescricao(r), ...(aviso ? { aviso } : {}) }
@@ -57,11 +57,11 @@ export function rotas({
         throw new ErroPedido(400, 'GitHub routine: {reason}.', { reason: erro as Error })
       }
     }
-    doWs(db.agente(b.agenteId), ws)
+    doWs(db.agent(b.agenteId), ws)
     if (b.conversaId) conversaVisivel(c, b.conversaId)
     const webhook = b.gatilho === 'webhook'
     const { evento: _evento, repo: _repo, ...dados } = b
-    const r = db.criaRotina({
+    const r = db.createRoutine({
       workspaceId: ws.id,
       ...dados,
       quando: webhook ? 'webhook' : filtroGithub || b.quando,
@@ -77,7 +77,7 @@ export function rotas({
 
   w.patch('/routines/:id', async (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.rotina(c.req.param('id')), ws)
+    const r = doWs(db.routine(c.req.param('id')), ws)
     const b = await corpo(
       c,
       z.object({
@@ -95,7 +95,7 @@ export function rotas({
     if (b.quando && r.gatilho === 'github') throw new ErroPedido(400, 'A GitHub routine has no schedule.')
     const quando = b.quando ?? r.quando
     const recalcula = (b.quando || b.ativa) && quando !== 'once' && r.gatilho === 'schedule'
-    const nova = db.atualizaRotina(r.id, {
+    const nova = db.updateRoutine(r.id, {
       ...b,
       ...(recalcula ? { proximaEm: proxima(quando, Date.now(), ws.ajustes.fuso) } : {}),
     })
@@ -105,10 +105,10 @@ export function rotas({
 
   w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.rotina(c.req.param('id')), ws)
+    const r = doWs(db.routine(c.req.param('id')), ws)
     if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
     if (r.gatilho !== 'webhook') throw new ErroPedido(400, 'Only a webhook routine has an address.')
-    const nova = db.trocaTokenDaRotina(r.id, tokenDeGatilho())
+    const nova = db.swapRoutineToken(r.id, tokenDeGatilho())
     if (!nova) throw new ErroPedido(404, 'Not found.')
     avisa(ws.id, { tipo: 'rotina', rotina: semSegredo(nova) })
     return c.json({ ...comDescricao(semSegredo(nova)), url: `${cfg.PUBLIC_URL}/api/trigger/${nova.token}` })
@@ -116,22 +116,22 @@ export function rotas({
 
   w.get('/routines/:id/runs', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.rotina(c.req.param('id')), ws)
+    const r = doWs(db.routine(c.req.param('id')), ws)
     if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
-    return c.json(db.execucoes(ws.id, { rotinaId: r.id, limite: 30 }).map(leitor(c).execucao))
+    return c.json(db.runs(ws.id, { rotinaId: r.id, limite: 30 }).map(leitor(c).execucao))
   })
 
   w.post('/routines/:id/run', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.rotina(c.req.param('id')), ws)
+    const r = doWs(db.routine(c.req.param('id')), ws)
     const d = motor.disparaRotina(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
     if (!d) throw new ErroPedido(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })
 
   w.delete('/routines/:id', (c) => {
-    const r = doWs(db.rotina(c.req.param('id')), c.get('workspace'))
-    db.apagaRotina(r.id)
+    const r = doWs(db.routine(c.req.param('id')), c.get('workspace'))
+    db.deleteRoutine(r.id)
     return c.json({ ok: true })
   })
 }

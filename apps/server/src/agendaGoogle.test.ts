@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Meeting, Notice, SituationSchedule } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { AgendaGoogle, ehReuniao, paraEvento } from './agendaGoogle'
@@ -111,7 +111,7 @@ describe('the connection state', () => {
 })
 
 const dir = temporaryFolder('broto-agenda-')
-const banco = new Banco(join(dir, 'b.db'))
+const banco = new Db(join(dir, 'b.db'))
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -222,8 +222,8 @@ describe('connect the calendar and follow the meetings', () => {
     // a troca do código levou o verificador do PKCE
     expect(pedidos.find((p) => p.url.includes('/token'))?.corpo).toContain('code_verifier=')
     // a chave de renovar não fica em texto puro no banco
-    const pessoa = banco.membros(ws)[0]?.id as string
-    expect(banco.segredo(ws, `agenda-google:${pessoa}`)).not.toContain('renova-1')
+    const pessoa = banco.members(ws)[0]?.id as string
+    expect(banco.secret(ws, `agenda-google:${pessoa}`)).not.toContain('renova-1')
 
     const s = await situacao()
     expect(s).toMatchObject({ conectada: true, email: 'ana@empresa.com', erro: null })

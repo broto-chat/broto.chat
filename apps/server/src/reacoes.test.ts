@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { FERRAMENTAS } from '@broto/motor'
 import type { Message, Notice } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
@@ -13,7 +13,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-reacoes-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -45,11 +45,11 @@ afterAll(() => {
 })
 
 test('the person adds and removes the reaction; emoji outside the list is refused; the list returns with the messages', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@reacoes.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@reacoes.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
-  const m = banco.criaMensagem({
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
+  const m = banco.createMessage({
     conversaId: conv.id,
     autorTipo: 'agent',
     autorId: seiva.id,
@@ -61,7 +61,7 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
   expect(((await r1.json()) as Message).reacoes).toEqual([
     { emoji: '🎉', quem: [{ tipo: 'person', id: ana.id }] },
   ])
-  expect(banco.mensagens(conv.id).find((x) => x.id === m.id)?.reacoes?.[0]?.emoji).toBe('🎉')
+  expect(banco.messages(conv.id).find((x) => x.id === m.id)?.reacoes?.[0]?.emoji).toBe('🎉')
 
   const r2 = await reage(m.id, '🎉')
   expect(((await r2.json()) as Message).reacoes).toBeUndefined()
@@ -73,13 +73,13 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
 test('the agent reacts to the person last message and it is recorded that it reacted', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'reagir')
   if (!f) throw new Error('sem a ferramenta')
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@reacoes.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@reacoes.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
   const antes = Date.now() - 1
-  banco.criaMensagem({ conversaId: conv.id, autorTipo: 'person', autorId: ana.id, texto: 'primeira' })
-  const ultima = banco.criaMensagem({
+  banco.createMessage({ conversaId: conv.id, autorTipo: 'person', autorId: ana.id, texto: 'primeira' })
+  const ultima = banco.createMessage({
     conversaId: conv.id,
     autorTipo: 'person',
     autorId: ana.id,
@@ -94,11 +94,11 @@ test('the agent reacts to the person last message and it is recorded that it rea
   } as unknown as Parameters<typeof f.executa>[0]
 
   expect(await f.executa(ctx, { emoji: '🙏' })).toBe('Reacted 🙏.')
-  expect(banco.mensagem(ultima.id)?.reacoes).toEqual([
+  expect(banco.message(ultima.id)?.reacoes).toEqual([
     { emoji: '🙏', quem: [{ tipo: 'agent', id: seiva.id }] },
   ])
   expect(avisos[0]?.tipo).toBe('mensagem-alterada')
-  expect(banco.agenteReagiuDesde(seiva.id, conv.id, antes)).toBe(true)
+  expect(banco.agentReactedSince(seiva.id, conv.id, antes)).toBe(true)
 
   await expect(f.executa(ctx, { emoji: '💩' })).rejects.toThrow('not in the list')
   await expect(f.executa(ctx, { emoji: '👍', mensagem: 'outra-conversa' })).rejects.toThrow('did not find')

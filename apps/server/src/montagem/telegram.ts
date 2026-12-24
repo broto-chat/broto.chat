@@ -1,11 +1,11 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Hono } from 'hono'
 import type { Cifra } from '../cifra'
 import { PonteTelegram } from '../telegram'
 
 export interface DepsTelegram {
-  db: Banco
+  db: Db
   cfg: Config
   cifra: Cifra
   fetchTelegram?: typeof fetch

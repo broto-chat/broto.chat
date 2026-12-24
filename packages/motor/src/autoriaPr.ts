@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { AuthorshipRole, Id, PrVerdict } from '@broto/tipos'
 
 export type ConsultaVeredito =
@@ -14,24 +14,24 @@ export interface OndeNoPr {
   numero?: number | null
 }
 
-export function anotaAutor(db: Banco, papel: AuthorshipRole, d: OndeNoPr) {
+export function anotaAutor(db: Db, papel: AuthorshipRole, d: OndeNoPr) {
   if (!d.repositorio || (!d.ramo && !d.patchId)) return
-  db.anotaAutoria({ ...d, papel })
+  db.noteAuthorship({ ...d, papel })
 }
 
-export function autoresDoPr(db: Banco, repositorio: string, ramos: string[], patchId: string | null) {
-  return new Set(db.autoriaDoPr(repositorio, ramos, patchId).map((a) => a.agenteId))
+export function autoresDoPr(db: Db, repositorio: string, ramos: string[], patchId: string | null) {
+  return new Set(db.prAuthorship(repositorio, ramos, patchId).map((a) => a.agenteId))
 }
 
 export function consultaVeredito(
-  db: Banco,
+  db: Db,
   workspaceId: Id,
   repositorio: string,
   patchId: string,
   autores: Set<string>,
   agora = Date.now(),
 ): ConsultaVeredito {
-  const validos = db.vereditosValidos(workspaceId, repositorio, patchId, agora)
+  const validos = db.validVerdicts(workspaceId, repositorio, patchId, agora)
   const ultimo = validos.filter((v) => !autores.has(v.verificadorId)).at(-1)
   if (ultimo?.aprovado) return { ok: true, veredito: ultimo }
   if (ultimo) return { ok: false, falta: 'reprovado', veredito: ultimo }

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -19,7 +19,7 @@ const pastas: string[] = []
 const sobe = async (env: Record<string, string>) => {
   const dir = temporaryFolder('broto-stdio-')
   pastas.push(dir)
-  const banco = new Banco()
+  const banco = new Db()
   const app = criaApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', ...env }),
     db: banco,
@@ -80,7 +80,7 @@ describe('exposed server (HOST 0.0.0.0, no option)', () => {
     })
     expect(r.status).toBe(400)
     expect(r.dados.erro).toContain('local command')
-    expect(s.banco.conexoes(novo.dados.id)).toHaveLength(0)
+    expect(s.banco.connections(novo.dados.id)).toHaveLength(0)
   })
 
   test('catalog app that runs by command is also refused', async () => {
@@ -89,7 +89,7 @@ describe('exposed server (HOST 0.0.0.0, no option)', () => {
   })
 
   test('old command connection: changing command or args is refused, name is not', async () => {
-    const c = s.banco.criaConexao({
+    const c = s.banco.createConnection({
       workspaceId: s.ws,
       app: 'mcp',
       nome: 'Antiga',
@@ -105,8 +105,8 @@ describe('exposed server (HOST 0.0.0.0, no option)', () => {
       args: ['-c', 'echo invadido'],
     })
     expect(args.status).toBe(400)
-    expect(s.banco.conexao(c.id)?.url).toBe('npx')
-    expect(s.banco.conexao(c.id)?.args).toEqual(['-y', 'algum-mcp'])
+    expect(s.banco.connection(c.id)?.url).toBe('npx')
+    expect(s.banco.connection(c.id)?.args).toEqual(['-y', 'algum-mcp'])
     const nome = await s.pede('PATCH', `/api/w/${s.ws}/connections/${c.id}`, { nome: 'Renomeada' })
     expect(nome.status).toBe(200)
     // testar de novo não roda o comando: o motor recusa também
@@ -156,7 +156,7 @@ describe('computer app (loopback)', () => {
     })
     expect(r.status).toBe(201)
     expect(r.dados.conexao.estado).toBe('connected')
-    const ev = s.banco.eventos(s.ws, 10, { tipo: 'conexao.criada' })[0] as { dados: Json } | undefined
+    const ev = s.banco.events(s.ws, 10, { tipo: 'conexao.criada' })[0] as { dados: Json } | undefined
     expect(ev?.dados.transporte).toBe('stdio')
     expect(ev?.dados.url).toBe(process.execPath)
     expect(ev?.dados.args).toEqual([servidorStdio, '--token', '[oculto]'])

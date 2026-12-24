@@ -63,7 +63,7 @@ export function rotas({
 }: Contexto) {
   const semeia = async (w: Workspace, p: Person, idioma: WorkspaceLanguage) => {
     const t = (texto: string, campos?: Campos) => traduzNoIdioma(idioma, texto, campos)
-    db.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
+    db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
     let provedor: Provider = 'demo'
@@ -81,7 +81,7 @@ export function rotas({
         modelo = primeiro
       }
     }
-    const seiva = db.criaAgente(w.id, {
+    const seiva = db.createAgent(w.id, {
       nome: 'Seiva',
       funcao: t('Right hand'),
       cor: 'ouro',
@@ -92,10 +92,10 @@ export function rotas({
       modelo,
       responsavelId: p.id,
     })
-    db.atualizaWorkspace(w.id, { ajustes: { principalId: seiva.id } })
-    for (const h of READY_SKILLS.slice(0, 3)) db.criaHabilidade({ workspaceId: w.id, ...h })
+    db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
+    for (const h of READY_SKILLS.slice(0, 3)) db.createSkill({ workspaceId: w.id, ...h })
     const dm = motor.direta(w.id, p.id, seiva)
-    db.criaMensagem({
+    db.createMessage({
       conversaId: dm.id,
       autorTipo: 'agent',
       autorId: seiva.id,
@@ -119,16 +119,16 @@ export function rotas({
         convite: z.string().optional(),
       }),
     )
-    const convite = b.convite ? db.convitePorToken(b.convite) : null
+    const convite = b.convite ? db.inviteByToken(b.convite) : null
     if (b.convite && !convite)
       throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
-    if (!convite && db.contaPessoas() > 0 && !cadastroAberto(cfg))
+    if (!convite && db.countPeople() > 0 && !cadastroAberto(cfg))
       throw new ErroPedido(403, 'This server only accepts new accounts by invitation.')
-    if (db.pessoaPorEmail(b.email)) throw new ErroPedido(409, 'An account with that email already exists.')
-    const p = db.criaPessoa(b.email, b.nome, await hashSenha(b.senha))
+    if (db.personByEmail(b.email)) throw new ErroPedido(409, 'An account with that email already exists.')
+    const p = db.createPerson(b.email, b.nome, await hashSenha(b.senha))
     if (convite) {
-      db.aceitaConvite(convite.token, p.id)
-      db.registra({
+      db.acceptInvite(convite.token, p.id)
+      db.register({
         workspaceId: convite.workspaceId,
         tipo: 'pessoa.entrou',
         atorTipo: 'person',
@@ -137,11 +137,11 @@ export function rotas({
         dados: { conviteId: convite.id },
       })
       abreSessao(c, db, p, seguro)
-      return c.json({ pessoa: p, workspaces: db.workspacesDe(p.id) }, 201)
+      return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
-    const w = db.criaWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
+    const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
     await semeia(w, p, idiomaDoPedido(c))
-    db.registra({
+    db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',
       atorTipo: 'person',
@@ -150,7 +150,7 @@ export function rotas({
       dados: {},
     })
     abreSessao(c, db, p, seguro)
-    return c.json({ pessoa: p, workspaces: db.workspacesDe(p.id) }, 201)
+    return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
   })
 
   app.post('/api/account/sign-in', async (c) => {
@@ -165,7 +165,7 @@ export function rotas({
     const chaveEmail = b.email.trim().toLowerCase()
     const espera = Math.max(porIp.espera(chaveIp), porConta.espera(chaveEmail), totp.espera(chaveEmail))
     if (espera) return recusaComEspera(c, espera)
-    const p = db.pessoaPorEmail(b.email)
+    const p = db.personByEmail(b.email)
     if (!p || !(await confereSenha(b.senha, p.senhaHash))) {
       porIp.falhou(chaveIp)
       porConta.falhou(chaveEmail)
@@ -179,7 +179,7 @@ export function rotas({
         )
       const segredo = await cifra.decifra(p.totp).catch(() => '')
       const passo = passoTotp(segredo, b.codigo, Date.now(), p.totpUltimoPasso)
-      if (passo === null || !db.gastaPassoTotp(p.id, passo)) {
+      if (passo === null || !db.spendTotpStep(p.id, passo)) {
         totp.falhou(chaveEmail)
         porIp.falhou(chaveIp)
         return c.json(
@@ -192,7 +192,7 @@ export function rotas({
     porConta.acertou(chaveEmail)
     const { senhaHash: _, totp: __, ...pessoa } = p
     abreSessao(c, db, pessoa, seguro)
-    return c.json({ pessoa, workspaces: db.workspacesDe(p.id) })
+    return c.json({ pessoa, workspaces: db.workspacesOf(p.id) })
   })
 
   app.patch('/api/account', async (c) => {
@@ -213,7 +213,7 @@ export function rotas({
         idioma: z.enum(['pt-BR', 'en', 'es']).optional(),
       }),
     )
-    return c.json(db.atualizaPessoa(p.id, b))
+    return c.json(db.updatePerson(p.id, b))
   })
 
   const confereDeNovo = async (
@@ -227,7 +227,7 @@ export function rotas({
     const chaveEmail = p.email.trim().toLowerCase()
     const espera = Math.max(porIp.espera(chaveIp), porConta.espera(chaveEmail), totp.espera(chaveEmail))
     if (espera) return recusaComEspera(c, espera)
-    const cred = db.credenciais(p.id)
+    const cred = db.credentials(p.id)
     if (!cred || !(await confereSenha(senha, cred.senhaHash))) {
       porIp.falhou(chaveIp)
       porConta.falhou(chaveEmail)
@@ -241,7 +241,7 @@ export function rotas({
         )
       const segredo = await cifra.decifra(cred.totp).catch(() => '')
       const passo = passoTotp(segredo, codigo, Date.now(), cred.totpUltimoPasso)
-      if (passo === null || !db.gastaPassoTotp(p.id, passo)) {
+      if (passo === null || !db.spendTotpStep(p.id, passo)) {
         totp.falhou(chaveEmail)
         porIp.falhou(chaveIp)
         return c.json(
@@ -269,12 +269,12 @@ export function rotas({
     )
     const recusa = await confereDeNovo(c, p, b.atual, 'The current password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
-    db.atualizaPessoa(p.id, { senhaHash: await hashSenha(b.nova) })
+    db.updatePerson(p.id, { senhaHash: await hashSenha(b.nova) })
     pedidosDeSenha.esquece(p.id)
     pareamentos.cancelaDe(p.id)
-    db.fechaOutrasSessoes(p.id, hashDaSessao(c))
-    const tokensApagados = b.apagarTokens ? db.apagaTokens(p.id) : 0
-    return c.json({ ok: true, tokensApagados, tokensMantidos: db.contaTokens(p.id) })
+    db.closeOtherSessions(p.id, hashDaSessao(c))
+    const tokensApagados = b.apagarTokens ? db.deleteTokens(p.id) : 0
+    return c.json({ ok: true, tokensApagados, tokensMantidos: db.tokensAccount(p.id) })
   })
 
   app.delete('/api/account', async (c) => {
@@ -285,20 +285,20 @@ export function rotas({
     )
     const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
-    const presos = db.transacao(() => {
-      const meus = db.workspacesDe(p.id)
+    const presos = db.transaction(() => {
+      const meus = db.workspacesOf(p.id)
       const presos = meus.filter((w) => {
         if (w.cargo !== 'owner') return false
-        const m = db.membros(w.id)
+        const m = db.members(w.id)
         return m.length > 1 && m.filter((x) => x.cargo === 'owner').length < 2
       })
       if (presos.length > 0) return presos
       for (const w of meus) {
-        const m = db.membros(w.id)
-        if (m.length <= 1) db.apagaWorkspace(w.id)
+        const m = db.members(w.id)
+        if (m.length <= 1) db.deleteWorkspace(w.id)
         else {
-          db.removeMembro(w.id, p.id)
-          db.registra({
+          db.removeMember(w.id, p.id)
+          db.register({
             workspaceId: w.id,
             tipo: 'pessoa.saiu',
             atorTipo: 'person',
@@ -308,7 +308,7 @@ export function rotas({
           })
         }
       }
-      db.apagaPessoa(p.id)
+      db.deletePerson(p.id)
       return []
     })
     if (presos.length > 0)
@@ -326,12 +326,12 @@ export function rotas({
 
   app.get('/api/account/sessions', (c) => {
     const p = eu(c)
-    return c.json(db.sessoesDe(p.id, hashDaSessao(c)))
+    return c.json(db.sessionsOf(p.id, hashDaSessao(c)))
   })
 
   app.delete('/api/account/sessions/:id', (c) => {
     const p = eu(c)
-    if (!db.fechaSessaoPorId(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Session not found.')
+    if (!db.closeSessionById(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Session not found.')
     return c.json({ ok: true })
   })
 
@@ -339,7 +339,7 @@ export function rotas({
     const p = eu(c)
     const b = await corpo(c, z.object({ nome: z.string().trim().min(1).max(80) }))
     const token = novoTokenPessoal()
-    db.criaSessao(hashDoToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
+    db.createSession(hashDoToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
     return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
   })
 
@@ -352,7 +352,7 @@ export function rotas({
   app.post('/api/account/two-factor/enable', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ segredo: z.string().min(16).max(64), codigo: z.string() }))
-    if (db.credenciais(p.id)?.totp)
+    if (db.credentials(p.id)?.totp)
       throw new ErroPedido(409, '2FA is already on. Turn it off before changing the authenticator.')
     const chave = p.email.trim().toLowerCase()
     const espera = totp.espera(chave)
@@ -363,10 +363,10 @@ export function rotas({
       throw new ErroPedido(400, 'That code is incorrect. Try the next one.')
     }
     totp.acertou(chave)
-    db.atualizaPessoa(p.id, { totp: await cifra.cifra(b.segredo) })
-    db.gastaPassoTotp(p.id, passo)
+    db.updatePerson(p.id, { totp: await cifra.cifra(b.segredo) })
+    db.spendTotpStep(p.id, passo)
     pareamentos.cancelaDe(p.id)
-    return c.json(db.pessoa(p.id))
+    return c.json(db.person(p.id))
   })
 
   app.post('/api/account/two-factor/disable', async (c) => {
@@ -375,15 +375,15 @@ export function rotas({
     const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
     pareamentos.cancelaDe(p.id)
-    return c.json(db.atualizaPessoa(p.id, { totp: null }))
+    return c.json(db.updatePerson(p.id, { totp: null }))
   })
 
   app.post('/api/workspaces', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ nome }))
-    const w = db.criaWorkspace(b.nome, p.id)
+    const w = db.createWorkspace(b.nome, p.id)
     await semeia(w, p, idiomaDoPedido(c))
-    db.registra({
+    db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',
       atorTipo: 'person',
@@ -408,14 +408,14 @@ export function rotas({
     const espera = porIp.espera(chaveIp)
     if (espera) return recusaComEspera(c, espera)
     const b = await corpo(c, z.object({ bilhete: z.string().min(1).max(200) }))
-    const dono = bilhetes.gasta(b.bilhete) ? db.pessoaMaisAntiga() : null
+    const dono = bilhetes.gasta(b.bilhete) ? db.oldestPerson() : null
     if (!dono) {
       porIp.falhou(chaveIp)
       throw new ErroPedido(401, 'Invalid or expired ticket.')
     }
     abreSessao(c, db, dono, seguro, { duracaoMs: DURACAO_ENTRADA_LOCAL_MS, nome: 'Este computador' })
-    for (const w of db.workspacesDe(dono.id))
-      db.registra({
+    for (const w of db.workspacesOf(dono.id))
+      db.register({
         workspaceId: w.id,
         tipo: 'conta.entrada_local',
         atorTipo: 'person',
@@ -427,7 +427,7 @@ export function rotas({
           ...(dono.doisFatores ? { totpPulado: true } : {}),
         },
       })
-    return c.json({ pessoa: dono, workspaces: db.workspacesDe(dono.id) })
+    return c.json({ pessoa: dono, workspaces: db.workspacesOf(dono.id) })
   })
 
   app.post('/api/account/pair-phone', (c) => {
@@ -448,7 +448,7 @@ export function rotas({
     porVerPareamento.falhou(chaveIp)
     const b = await corpo(c, z.object({ bilhete: z.string().min(1).max(200) }))
     const v = pareamentos.espia(b.bilhete)
-    const pessoa = v ? db.pessoa(v.pessoaId) : null
+    const pessoa = v ? db.person(v.pessoaId) : null
     if (!v || !pessoa) {
       porIp.falhou(chaveIp)
       throw new ErroPedido(401, 'Invalid or expired ticket.')
@@ -474,7 +474,7 @@ export function rotas({
       }),
     )
     const dono = pareamentos.gasta(b.bilhete)
-    const pessoa = dono ? db.pessoa(dono) : null
+    const pessoa = dono ? db.person(dono) : null
     if (!pessoa) {
       porIp.falhou(chaveIp)
       throw new ErroPedido(401, 'Invalid or expired ticket.')
@@ -492,8 +492,8 @@ export function rotas({
         duracaoMs: DURACAO_SESSAO_CELULAR_MS,
         nome: `Celular: ${nomeDoNavegador(c.req.header('user-agent') ?? '')}`,
       })
-    for (const w of db.workspacesDe(pessoa.id))
-      db.registra({
+    for (const w of db.workspacesOf(pessoa.id))
+      db.register({
         workspaceId: w.id,
         tipo: 'conta.celular_pareado',
         atorTipo: 'person',
@@ -501,7 +501,7 @@ export function rotas({
         resumo: `${pessoa.nome} paired a phone by QR`,
         dados: { validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000, app: !!sessao },
       })
-    return c.json({ pessoa, workspaces: db.workspacesDe(pessoa.id), ...(sessao ? { sessao } : {}) })
+    return c.json({ pessoa, workspaces: db.workspacesOf(pessoa.id), ...(sessao ? { sessao } : {}) })
   })
 
   app.post('/api/account/sign-out', (c) => {
@@ -513,8 +513,8 @@ export function rotas({
 
   app.get('/api/account', (c) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) return c.json({ pessoa: null, primeiroAcesso: db.contaPessoas() === 0 })
-    const workspaces = db.workspacesDe(p.id)
+    if (!p) return c.json({ pessoa: null, primeiroAcesso: db.countPeople() === 0 })
+    const workspaces = db.workspacesOf(p.id)
     const semHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
     return c.json({ pessoa: p, workspaces, ...(semHttps ? { semHttps: true } : {}) })
   })

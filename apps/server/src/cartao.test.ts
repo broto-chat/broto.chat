@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco, publicaCartao } from '@broto/db'
+import { Db, publicaCartao } from '@broto/db'
 import { validateCard } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -17,7 +17,7 @@ afterAll(() => {
 const sobe = async (publica = 'http://localhost:3000') => {
   const dir = temporaryFolder('broto-cartao-')
   dirs.push(dir)
-  const db = new Banco()
+  const db = new Db()
   const a = criaApp({
     config: config({
       DATA_DIR: dir,
@@ -122,7 +122,7 @@ describe('native card: server', () => {
       conversation_id: string
     }
     const conv = { id: lin.conversation_id }
-    const part = s_.db.participantes(conv.id)
+    const part = s_.db.participants(conv.id)
     const agente = { id: part.find((x) => x.tipo === 'agent')?.id as string }
     const pessoaId = part.find((x) => x.tipo === 'person')?.id as string
     const publica = (bruto: unknown, dono = pessoaId) =>
@@ -151,7 +151,7 @@ describe('native card: server', () => {
     const a2 = await s.pede('POST', `/cards/${r.cartao.id}/action`, { acaoId: abrir })
     expect(a1.dados).toMatchObject({ acao: 'abrir', abrir: 'https://exemplo.com/a', repetida: false })
     expect(a2.dados).toMatchObject({ abrir: 'https://exemplo.com/a', repetida: true })
-    const ev = s.db.eventos(s.ws, 200).filter((e) => e.tipo.startsWith('cartao.'))
+    const ev = s.db.events(s.ws, 200).filter((e) => e.tipo.startsWith('cartao.'))
     expect(ev.filter((e) => e.tipo === 'cartao.acao')).toHaveLength(1)
     expect(JSON.stringify(ev)).not.toContain('Vendas')
   })
@@ -181,7 +181,7 @@ describe('native card: server', () => {
     expect(ruim.ok).toBe(false)
     expect(ruim.mensagem.partes).toEqual([])
     expect(ruim.mensagem.texto).toContain('text only')
-    const recusados = s.db.eventos(s.ws, 200).filter((e) => e.tipo === 'cartao.recusado')
+    const recusados = s.db.events(s.ws, 200).filter((e) => e.tipo === 'cartao.recusado')
     expect(recusados).toHaveLength(1)
     expect(JSON.stringify(recusados)).not.toContain('Conteudo do cartao ruim')
   })
@@ -194,8 +194,8 @@ describe('native card: server', () => {
       acaoId: r.cartao.cartao.acoes[1]?.acaoId,
     })
     expect(x.status).toBe(404)
-    expect(s.db.cartao(r.cartao.id)?.estado).toBe('open')
-    expect(s.db.eventos(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
+    expect(s.db.card(r.cartao.id)?.estado).toBe('open')
+    expect(s.db.events(s.ws, 200).some((e) => e.tipo === 'cartao.acao')).toBe(false)
   })
 
   test('card from another workspace is 404', async () => {

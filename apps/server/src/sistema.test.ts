@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-sistema-')
 const TOKEN = 'a'.repeat(40)
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', APP_TOKEN: TOKEN })
-const { app, encerra } = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('z'.repeat(32)) })
+const { app, encerra } = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('z'.repeat(32)) })
 afterAll(() => {
   encerra()
   rmSync(dir, { recursive: true, force: true })
@@ -37,9 +37,9 @@ test('the database copy goes to a .db file at an absolute path', async () => {
   expect((await pede('backup', TOKEN, { destino: join(dir, 'x.txt') })).status).toBe(400)
   expect((await pede('backup', TOKEN, { destino })).status).toBe(200)
   expect(existsSync(destino)).toBe(true)
-  const copia = new Banco(destino)
-  expect(copia.todosWorkspaces()).toEqual([])
-  copia.fecha()
+  const copia = new Db(destino)
+  expect(copia.allWorkspaces()).toEqual([])
+  copia.close()
 })
 
 test('health says it is broto.chat', async () => {

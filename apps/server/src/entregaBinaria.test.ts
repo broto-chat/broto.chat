@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -12,7 +12,7 @@ import { criaCifra } from './cifra'
 
 const dir = temporaryFolder('broto-entrega-binaria-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -33,12 +33,12 @@ afterAll(() => {
 })
 
 const entrega = (caminho: string, titulo: string, dados: Uint8Array | string) => {
-  const [agente] = banco.agentes(ws)
+  const [agente] = banco.agents(ws)
   if (!agente) throw new Error('sem agente')
   const pasta = pastaDoAgente(cfg.DATA_DIR, agente.id)
   mkdirSync(join(pasta, 'provas'), { recursive: true })
   writeFileSync(join(pasta, caminho), dados)
-  const e = banco.criaEntrega({
+  const e = banco.createDelivery({
     workspaceId: ws,
     agenteId: agente.id,
     execucaoId: null,

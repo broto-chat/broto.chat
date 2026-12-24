@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Run } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
@@ -16,10 +16,10 @@ afterEach(() => {
 function cena() {
   const dir = temporaryFolder('broto-sp-')
   pastas.push(dir)
-  const db = new Banco(join(dir, 'broto.db'))
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db(join(dir, 'broto.db'))
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -29,8 +29,8 @@ function cena() {
     acessos: { tarefas: 'escrever' },
     responsavelId: p.id,
   })
-  const conversa = db.criaConversa(w.id, 'direct', '', [])
-  const origem = db.criaExecucao({
+  const conversa = db.createConversation(w.id, 'direct', '', [])
+  const origem = db.createRun({
     workspaceId: w.id,
     agenteId: agente.id,
     conversaId: conversa.id,
@@ -46,7 +46,7 @@ function cena() {
     enfileira: (x: Run) => enfileiradas.push(x),
     paraTrabalho: (id: string) => {
       paradas.push(id)
-      db.atualizaExecucao(id, { estado: 'stopped' })
+      db.updateRun(id, { estado: 'stopped' })
     },
   }
   return { db, w, p, agente, conversa, origem, ctx, enfileiradas, paradas }
@@ -58,7 +58,7 @@ const roda = (nome: string, ctx: unknown, a: Record<string, unknown>) =>
 describe('trabalhar_em_segundo_plano', () => {
   test('creates a run of the same agent in the same conversation, which does not occupy the agent', async () => {
     const c = cena()
-    c.db.atualizaExecucao(c.origem.id, { estado: 'ready' })
+    c.db.updateRun(c.origem.id, { estado: 'ready' })
     const r = await roda('trabalhar_em_segundo_plano', c.ctx, {
       titulo: 'revisar os erros de ontem',
       pedido: 'Leia os logs de ontem e diga o que mais falhou.',
@@ -71,8 +71,8 @@ describe('trabalhar_em_segundo_plano', () => {
     expect(x?.titulo).toBe('Background: revisar os erros de ontem')
     expect(x?.pedido).toContain('report')
     // a execução em segundo plano na fila não segura a próxima mensagem do agente
-    expect(c.db.agentesOcupados().has(c.agente.id)).toBe(false)
-    expect(c.db.trabalhosDoAgente(c.agente.id).map((t) => t.id)).toEqual([x?.id as string])
+    expect(c.db.busyAgents().has(c.agente.id)).toBe(false)
+    expect(c.db.agentJobs(c.agente.id).map((t) => t.id)).toEqual([x?.id as string])
   })
 
   test('does not nest, needs a conversation and has a limit of 3 running', async () => {

@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -12,7 +12,7 @@ const { app, encerra } = criaApp({
     CADASTRO_ABERTO: 'true',
     CODEX_BIN: '/nao/existe/codex',
   }),
-  db: new Banco(),
+  db: new Db(),
   cifra: await criaCifra('x'.repeat(32)),
 })
 afterAll(() => encerra())

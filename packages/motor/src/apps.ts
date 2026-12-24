@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { homedir } from 'node:os'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Agent,
   APPS_CATALOG,
@@ -38,7 +38,7 @@ export interface Cofre {
 }
 
 export interface OpcoesApps {
-  db: Banco
+  db: Db
   cofre: Cofre
   avisa: (workspaceId: Id, a: Notice) => void
   publicUrl: string
@@ -234,8 +234,8 @@ export class Apps {
 
   private readonly busca: FetchLike = (url, init) => buscaSegura(String(url), init ?? {}, this.o.rede)
 
-  private muda(c: Connection, d: Parameters<Banco['atualizaConexao']>[1]) {
-    const nova = this.o.db.atualizaConexao(c.id, d)
+  private muda(c: Connection, d: Parameters<Db['updateConnection']>[1]) {
+    const nova = this.o.db.updateConnection(c.id, d)
     if (nova) this.o.avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })
     return nova
   }
@@ -368,12 +368,12 @@ export class Apps {
   }
 
   async corrigeEnderecosAntigos() {
-    for (const ws of this.o.db.todosWorkspaces())
-      for (const c of this.o.db.conexoes(ws.id))
+    for (const ws of this.o.db.allWorkspaces())
+      for (const c of this.o.db.connections(ws.id))
         if (c.transporte === 'http' && withoutAllGroup(c.url) !== c.url) {
           if (c.estado === 'connected') await this.testa(c)
           else {
-            const nova = this.o.db.atualizaConexao(c.id, { url: withoutAllGroup(c.url) })
+            const nova = this.o.db.updateConnection(c.id, { url: withoutAllGroup(c.url) })
             if (nova) this.o.avisa(ws.id, { tipo: 'conexao', conexao: nova })
           }
         }
@@ -381,7 +381,7 @@ export class Apps {
 
   async testa(conexao: Connection): Promise<Connection> {
     const url = withoutAllGroup(conexao.url)
-    const c = url === conexao.url ? conexao : (this.o.db.atualizaConexao(conexao.id, { url }) ?? conexao)
+    const c = url === conexao.url ? conexao : (this.o.db.updateConnection(conexao.id, { url }) ?? conexao)
     await this.fecha(c.id)
     try {
       const cliente = await this.cliente(c)
@@ -428,7 +428,7 @@ export class Apps {
         })
       return nova
     } catch {
-      return this.o.db.conexao(c.id) ?? c
+      return this.o.db.connection(c.id) ?? c
     }
   }
 
@@ -445,7 +445,7 @@ export class Apps {
     d: Omit<ConnectionUsage, 'id' | 'em' | 'agenteId' | 'execucaoId' | 'conversaId'>,
   ) {
     try {
-      this.o.db.anotaUsoDeConexao({
+      this.o.db.noteConnectionUsage({
         ...d,
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,
@@ -457,7 +457,7 @@ export class Apps {
 
   indicePara(agente: Agent): string[] {
     const linhas: string[] = []
-    for (const c of this.o.db.conexoes(agente.workspaceId)) {
+    for (const c of this.o.db.connections(agente.workspaceId)) {
       if (c.estado !== 'connected') continue
       if ((agente.acessos[appKey(c.id)] ?? 'nenhum') === 'nenhum') continue
       const guia = APPS_CATALOG.find((x) => x.id === c.app)?.guia
@@ -469,14 +469,14 @@ export class Apps {
 
   usoDoApp(grupo: string): string | undefined {
     if (!grupo.startsWith('app:')) return undefined
-    const c = this.o.db.conexao(grupo.slice(4))
+    const c = this.o.db.connection(grupo.slice(4))
     const guia = c && APPS_CATALOG.find((x) => x.id === c.app)?.guia
     return guia ? `${c.nome}: ${guia.uso}` : undefined
   }
 
   ferramentasPara(agente: Agent): Ferramenta[] {
     const saida: Ferramenta[] = []
-    for (const c of this.o.db.conexoes(agente.workspaceId)) {
+    for (const c of this.o.db.connections(agente.workspaceId)) {
       if (c.estado !== 'connected') continue
       const acesso = agente.acessos[appKey(c.id)] ?? 'nenhum'
       if (acesso === 'nenhum') continue
@@ -494,7 +494,7 @@ export class Apps {
           titulo: () => `${c.nome}: ${t.titulo}`,
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
-            const atual = this.o.db.conexao(c.id)
+            const atual = this.o.db.connection(c.id)
             if (!atual || atual.estado === 'disconnected')
               throw new Error(`the connection ${c.nome} was turned off`)
             const inicio = Date.now()
@@ -533,7 +533,7 @@ export class Apps {
 
   agenteLeGithub(agente: Pick<Agent, 'workspaceId' | 'acessos'>): boolean {
     return this.o.db
-      .conexoes(agente.workspaceId)
+      .connections(agente.workspaceId)
       .some(
         (c) =>
           c.estado === 'connected' &&
@@ -548,7 +548,7 @@ export class Apps {
   }
 
   private async tokenGithub(wsId: Id, vale: (conexaoId: Id) => boolean): Promise<string | null> {
-    for (const c of this.o.db.conexoes(wsId)) {
+    for (const c of this.o.db.connections(wsId)) {
       if (c.estado !== 'connected' || !officialApp(c)) continue
       if (c.app !== 'github' && c.autenticacao !== 'github-app') continue
       if (!vale(c.id)) continue
@@ -608,7 +608,7 @@ export class Apps {
     const r = await auth(provedor, { serverUrl: c.url, fetchFn: this.busca })
     if (r === 'AUTHORIZED') {
       this.muda(c, { oauthEstado: null })
-      await this.testa(this.o.db.conexao(c.id) ?? c)
+      await this.testa(this.o.db.connection(c.id) ?? c)
       return null
     }
     if (!provedor.urlDeEntrada) throw new Error('the server did not return the sign-in address')
@@ -616,13 +616,13 @@ export class Apps {
   }
 
   async terminaEntrada(estado: string, codigo: string): Promise<Connection> {
-    const c = this.o.db.conexaoPorEstadoOAuth(estado)
+    const c = this.o.db.connectionByOAuthState(estado)
     if (!c) throw new Error('sign-in expired or unknown: start again')
     const provedor = new ProvedorOAuth(c, this.o, estado)
     const r = await auth(provedor, { serverUrl: c.url, authorizationCode: codigo, fetchFn: this.busca })
     if (r !== 'AUTHORIZED') throw new Error('the server did not accept the sign-in')
     this.muda(c, { oauthEstado: null })
-    return this.testa(this.o.db.conexao(c.id) ?? c)
+    return this.testa(this.o.db.connection(c.id) ?? c)
   }
 }
 

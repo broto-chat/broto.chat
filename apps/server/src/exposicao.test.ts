@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -23,7 +23,7 @@ const cfg = config({
 let app: ReturnType<typeof criaApp>
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('z'.repeat(32)) })
+  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -195,7 +195,7 @@ describe('headers, body and Origin (#38)', () => {
         OLLAMA_URL: 'http://127.0.0.1:1',
         PUBLIC_URL: 'http://broto.exemplo.com',
       }),
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('z'.repeat(32)),
     })
     try {
@@ -223,7 +223,7 @@ describe('"server without HTTPS" banner (#460)', () => {
     const d = temporaryFolder('broto-semhttps-')
     const a = criaApp({
       config: config({ DATA_DIR: d, OLLAMA_URL: 'http://127.0.0.1:1', APP_TOKEN, PUBLIC_URL: publicUrl }),
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('z'.repeat(32)),
     })
     const r = await a.app.request('/api/account/signup', {
@@ -266,7 +266,7 @@ describe('"server without HTTPS" banner (#460)', () => {
         APP_TOKEN,
         PUBLIC_URL: 'http://broto.exemplo.com',
       }),
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('z'.repeat(32)),
     })
     const post = (url: string, corpo: unknown, cookie = '') =>

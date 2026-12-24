@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { anexosNaPasta } from './anexosNaPasta'
 import { ferramenta } from './ferramentas'
@@ -11,10 +11,10 @@ const pasta = temporaryFolder('broto-anexos-')
 afterAll(() => rmSync(pasta, { recursive: true, force: true }))
 
 function prepara() {
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -24,7 +24,7 @@ function prepara() {
     acessos: {},
     responsavelId: p.id,
   })
-  const h = db.criaHabilidade({
+  const h = db.createSkill({
     workspaceId: w.id,
     nome: 'deploy',
     titulo: 'Deploy',
@@ -37,10 +37,10 @@ function prepara() {
 describe("attachments in the agent's folder", () => {
   test('using the skill puts the files in .habilidades/<name>/ and says where', async () => {
     const { db, agente, h } = prepara()
-    new TabelaAnexos(db).troca(h.id, [{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
+    new AttachmentTable(db).swap(h.id, [{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
     const ctx = {
       db,
-      agente: db.agente(agente.id) as never,
+      agente: db.agent(agente.id) as never,
       execucao: {} as never,
       pasta,
       avisa: () => {},
@@ -59,7 +59,7 @@ describe("attachments in the agent's folder", () => {
 
   test('with no way to write, the file text comes in the reply', async () => {
     const { db, h } = prepara()
-    new TabelaAnexos(db).troca(h.id, [{ caminho: 'a.md', conteudo: 'conteúdo do anexo' }])
+    new AttachmentTable(db).swap(h.id, [{ caminho: 'a.md', conteudo: 'conteúdo do anexo' }])
     const r = await anexosNaPasta(db, h, async () => {
       throw new Error('máquina desligada')
     })
@@ -68,10 +68,10 @@ describe("attachments in the agent's folder", () => {
 
   test('deleting the skill deletes the attachments', () => {
     const { db, h } = prepara()
-    const t = new TabelaAnexos(db)
-    t.troca(h.id, [{ caminho: 'a.md', conteudo: 'x' }])
-    expect(t.quantos([h.id]).get(h.id)).toBe(1)
-    db.apagaHabilidade(h.id)
-    expect(t.lista(h.id)).toEqual([])
+    const t = new AttachmentTable(db)
+    t.swap(h.id, [{ caminho: 'a.md', conteudo: 'x' }])
+    expect(t.count([h.id]).get(h.id)).toBe(1)
+    db.deleteSkill(h.id)
+    expect(t.list(h.id)).toEqual([])
   })
 })

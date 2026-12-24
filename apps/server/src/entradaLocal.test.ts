@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { Bilhetes } from './entradaLocal'
@@ -17,7 +17,7 @@ async function monta(extra: Record<string, string> = {}) {
     ENTRAR_NESTE_COMPUTADOR: 'ligado',
     ...extra,
   })
-  const db = new Banco()
+  const db = new Db()
   const r = criaApp({ config: cfg, db, cifra: await criaCifra('e'.repeat(32)) })
   await r.app.request('/api/account/signup', {
     method: 'POST',
@@ -54,10 +54,10 @@ test('signs in to the computer with a ticket, opens a short session and leaves a
   const cookie = r.headers.get('set-cookie') ?? ''
   expect(cookie).toContain('broto_sessao=')
   expect(cookie).toMatch(/Max-Age=28800/)
-  const dono = db.pessoaMaisAntiga()
+  const dono = db.oldestPerson()
   expect(dono?.email).toBe('dona@x.com')
-  const ws = db.workspacesDe(dono?.id ?? '')[0]
-  const eventos = db.eventos(ws?.id ?? '')
+  const ws = db.workspacesOf(dono?.id ?? '')[0]
+  const eventos = db.events(ws?.id ?? '')
   const e = eventos.find((x) => x.tipo === 'conta.entrada_local')
   expect(e?.atorId).toBe(dono?.id)
   expect(JSON.stringify(e)).not.toContain(b)
@@ -119,12 +119,12 @@ test('expired or made-up ticket: denied', async () => {
 
 test('2FA is skipped on this path and the trail marks totpPulado', async () => {
   const { pede, bilhete, db, encerra } = await monta()
-  const dono = db.pessoaMaisAntiga()
-  db.atualizaPessoa(dono?.id ?? '', { totp: 'SEGREDO' })
+  const dono = db.oldestPerson()
+  db.updatePerson(dono?.id ?? '', { totp: 'SEGREDO' })
   const r = await pede('/api/account/sign-in-this-computer', { corpo: { bilhete: await bilhete() } })
   expect(r.status).toBe(200)
-  const ws = db.workspacesDe(dono?.id ?? '')[0]
-  const e = db.eventos(ws?.id ?? '').find((x) => x.tipo === 'conta.entrada_local')
+  const ws = db.workspacesOf(dono?.id ?? '')[0]
+  const e = db.events(ws?.id ?? '').find((x) => x.tipo === 'conta.entrada_local')
   expect(JSON.stringify(e?.dados)).toContain('"totpPulado":true')
   encerra()
 })

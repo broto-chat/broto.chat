@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -15,7 +15,7 @@ let dm = ''
 let seiva = ''
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('x'.repeat(32)) })
+  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('x'.repeat(32)) })
   const r = await pede('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@ex.com', senha: '12345678' })
   ws = r.dados.workspaces[0].id
   const w = await pede('GET', `/api/w/${ws}`)

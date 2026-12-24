@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -15,7 +15,7 @@ const cfg = config({
   CONEXOES_STDIO: 'ligado',
   CONEXOES_REDE_INTERNA: '127.0.0.1',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -88,19 +88,19 @@ describe('changing the address of a connection (#678)', () => {
   test('another origin without a new token: the old token goes away and does not reach the new destination', async () => {
     const id = await criaComToken()
     expect(a.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(true)
-    expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
+    expect(banco.secret(ws, `conexao:${id}:token`)).not.toBeNull()
 
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: b.url })
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('needs-login')
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
-    expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
+    expect(banco.secret(ws, `conexao:${id}:token`)).toBeNull()
 
     // testar depois também não manda nada antigo
     await pede('POST', `/api/w/${ws}/connections/${id}/test`)
     expect(b.vistos.some((h) => h.includes('segredo-do-dono'))).toBe(false)
 
-    const m = banco.mudancas(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
+    const m = banco.changes(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
     expect(m?.antes).toEqual({ url: a.url })
     expect(m?.depois).toEqual({ url: b.url, credenciais: 'apagadas' })
   }, 20_000)
@@ -117,15 +117,15 @@ describe('changing the address of a connection (#678)', () => {
   test('same origin, another path: the token stays', async () => {
     const id = await criaComToken()
     await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: `${a.url}/v2` })
-    expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
+    expect(banco.secret(ws, `conexao:${id}:token`)).not.toBeNull()
   }, 20_000)
 
   test('http:// outside localhost is refused, as in signup', async () => {
     const id = await criaComToken()
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url: 'http://exemplo.com/mcp' })
     expect(r.status).toBe(400)
-    expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
-    expect(banco.conexao(id)?.url).toBe(a.url)
+    expect(banco.secret(ws, `conexao:${id}:token`)).not.toBeNull()
+    expect(banco.connection(id)?.url).toBe(a.url)
   }, 20_000)
 
   test('the audit does not store the address secret', async () => {
@@ -133,8 +133,8 @@ describe('changing the address of a connection (#678)', () => {
     const url = 'https://ana:senha-da-url@127.0.0.1:1/mcp?api_key=chave-da-url&modo=x'
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { url })
     expect(r.status).toBe(200)
-    expect(banco.conexao(id)?.url).toBe(url)
-    const m = banco.mudancas(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
+    expect(banco.connection(id)?.url).toBe(url)
+    const m = banco.changes(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
     const texto = JSON.stringify(m)
     expect(texto).not.toContain('senha-da-url')
     expect(texto).not.toContain('chave-da-url')
@@ -170,10 +170,10 @@ describe('local command connection (stdio)', () => {
     const r = await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args })
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('needs-login')
-    expect(banco.segredo(ws, `conexao:${id}:token`)).toBeNull()
-    expect(banco.conexao(id)?.args).toEqual(args)
+    expect(banco.secret(ws, `conexao:${id}:token`)).toBeNull()
+    expect(banco.connection(id)?.args).toEqual(args)
 
-    const m = banco.mudancas(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
+    const m = banco.changes(ws, { alvoId: id, alvoTipo: 'conexao' })[0]
     const texto = JSON.stringify(m)
     for (const s of ['tok-no-arg', 'chave-no-arg', 'ghtok-no-arg']) expect(texto).not.toContain(s)
     expect(m?.depois.args).toEqual([
@@ -190,6 +190,6 @@ describe('local command connection (stdio)', () => {
   test('same command and same args: the token stays', async () => {
     const id = await criaStdio()
     await pede('PATCH', `/api/w/${ws}/connections/${id}`, { args: ['--porta', '1'], nome: 'Local 2' })
-    expect(banco.segredo(ws, `conexao:${id}:token`)).not.toBeNull()
+    expect(banco.secret(ws, `conexao:${id}:token`)).not.toBeNull()
   }, 20_000)
 })

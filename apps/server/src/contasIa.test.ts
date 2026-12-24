@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -22,7 +22,7 @@ const cfg = config({
   LIMITE_TENTATIVAS: '1000',
   MAX_CONTAS_IA: '5',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 
 beforeAll(async () => {
@@ -67,13 +67,13 @@ describe('workspace secrets', () => {
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0].id
-    banco.guardaSegredo(id, 'conta-ia:abc', 'cifrado')
+    banco.saveSecret(id, 'conta-ia:abc', 'cifrado')
     expect((await u('DELETE', `/api/w/${id}/secrets/conta-ia:abc`)).status).toBe(400)
-    expect(banco.segredo(id, 'conta-ia:abc')).toBe('cifrado')
-    expect(banco.eventos(id, 50, { tipo: 'segredo.apagado' })).toHaveLength(0)
-    banco.guardaSegredo(id, 'OPENAI_API_KEY', 'valor-secreto-xyz')
+    expect(banco.secret(id, 'conta-ia:abc')).toBe('cifrado')
+    expect(banco.events(id, 50, { tipo: 'segredo.apagado' })).toHaveLength(0)
+    banco.saveSecret(id, 'OPENAI_API_KEY', 'valor-secreto-xyz')
     expect((await u('DELETE', `/api/w/${id}/secrets/OPENAI_API_KEY`)).status).toBe(200)
-    const apagados = banco.eventos(id, 50, { tipo: 'segredo.apagado' })
+    const apagados = banco.events(id, 50, { tipo: 'segredo.apagado' })
     expect(apagados).toHaveLength(1)
     expect(apagados[0]?.resumo).toBe('Deleted OPENAI_API_KEY')
     expect(JSON.stringify(apagados)).not.toContain('valor-secreto-xyz')
@@ -85,9 +85,9 @@ describe('workspace secrets', () => {
         senha: 'senha-bem-longa-1',
       })
     ).dados.workspaces[0].id
-    banco.guardaSegredo(id, 'OPENAI_API_KEY', 'cifrado')
+    banco.saveSecret(id, 'OPENAI_API_KEY', 'cifrado')
     expect((await outro('DELETE', `/api/w/${id}/secrets/OPENAI_API_KEY`)).status).toBeGreaterThanOrEqual(403)
-    expect(banco.segredo(id, 'OPENAI_API_KEY')).toBe('cifrado')
+    expect(banco.secret(id, 'OPENAI_API_KEY')).toBe('cifrado')
     expect(idOutro).not.toBe(id)
   })
 })
@@ -146,7 +146,7 @@ describe('AI accounts', () => {
       l.mockRestore()
     }
     // no cofre de segredos, e cifrada
-    const guardado = banco.segredo(ws, `conta-ia:${a.dados.id}`)
+    const guardado = banco.secret(ws, `conta-ia:${a.dados.id}`)
     expect(guardado).toBeTruthy()
     expect(guardado).not.toContain('SEGREDO-DE-TESTE')
     // o resto da API de leitura também não vaza
@@ -198,7 +198,7 @@ describe('AI accounts', () => {
     expect((await dona('GET', base())).dados.map((x: Json) => x.id)).toEqual([a.id, b.id])
     // remove de novo e passa do prazo
     await dona('DELETE', `${base()}/${b.id}`)
-    const velhas = banco.purgaContasIaRemovidas(Date.now() + 1)
+    const velhas = banco.purgeRemovedAiAccounts(Date.now() + 1)
     expect(velhas.map((x) => x.id)).toEqual([b.id])
   })
 
@@ -222,19 +222,19 @@ describe('AI accounts', () => {
 
   test('invalid account only becomes active again by swapping the credential, which appears nowhere', async () => {
     const [a] = (await dona('GET', base())).dados
-    banco.atualizaContaIa(a.id, { estado: 'invalid' })
+    banco.updateAiAccount(a.id, { estado: 'invalid' })
     const logs = [spyOn(console, 'log'), spyOn(console, 'error'), spyOn(console, 'warn')]
     const sem = await dona('PATCH', `${base()}/${a.id}`, { estado: 'ativa' })
     expect(sem.status).toBe(409)
     const NOVA = 'sk-ant-api03-NOVA-CHAVE-DE-TESTE-wxyz'
-    const antes = banco.segredo(ws, `conta-ia:${a.id}`)
+    const antes = banco.secret(ws, `conta-ia:${a.id}`)
     const r = await dona('PUT', `${base()}/${a.id}/credential`, { credencial: NOVA })
     expect(r.status).toBe(200)
     expect(r.dados.estado).toBe('active')
     expect(r.dados.ultimos4).toBe('wxyz')
     expect(r.texto).not.toContain('NOVA-CHAVE')
-    expect(banco.segredo(ws, `conta-ia:${a.id}`)).not.toBe(antes)
-    expect(JSON.stringify(banco.eventos(ws, 100))).not.toContain('NOVA-CHAVE')
+    expect(banco.secret(ws, `conta-ia:${a.id}`)).not.toBe(antes)
+    expect(JSON.stringify(banco.events(ws, 100))).not.toContain('NOVA-CHAVE')
     for (const l of logs) {
       expect(JSON.stringify(l.mock.calls)).not.toContain('NOVA-CHAVE')
       l.mockRestore()
@@ -284,7 +284,7 @@ describe('AI accounts', () => {
     expect(ok.dados.ultimos4).toBe('')
     expect((await outra('GET', lista)).dados.some((x: Json) => x.id === ok.dados.id)).toBe(true)
     expect((await outra('DELETE', `${lista}/${ok.dados.id}`)).status).toBe(200)
-    const tipos = banco.eventos(wsOutra, 100).map((e) => e.tipo)
+    const tipos = banco.events(wsOutra, 100).map((e) => e.tipo)
     expect(tipos).toContain('conta_ia.criada')
     expect(tipos).toContain('conta_ia.removida')
   })
@@ -417,7 +417,7 @@ describe('AI accounts', () => {
   })
 
   test('stays in the trail, without the credential', async () => {
-    const eventos = banco.eventos(ws, 100)
+    const eventos = banco.events(ws, 100)
     expect(eventos.some((e) => e.tipo === 'conta_ia.criada')).toBe(true)
     expect(JSON.stringify(eventos)).not.toContain('SEGREDO-DE-TESTE')
   })
@@ -444,7 +444,7 @@ describe('local runtimes (#254)', () => {
     const dir2 = temporaryFolder('broto-locais-')
     const a = criaApp({
       config: config({ DATA_DIR: dir2, PUBLIC_URL: 'http://broto.test', CADASTRO_ABERTO: 'true' }),
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('s'.repeat(32)),
       buscaLocal: falso,
     })
@@ -505,7 +505,7 @@ describe('old accounts with an internal address (#1019)', () => {
     wsId = ws
   })
   const salva = (apelido: string, enderecoBase: string) =>
-    banco.criaContaIa({
+    banco.createAiAccount({
       workspaceId: wsId,
       provedor: 'openai',
       apelido,
@@ -521,15 +521,15 @@ describe('old accounts with an internal address (#1019)', () => {
     const metadados = salva('Metadados', 'https://169.254.169.254/v1')
     const publica = salva('Publica', 'https://openrouter.ai/api/v1')
     app.confereContasIaAntigas()
-    expect(banco.contaIa(interna.id)?.estado).toBe('invalid')
-    expect(banco.contaIa(interna.id)?.motivo).toContain('internal network')
-    expect(banco.contaIa(metadados.id)?.estado).toBe('invalid')
-    expect(banco.contaIa(publica.id)?.estado).toBe('active')
-    const rastro = banco.eventos(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })
+    expect(banco.aiAccount(interna.id)?.estado).toBe('invalid')
+    expect(banco.aiAccount(interna.id)?.motivo).toContain('internal network')
+    expect(banco.aiAccount(metadados.id)?.estado).toBe('invalid')
+    expect(banco.aiAccount(publica.id)?.estado).toBe('active')
+    const rastro = banco.events(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })
     expect(rastro).toHaveLength(2)
     // rodar de novo não duplica o rastro
     app.confereContasIaAntigas()
-    expect(banco.eventos(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })).toHaveLength(2)
+    expect(banco.events(wsId, 50, { tipo: 'conta_ia.endereco_recusado' })).toHaveLength(2)
   })
 
   test('the list also checks, and reactivating with the refused address gives 409 with the reason', async () => {
@@ -545,8 +545,8 @@ describe('old accounts with an internal address (#1019)', () => {
 
   test('account stopped for another reason and local account are not touched', async () => {
     const outra = salva('Sem acesso', 'https://10.1.1.1/v1')
-    banco.atualizaContaIa(outra.id, { estado: 'invalid', motivo: 'A chave foi recusada.' })
-    const local = banco.criaContaIa({
+    banco.updateAiAccount(outra.id, { estado: 'invalid', motivo: 'A chave foi recusada.' })
+    const local = banco.createAiAccount({
       workspaceId: wsId,
       provedor: 'ollama',
       apelido: 'Ollama',
@@ -557,7 +557,7 @@ describe('old accounts with an internal address (#1019)', () => {
       enderecoBase: 'http://127.0.0.1:11434/v1',
     })
     app.confereContasIaAntigas()
-    expect(banco.contaIa(outra.id)?.motivo).toBe('A chave foi recusada.')
-    expect(banco.contaIa(local.id)?.estado).toBe('active')
+    expect(banco.aiAccount(outra.id)?.motivo).toBe('A chave foi recusada.')
+    expect(banco.aiAccount(local.id)?.estado).toBe('active')
   })
 })

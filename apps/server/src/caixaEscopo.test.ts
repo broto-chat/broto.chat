@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-caixa-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -59,8 +59,8 @@ test('B inbox does not show delivery, review or wiki of an agent and department 
     })
   ).dados.pessoa.id
 
-  const setor = banco.criaSetor(ws, { nome: 'Financeiro', cor: 'verde' })
-  const agente = banco.criaAgente(ws, {
+  const setor = banco.createDepartment(ws, { nome: 'Financeiro', cor: 'verde' })
+  const agente = banco.createAgent(ws, {
     nome: 'Otto',
     funcao: 'Financeiro',
     cor: 'verde',
@@ -69,12 +69,12 @@ test('B inbox does not show delivery, review or wiki of an agent and department 
     modelo: 'x',
     setorId: setor.id,
   })
-  banco.mudaVisaoDoMembro(ws, biaId, { escopo: 'proprio' })
+  banco.changeMemberView(ws, biaId, { escopo: 'proprio' })
 
-  const ex = banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'p', titulo: 't' })
+  const ex = banco.createRun({ workspaceId: ws, agenteId: agente.id, pedido: 'p', titulo: 't' })
   // falha sem conversa (rotina, tarefa): o erro pode trazer dado do setor
-  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'FALHA-SECRETA' })
-  banco.criaEntrega({
+  banco.updateRun(ex.id, { estado: 'failed', erro: 'FALHA-SECRETA' })
+  banco.createDelivery({
     workspaceId: ws,
     agenteId: agente.id,
     execucaoId: ex.id,
@@ -83,8 +83,8 @@ test('B inbox does not show delivery, review or wiki of an agent and department 
     caminho: 'x.pdf',
     tamanho: 1,
   })
-  banco.criaTarefa({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'review' })
-  banco.criaPagina({
+  banco.createTask({ workspaceId: ws, titulo: 'TAREFA-SECRETA', agenteId: agente.id, estado: 'review' })
+  banco.createPage({
     workspaceId: ws,
     slug: 'folha',
     titulo: 'PAGINA-SECRETA',

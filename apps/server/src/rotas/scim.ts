@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Department,
   describeError,
@@ -41,7 +41,7 @@ function filtroEq(f: string | undefined) {
 
 function rotasScim<E extends Env>(d: {
   app: Hono<E>
-  db: Banco
+  db: Db
   avisa: (ws: Id, a: Notice) => void
   publico: string
 }) {
@@ -73,7 +73,7 @@ function rotasScim<E extends Env>(d: {
     id: s.id,
     displayName: s.nome,
     members: db
-      .membros(ws)
+      .members(ws)
       .filter((m) => m.setores.includes(s.id))
       .map((m) => ({ value: m.id, display: m.email })),
     meta: { resourceType: 'Group', location: `${base(ws)}/Groups/${s.id}` },
@@ -98,12 +98,12 @@ function rotasScim<E extends Env>(d: {
     const veio = (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '')
     if (!ws || !guardado || !ws.ajustes.sso.scim || !veio || !iguais(hashTokenScim(veio), guardado.hash))
       throw new ErroScim(401, 'Invalid SCIM token.')
-    db.usouTokenScim(ws.id)
+    db.usedTokenScim(ws.id)
     return ws
   }
 
   const registra = (ws: Id, tipo: string, resumo: string, dados: Json) =>
-    db.registra({
+    db.register({
       workspaceId: ws,
       tipo,
       atorTipo: 'system',
@@ -113,22 +113,22 @@ function rotasScim<E extends Env>(d: {
     })
 
   const desativa = (ws: Id, p: Person) => {
-    const m = db.membro(ws, p.id)
+    const m = db.member(ws, p.id)
     if (!m) return
     if (m.cargo === 'owner')
       throw new ErroScim(
         409,
         'An owner cannot be deactivated through SCIM: transfer ownership in broto first.',
       )
-    db.removeMembro(ws, p.id)
+    db.removeMember(ws, p.id)
     registra(ws, 'pessoa.saiu', `${p.nome} deactivated by the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }
 
   const ativa = (ws: Id, p: Person) => {
-    if (db.membro(ws, p.id)) return
+    if (db.member(ws, p.id)) return
     const w = db.workspace(ws)
-    db.adicionaMembro(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'member')
+    db.addMember(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'member')
     registra(ws, 'pessoa.entrou', `${p.nome} joined through the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }
@@ -157,8 +157,8 @@ function rotasScim<E extends Env>(d: {
   }
 
   const pessoaDoWs = (ws: Id, id: string) => {
-    const p = db.pessoa(id)
-    if (!p || !(db.membro(ws, p.id) || db.eventos(ws, 1, { dado: ['pessoaId', p.id] }).length))
+    const p = db.person(id)
+    if (!p || !(db.member(ws, p.id) || db.events(ws, 1, { dado: ['pessoaId', p.id] }).length))
       throw new ErroScim(404, 'User not found.')
     return p
   }
@@ -215,15 +215,15 @@ function rotasScim<E extends Env>(d: {
     responde((c) => {
       const ws = autentica(c)
       const f = filtroEq(c.req.query('filter'))
-      let pessoas = db.membros(ws.id).flatMap((m) => {
-        const p = db.pessoa(m.id)
+      let pessoas = db.members(ws.id).flatMap((m) => {
+        const p = db.person(m.id)
         return p ? [{ p, m }] : []
       })
       if (f) {
         if (f.atributo === 'username' || f.atributo === 'emails.value' || f.atributo === 'emails') {
-          const p = db.pessoaPorEmail(f.valor.toLowerCase())
-          pessoas = p ? [{ p: db.pessoa(p.id) as Person, m: db.membro(ws.id, p.id) as TeamMember }] : []
-          if (p && !pessoas[0]?.m && !db.eventos(ws.id, 1, { dado: ['pessoaId', p.id] }).length) pessoas = []
+          const p = db.personByEmail(f.valor.toLowerCase())
+          pessoas = p ? [{ p: db.person(p.id) as Person, m: db.member(ws.id, p.id) as TeamMember }] : []
+          if (p && !pessoas[0]?.m && !db.events(ws.id, 1, { dado: ['pessoaId', p.id] }).length) pessoas = []
         } else if (f.atributo === 'id') pessoas = pessoas.filter((x) => x.p.id === f.valor)
         else throw new ErroScim(400, `Filtering by ${f.atributo} is not accepted.`, 'invalidFilter')
       }
@@ -242,7 +242,7 @@ function rotasScim<E extends Env>(d: {
     responde((c) => {
       const ws = autentica(c)
       const p = pessoaDoWs(ws.id, c.req.param('id') ?? '')
-      return scim(c, usuario(ws.id, p, db.membro(ws.id, p.id)))
+      return scim(c, usuario(ws.id, p, db.member(ws.id, p.id)))
     }),
   )
 
@@ -252,20 +252,20 @@ function rotasScim<E extends Env>(d: {
       const ws = autentica(c)
       const b = await corpoDe(c)
       const email = emailDe(b)
-      const existente = db.pessoaPorEmail(email)
-      if (existente && db.membro(ws.id, existente.id))
+      const existente = db.personByEmail(email)
+      if (existente && db.member(ws.id, existente.id))
         throw new ErroScim(409, 'That person is already on the team.', 'uniqueness')
-      if (existente && db.donoDoDominioSso(dominioDe(email)) !== ws.id)
+      if (existente && db.ssoDomainOwner(dominioDe(email)) !== ws.id)
         throw new ErroScim(
           403,
           'That account already exists and this workspace has not proven the email domain.',
         )
       const p = existente
-        ? (db.pessoa(existente.id) as Person)
-        : db.criaPessoa(email, nomeDe(b, email), await hashSenha(aleatorio(32)))
-      if (!existente) db.ligaSso(ws.id, p.id, { origem: '', sujeito: '', dona: true })
+        ? (db.person(existente.id) as Person)
+        : db.createPerson(email, nomeDe(b, email), await hashSenha(aleatorio(32)))
+      if (!existente) db.enableSso(ws.id, p.id, { origem: '', sujeito: '', dona: true })
       if (b.active !== false) ativa(ws.id, p)
-      return scim(c, usuario(ws.id, p, db.membro(ws.id, p.id)), 201)
+      return scim(c, usuario(ws.id, p, db.member(ws.id, p.id)), 201)
     }),
   )
 
@@ -277,7 +277,7 @@ function rotasScim<E extends Env>(d: {
       const b = await corpoDe(c)
       if (b.active === false) desativa(ws.id, p)
       else ativa(ws.id, p)
-      return scim(c, usuario(ws.id, p, db.membro(ws.id, p.id)))
+      return scim(c, usuario(ws.id, p, db.member(ws.id, p.id)))
     }),
   )
 
@@ -299,7 +299,7 @@ function rotasScim<E extends Env>(d: {
         if (ligado) ativa(ws.id, p)
         else desativa(ws.id, p)
       }
-      return scim(c, usuario(ws.id, p, db.membro(ws.id, p.id)))
+      return scim(c, usuario(ws.id, p, db.member(ws.id, p.id)))
     }),
   )
 
@@ -315,10 +315,10 @@ function rotasScim<E extends Env>(d: {
 
   const mudaMembros = (ws: Id, setorId: Id, ids: Id[], entra: boolean) => {
     for (const id of ids) {
-      const m = db.membro(ws, id)
+      const m = db.member(ws, id)
       if (!m) continue
       const setores = entra ? [...new Set([...m.setores, setorId])] : m.setores.filter((x) => x !== setorId)
-      db.mudaVisaoDoMembro(ws, id, { setores })
+      db.changeMemberView(ws, id, { setores })
     }
     avisa(ws, { tipo: 'membros' })
   }
@@ -326,7 +326,7 @@ function rotasScim<E extends Env>(d: {
     Array.isArray(v) ? (v as Json[]).map((x) => String(x.value ?? '')).filter(Boolean) : []
 
   const setorDoWs = (ws: Id, id: string) => {
-    const s = db.setores(ws).find((x) => x.id === id)
+    const s = db.departments(ws).find((x) => x.id === id)
     if (!s) throw new ErroScim(404, 'Group not found.')
     return s
   }
@@ -336,7 +336,7 @@ function rotasScim<E extends Env>(d: {
     responde((c) => {
       const ws = autentica(c)
       const f = filtroEq(c.req.query('filter'))
-      let setores = db.setores(ws.id)
+      let setores = db.departments(ws.id)
       if (f?.atributo === 'displayname') setores = setores.filter((s) => s.nome === f.valor)
       else if (f?.atributo === 'id') setores = setores.filter((s) => s.id === f.valor)
       else if (f) throw new ErroScim(400, `Filtering by ${f.atributo} is not accepted.`, 'invalidFilter')
@@ -367,7 +367,9 @@ function rotasScim<E extends Env>(d: {
         .trim()
         .slice(0, 80)
       if (!nome) throw new ErroScim(400, 'displayName is required.', 'invalidValue')
-      const s = db.setores(ws.id).find((x) => x.nome === nome) ?? db.criaSetor(ws.id, { nome, cor: 'bleu' })
+      const s =
+        db.departments(ws.id).find((x) => x.nome === nome) ??
+        db.createDepartment(ws.id, { nome, cor: 'bleu' })
       mudaMembros(ws.id, s.id, idsDe(b.members), true)
       registra(ws.id, 'setor.criado', `group ${nome}`, { setorId: s.id })
       return scim(c, grupo(ws.id, s), 201)
@@ -390,7 +392,7 @@ function rotasScim<E extends Env>(d: {
           mudaMembros(ws.id, s.id, idsDe(op.value), false)
         else if (tipo === 'replace' && /^members$/i.test(caminho)) {
           const atuais = db
-            .membros(ws.id)
+            .members(ws.id)
             .filter((m) => m.setores.includes(s.id))
             .map((m) => m.id)
           mudaMembros(ws.id, s.id, atuais, false)
@@ -399,7 +401,7 @@ function rotasScim<E extends Env>(d: {
           const nome = String(
             (caminho === 'displayName' ? op.value : (op.value as Json)?.displayName) ?? '',
           ).trim()
-          if (nome) db.atualizaSetor(s.id, { nome: nome.slice(0, 80) })
+          if (nome) db.updateDepartment(s.id, { nome: nome.slice(0, 80) })
         }
       }
       return scim(c, grupo(ws.id, setorDoWs(ws.id, s.id)))
@@ -412,7 +414,7 @@ function rotasScim<E extends Env>(d: {
       const ws = autentica(c)
       const s = setorDoWs(ws.id, c.req.param('id') ?? '')
       const atuais = db
-        .membros(ws.id)
+        .members(ws.id)
         .filter((m) => m.setores.includes(s.id))
         .map((m) => m.id)
       mudaMembros(ws.id, s.id, atuais, false)
@@ -452,8 +454,8 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const token = novoTokenScim()
-    db.defineTokenScim(ws.id, hashTokenScim(token))
-    db.registra({
+    db.setTokenScim(ws.id, hashTokenScim(token))
+    db.register({
       workspaceId: ws.id,
       tipo: 'scim.token',
       atorTipo: 'person',
@@ -467,8 +469,8 @@ export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
   w.delete('/scim/token', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    db.defineTokenScim(ws.id, null)
-    db.registra({
+    db.setTokenScim(ws.id, null)
+    db.register({
       workspaceId: ws.id,
       tipo: 'scim.token',
       atorTipo: 'person',

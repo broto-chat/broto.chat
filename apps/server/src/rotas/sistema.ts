@@ -7,14 +7,14 @@ import { registraCopia } from '../saude'
 export function rotas({ app, db, doApp }: Contexto) {
   app.get('/api/system/state', (c) => {
     doApp(c)
-    return c.json({ trabalhando: db.trabalhando() })
+    return c.json({ trabalhando: db.working() })
   })
   app.post('/api/system/backup', async (c) => {
     doApp(c)
     const b = await corpo(c, z.object({ destino: z.string().min(1).max(1000) }))
     if (!isAbsolute(b.destino) || !b.destino.endsWith('.db'))
       throw new ErroPedido(400, 'Invalid destination.')
-    db.copia(b.destino)
+    db.copy(b.destino)
     registraCopia(db, b.destino)
     return c.json({ ok: true })
   })

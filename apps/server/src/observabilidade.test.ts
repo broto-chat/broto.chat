@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { caminhoSeguro, criaLog } from './observabilidade'
@@ -12,7 +12,7 @@ async function sobe(extra: Record<string, string> = {}) {
   const linhas: string[] = []
   const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1', ...extra })
   const log = criaLog('debug', 'json', (l) => linhas.push(l))
-  const r = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('z'.repeat(32)), log })
+  const r = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('z'.repeat(32)), log })
   return { ...r, linhas }
 }
 

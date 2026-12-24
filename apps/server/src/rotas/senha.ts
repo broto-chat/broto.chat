@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Context, Env, Hono } from 'hono'
 import { z } from 'zod'
 import { hashSenha } from '../auth'
@@ -11,7 +11,7 @@ import type { PedidosDeSenha } from '../recuperaSenha'
 
 interface OpcoesSenha<E extends Env> {
   app: Hono<E>
-  db: Banco
+  db: Db
   enviador: Enviador | null
   publico: string
   pedidos: PedidosDeSenha
@@ -37,7 +37,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     if (espera) return recusaComEspera(c, espera)
     porIp.falhou(ip)
     porEmail.falhou(email)
-    const p = o.enviador ? o.db.pessoaPorEmail(email) : null
+    const p = o.enviador ? o.db.personByEmail(email) : null
     if (p && o.enviador) {
       const token = o.pedidos.cria(p.id)
       const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(p), texto, campos)
@@ -69,12 +69,12 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     const espera = tokenPorIp.espera(ip)
     if (espera) return recusaComEspera(c, espera)
     const pessoaId = o.pedidos.gasta(b.data.token)
-    if (!pessoaId || !o.db.pessoa(pessoaId)) {
+    if (!pessoaId || !o.db.person(pessoaId)) {
       tokenPorIp.falhou(ip)
       return c.json({ erro: tr(c, 'That link has expired or was already used. Ask for another.') }, 400)
     }
-    o.db.atualizaPessoa(pessoaId, { senhaHash: await hashSenha(b.data.senha) })
-    o.db.fechaOutrasSessoes(pessoaId, null)
+    o.db.updatePerson(pessoaId, { senhaHash: await hashSenha(b.data.senha) })
+    o.db.closeOtherSessions(pessoaId, null)
     return c.json({ ok: true })
   })
 }

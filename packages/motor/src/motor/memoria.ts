@@ -24,13 +24,13 @@ export abstract class MotorMemoria extends MotorContexto {
   }
 
   async curaMemoria(agenteId: Id, forcar = false) {
-    const agente = this.db.agente(agenteId)
+    const agente = this.db.agent(agenteId)
     if (!agente || (agente.acessos.memoria ?? 'nenhum') === 'nenhum') return null
-    const todas = this.db.memorias(agente.id, 'active')
-    const ultima = this.db.memoriaCuradaEm(agente.id)
+    const todas = this.db.memories(agente.id, 'active')
+    const ultima = this.db.curatedMemoryIn(agente.id)
     if (!forcar && (todas.length < CURAR_A_PARTIR || (ultima && agora() - ultima < CURAR_A_CADA_MS)))
       return null
-    this.db.marcaMemoriaCurada(agente.id)
+    this.db.curatedMemoryMark(agente.id)
     let juntadas = 0
     let removidas = 0
     const vivas: Memory[] = []
@@ -49,7 +49,7 @@ export abstract class MotorMemoria extends MotorContexto {
         vivas.push(m)
         continue
       }
-      this.db.apagaMemoria(sai.id)
+      this.db.deleteMemory(sai.id)
       vivas[igual] = fica
       removidas++
     }
@@ -69,14 +69,14 @@ export abstract class MotorMemoria extends MotorContexto {
         for (const j of c.juntar) {
           const [primeira, ...resto] = j.de.map((n) => doAgente[n - 1]).filter((m): m is Memory => Boolean(m))
           if (!primeira) continue
-          this.db.atualizaMemoria(primeira.id, { texto: j.texto })
-          for (const m of resto) this.db.apagaMemoria(m.id)
+          this.db.updateMemory(primeira.id, { texto: j.texto })
+          for (const m of resto) this.db.deleteMemory(m.id)
           juntadas += resto.length + 1
         }
         for (const n of c.remover) {
           const m = doAgente[n - 1]
           if (m) {
-            this.db.apagaMemoria(m.id)
+            this.db.deleteMemory(m.id)
             removidas++
           }
         }
@@ -85,7 +85,7 @@ export abstract class MotorMemoria extends MotorContexto {
       }
     }
     if (juntadas || removidas)
-      this.db.registra({
+      this.db.register({
         workspaceId: agente.workspaceId,
         tipo: 'memoria.organizada',
         atorTipo: 'agent',
@@ -98,14 +98,14 @@ export abstract class MotorMemoria extends MotorContexto {
         dados: { agenteId: agente.id, antes: todas.length },
       })
     this.avisa(agente.workspaceId, { tipo: 'agente', agente })
-    return { antes: todas.length, depois: this.db.memorias(agente.id, 'active').length, juntadas, removidas }
+    return { antes: todas.length, depois: this.db.memories(agente.id, 'active').length, juntadas, removidas }
   }
 
   protected async curaMemorias() {
     if (this.curando) return
     this.curando = true
     try {
-      for (const id of this.db.agentesComMemoria(CURAR_A_PARTIR)) await this.curaMemoria(id)
+      for (const id of this.db.agentsWithMemory(CURAR_A_PARTIR)) await this.curaMemoria(id)
     } finally {
       this.curando = false
     }

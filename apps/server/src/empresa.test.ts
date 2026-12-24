@@ -4,7 +4,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { SignedXml } from 'xml-crypto'
 import { criaApp } from './app'
@@ -13,7 +13,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-empresa-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 const dns = new Map<string, string[][]>()
 
@@ -83,7 +83,7 @@ describe('view scope', () => {
     await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Proposta', agenteId: max.id })
     await dona('POST', `/api/w/${ws}/tasks`, { titulo: 'Fechamento', agenteId: rui.id })
     await dona('POST', `/api/w/${ws}/wiki`, { titulo: 'Minimum margin', conteudo: 'x', setorId: financas })
-    banco.registra({
+    banco.register({
       workspaceId: ws,
       tipo: 'agente.chamou',
       atorTipo: 'agent',
@@ -107,8 +107,8 @@ describe('view scope', () => {
     const lista = (await dona('GET', `/api/w/${ws}/agents`)).dados as Json[]
     const pede = (nome: string) => {
       const a = lista.find((x) => x.nome === nome)
-      const e = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'x' })
-      banco.criaAprovacao({
+      const e = banco.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'x' })
+      banco.createApproval({
         workspaceId: ws,
         execucaoId: e.id,
         agenteId: a.id,

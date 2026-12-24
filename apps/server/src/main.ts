@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/motor'
 import { describeError, redact } from '@broto/tipos'
 import { criaApp } from './app'
@@ -19,13 +19,13 @@ if (process.argv[2] === 'copia') {
     process.exit(2)
   }
   try {
-    Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
+    Db.copyOf(join(c.DATA_DIR, 'broto.db'), destino)
   } catch (e) {
     console.error(`backup failed: ${redact(e instanceof Error ? e.message : String(e))}`)
     process.exit(1)
   }
   try {
-    Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
+    Db.setStateInFile(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
     console.error(
       `backup ready, but it could not be recorded: ${redact(e instanceof Error ? e.message : String(e))}`,
@@ -89,7 +89,7 @@ if (process.argv[2] === 'segredo-trocar') {
 
 mkdirSync(c.DATA_DIR, { recursive: true, mode: 0o700 })
 chmodSync(c.DATA_DIR, 0o700)
-const db = new Banco(join(c.DATA_DIR, 'broto.db'))
+const db = new Db(join(c.DATA_DIR, 'broto.db'))
 const cifra = await criaCifra(segredoMestre(c.DATA_DIR, c.BROTO_SECRET))
 const erros = new RegistroErros()
 const {
@@ -123,7 +123,7 @@ const zeladoria = new Zeladoria({
   direta: (workspaceId, pessoaId, agente) => motor.direta(workspaceId, pessoaId, agente),
   roda: rodaNaPastaDoAgente({ db, dataDir: c.DATA_DIR, maquinas }),
   posta: (conversaId, agente, texto) => {
-    const mensagem = db.criaMensagem({ conversaId, autorTipo: 'agent', autorId: agente.id, texto })
+    const mensagem = db.createMessage({ conversaId, autorTipo: 'agent', autorId: agente.id, texto })
     avisa(agente.workspaceId, { tipo: 'mensagem', conversaId, mensagem })
   },
   julga: async (agente, sistema, texto) => {
@@ -166,7 +166,7 @@ console.log(`broto.chat at http://localhost:${servidor.port} · data in ${c.DATA
 const encerra = async () => {
   clearInterval(relogioDaZeladoria)
   await encerraApp()
-  db.fecha()
+  db.close()
   process.exit(0)
 }
 process.on('SIGINT', encerra)

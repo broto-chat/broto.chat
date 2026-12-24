@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Meeting, MeetingSnippet } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -97,7 +97,7 @@ describe('the meeting text', () => {
 })
 
 const dir = temporaryFolder('broto-reunioes-')
-const banco = new Banco(join(dir, 'b.db'))
+const banco = new Db(join(dir, 'b.db'))
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let cookieBeto = ''
@@ -140,8 +140,8 @@ beforeAll(async () => {
   const beto = await cadastra('Beto', 'beto@reuniao.test')
   cookieBeto = beto.cookie
   // Beto é do mesmo time: mesmo assim não vê as reuniões da Ana
-  const idBeto = banco.membros(beto.ws)[0]?.id as string
-  banco.adicionaMembro(ws, idBeto, 'member')
+  const idBeto = banco.members(beto.ws)[0]?.id as string
+  banco.addMember(ws, idBeto, 'member')
 })
 afterAll(() => {
   app.encerra()
@@ -163,7 +163,7 @@ const fala = (id: string, quem: 'eu' | 'outros', inicio: number, fim: number, te
 }
 const espera = async (id: string, estado: Meeting['estado']) => {
   for (let i = 0; i < 200; i++) {
-    const r = banco.reuniao(id)
+    const r = banco.meeting(id)
     if (r?.estado === estado) return r
     await Bun.sleep(5)
   }
@@ -214,14 +214,14 @@ describe('a meeting from the start to the summary', () => {
     )
     expect(caiu.status).toBe(202)
     expect(await caiu.json()).toEqual({ trecho: null, pendente: true })
-    expect(banco.audiosDaReuniao(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pending', 1]])
-    expect(banco.trechosDa(r.id)).toHaveLength(0)
+    expect(banco.meetingAudios(r.id).map((a) => [a.estado, a.tentativas])).toEqual([['pending', 1]])
+    expect(banco.snippetsOf(r.id)).toHaveLength(0)
     // o motor voltou: ao terminar, o trecho guardado vira texto e entra nas notas
     ouvidos.push('Fechamos o orçamento em março.')
     await pede('POST', `/${r.id}/finish`)
     const pronta = await espera(r.id, 'ready')
-    expect(banco.trechosDa(r.id).map((t) => t.texto)).toEqual(['Fechamos o orçamento em março.'])
-    expect(banco.audiosDaReuniao(r.id).map((a) => a.estado)).toEqual(['done'])
+    expect(banco.snippetsOf(r.id).map((t) => t.texto)).toEqual(['Fechamos o orçamento em março.'])
+    expect(banco.meetingAudios(r.id).map((a) => a.estado)).toEqual(['done'])
     expect(pronta.resumo).toContain('Fechamos o orçamento em março.')
     // apagar a reunião leva o áudio junto
     await pede('DELETE', `/${r.id}`)
@@ -238,9 +238,9 @@ describe('a meeting from the start to the summary', () => {
     // o motor agora entende melhor; legenda-fantasma no meio sai
     ouvidos.push('Fechamos em março.', 'Perfeito, combinado.')
     expect((await pede('POST', `/${r.id}/retranscribe`)).status).toBe(202)
-    for (let i = 0; i < 200 && banco.trechosDa(r.id)[0]?.texto !== 'Fechamos em março.'; i++)
+    for (let i = 0; i < 200 && banco.snippetsOf(r.id)[0]?.texto !== 'Fechamos em março.'; i++)
       await Bun.sleep(5)
-    expect(banco.trechosDa(r.id).map((t) => [t.quem, t.texto])).toEqual([
+    expect(banco.snippetsOf(r.id).map((t) => [t.quem, t.texto])).toEqual([
       ['outros', 'Fechamos em março.'],
       ['eu', 'Perfeito, combinado.'],
     ])
@@ -248,7 +248,7 @@ describe('a meeting from the start to the summary', () => {
 
   test('with AI, the summary comes from the main agent and the automatic title is swapped', async () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
-    banco.atualizaAgente(principal, { provedor: 'anthropic', modelo: 'claude-x' })
+    banco.updateAgent(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     let pedido = ''
     const original = app.motor.provedor.bind(app.motor)
     app.motor.provedor = () => ({
@@ -280,7 +280,7 @@ describe('a meeting from the start to the summary', () => {
       const acao = lida.acoes[0] as { id: string }
       expect(((await (await pede('GET', '/actions')).json()) as unknown[]).length).toBeGreaterThan(0)
       await pede('PATCH', `/actions/${acao.id}`, { feita: true })
-      expect(banco.reuniao(r.id)?.resumo).toContain('- [x] Ana: revisar')
+      expect(banco.meeting(r.id)?.resumo).toContain('- [x] Ana: revisar')
       const tarefa = (await (await pede('POST', `/actions/${acao.id}/task`)).json()) as { titulo: string }
       expect(tarefa.titulo).toBe('revisar')
       // Beto não mexe nas ações da Ana
@@ -288,8 +288,8 @@ describe('a meeting from the start to the summary', () => {
 
       // o nome errado na transcrição: troca e entra no dicionário
       await pede('POST', `/${r.id}/correct`, { de: 'relatório', para: 'Relatório Q4' })
-      expect(banco.trechosDa(r.id)[0]?.texto).toBe('Quem revisa o Relatório Q4?')
-      expect(banco.dicionarioDaVoz(ws)).toContain('Relatório Q4')
+      expect(banco.snippetsOf(r.id)[0]?.texto).toBe('Quem revisa o Relatório Q4?')
+      expect(banco.voiceDictionary(ws)).toContain('Relatório Q4')
 
       // título escrito pela pessoa fica
       await pede('PATCH', `/${r.id}`, { titulo: 'Relatório com o Beto' })
@@ -311,7 +311,7 @@ describe('a meeting from the start to the summary', () => {
 
   test('the model changes the format, and one can ask about one meeting or all', async () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
-    banco.atualizaAgente(principal, { provedor: 'anthropic', modelo: 'claude-x' })
+    banco.updateAgent(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     const pedidos: { sistema: string; texto: string }[] = []
     const original = app.motor.provedor.bind(app.motor)
     app.motor.provedor = () => ({
@@ -353,7 +353,7 @@ describe('a meeting from the start to the summary', () => {
       expect((await pede('POST', `/${r.id}/ask`, { pergunta: 'oi' }, cookieBeto)).status).toBe(404)
     } finally {
       app.motor.provedor = original
-      banco.atualizaAgente(principal, { provedor: 'demo', modelo: 'demo' })
+      banco.updateAgent(principal, { provedor: 'demo', modelo: 'demo' })
     }
     // sem IA: a resposta diz como ligar
     const semIa = (await (await pede('POST', '/ask', { pergunta: 'oi' })).json()) as { resposta: string }
@@ -366,7 +366,7 @@ describe('a meeting from the start to the summary', () => {
     expect((await (await pede('GET', '', undefined, cookieBeto)).json()) as Meeting[]).toHaveLength(0)
     const id = minhas[1]?.id as string
     expect((await pede('DELETE', `/${id}`)).status).toBe(204)
-    expect(banco.trechosDa(id)).toHaveLength(0)
+    expect(banco.snippetsOf(id)).toHaveLength(0)
     expect((await pede('GET', `/${id}`)).status).toBe(404)
   })
 })

@@ -26,16 +26,16 @@ export function rotas({
   registraMudancaDaTela,
   exige,
 }: Contexto) {
-  w.get('/connections', (c) => c.json(db.conexoes(c.get('workspace').id)))
+  w.get('/connections', (c) => c.json(db.connections(c.get('workspace').id)))
 
   w.get('/connections/usages', (c) =>
-    c.json(db.resumoDeUsos(c.get('workspace').id, Date.now() - 7 * 86_400_000)),
+    c.json(db.usageSummary(c.get('workspace').id, Date.now() - 7 * 86_400_000)),
   )
 
   w.get('/connections/:id/usages', (c) => {
-    const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
+    const conexao = doWs(db.connection(c.req.param('id')), c.get('workspace'))
     const limite = Number(c.req.query('limite') ?? 50)
-    return c.json(db.usosDaConexao(conexao.id, Number.isFinite(limite) ? limite : 50))
+    return c.json(db.connectionUsages(conexao.id, Number.isFinite(limite) ? limite : 50))
   })
 
   w.get('/app-catalog', (c) => {
@@ -58,13 +58,13 @@ export function rotas({
   }
   const guardaCabecalhos = async (conexao: Connection, lista: ConnectionHeader[]) => {
     if (lista.length)
-      db.guardaSegredo(
+      db.saveSecret(
         conexao.workspaceId,
         segredosDaConexao.cabecalhos(conexao.id),
         await cifra.cifra(JSON.stringify(lista.map((h) => ({ nome: h.nome.trim(), valor: h.valor })))),
       )
-    else db.apagaSegredo(conexao.workspaceId, segredosDaConexao.cabecalhos(conexao.id))
-    return db.atualizaConexao(conexao.id, { cabecalhos: lista.map((h) => h.nome.trim()) }) ?? conexao
+    else db.deleteSecret(conexao.workspaceId, segredosDaConexao.cabecalhos(conexao.id))
+    return db.updateConnection(conexao.id, { cabecalhos: lista.map((h) => h.nome.trim()) }) ?? conexao
   }
 
   const guardaCredenciais = async (
@@ -72,9 +72,9 @@ export function rotas({
     b: { token?: string | undefined; clienteId?: string | undefined; clienteSegredo?: string | undefined },
   ) => {
     if (b.token)
-      db.guardaSegredo(conexao.workspaceId, segredosDaConexao.token(conexao.id), await cifra.cifra(b.token))
+      db.saveSecret(conexao.workspaceId, segredosDaConexao.token(conexao.id), await cifra.cifra(b.token))
     if (b.clienteId)
-      db.guardaSegredo(
+      db.saveSecret(
         conexao.workspaceId,
         segredosDaConexao.cliente(conexao.id),
         await cifra.cifra(
@@ -186,11 +186,11 @@ export function rotas({
           return 'App'
         }
       })()
-    let conexao = db.criaConexao({
+    let conexao = db.createConnection({
       workspaceId: ws.id,
       app: b.app,
       nome,
-      slug: db.slugLivre(
+      slug: db.freeSlug(
         ws.id,
         nomeDeHabilidade(b.app === 'mcp' ? nome : b.app)
           .replace(/-/g, '_')
@@ -203,13 +203,13 @@ export function rotas({
     })
     await guardaCredenciais(conexao, b)
     if (b.cabecalhos?.length) conexao = await guardaCabecalhos(conexao, b.cabecalhos)
-    for (const a of db.agentes(ws.id)) {
+    for (const a of db.agents(ws.id)) {
       if (b.agentes && !b.agentes.includes(a.id)) continue
       const nivel = a.id === ws.ajustes.principalId ? 'escrever' : 'ler'
-      const novo = db.atualizaAgente(a.id, { acessos: { ...a.acessos, [appKey(conexao.id)]: nivel } })
+      const novo = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(conexao.id)]: nivel } })
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'conexao.criada',
       atorTipo: 'person',
@@ -227,12 +227,12 @@ export function rotas({
     avisa(ws.id, { tipo: 'conexao', conexao })
     let ligacao = await liga(conexao)
     if (automatico && ligacao.conexao.estado !== 'connected' && pedeConta(ligacao.conexao.erro)) {
-      const oauth = db.atualizaConexao(conexao.id, { autenticacao: 'oauth', estado: 'new', erro: null })
+      const oauth = db.updateConnection(conexao.id, { autenticacao: 'oauth', estado: 'new', erro: null })
       if (oauth) ligacao = await liga(oauth)
     }
     if (semNome && ligacao.conexao.estado === 'connected') {
       const doServidor = await apps.nomeDoServidor(ligacao.conexao)
-      const renomeada = doServidor ? db.atualizaConexao(conexao.id, { nome: doServidor }) : null
+      const renomeada = doServidor ? db.updateConnection(conexao.id, { nome: doServidor }) : null
       if (renomeada) {
         ligacao = { ...ligacao, conexao: renomeada }
         avisa(ws.id, { tipo: 'conexao', conexao: renomeada })
@@ -244,7 +244,7 @@ export function rotas({
   w.post('/connections/:id/reconnect', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    let conexao = doWs(db.conexao(c.req.param('id')), ws)
+    let conexao = doWs(db.connection(c.req.param('id')), ws)
     const b = await corpo(
       c,
       z.object({
@@ -273,9 +273,9 @@ export function rotas({
     await guardaCredenciais(conexao, { token, clienteId: b.clienteId, clienteSegredo: b.clienteSegredo })
     if (b.cabecalhos) conexao = await guardaCabecalhos(conexao, b.cabecalhos)
     if (conexao.autenticacao === 'oauth') {
-      db.apagaSegredo(conexao.workspaceId, segredosDaConexao.oauth(conexao.id))
+      db.deleteSecret(conexao.workspaceId, segredosDaConexao.oauth(conexao.id))
       conexao =
-        db.atualizaConexao(conexao.id, { estado: 'needs-login', erro: null, oauthEstado: null }) ?? conexao
+        db.updateConnection(conexao.id, { estado: 'needs-login', erro: null, oauthEstado: null }) ?? conexao
     }
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
@@ -297,7 +297,7 @@ export function rotas({
   w.patch('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    const conexao = doWs(db.conexao(c.req.param('id')), ws)
+    const conexao = doWs(db.connection(c.req.param('id')), ws)
     const b = await corpo(
       c,
       z.object({
@@ -322,13 +322,13 @@ export function rotas({
         segredosDaConexao.cliente,
         segredosDaConexao.cabecalhos,
       ])
-        db.apagaSegredo(conexao.workspaceId, nome(conexao.id))
+        db.deleteSecret(conexao.workspaceId, nome(conexao.id))
     }
     await guardaCredenciais(conexao, b)
     await apps.fecha(conexao.id)
     const semCredencial =
       destinoNovo && conexao.autenticacao !== 'none' && !(b.token && conexao.autenticacao === 'token')
-    let nova = db.atualizaConexao(conexao.id, {
+    let nova = db.updateConnection(conexao.id, {
       ...(destinoNovo ? { cabecalhos: [] } : {}),
       ...(b.nome ? { nome: b.nome } : {}),
       ...(b.url ? { url: b.url } : {}),
@@ -378,7 +378,7 @@ export function rotas({
 
   w.put('/connections/:id/tools/:nome/read', async (c) => {
     exige(c, 'apps.conectar')
-    const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
+    const conexao = doWs(db.connection(c.req.param('id')), c.get('workspace'))
     const b = await corpo(
       c,
       z.object({ soLeitura: z.boolean(), impressao: z.string().trim().min(1).max(200) }),
@@ -405,16 +405,16 @@ export function rotas({
   })
 
   w.post('/connections/:id/test', async (c) => {
-    const conexao = doWs(db.conexao(c.req.param('id')), c.get('workspace'))
+    const conexao = doWs(db.connection(c.req.param('id')), c.get('workspace'))
     return c.json(await liga(conexao))
   })
 
   w.delete('/connections/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    const conexao = doWs(db.conexao(c.req.param('id')), ws)
+    const conexao = doWs(db.connection(c.req.param('id')), ws)
     await apps.fecha(conexao.id)
-    db.apagaConexao(conexao.id)
+    db.deleteConnection(conexao.id)
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
       alvoId: conexao.id,
@@ -423,13 +423,13 @@ export function rotas({
       antes: { nome: conexao.nome, app: conexao.app },
       depois: { apagada: true },
     })
-    for (const a of db.agentes(ws.id, true)) {
+    for (const a of db.agents(ws.id, true)) {
       if (!(appKey(conexao.id) in a.acessos)) continue
       const { [appKey(conexao.id)]: _, ...resto } = a.acessos
-      const novo = db.atualizaAgente(a.id, { acessos: resto })
+      const novo = db.updateAgent(a.id, { acessos: resto })
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'conexao.apagada',
       atorTipo: 'person',

@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import {
   AUTOMATIC_EXPRESSIONS,
   automaticAppearance,
@@ -17,7 +17,7 @@ const { app, encerra } = criaApp({
     OLLAMA_URL: 'http://127.0.0.1:1',
     CADASTRO_ABERTO: 'true',
   }),
-  db: new Banco(),
+  db: new Db(),
   cifra: await criaCifra('q'.repeat(32)),
 })
 afterAll(() => encerra())

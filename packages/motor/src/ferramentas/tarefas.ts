@@ -35,9 +35,9 @@ export function tarefaVisivel(
 
 function quadroDe(ctx: Contexto, arquivadas = false) {
   const ws = ctx.db.workspace(ctx.agente.workspaceId)
-  const agentes = new Map(ctx.db.agentes(ctx.agente.workspaceId).map((a) => [a.id, a]))
+  const agentes = new Map(ctx.db.agents(ctx.agente.workspaceId).map((a) => [a.id, a]))
   return ctx.db
-    .tarefas(ctx.agente.workspaceId)
+    .tasks(ctx.agente.workspaceId)
     .filter((t) => arquivadas || !t.arquivada)
     .filter((t) =>
       tarefaVisivel(t, ctx.agente, (id) => agentes.get(id)?.setorId, ws?.ajustes.principalId ?? null),
@@ -84,8 +84,8 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'low',
     titulo: (a) => `Create task "${texto(a.titulo).slice(0, 60)}"`,
     async executa(ctx, a) {
-      const alvo = a.agente ? ctx.db.agentePorNome(ctx.agente.workspaceId, texto(a.agente)) : null
-      const t = ctx.db.criaTarefa({
+      const alvo = a.agente ? ctx.db.agentByName(ctx.agente.workspaceId, texto(a.agente)) : null
+      const t = ctx.db.createTask({
         workspaceId: ctx.agente.workspaceId,
         titulo: texto(a.titulo),
         descricao: texto(a.descricao),
@@ -110,7 +110,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const t = quadroDe(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
-      const x = ctx.db.comentaTarefa(t.id, {
+      const x = ctx.db.commentTask(t.id, {
         autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: texto(a.texto),
@@ -136,7 +136,7 @@ export const ferramentas: Ferramenta[] = [
     titulo: () => 'View the task board',
     async executa(ctx, a) {
       const fuso = fusoDe(ctx)
-      const nomes = new Map(ctx.db.agentes(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
+      const nomes = new Map(ctx.db.agents(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
       const estado = englishText('tasks.state', texto(a.estado).trim())
       if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
       const dono = texto(a.dono).trim().toLowerCase()
@@ -190,10 +190,10 @@ export const ferramentas: Ferramenta[] = [
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const fuso = fusoDe(ctx)
       const quem = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+        (id && (tipo === 'agent' ? ctx.db.agent(id)?.nome : ctx.db.person(id)?.nome)) || '?'
       const dono = t.agenteId ? quem('agent', t.agenteId) : 'nobody'
       const criou = t.criadaPor
-        ? (ctx.db.pessoa(t.criadaPor)?.nome ?? ctx.db.agente(t.criadaPor)?.nome ?? '?')
+        ? (ctx.db.person(t.criadaPor)?.nome ?? ctx.db.agent(t.criadaPor)?.nome ?? '?')
         : '?'
       return [
         linhaDoQuadro(t, dono, fuso),
@@ -269,12 +269,12 @@ export const ferramentas: Ferramenta[] = [
         const ninguem = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'nenhum'].includes(
           dono.toLowerCase(),
         )
-        const alvo = ninguem ? null : ctx.db.agentePorNome(ctx.agente.workspaceId, dono)
+        const alvo = ninguem ? null : ctx.db.agentByName(ctx.agente.workspaceId, dono)
         if (!ninguem && (!alvo || alvo.arquivado)) throw new Error(`there is no agent called ${dono}`)
         const novo = alvo?.id ?? null
         if (novo !== t.agenteId) {
           muda.agenteId = novo
-          const antes = t.agenteId ? (ctx.db.agente(t.agenteId)?.nome ?? '?') : 'nobody'
+          const antes = t.agenteId ? (ctx.db.agent(t.agenteId)?.nome ?? '?') : 'nobody'
           feito.push(`owner: ${antes} → ${alvo?.nome ?? 'nobody'}`)
         }
       }
@@ -291,8 +291,8 @@ export const ferramentas: Ferramenta[] = [
         feito.push('archived')
       }
       if (!feito.length) return `Task #${t.numero} was already like that; nothing changed.`
-      ctx.db.atualizaTarefa(t.id, muda)
-      const x = ctx.db.comentaTarefa(t.id, {
+      ctx.db.updateTask(t.id, muda)
+      const x = ctx.db.commentTask(t.id, {
         autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: `${feito.join('; ')}. Reason: ${motivo.slice(0, 300)}`,
@@ -330,7 +330,7 @@ export const ferramentas: Ferramenta[] = [
         throw new Error(
           'this task already has a plan; carry on with marcar_item, or use substituir=true if the request changed',
         )
-      const x = ctx.db.atualizaTarefa(t.id, {
+      const x = ctx.db.updateTask(t.id, {
         plano: itens.map((texto, i) => ({
           id: String(i + 1),
           texto: texto.slice(0, 300),
@@ -369,7 +369,7 @@ export const ferramentas: Ferramenta[] = [
       const plano = t.plano.map((i) =>
         i.id === id ? { ...i, feito: true, verificacao: verificacao.slice(0, 500) } : i,
       )
-      const x = ctx.db.atualizaTarefa(t.id, { plano })
+      const x = ctx.db.updateTask(t.id, { plano })
       if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
       const falta = plano.filter((i) => !i.feito)
       return falta.length

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-gestao-srv-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -81,7 +81,7 @@ describe('history of changes and proposals', () => {
   })
 
   test('proposal: whoever cannot does not apply; whoever can applies everything at once, only once', async () => {
-    const p = banco.criaProposta({
+    const p = banco.createProposal({
       workspaceId: ws,
       agenteId: seiva.id,
       execucaoId: null,
@@ -107,7 +107,7 @@ describe('history of changes and proposals', () => {
   })
 
   test('proposal with one item that cannot be done applies none', async () => {
-    const p = banco.criaProposta({
+    const p = banco.createProposal({
       workspaceId: ws,
       agenteId: seiva.id,
       execucaoId: null,
@@ -128,7 +128,7 @@ describe('history of changes and proposals', () => {
 
   test('team proposal: role, department and app; undo asks for what doing asked for', async () => {
     const caioId = (await dona('GET', `/api/w/${ws}`)).dados.membros.find((m: Json) => m.nome === 'Caio').id
-    const cx = banco.criaConexao({
+    const cx = banco.createConnection({
       workspaceId: ws,
       app: 'mcp',
       nome: 'Velho',
@@ -138,7 +138,7 @@ describe('history of changes and proposals', () => {
       args: [],
       autenticacao: 'none',
     })
-    const p = banco.criaProposta({
+    const p = banco.createProposal({
       workspaceId: ws,
       agenteId: seiva.id,
       execucaoId: null,
@@ -160,7 +160,7 @@ describe('history of changes and proposals', () => {
     expect(painel.cargosTime.map((c: Json) => c.nome)).toContain('Financeiro')
     expect(painel.setores.map((s: Json) => s.nome)).toContain('Produto')
     expect(painel.membros.find((m: Json) => m.id === caioId).escopo).toBe('proprio')
-    expect(banco.conexao(cx.id)).toBeNull()
+    expect(banco.connection(cx.id)).toBeNull()
     const h = (await dona('GET', `/api/w/${ws}/changes`)).dados.filter((m: Json) => m.propostaId === p.id)
     expect(h.map((m: Json) => `${m.acao}:${m.alvoTipo}`).sort()).toEqual([
       'alterar:pessoa',

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { verifyByRules } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { leAvaliacao, leCuradoria } from './curadoria'
@@ -43,9 +43,9 @@ function cena(
 ) {
   const dataDir = temporaryFolder('broto-premissas-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -57,7 +57,7 @@ function cena(
     juntaMs: 0,
     ...extra,
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -67,10 +67,10 @@ function cena(
     acessos: { comandos: 'escrever', tarefas: 'escrever', memoria: 'escrever' },
     responsavelId: p.id,
   })
-  if (somenteLocal) db.atualizaAgente(agente.id, { somenteLocal: true })
+  if (somenteLocal) db.updateAgent(agente.id, { somenteLocal: true })
   const conversa = motor.direta(w.id, p.id, agente)
   const pede = (texto: string) => {
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -109,14 +109,14 @@ describe('modo automático', () => {
       fala('feito pelo caminho seguro'),
     ])
     const { db, w, motor, agente, pede } = cena(prov)
-    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('limpe a pasta temporária')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
-    expect(db.aprovacoes(w.id, 'pending')).toHaveLength(0)
+    expect(db.getRun(e.id)?.estado).toBe('ready')
+    expect(db.approvals(w.id, 'pending')).toHaveLength(0)
     const resultado = JSON.stringify(prov.pedidos[1]?.turnos.at(-1))
     expect(resultado).toContain('auto-mode verifier blocked')
-    expect(db.execucao(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
+    expect(db.getRun(e.id)?.passos.some((x) => x.texto.includes('barrado pelo verificador'))).toBe(true)
   })
 
   test('the model verifier sees only the request and the action, never what the tools returned', async () => {
@@ -131,11 +131,11 @@ describe('modo automático', () => {
     const { db, w, motor, agente, pede } = cena(prov)
     const ajustes = db.workspace(w.id)?.ajustes
     if (!ajustes) throw new Error('sem workspace')
-    db.atualizaWorkspace(w.id, { ajustes: { autonomia: { ...ajustes.autonomia, verificador: 'modelo' } } })
-    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    db.updateWorkspace(w.id, { ajustes: { autonomia: { ...ajustes.autonomia, verificador: 'modelo' } } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('rode os dois comandos')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const doAgente = prov.pedidos.filter((p) => p.ferramentas.length > 0)
     const doVerificador = prov.pedidos.filter((p) => p.ferramentas.length === 0)
     expect(doVerificador).toHaveLength(2)
@@ -149,11 +149,11 @@ describe('modo automático', () => {
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
     const prov = roteiro([chama('rodar_comando', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = cena(prov)
-    db.atualizaAgente(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('arrume o servidor')
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
+    const [ap] = db.approvals(w.id, 'pending')
     expect(ap?.motivo).toContain('verificador barrou 3 vezes')
     expect(ap?.liberavel).toBe(false)
   })
@@ -162,8 +162,8 @@ describe('modo automático', () => {
 describe('rotina silenciosa', () => {
   test('with nothing new, the routine ends without posting', async () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([fala(SILENCIO)]))
-    const antes = db.mensagens(conversa.id).length
-    db.criaRotina({
+    const antes = db.messages(conversa.id).length
+    db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Ronda',
@@ -173,8 +173,8 @@ describe('rotina silenciosa', () => {
     })
     motor.verificaRotinas()
     await motor.ocioso()
-    expect(db.execucoes(w.id)[0]?.estado).toBe('ready')
-    expect(db.mensagens(conversa.id)).toHaveLength(antes)
+    expect(db.runs(w.id)[0]?.estado).toBe('ready')
+    expect(db.messages(conversa.id)).toHaveLength(antes)
   })
 })
 
@@ -200,7 +200,7 @@ describe('memory', () => {
     const { db, motor, agente, pede } = cena(prov)
     pede('remember that the report goes out on Fridays')
     await motor.ocioso()
-    expect(db.memorias(agente.id)).toHaveLength(1)
+    expect(db.memories(agente.id)).toHaveLength(1)
     expect(JSON.stringify(prov.pedidos[3]?.turnos.at(-1))).toContain('The report goes out on Fridays.')
   })
 
@@ -208,7 +208,7 @@ describe('memory', () => {
     const prov = roteiro([fala('ok'), fala('ok')])
     const { db, motor, agente, pede } = cena(prov)
     const guarda = (texto: string) =>
-      db.criaMemoria({ workspaceId: agente.workspaceId, agenteId: agente.id, texto, origem: 'agent' })
+      db.createMemory({ workspaceId: agente.workspaceId, agenteId: agente.id, texto, origem: 'agent' })
     guarda('Deploy to staging always goes through the release branch, never main.')
     for (let i = 0; i < 40; i++) guarda(`Note number ${i} about the weekly meeting agenda and its timetable.`)
     pede('how do I deploy this branch to staging?')
@@ -236,7 +236,7 @@ describe('memory', () => {
     ) => {
       const prov = roteiro([chama('buscar_memoria', { busca: 'which drink' }), fala('ok')])
       const x = cena(prov, extra, opcoes.somenteLocal)
-      x.db.criaMemoria({
+      x.db.createMemory({
         workspaceId: x.agente.workspaceId,
         agenteId: x.agente.id,
         texto: 'Prefers coffee without sugar',
@@ -293,7 +293,7 @@ describe('tarefa longa', () => {
       fala('tudo pronto'),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const t = db.criaTarefa({
+    const t = db.createTask({
       workspaceId: w.id,
       titulo: 'Report',
       descricao: '',
@@ -301,7 +301,7 @@ describe('tarefa longa', () => {
       conversaId: conversa.id,
     })
     motor.enfileira(
-      db.criaExecucao({
+      db.createRun({
         workspaceId: w.id,
         agenteId: agente.id,
         conversaId: conversa.id,
@@ -310,11 +310,11 @@ describe('tarefa longa', () => {
       }),
     )
     await motor.ocioso()
-    const fim = db.tarefa(t.id)
+    const fim = db.task(t.id)
     expect(fim?.plano.every((i) => i.feito)).toBe(true)
     expect(fim?.voltas).toBe(1)
     expect(fim?.estado).toBe('review')
-    expect(db.execucoes(w.id)).toHaveLength(2)
+    expect(db.runs(w.id)).toHaveLength(2)
     // a segunda sessão começa pelo plano e pelo diário
     const segunda = JSON.stringify(prov.pedidos[4]?.turnos[0])
     expect(segunda).toContain('[x] 1. collect data')
@@ -351,7 +351,7 @@ describe('tarefa longa', () => {
       },
     }
     const { db, w, motor, agente, conversa } = cena(prov)
-    const t = db.criaTarefa({
+    const t = db.createTask({
       workspaceId: w.id,
       titulo: 'Issue',
       descricao: '',
@@ -359,7 +359,7 @@ describe('tarefa longa', () => {
       conversaId: conversa.id,
     })
     motor.enfileira(
-      db.criaExecucao({
+      db.createRun({
         workspaceId: w.id,
         agenteId: agente.id,
         conversaId: conversa.id,
@@ -368,8 +368,8 @@ describe('tarefa longa', () => {
       }),
     )
     await motor.ocioso()
-    const fim = db.tarefa(t.id)
-    const trabalho = db.execucoes(w.id).find((x) => x.segundoPlano)
+    const fim = db.task(t.id)
+    const trabalho = db.runs(w.id).find((x) => x.segundoPlano)
     // o trabalho é da tarefa e andou o plano dela
     expect(trabalho?.tarefaId).toBe(t.id)
     expect(fim?.plano.every((i) => i.feito)).toBe(true)
@@ -384,18 +384,18 @@ describe('tarefa longa', () => {
       fala('fim'),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const t = db.criaTarefa({
+    const t = db.createTask({
       workspaceId: w.id,
       titulo: 'X',
       descricao: '',
       agenteId: agente.id,
       conversaId: conversa.id,
     })
-    db.atualizaTarefa(t.id, { continuar: false })
-    motor.enfileira(db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' }))
+    db.updateTask(t.id, { continuar: false })
+    motor.enfileira(db.createRun({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' }))
     await motor.ocioso()
-    expect(db.tarefa(t.id)?.plano[0]?.feito).toBe(false)
-    expect(db.tarefa(t.id)?.estado).toBe('review')
+    expect(db.task(t.id)?.plano[0]?.feito).toBe(false)
+    expect(db.task(t.id)?.estado).toBe('review')
   })
 })
 
@@ -463,8 +463,8 @@ describe('avaliador e curadoria', () => {
       fala('APROVADO: cada item tem conferência concreta'),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
-    db.atualizaAgente(agente.id, { provedor: 'anthropic' })
-    const t = db.criaTarefa({
+    db.updateAgent(agente.id, { provedor: 'anthropic' })
+    const t = db.createTask({
       workspaceId: w.id,
       titulo: 'Report',
       descricao: '',
@@ -472,7 +472,7 @@ describe('avaliador e curadoria', () => {
       conversaId: conversa.id,
     })
     motor.enfileira(
-      db.criaExecucao({
+      db.createRun({
         workspaceId: w.id,
         agenteId: agente.id,
         conversaId: conversa.id,
@@ -483,7 +483,7 @@ describe('avaliador e curadoria', () => {
     await motor.ocioso()
     await Bun.sleep(50)
     await motor.ocioso()
-    const fim = db.tarefa(t.id)
+    const fim = db.task(t.id)
     expect(fim?.estado).toBe('review')
     expect(fim?.comentarios.map((c) => c.texto)).toEqual([
       'Avaliação: refazer 2: a conferência não diz o que foi checado',
@@ -499,9 +499,9 @@ describe('avaliador e curadoria', () => {
       fala('{"juntar":[{"de":[1,2],"texto":"Reports go out on Fridays, in PDF"}],"remover":[]}'),
     ])
     const { db, w, motor, agente } = cena(prov)
-    db.atualizaAgente(agente.id, { provedor: 'anthropic' })
+    db.updateAgent(agente.id, { provedor: 'anthropic' })
     const m = (texto: string, origem: 'agent' | 'person' = 'agent') =>
-      db.criaMemoria({ workspaceId: w.id, agenteId: agente.id, texto, origem })
+      db.createMemory({ workspaceId: w.id, agenteId: agente.id, texto, origem })
     m('Reports go out on Fridays')
     m('Reports go in PDF')
     m('O cliente prefere e-mail curto.')
@@ -509,7 +509,7 @@ describe('avaliador e curadoria', () => {
     m('Never talk about price without Ana', 'person')
     const r = await motor.curaMemoria(agente.id, true)
     expect(r).toMatchObject({ antes: 5, depois: 3 })
-    const textos = db.memorias(agente.id, 'active').map((x) => x.texto)
+    const textos = db.memories(agente.id, 'active').map((x) => x.texto)
     expect(textos).toContain('Reports go out on Fridays, in PDF')
     expect(textos).toContain('Never talk about price without Ana')
     // a pessoa não foi para o modelo
@@ -523,19 +523,19 @@ describe('agent run limit', () => {
   test("counts the month's runs, warns at 80%, blocks at the cap with a trace and shows usage per agent", () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([fala('ok')]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    db.atualizaAgente(agente.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5', limiteExecucoes: 5 })
-    const ag = db.agente(agente.id) as NonNullable<ReturnType<typeof db.agente>>
+    db.updateAgent(agente.id, { provedor: 'anthropic', modelo: 'claude-sonnet-5-5', limiteExecucoes: 5 })
+    const ag = db.agent(agente.id) as NonNullable<ReturnType<typeof db.agent>>
     expect(ag.limiteExecucoes).toBe(5)
     const faz = () => {
-      const e = db.criaExecucao({
+      const e = db.createRun({
         workspaceId: w.id,
         agenteId: agente.id,
         conversaId: conversa.id,
         pedido: 'x',
       })
-      db.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1000, saida: 0 } })
+      db.updateRun(e.id, { estado: 'ready', tokens: { entrada: 1000, saida: 0 } })
     }
-    const niveis = () => db.eventos(w.id, 50, { tipo: 'limite.agente' }).map((x) => x.dados.nivel)
+    const niveis = () => db.events(w.id, 50, { tipo: 'limite.agente' }).map((x) => x.dados.nivel)
     for (let i = 0; i < 3; i++) faz()
     expect(motor.bloqueio(ag, ws)).toBeNull()
     expect(niveis()).toEqual([])
@@ -552,7 +552,7 @@ describe('agent run limit', () => {
     expect(uso?.gasto).toBeGreaterThan(0)
     expect(uso?.limiteExecucoes).toBe(5)
     // sem teto, nada barra
-    db.atualizaAgente(agente.id, { limiteExecucoes: null })
-    expect(motor.bloqueio(db.agente(agente.id) as never, ws)).toBeNull()
+    db.updateAgent(agente.id, { limiteExecucoes: null })
+    expect(motor.bloqueio(db.agent(agente.id) as never, ws)).toBeNull()
   })
 })

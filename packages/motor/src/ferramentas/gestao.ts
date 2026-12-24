@@ -44,19 +44,19 @@ export const ferramentas: Ferramenta[] = [
     titulo: () => 'View the team',
     async executa(ctx) {
       const ws = wsDe(ctx)
-      const setores = ctx.db.setores(ws.id)
-      const pessoas = ctx.db.membros(ws.id)
+      const setores = ctx.db.departments(ws.id)
+      const pessoas = ctx.db.members(ws.id)
       const nomeSetor = (id: Id | null) => setores.find((s) => s.id === id)?.nome ?? 'no sector'
       const nomePessoa = (id: Id | null) => pessoas.find((p) => p.id === id)?.nome ?? 'nobody'
-      const rotinas = ctx.db.rotinas(ws.id)
+      const rotinas = ctx.db.routines(ws.id)
       const agentes = ctx.db
-        .agentes(ws.id)
+        .agents(ws.id)
         .filter((a) => !a.arquivado)
         .map(
           (a) =>
             `- ${a.nome}${a.id === ws.ajustes.principalId ? ' (main)' : ''}: ${a.funcao || 'no role'} · ${nomeSetor(a.setorId)} · ${a.provedor}/${a.modelo} · autonomy ${policySummary(a.autonomia)} · ${a.pausado ? 'paused' : a.estado} · looked after by: ${nomePessoa(a.responsavelId)} · ${rotinas.filter((r) => r.agenteId === a.id).length} routines`,
         )
-      const abertas = ctx.db.propostas(ws.id, 'open')
+      const abertas = ctx.db.proposals(ws.id, 'open')
       return [
         `Workspace ${ws.nome}: autonomy ${modeName(ws.ajustes.autonomia.modo)} (ceiling ${modeName(ws.ajustes.autonomia.teto)}), visibility ${ws.ajustes.visibilidade}, language ${ws.ajustes.linguagem}, monthly cap ${ws.ajustes.tetoMensal ?? 'no cap'}, time zone ${ws.ajustes.fuso}.`,
         `Agents (${agentes.length}):\n${agentes.join('\n')}`,
@@ -83,14 +83,14 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const ag = achaAgente(ctx, txt(a.agente))
       const ws = wsDe(ctx)
-      const rotinas = ctx.db.rotinas(ws.id).filter((r) => r.agenteId === ag.id)
+      const rotinas = ctx.db.routines(ws.id).filter((r) => r.agenteId === ag.id)
       const execs = ctx.db
-        .execucoes(ws.id, { limite: 60 })
+        .runs(ws.id, { limite: 60 })
         .filter((x) => x.agenteId === ag.id)
         .slice(0, 5)
       return [
         `${ag.nome} · ${ag.funcao || 'no role'} · ${ag.provedor}/${ag.modelo} (effort ${ag.esforco})${ag.pausado ? ' · PAUSED' : ''}`,
-        `Sector: ${ctx.db.setores(ws.id).find((s) => s.id === ag.setorId)?.nome ?? 'none'} · monthly limit: ${ag.limiteMensal ?? 'none'}`,
+        `Sector: ${ctx.db.departments(ws.id).find((s) => s.id === ag.setorId)?.nome ?? 'none'} · monthly limit: ${ag.limiteMensal ?? 'none'}`,
         `Own autonomy: ${policySummary(ag.autonomia)}`,
         `Access: ${Object.entries(ag.acessos)
           .map(([g, n]) => `${g}=${n}`)
@@ -100,7 +100,7 @@ export const ferramentas: Ferramenta[] = [
           ? `Routines:\n${rotinas.map((r) => `- ${r.nome} (${r.quando}${r.ativa ? '' : ', off'})`).join('\n')}`
           : 'No routines.',
         execs.length ? `Recent work:\n${execs.map((x) => `- ${x.titulo} (${x.estado})`).join('\n')}` : '',
-        `Memory: ${ctx.db.memorias(ag.id, 'active').length} memories`,
+        `Memory: ${ctx.db.memories(ag.id, 'active').length} memories`,
       ]
         .filter(Boolean)
         .join('\n')
@@ -118,10 +118,10 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => (a.agente ? `History of ${txt(a.agente)}` : 'Change history'),
     async executa(ctx, a) {
       const alvo = a.agente ? achaAgente(ctx, txt(a.agente)).id : undefined
-      const ms = ctx.db.mudancas(ctx.agente.workspaceId, { ...(alvo ? { alvoId: alvo } : {}), limite: 25 })
+      const ms = ctx.db.changes(ctx.agente.workspaceId, { ...(alvo ? { alvoId: alvo } : {}), limite: 25 })
       if (!ms.length) return 'No change recorded.'
       const quem = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+        (id && (tipo === 'agent' ? ctx.db.agent(id)?.nome : ctx.db.person(id)?.nome)) || '?'
       return ms
         .map(
           (m) =>
@@ -242,21 +242,21 @@ export const ferramentas: Ferramenta[] = [
     titulo: () => 'View people, roles and access',
     async executa(ctx) {
       const ws = wsDe(ctx)
-      const cargos = ctx.db.cargosTime(ws.id)
-      const setores = ctx.db.setores(ws.id)
-      const agentes = ctx.db.agentes(ws.id)
+      const cargos = ctx.db.teamRoles(ws.id)
+      const setores = ctx.db.departments(ws.id)
+      const agentes = ctx.db.agents(ws.id)
       const nomes = (ids: Id[], de: { id: Id; nome: string }[]) =>
         ids.map((id) => de.find((x) => x.id === id)?.nome ?? '?').join(', ') || 'none'
       const pessoas = ctx.db
-        .membros(ws.id)
+        .members(ws.id)
         .map(
           (p) =>
             `- ${p.nome} <${p.email}>: ${p.cargo} · roles: ${nomes(p.cargos, cargos)} · sectors: ${nomes(p.setores, setores)} · sees: ${p.escopo ?? 'workspace default'}`,
         )
-      const convites = ctx.db.convites(ws.id)
-      const cofre = ctx.db.cofre(ws.id)
-      const apps = ctx.db.conexoes(ws.id)
-      const maquinas = ctx.db.maquinas(ws.id)
+      const convites = ctx.db.invites(ws.id)
+      const cofre = ctx.db.vault(ws.id)
+      const apps = ctx.db.connections(ws.id)
+      const maquinas = ctx.db.machines(ws.id)
       return [
         `People:\n${pessoas.join('\n')}`,
         convites.length ? `Open invites: ${convites.map((c) => `${c.email} (${c.cargo})`).join(', ')}` : '',
@@ -449,8 +449,8 @@ export const ferramentas: Ferramenta[] = [
       const itens = itensDoModelo(
         m,
         {
-          setor: (n) => ctx.db.setores(ws.id).some((s) => igual(s.nome, n)),
-          agente: (n) => Boolean(ctx.db.agentePorNome(ws.id, n)),
+          setor: (n) => ctx.db.departments(ws.id).some((s) => igual(s.nome, n)),
+          agente: (n) => Boolean(ctx.db.agentByName(ws.id, n)),
         },
         setor,
       )
@@ -529,14 +529,14 @@ export const ferramentas: Ferramenta[] = [
         }
         const pessoa = emNomeDe(ctx)
         const conversaId = pessoa && ctx.direta ? ctx.direta(pessoa, alvo) : null
-        const t = ctx.db.criaTarefa({
+        const t = ctx.db.createTask({
           workspaceId: ctx.agente.workspaceId,
           titulo: txt(a.titulo).slice(0, 200),
           descricao: `${txt(a.pedido)}\n\nRequested by ${ctx.agente.nome}.`,
           agenteId: alvo.id,
           conversaId,
         })
-        const x = ctx.db.atualizaTarefa(t.id, { estado: 'doing' })
+        const x = ctx.db.updateTask(t.id, { estado: 'doing' })
         if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
         ctx.recebe({
           workspaceId: ctx.agente.workspaceId,

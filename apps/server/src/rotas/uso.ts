@@ -6,17 +6,17 @@ export function rotas({ w, db, exige }: Contexto) {
   w.get('/usage', (c) => {
     exige(c, 'custos.ver')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 7) || 7)
-    return c.json(db.uso(c.get('workspace').id, Date.now() - dias * 86_400_000))
+    return c.json(db.usage(c.get('workspace').id, Date.now() - dias * 86_400_000))
   })
 
   w.get('/usage/aggregate', (c) => {
     exige(c, 'custos.ver')
     const ws = c.get('workspace')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 30) || 30)
-    const linhas = db.usoAgregado(ws.id, Date.now() - dias * 86_400_000).map((l) => {
+    const linhas = db.aggregateUsage(ws.id, Date.now() - dias * 86_400_000).map((l) => {
       let conta: { id: Id; apelido: string } | null = null
       if (l.contaId) {
-        const x = db.contaIa(l.contaId)
+        const x = db.aiAccount(l.contaId)
         if (x && x.workspaceId === ws.id) {
           conta = { id: x.id, apelido: x.apelido }
         }
@@ -39,13 +39,13 @@ export function rotas({ w, db, exige }: Contexto) {
   w.get('/usage/daily', (c) => {
     exige(c, 'custos.ver')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 30) || 30)
-    return c.json(db.usoDiario(c.get('workspace').id, Date.now() - dias * 86_400_000))
+    return c.json(db.dailyUsage(c.get('workspace').id, Date.now() - dias * 86_400_000))
   })
 
   w.get('/usage/plan', (c) => {
     exige(c, 'custos.ver')
     const ws = c.get('workspace')
-    const contas = db.contasIa(ws.id)
+    const contas = db.aiAccounts(ws.id)
     const conta = contaDoPlano(contas)
     const ids = new Set(contas.filter((x) => x.provedor === 'claude-code').map((x) => x.id))
     const agora = new Date()
@@ -54,7 +54,7 @@ export function rotas({ w, db, exige }: Contexto) {
     const seteDias = Date.now() - 7 * 86_400_000
     const preco = (p: Parameters<typeof cost>[0], m: string, e: number, s: number) =>
       cost(p, m, e, s, ws.ajustes.precos)
-    const periodo = (desde: number) => somaPeriodo(db.usoAgregado(ws.id, desde), ids, preco)
+    const periodo = (desde: number) => somaPeriodo(db.aggregateUsage(ws.id, desde), ids, preco)
     const corpo: UsoDoPlano & { versaoPrecos: string } = {
       conexao: conexaoDoPlano(conta),
       hoje: periodo(hoje),

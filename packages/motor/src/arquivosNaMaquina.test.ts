@@ -57,7 +57,7 @@ function cena(ligada = true, velha = false) {
     partes,
     avisa: () => {},
     db: {
-      criaEntrega: (e: Record<string, unknown>) => {
+      createDelivery: (e: Record<string, unknown>) => {
         const x = { id: `en${entregas.length}`, ...e }
         entregas.push(x)
         return x

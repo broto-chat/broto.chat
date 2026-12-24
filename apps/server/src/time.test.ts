@@ -6,8 +6,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import type { TeamPackage, TeamPlanItem } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -16,7 +16,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-time-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
@@ -144,7 +144,7 @@ const porChave = (itens: TeamPlanItem[]) => Object.fromEntries(itens.map((i) => 
 describe('bringing a team from another manager', () => {
   test('the preview says what each item becomes and records nothing', async () => {
     const { pede, ws } = await cadastra('previa@ex.com')
-    const antes = banco.agentes(ws).length
+    const antes = banco.agents(ws).length
     const r = await pede<Previa>('POST', `/api/w/${ws}/team/preview`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.de).toBe('bundle')
@@ -155,7 +155,7 @@ describe('bringing a team from another manager', () => {
     // #general de lá é o #geral daqui, que já existe: os agentes só entram nele
     expect(i['canal:c2']).toMatchObject({ acao: 'atualizar', adotado: true })
     expect(i['rotina:r1']).toMatchObject({ acao: 'criar', desligada: true })
-    expect(banco.agentes(ws).length).toBe(antes)
+    expect(banco.agents(ws).length).toBe(antes)
   })
 
   test('importing creates everything linked together, with mentions by name and routines off', async () => {
@@ -163,51 +163,51 @@ describe('bringing a team from another manager', () => {
     const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.itens.filter((i) => i.acao === 'pular')).toEqual([])
-    const paula = banco.agentePorNome(ws, 'Paula')
-    const quirino = banco.agentePorNome(ws, 'Quirino')
+    const paula = banco.agentByName(ws, 'Paula')
+    const quirino = banco.agentByName(ws, 'Quirino')
     expect(paula?.instrucoes).toBe('Coordinate. PRs go to @Quirino. Key: token=[oculto] end.')
     expect(paula?.cor).toBe('turquoise')
-    const h = banco.habilidadePorNome(ws, 'fluxo-de-pr')
+    const h = banco.skillByName(ws, 'fluxo-de-pr')
     expect(h?.agenteId).toBe(paula?.id)
-    const tarefas = banco.canais(ws).find((c) => c.nome === 'tarefas')
+    const tarefas = banco.channels(ws).find((c) => c.nome === 'tarefas')
     expect(tarefas?.respostas).toEqual({ [paula?.id as string]: 'sempre' })
     expect(
       banco
-        .participantes(tarefas?.id as string)
+        .participants(tarefas?.id as string)
         .filter((p) => p.tipo === 'agent')
         .map((p) => p.id)
         .sort(),
     ).toEqual([paula?.id as string, quirino?.id as string].sort())
-    const rotinas = banco.rotinas(ws)
+    const rotinas = banco.routines(ws)
     expect(rotinas.map((x) => [x.nome, x.quando, x.ativa, x.conversaId === tarefas?.id])).toEqual([
       ['Bom dia', '0 9 * * 1-5', false, true],
       ['Sem canal', '0 */2 * * *', false, false],
     ])
     expect(rotinas[0]?.instrucao).toBe('Resuma e chame @Quirino')
-    expect(banco.memorias(quirino?.id as string).map((m) => m.texto)).toEqual([
+    expect(banco.memories(quirino?.id as string).map((m) => m.texto)).toEqual([
       'Testes: Sempre rodar o e2e antes do merge.',
     ])
-    expect(banco.paginaPorSlug(ws, 'concorrentes')?.titulo).toBe('Concorrentes')
+    expect(banco.pageBySlug(ws, 'concorrentes')?.titulo).toBe('Concorrentes')
   })
 
   test('importing again does not duplicate: equal stays equal, what changed at the source is updated', async () => {
     const { pede, ws } = await cadastra('denovo@ex.com')
     await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
-    const n = banco.agentes(ws).length
+    const n = banco.agents(ws).length
     const de2 = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
     })
     expect(new Set(de2.dados.itens.map((i) => i.acao))).toEqual(new Set(['igual']))
-    expect(banco.agentes(ws).length).toBe(n)
+    expect(banco.agents(ws).length).toBe(n)
     // a pessoa ligou uma rotina; a origem mudou as instruções da Paula
-    const r1 = banco.rotinas(ws).find((x) => x.nome === 'Bom dia')
-    banco.atualizaRotina(r1?.id as string, { ativa: true })
+    const r1 = banco.routines(ws).find((x) => x.nome === 'Bom dia')
+    banco.updateRoutine(r1?.id as string, { ativa: true })
     const mudou = structuredClone(bundle)
     ;(mudou.agents[0] as { instructions: string }).instructions = 'Coordinate the whole team.'
     const de3 = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: mudou })
     expect(porChave(de3.dados.itens)['agente:a1']?.acao).toBe('atualizar')
-    expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('Coordinate the whole team.')
-    expect(banco.rotina(r1?.id as string)?.ativa).toBe(true)
+    expect(banco.agentByName(ws, 'Paula')?.instrucoes).toBe('Coordinate the whole team.')
+    expect(banco.routine(r1?.id as string)?.ativa).toBe(true)
   })
 
   test('an agent with the same name that already exists here is not touched: the imported one gets another name', async () => {
@@ -215,8 +215,8 @@ describe('bringing a team from another manager', () => {
     await pede('POST', `/api/w/${ws}/agents`, { nome: 'Paula', instrucoes: 'A minha Paula.' })
     const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(porChave(r.dados.itens)['agente:a1']).toMatchObject({ acao: 'criar', renomeado: 'Paula 2' })
-    expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('A minha Paula.')
-    expect(banco.agentePorNome(ws, 'Paula 2')).not.toBeNull()
+    expect(banco.agentByName(ws, 'Paula')?.instrucoes).toBe('A minha Paula.')
+    expect(banco.agentByName(ws, 'Paula 2')).not.toBeNull()
   })
 
   test('choosing only some: routine of the agent left out does not come', async () => {
@@ -228,7 +228,7 @@ describe('bringing a team from another manager', () => {
     const i = porChave(r.dados.itens)
     expect(i['rotina:r2']).toMatchObject({ acao: 'pular', motivo: 'agente_fora' })
     expect(i['rotina:r1']?.acao).toBe('criar')
-    expect(banco.agentePorNome(ws, 'Quirino')).toBeNull()
+    expect(banco.agentByName(ws, 'Quirino')).toBeNull()
   })
 
   test('the team CLAUDE.md arrives as an always-in-context rule', async () => {
@@ -254,7 +254,7 @@ describe('bringing a team from another manager', () => {
     }
     const r = await pede('POST', `/api/w/${ws}/team/import`, { arquivo: pacote })
     expect(r.status).toBe(200)
-    const regra = banco.paginas(ws).find((n) => n.titulo === 'Projeto time/app')
+    const regra = banco.pages(ws).find((n) => n.titulo === 'Projeto time/app')
     expect(regra?.sempre).toBe(true)
     expect(regra?.corpo).toContain('Commit sem IA.')
   })
@@ -291,8 +291,8 @@ describe('bringing a team from another manager', () => {
     expect(deploy?.anexos).toEqual([{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
     const outro = await cadastra('anexos-volta@ex.com')
     await outro.pede('POST', `/api/w/${outro.ws}/team/import`, { arquivo: ex.dados })
-    const h = banco.habilidadePorNome(outro.ws, 'deploy')
-    expect(new TabelaAnexos(banco).lista(h?.id ?? '')).toEqual([
+    const h = banco.skillByName(outro.ws, 'deploy')
+    expect(new AttachmentTable(banco).list(h?.id ?? '')).toEqual([
       { caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' },
     ])
   })
@@ -325,7 +325,7 @@ describe('bringing a team from another manager', () => {
       cerebro: { provedor: 'claude-code', modelo: 'default' },
     })
     expect(r.status).toBe(200)
-    const revisor = banco.agentePorNome(ws, 'Revisor')
+    const revisor = banco.agentByName(ws, 'Revisor')
     expect(revisor?.acessos).toMatchObject({ comandos: 'nenhum', arquivos: 'ler', web: 'nenhum' })
     expect(revisor?.acessos.gestao).not.toBe('escrever')
     expect(revisor?.modelo).toBe('opus')
@@ -353,15 +353,15 @@ describe('taking the team', () => {
       arquivo: ex.dados,
     })
     expect(r.status).toBe(200)
-    expect(banco.agentePorNome(outro.ws, 'Paula')?.instrucoes).toBe(
+    expect(banco.agentByName(outro.ws, 'Paula')?.instrucoes).toBe(
       'Coordinate. PRs go to @Quirino. Key: token=[oculto] end.',
     )
     expect(
       banco
-        .rotinas(outro.ws)
+        .routines(outro.ws)
         .map((x) => x.quando)
         .sort(),
     ).toEqual(['0 */2 * * *', '0 9 * * 1-5'])
-    expect(banco.habilidadePorNome(outro.ws, 'fluxo-de-pr')).not.toBeNull()
+    expect(banco.skillByName(outro.ws, 'fluxo-de-pr')).not.toBeNull()
   })
 })

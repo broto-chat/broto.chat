@@ -1,5 +1,5 @@
-import type { Banco } from '@broto/db'
-import { TabelaZeladoria } from '@broto/db/zeladoria'
+import type { Db } from '@broto/db'
+import { HousekeepingTable } from '@broto/db/housekeeping'
 import {
   type Agent,
   DEFAULT_HOUSEKEEPING,
@@ -55,10 +55,10 @@ import {
   SISTEMA_SUBSTITUIDA,
 } from './zeladoriaSemana'
 
-type NovoEvento = Parameters<Banco['criaEvento']>[0]
+type NovoEvento = Parameters<Db['createEvent']>[0]
 
 export interface DepsZeladoria {
-  db: Banco
+  db: Db
   recebe: (d: NovoEvento) => unknown
   direta: (workspaceId: Id, pessoaId: Id, agente: Agent) => { id: Id }
   roda: (agente: Agent, comando: string) => Promise<{ codigo: number; saida: string } | null>
@@ -92,10 +92,10 @@ export class Zeladoria {
   private ultima = new Map<Id, number>()
   private arrumado = new Map<string, number>()
   private rodando = false
-  private readonly achados: TabelaZeladoria
+  private readonly achados: HousekeepingTable
 
   constructor(private d: DepsZeladoria) {
-    this.achados = new TabelaZeladoria(d.db)
+    this.achados = new HousekeepingTable(d.db)
   }
 
   private get agora() {
@@ -106,7 +106,7 @@ export class Zeladoria {
     if (this.rodando) return
     this.rodando = true
     try {
-      for (const ws of this.d.db.todosWorkspaces()) {
+      for (const ws of this.d.db.allWorkspaces()) {
         const t = this.agora
         if (t - (this.ultima.get(ws.id) ?? 0) < ZELAR_A_CADA_MS) continue
         this.ultima.set(ws.id, t)
@@ -137,20 +137,20 @@ export class Zeladoria {
       clones: [],
     }
     await this.zelaTarefas(ws, zelador, r)
-    for (const agente of this.d.db.agentes(ws.id)) {
+    for (const agente of this.d.db.agents(ws.id)) {
       if ((agente.acessos.comandos ?? 'nenhum') === 'nenhum') continue
       await this.zelaCopias(ws, agente, zelador, r)
     }
     await this.arruma(ws, r)
-    for (const agente of this.d.db.agentes(ws.id, true)) await this.mede(ws, agente, r)
+    for (const agente of this.d.db.agents(ws.id, true)) await this.mede(ws, agente, r)
     this.zelaDisco(ws, zelador, r)
     this.zelaCerebro(ws, zelador, r)
     await this.zelaArquivados(ws, zelador, r)
     this.resumeSemana(ws, zelador)
-    this.achados.esqueceResolvidos(ws.id, this.agora - RESOLVIDO_ESQUECE_MS)
-    this.achados.esqueceMedicoesSemAgente(ws.id)
+    this.achados.forgetResolved(ws.id, this.agora - RESOLVIDO_ESQUECE_MS)
+    this.achados.forgetMeasurementsWithoutAgent(ws.id)
     if (r.apagadas.length)
-      this.d.db.registra({
+      this.d.db.register({
         workspaceId: ws.id,
         tipo: 'zeladoria.pasta_apagada',
         atorTipo: 'system',
@@ -168,7 +168,7 @@ export class Zeladoria {
         : '',
     ].filter(Boolean)
     if (limpou.length)
-      this.d.db.registra({
+      this.d.db.register({
         workspaceId: ws.id,
         tipo: 'zeladoria.limpeza',
         atorTipo: 'system',
@@ -182,23 +182,23 @@ export class Zeladoria {
   private garanteZelador(ws: Workspace): Agent | null | 'desligada' {
     const ajustes = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
     if (ajustes.agenteId) {
-      const a = this.d.db.agente(ajustes.agenteId)
+      const a = this.d.db.agent(ajustes.agenteId)
       if (a && !a.arquivado) return a
       if (a?.arquivado) {
-        this.d.db.atualizaWorkspace(ws.id, { ajustes: { zeladoria: { ligada: false, agenteId: null } } })
+        this.d.db.updateWorkspace(ws.id, { ajustes: { zeladoria: { ligada: false, agenteId: null } } })
         return 'desligada'
       }
     }
-    const principal = ws.ajustes.principalId ? this.d.db.agente(ws.ajustes.principalId) : null
+    const principal = ws.ajustes.principalId ? this.d.db.agent(ws.ajustes.principalId) : null
     const responsavel =
-      principal?.responsavelId ?? this.d.db.membros(ws.id).find((m) => m.cargo === 'owner')?.id
+      principal?.responsavelId ?? this.d.db.members(ws.id).find((m) => m.cargo === 'owner')?.id
     if (!principal || !responsavel) return null
-    const usados = this.d.db.agentes(ws.id, true).map((a) => a.nome)
+    const usados = this.d.db.agents(ws.id, true).map((a) => a.nome)
     const nome = usados.some((u) => u.toLowerCase() === NOME_DO_ZELADOR.toLowerCase())
       ? (suggestNames(usados, 1)[0] ?? null)
       : NOME_DO_ZELADOR
     if (!nome) return null
-    const zelador = this.d.db.criaAgente(ws.id, {
+    const zelador = this.d.db.createAgent(ws.id, {
       nome,
       funcao: 'Housekeeping',
       cor: 'turquoise',
@@ -219,8 +219,8 @@ export class Zeladoria {
         [HOUSEKEEPING_GROUP]: 'escrever',
       },
     })
-    this.d.db.atualizaWorkspace(ws.id, { ajustes: { zeladoria: { ligada: true, agenteId: zelador.id } } })
-    this.d.db.registra({
+    this.d.db.updateWorkspace(ws.id, { ajustes: { zeladoria: { ligada: true, agenteId: zelador.id } } })
+    this.d.db.register({
       workspaceId: ws.id,
       tipo: 'zeladoria.zelador',
       atorTipo: 'system',
@@ -233,21 +233,21 @@ export class Zeladoria {
 
   private async zelaTarefas(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
     const t0 = this.agora
-    const tarefas = this.d.db.tarefas(ws.id)
+    const tarefas = this.d.db.tasks(ws.id)
     const existem = new Set(tarefas.map((t) => t.id))
-    for (const a of this.achados.abertos(ws.id))
+    for (const a of this.achados.open(ws.id))
       if (a.tarefaId && a.tipo !== 'pending_copy' && !existem.has(a.tarefaId)) {
-        this.achados.muda(a.id, { estado: 'resolved' })
+        this.achados.change(a.id, { estado: 'resolved' })
         r.resolvidos++
       }
     const cutucados = new Set<Id>()
     for (const t of tarefas) {
       const chave = `tarefa:${t.id}`
-      const problema = problemaDaTarefa(t, this.achados.execucoesDaTarefa(t.id), t0)
-      const antes = this.achados.porChave(ws.id, chave)
+      const problema = problemaDaTarefa(t, this.achados.taskRuns(t.id), t0)
+      const antes = this.achados.byKey(ws.id, chave)
       if (!problema) {
         if (antes && antes.estado !== 'resolved' && !this.segueEsperando(antes, t)) {
-          this.achados.muda(antes.id, { estado: 'resolved' })
+          this.achados.change(antes.id, { estado: 'resolved' })
           r.resolvidos++
         }
         continue
@@ -255,7 +255,7 @@ export class Zeladoria {
       const achado =
         antes && antes.estado !== 'resolved'
           ? antes
-          : this.achados.abre({
+          : this.achados.doOpen({
               workspaceId: ws.id,
               tipo: problema.tipo,
               chave,
@@ -264,7 +264,7 @@ export class Zeladoria {
               pasta: null,
               motivo: problema.motivo,
             })
-      const agente = t.agenteId ? this.d.db.agente(t.agenteId) : null
+      const agente = t.agenteId ? this.d.db.agent(t.agenteId) : null
       const podeCutucar =
         problema.tipo === 'stalled_task' && agente && !agente.pausado && !agente.arquivado ? agente : null
       if (
@@ -300,17 +300,17 @@ export class Zeladoria {
     const quando = (e: { criadoEm: number; dados: Record<string, unknown> } | undefined) =>
       e ? (typeof e.dados.em === 'number' ? e.dados.em : e.criadoEm) : undefined
     const inicio =
-      quando(this.d.db.eventos(ws.id, 1, { tipo: 'zeladoria.resumo' })[0]) ??
-      quando(this.d.db.eventos(ws.id, 1, { tipo: 'zeladoria.zelador' })[0])
+      quando(this.d.db.events(ws.id, 1, { tipo: 'zeladoria.resumo' })[0]) ??
+      quando(this.d.db.events(ws.id, 1, { tipo: 'zeladoria.zelador' })[0])
     if (!inicio || this.agora - inicio < RESUMO_A_CADA_MS) return
     const texto = resumoDaSemana(
-      this.d.db.eventos(ws.id, 500, { tipo: 'zeladoria.', desde: inicio }),
-      this.achados.abertos(ws.id),
+      this.d.db.events(ws.id, 500, { tipo: 'zeladoria.', desde: inicio }),
+      this.achados.open(ws.id),
     )
     const pessoa = this.destinatario(ws, zelador)
     if (!texto || !zelador || !pessoa) return
     this.d.posta(this.d.direta(ws.id, pessoa, zelador).id, zelador, texto)
-    this.d.db.registra({
+    this.d.db.register({
       workspaceId: ws.id,
       tipo: 'zeladoria.resumo',
       atorTipo: 'agent',
@@ -344,45 +344,45 @@ export class Zeladoria {
     if (!lista || lista.codigo !== 0) return
     const copias = leCopias(lista.saida)
     const vistas = new Set(copias.map((c) => `copia:${agente.id}:${c.pasta}`))
-    for (const a of this.achados.abertos(ws.id))
+    for (const a of this.achados.open(ws.id))
       if (a.tipo === 'pending_copy' && a.agenteId === agente.id && !vistas.has(a.chave)) {
-        this.achados.muda(a.id, { estado: 'resolved' })
+        this.achados.change(a.id, { estado: 'resolved' })
         r.resolvidos++
       }
     const t0 = this.agora
     for (const c of copias) {
       const chave = `copia:${agente.id}:${c.pasta}`
-      const exec = this.achados.execucaoPorPrefixo(agente.id, prefixoDaCopia(c.pasta))
-      const tarefa = exec?.tarefaId ? this.d.db.tarefa(exec.tarefaId) : null
-      const antes = this.achados.porChave(ws.id, chave)
+      const exec = this.achados.runByPrefix(agente.id, prefixoDaCopia(c.pasta))
+      const tarefa = exec?.tarefaId ? this.d.db.task(exec.tarefaId) : null
+      const antes = this.achados.byKey(ws.id, chave)
       const destino = destinoDaCopia(c, exec, tarefa, t0)
       const descontinuada =
         (antes?.decisao === 'discontinue' && antes.estado !== 'resolved') ||
-        (tarefa ? this.achados.porChave(ws.id, `tarefa:${tarefa.id}`)?.decisao === 'discontinue' : false)
+        (tarefa ? this.achados.byKey(ws.id, `tarefa:${tarefa.id}`)?.decisao === 'discontinue' : false)
       if (destino !== 'manter' && descontinuada && c.git) {
         if (await this.limpa(agente, c, true)) {
           r.guardadas.push(c.pasta)
-          if (antes) this.achados.muda(antes.id, { estado: 'resolved' })
+          if (antes) this.achados.change(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'guardar') {
         if (await this.limpa(agente, c, true)) {
           r.guardadas.push(c.pasta)
-          if (antes && antes.estado !== 'resolved') this.achados.muda(antes.id, { estado: 'resolved' })
+          if (antes && antes.estado !== 'resolved') this.achados.change(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'remover') {
         if (await this.limpa(agente, c, false)) {
           r.removidas.push(c.pasta)
-          if (antes && antes.estado !== 'resolved') this.achados.muda(antes.id, { estado: 'resolved' })
+          if (antes && antes.estado !== 'resolved') this.achados.change(antes.id, { estado: 'resolved' })
         }
         continue
       }
       if (destino === 'manter') {
         if (antes && antes.estado !== 'resolved') {
-          this.achados.muda(antes.id, { estado: 'resolved' })
+          this.achados.change(antes.id, { estado: 'resolved' })
           r.resolvidos++
         }
         continue
@@ -391,7 +391,7 @@ export class Zeladoria {
       const achado =
         antes && antes.estado !== 'resolved'
           ? antes
-          : this.achados.abre({
+          : this.achados.doOpen({
               workspaceId: ws.id,
               tipo: 'pending_copy',
               chave,
@@ -423,7 +423,7 @@ export class Zeladoria {
 
   private async arruma(ws: Workspace, r: ResumoZeladoria) {
     const porDisco = new Map<string, Agent>()
-    for (const a of this.d.db.agentes(ws.id))
+    for (const a of this.d.db.agents(ws.id))
       if ((a.acessos.comandos ?? 'nenhum') !== 'nenhum' && !porDisco.has(a.maquinaId ?? 'servidor'))
         porDisco.set(a.maquinaId ?? 'servidor', a)
     for (const [disco, agente] of porDisco) {
@@ -438,12 +438,12 @@ export class Zeladoria {
   }
 
   private async mede(ws: Workspace, agente: Agent, r: ResumoZeladoria) {
-    const antes = this.achados.medicao(agente.id)
+    const antes = this.achados.measurement(agente.id)
     if (antes && this.agora - antes.medidoEm < MEDIR_A_CADA_MS) return
     const saida = await this.d.roda(agente, ROTEIRO_ESPACO).catch(() => null)
     const espaco = saida?.codigo === 0 ? leEspaco(saida.saida) : null
     if (!espaco) return
-    this.achados.guardaMedicao(ws.id, {
+    this.achados.saveMeasurement(ws.id, {
       agenteId: agente.id,
       maquinaId: agente.maquinaId,
       ...espaco,
@@ -454,7 +454,7 @@ export class Zeladoria {
 
   private destinatario(ws: Workspace, zelador: Agent | null, preferida: Id | null = null) {
     if (!zelador) return null
-    const membros = new Set(this.d.db.membros(ws.id).map((m) => m.id))
+    const membros = new Set(this.d.db.members(ws.id).map((m) => m.id))
     return [preferida, zelador.responsavelId].find((p): p is Id => Boolean(p && membros.has(p))) ?? null
   }
 
@@ -471,14 +471,14 @@ export class Zeladoria {
     const pessoa = this.destinatario(ws, zelador)
     if (!zelador || !pessoa) return
     this.d.posta(this.d.direta(ws.id, pessoa, zelador).id, zelador, texto)
-    this.achados.muda(a.id, { estado: 'nudged', ate: t0 + intervalo })
+    this.achados.change(a.id, { estado: 'nudged', ate: t0 + intervalo })
     r.avisos++
   }
 
   private resolve(ws: Workspace, chave: string, r: ResumoZeladoria) {
-    const a = this.achados.porChave(ws.id, chave)
+    const a = this.achados.byKey(ws.id, chave)
     if (!a || a.estado === 'resolved') return
-    this.achados.muda(a.id, { estado: 'resolved' })
+    this.achados.change(a.id, { estado: 'resolved' })
     r.resolvidos++
   }
 
@@ -487,15 +487,15 @@ export class Zeladoria {
     chave: string,
     d: Pick<HousekeepingFinding, 'tipo' | 'agenteId' | 'motivo'>,
   ) {
-    const antes = this.achados.porChave(ws.id, chave)
+    const antes = this.achados.byKey(ws.id, chave)
     if (antes && antes.estado !== 'resolved') return antes
-    return this.achados.abre({ workspaceId: ws.id, chave, tarefaId: null, pasta: null, ...d })
+    return this.achados.doOpen({ workspaceId: ws.id, chave, tarefaId: null, pasta: null, ...d })
   }
 
   private zelaDisco(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
-    const agentes = new Map(this.d.db.agentes(ws.id, true).map((a) => [a.id, a]))
+    const agentes = new Map(this.d.db.agents(ws.id, true).map((a) => [a.id, a]))
     const porDisco = new Map<string, FolderMeasurement[]>()
-    for (const m of this.achados.medicoes(ws.id)) {
+    for (const m of this.achados.measurements(ws.id)) {
       const k = m.maquinaId ?? 'servidor'
       porDisco.set(k, [...(porDisco.get(k) ?? []), m])
     }
@@ -506,7 +506,7 @@ export class Zeladoria {
         this.resolve(ws, chave, r)
         continue
       }
-      const nome = disco === 'servidor' ? 'this server' : (this.d.db.maquina(disco)?.nome ?? 'a machine')
+      const nome = disco === 'servidor' ? 'this server' : (this.d.db.machine(disco)?.nome ?? 'a machine')
       const maiores = [...medidas]
         .sort((x, y) => y.pastaKb - x.pastaKb)
         .slice(0, 3)
@@ -536,7 +536,7 @@ export class Zeladoria {
   }
 
   private zelaCerebro(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
-    const saude = healthOf(this.d.db.paginas(ws.id), ws.ajustes.cerebro, this.agora)
+    const saude = healthOf(this.d.db.pages(ws.id), ws.ajustes.cerebro, this.agora)
     const partes = [
       saude.vencidas.length ? `${saude.vencidas.length} expired note(s)` : '',
       saude.quebrados.length ? `${saude.quebrados.length} broken link(s)` : '',
@@ -557,20 +557,20 @@ export class Zeladoria {
 
   private async zelaArquivados(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
     const t0 = this.agora
-    for (const agente of this.d.db.agentes(ws.id, true)) {
+    for (const agente of this.d.db.agents(ws.id, true)) {
       const chave = `pasta:${agente.id}`
-      const medida = this.achados.medicao(agente.id)
+      const medida = this.achados.measurement(agente.id)
       const parado = agente.arquivado && t0 - agente.estadoDesde >= ARQUIVADO_HA_MS
       if (!parado || !medida || medida.pastaKb < 1024) {
         this.resolve(ws, chave, r)
         continue
       }
-      const antes = this.achados.porChave(ws.id, chave)
+      const antes = this.achados.byKey(ws.id, chave)
       if (antes?.decisao === 'discontinue' && antes.estado === 'asked') {
         const feito = await this.d.roda(agente, COMANDO_APAGAR_PASTA).catch(() => null)
         if (feito?.codigo === 0) {
-          this.achados.esqueceMedicao(agente.id)
-          this.achados.muda(antes.id, { estado: 'resolved' })
+          this.achados.forgetMeasurement(agente.id)
+          this.achados.change(antes.id, { estado: 'resolved' })
           r.apagadas.push(agente.nome)
         }
         continue
@@ -618,7 +618,7 @@ export class Zeladoria {
     if (estado !== 'open') return
     if (a.tipo !== 'forgotten_task' && como.cutuca) {
       como.cutuca()
-      this.achados.muda(a.id, { estado: 'nudged', motivo, ate: t0 + PRAZO_DO_AGENTE_MS })
+      this.achados.change(a.id, { estado: 'nudged', motivo, ate: t0 + PRAZO_DO_AGENTE_MS })
       r.cutucados++
       return
     }
@@ -633,7 +633,7 @@ export class Zeladoria {
     r: ResumoZeladoria,
   ) {
     if (!zelador || zelador.pausado) return
-    const membros = new Set(this.d.db.membros(a.workspaceId).map((m) => m.id))
+    const membros = new Set(this.d.db.members(a.workspaceId).map((m) => m.id))
     const pessoa = [como.pessoa(), zelador.responsavelId].find((p): p is Id => Boolean(p && membros.has(p)))
     if (!pessoa) return
     const texto = typeof como.pergunta === 'string' ? como.pergunta : await como.pergunta()
@@ -648,7 +648,7 @@ export class Zeladoria {
       texto: pedidoAoZelador(a.id, texto, HOUSEKEEPING_OPTIONS),
       titulo: 'Housekeeping',
     })
-    this.achados.muda(a.id, { estado: 'asked', motivo, pergunta: texto, ate: null })
+    this.achados.change(a.id, { estado: 'asked', motivo, pergunta: texto, ate: null })
     r.perguntados++
   }
 }
@@ -660,11 +660,11 @@ export function aplicaDecisao(
   quem: { pessoaId: Id | null; agenteId: Id },
 ): string {
   const t0 = d.agora ?? Date.now()
-  const achados = new TabelaZeladoria(d.db)
-  const tarefa: Task | null = a.tarefaId ? d.db.tarefa(a.tarefaId) : null
-  const agente = a.agenteId ? d.db.agente(a.agenteId) : null
-  const nomePessoa = quem.pessoaId ? (d.db.pessoa(quem.pessoaId)?.nome ?? 'a person') : 'a person'
-  d.db.registra({
+  const achados = new HousekeepingTable(d.db)
+  const tarefa: Task | null = a.tarefaId ? d.db.task(a.tarefaId) : null
+  const agente = a.agenteId ? d.db.agent(a.agenteId) : null
+  const nomePessoa = quem.pessoaId ? (d.db.person(quem.pessoaId)?.nome ?? 'a person') : 'a person'
+  d.db.register({
     workspaceId: a.workspaceId,
     tipo: 'zeladoria.decisao',
     atorTipo: 'agent',
@@ -673,15 +673,15 @@ export function aplicaDecisao(
     dados: { achadoId: a.id, decisao, pessoaId: quem.pessoaId },
   })
   if (decisao === 'later') {
-    achados.muda(a.id, { estado: 'snoozed', decisao, ate: t0 + ADIAMENTO_MS })
+    achados.change(a.id, { estado: 'snoozed', decisao, ate: t0 + ADIAMENTO_MS })
     return 'Left for later: the housekeeping will not ask again for the next 2 weeks.'
   }
   if (decisao === 'continue' && a.tipo === 'archived_folder') {
-    achados.muda(a.id, { estado: 'snoozed', decisao, ate: t0 + MANTER_PASTA_MS })
+    achados.change(a.id, { estado: 'snoozed', decisao, ate: t0 + MANTER_PASTA_MS })
     return 'The folder stays. The housekeeping will ask again in 90 days.'
   }
   if (decisao === 'continue') {
-    achados.muda(a.id, { estado: 'nudged', decisao, ate: t0 + FOLGA_CONTINUAR_MS })
+    achados.change(a.id, { estado: 'nudged', decisao, ate: t0 + FOLGA_CONTINUAR_MS })
     if (agente && !agente.arquivado)
       d.recebe({
         workspaceId: a.workspaceId,
@@ -700,21 +700,21 @@ export function aplicaDecisao(
     return agente ? `${agente.nome} received the request to continue.` : 'Marked to continue.'
   }
   if (tarefa) {
-    d.db.atualizaTarefa(tarefa.id, { arquivada: true })
-    d.db.comentaTarefa(tarefa.id, {
+    d.db.updateTask(tarefa.id, { arquivada: true })
+    d.db.commentTask(tarefa.id, {
       autorTipo: 'agent',
       autorId: quem.agenteId,
       texto: `Discontinued by decision of ${nomePessoa}. Its work copies are kept in a commit on the local branch and leave the folder.`,
     })
   }
   if (a.tipo === 'archived_folder') {
-    achados.muda(a.id, { estado: 'asked', decisao })
+    achados.change(a.id, { estado: 'asked', decisao })
     return `The folder of ${agente?.nome ?? 'the agent'} will be deleted on the next housekeeping pass.`
   }
   if (a.tipo === 'pending_copy') {
-    achados.muda(a.id, { estado: 'asked', decisao })
+    achados.change(a.id, { estado: 'asked', decisao })
     return `The copy ${a.pasta} will be kept in a commit on the local branch and removed on the next housekeeping pass.`
   }
-  achados.muda(a.id, { estado: 'resolved', decisao })
+  achados.change(a.id, { estado: 'resolved', decisao })
   return tarefa ? `Task #${tarefa.numero} discontinued and removed from the board.` : 'Discontinued.'
 }

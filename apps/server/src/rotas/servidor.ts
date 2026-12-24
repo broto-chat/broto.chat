@@ -12,8 +12,8 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
   const exigeDonoDoServidor = (c: Context) => {
     const p = pessoaDoPedido(c, db)
     if (!p) throw new ErroPedido(401, 'Sign in to your account.')
-    const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-    if (!primeiro || db.cargo(primeiro.id, p.id) !== 'owner')
+    const primeiro = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
+    if (!primeiro || db.role(primeiro.id, p.id) !== 'owner')
       throw new ErroPedido(403, "Only this server's owner can update it.")
     return p
   }
@@ -35,7 +35,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
     const pasta = pastaDasCopias(cfg.DATA_DIR)
     mkdirSync(pasta, { recursive: true, mode: 0o700 })
     const destino = join(pasta, nomeDaCopia())
-    db.copia(destino)
+    db.copy(destino)
     registraCopia(db, destino)
     return c.json({ destino })
   })

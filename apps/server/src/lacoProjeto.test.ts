@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -12,7 +12,7 @@ setDefaultTimeout(30_000)
 
 describe('project loop', () => {
   const dir = temporaryFolder('broto-laco-')
-  const banco = new Banco()
+  const banco = new Db()
   let app: ReturnType<typeof criaApp>
   let cookie = ''
   let ws = ''
@@ -45,7 +45,7 @@ describe('project loop', () => {
   })
 
   test('team project without GitHub linked says what to do', async () => {
-    banco.registra({
+    banco.register({
       workspaceId: ws,
       atorTipo: 'system',
       atorId: null,

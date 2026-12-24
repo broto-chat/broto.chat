@@ -8,26 +8,26 @@ import { corpo, doWs, ErroPedido } from '../http/pedido'
 export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto) {
   w.get('/runs', (c) => {
     const estados = c.req.query('estados')?.split(',').filter(Boolean) as never
-    const lista = db.execucoes(c.get('workspace').id, { ...(estados ? { estados } : {}), limite: 100 })
+    const lista = db.runs(c.get('workspace').id, { ...(estados ? { estados } : {}), limite: 100 })
     return c.json(doEscopo(c, lista, (e) => e.agenteId).map(leitor(c).execucao))
   })
 
   w.get('/runs/:id/detail', (c) => {
-    const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
+    const e = doWs(db.getRun(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId)) throw new ErroPedido(404, 'Not found.')
     if (!leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     return c.json({
       execucao: e,
-      eventos: db.eventosDaExecucao(e.id),
-      efeitos: db.efeitosDaExecucao(e.id),
-      delegacoes: db.delegacoesDaOrigem(e.id),
-      origem: e.delegacaoId ? db.delegacao(e.delegacaoId) : null,
+      eventos: db.runEvents(e.id),
+      efeitos: db.runEffects(e.id),
+      delegacoes: db.originDelegations(e.id),
+      origem: e.delegacaoId ? db.delegation(e.delegacaoId) : null,
     })
   })
 
   w.post('/runs/:id/skill', async (c) => {
     const ws = c.get('workspace')
-    const e = doWs(db.execucao(c.req.param('id')), ws)
+    const e = doWs(db.getRun(c.req.param('id')), ws)
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     const b = await corpo(
       c,
@@ -37,7 +37,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
         descricao: z.string().trim().max(300).default(''),
       }),
     )
-    if (db.habilidadePorNome(ws.id, b.nome, true))
+    if (db.skillByName(ws.id, b.nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     let r: ReturnType<typeof motor.rascunhoDeHabilidade>
     try {
@@ -46,14 +46,14 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
       if (err instanceof ErroHabilidade) throw ErroPedido.de(400, err)
       throw err
     }
-    const h = db.propoeHabilidade({
+    const h = db.proposeSkill({
       workspaceId: ws.id,
       nome: b.nome,
       titulo: redact(b.titulo ?? r.titulo),
       descricao: redact(b.descricao),
       instrucao: r.instrucao,
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'habilidade.da_execucao',
       atorTipo: 'person',
@@ -66,7 +66,7 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
   })
 
   w.post('/runs/:id/stop', (c) => {
-    const e = doWs(db.execucao(c.req.param('id')), c.get('workspace'))
+    const e = doWs(db.getRun(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
     return c.json(motor.para(e.id))
   })

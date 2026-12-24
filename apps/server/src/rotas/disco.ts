@@ -8,8 +8,8 @@ export function rotas({ app, db, cfg }: Contexto, le: typeof lerDisco = lerDisco
   app.get('/api/server/disk/free', (c) => {
     const p = pessoaDoPedido(c, db)
     if (!p) throw new ErroPedido(401, 'Sign in to your account.')
-    const primeiro = db.todosWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-    if (!primeiro || db.cargo(primeiro.id, p.id) !== 'owner')
+    const primeiro = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
+    if (!primeiro || db.role(primeiro.id, p.id) !== 'owner')
       throw new ErroPedido(403, "Only this server's owner can see the disk.")
     const d = le(cfg.DATA_DIR)
     if (!d) return c.json(null)

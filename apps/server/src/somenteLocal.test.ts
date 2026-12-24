@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -18,7 +18,7 @@ const cfg = config({
   CADASTRO_ABERTO: 'true',
   LIMITE_TENTATIVAS: '1000',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 
 beforeAll(async () => {
@@ -86,13 +86,13 @@ test('local only: default false, validates provider and fallback, duplicates and
     modelo: 'x',
   })
   expect(paraNuvem.status).toBe(400)
-  expect(banco.agente(local.dados.agente.id)?.provedor).toBe('ollama')
+  expect(banco.agent(local.dados.agente.id)?.provedor).toBe('ollama')
 
   const ligar = await u('PATCH', `${base}/${comum.dados.agente.id}`, { somenteLocal: true })
   expect(ligar.status).toBe(400)
   const ok = await u('PATCH', `${base}/${comum.dados.agente.id}`, { provedor: 'ollama', somenteLocal: true })
   expect(ok.status).toBe(200)
-  expect(banco.eventos(ws, 50, { tipo: 'agente.alterado' }).length).toBeGreaterThan(0)
+  expect(banco.events(ws, 50, { tipo: 'agente.alterado' }).length).toBeGreaterThan(0)
 
   const copia = await u('POST', `${base}/${local.dados.agente.id}/duplicate`)
   expect(copia.dados.agente.somenteLocal).toBe(true)
@@ -103,7 +103,7 @@ test('local only: default false, validates provider and fallback, duplicates and
   })
   expect(lote.dados.feitos).toHaveLength(0)
   expect(lote.dados.recusados).toHaveLength(1)
-  expect(banco.agente(local.dados.agente.id)?.provedor).toBe('ollama')
+  expect(banco.agent(local.dados.agente.id)?.provedor).toBe('ollama')
 })
 
 test('model fallback: default, limit of 3, repeated, local only and duplicate', async () => {
@@ -145,7 +145,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
   })
   expect(ok.status).toBe(200)
   expect(ok.dados.modeloReserva).toHaveLength(2)
-  expect(banco.agente(id)?.politicaTroca).toBe('automatic')
+  expect(banco.agent(id)?.politicaTroca).toBe('automatic')
 
   expect(
     (await u('PATCH', `${base}/${id}`, { modeloReserva: [m('a'), m('b'), m('c'), m('d')] })).status,
@@ -170,7 +170,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
     })
   ).dados.workspaces[0].id
   cookie = meuCookie
-  const contaAlheia = banco.criaContaIa({
+  const contaAlheia = banco.createAiAccount({
     workspaceId: outro,
     provedor: 'ollama',
     apelido: 'alheia',
@@ -180,7 +180,7 @@ test('model fallback: default, limit of 3, repeated, local only and duplicate', 
     criadoPor: 'x',
     // biome-ignore lint/suspicious/noExplicitAny: campos mínimos de teste
   } as any)
-  const contaMinha = banco.criaContaIa({
+  const contaMinha = banco.createAiAccount({
     workspaceId: ws,
     provedor: 'ollama',
     apelido: 'minha',

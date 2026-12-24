@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { contractNudge, recordProposed, SUGGEST_AGAIN_AFTER_MS } from './contractNudge'
 
-const db = new Banco()
-const p = db.criaPessoa('n@b.c', 'Ana', 'x')
-const w = db.criaWorkspace('Time', p.id)
+const db = new Db()
+const p = db.createPerson('n@b.c', 'Ana', 'x')
+const w = db.createWorkspace('Time', p.id)
 const quem = { workspaceId: w.id, agenteId: 'a1', agenteNome: 'Lia', execucaoId: 'e1' }
 
 describe('a repository without a contract is brought up once', () => {
@@ -25,7 +25,7 @@ describe('a repository without a contract is brought up once', () => {
   })
 
   test('each workspace keeps its own memory', () => {
-    const outro = db.criaWorkspace('Outro', p.id)
+    const outro = db.createWorkspace('Outro', p.id)
     expect(contractNudge(db, { ...quem, workspaceId: outro.id }, 'time/app')).toContain('no project contract')
   })
 })

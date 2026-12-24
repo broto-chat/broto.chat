@@ -5,7 +5,7 @@ import { corpo, doWs, ErroPedido } from '../http/pedido'
 
 export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
   w.post('/agents/:id/memory/organize', async (c) => {
-    const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
+    const a = doWs(db.agent(c.req.param('id')), c.get('workspace'))
     exige(c, 'agentes.editar')
     const r = await motor.curaMemoria(a.id, true)
     if (!r) throw new ErroPedido(400, "{agent}'s memory is turned off in Access.", { agent: a.nome })
@@ -13,17 +13,17 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
   })
 
   w.get('/agents/:id/memories', (c) => {
-    const a = doWs(db.agente(c.req.param('id')), c.get('workspace'))
+    const a = doWs(db.agent(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
-    return c.json(db.memorias(a.id))
+    return c.json(db.memories(a.id))
   })
 
   w.post('/agents/:id/memories', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'memoria.revisar')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(500) }))
-    const m = db.criaMemoria({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'person' })
+    const m = db.createMemory({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'person' })
     avisa(ws.id, { tipo: 'memoria', memoria: m })
     return c.json(m, 201)
   })
@@ -31,7 +31,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
   w.patch('/memories/:id', async (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
-    const m = doWs(db.memoria(c.req.param('id')), ws)
+    const m = doWs(db.memory(c.req.param('id')), ws)
     const b = await corpo(
       c,
       z.object({
@@ -39,7 +39,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
         estado: enumeraAceitandoAntigo('memories.state', ['active', 'suggested']).optional(),
       }),
     )
-    const nova = db.atualizaMemoria(m.id, b)
+    const nova = db.updateMemory(m.id, b)
     if (nova) avisa(ws.id, { tipo: 'memoria', memoria: nova })
     return c.json(nova)
   })
@@ -47,14 +47,14 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
   w.delete('/memories/:id', (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
-    const m = doWs(db.memoria(c.req.param('id')), ws)
-    db.apagaMemoria(m.id)
-    db.registra({
+    const m = doWs(db.memory(c.req.param('id')), ws)
+    db.deleteMemory(m.id)
+    db.register({
       workspaceId: ws.id,
       tipo: 'memoria.apagada',
       atorTipo: 'person',
       atorId: c.get('pessoa').id,
-      resumo: `Deleted a memory of ${db.agente(m.agenteId)?.nome ?? 'agente'}`,
+      resumo: `Deleted a memory of ${db.agent(m.agenteId)?.nome ?? 'agente'}`,
       dados: { texto: m.texto },
     })
     avisa(ws.id, { tipo: 'memoria', memoria: m, removida: true })

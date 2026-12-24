@@ -10,7 +10,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
       bot: telegram.estado(ws.id),
       podeConfigurar: permissoes(c).has('workspace.ajustes'),
       chats: db
-        .chatsTelegram(ws.id)
+        .telegramChats(ws.id)
         .filter((x) => x.pessoaId === p.id)
         .map(({ tokenCifrado: _, tokenHash: __, ...x }) => x),
     })
@@ -30,7 +30,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
     )
     try {
       const r = await telegram.configura(ws.id, b.token)
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'telegram.bot',
         atorTipo: 'person',
@@ -51,7 +51,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
     const ws = c.get('workspace')
     exige(c, 'workspace.ajustes')
     telegram.remove(ws.id)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'telegram.bot',
       atorTipo: 'person',
@@ -65,7 +65,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
   w.post('/telegram/link', async (c) => {
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ agenteId: z.string().min(1) }))
-    const a = doWs(db.agente(b.agenteId), ws)
+    const a = doWs(db.agent(b.agenteId), ws)
     exigeFalar(c, a)
     const r = telegram.codigo(ws.id, c.get('pessoa').id, a.id)
     if (!r) throw new ErroPedido(409, 'The workspace does not have a Telegram bot yet.')
@@ -74,7 +74,7 @@ export function rotas({ w, db, telegram, permissoes, exige, exigeFalar }: Contex
 
   w.delete('/telegram/chats/:id', (c) => {
     const ws = c.get('workspace')
-    const chat = db.chatsTelegram(ws.id).find((x) => x.id === c.req.param('id'))
+    const chat = db.telegramChats(ws.id).find((x) => x.id === c.req.param('id'))
     if (!chat || chat.pessoaId !== c.get('pessoa').id) throw new ErroPedido(404, 'Chat not found.')
     telegram.desliga(chat)
     return c.json({ ok: true })

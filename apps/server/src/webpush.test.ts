@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { createECDH, createPublicKey, createVerify } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -86,11 +86,11 @@ describe('cipher and signature', () => {
 
 describe('chaves VAPID', () => {
   test('stay encrypted in the database; with another master secret a new pair is born, without error', async () => {
-    const db = new Banco()
+    const db = new Db()
     const antiga = await criaCifra('a'.repeat(32))
     const primeira = await chavesVapid(db, antiga)
     expect(await chavesVapid(db, antiga)).toEqual(primeira)
-    expect(JSON.stringify(db.estadoServidor('vapid')?.valor)).not.toContain(primeira.privada)
+    expect(JSON.stringify(db.serverState('vapid')?.valor)).not.toContain(primeira.privada)
     const segunda = await chavesVapid(db, await criaCifra('b'.repeat(32)))
     expect(segunda.publica).not.toBe(primeira.publica)
   })
@@ -149,7 +149,7 @@ describe('sending', () => {
 })
 
 const dir = temporaryFolder('broto-push-')
-const banco = new Banco()
+const banco = new Db()
 let criado: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -200,7 +200,7 @@ describe('routes', () => {
     expect(JSON.stringify(r.dados)).not.toContain('privada')
     const k = await chavesVapid(banco, cifra)
     expect(k.publica).toBe(r.dados.chave)
-    const guardado = JSON.stringify(banco.estadoServidor('vapid')?.valor)
+    const guardado = JSON.stringify(banco.serverState('vapid')?.valor)
     expect(guardado).not.toContain(k.privada)
   })
 
@@ -218,23 +218,23 @@ describe('routes', () => {
       (await pede('POST', '/api/push/subscriptions', { ...corpo, keys: { p256dh: 'x', auth: 'y' } })).status,
     ).toBe(400)
     expect((await pede('POST', '/api/push/subscriptions', corpo)).status).toBe(200)
-    const ana = banco.pessoaPorEmail('ana@push.test')
-    expect(banco.pushDe(ana?.id ?? '')).toHaveLength(1)
+    const ana = banco.personByEmail('ana@push.test')
+    expect(banco.pushOf(ana?.id ?? '')).toHaveLength(1)
     // repetir não duplica
     await pede('POST', '/api/push/subscriptions', corpo)
-    expect(banco.pushDe(ana?.id ?? '')).toHaveLength(1)
+    expect(banco.pushOf(ana?.id ?? '')).toHaveLength(1)
     expect((await pede('DELETE', '/api/push/subscriptions', { endpoint: UA.endpoint })).status).toBe(200)
-    expect(banco.pushDe(ana?.id ?? '')).toHaveLength(0)
+    expect(banco.pushOf(ana?.id ?? '')).toHaveLength(0)
   })
 
   test('a delivery notice goes to the device, and a dead subscription is deleted', async () => {
     const corpo = { endpoint: UA.endpoint, keys: { p256dh: UA.p256dh, auth: UA.auth } }
     await pede('POST', '/api/push/subscriptions', corpo)
-    const ana = banco.pessoaPorEmail('ana@push.test')
-    const [ag] = banco.agentes(ws)
+    const ana = banco.personByEmail('ana@push.test')
+    const [ag] = banco.agents(ws)
     if (!ag || !ana) throw new Error('sem agente')
-    const ex = banco.criaExecucao({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
-    const entrega = banco.criaEntrega({
+    const ex = banco.createRun({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
+    const entrega = banco.createDelivery({
       workspaceId: ws,
       agenteId: ag.id,
       execucaoId: ex.id,
@@ -243,9 +243,9 @@ describe('routes', () => {
       caminho: 'x.pdf',
       tamanho: 1,
     })
-    const pref = banco.preferencias(ws, ana.id)
+    const pref = banco.preferences(ws, ana.id)
     const liga = (v: boolean) =>
-      banco.definePreferencias(ws, ana.id, {
+      banco.setPreferences(ws, ana.id, {
         ...pref,
         notificacoes: { ...pref.notificacoes, tipos: { ...pref.notificacoes.tipos, entregas: v } },
       })
@@ -266,19 +266,19 @@ describe('routes', () => {
     criado.avisa(ws, { tipo: 'entrega', entrega })
     await Bun.sleep(50)
     expect(pedidos).toHaveLength(2)
-    expect(banco.pushDe(ana.id)).toHaveLength(0)
+    expect(banco.pushOf(ana.id)).toHaveLength(0)
   })
   test('the phone app registers the Expo token and receives the notice through it', async () => {
     const token = 'ExponentPushToken[cccccccccccccccccccccc]'
     expect((await pede('POST', '/api/push/app', { token: 'https://fcm.googleapis.com/x' })).status).toBe(400)
     expect((await pede('POST', '/api/push/app', { token }, false)).status).toBe(401)
     expect((await pede('POST', '/api/push/app', { token })).status).toBe(200)
-    const ana = banco.pessoaPorEmail('ana@push.test')
-    const [ag] = banco.agentes(ws)
+    const ana = banco.personByEmail('ana@push.test')
+    const [ag] = banco.agents(ws)
     if (!ag || !ana) throw new Error('sem agente')
-    expect(banco.pushDe(ana.id).map((i) => i.endpoint)).toContain(`expo:${token}`)
-    const ex = banco.criaExecucao({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
-    const entrega = banco.criaEntrega({
+    expect(banco.pushOf(ana.id).map((i) => i.endpoint)).toContain(`expo:${token}`)
+    const ex = banco.createRun({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
+    const entrega = banco.createDelivery({
       workspaceId: ws,
       agenteId: ag.id,
       execucaoId: ex.id,
@@ -296,22 +296,22 @@ describe('routes', () => {
     expect(corpo[0]?.to).toBe(token)
     expect(corpo[0]?.title).toContain('Planilha')
     expect((await pede('DELETE', '/api/push/app', { token })).status).toBe(200)
-    expect(banco.pushDe(ana.id)).toHaveLength(0)
+    expect(banco.pushOf(ana.id)).toHaveLength(0)
   })
 
   test('the notice of an action that does not return only leads to the card, with nothing to approve in the notice', async () => {
     const token = 'ExponentPushToken[dddddddddddddddddddddd]'
     await pede('POST', '/api/push/app', { token })
-    const ana = banco.pessoaPorEmail('ana@push.test')
-    const [ag] = banco.agentes(ws)
+    const ana = banco.personByEmail('ana@push.test')
+    const [ag] = banco.agents(ws)
     if (!ag || !ana) throw new Error('sem agente')
-    const pref = banco.preferencias(ws, ana.id)
-    banco.definePreferencias(ws, ana.id, {
+    const pref = banco.preferences(ws, ana.id)
+    banco.setPreferences(ws, ana.id, {
       ...pref,
       notificacoes: { ...pref.notificacoes, tipos: { ...pref.notificacoes.tipos, aprovacoes: true } },
     })
-    const ex = banco.criaExecucao({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
-    const ap = banco.criaAprovacao({
+    const ex = banco.createRun({ workspaceId: ws, agenteId: ag.id, pedido: 'p', titulo: 't' })
+    const ap = banco.createApproval({
       workspaceId: ws,
       execucaoId: ex.id,
       agenteId: ag.id,
@@ -338,7 +338,7 @@ describe('routes', () => {
       expect(Object.keys(aviso)).not.toContain(chave)
     expect(String(aviso.body)).not.toContain('/api/')
     // nada foi decidido só por ter chegado o aviso
-    expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
+    expect(banco.approval(ap.id)?.estado).toBe('pending')
     await pede('DELETE', '/api/push/app', { token })
   })
   test('lists the devices without keys, stores the name, removes by code and sends a test notice', async () => {

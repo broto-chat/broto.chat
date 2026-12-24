@@ -1,5 +1,5 @@
 import type { Agent as Ag } from '@broto/types'
-import { baixa } from '../../primitivas/baixar'
+import { download } from '../../primitivas/download'
 
 export function exportaAgente(a: Ag) {
   const dados = {
@@ -17,5 +17,5 @@ export function exportaAgente(a: Ag) {
     sitesLiberados: a.sitesLiberados,
     limiteMensal: a.limiteMensal,
   }
-  baixa(`${a.nome.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}.broto.json`, JSON.stringify(dados, null, 2))
+  download(`${a.nome.toLowerCase().replace(/[^\p{L}\d]+/gu, '-')}.broto.json`, JSON.stringify(dados, null, 2))
 }

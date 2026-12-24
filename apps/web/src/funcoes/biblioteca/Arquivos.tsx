@@ -2,17 +2,17 @@ import type { Delivery } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
+import { type Key, useT } from '../../comum/i18n'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { quando, Vazio } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
-import { opcoesAgentes } from '../../primitivas/opcoes'
-import { AcoesDaPagina } from '../../primitivas/Pagina'
+import { Empty, when } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { agentOptions } from '../../primitivas/options'
+import { PageActions } from '../../primitivas/Page'
 import { PreviaArquivo } from './PreviaArquivo'
 
-const TIPOS_ARQUIVO: [string, Chave][] = [
+const TIPOS_ARQUIVO: [string, Key][] = [
   ['todos', 'library.type.all'],
   ['documento', 'library.type.document'],
   ['planilha', 'library.type.spreadsheet'],
@@ -41,7 +41,7 @@ export function Arquivos() {
   const [agente, setAgente] = useState('')
   const [tipo, setTipo] = useState('todos')
   const [aberto, setAberto] = useState<string | null>(null)
-  useCarrega(
+  useLoad(
     () =>
       api
         .entregas(ws)
@@ -63,7 +63,7 @@ export function Arquivos() {
   if (lista === null) return null
   if (lista.length === 0)
     return (
-      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="idle" />
+      <Empty titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="idle" />
     )
   const fixa = async (e: Delivery) => {
     const nova = await api.fixaEntrega(ws, e.id, !e.fixada)
@@ -94,7 +94,7 @@ export function Arquivos() {
             <small>
               {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
               {a ? `${a.nome} · ` : ''}
-              {quando(e.criadoEm)}
+              {when(e.criadoEm)}
             </small>
           </span>
         </button>
@@ -110,7 +110,7 @@ export function Arquivos() {
           title={e.fixada ? t('library.files.unpinTitle') : t('library.files.pinTitle')}
           onClick={() => fixa(e)}
         >
-          <Icone nome="fixar" tamanho={15} />
+          <Icon nome="fixar" tamanho={15} />
         </button>
         <a
           className="secoes-icone arquivo-baixa"
@@ -119,16 +119,16 @@ export function Arquivos() {
           aria-label={t('library.files.download', { title: e.titulo })}
           title={t('library.files.downloadTitle')}
         >
-          <Icone nome="download" tamanho={15} />
+          <Icon nome="download" tamanho={15} />
         </a>
       </li>
     )
   }
   return (
     <div className={`arquivos ${escolhido ? 'com-previa' : ''}`}>
-      <AcoesDaPagina>
+      <PageActions>
         <label className="biblioteca-busca">
-          <Icone nome="busca" tamanho={14} />
+          <Icon nome="busca" tamanho={14} />
           <input
             type="search"
             value={busca}
@@ -137,7 +137,7 @@ export function Arquivos() {
             aria-label={t('library.files.search')}
           />
         </label>
-      </AcoesDaPagina>
+      </PageActions>
       <section className="arquivos-lista">
         <div className="arquivos-filtros">
           <fieldset className="arquivos-tipos" aria-label={t('library.files.kind')}>
@@ -157,10 +157,10 @@ export function Arquivos() {
               )
             })}
           </fieldset>
-          <Escolha
+          <Choice
             rotulo={t('library.files.filterAgent')}
             valor={agente}
-            opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('library.files.allAgents') }])}
+            opcoes={agentOptions(agentes, [{ valor: '', rotulo: t('library.files.allAgents') }])}
             muda={setAgente}
           />
         </div>

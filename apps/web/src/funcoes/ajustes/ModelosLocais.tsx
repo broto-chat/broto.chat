@@ -1,28 +1,28 @@
 import { useCallback, useId, useRef, useState } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import type { CapacidadeLocal, ModeloLocal, ResultadoModelosLocais } from '../../cliente/respostas'
+import { ApiError, api } from '../../cliente/api'
+import type { LocalCapacity, LocalModel, LocalModelResult } from '../../cliente/responses'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { type Key, useT } from '../../comum/i18n'
+import { useLoad } from '../../ganchos/load'
+import { Button } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 export interface FonteModelosLocais {
-  procura: () => Promise<ResultadoModelosLocais>
-  testa: (base: string, modelo: string) => Promise<CapacidadeLocal>
+  procura: () => Promise<LocalModelResult>
+  testa: (base: string, modelo: string) => Promise<LocalCapacity>
 }
 
 type Busca =
   | { estado: 'procurando' }
   | { estado: 'erro' }
   | { estado: 'indisponivel' }
-  | { estado: 'ok'; dados: ResultadoModelosLocais }
+  | { estado: 'ok'; dados: LocalModelResult }
 
 export function enderecoCurto(base: string): string {
   return base.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 }
 
-const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: Chave; dica: Chave }> = {
+const SELO: Record<LocalCapacity, { papel: string; icone: string; texto: Key; dica: Key }> = {
   bom_com_ferramentas: {
     papel: 'pronto',
     icone: 'ok',
@@ -43,13 +43,7 @@ const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: Chave
   },
 }
 
-export function SeloCapacidade({
-  capacidade,
-  testando,
-}: {
-  capacidade: CapacidadeLocal
-  testando?: boolean
-}) {
+export function SeloCapacidade({ capacidade, testando }: { capacidade: LocalCapacity; testando?: boolean }) {
   const { t } = useT()
   if (testando)
     return (
@@ -61,22 +55,16 @@ export function SeloCapacidade({
   const s = SELO[capacidade]
   return (
     <span className={`selo-modelo papel-${s.papel}`} title={t(s.dica)}>
-      <Icone nome={s.icone} tamanho={12} />
+      <Icon nome={s.icone} tamanho={12} />
       {t(s.texto)}
       <span className="so-leitor">. {t(s.dica)}</span>
     </span>
   )
 }
 
-function LinhaModelo({
-  modelo,
-  aoTestar,
-}: {
-  modelo: ModeloLocal
-  aoTestar: () => Promise<CapacidadeLocal>
-}) {
+function LinhaModelo({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => Promise<LocalCapacity> }) {
   const { t } = useT()
-  const [capacidade, setCapacidade] = useState<CapacidadeLocal>(modelo.capacidade ?? 'nao_testado')
+  const [capacidade, setCapacidade] = useState<LocalCapacity>(modelo.capacidade ?? 'nao_testado')
   const [testando, setTestando] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const [anuncio, setAnuncio] = useState('')
@@ -103,14 +91,14 @@ function LinhaModelo({
         <span className="modelo-local-acoes">
           <SeloCapacidade capacidade={capacidade} testando={testando} />
           {capacidade === 'nao_testado' && (
-            <Botao
+            <Button
               pequeno
               disabled={testando}
               onClick={() => void testa()}
               aria-label={t('settings.localModels.testLabel', { id: modelo.id })}
             >
               {t('settings.localModels.test')}
-            </Botao>
+            </Button>
           )}
         </span>
       </div>
@@ -124,7 +112,7 @@ function LinhaModelo({
       )}
       {modelo.aviso && (
         <p className="modelo-local-aviso pequeno">
-          <Icone nome="aviso" tamanho={14} />
+          <Icon nome="aviso" tamanho={14} />
           {modelo.aviso}
         </p>
       )}
@@ -153,13 +141,13 @@ export function CorpoModelosLocais({
   if (busca.estado === 'erro')
     return (
       <div className="modelos-locais-erro" role="alert">
-        <Icone nome="aviso" tamanho={18} />
+        <Icon nome="aviso" tamanho={18} />
         <div>
           <p>{t('settings.localModels.error.title')}</p>
           <p className="discreto pequeno">{t('settings.localModels.error.hint')}</p>
-          <Botao pequeno onClick={aoProcurar}>
+          <Button pequeno onClick={aoProcurar}>
             {t('settings.localModels.retry')}
-          </Botao>
+          </Button>
         </div>
       </div>
     )
@@ -169,9 +157,9 @@ export function CorpoModelosLocais({
       <div className="modelos-locais-vazio">
         <p>{t('settings.localModels.none.title')}</p>
         <p className="discreto pequeno">{t('settings.localModels.none.hint')}</p>
-        <Botao tipo="principal" pequeno onClick={aoProcurar}>
+        <Button tipo="principal" pequeno onClick={aoProcurar}>
           {t('settings.localModels.lookAgain')}
-        </Botao>
+        </Button>
       </div>
     )
   return (
@@ -212,9 +200,9 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
     fRef.current
       .procura()
       .then((dados) => setBusca({ estado: 'ok', dados }))
-      .catch((e) => setBusca({ estado: e instanceof ErroApi && e.status === 404 ? 'indisponivel' : 'erro' }))
+      .catch((e) => setBusca({ estado: e instanceof ApiError && e.status === 404 ? 'indisponivel' : 'erro' }))
   }, [])
-  useCarrega(() => {
+  useLoad(() => {
     procura()
   }, [procura])
   if (busca.estado === 'indisponivel') return null
@@ -227,9 +215,9 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
           <p className="discreto pequeno">{t('settings.localModels.hint')}</p>
         </div>
         {busca.estado !== 'erro' && !vazio && (
-          <Botao pequeno disabled={busca.estado === 'procurando'} onClick={procura}>
+          <Button pequeno disabled={busca.estado === 'procurando'} onClick={procura}>
             {t('settings.localModels.lookAgain')}
-          </Botao>
+          </Button>
         )}
       </header>
       <CorpoModelosLocais busca={busca} fonte={f} aoProcurar={procura} />

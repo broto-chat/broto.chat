@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { contagem } from '../../comum/parear'
-import { useIntervalo } from '../../ganchos/tempo'
-import { Botao } from '../../primitivas/base'
+import { count } from '../../comum/pair'
+import { useInterval } from '../../ganchos/time'
+import { Button } from '../../primitivas/base'
 import { matrizQr } from './qr'
 
 export function QrSvg({ texto, rotulo }: { texto: string; rotulo: string }) {
@@ -48,7 +48,7 @@ export function ParearCelularSecao({ semTitulo = false }: { semTitulo?: boolean 
   const [semAlcance, setSemAlcance] = useState(false)
   const ws = useEstado((e) => e.ws)
 
-  useIntervalo(
+  useInterval(
     () => {
       if (!qr) return
       const s = Math.round((qr.ate - Date.now()) / 1000)
@@ -84,22 +84,22 @@ export function ParearCelularSecao({ semTitulo = false }: { semTitulo?: boolean 
         <div className="parear-qr">
           <QrSvg texto={qr.url} rotulo={t('settings.pairPhone.qrLabel')} />
           <p className="discreto pequeno" role="status">
-            {t('settings.pairPhone.validFor', { tempo: contagem(restante) })}
+            {t('settings.pairPhone.validFor', { tempo: count(restante) })}
           </p>
-          <Botao pequeno tipo="fantasma" onClick={() => setQr(null)}>
+          <Button pequeno tipo="fantasma" onClick={() => setQr(null)}>
             {t('settings.pairPhone.hide')}
-          </Botao>
+          </Button>
         </div>
       ) : (
-        <Botao pequeno tipo="secundario" onClick={pede} disabled={ocupado}>
+        <Button pequeno tipo="secundario" onClick={pede} disabled={ocupado}>
           {ocupado ? t('settings.pairPhone.generating') : t('settings.pairPhone.show')}
-        </Botao>
+        </Button>
       )}
       {semAlcance && (
         <div className="aviso-linha atencao" role="alert">
           {t('settings.pairPhone.unreachable')}{' '}
           {'brotoApp' in window && ws && (
-            <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/computador`)}>
+            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/computador`)}>
               {t('settings.pairPhone.openReach')}
             </button>
           )}

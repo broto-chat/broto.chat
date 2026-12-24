@@ -44,6 +44,10 @@ Input that may still carry the old values (request bodies, old clients, team pac
 
 ## Index by position
 
+`packages/db/migration-order.json` keeps the fingerprint of every migration, in order, and `migrationOrder.test.ts` fails when one is changed, moved, removed or inserted in the middle. A new migration appends its fingerprint (the test prints it); the existing lines never change.
+
+Databases that opened the v0.2.38 draft or `main` between 2026-12-23 and #1038 may have stopped at versions 84 to 87 with another order, because `left_without_notice` moved as groups were added before it. `repairMigrationOrder` (`migrationRepair.ts`) takes them to version 88 when they open: it adds the column only when it is missing and applies the four groups again, which changes nothing in values already converted.
+
 The position in the list is the migration number (the value of `PRAGMA user_version` after it). The ones not shown here have no label: read the SQL. A new migration goes at the end of `RECENT_MIGRATIONS`, and its row goes here.
 
 | No. | What it did | Origin |
@@ -104,9 +108,11 @@ The position in the list is the migration number (the value of `PRAGMA user_vers
 | 81 | `connections`: state and authentication of app connections, state and type of machines, type of sessions and state of AI accounts, with the new defaults | ADR 0203 |
 | 82 | `approvals`: approval state, where and how it was decided, delegation state and proposal state, with the new defaults and the rebuilt indexes | ADR 0203 |
 | 83 | `runs`: run state (and `routines.last_state`), inbound event state and type, and effect state, with the new defaults and the rebuilt indexes; the effect insert that wrote `doing` since migration 75 is now consistent | ADR 0203 |
-| 84 | `agents`: agent state, effort and switch policy, and the risk of approvals, with the new defaults. Colors and hats stay with the mascot engine (group `mascot`, planned) | ADR 0203 |
-| 85 | `conversations`: conversation type, participant type and the author types of messages, reactions, pages, changes, events and memories (`pessoa`, `agente`, `sistema`, `integracao`, `canal`, `direta` to English); old author types inside `tasks.comments` are read through `englishText` | ADR 0203 |
-| 86 | `roles`: the role of members and invites (`dono`, `membro` to `owner`, `member`); built-in role ids inside stored JSON (`who_speaks`, channel permissions, per-role limits, SSO default role) are read through `englishRole` | ADR 0203 |
-| 87 | `models`: the placeholder model `padrão` of local runtimes (`agents.model`, `runs.model`, `ai_accounts.model`) becomes `default`; the same value inside agent fallback JSON is read through `englishText`. The app catalog category `código` becomes `code` | ADR 0203 |
+| 84 | `LEFT_WITHOUT_NOTICE_MIGRATION`: `machines.left_without_notice`, whether the machine left without warning | #92 |
+| 85 | `agents`: agent state, effort and switch policy, and the risk of approvals, with the new defaults. Colors and hats stay with the mascot engine (group `mascot`, planned) | ADR 0203 |
+| 86 | `conversations`: conversation type, participant type and the author types of messages, reactions, pages, changes, events and memories (`pessoa`, `agente`, `sistema`, `integracao`, `canal`, `direta` to English); old author types inside `tasks.comments` are read through `englishText` | ADR 0203 |
+| 87 | `roles`: the role of members and invites (`dono`, `membro` to `owner`, `member`); built-in role ids inside stored JSON (`who_speaks`, channel permissions, per-role limits, SSO default role) are read through `englishRole` | ADR 0203 |
+| 88 | `models`: the placeholder model `padrão` of local runtimes (`agents.model`, `runs.model`, `ai_accounts.model`) becomes `default`; the same value inside agent fallback JSON is read through `englishText`. The app catalog category `código` becomes `code` | ADR 0203 |
+| 89 | `runs.outside_origin`, `inbound_events.outside_origin` and `routines.trusted_source`: where a run came from and which routine sources a person marked as their own system | ADR 0218 |
 | (no migration) | message parts: the part type names (`passos`, `entrega`, `aprovacao`, `mudanca`, `proposta`, `cartao`, `erro`, `memoria`, `pagina`, `delegacao`, `fala`, `enquete`, `escolhas`, `anexo`) are English; old stored parts are read through `englishPart` and the two `LIKE` queries on `parts` match both spellings | ADR 0203 |
 | (no migration) | agent vocabulary: `verificar_pr` verdicts (`approve`, `reject`), page watch types and conditions (`page`, `appear`, `disappear`, `change`) and the `[[silence]]` token are English; the old words are still accepted from agents (`englishVocabulary`, `hasSilence`) and stored watcher conditions are read through the same table | ADR 0203 |

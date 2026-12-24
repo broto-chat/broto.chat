@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react'
 import { codex } from '../../../cliente/codex'
 import { useT } from '../../../comum/i18n'
-import { avisa } from '../../../primitivas/Avisos'
-import { Botao } from '../../../primitivas/base'
+import { Button } from '../../../primitivas/base'
+import { noticesNotify } from '../../../primitivas/Notices'
 
 export function InstalaCodex({
   ws,
@@ -22,11 +22,11 @@ export function InstalaCodex({
     try {
       const r = await codex.instala(ws)
       if (r.instalado) {
-        avisa(t('settings.ai.codex.installed'))
+        noticesNotify(t('settings.ai.codex.installed'))
         pronto()
       }
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setInstalando(false)
     }
@@ -44,7 +44,7 @@ export function InstalaCodex({
             </span>
           </span>
           {pode && (
-            <Botao pequeno disabled={instalando} onClick={instala}>
+            <Button pequeno disabled={instalando} onClick={instala}>
               {instalando ? (
                 <>
                   <span className="girando pequeno" aria-hidden="true" /> {t('settings.ai.codex.installing')}
@@ -52,7 +52,7 @@ export function InstalaCodex({
               ) : (
                 t('settings.ai.codex.install')
               )}
-            </Botao>
+            </Button>
           )}
         </li>
       </ul>

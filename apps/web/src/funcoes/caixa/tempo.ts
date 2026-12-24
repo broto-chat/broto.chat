@@ -1,5 +1,5 @@
 import { screenLocale } from '@broto/types'
-import { quando } from '../../primitivas/base'
+import { when } from '../../primitivas/base'
 
 export function curto(em: number, agora = Date.now()) {
   const s = Math.max(0, (agora - em) / 1000)
@@ -14,7 +14,7 @@ export function curto(em: number, agora = Date.now()) {
 
 export function ha(em: number) {
   const s = (Date.now() - em) / 1000
-  if (s < 45) return quando(em)
+  if (s < 45) return when(em)
   const rtf = new Intl.RelativeTimeFormat(screenLocale(), { style: 'short', numeric: 'auto' })
   if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute')
   if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour')

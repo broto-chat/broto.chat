@@ -2,20 +2,20 @@ import type { Task, TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
-import { usePreferencia } from '../../ganchos/preferencia'
+import { type Key, useT } from '../../comum/i18n'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
+import { usePreference } from '../../ganchos/preference'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
-import { opcoesAgentes } from '../../primitivas/opcoes'
-import { AcoesDaPagina } from '../../primitivas/Pagina'
+import { when } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { agentOptions } from '../../primitivas/options'
+import { PageActions } from '../../primitivas/Page'
 import { DetalheTarefa } from './DetalheTarefa'
 import { textoPrazo } from './prazoDaTarefa'
 
-export const COLUNAS: [TaskState, Chave][] = [
+export const COLUNAS: [TaskState, Key][] = [
   ['todo', 'work.column.todo'],
   ['doing', 'work.column.doing'],
   ['review', 'work.column.review'],
@@ -32,10 +32,10 @@ export function Tarefas() {
   const [compondo, setCompondo] = useState(false)
   const [filtro, setFiltro] = useState('')
   const [aberta, setAberta] = useState<string | null>(null)
-  const [feitoAberto, setFeitoAberto] = usePreferencia('quadro-feito-aberto', false)
+  const [feitoAberto, setFeitoAberto] = usePreference('quadro-feito-aberto', false)
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [sobre, setSobre] = useState<TaskState | null>(null)
-  useCarrega(
+  useLoad(
     () =>
       api
         .tarefas(ws)
@@ -43,7 +43,7 @@ export function Tarefas() {
         .catch(() => {}),
     [ws],
   )
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo === 'tarefa')
       setTarefas((l) =>
         l.some((x) => x.id === a.tarefa.id)
@@ -137,31 +137,31 @@ export function Tarefas() {
             )}
             {prazo && (
               <span className={`tarefa-prazo ${prazo.papel === 'erro' ? 'atrasada' : ''}`}>
-                <Icone nome="calendario" tamanho={13} />
+                <Icon nome="calendario" tamanho={13} />
                 {prazo.texto}
               </span>
             )}
             {tf.prioridade === 'high' && (
               <span className="tarefa-alta" title={t('work.task.highPriority')}>
-                <Icone nome="bandeira" tamanho={13} />
+                <Icon nome="bandeira" tamanho={13} />
                 {t('work.task.highShort')}
               </span>
             )}
             {tf.comentarios.length > 0 && (
               <span title={t('work.task.comments', { n: tf.comentarios.length })}>
-                <Icone nome="conversa" tamanho={13} />
+                <Icon nome="conversa" tamanho={13} />
                 {tf.comentarios.length}
               </span>
             )}
             {tf.provas.length > 0 && (
               <span>
-                <Icone nome="arquivo" tamanho={13} />
+                <Icon nome="arquivo" tamanho={13} />
                 {tf.provas.length === 1
                   ? t('work.task.proofsCount.one')
                   : t('work.task.proofsCount.other', { n: tf.provas.length })}
               </span>
             )}
-            {tf.estado === 'review' && <span>{quando(tf.atualizadoEm)}</span>}
+            {tf.estado === 'review' && <span>{when(tf.atualizadoEm)}</span>}
           </div>
         )}
       </article>
@@ -170,19 +170,19 @@ export function Tarefas() {
 
   return (
     <div className={`tarefas ${escolhida ? 'com-detalhe' : ''}`}>
-      <AcoesDaPagina>
+      <PageActions>
         <button type="button" className="secoes-botao principal" onClick={() => setCompondo(true)}>
-          <Icone nome="mais" tamanho={15} />
+          <Icon nome="mais" tamanho={15} />
           {t('work.task.newButton')}
         </button>
-      </AcoesDaPagina>
+      </PageActions>
       <div className="tarefas-quadro-lado">
         <div className="tarefas-filtro">
-          <Escolha
+          <Choice
             rotulo={t('work.task.showTasksOf')}
             tamanho="p"
             valor={filtro}
-            opcoes={opcoesAgentes(agentes, [
+            opcoes={agentOptions(agentes, [
               { valor: '', rotulo: t('work.task.allAgents') },
               { valor: 'sem', rotulo: t('work.task.noAgent') },
             ])}
@@ -219,7 +219,7 @@ export function Tarefas() {
                   onClick={() => setFeitoAberto(true)}
                   {...solta(estado)}
                 >
-                  <Icone nome="esquerda" tamanho={15} />
+                  <Icon nome="esquerda" tamanho={15} />
                   <span className="tarefas-feito-nome">{nome}</span>
                   <span className="tarefas-conta">{doEstado.length}</span>
                 </button>
@@ -254,7 +254,7 @@ export function Tarefas() {
                         aria-expanded
                         onClick={() => setFeitoAberto(false)}
                       >
-                        <Icone nome="direita" tamanho={14} />
+                        <Icon nome="direita" tamanho={14} />
                       </button>
                     </span>
                   )}
@@ -268,7 +268,7 @@ export function Tarefas() {
                     <NovaTarefa fecha={() => setCompondo(false)} />
                   ) : (
                     <button type="button" className="tarefas-adiciona" onClick={() => setCompondo(true)}>
-                      <Icone nome="mais" tamanho={14} />
+                      <Icon nome="mais" tamanho={14} />
                       {t('work.task.add')}
                     </button>
                   ))}
@@ -312,12 +312,12 @@ function NovaTarefa({ fecha }: { fecha: () => void }) {
         placeholder={t('work.task.new')}
         aria-label={t('work.task.titleLabel')}
       />
-      <Escolha
+      <Choice
         rotulo={t('work.task.forWhom')}
         tamanho="p"
         cheia
         valor={agenteId}
-        opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+        opcoes={agentOptions(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
         muda={setAgenteId}
       />
       <div>

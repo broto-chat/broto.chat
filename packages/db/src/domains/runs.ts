@@ -8,7 +8,14 @@ export class Runs extends BaseDatabase {
       Partial<
         Pick<
           Run,
-          'conversaId' | 'threadId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'pessoaId' | 'segundoPlano'
+          | 'conversaId'
+          | 'threadId'
+          | 'tarefaId'
+          | 'rotinaId'
+          | 'titulo'
+          | 'pessoaId'
+          | 'segundoPlano'
+          | 'outsideOrigin'
         >
       >,
   ): Run {
@@ -20,8 +27,8 @@ export class Runs extends BaseDatabase {
       null
     const brain = this.um('SELECT provider, model FROM agents WHERE id = ?', d.agenteId)
     this.exec(
-      `INSERT INTO runs (id, workspace_id, agent_id, conversation_id, thread_id, task_id, routine_id, request, title, state, created_at, updated_at, person_id, provider, model, background)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO runs (id, workspace_id, agent_id, conversation_id, thread_id, task_id, routine_id, request, title, state, created_at, updated_at, person_id, provider, model, background, outside_origin)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -37,8 +44,13 @@ export class Runs extends BaseDatabase {
       or(brain?.provider),
       or(brain?.model),
       d.segundoPlano ? 1 : 0,
+      d.outsideOrigin ? 1 : 0,
     )
     return this.getRun(id) as Run
+  }
+
+  markOutsideOrigin(id: Id) {
+    this.exec('UPDATE runs SET outside_origin = 1 WHERE id = ?', id)
   }
 
   getRun(id: Id): Run | null {

@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path'
 import type { Db } from '@broto/db'
+import type { MaquinasDoMotor } from '@broto/engine'
 import type {
   ExecResponse,
   Id,
@@ -98,7 +99,7 @@ export interface MachineUsages {
   recentes: { conversaId: string | null; agenteId: string; em: number; acoes: number }[]
 }
 
-export class CentralMachines {
+export class CentralMachines implements MaquinasDoMotor {
   private ligadas = new Map<Id, Enabled>()
   private sessoes = new Map<string, Session>()
   private assumidas = new Map<string, Id>()

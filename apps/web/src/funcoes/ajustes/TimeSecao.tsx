@@ -14,15 +14,15 @@ import {
 } from '@broto/types'
 import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
-import { api, type PreviaTime } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao, Etiqueta, type Papel, quando } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { api, type TeamPreview } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
+import { useLoad } from '../../ganchos/load'
+import { Button, Label, type Role, when } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { TopoAjustes } from './TopoAjustes'
 
 function nomeDaOrigem(o: { app: string; nome: string }) {
@@ -31,7 +31,7 @@ function nomeDaOrigem(o: { app: string; nome: string }) {
   return o.nome || o.app
 }
 
-const TITULO_TIPO: Record<ItemType, Chave> = {
+const TITULO_TIPO: Record<ItemType, Key> = {
   agente: 'settings.team.type.agente',
   habilidade: 'settings.team.type.habilidade',
   canal: 'settings.team.type.canal',
@@ -39,7 +39,7 @@ const TITULO_TIPO: Record<ItemType, Chave> = {
   memoria: 'settings.team.type.memoria',
 }
 
-const ACAO: Record<TeamPlanItem['acao'], { texto: Chave; papel: Papel }> = {
+const ACAO: Record<TeamPlanItem['acao'], { texto: Key; papel: Role }> = {
   criar: { texto: 'settings.team.action.criar', papel: 'pronto' },
   atualizar: { texto: 'settings.team.action.atualizar', papel: 'agendado' },
   igual: { texto: 'settings.team.action.igual', papel: 'neutro' },
@@ -64,7 +64,7 @@ export function TimeSecao() {
   const ws = useEstado((e) => e.ws) as string
   const [arquivo, setArquivo] = useState<unknown>(null)
   const [nomeArquivo, setNomeArquivo] = useState('')
-  const [previa, setPrevia] = useState<PreviaTime | null>(null)
+  const [previa, setPrevia] = useState<TeamPreview | null>(null)
   const [fora, setFora] = useState<Set<string>>(new Set())
   const [cerebro, setCerebro] = useState('')
   const [erro, setErro] = useState('')
@@ -76,7 +76,7 @@ export function TimeSecao() {
     [],
   )
 
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws) return
     api
       .timesImportados(ws)
@@ -255,7 +255,7 @@ export function TimeSecao() {
       const r = await api.importaTime(ws, arquivo, escolha, { provedor, modelo })
       setFeito(r)
       setPrevia(null)
-      recarrega()
+      reload()
       api
         .timesImportados(ws)
         .then((x) => setPacotes(x.pacotes))
@@ -268,7 +268,7 @@ export function TimeSecao() {
   }
 
   const opcoesCerebro = PROVIDERS.flatMap((p) =>
-    p.modelos.map((m) => ({ valor: `${p.id}|${m}`, rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}` })),
+    p.modelos.map((m) => ({ valor: `${p.id}|${m}`, rotulo: `${modelName(p.id, m)} · ${p.nome}` })),
   )
   const quantos = (itens: TeamPlanItem[], acao: TeamPlanItem['acao']) =>
     itens.filter((i) => i.acao === acao).length
@@ -294,7 +294,7 @@ export function TimeSecao() {
               onDragLeave={() => setArrastando(false)}
               onDrop={solta}
             >
-              <Icone nome="download" tamanho={22} />
+              <Icon nome="download" tamanho={22} />
               <span className="item-nome">
                 {ocupado ? t('settings.team.reading') : t('settings.team.drop')}
               </span>
@@ -328,11 +328,17 @@ export function TimeSecao() {
                 aria-label={t('settings.team.link.label')}
                 required
               />
-              <Botao tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !link.trim()}>
+              <Button
+                tipo="secundario"
+                pequeno
+                icone="busca"
+                type="submit"
+                disabled={ocupado || !link.trim()}
+              >
                 {t('settings.team.readGithub')}
-              </Botao>
+              </Button>
               <label className="botao botao-fantasma botao-p time-pasta">
-                <Icone nome="pasta" tamanho={14} />
+                <Icon nome="pasta" tamanho={14} />
                 {t('settings.team.pickFolder')}
                 <input
                   type="file"
@@ -382,9 +388,9 @@ export function TimeSecao() {
                   })}
                 </span>
               </div>
-              <Botao tipo="secundario" pequeno onClick={() => setPrevia(null)}>
+              <Button tipo="secundario" pequeno onClick={() => setPrevia(null)}>
                 {t('settings.team.another')}
-              </Botao>
+              </Button>
             </div>
 
             <div className="linha-ajuste">
@@ -392,7 +398,7 @@ export function TimeSecao() {
                 <span className="item-nome">{t('settings.team.brain.title')}</span>
                 <span className="item-sub">{t('settings.team.brain.hint')}</span>
               </div>
-              <Escolha
+              <Choice
                 rotulo={t('settings.team.brain.title')}
                 valor={cerebro}
                 muda={setCerebro}
@@ -435,13 +441,13 @@ export function TimeSecao() {
                             className={`time-marca ${marcado ? 'marcada' : ''}`}
                             onClick={() => alterna(i)}
                           >
-                            {marcado && <Icone nome="ok" tamanho={12} />}
+                            {marcado && <Icon nome="ok" tamanho={12} />}
                           </button>
                           <div className="item-textos">
                             <span className="item-nome">{i.renomeado ?? i.rotulo}</span>
                             {nota && <span className="item-sub">{nota}</span>}
                           </div>
-                          <Etiqueta papel={acao.papel}>{t(acao.texto)}</Etiqueta>
+                          <Label papel={acao.papel}>{t(acao.texto)}</Label>
                         </li>
                       )
                     })}
@@ -470,19 +476,19 @@ export function TimeSecao() {
 
             <p className="discreto pequeno">{t('settings.team.notIncluded')}</p>
             <div className="time-acoes">
-              <Botao tipo="principal" onClick={importa} disabled={ocupado || total === 0}>
+              <Button tipo="principal" onClick={importa} disabled={ocupado || total === 0}>
                 {ocupado ? t('settings.team.importing') : plural('settings.team.import', total)}
-              </Botao>
-              <Botao tipo="secundario" onClick={() => setPrevia(null)}>
+              </Button>
+              <Button tipo="secundario" onClick={() => setPrevia(null)}>
                 {t('settings.team.cancel')}
-              </Botao>
+              </Button>
             </div>
           </div>
         )}
 
         {feito && (
           <div className="time-feito" role="status">
-            <Icone nome="ok" tamanho={18} />
+            <Icon nome="ok" tamanho={18} />
             <div className="item-textos">
               <span className="item-nome">
                 {t('settings.team.done', {
@@ -501,9 +507,9 @@ export function TimeSecao() {
                 </span>
               )}
             </div>
-            <Botao tipo="secundario" pequeno onClick={() => vai(`/w/${ws}/equipe`)}>
+            <Button tipo="secundario" pequeno onClick={() => go(`/w/${ws}/equipe`)}>
               {t('settings.team.seeTeam')}
-            </Botao>
+            </Button>
           </div>
         )}
 
@@ -525,7 +531,7 @@ export function TimeSecao() {
                           canais: n('canal'),
                           rotinas: n('rotina'),
                           habilidades: n('habilidade'),
-                          quando: quando(Math.max(...doPacote.map((p) => p.em))),
+                          quando: when(Math.max(...doPacote.map((p) => p.em))),
                         })}
                       </span>
                     </div>
@@ -544,7 +550,7 @@ export function TimeSecao() {
               <span className="item-sub">{t('settings.team.download.hint')}</span>
             </div>
             <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
-              <Icone nome="download" tamanho={14} /> {t('settings.team.download')}
+              <Icon nome="download" tamanho={14} /> {t('settings.team.download')}
             </a>
           </div>
         </div>

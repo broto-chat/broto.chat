@@ -1,18 +1,18 @@
 import type { InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
-import { api, type OcupacaoServidor } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { api, type ServerOccupancy } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
-import { idiomaAtual, useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { avisa } from '../../../primitivas/Avisos'
-import { Botao } from '../../../primitivas/base'
+import { currentLanguage, useT } from '../../../comum/i18n'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { HealthCard, HealthLine } from '../../../primitivas/Health'
 import { Modal } from '../../../primitivas/Modal'
-import { CartaoSaude, LinhaSaude } from '../../../primitivas/Saude'
+import { noticesNotify } from '../../../primitivas/Notices'
 
 const tamanho = (b: number) =>
   b >= 1024 ** 3
-    ? `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
+    ? `${(b / 1024 ** 3).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
     : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`
 
 const rolaPara = (id: string) =>
@@ -23,9 +23,9 @@ export function SaudeDoServidor() {
   const ws = useEstado((e) => e.ws)
   const [saude, setSaude] = useState<InboxHealthServer | null>(null)
   const [copiando, setCopiando] = useState(false)
-  const [disco, setDisco] = useState<OcupacaoServidor | null>(null)
+  const [disco, setDisco] = useState<ServerOccupancy | null>(null)
   const [vez, setVez] = useState(0)
-  useCarrega(
+  useLoad(
     (vivo) => {
       if (ws && vez >= 0)
         api
@@ -41,21 +41,21 @@ export function SaudeDoServidor() {
     setCopiando(true)
     try {
       await api.copiaServidor()
-      avisa(t('settings.server.health.backupDone'))
+      noticesNotify(t('settings.server.health.backupDone'))
       setVez((v) => v + 1)
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setCopiando(false)
     }
   }
   const abreDisco = () =>
-    api.discoServidor().then(setDisco, (e) => avisa((e as Error).message, { erro: true }))
+    api.discoServidor().then(setDisco, (e) => noticesNotify((e as Error).message, { erro: true }))
 
   const acaoDe = (id: string | undefined, rotulo: string) => {
     switch (id) {
       case 'ver-maquina':
-        return { rotulo, aoClicar: () => vai(`/w/${ws}/ajustes/maquinas`) }
+        return { rotulo, aoClicar: () => go(`/w/${ws}/ajustes/maquinas`) }
       case 'copiar':
         return {
           rotulo: copiando ? t('settings.server.health.backingUp') : rotulo,
@@ -74,9 +74,9 @@ export function SaudeDoServidor() {
 
   return (
     <>
-      <CartaoSaude titulo={t('settings.server.health.title')} estados={saude.linhas.map((l) => l.estado)}>
+      <HealthCard titulo={t('settings.server.health.title')} estados={saude.linhas.map((l) => l.estado)}>
         {saude.linhas.map((l) => (
-          <LinhaSaude
+          <HealthLine
             key={l.id}
             titulo={l.titulo}
             detalhe={l.detalhe}
@@ -84,7 +84,7 @@ export function SaudeDoServidor() {
             acao={l.acao ? acaoDe(l.acao.id, l.acao.rotulo) : undefined}
           />
         ))}
-      </CartaoSaude>
+      </HealthCard>
       {disco && (
         <Modal
           titulo={t('settings.server.health.usageTitle')}
@@ -99,21 +99,23 @@ export function SaudeDoServidor() {
           fecha={() => setDisco(null)}
           rodape={
             disco.copiasAntigas > 0 ? (
-              <Botao
+              <Button
                 tipo="principal"
                 onClick={async () => {
                   try {
                     const r = await api.apagaCopiasAntigas()
-                    avisa(t('settings.server.health.deleted', { n: r.apagadas, tamanho: tamanho(r.bytes) }))
+                    noticesNotify(
+                      t('settings.server.health.deleted', { n: r.apagadas, tamanho: tamanho(r.bytes) }),
+                    )
                     setDisco(null)
                     setVez((v) => v + 1)
                   } catch (e) {
-                    avisa((e as Error).message, { erro: true })
+                    noticesNotify((e as Error).message, { erro: true })
                   }
                 }}
               >
                 {t('settings.server.health.deleteOld', { tamanho: tamanho(disco.copiasAntigas) })}
-              </Botao>
+              </Button>
             ) : undefined
           }
         >

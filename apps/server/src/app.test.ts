@@ -285,6 +285,28 @@ describe('api', () => {
     expect((await request('POST', `/api/w/${ws}/routines/${schedule.dados.id}/new-url`)).status).toBe(400)
   })
 
+  test('only the trust route marks a routine source as own system, with audit', async () => {
+    const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
+    const made = await request('POST', `/api/w/${ws}/routines`, {
+      agenteId: seiva.id,
+      nome: 'Deploy',
+      gatilho: 'webhook',
+      instrucao: 'Resuma',
+      trustedSource: true,
+    })
+    const path = `/api/w/${ws}/routines/${made.dados.id}`
+    const read = async () =>
+      (await request('GET', `/api/w/${ws}/routines`)).dados.find((x: Json) => x.id === made.dados.id)
+    expect((await read()).trustedSource).toBeUndefined()
+    await request('PATCH', path, { trustedSource: true })
+    expect((await read()).trustedSource).toBeUndefined()
+    expect((await request('POST', `${path}/trust`, { trusted: true })).status).toBe(200)
+    expect((await read()).trustedSource).toBe(true)
+    expect(JSON.stringify((await request('GET', `/api/w/${ws}/audit`)).dados)).toContain('rotina.liberada')
+    await request('PATCH', path, { instrucao: 'Outra coisa' })
+    expect((await read()).trustedSource).toBeUndefined()
+  })
+
   test('return link of a watch wakes the agent once and then disappears', async () => {
     const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
     const g = novoGancho()

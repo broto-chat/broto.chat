@@ -1,0 +1,28 @@
+import type { client as en } from '../en/client'
+
+export const client: Record<keyof typeof en, string> = {
+  'client.field.required': 'Preencha este campo.',
+  'client.field.email': 'Digite um e-mail válido, como nome@empresa.com.',
+  'client.field.url': 'Digite um endereço completo, com https://.',
+  'client.field.tooShort': 'Use pelo menos {n} caracteres.',
+  'client.field.tooLong': 'Use no máximo {n} caracteres.',
+  'client.field.pattern': 'Esse formato não vale aqui.',
+  'client.field.check': 'Confira este campo.',
+  'client.screen.dropped': 'A conexão com a tela caiu.',
+  'client.decisionFailed': 'Não deu para registrar sua decisão. Tente de novo.',
+  'client.requestFailed': 'Não deu certo. Tente de novo.',
+  'client.voiceFailed': 'A voz não saiu. Tente de novo.',
+  'client.downloadFailed': 'Não deu para baixar. Tente de novo.',
+  'client.uploadFailed': 'Não foi possível enviar o arquivo.',
+  'client.transcribeFailed': 'Não deu para transcrever. Tente de novo.',
+  'client.notify.anAgent': 'Um agente',
+  'client.notify.asksOk': '{name} pede seu ok',
+  'client.notify.failed': '{name} não conseguiu',
+  'client.notify.meetingStarts': '{title} vai começar',
+  'client.notify.meetingBody': 'Abra o broto para gravar e transcrever com um toque.',
+  'client.notify.delivered': '{name} entregou',
+  'client.notify.mentioned': '{name} mencionou você',
+  'client.draft.today': 'hoje',
+  'client.draft.yesterday': 'ontem',
+  'client.draft.from': 'Rascunho de {day}, {time}',
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useT } from '../../../comum/i18n'
-import { Botao, Campo } from '../../../primitivas/base'
-import { Linha } from '../../../primitivas/Linha'
+import { Button, Field } from '../../../primitivas/base'
+import { Line } from '../../../primitivas/Line'
 import { comandoDeInstalacao, dominioValido, limpaDominio, type ModoInstalacao } from './instalacao'
 
 export function InstalacaoGuiada() {
@@ -15,9 +15,9 @@ export function InstalacaoGuiada() {
     <section className="grupo-ajustes" id="instalar-servidor">
       <h3>{t('settings.server.install.title')}</h3>
       <div className="lista-ajustes">
-        <Linha titulo={t('settings.server.install.how')} texto={t('settings.server.install.howHint')}>
+        <Line titulo={t('settings.server.install.how')} texto={t('settings.server.install.howHint')}>
           <span className="linha" role="radiogroup" aria-label={t('settings.server.install.how')}>
-            <Botao
+            <Button
               pequeno
               tipo={modo === 'dominio' ? 'principal' : undefined}
               role="radio"
@@ -25,8 +25,8 @@ export function InstalacaoGuiada() {
               onClick={() => setModo('dominio')}
             >
               {t('settings.server.install.domain')}
-            </Botao>
-            <Botao
+            </Button>
+            <Button
               pequeno
               tipo={modo === 'tailscale' ? 'principal' : undefined}
               role="radio"
@@ -34,11 +34,11 @@ export function InstalacaoGuiada() {
               onClick={() => setModo('tailscale')}
             >
               {'Tailscale'}
-            </Botao>
+            </Button>
           </span>
-        </Linha>
+        </Line>
         {modo === 'dominio' && (
-          <Campo rotulo={t('settings.server.install.domain')} dica={t('settings.server.install.domainHint')}>
+          <Field rotulo={t('settings.server.install.domain')} dica={t('settings.server.install.domainHint')}>
             <input
               value={dominio}
               onChange={(e) => setDominio(e.target.value)}
@@ -53,10 +53,10 @@ export function InstalacaoGuiada() {
                 {t('settings.server.install.domainError')}
               </span>
             )}
-          </Campo>
+          </Field>
         )}
         {comando && (
-          <Linha titulo={t('settings.server.install.run')} texto={t('settings.server.install.runHint')}>
+          <Line titulo={t('settings.server.install.run')} texto={t('settings.server.install.runHint')}>
             <div className="comando-maquina">
               <code>{comando}</code>
               <button
@@ -72,7 +72,7 @@ export function InstalacaoGuiada() {
                 {copiado ? t('settings.server.copied') : t('settings.server.copy')}
               </button>
             </div>
-          </Linha>
+          </Line>
         )}
       </div>
     </section>

@@ -2,14 +2,14 @@ import type { Agent } from '@broto/types'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 
 export function FaixaPausado({ agente }: { agente: Agent }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   return (
     <output className="faixa-pausado">
-      <Icone nome="pausa" tamanho={15} />
+      <Icon nome="pausa" tamanho={15} />
       <span>{t('chat.paused.notice', { nome: agente.nome })}</span>
       <button
         type="button"

@@ -124,6 +124,7 @@ export interface Routine {
   gatilho: 'schedule' | 'webhook' | 'github'
   token: string | null
   temEndereco: boolean
+  trustedSource?: boolean
   criadoEm: number
 }
 

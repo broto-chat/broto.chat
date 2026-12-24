@@ -10,18 +10,18 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { t, useT } from '../../comum/i18n'
-import { meuContexto } from '../../comum/time'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
-import { Escolha } from '../../primitivas/Escolha'
-import { AvatarPessoa, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { myContext } from '../../comum/team'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, DepartmentMark, ROLE_NAME } from '../../primitivas/People'
 
 export function usePodeNoCanal(conversa: Conversation | null | undefined, acao: ChannelAction) {
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   if (!painel || !conversa || conversa.tipo !== 'channel') return true
-  return canInChannel(acao, eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  return canInChannel(acao, eu, myContext(painel, eu), conversa.permissoes ?? []).pode
 }
 
 export function resumoPermissoes(c: Conversation) {
@@ -39,7 +39,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
   const [lista, setLista] = useState<ChannelException[]>(conversa.permissoes ?? [])
   const [salvando, setSalvando] = useState(false)
   if (!painel) return null
-  const pode = canInChannel('gerenciar', eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  const pode = canInChannel('gerenciar', eu, myContext(painel, eu), conversa.permissoes ?? []).pode
   const souDono = painel.cargo === 'owner'
 
   const alvos: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [
@@ -47,28 +47,28 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
       alvo: 'todos',
       nome: t('chat.perms.everyone'),
       sub: t('chat.perms.everyoneHint'),
-      marca: <Icone nome="pessoas" tamanho={16} />,
+      marca: <Icon nome="pessoas" tamanho={16} />,
       acima: false,
     },
     {
       alvo: 'cargo:admin',
       nome: t('chat.perms.admins'),
       sub: t('chat.perms.role'),
-      marca: <MarcaSetor setor={{ cor: 'bleu' }} />,
+      marca: <DepartmentMark setor={{ cor: 'bleu' }} />,
       acima: !souDono,
     },
     {
       alvo: 'cargo:membro',
       nome: t('chat.perms.members'),
       sub: t('chat.perms.role'),
-      marca: <MarcaSetor setor={{ cor: 'vert' }} />,
+      marca: <DepartmentMark setor={{ cor: 'vert' }} />,
       acima: false,
     },
     ...painel.cargosTime.map((c) => ({
       alvo: `cargo:${c.id}`,
       nome: c.nome,
       sub: t('chat.perms.teamRole'),
-      marca: <MarcaSetor setor={c} />,
+      marca: <DepartmentMark setor={c} />,
       acima: false,
     })),
     ...painel.membros
@@ -76,8 +76,8 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
       .map((m) => ({
         alvo: `pessoa:${m.id}`,
         nome: m.id === eu ? t('chat.perms.you', { nome: m.nome }) : m.nome,
-        sub: NOME_CARGO[m.cargo],
-        marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
+        sub: ROLE_NAME[m.cargo],
+        marca: <AvatarPerson nome={m.nome} tamanho={18} />,
         acima: m.cargo === 'admin' && !souDono && painel.cargo !== 'admin',
       })),
   ]
@@ -143,12 +143,12 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
     const limpa = lista.filter((e) => e.enviar || e.chamar || e.gerenciar)
     try {
       await api.mudaConversa(ws, conversa.id, { permissoes: limpa })
-      avisa(t('chat.perms.saved', { nome: conversa.nome }), {
+      noticesNotify(t('chat.perms.saved', { nome: conversa.nome }), {
         desfazer: () => api.mudaConversa(ws, conversa.id, { permissoes: antes }).then(() => {}),
       })
       fecha()
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     } finally {
       setSalvando(false)
     }
@@ -176,7 +176,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
     >
       {!pode && (
         <p className="aviso-faixa">
-          <Icone nome="cadeado" tamanho={14} /> {t('chat.perms.readOnly')}
+          <Icon nome="cadeado" tamanho={14} /> {t('chat.perms.readOnly')}
         </p>
       )}
       <div className="permissoes-canal">
@@ -209,7 +209,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
                     data-dica={t('chat.perms.removeExceptionHint')}
                     onClick={() => setLista((l) => l.filter((x) => x.alvo !== a.alvo))}
                   >
-                    <Icone nome="x" tamanho={13} />
+                    <Icon nome="x" tamanho={13} />
                   </button>
                 )}
               </span>
@@ -249,7 +249,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
         })}
         {pode && semExcecao.length > 0 && (
           <div className="pc-adiciona">
-            <Escolha
+            <Choice
               rotulo={t('chat.perms.addRolePerson')}
               valor=""
               vazio={t('chat.perms.addRolePerson')}

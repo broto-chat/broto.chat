@@ -1,22 +1,22 @@
 import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/types'
 import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
-import { api, type Caixa, type Conta, type Painel } from './api'
-import { rascunhos } from './rascunhoNoAparelho'
+import { type Account, api, type Inbox, type Panel } from './api'
+import { drafts } from './deviceDraft'
 
-export interface Estado {
-  conta: Conta | null
+export interface State {
+  conta: Account | null
   ws: string | null
-  painel: Painel | null
+  painel: Panel | null
   execucoes: Record<string, Run>
   aberta: string | null
   conexao: 'ligada' | 'caiu' | 'nenhuma'
-  caixa: Caixa | null
+  caixa: Inbox | null
   telas: Record<string, ScreenState>
   prefs: Preferences | null
 }
 
-let estado: Estado = {
+let state: State = {
   conta: null,
   ws: null,
   painel: null,
@@ -27,126 +27,130 @@ let estado: Estado = {
   telas: {},
   prefs: null,
 }
-const ouvintes = new Set<() => void>()
-const ouvintesAviso = new Set<(a: Notice) => void>()
+const listeners = new Set<() => void>()
+const noticeListeners = new Set<(a: Notice) => void>()
 
-export const pega = () => estado
-export function muda(f: (e: Estado) => Partial<Estado>) {
-  estado = { ...estado, ...f(estado) }
-  for (const o of ouvintes) o()
+export const current = () => state
+export function change(f: (e: State) => Partial<State>) {
+  state = { ...state, ...f(state) }
+  for (const o of listeners) o()
 }
 
-export function useEstado<T>(sel: (e: Estado) => T): T {
+export function useEstado<T>(sel: (e: State) => T): T {
   return useSyncExternalStore(
     (f) => {
-      ouvintes.add(f)
-      return () => ouvintes.delete(f)
+      listeners.add(f)
+      return () => listeners.delete(f)
     },
-    () => sel(estado),
-    () => sel(estado),
+    () => sel(state),
+    () => sel(state),
   )
 }
 
-export function ouveEstado(f: () => void) {
-  ouvintes.add(f)
+export function listenState(f: () => void) {
+  listeners.add(f)
   return () => {
-    ouvintes.delete(f)
+    listeners.delete(f)
   }
 }
 
-export function ouveAvisos(f: (a: Notice) => void) {
-  ouvintesAviso.add(f)
+export function listenNotices(f: (a: Notice) => void) {
+  noticeListeners.add(f)
   return () => {
-    ouvintesAviso.delete(f)
+    noticeListeners.delete(f)
   }
 }
 
-const mudaPainel = (f: (p: Painel) => Partial<Painel>) =>
-  muda((e) => (e.painel ? { painel: { ...e.painel, ...f(e.painel) } } : {}))
+const changePanel = (f: (p: Panel) => Partial<Panel>) =>
+  change((e) => (e.painel ? { painel: { ...e.painel, ...f(e.painel) } } : {}))
 
-let reacoes: (a: Notice) => void = () => {}
-export function ligaReacoes(f: (a: Notice) => void) {
-  reacoes = f
+let reactions: (a: Notice) => void = () => {}
+export function enableReactions(f: (a: Notice) => void) {
+  reactions = f
 }
 
-let relogioCaixa: ReturnType<typeof setTimeout> | undefined
-export function recarregaCaixa(ja = false) {
-  clearTimeout(relogioCaixa)
-  relogioCaixa = setTimeout(
+let inboxClock: ReturnType<typeof setTimeout> | undefined
+export function reloadInbox(already = false) {
+  clearTimeout(inboxClock)
+  inboxClock = setTimeout(
     () => {
-      const ws = estado.ws
+      const ws = state.ws
       if (!ws) return
       api
         .caixa(ws)
-        .then((caixa) => estado.ws === ws && muda(() => ({ caixa })))
+        .then((inbox) => state.ws === ws && change(() => ({ caixa: inbox })))
         .catch(() => {})
     },
-    ja ? 0 : 700,
+    already ? 0 : 700,
   )
 }
-const MEXE_NA_CAIXA = new Set(['aprovacao', 'mensagem', 'execucao', 'entrega', 'tarefa', 'pagina'])
+const TOUCHES_INBOX = new Set(['aprovacao', 'mensagem', 'execucao', 'entrega', 'tarefa', 'pagina'])
 
-export async function mudaPrefs(f: (p: Preferences) => Preferences) {
-  const ws = estado.ws
-  const antes = estado.prefs
-  if (!ws || !antes) return
-  const novas = f(antes)
-  muda(() => ({ prefs: novas }))
-  await api.salvaPreferencias(ws, novas).catch(() => muda(() => ({ prefs: antes })))
+export async function changePreferences(f: (p: Preferences) => Preferences) {
+  const ws = state.ws
+  const before = state.prefs
+  if (!ws || !before) return
+  const fresh = f(before)
+  change(() => ({ prefs: fresh }))
+  await api.salvaPreferencias(ws, fresh).catch(() => change(() => ({ prefs: before })))
 }
 
-export const alternaConversa = (lista: keyof Preferences['conversas'], id: string) =>
-  mudaPrefs((p) => {
-    const atual = p.conversas[lista]
+export const toggleConversation = (list: keyof Preferences['conversas'], id: string) =>
+  changePreferences((p) => {
+    const atual = p.conversas[list]
     return {
       ...p,
       conversas: {
         ...p.conversas,
-        [lista]: atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id],
+        [list]: atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id],
       },
     }
   })
 
-function emSilencio(p: Preferences) {
+function inSilence(p: Preferences) {
   const s = p.notificacoes.silencio
   if (!s) return false
-  const fuso = estado.painel?.workspace.ajustes.fuso
-  const agora = new Date().toLocaleTimeString('en-GB', { timeZone: fuso, hour: '2-digit', minute: '2-digit' })
-  return s.de <= s.ate ? agora >= s.de && agora < s.ate : agora >= s.de || agora < s.ate
+  const timezone = state.painel?.workspace.ajustes.fuso
+  const now = new Date().toLocaleTimeString('en-GB', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return s.de <= s.ate ? now >= s.de && now < s.ate : now >= s.de || now < s.ate
 }
 
-function avisoDoNavegador(a: Notice) {
-  const p = estado.prefs
+function browserNotice(a: Notice) {
+  const p = state.prefs
   if (!p?.notificacoes.navegador || typeof Notification === 'undefined') return
-  const fora = document.hidden || (a.tipo === 'reuniao-comecando' && !document.hasFocus())
-  if (Notification.permission !== 'granted' || !fora || emSilencio(p)) return
+  const away = document.hidden || (a.tipo === 'reuniao-comecando' && !document.hasFocus())
+  if (Notification.permission !== 'granted' || !away || inSilence(p)) return
   const nome = (id: string | null | undefined) =>
-    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? translate('client.notify.anAgent')
+    state.painel?.agentes.find((x) => x.id === id)?.nome ?? translate('client.notify.anAgent')
   const t = p.notificacoes.tipos
-  let titulo = ''
-  let corpo = ''
+  let title = ''
+  let body = ''
   if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
-    titulo = translate('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
-    corpo = a.aprovacao.titulo
+    title = translate('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
+    body = a.aprovacao.titulo
   } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed' && t.falhas) {
-    titulo = translate('client.notify.failed', { name: nome(a.execucao.agenteId) })
-    corpo = a.execucao.titulo
+    title = translate('client.notify.failed', { name: nome(a.execucao.agenteId) })
+    body = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
-    titulo = translate('client.notify.meetingStarts', { title: a.evento.titulo })
-    corpo = translate('client.notify.meetingBody')
+    title = translate('client.notify.meetingStarts', { title: a.evento.titulo })
+    body = translate('client.notify.meetingBody')
   } else if (a.tipo === 'entrega' && t.entregas) {
-    titulo = translate('client.notify.delivered', { name: nome(a.entrega.agenteId) })
-    corpo = a.entrega.titulo
+    title = translate('client.notify.delivered', { name: nome(a.entrega.agenteId) })
+    body = a.entrega.titulo
   } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent' && t.mencoes) {
-    const primeiro = estado.conta?.pessoa?.nome.split(' ')[0]
-    if (!primeiro || p.conversas.silenciadas.includes(a.conversaId)) return
-    if (!new RegExp(`@${primeiro}\\b`, 'iu').test(a.mensagem.texto)) return
-    titulo = translate('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
-    corpo = a.mensagem.texto.slice(0, 140)
+    const first = state.conta?.pessoa?.nome.split(' ')[0]
+    if (!first || p.conversas.silenciadas.includes(a.conversaId)) return
+    if (!new RegExp(`@${first}\\b`, 'iu').test(a.mensagem.texto)) return
+    title = translate('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
+    body = a.mensagem.texto.slice(0, 140)
   }
-  if (!titulo) return
+  if (!title) return
   try {
-    const n = new Notification(titulo, { body: corpo, tag: titulo })
+    const n = new Notification(title, { body: body, tag: title })
     n.onclick = () => {
       window.focus()
       n.close()
@@ -154,21 +158,21 @@ function avisoDoNavegador(a: Notice) {
   } catch {}
 }
 
-function aplica(a: Notice) {
-  reacoes(a)
-  avisoDoNavegador(a)
-  if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) recarregaCaixa()
+function apply(a: Notice) {
+  reactions(a)
+  browserNotice(a)
+  if (TOUCHES_INBOX.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) reloadInbox()
   switch (a.tipo) {
     case 'agente':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         agentes: p.agentes.some((x) => x.id === a.agente.id)
           ? p.agentes.map((x) => (x.id === a.agente.id ? a.agente : x)).filter((x) => !x.arquivado)
           : [...p.agentes, a.agente],
       }))
       break
     case 'conversa':
-      if (a.removida && estado.ws) rascunhos.apagaDaConversa(estado.ws, a.conversa.id)
-      mudaPainel((p) => ({
+      if (a.removida && state.ws) drafts.apagaDaConversa(state.ws, a.conversa.id)
+      changePanel((p) => ({
         conversas: p.conversas.some((x) => x.id === a.conversa.id)
           ? p.conversas.map((x) => (x.id === a.conversa.id ? { ...x, ...a.conversa } : x))
           : [...p.conversas, a.conversa],
@@ -176,8 +180,8 @@ function aplica(a: Notice) {
       break
     case 'mensagem': {
       if (a.mensagem.threadId) break
-      const minha = a.mensagem.autorTipo === 'person' && a.mensagem.autorId === estado.conta?.pessoa?.id
-      mudaPainel((p) => ({
+      const my = a.mensagem.autorTipo === 'person' && a.mensagem.autorId === state.conta?.pessoa?.id
+      changePanel((p) => ({
         conversas: p.conversas.map((c) =>
           c.id === a.conversaId
             ? {
@@ -188,7 +192,7 @@ function aplica(a: Notice) {
                   autorTipo: a.mensagem.autorTipo,
                   autorId: a.mensagem.autorId,
                 },
-                naoLidas: estado.aberta === c.id || minha ? 0 : (c.naoLidas ?? 0) + 1,
+                naoLidas: state.aberta === c.id || my ? 0 : (c.naoLidas ?? 0) + 1,
               }
             : c,
         ),
@@ -196,7 +200,7 @@ function aplica(a: Notice) {
       break
     }
     case 'aprovacao':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         aprovacoes:
           a.aprovacao.estado === 'pending'
             ? [a.aprovacao, ...p.aprovacoes.filter((x) => x.id !== a.aprovacao.id)]
@@ -204,7 +208,7 @@ function aplica(a: Notice) {
       }))
       break
     case 'habilidade':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         habilidades: a.removida
           ? p.habilidades.filter((h) => h.id !== a.habilidade.id)
           : p.habilidades.some((h) => h.id === a.habilidade.id)
@@ -213,7 +217,7 @@ function aplica(a: Notice) {
       }))
       break
     case 'conexao':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         conexoes: a.removida
           ? p.conexoes.filter((c) => c.id !== a.conexao.id)
           : p.conexoes.some((c) => c.id === a.conexao.id)
@@ -222,7 +226,7 @@ function aplica(a: Notice) {
       }))
       break
     case 'maquina':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         maquinas: a.removida
           ? p.maquinas.filter((m) => m.id !== a.maquina.id)
           : p.maquinas.some((m) => m.id === a.maquina.id)
@@ -234,10 +238,10 @@ function aplica(a: Notice) {
       }))
       break
     case 'tela':
-      muda((e) => ({ telas: { ...e.telas, [`${a.tela.maquinaId}:${a.tela.agenteId}`]: a.tela } }))
+      change((e) => ({ telas: { ...e.telas, [`${a.tela.maquinaId}:${a.tela.agenteId}`]: a.tela } }))
       break
     case 'setor':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         setores: (a.removido
           ? p.setores.filter((s) => s.id !== a.setor.id)
           : p.setores.some((s) => s.id === a.setor.id)
@@ -250,7 +254,7 @@ function aplica(a: Notice) {
       }))
       break
     case 'cargoTime':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         cargosTime: a.removido
           ? p.cargosTime.filter((c) => c.id !== a.cargo.id)
           : p.cargosTime.some((c) => c.id === a.cargo.id)
@@ -260,10 +264,10 @@ function aplica(a: Notice) {
       break
     case 'membros':
     case 'workspace':
-      recarregaPainelLogo()
+      reloadLogoPanel()
       break
     case 'proposta':
-      mudaPainel((p) => ({
+      changePanel((p) => ({
         propostas:
           a.proposta.estado === 'open'
             ? [a.proposta, ...(p.propostas ?? []).filter((x) => x.id !== a.proposta.id)]
@@ -271,7 +275,7 @@ function aplica(a: Notice) {
       }))
       break
     case 'execucao':
-      muda((e) => {
+      change((e) => {
         const x = { ...e.execucoes }
         if (['ready', 'failed', 'stopped'].includes(a.execucao.estado)) delete x[a.execucao.id]
         else x[a.execucao.id] = a.execucao
@@ -279,59 +283,72 @@ function aplica(a: Notice) {
       })
       break
   }
-  for (const o of ouvintesAviso) o(a)
+  for (const o of noticeListeners) o(a)
 }
 
-let fonte: EventSource | null = null
+let source: EventSource | null = null
 
-export async function abreWorkspace(ws: string) {
-  if (estado.ws === ws && estado.painel) return
-  fonte?.close()
-  muda(() => ({ ws, painel: null, execucoes: {}, caixa: null, prefs: null }))
-  const [painel, ativas, prefs] = await Promise.all([
+export async function openWorkspace(ws: string) {
+  if (state.ws === ws && state.painel) return
+  source?.close()
+  change(() => ({ ws, painel: null, execucoes: {}, caixa: null, prefs: null }))
+  const [panel, active, preferences] = await Promise.all([
     api.painel(ws),
     api.execucoes(ws, 'queued,running,waiting'),
     api.preferencias(ws).catch(() => null),
   ])
-  muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
-  podaRascunhos(ws, painel)
-  recarregaCaixa(true)
-  fonte = new EventSource(`/api/w/${ws}/events`)
-  fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Notice))
-  fonte.addEventListener('pronto', () => {
-    if (estado.conexao === 'caiu') recarrega()
-    muda(() => ({ conexao: 'ligada' }))
+  change(() => ({
+    painel: panel,
+    prefs: preferences,
+    execucoes: Object.fromEntries(active.map((x) => [x.id, x])),
+  }))
+  pruneDrafts(ws, panel)
+  reloadInbox(true)
+  escuta(ws)
+}
+
+function escuta(ws: string) {
+  source?.close()
+  source = new EventSource(`/api/w/${ws}/events`)
+  source.addEventListener('aviso', (ev) => apply(JSON.parse((ev as MessageEvent).data) as Notice))
+  source.addEventListener('pronto', () => {
+    if (state.conexao === 'caiu') reload()
+    change(() => ({ conexao: 'ligada' }))
   })
-  fonte.onerror = () => muda(() => ({ conexao: 'caiu' }))
+  source.onerror = () => change(() => ({ conexao: 'caiu' }))
 }
 
-let relogioPainel: ReturnType<typeof setTimeout> | undefined
-function recarregaPainelLogo() {
-  clearTimeout(relogioPainel)
-  relogioPainel = setTimeout(() => recarrega().catch(() => {}), 400)
+export function reconnect() {
+  if (state.ws && source) escuta(state.ws)
 }
 
-export async function recarrega() {
-  const ws = estado.ws
+let panelClock: ReturnType<typeof setTimeout> | undefined
+function reloadLogoPanel() {
+  clearTimeout(panelClock)
+  panelClock = setTimeout(() => reload().catch(() => {}), 400)
+}
+
+export async function reload() {
+  const ws = state.ws
   if (!ws) return
-  const painel = await api.painel(ws)
-  muda(() => ({ painel }))
-  podaRascunhos(ws, painel)
+  const panel = await api.painel(ws)
+  change(() => ({ painel: panel }))
+  pruneDrafts(ws, panel)
 }
 
-function podaRascunhos(ws: string, painel: Painel) {
-  const eu = estado.conta?.pessoa?.id
-  if (eu) rascunhos.podaSemAcesso(eu, ws, new Set(painel.conversas.map((c) => c.id)))
+function pruneDrafts(ws: string, panel: Panel) {
+  const eu = state.conta?.pessoa?.id
+  if (eu) drafts.podaSemAcesso(eu, ws, new Set(panel.conversas.map((c) => c.id)))
 }
 
-export function fechaWorkspace() {
-  fonte?.close()
-  fonte = null
-  muda(() => ({ ws: null, painel: null, execucoes: {}, conexao: 'nenhuma' }))
+export function closeWorkspace() {
+  source?.close()
+  source = null
+  change(() => ({ ws: null, painel: null, execucoes: {}, conexao: 'nenhuma' }))
 }
 
-export const pendentesDe = (aprovacoes: Approval[], conversaId: string) =>
-  aprovacoes.filter((a) => a.conversaId === conversaId)
+export const pendingOf = (approvals: Approval[], conversationId: string) =>
+  approvals.filter((a) => a.conversaId === conversationId)
 
-export const usePode = (p: Permission) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
-export const pode = (p: Permission) => estado.painel?.permissoes.includes(p) ?? false
+export const useCan = (p: Permission) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
+export const can = (p: Permission) => state.painel?.permissoes.includes(p) ?? false

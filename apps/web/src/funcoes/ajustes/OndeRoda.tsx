@@ -1,8 +1,8 @@
 import type { ComputerState, Machine } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -12,7 +12,7 @@ import { useAtualizacaoServidor } from './servidor/Atualizacao'
 import { InstalacaoGuiada } from './servidor/InstalacaoGuiada'
 import { SaudeDoServidor } from './servidor/SaudeDoServidor'
 
-const ALCANCE: Record<ComputerState['alcance']['tipo'], Chave> = {
+const ALCANCE: Record<ComputerState['alcance']['tipo'], Key> = {
   local: 'settings.where.reach.local',
   tailscale: 'settings.where.reach.tailscale',
   funnel: 'settings.where.reach.funnel',
@@ -65,7 +65,7 @@ export function OndeRoda() {
   }, [pc])
   if (!painel) return null
   const ws = painel.workspace.id
-  const ir = (c: string) => vai(`/w/${ws}/ajustes/${c}`)
+  const ir = (c: string) => go(`/w/${ws}/ajustes/${c}`)
   const dono = !!servidor && servidor.modo !== 'nenhum'
   const local = computador?.modo === 'local'
   const maquinas: Machine[] = painel.maquinas

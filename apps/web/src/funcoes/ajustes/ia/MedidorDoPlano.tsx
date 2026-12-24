@@ -1,7 +1,7 @@
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
-import { api, ErroApi } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { ApiError, api } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
@@ -29,7 +29,7 @@ export function MedidorDoPlano() {
       .usoPlano(ws)
       .then(setUso)
       .catch((e) => {
-        if (e instanceof ErroApi && (e.status === 404 || e.status === 403)) setSemRota(true)
+        if (e instanceof ApiError && (e.status === 404 || e.status === 403)) setSemRota(true)
         else setFalhou(true)
       })
   }, [ws, tentativa])
@@ -69,7 +69,7 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
         <div className="medidor-vazio">
           <p>{t('settings.plan.empty.title')}</p>
           <p className="discreto">{t('settings.plan.empty.text')}</p>
-          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+          <Botao pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
             {t('settings.plan.empty.action')}
           </Botao>
         </div>
@@ -95,7 +95,7 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
               ? t('settings.plan.error.login')
               : t('settings.plan.error.off')}
           </p>
-          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+          <Botao pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
             {t(conta.estado === 'precisa_entrar' ? 'settings.plan.error.enter' : 'settings.plan.error.see')}
           </Botao>
         </div>

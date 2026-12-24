@@ -1,10 +1,10 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { api, type Membro, type UsoEquipe } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type Member, type TeamUsage } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { juntaNomes } from '../../comum/time'
+import { mergeNames } from '../../comum/team'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
@@ -41,7 +41,7 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
         sel.size
           ? t('team.newDept.createdWith', {
               name: s.nome,
-              names: juntaNomes(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome)),
+              names: mergeNames(painel.agentes.filter((a) => sel.has(a.id)).map((a) => a.nome)),
             })
           : t('team.newDept.created', { name: s.nome }),
         { desfazer: () => api.apagaSetor(ws, s.id).then(() => {}) },
@@ -154,8 +154,8 @@ export function ListaPessoas() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [uso, setUso] = useState<UsoEquipe | null>(null)
-  const [editando, setEditando] = useState<Membro | null>(null)
+  const [uso, setUso] = useState<TeamUsage | null>(null)
+  const [editando, setEditando] = useState<Member | null>(null)
   useCarrega(() => {
     api
       .usoEquipe(ws)
@@ -175,7 +175,7 @@ export function ListaPessoas() {
             })}
           </span>
           <span className="tm-folga" />
-          <button type="button" className="tm-link" onClick={() => vai(`/w/${ws}/ajustes/pessoas`)}>
+          <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/pessoas`)}>
             {t('team.people.settings')}
           </button>
         </div>
@@ -253,7 +253,7 @@ export function ListaPessoas() {
                       {
                         rotulo: t('team.people.seeUsage'),
                         icone: 'grafico',
-                        faz: () => vai(`/w/${ws}/equipe/governanca`),
+                        faz: () => go(`/w/${ws}/equipe/governanca`),
                       },
                       ...(cuida.length
                         ? [
@@ -262,7 +262,7 @@ export function ListaPessoas() {
                                 name: m.nome.split(' ')[0] ?? m.nome,
                               }),
                               icone: 'grade',
-                              faz: () => vai(`/w/${ws}/equipe/organograma`),
+                              faz: () => go(`/w/${ws}/equipe/organograma`),
                             },
                           ]
                         : []),
@@ -308,7 +308,7 @@ export function BarraUso({ gasto, limite }: { gasto: number; limite: number | nu
   )
 }
 
-export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () => void }) {
+export function CargosDaPessoa({ membro, fecha }: { membro: Member; fecha: () => void }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
@@ -347,7 +347,7 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Membro; fecha: () =>
       {painel.cargosTime.length === 0 ? (
         <p className="discreto">
           {t('team.roles.none')}{' '}
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/cargos`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/cargos`)}>
             {t('team.roles.settingsLink')}
           </button>
           .

@@ -1,7 +1,7 @@
 import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
@@ -68,7 +68,7 @@ export function Cerebro({ id }: { id: string | undefined }) {
   const aberta = vista ? null : ((id ? notas.find((p) => p.id === id || p.slug === id) : visiveis[0]) ?? null)
   const abre = (p: WikiPage | Vista | null) => {
     setEditando(null)
-    vai(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
+    go(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
   }
   const autor = (tipo: string, quem: string | null) =>
     tipo === 'agent' ? painel.agentes.find((a) => a.id === quem) : painel.membros.find((m) => m.id === quem)

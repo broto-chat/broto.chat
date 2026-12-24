@@ -1,8 +1,8 @@
-import { type Chave, useT } from '../comum/i18n'
+import { type Key, useT } from '../comum/i18n'
 import { useEvento } from '../ganchos/evento'
 import { BotaoIcone } from '../primitivas/base'
 
-const LISTA: [string, Chave][] = [
+const LISTA: [string, Key][] = [
   ['⌘ K', 'shell.shortcuts.search'],
   ['⌘ /', 'shell.shortcuts.show'],
   ['⇧ ⌘ A', 'shell.shortcuts.allAgents'],

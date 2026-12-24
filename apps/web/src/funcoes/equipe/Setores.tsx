@@ -1,11 +1,12 @@
 import { agentColor } from '@broto/tokens'
 import { type Agent, type AutonomyPolicy, type Department, modeName, policySummary } from '@broto/types'
 import { type DragEvent, useState } from 'react'
-import { api, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RoutineDetail } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { gerencio, juntaNomes, mudaEmLote } from '../../comum/time'
+import { TimePorModelo, usePodeMontarTime } from '../../comum/TimePorModelo'
+import { changeInBatch, manage, mergeNames } from '../../comum/team'
 import { useCarrega } from '../../ganchos/carga'
 import { Efeito, EscolheModo, Regras, Temporario } from '../../primitivas/Autonomia'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
@@ -27,8 +28,10 @@ export function Setores() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const mapa = useCanaisDosAgentes()
-  const [rotinas, setRotinas] = useState<RotinaD[]>([])
+  const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [novo, setNovo] = useState(false)
+  const [modelo, setModelo] = useState(false)
+  const podeMontar = usePodeMontarTime()
   useCarrega(
     () =>
       api
@@ -46,6 +49,11 @@ export function Setores() {
       <div className="setores-barra">
         <p className="discreto">{t('team.dept.intro')}</p>
         <span className="espaco" />
+        {podeMontar && painel.setores.length > 0 && (
+          <Botao pequeno onClick={() => setModelo(true)}>
+            {t('team.template.use')}
+          </Botao>
+        )}
         {organiza && (
           <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
             {t('team.newDept.title')}
@@ -64,6 +72,7 @@ export function Setores() {
               {t('team.dept.createFirst')}
             </Botao>
           )}
+          {podeMontar && <Botao onClick={() => setModelo(true)}>{t('team.template.use')}</Botao>}
         </div>
       ) : (
         <div className="grade-setores">
@@ -81,6 +90,7 @@ export function Setores() {
         </div>
       )}
       {novo && <NovoSetor fecha={() => setNovo(false)} />}
+      {modelo && <TimePorModelo fecha={() => setModelo(false)} />}
     </section>
   )
 }
@@ -105,10 +115,10 @@ function useSoltaAgente(setorId: string | null) {
         const a = painel?.agentes.find((x) => x.id === id)
         if (!a || !painel || a.setorId === setorId) return
         e.preventDefault()
-        if (!gerencio(painel, eu, a))
+        if (!manage(painel, eu, a))
           return avisa(t('team.org.onlyOwnerDepartment', { name: a.nome }), { erro: true })
         const s = painel.setores.find((x) => x.id === setorId)
-        mudaEmLote([a], { setorId }, (names) =>
+        changeInBatch([a], { setorId }, (names) =>
           s ? t('team.dept.dropMoved', { names, department: s.nome }) : t('team.dept.dropLeft', { names }),
         )
       },
@@ -126,7 +136,7 @@ function ChipAgente({ agente: a }: { agente: Agent }) {
       className={`chip-agente ${a.pausado ? 'pausado' : ''}`}
       draggable
       onDragStart={(e) => e.dataTransfer.setData(TIPO, a.id)}
-      onClick={() => vai(`/w/${ws}/a/${a.id}`)}
+      onClick={() => go(`/w/${ws}/a/${a.id}`)}
       data-dica={t('team.dept.chipTip', { who: `${a.nome}${a.funcao ? ` · ${a.funcao}` : ''}` })}
     >
       <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />
@@ -149,7 +159,7 @@ function CartaoSetor({
   primeiro: boolean
   ultimo: boolean
   canais: { id: string; nome: string; agentes: string[] }[]
-  rotinas: RotinaD[]
+  rotinas: RoutineDetail[]
 }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
@@ -377,7 +387,7 @@ function CartaoSetor({
                   key={c.id}
                   type="button"
                   className="chip-canal"
-                  onClick={() => vai(`/w/${ws}/c/${c.id}`)}
+                  onClick={() => go(`/w/${ws}/c/${c.id}`)}
                 >
                   # {c.nome}
                 </button>
@@ -435,14 +445,14 @@ function CartaoSetor({
             <p>
               <Icone nome="aviso" tamanho={13} />{' '}
               {plural('team.dept.gapSupervisor', semSupervisor.length, {
-                names: juntaNomes(semSupervisor.map((a) => a.nome)),
+                names: mergeNames(semSupervisor.map((a) => a.nome)),
               })}
               {posso && (
                 <button
                   type="button"
                   className="link-botao"
                   onClick={() =>
-                    mudaEmLote(semSupervisor, { respondeA: s.supervisorId }, (names) =>
+                    changeInBatch(semSupervisor, { respondeA: s.supervisorId }, (names) =>
                       plural('team.dept.applied', semSupervisor.length, { names }),
                     )
                   }

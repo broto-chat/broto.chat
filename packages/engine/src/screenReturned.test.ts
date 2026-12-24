@@ -46,6 +46,7 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
   const central: EngineMachines = {
     ligada: () => true,
     assumidaPor: () => screen.takenBy,
+    wait: async () => {},
     async pede<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'pagina')

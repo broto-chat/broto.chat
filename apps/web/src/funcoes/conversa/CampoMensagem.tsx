@@ -2,9 +2,9 @@ import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
 import { type Agent, readableSize } from '@broto/types'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
-import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
-import { semSom } from '../../comum/ditadoAoVivo'
+import { listen, useFieldDictation } from '../../comum/DictateButton'
 import { t, useT } from '../../comum/i18n'
+import { withoutSound } from '../../comum/liveDictation'
 import { useAvisoDeDigitacao, useDigitacao } from '../../ganchos/digitacao'
 import { useAlturaDoTexto } from '../../ganchos/dom'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -151,7 +151,7 @@ export function CampoMensagem({
   const prontos = pendentes.filter((p) => p.estado === 'pronto' && p.id).map((p) => p.id as string)
   const ws = useEstado((e) => e.ws)
   const gravador = useGravador()
-  const ditado = useDitadoNoCampo({ campo: ref, texto, muda: setTexto, aoErro: setErro })
+  const ditado = useFieldDictation({ campo: ref, texto, muda: setTexto, aoErro: setErro })
   const dita = () => {
     setErro('')
     if (ws) void ditado.comeca(ws)
@@ -166,7 +166,7 @@ export function CampoMensagem({
     setErro('')
     const g = await gravador.para()
     if (!g) {
-      setErro(semSom())
+      setErro(withoutSound())
       return
     }
     if (g.duracaoMs < 700) {
@@ -178,7 +178,7 @@ export function CampoMensagem({
       const ext = g.audio.type.includes('mp4') ? 'm4a' : g.audio.type.includes('ogg') ? 'ogg' : 'webm'
       const [a, dito] = await Promise.all([
         anexa(new File([g.audio], `voz.${ext}`, { type: g.audio.type.split(';')[0] })),
-        ws ? ouve(ws, g.audio, g.duracaoMs).catch(() => '') : '',
+        ws ? listen(ws, g.audio, g.duracaoMs).catch(() => '') : '',
       ])
       await envia('', [a.id], {
         anexo: a.id,

@@ -1,9 +1,9 @@
 import { LOCAL_SPEECH_MODEL, SPEECH_VOICES, type VoiceSituation, voiceModelSize } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { fala } from '../../../cliente/fala'
+import { speech } from '../../../cliente/speech'
 import { useEstado } from '../../../cliente/store'
-import { idiomaAtual, useT } from '../../../comum/i18n'
+import { currentLanguage, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { usePreferenciaDeFala, VELOCIDADES } from '../../../ganchos/preferenciaDeFala'
 import { useIntervalo } from '../../../ganchos/tempo'
@@ -44,7 +44,7 @@ export function VozFalada() {
   const ouve = async () => {
     setTocando(true)
     try {
-      const audio = await fala.audio(ws, {
+      const audio = await speech.audio(ws, {
         texto: t('settings.ai.speech.sample'),
         voz: pref.voz,
         velocidade: Number(pref.velocidade),
@@ -81,7 +81,7 @@ export function VozFalada() {
           <>
             {estado.estado === 'erro' && <p className="erro-texto pequeno">{estado.motivo}</p>}
             {pode ? (
-              <Botao tipo="principal" pequeno icone="download" onClick={() => tenta(() => fala.baixa(ws))}>
+              <Botao tipo="principal" pequeno icone="download" onClick={() => tenta(() => speech.baixa(ws))}>
                 {estado.estado === 'erro' ? t('settings.ai.speech.retry') : t('settings.ai.speech.download')}
               </Botao>
             ) : (
@@ -105,7 +105,7 @@ export function VozFalada() {
               valor={pref.velocidade}
               opcoes={VELOCIDADES.map((v) => ({
                 valor: v,
-                texto: `${Number(v).toLocaleString(idiomaAtual())}×`,
+                texto: `${Number(v).toLocaleString(currentLanguage())}×`,
               }))}
               muda={pref.setVelocidade}
             />
@@ -115,7 +115,7 @@ export function VozFalada() {
                 {tocando ? t('settings.ai.speech.speaking') : t('settings.ai.speech.listen')}
               </Botao>
               {pode && (
-                <Botao pequeno tipo="fantasma" onClick={() => tenta(() => fala.apaga(ws))}>
+                <Botao pequeno tipo="fantasma" onClick={() => tenta(() => speech.apaga(ws))}>
                   {t('settings.ai.speech.delete')}
                 </Botao>
               )}

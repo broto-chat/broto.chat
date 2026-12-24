@@ -81,6 +81,31 @@ enum PedidoDaPagina {
   }
 }
 
+/// Serves the page folder, and nothing outside it, on the page's own scheme.
+private final class ArquivosDaPagina: NSObject, WKURLSchemeHandler {
+  private let pasta: URL
+
+  init(pasta: URL) { self.pasta = pasta }
+
+  func webView(_ webView: WKWebView, start tarefa: any WKURLSchemeTask) {
+    guard let u = tarefa.request.url, let arquivo = arquivoDaPagina(u, pasta: pasta),
+      let dados = try? Data(contentsOf: arquivo),
+      let resposta = HTTPURLResponse(
+        url: u, statusCode: 200, httpVersion: nil,
+        headerFields: ["Content-Type": tipoDoArquivo(arquivo), "Content-Length": String(dados.count)])
+    else {
+      tarefa.didFailWithError(URLError(.fileDoesNotExist))
+      return
+    }
+    tarefa.didReceive(resposta)
+    tarefa.didReceive(dados)
+    tarefa.didFinish()
+  }
+
+  // every answer is sent at once in `start`: there is nothing to cancel
+  func webView(_ webView: WKWebView, stop tarefa: any WKURLSchemeTask) {}
+}
+
 final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
   let vista: WKWebView
   private let pasta: URL
@@ -92,6 +117,7 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
   init(pasta: URL) {
     self.pasta = pasta
     let config = WKWebViewConfiguration()
+    config.setURLSchemeHandler(ArquivosDaPagina(pasta: pasta), forURLScheme: esquemaDaPagina)
     // no storage: nothing stays on disk
     config.websiteDataStore = .nonPersistent()
     let tela = WKUserContentController()
@@ -102,8 +128,7 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
     vista.navigationDelegate = self
     vista.setValue(false, forKey: "drawsBackground")
     vista.allowsLinkPreview = false
-    vista.loadFileURL(
-      pasta.appendingPathComponent("notch.html"), allowingReadAccessTo: pasta)
+    if let u = URL(string: enderecoDaPagina) { vista.load(URLRequest(url: u)) }
   }
 
   /// Only files from its own folder: no http, no other folder.
@@ -111,9 +136,7 @@ final class PaginaDoNotch: NSObject, WKNavigationDelegate, WKScriptMessageHandle
     _ webView: WKWebView, decidePolicyFor acao: WKNavigationAction,
     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
   ) {
-    guard let u = acao.request.url, u.isFileURL,
-      u.standardizedFileURL.path.hasPrefix(pasta.standardizedFileURL.path + "/")
-    else {
+    guard let u = acao.request.url, arquivoDaPagina(u, pasta: pasta) != nil else {
       decisionHandler(.cancel)
       return
     }

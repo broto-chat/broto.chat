@@ -1,8 +1,8 @@
 import { type FormEvent, useState } from 'react'
-import { api, ErroApi } from '../cliente/api'
-import type { ConviteAberto } from '../cliente/respostas'
-import { vai } from '../cliente/rota'
-import { muda } from '../cliente/store'
+import { ApiError, api } from '../cliente/api'
+import type { OpenInvite } from '../cliente/responses'
+import { go } from '../cliente/route'
+import { change } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { reage } from '../primitivas/Broto'
@@ -19,7 +19,7 @@ export function Entrar({
   convite,
 }: {
   primeiroAcesso: boolean
-  convite?: ConviteAberto | undefined
+  convite?: OpenInvite | undefined
 }) {
   const { t } = useT()
   const [modo, setModo] = useState<'entrar' | 'cadastro' | 'esqueci'>(
@@ -92,13 +92,13 @@ export function Entrar({
       }
       if (convite) {
         const novo = conta.workspaces?.find((w) => w.nome === convite.workspace)
-        if (novo) vai(`/w/${novo.id}`, true)
+        if (novo) go(`/w/${novo.id}`, true)
       }
       reage('entrar', 'respondeu')
       await new Promise((r) => setTimeout(r, 450))
-      muda(() => ({ conta }))
+      change(() => ({ conta }))
     } catch (x) {
-      if (x instanceof ErroApi && x.dados?.precisaCodigo) {
+      if (x instanceof ApiError && x.dados?.precisaCodigo) {
         setPedeCodigo(true)
         setErro(pedeCodigo ? x.message : '')
         reage('entrar', pedeCodigo ? 'triste' : 'attentif')
@@ -263,7 +263,7 @@ export function Entrar({
           <EntrarNesteComputador
             aoEntrar={(conta) => {
               reage('entrar', 'respondeu')
-              muda(() => ({ conta }))
+              change(() => ({ conta }))
             }}
           />
         )}

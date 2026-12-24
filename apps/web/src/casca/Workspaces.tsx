@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../cliente/api'
-import { vai } from '../cliente/rota'
-import { muda, useEstado } from '../cliente/store'
+import { go } from '../cliente/route'
+import { change, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { Botao, Campo } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
@@ -73,7 +73,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
                 className={w.id === atual.id ? 'atual' : ''}
                 onClick={() => {
                   setAberto(false)
-                  if (w.id !== atual.id) vai(`/w/${w.id}`)
+                  if (w.id !== atual.id) go(`/w/${w.id}`)
                 }}
               >
                 <MarcaWorkspace
@@ -96,7 +96,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
                 role="menuitem"
                 onClick={() => {
                   setAberto(false)
-                  vai(`/w/${atual.id}/ajustes/workspace`)
+                  go(`/w/${atual.id}/ajustes/workspace`)
                 }}
               >
                 <Icone nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
@@ -117,7 +117,7 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
               role="menuitem"
               onClick={() => {
                 setAberto(false)
-                vai(`/w/${atual.id}/ajustes/workspace`)
+                go(`/w/${atual.id}/ajustes/workspace`)
               }}
             >
               <Icone nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}
@@ -142,9 +142,9 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
     try {
       const w = await api.criaWorkspace(nome.trim())
       const c = await api.conta()
-      muda(() => ({ conta: c }))
+      change(() => ({ conta: c }))
       fecha()
-      vai(`/w/${w.id}`)
+      go(`/w/${w.id}`)
     } catch (x) {
       setErro((x as Error).message)
       setOcupado(false)

@@ -1,7 +1,7 @@
 import { forSkillMd, READY_SKILLS, type Skill } from '@broto/types'
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
@@ -38,7 +38,7 @@ export function Habilidades() {
       painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id) ??
       (await api.conversaCom(ws, a.id))
     await api.envia(ws, c.id, `/${h.nome}`)
-    vai(`/w/${ws}/c/${c.id}`)
+    go(`/w/${ws}/c/${c.id}`)
   }
   const importa = async (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.currentTarget.files?.[0]

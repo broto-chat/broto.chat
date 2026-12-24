@@ -307,6 +307,10 @@
   line-height: 18px;
 }
 
+.ajustes-conteudo .uso-da-conta {
+  white-space: normal;
+}
+
 .ajustes-conteudo .segmentado {
   padding: 2px;
   border-radius: var(--raio-controle);
@@ -654,4 +658,132 @@
     flex-wrap: wrap;
     max-width: 100%;
   }
+}
+
+.recolhivel > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.recolhivel > summary::-webkit-details-marker,
+.recolhivel > summary::before {
+  display: none;
+}
+.recolhivel-titulo {
+  font-weight: 600;
+}
+.recolhivel-resumo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-suave);
+  font-size: 12px;
+}
+.recolhivel-seta {
+  align-self: center;
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--texto-suave);
+  transition: transform var(--duracao-rapido) var(--curva-sai);
+}
+.recolhivel[open] > summary .recolhivel-seta {
+  transform: rotate(90deg);
+}
+.recolhivel-corpo {
+  padding-top: 14px;
+}
+
+.aj-autonomia .modo-barras {
+  display: none;
+}
+.aj-autonomia .modo {
+  border-color: transparent;
+  background: var(--superficie);
+}
+.aj-autonomia .modo.sel {
+  border-color: var(--acento);
+  box-shadow: inset 0 0 0 1px var(--acento);
+}
+.aj-sensiveis .regra-desc,
+.aj-sensiveis .regra-sensivel {
+  display: none;
+}
+.aj-fora {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--superficie);
+}
+.aj-fora button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.aj-fora button + button {
+  border-top: 1px solid var(--linha);
+}
+.aj-fora strong {
+  font-weight: 500;
+}
+.aj-fora small {
+  color: var(--texto-suave);
+}
+.aj-fora .pilula {
+  margin-left: auto;
+}
+
+.aj-mes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: var(--superficie);
+  font-size: 13px;
+}
+.aj-mes .barra-uso {
+  flex: 1 1 120px;
+}
+.aj-mes small {
+  color: var(--texto-suave);
+}
+
+.cargo-detalhe .abas-pagina {
+  margin: 0 0 16px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.org-icone {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--texto) 10%, transparent);
+  display: inline-grid;
+  place-content: center;
+  color: var(--texto-suave);
+  flex: none;
+}
+.tm-org .org-responde {
+  color: var(--texto-suave);
+  font-size: 11.5px;
 }

@@ -7,10 +7,10 @@ import {
   TARGET_MEETING_SNIPPET_MS,
 } from '@broto/types'
 import { useSyncExternalStore } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import { ouveAvisos } from '../../cliente/store'
-import { ouveFluxo, preparaDitado } from '../../comum/ditadoAoVivo'
-import { idiomaAtual, t } from '../../comum/i18n'
+import { ApiError, api } from '../../cliente/api'
+import { listenNotices } from '../../cliente/store'
+import { currentLanguage, t } from '../../comum/i18n'
+import { listenFlow, prepareDictation } from '../../comum/liveDictation'
 import { avisa } from '../../primitivas/Avisos'
 import { codificaWav, Fatiador, Reamostrador, TAXA_DITADO } from '../../primitivas/ditado'
 import {
@@ -24,7 +24,7 @@ import { esqueceTrecho, guardaTrecho, trechosGuardados } from './trechosGuardado
 
 export const tituloDeAgora = () =>
   t('meetings.defaultTitle', {
-    date: new Date().toLocaleString(idiomaAtual(), {
+    date: new Date().toLocaleString(currentLanguage(), {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -143,7 +143,7 @@ async function envia(quem: SpeechSide) {
           }
           break
         } catch (e) {
-          const destino = destinoDaFalha(e instanceof ErroApi ? e.status : null, ++tentativas)
+          const destino = destinoDaFalha(e instanceof ApiError ? e.status : null, ++tentativas)
           if (destino === 'descarta') {
             muda({ aviso: (e as Error).message })
             for (const x of l.fila) void esqueceTrecho(x.id)
@@ -205,7 +205,7 @@ async function liga(quem: SpeechSide, stream: MediaStream) {
     deslocamento: atual ? Math.max(0, Math.round(((Date.now() - atual.inicio) / 1000) * TAXA_DITADO)) : 0,
   }
   lados[quem] = l
-  l.fecha = await ouveFluxo(stream, (x, taxa) => ouve(quem, x, taxa))
+  l.fecha = await listenFlow(stream, (x, taxa) => ouve(quem, x, taxa))
   if (quem === 'outros') vigiaSomDaChamada(stream)
 }
 
@@ -430,7 +430,7 @@ async function grava(
   const solta = () => {
     for (const t of chamada.stream?.getTracks() ?? []) t.stop()
   }
-  const { motivo } = await preparaDitado(ws)
+  const { motivo } = await prepareDictation(ws)
   if (motivo) {
     solta()
     if (nativo) void ponteSom()?.para()
@@ -479,7 +479,7 @@ async function grava(
     if (decorrido >= MAXIMUM_MEETING_MS) void terminaReuniao()
   }, 1000)
   addEventListener('beforeunload', segura)
-  paraDeOuvir = ouveAvisos((a) => {
+  paraDeOuvir = listenNotices((a) => {
     if (!atual) return
     if (a.tipo === 'reuniao' && a.reuniao.id === atual.reuniaoId && a.reuniao.titulo !== atual.titulo)
       muda({ titulo: a.reuniao.titulo })
@@ -547,7 +547,7 @@ export async function reenviaGuardados(): Promise<number> {
         await esqueceTrecho(t.id)
         mandados++
       } catch (e) {
-        if (e instanceof ErroApi && [400, 403, 404, 409, 413, 415].includes(e.status))
+        if (e instanceof ApiError && [400, 403, 404, 409, 413, 415].includes(e.status))
           await esqueceTrecho(t.id)
         else break
       }

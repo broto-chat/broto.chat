@@ -1,7 +1,7 @@
 import { APPS_CATALOG, type Connection, officialApp, validReading } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { api, type Ligacao, type NovaConexao } from '../../cliente/api'
+import { api, type Call, type NewConnection } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { t as traduz, useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
@@ -120,7 +120,7 @@ export function ConectarApp({
   )
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const [feito, setFeito] = useState<Ligacao | null>(null)
+  const [feito, setFeito] = useState<Call | null>(null)
 
   useEvento('janela', 'keydown', (e) => e.key === 'Escape' && fecha())
 
@@ -176,13 +176,13 @@ export function ConectarApp({
         return
       }
       const partes = comando.trim().split(/\s+/).filter(Boolean)
-      const autenticacao: NovaConexao['autenticacao'] | undefined =
+      const autenticacao: NewConnection['autenticacao'] | undefined =
         como === 'oauth-proprio'
           ? 'oauth'
           : como === 'automatico' || como === 'none' || como === 'token' || como === 'oauth'
             ? como
             : undefined
-      const d: NovaConexao = {
+      const d: NewConnection = {
         app: modelo?.id ?? 'mcp',
         ...(nome.trim() ? { nome: nome.trim() } : !proprio ? { nome: modelo.nome } : {}),
         agentes: quem,
@@ -208,7 +208,7 @@ export function ConectarApp({
     }
   }
 
-  const abreEntrada = (r: Ligacao) => {
+  const abreEntrada = (r: Call) => {
     if (!r.entrar) return
     try {
       window.open(r.entrar, '_blank', 'noopener')
@@ -586,7 +586,7 @@ export function ConectarApp({
   )
 }
 
-function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) {
+function Resultado({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
   const { t, plural } = useT()
   const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === ligacao.conexao.id)) ?? ligacao.conexao
   return (

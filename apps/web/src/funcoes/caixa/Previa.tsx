@@ -2,13 +2,13 @@ import type { InboxItem, Message } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { FormAjudaTela } from '../../comum/AjudaNaTela'
-import { BotaoDitar } from '../../comum/BotaoDitar'
-import { FormPergunta } from '../../comum/Cartoes'
-import { CartaoProposta } from '../../comum/Gestao'
+import { FormQuestion } from '../../comum/Cards'
+import { DictateButton } from '../../comum/DictateButton'
 import { useT } from '../../comum/i18n'
-import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
-import { Texto } from '../../comum/Texto'
+import { ProposalCard } from '../../comum/Management'
+import { InboxAction } from '../../comum/OtherPlaceQuestions'
+import { FormScreenHelp } from '../../comum/ScreenHelp'
+import { Texto } from '../../comum/TextBlock'
 import { useCarrega } from '../../ganchos/carga'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { Broto } from '../../primitivas/Broto'
@@ -75,7 +75,7 @@ export function Previa({
         </button>
       </header>
       {item.tipo === 'proposta' ? (
-        <CartaoProposta id={item.chave.slice(3)} />
+        <ProposalCard id={item.chave.slice(3)} />
       ) : (
         <div className={`cxa-cartao ${item.pendente ? 'pede' : ''}`}>
           <h2>{item.titulo}</h2>
@@ -92,9 +92,9 @@ export function Previa({
                 </div>
               )}
               {ap.ferramenta === 'perguntar' ? (
-                <FormPergunta aprovacao={ap} />
+                <FormQuestion aprovacao={ap} />
               ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
-                <FormAjudaTela aprovacao={ap} />
+                <FormScreenHelp aprovacao={ap} />
               ) : (
                 <Aprovar id={ap.id} teclado sempre />
               )}
@@ -106,7 +106,7 @@ export function Previa({
                   <Texto texto={item.texto} />
                 </div>
               )}
-              {item.acao && <AcaoNaCaixa acao={item.acao} />}
+              {item.acao && <InboxAction acao={item.acao} />}
               {a.tela === 'entrega' && (
                 <a
                   className="cxa-botao contorno cxa-arquivo"
@@ -237,7 +237,7 @@ function Responder({
           placeholder={dica}
           aria-label={dica}
         />
-        <BotaoDitar ws={ws} campo={campo} texto={resposta} muda={setResposta} />
+        <DictateButton ws={ws} campo={campo} texto={resposta} muda={setResposta} />
         <button
           type="submit"
           className="cxa-enviar"

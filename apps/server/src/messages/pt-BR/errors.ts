@@ -147,6 +147,7 @@ export const errors: Record<string, string> = {
   'Claude Code is already updating.': 'O Claude Code já está atualizando.',
   'Change not found.': 'Mudança não encontrada.',
   '{reason}.': '{reason}.',
+  'Template not found.': 'Modelo não encontrado.',
   'Proposal not found.': 'Proposta não encontrada.',
   'This proposal has already been decided.': 'Esta proposta já foi decidida.',
   'Cannot apply: {reason}.': 'Não dá para aplicar: {reason}.',

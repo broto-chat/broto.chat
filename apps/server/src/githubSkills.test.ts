@@ -121,6 +121,26 @@ describe('GitHub link', () => {
   })
 })
 
+test('importing a few skills reads no file that the preview left out', async () => {
+  const names = ['a', 'b', 'c', 'd', 'e', 'f']
+  const tree = names.flatMap((n) => [
+    { path: `${n}/SKILL.md`, type: 'blob' },
+    ...Array.from({ length: 30 }, (_, i) => ({ path: `${n}/f${i + 10}.sh`, type: 'blob', size: 4 })),
+  ])
+  const search = (async (url: string | URL | Request) => {
+    const u = String(url)
+    if (u.includes('/commits/')) return new Response(JSON.stringify({ sha: 'e'.repeat(40) }))
+    if (u.includes('/git/trees/')) return new Response(JSON.stringify({ tree }))
+    return new Response(u.endsWith('SKILL.md') ? skill(u.split('/').at(-2) as string) : 'echo')
+  }) as typeof fetch
+  const link = { dono: 'time', repo: 'x', ref: 'main', caminho: '' }
+  const preview = await findSkills(link, search)
+  const imported = await findSkills(link, search, null, new Set(['f/SKILL.md']))
+  expect(preview.skills.at(-1)?.anexos).toEqual([])
+  expect(imported.skills.map((s) => s.anexos)).toEqual([[]])
+  expect(imported.falhas).toHaveLength(30)
+})
+
 test('a truncated file list is reported', async () => {
   const search = (async (url: string | URL | Request) =>
     new Response(

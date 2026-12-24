@@ -224,35 +224,32 @@ export async function findSkills(
         },
       ]
     : []
-  const wanted = only ? paths.filter((p) => only.has(p)) : paths
+  const listed = paths.slice(0, MAX_SKILLS_PER_LINK)
+  const wanted = only ? listed.filter((p) => only.has(p)) : listed
   if (wanted.length === 0) return { fonte: source, skills: [], falhas: failures, cortadas: 0, sha }
-  const cut = Math.max(0, wanted.length - MAX_SKILLS_PER_LINK)
+  const cut = only ? 0 : Math.max(0, paths.length - MAX_SKILLS_PER_LINK)
   const folders = blobs.filter((b) => /(^|\/)SKILL\.md$/i.test(b.caminho)).map((b) => folderOf(b.caminho))
   const skills: FoundSkill[] = []
   const rawText = (path: string, max?: number) =>
     request(search, `${RAW}/${enc(base)}/${sha}/${enc(path)}`, 'texto', token, max) as Promise<string>
-  let readings = 0
-  for (const path of wanted.slice(0, MAX_SKILLS_PER_LINK)) {
+  const allowed = attachmentsWithinLimits(listed, blobs, folders)
+  for (const path of wanted) {
     try {
       const parsed = ofSkillMd(await rawText(path))
       const folder = folderOf(path)
       const loaded: SkillAttachment[] = []
-      for (const b of blobs) {
-        const relative = b.caminho.slice(folder.length)
-        if (!b.caminho.startsWith(folder) || b.caminho === path || !acceptedAttachment(relative)) continue
-        if (folders.some((o) => o !== folder && o.startsWith(folder) && b.caminho.startsWith(o))) continue
-        if (b.tamanho > ATTACHMENT_LIMITS.bytes || readings >= MAX_ATTACHMENTS_PER_LINK) {
-          failures.push({
-            caminho: b.caminho,
-            motivo: 'left out: too large or past the link limit',
-          })
+      for (const { blob, read } of allowed.get(path) ?? []) {
+        if (!read) {
+          failures.push({ caminho: blob, motivo: 'left out: too large or past the link limit' })
           continue
         }
-        readings++
         try {
-          loaded.push({ caminho: relative, conteudo: await rawText(b.caminho, ATTACHMENT_LIMITS.bytes) })
+          loaded.push({
+            caminho: blob.slice(folder.length),
+            conteudo: await rawText(blob, ATTACHMENT_LIMITS.bytes),
+          })
         } catch (error) {
-          failures.push({ caminho: b.caminho, motivo: (error as Error).message })
+          failures.push({ caminho: blob, motivo: (error as Error).message })
         }
       }
       const { aceitos, fora } = filterAttachments(loaded)
@@ -266,6 +263,39 @@ export async function findSkills(
 }
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
+
+/**
+ * The link limit is shared, so it is spent over every listed skill, chosen or not: otherwise an
+ * import of a few would reach files the preview never showed.
+ */
+function attachmentsWithinLimits(
+  listed: string[],
+  blobs: { caminho: string; tamanho: number }[],
+  folders: string[],
+) {
+  const allowed = new Map<string, { blob: string; read: boolean }[]>()
+  let readings = 0
+  for (const path of listed) {
+    const folder = folderOf(path)
+    const nested = folders.filter((o) => o !== folder && o.startsWith(folder))
+    const own = blobs.filter(
+      (b) =>
+        b.caminho.startsWith(folder) &&
+        b.caminho !== path &&
+        acceptedAttachment(b.caminho.slice(folder.length)) &&
+        !nested.some((o) => b.caminho.startsWith(o)),
+    )
+    allowed.set(
+      path,
+      own.map((b) => {
+        const read = b.tamanho <= ATTACHMENT_LIMITS.bytes && readings < MAX_ATTACHMENTS_PER_LINK
+        if (read) readings++
+        return { blob: b.caminho, read }
+      }),
+    )
+  }
+  return allowed
+}
 
 async function commitOf(search: Search, base: string, ref: string, token: string | null) {
   const commit = (await request(search, `${API}/repos/${enc(base)}/commits/${enc(ref)}`, 'json', token)) as {

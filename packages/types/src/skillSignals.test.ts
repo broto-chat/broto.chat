@@ -13,6 +13,12 @@ describe('what an outside skill asks for', () => {
       expect(skillSignals([text])).toContain('download_and_run')
   })
 
+  test('a long hostile line does not freeze the scan', () => {
+    const started = performance.now()
+    expect(skillSignals(['curl '.repeat(80_000)])).toEqual([])
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
   test('installs, addresses and secrets, also in attachments', () => {
     expect(skillSignals(['Read the PR.', 'npm install left-pad'])).toEqual(['install'])
     expect(skillSignals(['npx some-tool'])).toEqual(['install'])

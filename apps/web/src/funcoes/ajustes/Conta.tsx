@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { fechaWorkspace, muda, mudaPrefs, useEstado } from '../../cliente/store'
-import { FUNDOS, type Fundo } from '../../comum/fundoConversa'
+import { FUNDOS, type Fundo, useFundos } from '../../comum/fundoConversa'
 import { type Chave, useT } from '../../comum/i18n'
-import { useFundos } from '../../comum/useFundos'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, Interruptor, iniciais, Segmentado } from '../../primitivas/base'
 import { Escolha, HoraEscolha } from '../../primitivas/Escolha'
@@ -111,14 +110,12 @@ export function AparenciaSecao() {
             />
           </Linha>
           <Linha titulo={t('settings.background.title')} texto={t('settings.background.hint')}>
-            <div className="fundos-ajustes" role="radiogroup" aria-label={t('settings.background.title')}>
+            <fieldset className="fundos-ajustes" aria-label={t('settings.background.title')}>
               {FUNDOS.map((f) => (
-                // biome-ignore lint/a11y/useSemanticElements: our own swatch; the native radio does not show the background
                 <button
                   key={f.id}
                   type="button"
-                  role="radio"
-                  aria-checked={fundos.todas === f.id}
+                  aria-pressed={fundos.todas === f.id}
                   className={fundos.todas === f.id ? 'marcada' : ''}
                   onClick={() => guardaFundos({ ...fundos, todas: f.id })}
                 >
@@ -126,7 +123,7 @@ export function AparenciaSecao() {
                   <span>{t(NOME_DO_FUNDO[f.id])}</span>
                 </button>
               ))}
-            </div>
+            </fieldset>
           </Linha>
         </div>
       </section>

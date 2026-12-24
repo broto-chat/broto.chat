@@ -415,7 +415,7 @@
     {
       "id": "ajustes-autonomia",
       "nome": "Autonomy",
-      "rota": "/ajustes/comportamento/autonomia",
+      "rota": "/ajustes/autonomia",
       "oQue": "What the agents do on their own and what asks for ok."
     },
     {
@@ -433,7 +433,7 @@
     {
       "id": "ajustes-ia-claude",
       "nome": "AI: Connect to Claude",
-      "rota": "/ajustes/ia/claude",
+      "rota": "/ajustes/claude",
       "oQue": "Use broto from inside Claude."
     },
     {

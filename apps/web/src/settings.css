@@ -414,6 +414,10 @@
 .fundos-ajustes {
   display: flex;
   gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .fundos-ajustes button {
   display: flex;

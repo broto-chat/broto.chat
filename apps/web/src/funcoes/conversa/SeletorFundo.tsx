@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
-import { FUNDOS, type Fundo, fundoDe, mudaFundo, temProprio } from '../../comum/fundoConversa'
+import { FUNDOS, type Fundo, fundoDe, mudaFundo, temProprio, useFundos } from '../../comum/fundoConversa'
 import { type Chave, useT } from '../../comum/i18n'
-import { useFundos } from '../../comum/useFundos'
 import { useEvento } from '../../ganchos/evento'
 import { Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'

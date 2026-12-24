@@ -4,6 +4,7 @@ import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { useFocus } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
 import { Broto } from '../../primitives/Broto'
 import { Button, Field } from '../../primitives/base'
@@ -28,6 +29,14 @@ export function Skills() {
   const [remove, setDelete] = useState<Skill | null>(null)
   const [ofGithub, setOfGithub] = useState(false)
   const file = useRef<HTMLInputElement>(null)
+  const noticeLine = useRef<HTMLParagraphElement>(null)
+  const newButton = useRef<HTMLButtonElement>(null)
+  const [announced, setAnnounced] = useState(0)
+  useFocus(() => (announced ? noticeLine.current : null), [announced])
+  const announce = (message: string) => {
+    setNotice(message)
+    setAnnounced((n) => n + 1)
+  }
   if (!panel) return null
   const skills = panel.habilidades
   const main = panel.agentes.find((a) => a.id === panel.workspace.ajustes.principalId) ?? panel.agentes[0]
@@ -80,7 +89,12 @@ export function Skills() {
             },
           ]}
         />
-        <button type="button" className="secoes-botao principal" onClick={() => setEditing('nova')}>
+        <button
+          ref={newButton}
+          type="button"
+          className="secoes-botao principal"
+          onClick={() => setEditing('nova')}
+        >
           {t('library.skills.new')}
         </button>
       </PageActions>
@@ -97,11 +111,19 @@ export function Skills() {
           <GithubSkills
             fecha={(msg) => {
               setOfGithub(false)
-              setNotice(msg)
+              if (msg) announce(msg)
+              else {
+                setNotice('')
+                newButton.current?.focus()
+              }
             }}
           />
         )}
-        {notice && <p className="papel-texto-pronto">{notice}</p>}
+        {notice && (
+          <p ref={noticeLine} tabIndex={-1} role="status" className="papel-texto-pronto">
+            {notice}
+          </p>
+        )}
         {error && <p className="erro-texto">{error}</p>}
         {editing && (
           <section className="cartao">
@@ -115,7 +137,7 @@ export function Skills() {
           </section>
         )}
         <ToReview
-          activated={(h) => setNotice(t('library.skills.activated', { name: h.nome }))}
+          activated={(h) => announce(t('library.skills.activated', { name: h.nome }))}
           discard={setDelete}
         />
         <section className="habilidades-time">
@@ -230,8 +252,11 @@ export function Skills() {
       </div>
       {remove && (
         <Modal
-          titulo={t('library.skills.deleteQuestion', { name: remove.nome })}
-          texto={t('library.skills.deleteText')}
+          titulo={t(
+            remove.estado === 'proposed' ? 'library.skills.discardQuestion' : 'library.skills.deleteQuestion',
+            { name: remove.nome },
+          )}
+          texto={t(remove.estado === 'proposed' ? 'library.skills.discardText' : 'library.skills.deleteText')}
           fecha={() => setDelete(null)}
           rodape={
             <>
@@ -245,7 +270,7 @@ export function Skills() {
                   setDelete(null)
                 }}
               >
-                {t('library.skills.deleteTitle')}
+                {t(remove.estado === 'proposed' ? 'library.skills.discard' : 'library.skills.deleteTitle')}
               </Button>
             </>
           }

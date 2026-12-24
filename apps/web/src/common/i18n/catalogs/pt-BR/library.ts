@@ -268,6 +268,8 @@ export const library: Record<keyof typeof en, string> = {
   'library.skills.more': 'Mais em /{name}',
   'library.skills.deleteQuestion': 'Apagar /{name}?',
   'library.skills.deleteText': 'O time não consegue mais chamá-la.',
+  'library.skills.discardQuestion': 'Descartar /{name}?',
+  'library.skills.discardText': 'Ela ainda não foi usada. A proposta será apagada.',
   'library.catalog.addOne': 'Adicionar {title}',
   'library.brain.moreNotes.one': 'Mais {n} nota',
   'library.brain.moreNotes.other': 'Mais {n} notas',

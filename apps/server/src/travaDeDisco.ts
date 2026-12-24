@@ -1,5 +1,5 @@
 import type { WorkspaceLanguage } from '@broto/types'
-import { traduzNoIdioma } from './http/idioma'
+import { translateInLanguage } from './http/language'
 
 const GB = 1024 ** 3
 
@@ -21,7 +21,7 @@ export const emGb = (b: number, idioma: WorkspaceLanguage = 'en') => {
 }
 
 export function textoDaTrava(livre: number, idioma: WorkspaceLanguage = 'en') {
-  return traduzNoIdioma(
+  return translateInLanguage(
     idioma,
     'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.',
     { free: emGb(livre, idioma), restore: emGb(DISCO_DESTRAVA, idioma) },

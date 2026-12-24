@@ -1,4 +1,4 @@
-export const enderecos: Record<string, string> = {
+export const addresses: Record<string, string> = {
   "could not find that repository or path, not even with the team's GitHub app: give it access to the repository":
     'não achei esse repositório ou caminho, nem com o app do GitHub do time: dê a ele acesso ao repositório',
   'could not find that repository or path; if it is private, connect the GitHub app to the team with access to it':

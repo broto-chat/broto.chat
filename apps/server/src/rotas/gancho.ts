@@ -1,13 +1,13 @@
 import type { Context } from 'hono'
 import { hashDoToken } from '../auth'
-import type { Contexto } from '../http/contexto'
-import { ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { RequestError } from '../http/request'
 
-export function rotas({ app, db, motor }: Contexto) {
+export function rotas({ app, db, motor }: RouteContext) {
   const chamaGancho = async (c: Context) => {
     const v = db.tokenWatcher(hashDoToken(c.req.param('token') ?? ''))
     if (v?.tipo !== 'hook' || v.estado !== 'active' || v.expiraEm <= Date.now())
-      throw new ErroPedido(404, 'Link not found or expired.')
+      throw new RequestError(404, 'Link not found or expired.')
     const corpo =
       c.req.method === 'GET' ? new URL(c.req.url).search.slice(1) : await c.req.text().catch(() => '')
     const entrega =
@@ -17,7 +17,7 @@ export function rotas({ app, db, motor }: Contexto) {
       c.req.header('webhook-id') ??
       null
     if (!motor.callHook(v, corpo.slice(0, 16_000), entrega ? entrega.slice(0, 200) : null))
-      throw new ErroPedido(404, 'Link not found or expired.')
+      throw new RequestError(404, 'Link not found or expired.')
     db.register({
       workspaceId: v.workspaceId,
       tipo: 'vigia.gancho',

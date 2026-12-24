@@ -5,33 +5,33 @@ import { canApprove, describeError, type Id, type Notice, permissionsOf, type Wo
 import type { Cifra } from '../cifra'
 import { laco } from '../enderecoLocal'
 import type { Central } from '../eventos'
-import type { Permissoes } from '../http/contexto'
+import type { Permissions } from '../http/context'
 import { CentralMaquinas, hashToken, novoToken } from '../maquinas'
 import type { Log } from '../observabilidade'
 
-export function criaQuemDecideAgente(db: Db, contextoDe: Permissoes['contextoDe']) {
-  return (wsId: Id, pessoaId: Id, agenteId: Id, maquinasVale: boolean) => {
+export function createAgentDecider(db: Db, contextOf: Permissions['contextoDe']) {
+  return (wsId: Id, personId: Id, agentId: Id, validMachines: boolean) => {
     const ws = db.workspace(wsId)
-    const a = db.agent(agenteId)
-    if (!ws || !a || a.workspaceId !== wsId || !db.role(wsId, pessoaId)) return false
-    const perms = permissionsOf(contextoDe(ws, pessoaId))
+    const a = db.agent(agentId)
+    if (!ws || !a || a.workspaceId !== wsId || !db.role(wsId, personId)) return false
+    const permissionSet = permissionsOf(contextOf(ws, personId))
     return (
-      (maquinasVale && perms.has('maquinas.gerenciar')) ||
-      canApprove(pessoaId, a, db.departments(wsId), perms)
+      (validMachines && permissionSet.has('maquinas.gerenciar')) ||
+      canApprove(personId, a, db.departments(wsId), permissionSet)
     )
   }
 }
 
-export interface DepsMaquinas {
+export interface DepsMachines {
   db: Db
   cfg: Config
   central: Central
   log: Log
   motor: () => Motor
-  quemDecideAgente: ReturnType<typeof criaQuemDecideAgente>
+  quemDecideAgente: ReturnType<typeof createAgentDecider>
 }
 
-export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }: DepsMaquinas) {
+export function createMachines({ db, cfg, central, log, motor, quemDecideAgente }: DepsMachines) {
   return new CentralMaquinas({
     db,
     avisa: (ws, a) => central.avisa(ws, a),
@@ -39,22 +39,22 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
     dataDir: cfg.DATA_DIR,
     programaMaquina: cfg.MAQUINA_BIN,
     esperaMs: cfg.MAQUINA_ESPERA_S * 1000,
-    podeAssumir: (wsId, pessoaId, agenteId) => quemDecideAgente(wsId, pessoaId, agenteId, true),
+    podeAssumir: (wsId, personId, agentId) => quemDecideAgente(wsId, personId, agentId, true),
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
-      for (const ap of db.approvals(workspaceId, 'pending')) {
-        if (ap.agenteId !== agenteId || ap.ferramenta !== 'pedir_ajuda_na_tela') continue
-        db.replyApproval(ap.id, 'feito')
+      for (const approval of db.approvals(workspaceId, 'pending')) {
+        if (approval.agenteId !== agenteId || approval.ferramenta !== 'pedir_ajuda_na_tela') continue
+        db.replyApproval(approval.id, 'feito')
         try {
-          motor().decide(ap.id, 'approved', pessoaId, 'conversation')
+          motor().decide(approval.id, 'approved', pessoaId, 'conversation')
         } catch (e) {
           log.warn('screen help', { erro: describeError(e) })
         }
       }
     },
-    origemPermitida: (origem, host) => {
+    origemPermitida: (origin, host) => {
       try {
-        const o = new URL(origem)
+        const o = new URL(origin)
         return (
           o.origin === new URL(cfg.PUBLIC_URL).origin ||
           (host !== null && o.host === host) ||
@@ -67,7 +67,7 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
   })
 }
 
-export interface DepsMaquinaDoTime {
+export interface TeamDepsMachine {
   db: Db
   cfg: Config
   cifra: Cifra
@@ -76,21 +76,21 @@ export interface DepsMaquinaDoTime {
   avisa: (ws: Id, a: Notice) => void
 }
 
-export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: DepsMaquinaDoTime) {
-  const criandoMaquina = new Map<Id, Promise<Id | null>>()
-  const criaMaquinaDoServidor = async (wsId: Id): Promise<Id | null> => {
+export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: TeamDepsMachine) {
+  const creatingMachine = new Map<Id, Promise<Id | null>>()
+  const createServerMachine = async (wsId: Id): Promise<Id | null> => {
     let m = db.machines(wsId).find((x) => x.tipo === 'server')
     if (!m) {
       const token = novoToken()
-      const nova = db.createMachine(
+      const fresh = db.createMachine(
         { workspaceId: wsId, nome: 'Este servidor', tipo: 'server' },
         hashToken(token),
       )
       try {
-        db.saveSecret(wsId, `maquina:${nova.id}`, await cifra.cifra(token))
-        maquinas.ligaNoServidor(nova, token)
+        db.saveSecret(wsId, `maquina:${fresh.id}`, await cifra.cifra(token))
+        maquinas.ligaNoServidor(fresh, token)
       } catch (e) {
-        db.deleteMachine(nova.id)
+        db.deleteMachine(fresh.id)
         log.warn('team machine', { erro: describeError(e) })
         return null
       }
@@ -100,28 +100,28 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         atorTipo: 'system',
         atorId: null,
         resumo: 'Turned on the machine Este servidor for the agents',
-        dados: { maquinaId: nova.id, tipo: 'servidor' },
+        dados: { maquinaId: fresh.id, tipo: 'servidor' },
       })
-      avisa(wsId, { tipo: 'maquina', maquina: nova })
-      m = nova
+      avisa(wsId, { tipo: 'maquina', maquina: fresh })
+      m = fresh
     }
     db.updateWorkspace(wsId, { ajustes: { maquinaPadraoId: m.id } })
     avisa(wsId, { tipo: 'workspace' })
     for (let i = 0; i < 40 && !maquinas.ligada(m.id); i++) await Bun.sleep(250)
     return m.id
   }
-  const maquinaDoTime = async (ws: Workspace): Promise<Id | null> => {
+  const teamMachine = async (ws: Workspace): Promise<Id | null> => {
     const escolhida = db.workspace(ws.id)?.ajustes.maquinaPadraoId
     if (escolhida !== undefined) return escolhida
     if (cfg.BROTO_INSTALACAO !== 'vps' || !cfg.MAQUINA_BIN) return null
-    let p = criandoMaquina.get(ws.id)
+    let p = creatingMachine.get(ws.id)
     if (!p) {
-      p = criaMaquinaDoServidor(ws.id).finally(() => criandoMaquina.delete(ws.id))
-      criandoMaquina.set(ws.id, p)
+      p = createServerMachine(ws.id).finally(() => creatingMachine.delete(ws.id))
+      creatingMachine.set(ws.id, p)
     }
     return p
   }
-  const religaMaquinas = async () => {
+  const reconnectMachines = async () => {
     for (const w of db.allWorkspaces())
       for (const m of db.machines(w.id)) {
         if (m.tipo !== 'server') continue
@@ -129,5 +129,5 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         if (t) maquinas.ligaNoServidor(m, await cifra.decifra(t))
       }
   }
-  return { maquinaDoTime, religaMaquinas }
+  return { maquinaDoTime: teamMachine, religaMaquinas: reconnectMachines }
 }

@@ -9,9 +9,9 @@ import { z } from 'zod'
 import { abreSessao, hashSenha, pessoaDoPedido } from '../auth'
 import type { Cifra } from '../cifra'
 import { Falha } from '../falha'
-import type { Contexto } from '../http/contexto'
-import { tr, trErro } from '../http/idioma'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr, trError } from '../http/language'
+import { body, RequestError } from '../http/request'
 import { SEGREDO_SSO, workspacesDoDominio } from '../rotasSso'
 import { aleatorio, descobre, dominioDe, Pendentes, pkce, verificaIdToken } from '../sso'
 
@@ -298,7 +298,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       const p = quemLiga(c, ws)
       return c.json({ url: saml ? await comecaSaml(c, ws, p.id) : await comecaOidc(c, ws, p.id) })
     } catch (e) {
-      if (e instanceof ErroLigar) return c.json({ erro: trErro(c, e) }, e.status)
+      if (e instanceof ErroLigar) return c.json({ erro: trError(c, e) }, e.status)
       return c.json({ erro: tr(c, 'Could not reach the provider: {reason}', { reason: e as Error }) }, 502)
     }
   })
@@ -401,7 +401,7 @@ class ErroLigar extends Falha {
   }
 }
 
-export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, avisa }: Contexto) {
+export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, avisa }: RouteContext) {
   rotasSso({ app, db, cifra, publico: cfg.PUBLIC_URL, seguro, avisa: (ws, a) => avisa(ws, a) })
 
   w.get('/sso', (c) => {
@@ -471,22 +471,22 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
   w.post('/sso/domains/verify', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    const b = await corpo(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
+    const b = await body(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
     const x = dominiosDoSso(ws).find((y) => y.dominio === b.dominio)
-    if (!x) throw new ErroPedido(404, "That domain is not in this workspace's SSO.")
+    if (!x) throw new RequestError(404, "That domain is not in this workspace's SSO.")
     if (x.provado) return c.json(x)
     let registros: string[][] = []
     try {
       registros = await consultaTxt(x.registro)
     } catch {}
     if (!registros.some((partes) => partes.join('') === x.valor))
-      throw new ErroPedido(
+      throw new RequestError(
         400,
         'Could not find the TXT record {record} with {value}. DNS can take a few minutes.',
         { record: x.registro, value: x.valor },
       )
     if (!db.ssoDomainProof(ws.id, x.dominio))
-      throw new ErroPedido(409, 'Another workspace has already proven that domain.')
+      throw new RequestError(409, 'Another workspace has already proven that domain.')
     db.register({
       workspaceId: ws.id,
       tipo: 'sso.dominio',
@@ -501,7 +501,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
   w.put('/sso/secret', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    const b = await corpo(c, z.object({ valor: z.string().max(2000) }))
+    const b = await body(c, z.object({ valor: z.string().max(2000) }))
     if (b.valor) db.saveSecret(ws.id, SEGREDO_SSO, await cifra.cifra(b.valor))
     else db.deleteSecret(ws.id, SEGREDO_SSO)
     db.register({
@@ -517,12 +517,12 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
 
   w.post('/sso/test', async (c) => {
     exige(c, 'workspace.ajustes')
-    const b = await corpo(c, z.object({ emissor: z.url() }))
+    const b = await body(c, z.object({ emissor: z.url() }))
     try {
       const d = await descobre(b.emissor)
       return c.json({ ok: true, emissor: d.issuer, autorizacao: d.authorization_endpoint })
     } catch (e) {
-      return c.json({ ok: false, erro: trErro(c, e) })
+      return c.json({ ok: false, erro: trError(c, e) })
     }
   })
 

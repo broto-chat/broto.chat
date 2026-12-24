@@ -31,10 +31,10 @@ import {
   VALIDADE_TICKET_MS,
 } from '../entradaLocal'
 import type { Campos } from '../falha'
-import type { Contexto } from '../http/contexto'
-import { nome } from '../http/esquemas'
-import { idiomaDoPedido, tr, traduzNoIdioma } from '../http/idioma'
-import { corpo, ErroPedido, exigeJson } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { requestLanguage, tr, translateInLanguage } from '../http/language'
+import { body, RequestError, requireJson } from '../http/request'
+import { name } from '../http/schemas'
 import { recusaComEspera } from '../limite'
 import {
   BilhetesDePareamento,
@@ -60,9 +60,9 @@ export function rotas({
   porVerPareamento,
   totp,
   pedidosDeSenha,
-}: Contexto) {
+}: RouteContext) {
   const semeia = async (w: Workspace, p: Person, idioma: WorkspaceLanguage) => {
-    const t = (texto: string, campos?: Campos) => traduzNoIdioma(idioma, texto, campos)
+    const t = (texto: string, campos?: Campos) => translateInLanguage(idioma, texto, campos)
     db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
@@ -109,10 +109,10 @@ export function rotas({
   }
 
   app.post('/api/account/signup', async (c) => {
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
-        nome,
+        nome: name,
         email: z.email(),
         senha: z.string().min(8, 'the password needs at least 8 characters').max(200),
         workspace: z.string().trim().min(1).max(80).optional(),
@@ -121,10 +121,10 @@ export function rotas({
     )
     const convite = b.convite ? db.inviteByToken(b.convite) : null
     if (b.convite && !convite)
-      throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
+      throw new RequestError(404, 'This invitation has already been used or was canceled.')
     if (!convite && db.countPeople() > 0 && !openRegistration(cfg))
-      throw new ErroPedido(403, 'This server only accepts new accounts by invitation.')
-    if (db.personByEmail(b.email)) throw new ErroPedido(409, 'An account with that email already exists.')
+      throw new RequestError(403, 'This server only accepts new accounts by invitation.')
+    if (db.personByEmail(b.email)) throw new RequestError(409, 'An account with that email already exists.')
     const p = db.createPerson(b.email, b.nome, await hashSenha(b.senha))
     if (convite) {
       db.acceptInvite(convite.token, p.id)
@@ -140,7 +140,7 @@ export function rotas({
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
     const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
-    await semeia(w, p, idiomaDoPedido(c))
+    await semeia(w, p, requestLanguage(c))
     db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',
@@ -154,13 +154,10 @@ export function rotas({
   })
 
   app.post('/api/account/sign-in', async (c) => {
-    exigeJson(c)
-    const b = await corpo(
-      c,
-      z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }),
-    )
+    requireJson(c)
+    const b = await body(c, z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }))
     if (workspacesDoDominio(db, b.email).some((w) => w.ajustes.sso.exigir))
-      throw new ErroPedido(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
+      throw new RequestError(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
     const chaveIp = ipDe(c)
     const chaveEmail = b.email.trim().toLowerCase()
     const espera = Math.max(porIp.espera(chaveIp), porConta.espera(chaveEmail), totp.espera(chaveEmail))
@@ -169,7 +166,7 @@ export function rotas({
     if (!p || !(await confereSenha(b.senha, p.senhaHash))) {
       porIp.falhou(chaveIp)
       porConta.falhou(chaveEmail)
-      throw new ErroPedido(401, 'Email or password is incorrect.')
+      throw new RequestError(401, 'Email or password is incorrect.')
     }
     if (p.totp) {
       if (!b.codigo)
@@ -197,10 +194,10 @@ export function rotas({
 
   app.patch('/api/account', async (c) => {
     const p = eu(c)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
-        nome: nome.optional(),
+        nome: name.optional(),
         foto: z
           .string()
           .max(400_000, 'the photo must be smaller than 300 KB')
@@ -231,7 +228,7 @@ export function rotas({
     if (!cred || !(await confereSenha(senha, cred.senhaHash))) {
       porIp.falhou(chaveIp)
       porConta.falhou(chaveEmail)
-      throw new ErroPedido(403, erro)
+      throw new RequestError(403, erro)
     }
     if (codigo !== undefined && cred.totp) {
       if (!codigo)
@@ -258,7 +255,7 @@ export function rotas({
   const pareamentos = new BilhetesDePareamento()
   app.post('/api/account/password', async (c) => {
     const p = eu(c)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         atual: z.string(),
@@ -279,7 +276,7 @@ export function rotas({
 
   app.delete('/api/account', async (c) => {
     const p = eu(c)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({ senha: z.string(), codigo: z.string().max(20).optional(), confirma: z.literal(true) }),
     )
@@ -331,13 +328,13 @@ export function rotas({
 
   app.delete('/api/account/sessions/:id', (c) => {
     const p = eu(c)
-    if (!db.closeSessionById(p.id, c.req.param('id'))) throw new ErroPedido(404, 'Session not found.')
+    if (!db.closeSessionById(p.id, c.req.param('id'))) throw new RequestError(404, 'Session not found.')
     return c.json({ ok: true })
   })
 
   app.post('/api/account/tokens', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ nome: z.string().trim().min(1).max(80) }))
+    const b = await body(c, z.object({ nome: z.string().trim().min(1).max(80) }))
     const token = novoTokenPessoal()
     db.createSession(hashDoToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
     return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
@@ -351,16 +348,16 @@ export function rotas({
 
   app.post('/api/account/two-factor/enable', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ segredo: z.string().min(16).max(64), codigo: z.string() }))
+    const b = await body(c, z.object({ segredo: z.string().min(16).max(64), codigo: z.string() }))
     if (db.credentials(p.id)?.totp)
-      throw new ErroPedido(409, '2FA is already on. Turn it off before changing the authenticator.')
+      throw new RequestError(409, '2FA is already on. Turn it off before changing the authenticator.')
     const chave = p.email.trim().toLowerCase()
     const espera = totp.espera(chave)
     if (espera) return recusaComEspera(c, espera)
     const passo = passoTotp(b.segredo, b.codigo)
     if (passo === null) {
       totp.falhou(chave)
-      throw new ErroPedido(400, 'That code is incorrect. Try the next one.')
+      throw new RequestError(400, 'That code is incorrect. Try the next one.')
     }
     totp.acertou(chave)
     db.updatePerson(p.id, { totp: await cifra.cifra(b.segredo) })
@@ -371,7 +368,7 @@ export function rotas({
 
   app.post('/api/account/two-factor/disable', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ senha: z.string(), codigo: z.string().max(20).optional() }))
+    const b = await body(c, z.object({ senha: z.string(), codigo: z.string().max(20).optional() }))
     const recusa = await confereDeNovo(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (recusa) return recusa
     pareamentos.cancelaDe(p.id)
@@ -380,9 +377,9 @@ export function rotas({
 
   app.post('/api/workspaces', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ nome }))
+    const b = await body(c, z.object({ nome: name }))
     const w = db.createWorkspace(b.nome, p.id)
-    await semeia(w, p, idiomaDoPedido(c))
+    await semeia(w, p, requestLanguage(c))
     db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',
@@ -398,20 +395,20 @@ export function rotas({
   const entradaLocalAberta = (c: Context) => entradaLocalLigada(cfg) && pedidoDoProprioComputador(c)
   app.post('/api/system/local-sign-in', (c) => {
     doApp(c)
-    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
+    if (!entradaLocalAberta(c)) throw new RequestError(404, 'Not found.')
     return c.json({ bilhete: bilhetes.emite(), validadeS: VALIDADE_TICKET_MS / 1000 })
   })
   app.get('/api/account/sign-in-this-computer', (c) => c.json({ disponivel: entradaLocalAberta(c) }))
   app.post('/api/account/sign-in-this-computer', async (c) => {
-    if (!entradaLocalAberta(c)) throw new ErroPedido(404, 'Not found.')
+    if (!entradaLocalAberta(c)) throw new RequestError(404, 'Not found.')
     const chaveIp = ipDe(c)
     const espera = porIp.espera(chaveIp)
     if (espera) return recusaComEspera(c, espera)
-    const b = await corpo(c, z.object({ bilhete: z.string().min(1).max(200) }))
+    const b = await body(c, z.object({ bilhete: z.string().min(1).max(200) }))
     const dono = bilhetes.gasta(b.bilhete) ? db.oldestPerson() : null
     if (!dono) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Invalid or expired ticket.')
+      throw new RequestError(401, 'Invalid or expired ticket.')
     }
     abreSessao(c, db, dono, seguro, { duracaoMs: DURACAO_ENTRADA_LOCAL_MS, nome: 'Este computador' })
     for (const w of db.workspacesOf(dono.id))
@@ -432,7 +429,7 @@ export function rotas({
 
   app.post('/api/account/pair-phone', (c) => {
     const p = pessoaDoPedido(c, db)
-    if (!p || !hashDaSessao(c)) throw new ErroPedido(401, 'Sign in to your account.')
+    if (!p || !hashDaSessao(c)) throw new RequestError(401, 'Sign in to your account.')
     const bilhete = pareamentos.emite(p.id)
     return c.json({
       bilhete,
@@ -441,17 +438,17 @@ export function rotas({
     })
   })
   app.post('/api/account/pair-phone/view', async (c) => {
-    exigeJson(c)
+    requireJson(c)
     const chaveIp = ipDe(c)
     const espera = Math.max(porIp.espera(chaveIp), porVerPareamento.espera(chaveIp))
     if (espera) return recusaComEspera(c, espera)
     porVerPareamento.falhou(chaveIp)
-    const b = await corpo(c, z.object({ bilhete: z.string().min(1).max(200) }))
+    const b = await body(c, z.object({ bilhete: z.string().min(1).max(200) }))
     const v = pareamentos.espia(b.bilhete)
     const pessoa = v ? db.person(v.pessoaId) : null
     if (!v || !pessoa) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Invalid or expired ticket.')
+      throw new RequestError(401, 'Invalid or expired ticket.')
     }
     return c.json({
       nome: pessoa.nome,
@@ -461,11 +458,11 @@ export function rotas({
     })
   })
   app.post('/api/account/pair-phone/sign-in', async (c) => {
-    exigeJson(c)
+    requireJson(c)
     const chaveIp = ipDe(c)
     const espera = porIp.espera(chaveIp)
     if (espera) return recusaComEspera(c, espera)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         bilhete: z.string().min(1).max(200),
@@ -477,7 +474,7 @@ export function rotas({
     const pessoa = dono ? db.person(dono) : null
     if (!pessoa) {
       porIp.falhou(chaveIp)
-      throw new ErroPedido(401, 'Invalid or expired ticket.')
+      throw new RequestError(401, 'Invalid or expired ticket.')
     }
     const sessao = b.app
       ? abreSessaoDoApp(

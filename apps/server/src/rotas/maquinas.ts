@@ -1,8 +1,8 @@
 import type { HealthResponse, Id } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 import { hashToken, novoToken } from '../maquinas'
 import { cloudInitDaVps, nomeDeHost, type ProvedorNuvem } from '../nuvem'
 
@@ -17,7 +17,7 @@ export function rotas({
   visao,
   registraMudancaDaTela,
   exige,
-}: Contexto) {
+}: RouteContext) {
   const comandoMaquina = (token: string) =>
     `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/machine/install.sh | sh -s -- --token ${token}`
 
@@ -46,7 +46,7 @@ export function rotas({
   w.get('/clouds/:id/prices', async (c) => {
     const ws = c.get('workspace')
     const n = nuvens.find((x) => x.id === c.req.param('id'))
-    if (!n) throw new ErroPedido(404, 'Unknown provider.')
+    if (!n) throw new RequestError(404, 'Unknown provider.')
     const chave = `${ws.id}:${n.id}`
     const guardado = precosDaNuvem.get(chave)
     if (guardado && Date.now() - guardado.em < 3_600_000) return c.json(guardado.precos)
@@ -103,11 +103,11 @@ export function rotas({
   w.post('/machines', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         nome: z.string().trim().min(1).max(60),
-        tipo: enumeraAceitandoAntigo('machines.type', ['server', 'docker', 'connected', 'cloud']),
+        tipo: listAcceptingOld('machines.type', ['server', 'docker', 'connected', 'cloud']),
         provedor: z.enum(['digitalocean', 'hetzner']).optional(),
         regiao: z.string().max(20).optional(),
         tamanho: z.string().max(40).optional(),
@@ -116,15 +116,15 @@ export function rotas({
     const nuvem = b.tipo === 'cloud' ? nuvens.find((n) => n.id === b.provedor) : undefined
     let chaveNuvem: string | null = null
     if (b.tipo === 'cloud') {
-      if (!nuvem) throw new ErroPedido(400, 'Pick the cloud provider.')
+      if (!nuvem) throw new RequestError(400, 'Pick the cloud provider.')
       if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(cfg.PUBLIC_URL))
-        throw new ErroPedido(
+        throw new RequestError(
           400,
           'The cloud machine needs to reach this server: set PUBLIC_URL to a public address.',
         )
       chaveNuvem = await chaveDaNuvem(ws.id, nuvem)
       if (!chaveNuvem)
-        throw new ErroPedido(400, 'Save the API key as {name} in the vault first.', { name: nuvem.chave })
+        throw new RequestError(400, 'Save the API key as {name} in the vault first.', { name: nuvem.chave })
     }
     const token = novoToken()
     const m = db.createMachine({ workspaceId: ws.id, nome: b.nome, tipo: b.tipo }, hashToken(token))
@@ -149,7 +149,7 @@ export function rotas({
       } else if (b.tipo === 'docker') await maquinas.ligaNoDocker(m, token)
     } catch (e) {
       db.deleteMachine(m.id)
-      throw ErroPedido.de(400, e)
+      throw RequestError.from(400, e)
     }
     db.register({
       workspaceId: ws.id,
@@ -169,8 +169,8 @@ export function rotas({
   w.post('/machines/:id/token', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    if (m.tipo !== 'connected') throw new ErroPedido(400, 'Only connected machines can rotate their token.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    if (m.tipo !== 'connected') throw new RequestError(400, 'Only connected machines can rotate their token.')
     const token = novoToken()
     maquinas.remove(m)
     db.updateMachine(m.id, { tokenHash: hashToken(token), estado: 'new' })
@@ -180,8 +180,8 @@ export function rotas({
   w.patch('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    const b = await corpo(c, z.object({ nome: z.string().trim().min(1).max(60) }))
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    const b = await body(c, z.object({ nome: z.string().trim().min(1).max(60) }))
     const nova = db.updateMachine(m.id, b)
     if (b.nome !== m.nome)
       registraMudancaDaTela(c, {
@@ -199,13 +199,13 @@ export function rotas({
   w.delete('/machines/:id', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
+    const m = ofWs(db.machine(c.req.param('id')), ws)
     if (m.nuvem) {
       const n = nuvens.find((x) => x.id === m.nuvem?.provedor)
       const chave = n && (await chaveDaNuvem(ws.id, n))
       if (n && chave)
         await n.apaga(chave, m.nuvem.idExterno).catch((e) => {
-          throw new ErroPedido(409, 'Could not delete the VPS: {reason}', { reason: e as Error })
+          throw new RequestError(409, 'Could not delete the VPS: {reason}', { reason: e as Error })
         })
     }
     maquinas.remove(m)
@@ -233,16 +233,16 @@ export function rotas({
   })
 
   w.get('/machines/:id/health', async (c) => {
-    const m = doWs(db.machine(c.req.param('id')), c.get('workspace'))
-    if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
+    const m = ofWs(db.machine(c.req.param('id')), c.get('workspace'))
+    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
     return c.json(await maquinas.pede<HealthResponse>(m.id, { tipo: 'saude' }, 10_000))
   })
 
   w.post('/machines/:id/restart', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
     await maquinas.pede(m.id, { tipo: 'reinicia' }, 10_000)
     db.register({
       workspaceId: ws.id,
@@ -257,7 +257,7 @@ export function rotas({
 
   w.get('/machines/:id/log', (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
+    const m = ofWs(db.machine(c.req.param('id')), ws)
     return c.json({
       eventos: db.events(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
       ordens: maquinas.registro(m.id).slice(0, 100),
@@ -266,12 +266,12 @@ export function rotas({
 
   w.get('/machines/:id/screen/:agente/photo', async (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    const a = doWs(db.agent(c.req.param('agente')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
-    if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('agente')), ws)
+    if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
+    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
     const t = await maquinas.tela(m.id, a.id).catch((e) => {
-      throw ErroPedido.de(409, e)
+      throw RequestError.from(409, e)
     })
     return new Response(Buffer.from(t.png, 'base64'), {
       headers: { 'content-type': 'image/png', 'cache-control': 'no-store' },
@@ -280,9 +280,9 @@ export function rotas({
 
   w.get('/machines/:id/screen/:agente/thumbnail', async (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    const a = doWs(db.agent(c.req.param('agente')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('agente')), ws)
+    if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     if (!maquinas.ligada(m.id)) return c.body(null, 204)
     const largura = Math.min(960, Math.max(160, Number(c.req.query('largura')) || 480))
     const t = await maquinas.miniatura(m.id, a.id, largura).catch(() => null)
@@ -294,18 +294,18 @@ export function rotas({
 
   w.get('/machines/:id/screen/:agente', (c) => {
     const ws = c.get('workspace')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    const a = doWs(db.agent(c.req.param('agente')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('agente')), ws)
+    if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     return c.json(maquinas.estadoTela(m.id, a.id))
   })
 
   w.get('/machines/:id/screen/:agente/usage', async (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa')
-    const m = doWs(db.machine(c.req.param('id')), ws)
-    const a = doWs(db.agent(c.req.param('agente')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
+    const m = ofWs(db.machine(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('agente')), ws)
+    if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     const JANELA = 120_000
     const vazio = { agora: Date.now(), janelaMs: JANELA, atual: null, ultimo: null, recentes: [] }
     if (!maquinas.ligada(m.id)) return c.json(vazio)

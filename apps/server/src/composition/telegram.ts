@@ -12,21 +12,21 @@ export interface DepsTelegram {
   app: () => Pick<Hono, 'request'>
 }
 
-export function criaTelegram({ db, cfg, cifra, fetchTelegram, app }: DepsTelegram) {
+export function createTelegram({ db, cfg, cifra, fetchTelegram, app }: DepsTelegram) {
   return new PonteTelegram({
     db,
     cifra,
     publicUrl: cfg.PUBLIC_URL,
     ...(fetchTelegram ? { fetch: fetchTelegram } : {}),
-    chamaApi: (metodo, caminho, token, corpo) =>
+    chamaApi: (method, path, token, body) =>
       Promise.resolve(
-        app().request(`http://broto.local${caminho}`, {
-          method: metodo,
+        app().request(`http://broto.local${path}`, {
+          method: method,
           headers: {
             authorization: `Bearer ${token}`,
-            ...(corpo ? { 'content-type': 'application/json' } : {}),
+            ...(body ? { 'content-type': 'application/json' } : {}),
           },
-          ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+          ...(body ? { body: JSON.stringify(body) } : {}),
         }),
       ),
   })

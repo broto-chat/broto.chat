@@ -1,4 +1,4 @@
-export const textos: Record<string, string> = {
+export const texts: Record<string, string> = {
   'If that email has an account, a link to create a new password is on its way.':
     'Se esse e-mail tiver conta, chega um link para criar uma senha nova.',
   'Your new password on broto.chat': 'Sua senha nova no broto.chat',

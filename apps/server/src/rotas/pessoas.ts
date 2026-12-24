@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
-export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTela, exige }: Contexto) {
+export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTela, exige }: RouteContext) {
   w.get('/people', (c) => {
     const ws = c.get('workspace')
     return c.json({
@@ -16,10 +16,10 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
   w.patch('/members/:id', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
-        cargo: enumeraAceitandoAntigo('members.role', ['owner', 'admin', 'member']).optional(),
+        cargo: listAcceptingOld('members.role', ['owner', 'admin', 'member']).optional(),
         cargos: z.array(z.string().max(60)).max(50).optional(),
         setores: z.array(z.string().max(60)).max(200).optional(),
         escopo: z.enum(['tudo', 'setores', 'proprio']).nullable().optional(),
@@ -27,11 +27,11 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     )
     const alvo = c.req.param('id')
     const atual = db.role(ws.id, alvo)
-    if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
+    if (!atual) throw new RequestError(404, 'That person is not on the team.')
     if (b.setores !== undefined || b.escopo !== undefined) {
       exige(c, 'pessoas.gerenciar')
       const daqui = new Set(db.departments(ws.id).map((s) => s.id))
-      if (b.setores?.some((id) => !daqui.has(id))) throw new ErroPedido(404, 'Department not found.')
+      if (b.setores?.some((id) => !daqui.has(id))) throw new RequestError(404, 'Department not found.')
       const antes = db.member(ws.id, alvo)
       const visao = {
         ...(b.setores !== undefined ? { setores: b.setores } : {}),
@@ -64,9 +64,9 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       const antes = db.member(ws.id, alvo)?.cargos ?? []
       for (const id of b.cargos) {
         const ct = daqui.find((x) => x.id === id)
-        if (!ct) throw new ErroPedido(404, 'Role not found.')
+        if (!ct) throw new RequestError(404, 'Role not found.')
         if (!antes.includes(id) && ct.permissoes.some((x) => !meus.has(x)))
-          throw new ErroPedido(403, 'The role {role} grants things you cannot grant.', { role: ct.nome })
+          throw new RequestError(403, 'The role {role} grants things you cannot grant.', { role: ct.nome })
       }
       db.changeMemberRoles(ws.id, alvo, b.cargos)
       registraMudancaDaTela(c, {
@@ -88,13 +88,13 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       avisa(ws.id, { tipo: 'membros' })
     }
     if (!b.cargo || b.cargo === atual) return c.json(db.members(ws.id))
-    if (c.get('cargo') !== 'owner') throw new ErroPedido(403, "Only an owner can change people's roles.")
+    if (c.get('cargo') !== 'owner') throw new RequestError(403, "Only an owner can change people's roles.")
     if (
       atual === 'owner' &&
       b.cargo !== 'owner' &&
       db.members(ws.id).filter((m) => m.cargo === 'owner').length < 2
     )
-      throw new ErroPedido(409, 'The team needs at least one owner.')
+      throw new RequestError(409, 'The team needs at least one owner.')
     db.changeRole(ws.id, alvo, b.cargo)
     registraMudancaDaTela(c, {
       alvoTipo: 'pessoa',
@@ -122,11 +122,11 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     const alvo = c.req.param('id')
     if (alvo !== p.id) exige(c, 'pessoas.gerenciar')
     const atual = db.role(ws.id, alvo)
-    if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
+    if (!atual) throw new RequestError(404, 'That person is not on the team.')
     if (atual === 'owner' && c.get('cargo') !== 'owner' && alvo !== p.id)
-      throw new ErroPedido(403, 'Only an owner can remove another owner.')
+      throw new RequestError(403, 'Only an owner can remove another owner.')
     if (atual === 'owner' && db.members(ws.id).filter((m) => m.cargo === 'owner').length < 2)
-      throw new ErroPedido(409, 'The team needs at least one owner. Transfer ownership before leaving.')
+      throw new RequestError(409, 'The team needs at least one owner. Transfer ownership before leaving.')
     const saiu = db.member(ws.id, alvo)
     db.removeMember(ws.id, alvo)
     if (saiu)

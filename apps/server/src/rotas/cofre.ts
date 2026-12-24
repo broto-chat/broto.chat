@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
 
-export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Contexto) {
+export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: RouteContext) {
   const esquemaCofre = z.object({
     tipo: z.enum(['login', 'chave']),
     nome: z.string().trim().min(1).max(80),
@@ -19,11 +19,11 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
   w.post('/vault', async (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaCofre)
+    const b = await body(c, esquemaCofre)
     if (b.tipo === 'chave' && !/^[A-Z][A-Z0-9_]{0,63}$/.test(b.nome))
-      throw new ErroPedido(400, 'A key name is uppercase, like GITHUB_TOKEN.')
+      throw new RequestError(400, 'A key name is uppercase, like GITHUB_TOKEN.')
     if (db.vaultItemByName(ws.id, b.nome))
-      throw new ErroPedido(409, '{name} already exists in the vault.', { name: b.nome })
+      throw new RequestError(409, '{name} already exists in the vault.', { name: b.nome })
     const { valor, ...resto } = b
     const it = db.createVaultItem(
       { workspaceId: ws.id, ...resto, criadoPor: c.get('pessoa').id },
@@ -44,13 +44,13 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
   w.patch('/vault/:id', async (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
-    const it = doWs(db.vaultItem(c.req.param('id')), ws)
-    const b = await corpo(c, esquemaCofre.omit({ tipo: true }).partial())
+    const it = ofWs(db.vaultItem(c.req.param('id')), ws)
+    const b = await body(c, esquemaCofre.omit({ tipo: true }).partial())
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const { valor, ...resto } = Object.fromEntries(
       Object.entries(b).filter(([k]) => k in enviado),
     ) as typeof b
-    for (const id of resto.agentes ?? []) doWs(db.agent(id), ws)
+    for (const id of resto.agentes ?? []) ofWs(db.agent(id), ws)
     const novo = db.updateVaultItem(it.id, {
       ...resto,
       ...(valor ? { valorCifrado: await cifra.cifra(valor) } : {}),
@@ -81,14 +81,14 @@ export function rotas({ w, db, cifra, avisa, exige, registraMudancaDaTela }: Con
 
   w.get('/vault/:id/history', (c) => {
     const ws = c.get('workspace')
-    const it = doWs(db.vaultItem(c.req.param('id')), ws)
+    const it = ofWs(db.vaultItem(c.req.param('id')), ws)
     return c.json(db.events(ws.id, 100, { tipo: 'cofre.', dado: ['itemId', it.id] }))
   })
 
   w.delete('/vault/:id', (c) => {
     exige(c, 'cofre.gerenciar')
     const ws = c.get('workspace')
-    const it = doWs(db.vaultItem(c.req.param('id')), ws)
+    const it = ofWs(db.vaultItem(c.req.param('id')), ws)
     db.deleteVaultItem(it.id)
     registraMudancaDaTela(c, {
       alvoTipo: 'cofre',

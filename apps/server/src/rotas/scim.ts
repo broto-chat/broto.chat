@@ -10,7 +10,7 @@ import {
 } from '@broto/types'
 import type { Context, Env, Hono } from 'hono'
 import { hashSenha } from '../auth'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 import { hashTokenScim, novoTokenScim } from '../scim'
 import { aleatorio, dominioDe } from '../sso'
 
@@ -437,7 +437,7 @@ const LISTA = 'urn:ietf:params:scim:api:messages:2.0:ListResponse'
 const ERRO = 'urn:ietf:params:scim:api:messages:2.0:Error'
 const PATCH = 'urn:ietf:params:scim:api:messages:2.0:PatchOp'
 
-export function rotas({ app, w, cfg, db, exige, avisa }: Contexto) {
+export function rotas({ app, w, cfg, db, exige, avisa }: RouteContext) {
   rotasScim({ app, db, publico: cfg.PUBLIC_URL, avisa: (ws, a) => avisa(ws, a) })
 
   w.get('/scim', (c) => {

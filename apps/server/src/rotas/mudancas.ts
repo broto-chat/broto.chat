@@ -8,10 +8,10 @@ import {
 } from '@broto/engine'
 import type { Notice, Proposal, Workspace } from '@broto/types'
 import { Falha } from '../falha'
-import type { Contexto } from '../http/contexto'
-import { ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { RequestError } from '../http/request'
 
-export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo, exige }: Contexto) {
+export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo, exige }: RouteContext) {
   w.get('/changes', (c) => {
     const ws = c.get('workspace')
     const alvo = c.req.query('alvo')
@@ -35,7 +35,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/changes/:id/undo', (c) => {
     const ws = c.get('workspace')
     const m = db.change(c.req.param('id'))
-    if (!m || m.workspaceId !== ws.id) throw new ErroPedido(404, 'Change not found.')
+    if (!m || m.workspaceId !== ws.id) throw new RequestError(404, 'Change not found.')
     const precisa = permissaoParaDesfazer(m)
     const cuida = m.alvoTipo === 'agente' && db.agent(m.alvoId)?.responsavelId === c.get('pessoa').id
     if (!permissoes(c).has(precisa) && !cuida) exige(c, precisa)
@@ -43,12 +43,12 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     try {
       confereDesfazer(db, ws, m, c.get('pessoa').id)
     } catch (erro) {
-      throw new ErroPedido(403, '{reason}.', { reason: erro as Error })
+      throw new RequestError(403, '{reason}.', { reason: erro as Error })
     }
     try {
       return c.json(desfaz(db, m.id, c.get('pessoa').id, (a) => avisa(ws.id, a), ganchosGestao))
     } catch (erro) {
-      throw new ErroPedido(409, '{reason}.', { reason: erro as Error })
+      throw new RequestError(409, '{reason}.', { reason: erro as Error })
     }
   })
 
@@ -61,13 +61,13 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/proposals/:id/apply', (c) => {
     const ws = c.get('workspace')
     const p = db.proposal(c.req.param('id'))
-    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
-    if (p.estado !== 'open') throw new ErroPedido(409, 'This proposal has already been decided.')
+    if (!p || p.workspaceId !== ws.id) throw new RequestError(404, 'Proposal not found.')
+    if (p.estado !== 'open') throw new RequestError(409, 'This proposal has already been decided.')
     const pessoa = c.get('pessoa')
     try {
       for (const item of p.itens) confereItem(db, ws, item, pessoa.id)
     } catch (erro) {
-      throw new ErroPedido(403, 'Cannot apply: {reason}.', { reason: erro as Error })
+      throw new RequestError(403, 'Cannot apply: {reason}.', { reason: erro as Error })
     }
     const avisos: Notice[] = []
     const depois: (() => void)[] = []
@@ -95,7 +95,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
         }
       })
     } catch (erro) {
-      throw new ErroPedido(409, 'Could not apply: {reason}.', { reason: erro as Error })
+      throw new RequestError(409, 'Could not apply: {reason}.', { reason: erro as Error })
     }
     for (const f of depois) f()
     for (const a of avisos) avisa(ws.id, a)
@@ -107,9 +107,9 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.post('/proposals/:id/reject', (c) => {
     const ws = c.get('workspace')
     const p = db.proposal(c.req.param('id'))
-    if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
+    if (!p || p.workspaceId !== ws.id) throw new RequestError(404, 'Proposal not found.')
     if (!db.decideProposal(p.id, 'declined', c.get('pessoa').id))
-      throw new ErroPedido(409, 'This proposal has already been decided.')
+      throw new RequestError(409, 'This proposal has already been decided.')
     db.register({
       workspaceId: ws.id,
       tipo: 'gestao.proposta_recusada',

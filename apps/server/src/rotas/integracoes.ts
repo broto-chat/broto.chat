@@ -1,10 +1,10 @@
 import type { Id } from '@broto/types'
 import { z } from 'zod'
 import { hashDoToken } from '../auth'
-import type { Contexto } from '../http/contexto'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
 
-export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
+export function rotas({ w, cfg, db, avisa, exige }: RouteContext) {
   w.get('/integrations', (c) => {
     exige(c, 'apps.conectar')
     return c.json(db.integrations(c.get('workspace').id))
@@ -18,16 +18,16 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   const canaisValidos = (ws: Id, ids: string[]) => {
     const meus = new Set(db.channels(ws).map((x) => x.id))
     if (ids.some((x) => !meus.has(x)))
-      throw new ErroPedido(400, 'One of the channels does not belong to this workspace.')
+      throw new RequestError(400, 'One of the channels does not belong to this workspace.')
     return [...new Set(ids)]
   }
 
   w.post('/integrations', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaIntegracao)
+    const b = await body(c, esquemaIntegracao)
     if (db.integrations(ws.id).length >= 50)
-      throw new ErroPedido(409, 'You reached the limit of 50 integrations.')
+      throw new RequestError(409, 'You reached the limit of 50 integrations.')
     const token = `brti_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
     const i = db.createIntegration(
       {
@@ -55,9 +55,9 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   w.patch('/integrations/:id', async (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    const i = doWs(db.integration(c.req.param('id')), ws)
-    if (i.revogadaEm) throw new ErroPedido(404, 'Not found.')
-    const b = await corpo(c, esquemaIntegracao.partial())
+    const i = ofWs(db.integration(c.req.param('id')), ws)
+    if (i.revogadaEm) throw new RequestError(404, 'Not found.')
+    const b = await body(c, esquemaIntegracao.partial())
     const nova = db.updateIntegration(i.id, {
       ...(b.nome ? { nome: b.nome } : {}),
       ...(b.descricao !== undefined ? { descricao: b.descricao } : {}),
@@ -70,7 +70,7 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
   w.delete('/integrations/:id', (c) => {
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
-    const i = doWs(db.integration(c.req.param('id')), ws)
+    const i = ofWs(db.integration(c.req.param('id')), ws)
     db.revokeIntegration(i.id)
     db.register({
       workspaceId: ws.id,

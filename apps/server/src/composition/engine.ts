@@ -8,10 +8,10 @@ import type { Enviador } from '../email'
 import { ipPrivadoLiberado } from '../enderecoLocal'
 import type { Central } from '../eventos'
 import type { Campos } from '../falha'
-import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
+import { personLanguage, translateInLanguage } from '../http/language'
 import type { CentralMaquinas } from '../maquinas'
 import type { Log } from '../observabilidade'
-import type { criaContasIa } from './contasIa'
+import type { createAiAccounts } from './aiAccounts'
 
 export interface DepsApps {
   db: Db
@@ -21,7 +21,7 @@ export interface DepsApps {
   tokenGithubApp: (ws: Id) => Promise<string>
 }
 
-export function criaApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps) {
+export function createApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps) {
   return new Apps({
     db,
     publicUrl: cfg.PUBLIC_URL,
@@ -45,7 +45,7 @@ export function criaApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps) 
   })
 }
 
-export interface DepsMotor {
+export interface DepsEngine {
   db: Db
   cfg: Config
   cifra: Cifra
@@ -53,14 +53,14 @@ export interface DepsMotor {
   maquinas: CentralMaquinas
   chaves: Map<string, string>
   ambiente: Record<string, string | undefined>
-  contas: ReturnType<typeof criaContasIa>
+  contas: ReturnType<typeof createAiAccounts>
   ganchos: GanchosGestao
   avisa: (ws: Id, a: Notice) => void
-  registraErro: (wsId: Id, erro: { tipo: string; mensagem: string }, onde: string) => void
+  registraErro: (wsId: Id, error: { tipo: string; mensagem: string }, where: string) => void
   maquinaDoTime: (ws: Workspace) => Promise<Id | null>
 }
 
-export function criaMotor(d: DepsMotor) {
+export function createEngine(d: DepsEngine) {
   const { db, cfg, cifra, chaves, ambiente } = d
   const { contaPara, marcaConta, contaOk, enderecoLocalDaConta } = d.contas
   return new Motor({
@@ -86,8 +86,8 @@ export function criaMotor(d: DepsMotor) {
     ...(cfg.MEMORIA_EMBEDDINGS === 'ligado' ? { embeddings: { modelo: cfg.MEMORIA_EMBEDDING_MODELO } } : {}),
     openaiBase: cfg.OPENAI_BASE_URL,
     redeContasIa: (base) => {
-      const liberado = cfg.CONTAS_IA_REDE_PRIVADA ? ipPrivadoLiberado(base) : null
-      return { excecoes: liberado ? [liberado] : [] }
+      const released = cfg.CONTAS_IA_REDE_PRIVADA ? ipPrivadoLiberado(base) : null
+      return { excecoes: released ? [released] : [] }
     },
     maquinas: d.maquinas,
     maquinaPadrao: d.maquinaDoTime,
@@ -102,7 +102,7 @@ export function criaMotor(d: DepsMotor) {
   })
 }
 
-export interface DepsGanchos {
+export interface DepsHooks {
   ganchos: GanchosGestao
   db: Db
   cfg: Config
@@ -113,41 +113,32 @@ export interface DepsGanchos {
   avisa: (ws: Id, a: Notice) => void
 }
 
-export function preencheGanchosGestao({
-  ganchos,
-  db,
-  cfg,
-  enviador,
-  log,
-  apps,
-  maquinas,
-  avisa,
-}: DepsGanchos) {
-  ganchos.convidou = (cv, ws, quem) => {
+export function fillManagementHooks({ ganchos, db, cfg, enviador, log, apps, maquinas, avisa }: DepsHooks) {
+  ganchos.convidou = (cv, ws, who) => {
     if (!enviador) return
-    const convidante = quem ? db.person(quem) : null
-    const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(convidante), texto, campos)
-    const campos = {
+    const convidante = who ? db.person(who) : null
+    const t = (text: string, fields?: Campos) => translateInLanguage(personLanguage(convidante), text, fields)
+    const fields = {
       inviter: convidante?.nome || t('Someone'),
       workspace: ws.nome,
       link: `${cfg.PUBLIC_URL}/convite/${cv.token}`,
     }
     enviador({
       para: cv.email,
-      assunto: t('{inviter} invited you to {workspace} on broto.chat', campos),
+      assunto: t('{inviter} invited you to {workspace} on broto.chat', fields),
       texto: t(
         '{inviter} invited you to the team {workspace}, where people and agents work together.\n\nJoin here:\n{link}',
-        campos,
+        fields,
       ),
     }).catch((e) => log.error('convite', { erro: describeError(e) }))
   }
-  ganchos.conexaoMudou = (cx, ligar) => {
+  ganchos.conexaoMudou = (cx, enable) => {
     void apps
       .close(cx.id)
       .then(async () => {
-        if (!ligar) return
-        const nova = await apps.test(cx)
-        avisa(cx.workspaceId, { tipo: 'conexao', conexao: nova })
+        if (!enable) return
+        const fresh = await apps.test(cx)
+        avisa(cx.workspaceId, { tipo: 'conexao', conexao: fresh })
       })
       .catch((e) => log.error('app', { erro: describeError(e) }))
   }
@@ -158,21 +149,29 @@ export function preencheGanchosGestao({
   ganchos.maquinaApagada = (m) => maquinas.remove(m)
 }
 
-export function criaLiga({ db, apps, avisa }: { db: Db; apps: Apps; avisa: (ws: Id, a: Notice) => void }) {
-  return async (conexao: Connection) => {
-    if (conexao.autenticacao === 'oauth') {
+export function createBindings({
+  db,
+  apps,
+  avisa,
+}: {
+  db: Db
+  apps: Apps
+  avisa: (ws: Id, a: Notice) => void
+}) {
+  return async (connection: Connection) => {
+    if (connection.autenticacao === 'oauth') {
       try {
-        const url = await apps.startInput(conexao)
-        return { conexao: db.connection(conexao.id) ?? conexao, entrar: url }
-      } catch (erro) {
-        const nova = db.updateConnection(conexao.id, {
+        const url = await apps.startInput(connection)
+        return { conexao: db.connection(connection.id) ?? connection, entrar: url }
+      } catch (error) {
+        const fresh = db.updateConnection(connection.id, {
           estado: 'error',
-          erro: (erro as Error).message.slice(0, 300),
+          erro: (error as Error).message.slice(0, 300),
         })
-        if (nova) avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })
-        return { conexao: nova ?? conexao, entrar: null }
+        if (fresh) avisa(fresh.workspaceId, { tipo: 'conexao', conexao: fresh })
+        return { conexao: fresh ?? connection, entrar: null }
       }
     }
-    return { conexao: await apps.test(conexao), entrar: null }
+    return { conexao: await apps.test(connection), entrar: null }
   }
 }

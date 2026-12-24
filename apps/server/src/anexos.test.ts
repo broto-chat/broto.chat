@@ -10,25 +10,25 @@ import { receivedPath } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
-import { nomeDeAnexo, tipoDeAnexo } from './http/arquivo'
+import { attachmentName, attachmentType } from './http/file'
 
 setDefaultTimeout(30_000)
 
 describe('attachment name and type', () => {
   test('no folder or control characters, extension kept when cutting', () => {
-    expect(nomeDeAnexo('../../etc/passwd')).toBe('passwd')
-    expect(nomeDeAnexo('C:\\fotos\\tela 1.png')).toBe('tela 1.png')
-    expect(nomeDeAnexo('...oculto')).toBe('oculto')
-    expect(nomeDeAnexo('a\u0000b<c>.txt')).toBe('abc.txt')
-    const longo = nomeDeAnexo(`${'x'.repeat(200)}.xlsx`)
+    expect(attachmentName('../../etc/passwd')).toBe('passwd')
+    expect(attachmentName('C:\\fotos\\tela 1.png')).toBe('tela 1.png')
+    expect(attachmentName('...oculto')).toBe('oculto')
+    expect(attachmentName('a\u0000b<c>.txt')).toBe('abc.txt')
+    const longo = attachmentName(`${'x'.repeat(200)}.xlsx`)
     expect(longo.length).toBe(120)
     expect(longo.endsWith('.xlsx')).toBe(true)
-    expect(nomeDeAnexo('   ')).toBe('')
+    expect(attachmentName('   ')).toBe('')
   })
   test('browser type when it is a type; otherwise by extension', () => {
-    expect(tipoDeAnexo('image/png', 'x.bin')).toBe('image/png')
-    expect(tipoDeAnexo('', 'Relatório.PDF')).toBe('application/pdf')
-    expect(tipoDeAnexo('lixo', 'a.zzz')).toBe('application/octet-stream')
+    expect(attachmentType('image/png', 'x.bin')).toBe('image/png')
+    expect(attachmentType('', 'Relatório.PDF')).toBe('application/pdf')
+    expect(attachmentType('lixo', 'a.zzz')).toBe('application/octet-stream')
   })
 })
 

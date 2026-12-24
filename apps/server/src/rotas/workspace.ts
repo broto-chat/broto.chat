@@ -7,9 +7,9 @@ import {
   validWorkspaceSymbol,
 } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { esquemaPoliticaWs, esquemaSso, ssoPublico } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { publicSso, ssoSchema, wsPolicySchema } from '../http/schemas'
 
 export function rotas({
   w,
@@ -24,10 +24,10 @@ export function rotas({
   doEscopo,
   registraMudancaDaTela,
   exige,
-}: Contexto) {
+}: RouteContext) {
   w.get('/preview', async (c) => {
     const url = c.req.query('url') ?? ''
-    if (url.length > 2000) throw new ErroPedido(400, 'Address too long.')
+    if (url.length > 2000) throw new RequestError(400, 'Address too long.')
     const previa = await previas.previa(url)
     c.header('cache-control', 'private, max-age=3600')
     return c.json({ previa })
@@ -39,7 +39,7 @@ export function rotas({
     const v = visao(c)
     const l = leitor(c)
     return c.json({
-      workspace: { ...ws, ajustes: { ...ws.ajustes, sso: ssoPublico(ws.ajustes.sso, permissoes(c)) } },
+      workspace: { ...ws, ajustes: { ...ws.ajustes, sso: publicSso(ws.ajustes.sso, permissoes(c)) } },
       cargo: c.get('cargo'),
       permissoes: [...permissoes(c)],
       escopo: v.escopo,
@@ -65,15 +65,15 @@ export function rotas({
 
   w.patch('/', async (c) => {
     exige(c, 'workspace.ajustes')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         nome: z.string().trim().min(1).max(80).optional(),
         ajustes: z
           .object({
-            autonomia: esquemaPoliticaWs,
+            autonomia: wsPolicySchema,
             visibilidade: z.enum(['tudo', 'setores', 'proprio']),
-            sso: esquemaSso,
+            sso: ssoSchema,
             linguagem: z.enum(['simples', 'tecnica']),
             comoFizAberto: z.boolean(),
             cor: z
@@ -159,10 +159,10 @@ export function rotas({
           .optional(),
       }),
     )
-    if (b.ajustes?.principalId) doWs(db.agent(b.ajustes.principalId), c.get('workspace'))
+    if (b.ajustes?.principalId) ofWs(db.agent(b.ajustes.principalId), c.get('workspace'))
     if (b.ajustes?.maquinaPadraoId) {
       exige(c, 'maquinas.gerenciar')
-      doWs(db.machine(b.ajustes.maquinaPadraoId), c.get('workspace'))
+      ofWs(db.machine(b.ajustes.maquinaPadraoId), c.get('workspace'))
     }
     if (b.ajustes?.permissoesTodos) exige(c, 'cargos.gerenciar')
     const antes = c.get('workspace')
@@ -227,9 +227,9 @@ export function rotas({
 
   w.delete('/', async (c) => {
     const ws = c.get('workspace')
-    if (c.get('cargo') !== 'owner') throw new ErroPedido(403, 'Only an owner can delete the workspace.')
-    const b = await corpo(c, z.object({ confirma: z.string() }))
-    if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
+    if (c.get('cargo') !== 'owner') throw new RequestError(403, 'Only an owner can delete the workspace.')
+    const b = await body(c, z.object({ confirma: z.string() }))
+    if (b.confirma.trim() !== ws.nome) throw new RequestError(400, 'Type the workspace name to confirm.')
     for (const e of db.runs(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
       motor.target(e.id)
     db.deleteWorkspace(ws.id)

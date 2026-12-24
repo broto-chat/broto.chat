@@ -1,13 +1,13 @@
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { corpo } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body } from '../http/request'
 
-export function rotas({ w, db }: Contexto) {
+export function rotas({ w, db }: RouteContext) {
   w.get('/preferences', (c) => c.json(db.preferences(c.get('workspace').id, c.get('pessoa').id)))
 
   w.put('/preferences', async (c) => {
     const hora = z.string().regex(/^\d{2}:\d{2}$/)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         notificacoes: z.object({

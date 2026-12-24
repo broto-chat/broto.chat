@@ -2,11 +2,11 @@ import type { Agent, Id, Integration } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { hashDoToken } from '../auth'
-import type { Contexto } from '../http/contexto'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
 import { Limitador, recusaComEspera } from '../limite'
 
-export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
+export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: RouteContext) {
   const porIntegracao = new Limitador(60, 60_000)
   const integracaoDe = (c: Context) => {
     const cab = c.req.header('authorization') ?? ''
@@ -14,7 +14,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     const i = token ? db.tokenIntegration(hashDoToken(token)) : null
     if (!i) {
       porTokenIp.falhou(ipDe(c))
-      throw new ErroPedido(401, 'Invalid or revoked integration token.')
+      throw new RequestError(401, 'Invalid or revoked integration token.')
     }
     return i
   }
@@ -31,7 +31,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     const espera = porIntegracao.espera(i.id)
     if (espera) return recusaComEspera(c, espera)
     porIntegracao.falhou(i.id)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         canal: z.string().trim().min(1).max(120),
@@ -41,11 +41,11 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     )
     const alvo = b.canal.replace(/^#/, '').toLowerCase()
     const canal = canaisDa(i).find((x) => x.id === b.canal || x.nome.toLowerCase() === alvo)
-    if (!canal) throw new ErroPedido(403, 'This integration does not write to that channel.')
+    if (!canal) throw new RequestError(403, 'This integration does not write to that channel.')
     if (b.threadId) {
       const raiz = db.message(b.threadId)
       if (!raiz || raiz.conversaId !== canal.id)
-        throw new ErroPedido(400, 'That conversation does not belong to this channel.')
+        throw new RequestError(400, 'That conversation does not belong to this channel.')
     }
     const m = db.createMessage({
       conversaId: canal.id,

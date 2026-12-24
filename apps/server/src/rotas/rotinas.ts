@@ -1,9 +1,9 @@
 import { proxima, valida } from '@broto/engine'
 import { githubWhen, readGithubWhen } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { comDescricao, enumeraAceitandoAntigo, semSegredo, tokenDeGatilho } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { listAcceptingOld, triggerToken, withDescription, withoutSecret } from '../http/schemas'
 
 export function rotas({
   w,
@@ -17,14 +17,14 @@ export function rotas({
   doEscopo,
   exige,
   conversaVisivel,
-}: Contexto) {
+}: RouteContext) {
   w.get('/routines', (c) => {
     const ws = c.get('workspace').id
     return c.json(
       doEscopo(c, db.routines(ws), (r) => r.agenteId).map((r) => {
         const f = r.gatilho === 'github' ? readGithubWhen(r.quando) : null
         const aviso = f ? avisoRotinaGithub(r, f.repo) : ''
-        return { ...comDescricao(r), ...(aviso ? { aviso } : {}) }
+        return { ...withDescription(r), ...(aviso ? { aviso } : {}) }
       }),
     )
   })
@@ -32,12 +32,12 @@ export function rotas({
   w.post('/routines', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'rotinas.criar')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         agenteId: z.string(),
         nome: z.string().trim().min(1).max(120),
-        gatilho: enumeraAceitandoAntigo('routines.trigger_type', ['schedule', 'webhook', 'github']).default(
+        gatilho: listAcceptingOld('routines.trigger_type', ['schedule', 'webhook', 'github']).default(
           'schedule',
         ),
         quando: z.string().trim().default(''),
@@ -48,16 +48,16 @@ export function rotas({
       }),
     )
     if (b.gatilho === 'schedule' && valida(b.quando) !== null)
-      throw new ErroPedido(400, 'invalid cron expression: use 5 fields, like 0 9 * * 1-5')
+      throw new RequestError(400, 'invalid cron expression: use 5 fields, like 0 9 * * 1-5')
     let filtroGithub = ''
     if (b.gatilho === 'github') {
       try {
         filtroGithub = githubWhen(b.evento, b.repo)
       } catch (erro) {
-        throw new ErroPedido(400, 'GitHub routine: {reason}.', { reason: erro as Error })
+        throw new RequestError(400, 'GitHub routine: {reason}.', { reason: erro as Error })
       }
     }
-    doWs(db.agent(b.agenteId), ws)
+    ofWs(db.agent(b.agenteId), ws)
     if (b.conversaId) conversaVisivel(c, b.conversaId)
     const webhook = b.gatilho === 'webhook'
     const { evento: _evento, repo: _repo, ...dados } = b
@@ -65,20 +65,23 @@ export function rotas({
       workspaceId: ws.id,
       ...dados,
       quando: webhook ? 'webhook' : filtroGithub || b.quando,
-      token: webhook ? tokenDeGatilho() : null,
+      token: webhook ? triggerToken() : null,
       proximaEm: webhook || filtroGithub ? null : proxima(b.quando, Date.now(), ws.ajustes.fuso),
     })
-    avisa(ws.id, { tipo: 'rotina', rotina: semSegredo(r) })
+    avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(r) })
     return c.json(
-      { ...comDescricao(semSegredo(r)), url: r.token ? `${cfg.PUBLIC_URL}/api/trigger/${r.token}` : null },
+      {
+        ...withDescription(withoutSecret(r)),
+        url: r.token ? `${cfg.PUBLIC_URL}/api/trigger/${r.token}` : null,
+      },
       201,
     )
   })
 
   w.patch('/routines/:id', async (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.routine(c.req.param('id')), ws)
-    const b = await corpo(
+    const r = ofWs(db.routine(c.req.param('id')), ws)
+    const b = await body(
       c,
       z.object({
         nome: z.string().trim().min(1).max(120).optional(),
@@ -91,8 +94,8 @@ export function rotas({
         ativa: z.boolean().optional(),
       }),
     )
-    if (b.quando && r.gatilho === 'webhook') throw new ErroPedido(400, 'A webhook routine has no schedule.')
-    if (b.quando && r.gatilho === 'github') throw new ErroPedido(400, 'A GitHub routine has no schedule.')
+    if (b.quando && r.gatilho === 'webhook') throw new RequestError(400, 'A webhook routine has no schedule.')
+    if (b.quando && r.gatilho === 'github') throw new RequestError(400, 'A GitHub routine has no schedule.')
     const quando = b.quando ?? r.quando
     const recalcula = (b.quando || b.ativa) && quando !== 'once' && r.gatilho === 'schedule'
     const nova = db.updateRoutine(r.id, {
@@ -100,37 +103,40 @@ export function rotas({
       ...(recalcula ? { proximaEm: proxima(quando, Date.now(), ws.ajustes.fuso) } : {}),
     })
     if (nova) avisa(ws.id, { tipo: 'rotina', rotina: nova })
-    return c.json(nova && comDescricao(nova))
+    return c.json(nova && withDescription(nova))
   })
 
   w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.routine(c.req.param('id')), ws)
-    if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
-    if (r.gatilho !== 'webhook') throw new ErroPedido(400, 'Only a webhook routine has an address.')
-    const nova = db.swapRoutineToken(r.id, tokenDeGatilho())
-    if (!nova) throw new ErroPedido(404, 'Not found.')
-    avisa(ws.id, { tipo: 'rotina', rotina: semSegredo(nova) })
-    return c.json({ ...comDescricao(semSegredo(nova)), url: `${cfg.PUBLIC_URL}/api/trigger/${nova.token}` })
+    const r = ofWs(db.routine(c.req.param('id')), ws)
+    if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
+    if (r.gatilho !== 'webhook') throw new RequestError(400, 'Only a webhook routine has an address.')
+    const nova = db.swapRoutineToken(r.id, triggerToken())
+    if (!nova) throw new RequestError(404, 'Not found.')
+    avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(nova) })
+    return c.json({
+      ...withDescription(withoutSecret(nova)),
+      url: `${cfg.PUBLIC_URL}/api/trigger/${nova.token}`,
+    })
   })
 
   w.get('/routines/:id/runs', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.routine(c.req.param('id')), ws)
-    if (!visao(c).ve(r.agenteId)) throw new ErroPedido(404, 'Not found.')
+    const r = ofWs(db.routine(c.req.param('id')), ws)
+    if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
     return c.json(db.runs(ws.id, { rotinaId: r.id, limite: 30 }).map(leitor(c).execucao))
   })
 
   w.post('/routines/:id/run', (c) => {
     const ws = c.get('workspace')
-    const r = doWs(db.routine(c.req.param('id')), ws)
+    const r = ofWs(db.routine(c.req.param('id')), ws)
     const d = motor.fireRoutine(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
-    if (!d) throw new ErroPedido(400, "This routine's agent is paused or no longer exists.")
+    if (!d) throw new RequestError(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })
 
   w.delete('/routines/:id', (c) => {
-    const r = doWs(db.routine(c.req.param('id')), c.get('workspace'))
+    const r = ofWs(db.routine(c.req.param('id')), c.get('workspace'))
     db.deleteRoutine(r.id)
     return c.json({ ok: true })
   })

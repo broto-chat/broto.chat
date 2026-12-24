@@ -1,4 +1,4 @@
-import type { Area } from '../http/contexto'
+import type { Area } from '../http/context'
 import { rotas as agentes } from './agentes'
 import { rotas as aprovacoes } from './aprovacoes'
 import { rotas as auditoria } from './auditoria'

@@ -18,9 +18,9 @@ import {
   SEGREDO_GITHUB_INSTALACAO,
   urlPublicaValida,
 } from '../githubApp'
-import type { Contexto, Roteador } from '../http/contexto'
-import { tr } from '../http/idioma'
-import { ErroPedido, type Vars } from '../http/pedido'
+import type { Roteador, RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { RequestError, type Vars } from '../http/request'
 import { Limitador, recusaComEspera } from '../limite'
 import { aleatorio } from '../sso'
 
@@ -413,7 +413,7 @@ export function rotas({
   ipDe,
   ligaFerramentasGithub,
   entregaGithub,
-}: Contexto) {
+}: RouteContext) {
   const githubApp = rotasGithubApp({
     app,
     w,
@@ -422,7 +422,7 @@ export function rotas({
     publico: cfg.PUBLIC_URL,
     buscaGithub: buscaGithub ?? fetch,
     ipDe,
-    erro: ErroPedido,
+    erro: RequestError,
     aoInstalar: (ws, quem) => ligaFerramentasGithub(ws, quem),
     aoEvento: (ws, tipo, payload) => {
       const e = leEventoGithub(tipo, payload)

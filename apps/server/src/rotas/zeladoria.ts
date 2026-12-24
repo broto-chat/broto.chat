@@ -2,8 +2,8 @@ import type { Db } from '@broto/db'
 import { HousekeepingTable } from '@broto/db/housekeeping'
 import { DEFAULT_HOUSEKEEPING, type HousekeepingPanel, type Workspace } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { corpo } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body } from '../http/request'
 
 function painel(db: Db, ws: Workspace): HousekeepingPanel {
   const ajustes = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
@@ -17,13 +17,13 @@ function painel(db: Db, ws: Workspace): HousekeepingPanel {
   }
 }
 
-export function rotas({ w, db, exige }: Contexto) {
+export function rotas({ w, db, exige }: RouteContext) {
   w.get('/housekeeping', (c) => c.json(painel(db, c.get('workspace'))))
 
   w.put('/housekeeping', async (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    const b = await corpo(c, z.object({ ligada: z.boolean() }))
+    const b = await body(c, z.object({ ligada: z.boolean() }))
     const atual = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
     let agenteId = atual.agenteId
     if (b.ligada) {

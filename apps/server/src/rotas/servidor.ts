@@ -4,17 +4,17 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { pessoaDoPedido } from '../auth'
 import { apagaCopiasAntigas, nomeDaCopia, ocupacao, pastaDasCopias } from '../copiasDoServidor'
-import type { Contexto } from '../http/contexto'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
 import { registraCopia } from '../saude'
 
-export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
+export function rotas({ app, cfg, db, log, disco, atualizador }: RouteContext) {
   const exigeDonoDoServidor = (c: Context) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
+    if (!p) throw new RequestError(401, 'Sign in to your account.')
     const primeiro = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
     if (!primeiro || db.role(primeiro.id, p.id) !== 'owner')
-      throw new ErroPedido(403, "Only this server's owner can update it.")
+      throw new RequestError(403, "Only this server's owner can update it.")
     return p
   }
   app.get('/api/server/update', (c) => {
@@ -27,7 +27,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
   })
   app.patch('/api/server/update', async (c) => {
     exigeDonoDoServidor(c)
-    const b = await corpo(c, z.object({ automatica: z.boolean() }))
+    const b = await body(c, z.object({ automatica: z.boolean() }))
     return c.json(atualizador.mudaAutomatica(b.automatica))
   })
   app.post('/api/server/backup', (c) => {
@@ -54,7 +54,7 @@ export function rotas({ app, cfg, db, log, disco, atualizador }: Contexto) {
       log.info('server update requested', { pessoaId: p.id, versao: e.nova?.versao })
       return c.json(e)
     } catch (e) {
-      throw ErroPedido.de(409, e)
+      throw RequestError.from(409, e)
     }
   })
 }

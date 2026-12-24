@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { hashSenha } from '../auth'
 import type { Enviador } from '../email'
 import type { Campos } from '../falha'
-import type { Contexto } from '../http/contexto'
-import { idiomaDaPessoa, tr, traduzNoIdioma } from '../http/idioma'
+import type { RouteContext } from '../http/context'
+import { personLanguage, tr, translateInLanguage } from '../http/language'
 import { Limitador, recusaComEspera } from '../limite'
 import type { PedidosDeSenha } from '../recuperaSenha'
 
@@ -40,7 +40,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
     const p = o.enviador ? o.db.personByEmail(email) : null
     if (p && o.enviador) {
       const token = o.pedidos.cria(p.id)
-      const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(p), texto, campos)
+      const t = (texto: string, campos?: Campos) => translateInLanguage(personLanguage(p), texto, campos)
       o.enviador({
         para: p.email,
         assunto: t('Your new password on broto.chat'),
@@ -79,7 +79,7 @@ function rotasSenha<E extends Env>(o: OpcoesSenha<E>) {
   })
 }
 
-export function rotas({ app, cfg, db, enviador, pedidosDeSenha, ipDe, log }: Contexto) {
+export function rotas({ app, cfg, db, enviador, pedidosDeSenha, ipDe, log }: RouteContext) {
   rotasSenha({
     app,
     db,

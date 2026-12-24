@@ -1,0 +1,35 @@
+{
+  "arquivos": {
+    "apps/server/src/http/arquivo.ts": "apps/server/src/http/file.ts",
+    "apps/server/src/http/contexto.ts": "apps/server/src/http/context.ts",
+    "apps/server/src/http/esquemas.ts": "apps/server/src/http/schemas.ts",
+    "apps/server/src/http/idioma.test.ts": "apps/server/src/http/language.test.ts",
+    "apps/server/src/http/idioma.ts": "apps/server/src/http/language.ts",
+    "apps/server/src/http/pedido.ts": "apps/server/src/http/request.ts",
+    "apps/server/src/http/permissoes.ts": "apps/server/src/http/permissions.ts",
+    "apps/server/src/http/registro.ts": "apps/server/src/http/registration.ts",
+    "apps/server/src/http/valoresAntigos.test.ts": "apps/server/src/http/oldValues.test.ts",
+    "apps/server/src/mensagens/index.ts": "apps/server/src/messages/index.ts",
+    "apps/server/src/mensagens/mensagens.test.ts": "apps/server/src/messages/messages.test.ts",
+    "apps/server/src/mensagens/pt-BR/bibliotecas.ts": "apps/server/src/messages/pt-BR/libraries.ts",
+    "apps/server/src/mensagens/pt-BR/enderecos.ts": "apps/server/src/messages/pt-BR/addresses.ts",
+    "apps/server/src/mensagens/pt-BR/erros.ts": "apps/server/src/messages/pt-BR/errors.ts",
+    "apps/server/src/mensagens/pt-BR/notas.ts": "apps/server/src/messages/pt-BR/notes.ts",
+    "apps/server/src/mensagens/pt-BR/saude.ts": "apps/server/src/messages/pt-BR/health.ts",
+    "apps/server/src/mensagens/pt-BR/textos.ts": "apps/server/src/messages/pt-BR/texts.ts",
+    "apps/server/src/montagem/avisos.ts": "apps/server/src/composition/notices.ts",
+    "apps/server/src/montagem/contasIa.ts": "apps/server/src/composition/aiAccounts.ts",
+    "apps/server/src/montagem/github.ts": "apps/server/src/composition/github.ts",
+    "apps/server/src/montagem/maquinas.ts": "apps/server/src/composition/machines.ts",
+    "apps/server/src/montagem/motor.ts": "apps/server/src/composition/engine.ts",
+    "apps/server/src/montagem/telegram.ts": "apps/server/src/composition/telegram.ts",
+    "apps/server/src/montagem/travaDeDisco.ts": "apps/server/src/composition/diskLock.ts",
+    "apps/server/src/montagem/uso.ts": "apps/server/src/composition/usage.ts",
+    "apps/server/src/montagem/voz.ts": "apps/server/src/composition/voice.ts"
+  },
+  "pastas": {
+    "apps/server/src/mensagens": "apps/server/src/messages",
+    "apps/server/src/mensagens/pt-BR": "apps/server/src/messages/pt-BR",
+    "apps/server/src/montagem": "apps/server/src/composition"
+  }
+}

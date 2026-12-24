@@ -3,7 +3,7 @@ import { localAddress } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/types'
 import { compareSemver } from '@broto/types/versions'
-import { traduzNoIdioma } from './http/idioma'
+import { translateInLanguage } from './http/language'
 
 const DIA = 86_400_000
 const GB = 1024 ** 3
@@ -72,7 +72,8 @@ export interface EntradaSaude {
 
 export function montaSaude(e: EntradaSaude, idioma: WorkspaceLanguage = 'en'): InboxHealthServer {
   const linhas: HealthLine[] = []
-  const t = (texto: string, campos?: Record<string, string | number>) => traduzNoIdioma(idioma, texto, campos)
+  const t = (texto: string, campos?: Record<string, string | number>) =>
+    translateInLanguage(idioma, texto, campos)
 
   linhas.push({
     id: 'versao',

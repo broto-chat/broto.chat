@@ -14,10 +14,10 @@ import {
   type Workspace,
 } from '@broto/types'
 import { z } from 'zod'
-import { nomeDeAnexo, tipoDeAnexo } from '../http/arquivo'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { attachmentName, attachmentType } from '../http/file'
+import { body, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
 export function rotas({
   app,
@@ -31,18 +31,18 @@ export function rotas({
   exigeNoCanal,
   exigeFalar,
   conversaVisivel,
-}: Contexto) {
+}: RouteContext) {
   const nomeDeCanal = (s: string) => s.replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-')
   const exigeNomeLivre = (workspaceId: Id, nome: string, outroQue?: Id) => {
     const alvo = nomeDeCanal(nome)
     if (db.channels(workspaceId).some((x) => x.id !== outroQue && nomeDeCanal(x.nome) === alvo))
-      throw new ErroPedido(409, 'A #{channel} already exists.', { channel: alvo })
+      throw new RequestError(409, 'A #{channel} already exists.', { channel: alvo })
   }
 
   w.post('/conversations', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'canais.criar')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         nome: z
@@ -75,7 +75,7 @@ export function rotas({
     if (existente) return c.json(existente)
     const seiva = ws.ajustes.principalId ? db.agent(ws.ajustes.principalId) : null
     if (!seiva || seiva.arquivado || seiva.workspaceId !== ws.id)
-      throw new ErroPedido(409, 'This workspace does not have Seiva yet.')
+      throw new RequestError(409, 'This workspace does not have Seiva yet.')
     exigeFalar(c, seiva)
     const nova = db.createFastConversation(ws.id, p.id, seiva)
     avisa(ws.id, { tipo: 'conversa', conversa: nova })
@@ -85,7 +85,7 @@ export function rotas({
   w.get('/cards/:id', (c) => {
     const ws = c.get('workspace')
     const k = db.card(c.req.param('id'))
-    if (!k || k.workspaceId !== ws.id) throw new ErroPedido(404, 'Card not found.')
+    if (!k || k.workspaceId !== ws.id) throw new RequestError(404, 'Card not found.')
     conversaVisivel(c, k.conversaId)
     return c.json(k)
   })
@@ -93,12 +93,12 @@ export function rotas({
   w.post('/cards/:id/action', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(c, z.object({ acaoId: z.string().min(1).max(100) }))
+    const b = await body(c, z.object({ acaoId: z.string().min(1).max(100) }))
     const k = db.card(c.req.param('id'))
-    if (!k || k.workspaceId !== ws.id || k.pessoaId !== p.id) throw new ErroPedido(404, 'Card not found.')
+    if (!k || k.workspaceId !== ws.id || k.pessoaId !== p.id) throw new RequestError(404, 'Card not found.')
     conversaVisivel(c, k.conversaId)
     const botao = k.cartao.acoes.find((x) => x.acaoId === b.acaoId)
-    if (!botao) throw new ErroPedido(404, 'That button does not exist on this card.')
+    if (!botao) throw new RequestError(404, 'That button does not exist on this card.')
     const r = db.runCardAction(
       k.id,
       botao.acaoId,
@@ -112,8 +112,8 @@ export function rotas({
     )
     if (!r.ok) {
       if (r.motivo === 'fechado')
-        throw new ErroPedido(409, 'This card has already been resolved or has expired.')
-      throw new ErroPedido(404, 'Card not found.')
+        throw new RequestError(409, 'This card has already been resolved or has expired.')
+      throw new RequestError(404, 'Card not found.')
     }
     if (!r.repetida)
       db.register({
@@ -138,7 +138,7 @@ export function rotas({
       conv.agenteId === agenteId ||
       db.participants(conv.id).some((x) => x.tipo === 'agent' && x.id === agenteId)
     if (!a || a.workspaceId !== conv.workspaceId || !esta)
-      throw new ErroPedido(404, 'The agent is not in this conversation.')
+      throw new RequestError(404, 'The agent is not in this conversation.')
     return a
   }
   const escopoAgora = (conv: Conversation, a: Agent) => {
@@ -170,7 +170,7 @@ export function rotas({
 
   w.post('/conversations/:id/scope/reduce', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         agenteId: z.string().min(1).max(80),
@@ -181,11 +181,11 @@ export function rotas({
     exigeNoCanal(c, conv, 'gerenciar')
     const a = agenteDaConversa(conv, b.agenteId)
     const antes = escopoAgora(conv, a)
-    if (antes.restrito) throw new ErroPedido(409, "Could not read this conversation's scope. Try again.")
+    if (antes.restrito) throw new RequestError(409, "Could not read this conversation's scope. Try again.")
     const item = [...antes.pode, ...antes.naoPode].find((x) => x.grupo === b.grupo)
-    if (!item) throw new ErroPedido(400, 'Unknown tool group.')
+    if (!item) throw new RequestError(400, 'Unknown tool group.')
     if (!canReduce(item.acesso, b.acesso))
-      throw new ErroPedido(400, 'You can only reduce here. To widen, ask for approval.')
+      throw new RequestError(400, 'You can only reduce here. To widen, ask for approval.')
     const p = c.get('pessoa')
     db.reduceConversation(conv.id, a.id, b.grupo, b.acesso, p.id)
     db.register({
@@ -202,7 +202,7 @@ export function rotas({
 
   w.post('/conversations/:id/scope/undo', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({ agenteId: z.string().min(1).max(80), grupo: z.string().min(1).max(40) }),
     )
@@ -210,7 +210,7 @@ export function rotas({
     const r = db.conversationReduction(conv.id, a.id, b.grupo)
     const p = c.get('pessoa')
     if (!r || r.pessoaId !== p.id || Date.now() - r.criadoEm > UNDO_SCOPE_MS)
-      throw new ErroPedido(409, 'This reduction can no longer be undone.')
+      throw new RequestError(409, 'This reduction can no longer be undone.')
     db.conversationReductionRollback(conv.id, a.id, b.grupo)
     db.register({
       workspaceId: conv.workspaceId,
@@ -226,7 +226,7 @@ export function rotas({
 
   w.patch('/conversations/:id', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         nome: z.string().trim().min(1).max(60).optional(),
@@ -249,11 +249,11 @@ export function rotas({
     exigeNoCanal(c, conv, 'gerenciar')
     if (b.nome && conv.tipo === 'channel') exigeNomeLivre(conv.workspaceId, b.nome, conv.id)
     if ((b.arquivada !== undefined || b.respostas) && conv.tipo !== 'channel')
-      throw new ErroPedido(400, 'Only channels can be archived or have a reply mode.')
+      throw new RequestError(400, 'Only channels can be archived or have a reply mode.')
     if (b.respostas) {
       for (const id of Object.keys(b.respostas))
         if (db.agent(id)?.workspaceId !== conv.workspaceId)
-          throw new ErroPedido(400, 'Agent that is not on this team.')
+          throw new RequestError(400, 'Agent that is not on this team.')
       b.respostas = Object.fromEntries(Object.entries(b.respostas).filter(([, m]) => m !== 'chamado'))
       db.register({
         workspaceId: conv.workspaceId,
@@ -292,7 +292,7 @@ export function rotas({
             JSON.stringify(b.permissoes?.find((x) => x.alvo === e.alvo)),
         )
         if (mexeu.some((e) => acima(e.alvo)))
-          throw new ErroPedido(403, 'You can only change permissions for roles and people below you.')
+          throw new RequestError(403, 'You can only change permissions for roles and people below you.')
       }
       db.register({
         workspaceId: conv.workspaceId,
@@ -311,7 +311,7 @@ export function rotas({
   w.delete('/conversations/:id', (c) => {
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
-    if (conv.tipo !== 'channel') throw new ErroPedido(400, 'Only channels can be deleted.')
+    if (conv.tipo !== 'channel') throw new RequestError(400, 'Only channels can be deleted.')
     exigeNoCanal(c, conv, 'gerenciar')
     db.deleteConversation(conv.id)
     db.register({
@@ -351,11 +351,11 @@ export function rotas({
   w.patch('/messages/:id', async (c) => {
     const ws = c.get('workspace')
     const m = db.message(c.req.param('id'))
-    if (!m) throw new ErroPedido(404, 'Message not found.')
+    if (!m) throw new RequestError(404, 'Message not found.')
     conversaVisivel(c, m.conversaId)
     if (m.autorTipo !== 'person' || m.autorId !== c.get('pessoa').id)
-      throw new ErroPedido(403, 'You can only edit your own messages.')
-    const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(20_000) }))
+      throw new RequestError(403, 'You can only edit your own messages.')
+    const b = await body(c, z.object({ texto: z.string().trim().min(1).max(20_000) }))
     const nova = db.updateMessage(m.id, { texto: b.texto }) as typeof m
     avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     return c.json(nova)
@@ -404,11 +404,11 @@ Go ahead with what the group decided.`,
   w.post('/messages/:id/reaction', async (c) => {
     const p = c.get('pessoa')
     const m = db.message(c.req.param('id'))
-    if (!m) throw new ErroPedido(404, 'Message not found.')
+    if (!m) throw new RequestError(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
-    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to react.')
+    if (conv.arquivada) throw new RequestError(409, 'This channel is archived. Unarchive it to react.')
     exigeNoCanal(c, conv, 'enviar')
-    const b = await corpo(c, z.object({ emoji: z.enum(REACTION_EMOJIS), por: z.boolean().optional() }))
+    const b = await body(c, z.object({ emoji: z.enum(REACTION_EMOJIS), por: z.boolean().optional() }))
     db.toggleReaction(m.id, { tipo: 'person', id: p.id }, b.emoji, b.por)
     const nova = db.message(m.id) as Message
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
@@ -418,17 +418,17 @@ Go ahead with what the group decided.`,
   w.post('/messages/:id/vote', async (c) => {
     const p = c.get('pessoa')
     const m = db.message(c.req.param('id'))
-    if (!m) throw new ErroPedido(404, 'Message not found.')
+    if (!m) throw new RequestError(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
     const i = m.partes.findIndex((x) => x.tipo === 'poll')
     const e = m.partes[i]
-    if (e?.tipo !== 'poll') throw new ErroPedido(404, 'This message has no poll.')
-    if (e.fechada || e.fechaEm <= Date.now()) throw new ErroPedido(409, 'The poll has already closed.')
+    if (e?.tipo !== 'poll') throw new RequestError(404, 'This message has no poll.')
+    if (e.fechada || e.fechaEm <= Date.now()) throw new RequestError(409, 'The poll has already closed.')
     if (!db.participants(conv.id).some((x) => x.tipo === 'person' && x.id === p.id))
-      throw new ErroPedido(403, 'Only people in the conversation can vote.')
-    const b = await corpo(c, z.object({ opcoes: z.array(z.number().int().min(0)).max(8) }))
+      throw new RequestError(403, 'Only people in the conversation can vote.')
+    const b = await body(c, z.object({ opcoes: z.array(z.number().int().min(0)).max(8) }))
     const escolhas = [...new Set(b.opcoes)].filter((k) => k < e.opcoes.length).sort((x, y) => x - y)
-    if (!e.multipla && escolhas.length > 1) throw new ErroPedido(400, 'This poll accepts only one option.')
+    if (!e.multipla && escolhas.length > 1) throw new RequestError(400, 'This poll accepts only one option.')
     const votos = { ...e.votos }
     if (escolhas.length) votos[p.id] = escolhas
     else delete votos[p.id]
@@ -444,16 +444,16 @@ Go ahead with what the group decided.`,
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const m = db.message(c.req.param('id'))
-    if (!m) throw new ErroPedido(404, 'Message not found.')
+    if (!m) throw new RequestError(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
     const i = m.partes.findIndex((x) => x.tipo === 'choices')
     const cartao = m.partes[i]
     if (m.autorTipo !== 'agent' || !cartao || cartao.tipo !== 'choices')
-      throw new ErroPedido(404, 'This message has no options.')
-    const b = await corpo(c, z.object({ opcao: z.number().int().min(0) }))
+      throw new RequestError(404, 'This message has no options.')
+    const b = await body(c, z.object({ opcao: z.number().int().min(0) }))
     const opcao = cartao.opcoes[b.opcao]
-    if (opcao === undefined) throw new ErroPedido(400, 'Invalid option.')
-    if (cartao.resposta) throw new ErroPedido(409, 'Someone has already answered.')
+    if (opcao === undefined) throw new RequestError(400, 'Invalid option.')
+    if (cartao.resposta) throw new RequestError(409, 'Someone has already answered.')
     const antes = m.partes
     const partes = antes.map((x, j) =>
       j === i ? { ...cartao, resposta: { pessoaId: p.id, opcao: b.opcao, em: Date.now() } } : x,
@@ -482,15 +482,15 @@ Go ahead with what the group decided.`,
   w.post('/conversations/:id/redo', async (c) => {
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(c, z.object({ threadId: z.string().nullable().default(null) }))
+    const b = await body(c, z.object({ threadId: z.string().nullable().default(null) }))
     const msgs = db.messages(conv.id, b.threadId ? { threadId: b.threadId } : { limite: 50 })
     const pedido = [...msgs].reverse().find((m) => m.autorTipo === 'person')
-    if (!pedido) throw new ErroPedido(400, 'There is no request to redo.')
+    if (!pedido) throw new RequestError(400, 'There is no request to redo.')
     const agenteId =
       conv.agenteId ??
       [...msgs].reverse().find((m) => m.autorTipo === 'agent' && m.criadoEm > pedido.criadoEm)?.autorId
     const a = agenteId ? db.agent(agenteId) : null
-    if (!a || a.arquivado) throw new ErroPedido(400, 'No agent to redo.')
+    if (!a || a.arquivado) throw new RequestError(400, 'No agent to redo.')
     const e = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,
@@ -508,10 +508,10 @@ Go ahead with what the group decided.`,
 
   w.post('/conversations/:id/participants', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
-        tipo: enumeraAceitandoAntigo('participants.type', ['person', 'agent']),
+        tipo: listAcceptingOld('participants.type', ['person', 'agent']),
         id: z.string(),
         remover: z.boolean().default(false),
       }),
@@ -541,7 +541,7 @@ Go ahead with what the group decided.`,
     let ms: Message[]
     if (thread) {
       const raiz = db.message(thread)
-      if (!raiz || raiz.conversaId !== conv.id) throw new ErroPedido(404, 'Thread not found.')
+      if (!raiz || raiz.conversaId !== conv.id) throw new RequestError(404, 'Thread not found.')
       ms = db.messages(conv.id, { threadId: thread })
     } else {
       ms = []
@@ -615,16 +615,16 @@ Go ahead with what the group decided.`,
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
-    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
+    if (conv.arquivada) throw new RequestError(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase()
     if (tipo !== 'application/octet-stream')
-      throw new ErroPedido(415, 'Send the file as application/octet-stream.')
-    const nomeArq = nomeDeAnexo(decodeURIComponent(c.req.header('x-nome') ?? ''))
-    if (!nomeArq) throw new ErroPedido(400, 'The file name is missing.')
+      throw new RequestError(415, 'Send the file as application/octet-stream.')
+    const nomeArq = attachmentName(decodeURIComponent(c.req.header('x-nome') ?? ''))
+    if (!nomeArq) throw new RequestError(400, 'The file name is missing.')
     const dados = new Uint8Array(await c.req.arrayBuffer())
-    if (!dados.length) throw new ErroPedido(400, 'Empty file.')
-    const mime = tipoDeAnexo(c.req.header('x-tipo') ?? '', nomeArq)
+    if (!dados.length) throw new RequestError(400, 'Empty file.')
+    const mime = attachmentType(c.req.header('x-tipo') ?? '', nomeArq)
     const a = db.createAttachment({
       workspaceId: ws.id,
       conversaId: conv.id,
@@ -642,10 +642,10 @@ Go ahead with what the group decided.`,
   w.get('/attachments/:id', async (c) => {
     const ws = c.get('workspace')
     const a = db.attachment(c.req.param('id'))
-    if (!a || a.workspaceId !== ws.id) throw new ErroPedido(404, 'Attachment not found.')
+    if (!a || a.workspaceId !== ws.id) throw new RequestError(404, 'Attachment not found.')
     conversaVisivel(c, a.conversaId)
     const dados = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, a.id)).catch(() => null)
-    if (!dados) throw new ErroPedido(404, 'Attachment not found.')
+    if (!dados) throw new RequestError(404, 'Attachment not found.')
     const imagem = /^image\/(png|jpeg|webp|gif)$/.test(a.mime)
     return new Response(dados, {
       headers: {

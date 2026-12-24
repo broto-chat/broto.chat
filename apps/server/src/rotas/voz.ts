@@ -6,13 +6,13 @@ import {
   type VoiceSituation,
 } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { body, ofWs, RequestError } from '../http/request'
 import { textoParaFalar } from '../textoFalado'
 import { escreveWav } from '../wav'
 
-export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, carregaChaves }: Contexto) {
+export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, carregaChaves }: RouteContext) {
   const traduzModelo = (c: Parameters<typeof tr>[0], e: VoiceModelState): VoiceModelState =>
     e.estado === 'erro' ? { ...e, motivo: tr(c, e.motivo) } : e
   const voz = {
@@ -52,7 +52,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
   w.put('/voice', async (c) => {
     exige(c, 'chaves.ia')
     const antes = c.get('workspace')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         motor: esquemaMotorVoz.nullable(),
@@ -61,14 +61,14 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     )
     const motor = b.motor
     if (motor?.tipo === 'conta') {
-      const conta = doWs(db.aiAccount(motor.contaId), antes)
+      const conta = ofWs(db.aiAccount(motor.contaId), antes)
       if (conta.removidaEm || conta.provedor !== 'openai')
-        throw new ErroPedido(400, 'That account does not transcribe. Use an OpenAI or Groq account.')
+        throw new RequestError(400, 'That account does not transcribe. Use an OpenAI or Groq account.')
     }
     if (motor?.tipo === 'chave' && motor.provedor === 'outro' && !motor.url)
-      throw new ErroPedido(400, 'The service address is missing.')
+      throw new RequestError(400, 'The service address is missing.')
     if (motor?.tipo === 'local' && !voz.local.disponivel)
-      throw new ErroPedido(409, 'This server does not run local voice models.')
+      throw new RequestError(409, 'This server does not run local voice models.')
     if (b.chave) db.saveSecret(antes.id, 'VOZ_API_KEY', await cifra.cifra(b.chave))
     else if (b.chave === null) db.deleteSecret(antes.id, 'VOZ_API_KEY')
     if (b.chave !== undefined) await carregaChaves(antes.id)
@@ -93,28 +93,28 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
   w.post('/voice/transcribe', async (c) => {
     const ws = c.get('workspace')
     const tipo = (c.req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!tipo.startsWith('audio/')) throw new ErroPedido(415, 'Send the audio as audio/wav.')
+    if (!tipo.startsWith('audio/')) throw new RequestError(415, 'Send the audio as audio/wav.')
     const m = voz.motorDoWs(ws)
     if (!m)
-      throw new ErroPedido(
+      throw new RequestError(
         409,
         'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.',
       )
     if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
-      throw new ErroPedido(409, 'The voice model is still downloading. Try again shortly.')
+      throw new RequestError(409, 'The voice model is still downloading. Try again shortly.')
     const audio = new Uint8Array(await c.req.arrayBuffer())
-    if (!audio.length) throw new ErroPedido(400, 'The audio was empty.')
+    if (!audio.length) throw new RequestError(400, 'The audio was empty.')
     try {
       return c.json({ texto: (await voz.transcreve(ws, audio, tipo)) ?? '' })
     } catch (e) {
       log.warn('ditado falhou', { erro: String(e) })
-      throw new ErroPedido(502, 'The voice engine did not respond. Try again.')
+      throw new RequestError(502, 'The voice engine did not respond. Try again.')
     }
   })
 
   w.get('/voice/dictionary', (c) => c.json(db.voiceDictionary(c.get('workspace').id)))
   w.post('/voice/dictionary', async (c) => {
-    const b = await corpo(c, z.object({ termo: z.string().trim().min(1).max(80) }))
+    const b = await body(c, z.object({ termo: z.string().trim().min(1).max(80) }))
     db.putInDictionary(c.get('workspace').id, b.termo)
     return c.json(db.voiceDictionary(c.get('workspace').id))
   })
@@ -127,7 +127,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
   const modeloDoPedido = (nome: string) => {
     if (nome === voz.local.modeloFala) return voz.local.modeloFala
     const id = LOCAL_VOICE_MODELS.find((x) => x.id === nome)?.id
-    if (!id) throw new ErroPedido(404, 'Unknown voice model.')
+    if (!id) throw new RequestError(404, 'Unknown voice model.')
     return id
   }
 
@@ -137,7 +137,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     try {
       voz.local.baixa(id)
     } catch (e) {
-      throw ErroPedido.de(409, e)
+      throw RequestError.from(409, e)
     }
     return c.json(voz.situacaoDe(c, c.get('workspace')), 202)
   })
@@ -149,15 +149,15 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     const emUso = db
       .allWorkspaces()
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
-    if (emUso.length) throw new ErroPedido(409, 'Another space on this server uses this model.')
+    if (emUso.length) throw new RequestError(409, 'Another space on this server uses this model.')
     await voz.local.apaga(id).catch((e) => {
-      throw ErroPedido.de(409, e)
+      throw RequestError.from(409, e)
     })
     return c.json(voz.situacaoDe(c, ws))
   })
 
   w.post('/voice/speech', async (c) => {
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         texto: z.string().max(SPEECH_CHARACTERS_LIMIT * 4),
@@ -176,16 +176,16 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
       }),
     )
     const texto = textoParaFalar(b.texto).slice(0, SPEECH_CHARACTERS_LIMIT)
-    if (!texto) throw new ErroPedido(400, 'There is no text to speak.')
+    if (!texto) throw new RequestError(400, 'There is no text to speak.')
     if (!voz.local.pronto(voz.local.modeloFala))
-      throw new ErroPedido(
+      throw new RequestError(
         409,
         'The spoken voice has not been downloaded yet. Download it in Settings › AI and usage › Voice.',
       )
     const audio = await voz.local
       .fala(texto, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
       .catch((e) => {
-        throw new ErroPedido(502, 'The voice failed: {reason}', { reason: e as Error })
+        throw new RequestError(502, 'The voice failed: {reason}', { reason: e as Error })
       })
     return new Response(escreveWav(audio.amostras, audio.taxa), {
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },

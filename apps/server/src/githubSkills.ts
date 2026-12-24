@@ -264,10 +264,6 @@ export async function findSkills(
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
 
-/**
- * The link limit is shared, so it is spent over every listed skill, chosen or not: otherwise an
- * import of a few would reach files the preview never showed.
- */
 function attachmentsWithinLimits(
   listed: string[],
   blobs: { caminho: string; tamanho: number }[],

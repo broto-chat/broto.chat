@@ -6,7 +6,6 @@ const RUNS_OR_SAVES =
 const RUNS_WHAT_IT_FETCHES =
   /\b(ba|z)?sh\s+(-c\s+)?["']?(\$\(|<\()\s*(curl|wget)|\bchmod\s+(\+x|[0-7]*7[0-7]{2})\b/i
 
-/** Looks only after the first download command of each line, so a hostile long line stays linear. */
 function downloadsAndRuns(text: string) {
   return text.split('\n').some((line) => {
     const command = DOWNLOAD_COMMAND.exec(line)

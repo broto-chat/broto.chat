@@ -102,4 +102,7 @@ export const RECENT_MIGRATIONS = [
   valueMigration('conversations', 'ida'),
   valueMigration('roles', 'ida'),
   valueMigration('models', 'ida'),
+  `ALTER TABLE runs ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE inbound_events ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
 ]

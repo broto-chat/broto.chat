@@ -53,6 +53,7 @@ export abstract class RoutineEngine extends WatcherEngine {
         ? `${r.instrucao}\n\nDados recebidos:\n${envelope('webhook', extra.slice(0, 8000))}`
         : r.instrucao,
       titulo: title,
+      outsideOrigin: external && !r.trustedSource,
     })
     if (novo) {
       const current = this.db.updateRoutine(r.id, { ultimaEm: now(), ultimoEstado: 'queued' })

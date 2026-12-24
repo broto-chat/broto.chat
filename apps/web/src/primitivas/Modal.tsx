@@ -1,5 +1,6 @@
 import { translate } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
+import { useFoco } from '../ganchos/dom'
 import { useEvento } from '../ganchos/evento'
 import { useFocoDaJanela } from '../ganchos/janela'
 import { BotaoIcone } from './base'
@@ -11,6 +12,8 @@ export function Modal({
   children,
   rodape,
   largura = 'estreito',
+  preso,
+  focaTitulo,
 }: {
   titulo: string
   texto?: string
@@ -18,11 +21,15 @@ export function Modal({
   children?: ReactNode
   rodape?: ReactNode
   largura?: 'estreito' | 'medio' | 'largo'
+  preso?: boolean
+  focaTitulo?: number
 }) {
   const caixa = useRef<HTMLDialogElement>(null)
   const [saindo, setSaindo] = useState(false)
-  const sai = () => setSaindo(true)
+  const cabecalho = useRef<HTMLHeadingElement>(null)
+  const sai = () => !preso && setSaindo(true)
   useFocoDaJanela(caixa)
+  useFoco(() => (focaTitulo ? cabecalho.current : null), [focaTitulo])
   useEvento('janela', 'keydown', (e) => {
     if (e.key !== 'Escape' || document.querySelector('.balao')) return
     e.stopPropagation()
@@ -58,10 +65,12 @@ export function Modal({
       <dialog open ref={caixa} className={`modal modal-${largura}`} aria-label={titulo} aria-modal="true">
         <header className="modal-topo">
           <div>
-            <h2>{titulo}</h2>
+            <h2 ref={cabecalho} tabIndex={focaTitulo === undefined ? undefined : -1}>
+              {titulo}
+            </h2>
             {texto && <p className="discreto pequeno">{texto}</p>}
           </div>
-          <BotaoIcone icone="x" rotulo={translate('ui.modal.close')} onClick={sai} />
+          <BotaoIcone icone="x" rotulo={translate('ui.modal.close')} onClick={sai} disabled={preso} />
         </header>
         {children && <div className="modal-corpo">{children}</div>}
         {rodape && <footer className="modal-rodape">{rodape}</footer>}

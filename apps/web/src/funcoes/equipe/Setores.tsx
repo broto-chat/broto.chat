@@ -5,6 +5,7 @@ import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
+import { TimePorModelo, usePodeMontarTime } from '../../comum/TimePorModelo'
 import { gerencio, juntaNomes, mudaEmLote } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { Efeito, EscolheModo, Regras, Temporario } from '../../primitivas/Autonomia'
@@ -29,6 +30,8 @@ export function Setores() {
   const mapa = useCanaisDosAgentes()
   const [rotinas, setRotinas] = useState<RotinaD[]>([])
   const [novo, setNovo] = useState(false)
+  const [modelo, setModelo] = useState(false)
+  const podeMontar = usePodeMontarTime()
   useCarrega(
     () =>
       api
@@ -46,6 +49,11 @@ export function Setores() {
       <div className="setores-barra">
         <p className="discreto">{t('team.dept.intro')}</p>
         <span className="espaco" />
+        {podeMontar && painel.setores.length > 0 && (
+          <Botao pequeno onClick={() => setModelo(true)}>
+            {t('team.template.use')}
+          </Botao>
+        )}
         {organiza && (
           <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
             {t('team.newDept.title')}
@@ -64,6 +72,7 @@ export function Setores() {
               {t('team.dept.createFirst')}
             </Botao>
           )}
+          {podeMontar && <Botao onClick={() => setModelo(true)}>{t('team.template.use')}</Botao>}
         </div>
       ) : (
         <div className="grade-setores">
@@ -81,6 +90,7 @@ export function Setores() {
         </div>
       )}
       {novo && <NovoSetor fecha={() => setNovo(false)} />}
+      {modelo && <TimePorModelo fecha={() => setModelo(false)} />}
     </section>
   )
 }

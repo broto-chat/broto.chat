@@ -219,6 +219,12 @@ export const apiAdministracao = {
   ) => pede<Ligacao>('POST', w(ws, `/connections/${id}/reconnect`), d),
   apagaConexao: (ws: string, id: string) => pede('DELETE', w(ws, `/connections/${id}`)),
 
+  modelosDeTime: (ws: string) => pede<{ names: string[] }>('GET', w(ws, '/team-templates')),
+  criaTime: (
+    ws: string,
+    id: string,
+    d: { department: string; members: { template: string; name: string; role?: string }[] },
+  ) => pede<{ names: string[] }>('POST', w(ws, `/team-templates/${id}`), d),
   criaSetor: (
     ws: string,
     d: Pick<Department, 'nome'> & Partial<Pick<Department, 'cor' | 'responsavelId'>> & { agentes?: string[] },

@@ -18,6 +18,7 @@ import { useT } from '../../comum/i18n'
 import { ModeloAgente } from '../../comum/Modelo'
 import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
 import { nomeDoAutor } from '../../comum/pecas'
+import { ChipsDeTime } from '../../comum/TimePorModelo'
 import { meuContexto } from '../../comum/time'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
@@ -75,6 +76,7 @@ export function Conversa({
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
+  const principalId = painel?.workspace.ajustes.principalId
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const execucoes = useEstado((e) => e.execucoes)
   const [conversa, setConversa] = useState<Conv | null>(null)
@@ -649,6 +651,7 @@ export function Conversa({
           ) : (
             <>
               <AgendadasDaConversa ws={ws} conversaId={id} threadId={null} />
+              {conversa.tipo === 'direct' && conversa.agenteId === principalId && <ChipsDeTime />}
               <CampoRascunho
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={avisa}

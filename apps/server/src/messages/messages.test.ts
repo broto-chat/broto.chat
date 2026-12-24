@@ -10,7 +10,7 @@ const root = join(import.meta.dir, '..')
 const used = () => {
   const found = new Map<string, string>()
   const defaultValue =
-    /(?:new (?:ErroPedido|ErroLigar|Erro)\(\s*\d+,\s*|new (?:Falha|AgendaDesligada)\(\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
+    /(?:new (?:ErroPedido|ErrorEnable|Erro)\(\s*\d+,\s*|new (?:Falha|AgendaDesligada)\(\s*|\btr\(\s*c,\s*)'((?:[^'\\]|\\.)*)'/g
   for (const file of new Glob('**/*.ts').scanSync(root)) {
     if (file.endsWith('.test.ts')) continue
     const source = readFileSync(join(root, file), 'utf8')

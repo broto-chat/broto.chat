@@ -74,6 +74,22 @@ export const work: Record<keyof typeof en, string> = {
   'work.routines.newUrl': 'Gerar nova URL',
   'work.routines.newUrlTitle': 'Gerar nova URL?',
   'work.routines.newUrlText': 'A URL atual para de funcionar na hora. Quem a usa precisa trocar.',
+  'work.routines.trust.title': 'Pedir ok',
+  'work.routines.trust.option': 'Origem é um sistema meu',
+  'work.routines.trust.helpOff':
+    'Comandos, envios, apagar, dinheiro e escrita em apps pedem seu ok, mesmo com o agente em Autônomo.',
+  'work.routines.trust.helpOn':
+    'Esta rotina segue a autonomia de {agent}. Mudar o que fazer desliga esta opção.',
+  'work.routines.trust.failed': 'Não deu para salvar. Tente de novo.',
+  'work.routines.trust.noPermission': 'Só quem aprova por {agent} muda isto.',
+  'work.routines.trust.question': 'A origem de “{routine}” é um sistema seu?',
+  'work.routines.trust.confirmText':
+    '{agent} vai agir sobre o que chegar sem pedir ok, dentro da autonomia dele. Se outra pessoa puder escrever nessa origem, deixe desligado.',
+  'work.routines.trust.githubWarning':
+    'No GitHub, quem abre PR, issue ou comentário em {repo} escreve nessa origem.',
+  'work.routines.trust.confirm': 'Confiar na origem',
+  'work.routines.trust.willAsk': 'Ao salvar, a rotina volta a pedir ok.',
+  'work.routines.trust.badge': 'Origem sua',
   'work.routines.cancel': 'Cancelar',
   'work.operation.capacityLabel': '{n}% da capacidade em uso',
   'work.operation.failed': '{n} falharam',

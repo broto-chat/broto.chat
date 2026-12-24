@@ -5,7 +5,7 @@ import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
 import { NewRoutine } from '../../comum/NewRoutine'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
+import { Etiqueta, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
 export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: RoutineDetail[] }) {
@@ -90,6 +90,11 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Rout
                       : ''}
                   </small>
                 </span>
+                {r.trustedSource && (
+                  <Etiqueta papel="neutro" icone="escudo">
+                    {t('work.routines.trust.badge')}
+                  </Etiqueta>
+                )}
                 <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
                   {t('agent.routines.run')}
                 </button>

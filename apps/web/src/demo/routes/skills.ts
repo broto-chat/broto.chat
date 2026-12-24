@@ -136,10 +136,16 @@ export function skillsRoutes(p: RequestRecord): ResponseRecord | undefined {
         return [201, h]
       }
       const h = ensure(skills.find((x) => x.id === r3))
-      if (r4 === 'review') return [200, review(forSkillMd(h), attachments.get(h.id) ?? [])]
+      if (r4 === 'review')
+        return [200, { ...review(forSkillMd(h), attachments.get(h.id) ?? []), lida: String(h.atualizadoEm) }]
       if (r4 === 'ativar' && m === 'POST') {
         if (b.confirmo !== true)
           throw new RequestError(400, 'Read the skill and confirm before turning it on.')
+        if (b.lida !== String(h.atualizadoEm))
+          throw new RequestError(
+            409,
+            'The skill changed after you read it. Read it again before turning it on.',
+          )
         Object.assign(h, { estado: 'active', atualizadoEm: now() })
         notify({ tipo: 'habilidade', habilidade: h })
         return [200, h]

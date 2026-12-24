@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { join } from 'node:path'
 import { tr } from '../i18n'
 
 export const TEAM_ID_BROTO = ''
@@ -21,6 +22,15 @@ export async function teamIdOf(app: string, exec: Executor = execute): Promise<s
   if (r.codigo !== 0) return null
   const id = /^TeamIdentifier=(.+)$/m.exec(r.texto)?.[1]?.trim()
   return id && id !== 'not set' && /^[A-Z0-9]{10}$/.test(id) ? id : null
+}
+
+let adhoc: Promise<boolean> | null = null
+export const isAdhocApp = () => {
+  adhoc ??=
+    process.platform === 'darwin'
+      ? teamIdOf(join(process.execPath, '..', '..', '..')).then((id) => id === null)
+      : Promise.resolve(false)
+  return adhoc
 }
 
 export const teamRequirement = (teamId: string) =>

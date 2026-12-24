@@ -153,6 +153,8 @@ export const en = {
   'server.crashed': 'The server went down {quedas} times in a row. The log is at {log}.',
   'server.noStart': 'the server did not start',
   'server.refused': 'the server refused ({status})',
+  'server.secretLocked':
+    'broto could not read its key in the Keychain, so it did not start the server. Nothing was lost. Choose to try again and allow the access.',
   'server.slow': 'the server took too long to start',
   'sig.app.bad': 'the downloaded app signature does not match',
   'sig.app.noApple': 'the downloaded app lacks the broto.chat Apple signature',
@@ -364,6 +366,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'server.crashed': 'O servidor caiu {quedas} vezes seguidas. O registro está em {log}.',
   'server.noStart': 'o servidor não ligou',
   'server.refused': 'o servidor recusou ({status})',
+  'server.secretLocked':
+    'O broto não conseguiu ler a chave dele no Chaveiro, por isso não ligou o servidor. Nada foi perdido. Tente de novo e permita o acesso.',
   'server.slow': 'o servidor demorou demais para ligar',
   'sig.app.bad': 'a assinatura do app baixado não confere',
   'sig.app.noApple': 'o app baixado não tem a assinatura da Apple do broto.chat',

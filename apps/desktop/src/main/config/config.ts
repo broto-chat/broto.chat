@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import type { NotchSize } from '@broto/types'
 import { type UpdateChannel, validChannel } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
+import { isAdhocApp } from '../security/appSignature'
+import { openToken, type SystemVault, storeToken, tokensOutOfVault } from './machineToken'
 
 export type Mode = 'local' | 'servidor' | 'nuvem'
 
@@ -95,11 +97,22 @@ export function save(change: Partial<ConfigApp>): ConfigApp {
   return current
 }
 
-export const cipher = (t: string) =>
-  safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(t).toString('base64') : `claro:${t}`
+const vault: SystemVault = {
+  available: () => safeStorage.isEncryptionAvailable(),
+  encrypt: (t) => safeStorage.encryptString(t).toString('base64'),
+  decrypt: (s) => safeStorage.decryptString(Buffer.from(s, 'base64')),
+}
 
-export const decrypt = (t: string) =>
-  t.startsWith('claro:') ? t.slice(6) : safeStorage.decryptString(Buffer.from(t, 'base64'))
+export const cipher = async (t: string) => storeToken(t, await isAdhocApp(), vault)
+
+export const decrypt = (t: string) => openToken(t, vault)
+
+export async function moveTokensOutOfVault() {
+  if (!(await isAdhocApp())) return
+  const before = config().maquinas
+  const maquinas = tokensOutOfVault(before, vault)
+  if (maquinas.some((m, i) => m !== before[i])) save({ maquinas })
+}
 
 export const copyHour = (hour: unknown): { hora?: number } =>
   Number.isInteger(hour) && (hour as number) >= 0 && (hour as number) < 24 ? { hora: hour as number } : {}

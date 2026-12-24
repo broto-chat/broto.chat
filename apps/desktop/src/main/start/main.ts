@@ -782,7 +782,7 @@ handle(
     attempt(async () => {
       const server = origin()
       const already = config().maquinas.find((x) => x.servidor === server && x.workspaceId === m.workspaceId)
-      const token = m.token ? cipher(String(m.token)) : already?.token
+      const token = m.token ? await cipher(String(m.token)) : already?.token
       if (!token) throw new Error(tr('machine.noToken'))
       await saveMachine({
         servidor: server,

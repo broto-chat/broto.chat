@@ -15,3 +15,6 @@ export function requireServerOwner(c: Context, db: Db, refusal: string): Person 
   if (!ownsServer(db, p.id)) throw new RequestError(403, refusal)
   return p
 }
+
+export const serverOwnersWorkspace = (db: Db, ws: Id): boolean =>
+  db.members(ws).some((m) => m.cargo === 'owner' && ownsServer(db, m.id))

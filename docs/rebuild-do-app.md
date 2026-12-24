@@ -19,7 +19,7 @@ Walkthrough (automated in `scripts/rebuild-mac.sh`) to replace the installed app
 1. `/api/health` answers 200, with the expected commit in `build.commit` and the `publico` field.
 2. `/api/mcp/bridge` answers something other than 404 (401 or 405 are right).
 3. Server and notch are running.
-4. Note whether macOS asked for Keychain access. The expectation is that it asks for nothing new. Watch the screen during startup and write "yes" or "no" in the table; without direct observation, write "not observed".
+4. macOS asked for no Keychain access. The script waits one minute after the server answers, reads the `securityd` log since the swap and exits with an error if it finds "displaying keychain prompt" for the app. To run only this check: `scripts/rebuild-mac.sh --keychain-since "YYYY-MM-DD HH:MM:SS"`. In the ad-hoc app the server secret and the computer tokens live in owner-only files (ADR 0224), so the first start after that change may ask one last time, to move the old tokens: allow it, and that rebuild does not count.
 5. If the server did not come up, put back the app kept as rollback and open it again.
 
 ## Occurrence log

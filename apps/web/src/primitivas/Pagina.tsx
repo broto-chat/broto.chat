@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode, useContext, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icone } from './Icone'
 
 export function DicaTitulo({ texto }: { texto?: string }) {
@@ -102,38 +103,32 @@ export function TopoSecao({
   )
 }
 
-export function PaginaComAbas({
+const LugarDasAcoes = createContext<HTMLElement | null>(null)
+
+export function AcoesDaPagina({ children }: { children: ReactNode }) {
+  const lugar = useContext(LugarDasAcoes)
+  return lugar ? createPortal(children, lugar) : null
+}
+
+export function PaginaDeSecoes({
   titulo,
-  texto,
   abas,
   atual,
   ir,
-  acoes,
   children,
-  largura = 'media',
 }: {
   titulo: string
-  texto?: string
   abas: ItemNav[]
   atual: string
   ir: (chave: string) => void
-  acoes?: ReactNode
   children: ReactNode
-  largura?: 'media' | 'larga'
 }) {
+  const [lugar, setLugar] = useState<HTMLElement | null>(null)
   return (
-    <div className="pagina">
-      <div className={`pagina-coluna ${largura}`}>
-        <header className="pagina-topo">
-          <div>
-            <h1>
-              {titulo}
-              <DicaTitulo texto={texto} />
-            </h1>
-          </div>
-          {acoes && <div className="topo-secao-acoes">{acoes}</div>}
-        </header>
-        <nav className="abas-pagina" aria-label={titulo}>
+    <div className="secoes">
+      <header className="secoes-topo">
+        <h1>{titulo}</h1>
+        <nav className="secoes-abas" aria-label={titulo}>
           {abas.map((it) => (
             <button
               key={it.chave}
@@ -142,14 +137,15 @@ export function PaginaComAbas({
               aria-current={atual === it.chave ? 'page' : undefined}
               onClick={() => ir(it.chave)}
             >
-              {it.marca ?? (it.icone ? <Icone nome={it.icone} tamanho={15} /> : null)}
               {it.rotulo}
-              {it.contador ? <span className="abas-pagina-contador">{it.contador}</span> : null}
             </button>
           ))}
         </nav>
-        {children}
-      </div>
+        <div ref={setLugar} className="secoes-acoes" />
+      </header>
+      <LugarDasAcoes value={lugar}>
+        <div className="secoes-corpo">{children}</div>
+      </LugarDasAcoes>
     </div>
   )
 }

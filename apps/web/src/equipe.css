@@ -2013,10 +2013,8 @@ span.mapa-canal {
   .modo.sel,
   .preset.sel,
   .bolinha-cor.sel,
-  .semana-dia.hoje,
   .calendario-dia.hoje,
-  .linha-msg.achada .bolha,
-  .coluna-quadro.sobre {
+  .linha-msg.achada .bolha {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

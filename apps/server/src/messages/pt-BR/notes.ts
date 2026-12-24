@@ -227,4 +227,12 @@ export const notes: Record<string, string> = {
     'Pacotes de regras por stack: arquivos grandes param de crescer, e projetos React podem adotar efeitos só em hooks nomeados.',
   'Connection errors show inside the entry card, and the desktop app keeps a single local server even when an update takes long.':
     'O erro de conexão aparece dentro do cartão de entrada, e o app de computador mantém um servidor local só mesmo quando a atualização demora.',
+  'An update no longer leaves the app unable to open: databases from version 0.2.38 or from development builds open again and keep their data.':
+    'A atualização não deixa mais o app sem abrir: bancos da versão 0.2.38 ou de versões em desenvolvimento voltam a abrir com os dados.',
+  'New look across the app: one sidebar with names, and redesigned Home, Inbox, conversations, Work, Library, Team and Settings.':
+    'Visual novo no app todo: uma barra lateral só, com nomes, e Início, Caixa de entrada, conversas, Trabalho, Biblioteca, Equipe e Configurações redesenhados.',
+  "The agent's computer opens in full screen, showing what it is doing.":
+    'O computador do agente abre em tela cheia e mostra o que ele está fazendo.',
+  'With Claude Code, a message that starts with two hyphens is no longer read as a setting.':
+    'Com o Claude Code, uma mensagem que começa com dois hifens não é mais lida como configuração.',
 }

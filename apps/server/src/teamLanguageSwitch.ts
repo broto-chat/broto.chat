@@ -38,7 +38,7 @@ export function switchTeamLanguage(db: Db, person: Person, to: WorkspaceLanguage
     }
     if (w.cargo !== 'owner') continue
     for (const channel of db.channels(w.id)) {
-      if (channel.nome !== 'geral') continue
+      if (channel.nome !== 'geral' && channel.nome !== 'general') continue
       const descricao = inNewLanguage(channel.descricao ?? '', to, serverText('Everyone on the team'))
       if (descricao !== channel.descricao) db.updateConversation(channel.id, { descricao })
     }

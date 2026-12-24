@@ -63,6 +63,7 @@
     "apps/desktop/src/main/notch/notchEvents.test.ts": 1
   },
   "console-solto": {},
+  "teste-do-banco-com-prazo": {},
   "checagem-desligada": {
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/client/deviceDraft.ts": 1,

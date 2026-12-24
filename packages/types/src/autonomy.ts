@@ -288,7 +288,7 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
       origem: 'sempre',
       liberavel: false,
     }
-  if (c.agente.sempreAprovado.includes(a.ferramenta))
+  if (!isIrreversible(a) && c.agente.sempreAprovado.includes(a.ferramenta))
     return {
       decisao: 'permitir',
       motivo: translate('autonomy.reason.alwaysApproved'),

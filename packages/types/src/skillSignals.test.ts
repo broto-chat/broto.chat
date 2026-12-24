@@ -107,12 +107,18 @@ describe('license files', () => {
   const url = 'See http://www.apache.org/licenses/LICENSE-2.0'
 
   test('a link there does not count as going online', () => {
-    for (const caminho of ['LICENSE', 'LICENSE.txt', 'docs/Licence.md', 'COPYING', 'NOTICE.txt'])
+    for (const caminho of ['LICENSE', 'LICENSE.txt', 'Licence.md', 'COPYING', 'NOTICE.txt'])
       expect(skillRequests([{ caminho, conteudo: url }])).toEqual({ pede: [], linhas: [] })
   })
 
   test('a link anywhere else still counts', () => {
-    for (const caminho of ['SKILL.md', 'license.sh', 'LICENSE-helper.txt'])
+    for (const caminho of [
+      'SKILL.md',
+      'license.sh',
+      'LICENSE-helper.txt',
+      'docs/LICENSE',
+      'scripts/NOTICE.md',
+    ])
       expect(skillRequests([{ caminho, conteudo: url }]).pede).toEqual(['network'])
   })
 

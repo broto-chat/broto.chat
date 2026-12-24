@@ -169,7 +169,7 @@ export function PeopleList() {
       <div className="tm-coluna tm-pessoas-coluna">
         <div className="tm-resumo">
           <span>
-            {t('team.people.summary', {
+            {plural('team.people.summary', panel.membros.length, {
               people: plural('team.count.people', panel.membros.length),
               agents: plural('team.count.agents', panel.agentes.length),
             })}

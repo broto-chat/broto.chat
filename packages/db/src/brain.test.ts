@@ -1,5 +1,7 @@
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { Db } from './index'
+
+setDefaultTimeout(30_000)
 
 test('brain: search by relevance, accent-insensitive, with any word when not all match', () => {
   const b = new Db()

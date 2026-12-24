@@ -1,5 +1,6 @@
 import { FOLDER_MIGRATION, HOUSEKEEPING_MIGRATION } from './housekeeping'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
+import { SERVER_OWNER_MIGRATION } from './serverOwnerMigration'
 import { ATTACHMENT_MIGRATION } from './skillAttachments'
 import { valueMigration } from './valueMigration'
 
@@ -112,4 +113,5 @@ export const RECENT_MIGRATIONS = [
   ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
   'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
   BRAIN_FINDING_KEY_MIGRATION,
+  SERVER_OWNER_MIGRATION,
 ]

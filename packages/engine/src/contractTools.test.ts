@@ -113,6 +113,18 @@ describe('the contract is born with the gates the project already has', () => {
   })
 })
 
+describe('tools that run the scripts of the project', () => {
+  for (const name of ['adicionar_regra', 'propose_contract']) {
+    const t = tool(name) as NonNullable<ReturnType<typeof tool>>
+    test(`${name} marks its result as outside content`, () => {
+      expect(t.deFora?.({})).toBe('command output')
+    })
+    test(`${name} says in the approval that the scripts of the project will run`, () => {
+      expect(t.titulo({ id: 'sem-antigo', pasta: 'x'.repeat(200) })).toContain('check scripts')
+    })
+  }
+})
+
 describe('a repository without a contract gets one proposed, once', () => {
   test('verificar_projeto brings it up once; after propose_contract, never again', async () => {
     repo('sem-contrato', { 'src/a.ts': 'ok\n' }, 'git@github.com:Time/Sem.git')

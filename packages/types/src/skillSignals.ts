@@ -16,7 +16,7 @@ export interface SkillRequests {
 
 export const SKILL_FILE = 'SKILL.md'
 
-const LICENSE_FILE = /(^|\/)(licen[sc]e|copying|notice)(\.(txt|md))?$/i
+const LICENSE_FILE = /^(licen[sc]e|copying|notice)(\.(txt|md))?$/i
 const DOWNLOAD_COMMAND = /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i
 const RUNS_OR_SAVES =
   /\|\s*(\w+\s+)?((ba|z|da)?sh|python3?|node|perl|ruby|iex)\b|\s(-o|-O|--output|--remote-name|-outfile)\b|\s>{1,2}\s*[\w./~$"']/i

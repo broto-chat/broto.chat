@@ -12,6 +12,7 @@ import { Broto } from '../../primitivas/Broto'
 import { iniciais } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Aprovar } from './Caixa'
+import { CaixaCarregando } from './CaixaCarregando'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, entraEmLote, frase, useCaixa } from './itens'
 import { Petalas } from './Petalas'
@@ -131,7 +132,7 @@ export function CaixaDeEntrada() {
     else if (e.key === 'Escape') limpa()
   })
 
-  if (!caixa) return <div className="pagina carregando" />
+  if (!caixa) return <CaixaCarregando />
 
   const todos = caixa.itens.filter(DA_CAIXA)
   const esperando = todos.filter((i) => i.pendente).length

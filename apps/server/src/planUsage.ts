@@ -1,4 +1,5 @@
 import type { AiAccount, Id, Provider } from '@broto/types'
+import type { StatusClaude } from './loginClaude'
 
 export interface UsageLine {
   provedor: Provider | null
@@ -19,8 +20,8 @@ export interface PeriodUsage {
 export type PlanConnection =
   | { estado: 'sem_plano' }
   | {
-      estado: 'conectado' | 'limit' | 'precisa_entrar' | 'desativado'
-      conta: { id: Id; apelido: string; plano: string }
+      estado: 'conectado' | 'limite' | 'precisa_entrar' | 'desativado'
+      conta: { id: Id | null; apelido: string; plano: string }
       limiteAte: number | null
     }
 
@@ -33,10 +34,16 @@ export interface PlanUsage {
 
 type Cost = (provider: Provider, model: string, input: number, output: number) => number | null
 
-export function periodSum(lines: UsageLine[], accounts: Set<Id>, cost: Cost): PeriodUsage {
+export function periodSum(
+  lines: UsageLine[],
+  accounts: Set<Id>,
+  cost: Cost,
+  serverLogin = false,
+): PeriodUsage {
   const r: PeriodUsage = { execucoes: 0, entrada: 0, saida: 0, equivalente: null }
   for (const l of lines) {
-    if (!l.contaId || !accounts.has(l.contaId)) continue
+    const counts = l.contaId ? accounts.has(l.contaId) : serverLogin && l.provedor === 'claude-code'
+    if (!counts) continue
     r.execucoes += l.execucoes
     r.entrada += l.entrada
     r.saida += l.saida
@@ -54,13 +61,19 @@ export function planAccount(accounts: AiAccount[]): AiAccount | null {
   return plans.find((c) => c.estado !== 'disabled') ?? plans[0] ?? null
 }
 
-export function planConnection(account: AiAccount | null): PlanConnection {
+export function planConnection(account: AiAccount | null, server?: StatusClaude): PlanConnection {
+  if ((!account || account.estado === 'disabled') && server?.logado)
+    return {
+      estado: 'conectado',
+      conta: { id: null, apelido: '', plano: server.plano ?? '' },
+      limiteAte: null,
+    }
   if (!account) return { estado: 'sem_plano' }
   const state =
     account.estado === 'active'
       ? 'conectado'
       : account.estado === 'limit'
-        ? 'limit'
+        ? 'limite'
         : account.estado === 'invalid'
           ? 'precisa_entrar'
           : 'desativado'

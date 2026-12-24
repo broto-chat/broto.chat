@@ -91,6 +91,7 @@ export const conversa = {
   'chat.panel.edit': 'Edit name, role and appearance',
   'chat.panel.seeAll': 'See all',
   'chat.panel.howWorks': 'How {nome} works',
+  'chat.header.waiting': 'waiting for you',
   'chat.header.screen': 'Screen',
   'chat.header.closeMenu': 'Close menu',
   'chat.panel.back': 'Back',

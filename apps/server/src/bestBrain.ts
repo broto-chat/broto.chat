@@ -1,5 +1,6 @@
 import type { AiAccount, Id, Provider } from '@broto/types'
 import type { RouteContext } from './http/context'
+import { serverOwnersWorkspace } from './serverOwner'
 
 const OLLAMA_WAIT_MS = 600
 
@@ -26,7 +27,11 @@ export async function bestBrain(
     if (hasKey || usable(accountsOf('anthropic')))
       return { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' }
     const claude = accountsOf('claude-code')
-    if (claude.length ? usable(claude) : (await loginsClaude.serverStatus()).logado)
+    if (
+      claude.length
+        ? usable(claude)
+        : serverOwnersWorkspace(db, ws) && (await loginsClaude.serverStatus()).logado
+    )
       return { provedor: 'claude-code', modelo: 'default' }
   }
   const model = await firstOllamaModel(chaves.get(`${ws}:OLLAMA_URL`) || cfg.OLLAMA_URL)

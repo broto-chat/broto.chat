@@ -7,14 +7,13 @@ import { registerCopy } from '../health'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
 import { copyFolder, copyName, deleteOldCopies, occupancy } from '../serverCopies'
+import { ownsServer } from '../serverOwner'
 
 export function serverRoutes({ app, cfg, db, log, disco, atualizador }: RouteContext) {
   const requireServerOwner = (c: Context) => {
     const p = requestPerson(c, db)
     if (!p) throw new RequestError(401, 'Sign in to your account.')
-    const first = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-    if (!first || db.role(first.id, p.id) !== 'owner')
-      throw new RequestError(403, "Only this server's owner can update it.")
+    if (!ownsServer(db, p.id)) throw new RequestError(403, "Only this server's owner can update it.")
     return p
   }
   app.get('/api/server/update', (c) => {

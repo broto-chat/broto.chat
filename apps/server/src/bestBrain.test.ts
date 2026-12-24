@@ -65,7 +65,18 @@ async function newTeam(o: { logado: boolean; ollama?: string; env?: Record<strin
     const r = (await post(`/api/w/${ws}/agents`, body)) as { agente: { id: string } }
     return db.agent(r.agente.id)
   }
-  return { db, ws, create, first: db.agents(ws)[0] }
+  const another = async () => {
+    cookie = ''
+    const r = (await post('/api/account/signup', {
+      nome: 'Visita',
+      email: 'visita@melhor.test',
+      senha: 'senha-bem-longa-2',
+    })) as { workspaces: { id: string }[] }
+    const other = r.workspaces[0]?.id ?? ''
+    const agent = await post(`/api/w/${other}/agents`, { nome: 'Rui' })
+    return [db.agents(other)[0], db.agent((agent as { agente: { id: string } }).agente.id)]
+  }
+  return { db, ws, create, another, first: db.agents(ws)[0] }
 }
 
 const claude = { provedor: 'claude-code', modelo: 'default' }
@@ -76,6 +87,11 @@ describe('the best AI available', () => {
     const { first, create } = await newTeam({ logado: true })
     expect(first).toMatchObject(claude)
     expect(await create({ nome: 'Rui' })).toMatchObject(claude)
+  })
+
+  test("the server login is not picked for someone else's team", async () => {
+    const { another } = await newTeam({ logado: true })
+    for (const agent of await another()) expect(agent).toMatchObject(demo)
   })
 
   test('no Claude Code login and no account: the agents stay in demo', async () => {

@@ -1,22 +1,22 @@
-import { funcao as agente } from './agente/rota'
-import { funcao as ajustes } from './ajustes/rota'
+import { funcao as agent } from './agent/route'
 import { funcao as biblioteca } from './biblioteca/rota'
-import { funcao as caixa } from './caixa/rota'
-import { funcao as conversa } from './conversa/rota'
+import { funcao as conversation } from './conversation/route'
 import { funcao as equipe } from './equipe/rota'
 import type { Funcao } from './funcao'
-import { funcao as novoAgente } from './novo-agente/rota'
-import { funcao as reunioes } from './reunioes/rota'
+import { funcao as inbox } from './inbox/route'
+import { funcao as meetings } from './meetings/route'
+import { funcao as newAgent } from './new-agent/route'
+import { funcao as settings } from './settings/route'
 import { funcao as trabalho } from './trabalho/rota'
 
 export const FUNCOES: Funcao[] = [
-  agente,
-  ajustes,
+  agent,
   biblioteca,
-  caixa,
-  conversa,
+  conversation,
   equipe,
-  novoAgente,
-  reunioes,
+  inbox,
+  meetings,
+  newAgent,
+  settings,
   trabalho,
 ]

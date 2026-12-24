@@ -1,5 +1,5 @@
 {
-  "about": "Name map for stored enumerated values (pt -> en), by table.column. Groups marked migrated have a migration in migracaoValores.ts; planned groups are the inventory for the next PRs. 'default' is the old column default, when the column has one. Values that are already English are not listed.",
+  "about": "Name map for stored enumerated values (pt -> en), by table.column. Groups marked migrated have a migration in valueMigration.ts; planned groups are the inventory for the next PRs. 'default' is the old column default, when the column has one. Values that are already English are not listed.",
   "groups": {
     "tasks": {
       "status": "migrated",

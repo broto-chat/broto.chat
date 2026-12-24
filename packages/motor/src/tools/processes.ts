@@ -27,7 +27,7 @@ let explorer: string | null = null
 async function explorerCode() {
   if (explorer) return explorer
   const r = await Bun.build({
-    entrypoints: [join(import.meta.dir, '..', 'explorador.ts')],
+    entrypoints: [join(import.meta.dir, '..', 'explorer.ts')],
     target: 'node',
     format: 'esm',
   })

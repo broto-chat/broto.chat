@@ -1,5 +1,5 @@
 import { nomeDeSlug, slugLivre } from '@broto/motor'
-import { confereSensivel, deMarkdown, paraMarkdown, saudeDo, type Workspace } from '@broto/tipos'
+import { checkSensitive, forMarkdown, healthOf, ofMarkdown, type Workspace } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'
@@ -28,7 +28,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     ws: Workspace,
     b: { titulo?: string | undefined; resumo?: string | undefined; corpo?: string | undefined },
   ) => {
-    const motivos = confereSensivel(
+    const motivos = checkSensitive(
       [b.titulo, b.resumo, b.corpo].filter(Boolean).join('\n'),
       ws.ajustes.cerebro.nuncaGuardar,
     )
@@ -59,7 +59,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
 
   w.get('/brain/health', (c) => {
     const ws = c.get('workspace')
-    return c.json(saudeDo(db.paginas(ws.id), ws.ajustes.cerebro))
+    return c.json(healthOf(db.paginas(ws.id), ws.ajustes.cerebro))
   })
 
   w.post('/wiki/:id/review', async (c) => {
@@ -121,7 +121,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       arquivos: db
         .paginas(ws.id)
         .filter((n) => n.estado !== 'suggested')
-        .map((n) => paraMarkdown(n, r)),
+        .map((n) => forMarkdown(n, r)),
     })
   })
 
@@ -142,8 +142,8 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     const recusadas: { caminho: string; motivo: string }[] = []
     for (const a of b.arquivos) {
       if (!/\.md$/i.test(a.caminho)) continue
-      const n = deMarkdown(a.caminho, a.conteudo, ws.ajustes.cerebro)
-      const motivos = confereSensivel(`${n.titulo}\n${n.resumo}\n${n.corpo}`, ws.ajustes.cerebro.nuncaGuardar)
+      const n = ofMarkdown(a.caminho, a.conteudo, ws.ajustes.cerebro)
+      const motivos = checkSensitive(`${n.titulo}\n${n.resumo}\n${n.corpo}`, ws.ajustes.cerebro.nuncaGuardar)
       if (motivos.length) {
         recusadas.push({ caminho: a.caminho, motivo: motivos.join('; ') })
         continue

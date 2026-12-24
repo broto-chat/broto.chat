@@ -1,4 +1,4 @@
-import { type CargoTime, GRUPOS_PERMISSOES, type Permissao } from '@broto/tipos'
+import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -110,7 +110,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
   const proprio = painel.cargosTime.find((c) => c.id === id)
   const base = painel.workspace.ajustes.permissoesTodos
   const fixo = id === 'owner' || id === 'admin'
-  const tem = (p: Permissao) =>
+  const tem = (p: Permission) =>
     fixo ? true : id === 'todos' ? base.includes(p) : (proprio?.permissoes.includes(p) ?? false)
   const nome =
     proprio?.nome ??
@@ -120,7 +120,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         ? t('settings.roles.owner.name')
         : t('settings.roles.admin.name'))
 
-  const alterna = async (p: Permissao, liga: boolean) => {
+  const alterna = async (p: Permission, liga: boolean) => {
     try {
       if (id === 'todos') {
         const antes = base
@@ -200,7 +200,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
       </nav>
 
       {aba === 'permissoes' &&
-        GRUPOS_PERMISSOES.map((g) => (
+        PERMISSION_GROUPS.map((g) => (
           <div key={g.titulo} className="grupo-permissoes">
             <p className="grupo-permissoes-titulo">{g.titulo}</p>
             {g.itens.map((p) => {
@@ -376,7 +376,7 @@ function AgentesDoCargo({ id }: { id: Sel }) {
   )
 }
 
-function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime) => void }) {
+function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState('')
@@ -445,7 +445,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
   )
 }
 
-function EditaCargo({ cargo, fecha }: { cargo: CargoTime; fecha: () => void }) {
+function EditaCargo({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(cargo.nome)

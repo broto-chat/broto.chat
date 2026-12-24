@@ -1,15 +1,15 @@
-import type { Ordem } from '@broto/tipos'
+import type { Order } from '@broto/tipos'
 import {
-  acharArquivos,
-  buscarNoCodigo,
-  mostraAchar,
-  mostraBusca,
-  type OpcoesBusca,
-  type ResultadoAchar,
-  type ResultadoBusca,
-  trecho,
-  trocaNoTexto,
-} from '@broto/tipos/codigo'
+  findFiles,
+  type ResultFind,
+  type SearchOptions,
+  type SearchResult,
+  searchInCode,
+  showFind,
+  showSearch,
+  snippet,
+  swapInText,
+} from '@broto/tipos/code'
 import { arquivosDe, type Contexto, dentro, type Ferramenta, noAr } from './comum'
 
 const LIMITE_DE_LEITURA = 20_000
@@ -45,19 +45,19 @@ async function pedeNaMaquina<T>(
   await noAr(m, { sinal: ctx.sinal })
   dentro(ctx.pasta, ordem.caminho)
   return m.central
-    .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, ESPERA_DA_MAQUINA_MS)
+    .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Order, ESPERA_DA_MAQUINA_MS)
     .catch(semBuscaNaMaquinaAntiga)
 }
 
-const buscaNaPasta = (ctx: Contexto, caminho: string, opcoes: OpcoesBusca) =>
+const buscaNaPasta = (ctx: Contexto, caminho: string, opcoes: SearchOptions) =>
   ctx.maquina
-    ? pedeNaMaquina<ResultadoBusca>(ctx, { ...opcoes, acao: 'buscar', caminho })
-    : buscarNoCodigo(ctx.pasta, dentro(ctx.pasta, caminho), opcoes)
+    ? pedeNaMaquina<SearchResult>(ctx, { ...opcoes, acao: 'buscar', caminho })
+    : searchInCode(ctx.pasta, dentro(ctx.pasta, caminho), opcoes)
 
 const achaNaPasta = (ctx: Contexto, caminho: string, padrao: string) =>
   ctx.maquina
-    ? pedeNaMaquina<ResultadoAchar>(ctx, { acao: 'achar', caminho, padrao })
-    : acharArquivos(ctx.pasta, dentro(ctx.pasta, caminho), padrao)
+    ? pedeNaMaquina<ResultFind>(ctx, { acao: 'achar', caminho, padrao })
+    : findFiles(ctx.pasta, dentro(ctx.pasta, caminho), padrao)
 
 export const ORDEM = 13
 
@@ -81,7 +81,7 @@ export const ferramentas: Ferramenta[] = [
     deFora: (a) => `file ${texto(a.caminho)}`,
     async executa(ctx, a) {
       const conteudo = (await arquivosDe(ctx).ler(texto(a.caminho))).toString('utf8')
-      return trecho(conteudo, LIMITE_DE_LEITURA, numero(a.de_linha), numero(a.linhas))
+      return snippet(conteudo, LIMITE_DE_LEITURA, numero(a.de_linha), numero(a.linhas))
     },
   },
   {
@@ -115,7 +115,7 @@ export const ferramentas: Ferramenta[] = [
         contexto: numero(a.contexto),
         max: numero(a.max),
       })
-      return mostraBusca(r, padrao)
+      return showSearch(r, padrao)
     },
   },
   {
@@ -134,7 +134,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'low',
     titulo: (a) => `Find ${texto(a.padrao)}`,
     async executa(ctx, a) {
-      return mostraAchar(await achaNaPasta(ctx, texto(a.pasta, '.'), texto(a.padrao)))
+      return showFind(await achaNaPasta(ctx, texto(a.pasta, '.'), texto(a.padrao)))
     },
   },
   {
@@ -158,7 +158,7 @@ export const ferramentas: Ferramenta[] = [
       const arquivos = arquivosDe(ctx)
       const caminho = texto(a.caminho)
       const atual = (await arquivos.ler(caminho)).toString('utf8')
-      const r = trocaNoTexto(atual, texto(a.trocar), texto(a.por), a.todas === true)
+      const r = swapInText(atual, texto(a.trocar), texto(a.por), a.todas === true)
       await arquivos.escrever(caminho, Buffer.from(r.texto, 'utf8'))
       return r.trocas === 1
         ? `Edited ${caminho} at line ${r.linhas[0]}.`

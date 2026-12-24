@@ -1,31 +1,31 @@
 import { join, resolve } from 'node:path'
 import type { Banco } from '@broto/db'
 import type {
-  Aviso,
-  DaMaquina,
-  DoServidor,
-  EstadoTela,
+  ExecResponse,
   Id,
-  Maquina,
-  Ordem,
-  OrdemRegistrada,
-  RespostaExec,
-  RespostaMiniatura,
-  RespostaTela,
+  Machine,
+  Notice,
+  OfMachine,
+  OfServer,
+  Order,
+  RegisteredOrder,
+  ScreenResponse,
+  ScreenState,
+  ThumbnailResponse,
 } from '@broto/tipos'
 import {
-  ambienteSeguro,
-  caiuSemAviso,
-  caminhoAtual,
-  motivoMaquinaFora,
-  type SituacaoMaquina,
-  situacaoDaMaquina,
+  currentPath,
+  fellWithoutNotice,
+  type MachineSituation,
+  machineSituation,
+  outsideMachineReason,
+  safeEnvironment,
 } from '@broto/tipos'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Falha } from './falha'
 
-function resumoSemODigitado(o: Ordem): string {
+function resumoSemODigitado(o: Order): string {
   switch (o.tipo) {
     case 'exec':
       return `Rodou: ${o.comando.split('\n')[0]?.slice(0, 80) ?? ''}`
@@ -80,7 +80,7 @@ interface Ligada {
 
 export interface OpcoesMaquinas {
   db: Banco
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
   enderecoInterno: () => string
   dataDir: string
   programaMaquina?: string | undefined
@@ -115,12 +115,12 @@ export class CentralMaquinas {
     return this.ligadas.has(id)
   }
 
-  situacao(maquinaId: Id): { situacao: SituacaoMaquina; vistaEm: number | null } {
+  situacao(maquinaId: Id): { situacao: MachineSituation; vistaEm: number | null } {
     const m = this.o.db.maquina(maquinaId)
     const vistaEm = this.vistas.get(maquinaId) ?? m?.ultimoSinal ?? null
     const conectada = this.ligadas.has(maquinaId)
     return {
-      situacao: situacaoDaMaquina({ conectada, vistaEm, saiuSemAviso: m?.saiuSemAviso ?? false }, Date.now()),
+      situacao: machineSituation({ conectada, vistaEm, saiuSemAviso: m?.saiuSemAviso ?? false }, Date.now()),
       vistaEm,
     }
   }
@@ -151,7 +151,7 @@ export class CentralMaquinas {
     const m = this.o.db.maquina(maquinaId)
     const fuso = (m && this.o.db.workspace(m.workspaceId)?.ajustes.fuso) || 'America/Sao_Paulo'
     const agora = Date.now()
-    throw new Falha(motivoMaquinaFora({ situacao, vistaEm, esperouMs: agora - inicio, agora, fuso }))
+    throw new Falha(outsideMachineReason({ situacao, vistaEm, esperouMs: agora - inicio, agora, fuso }))
   }
 
   private sinal(maquinaId: Id) {
@@ -163,20 +163,20 @@ export class CentralMaquinas {
     this.o.db.atualizaMaquina(maquinaId, { ultimoSinal: agora })
   }
 
-  private registros = new Map<Id, OrdemRegistrada[]>()
+  private registros = new Map<Id, RegisteredOrder[]>()
 
-  registro(maquinaId: Id): OrdemRegistrada[] {
+  registro(maquinaId: Id): RegisteredOrder[] {
     return [...(this.registros.get(maquinaId) ?? [])].reverse()
   }
 
-  private registra(maquinaId: Id, r: OrdemRegistrada) {
+  private registra(maquinaId: Id, r: RegisteredOrder) {
     const l = this.registros.get(maquinaId) ?? []
     l.push(r)
     if (l.length > 200) l.splice(0, l.length - 200)
     this.registros.set(maquinaId, l)
   }
 
-  pede<T = unknown>(maquinaId: Id, ordem: Ordem, ms = 130_000): Promise<T> {
+  pede<T = unknown>(maquinaId: Id, ordem: Order, ms = 130_000): Promise<T> {
     const l = this.ligadas.get(maquinaId)
     if (!l) return Promise.reject(new Falha("this agent's machine is off"))
     const id = `o${++this.seq}`
@@ -212,7 +212,7 @@ export class CentralMaquinas {
         relogio,
       })
       const nomeAgente = 'agente' in ordem ? this.o.db.agente(ordem.agente)?.nome : undefined
-      const m: DoServidor = { t: 'pede', id, ordem, ...(nomeAgente ? { nomeAgente } : {}) }
+      const m: OfServer = { t: 'pede', id, ordem, ...(nomeAgente ? { nomeAgente } : {}) }
       l.ws.send(JSON.stringify(m))
     })
   }
@@ -223,7 +223,7 @@ export class CentralMaquinas {
 
   private ultimoUsoAvisadoPorTela = new Map<string, { conversa: string | null; em: number }>()
 
-  private avisaUso(maquinaId: Id, o: Ordem) {
+  private avisaUso(maquinaId: Id, o: Order) {
     if (!('agente' in o) || !['tela', 'mouse', 'teclado', 'navegador', 'pagina'].includes(o.tipo)) return
     const conversa = 'conversa' in o ? (o.conversa ?? null) : null
     const chave = `${maquinaId}:${o.agente}`
@@ -235,23 +235,23 @@ export class CentralMaquinas {
     if (m) this.o.avisa(m.workspaceId, { tipo: 'tela_uso', maquinaId, agenteId: o.agente, em: agora })
   }
 
-  exec(maquinaId: Id, o: Omit<Extract<Ordem, { tipo: 'exec' }>, 'tipo'>) {
-    return this.pede<RespostaExec>(maquinaId, { tipo: 'exec', ...o }, ((o.segundos ?? 120) + 10) * 1000)
+  exec(maquinaId: Id, o: Omit<Extract<Order, { tipo: 'exec' }>, 'tipo'>) {
+    return this.pede<ExecResponse>(maquinaId, { tipo: 'exec', ...o }, ((o.segundos ?? 120) + 10) * 1000)
   }
 
   tela(maquinaId: Id, agente: Id) {
-    return this.pede<RespostaTela>(maquinaId, { tipo: 'tela', agente }, 30_000)
+    return this.pede<ScreenResponse>(maquinaId, { tipo: 'tela', agente }, 30_000)
   }
 
   miniatura(maquinaId: Id, agente: Id, largura = 480) {
-    return this.pede<RespostaMiniatura>(maquinaId, { tipo: 'miniatura', agente, largura }, 15_000)
+    return this.pede<ThumbnailResponse>(maquinaId, { tipo: 'miniatura', agente, largura }, 15_000)
   }
 
   assumidaPor(maquinaId: Id, agenteId: Id) {
     return this.assumidas.get(`${maquinaId}:${agenteId}`) ?? null
   }
 
-  estadoTela(maquinaId: Id, agenteId: Id): EstadoTela {
+  estadoTela(maquinaId: Id, agenteId: Id): ScreenState {
     const assistindo = [...this.sessoes.values()].filter(
       (s) => s.maquinaId === maquinaId && s.agenteId === agenteId && s.pessoa,
     ).length
@@ -271,7 +271,7 @@ export class CentralMaquinas {
 
   upgrade(req: Request, server: Server<Dados>): boolean {
     const url = new URL(req.url)
-    const caminho = caminhoAtual(url.pathname) ?? url.pathname
+    const caminho = currentPath(url.pathname) ?? url.pathname
     if (caminho === '/api/machine/channel') {
       const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
       if (!m) {
@@ -361,7 +361,7 @@ export class CentralMaquinas {
           })
         }
         const l = this.ligadas.get(s.maquinaId)
-        const m: DoServidor = {
+        const m: OfServer = {
           t: 'abre-tela',
           sessao: d.sessao,
           agente: s.agenteId,
@@ -404,7 +404,7 @@ export class CentralMaquinas {
         const m = this.o.db.atualizaMaquina(d.maquinaId, {
           estado: 'disconnected',
           ultimoSinal: this.vistas.get(d.maquinaId) ?? Date.now(),
-          saiuSemAviso: caiuSemAviso(codigo),
+          saiuSemAviso: fellWithoutNotice(codigo),
         })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
@@ -455,15 +455,15 @@ export class CentralMaquinas {
         pessoaId: s.pessoaId,
       })
     }
-    const m: DoServidor = { t: 'fecha-tela', sessao }
+    const m: OfServer = { t: 'fecha-tela', sessao }
     this.ligadas.get(s.maquinaId)?.ws.send(JSON.stringify(m))
     this.avisaTela(s)
   }
 
   private daMaquina(maquinaId: Id, bruto: string | Buffer) {
-    let m: DaMaquina
+    let m: OfMachine
     try {
-      m = JSON.parse(String(bruto)) as DaMaquina
+      m = JSON.parse(String(bruto)) as OfMachine
     } catch {
       return
     }
@@ -497,12 +497,12 @@ export class CentralMaquinas {
       else p.falha(new Error(m.erro ?? 'the machine could not do it'))
     } else if (m.t === 'tela-fechou') this.encerraSessao(m.sessao)
     else if (m.t === 'ping') {
-      const pong: DoServidor = { t: 'pong', n: m.n }
+      const pong: OfServer = { t: 'pong', n: m.n }
       this.ligadas.get(maquinaId)?.ws.send(JSON.stringify(pong))
     }
   }
 
-  ligaNoServidor(m: Maquina, token: string) {
+  ligaNoServidor(m: Machine, token: string) {
     this.filhas.get(m.id)?.kill()
     const { cmd, env } = this.comandoNoServidor(m, token)
     const filha = Bun.spawn(cmd, { stdout: 'inherit', stderr: 'inherit', env })
@@ -511,7 +511,7 @@ export class CentralMaquinas {
   }
 
   comandoNoServidor(
-    m: Maquina,
+    m: Machine,
     token: string,
     origem: Record<string, string | undefined> = Bun.env,
   ): { cmd: string[]; env: Record<string, string> } {
@@ -520,7 +520,7 @@ export class CentralMaquinas {
     const cmd = this.o.programaMaquina
       ? [this.o.programaMaquina, ...args]
       : [process.execPath, resolve(import.meta.dir, '../../maquina/src/main.ts'), ...args]
-    return { cmd, env: { ...ambienteSeguro(origem), BROTO_TOKEN: token } }
+    return { cmd, env: { ...safeEnvironment(origem), BROTO_TOKEN: token } }
   }
 
   ambienteDoDocker(
@@ -529,10 +529,10 @@ export class CentralMaquinas {
   ): Record<string, string> {
     const docker: Record<string, string> = {}
     for (const [k, v] of Object.entries(origem)) if (v !== undefined && k.startsWith('DOCKER_')) docker[k] = v
-    return { ...ambienteSeguro(origem), ...docker, BROTO_TOKEN: token }
+    return { ...safeEnvironment(origem), ...docker, BROTO_TOKEN: token }
   }
 
-  async ligaNoDocker(m: Maquina, token: string) {
+  async ligaNoDocker(m: Machine, token: string) {
     const tem = Bun.spawnSync(['docker', 'image', 'inspect', 'broto-maquina'], {
       stdout: 'ignore',
       stderr: 'ignore',
@@ -569,10 +569,10 @@ export class CentralMaquinas {
       throw new Falha('Docker refused: {reason}', { reason: p.stderr.toString().slice(0, 300) })
   }
 
-  remove(m: Maquina) {
+  remove(m: Machine) {
     const l = this.ligadas.get(m.id)
     if (l) {
-      const tchau: DoServidor = { t: 'tchau', motivo: 'removida' }
+      const tchau: OfServer = { t: 'tchau', motivo: 'removida' }
       l.ws.send(JSON.stringify(tchau))
       l.ws.close(4001, 'removida')
     }

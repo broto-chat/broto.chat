@@ -1,13 +1,13 @@
 import {
-  completaSecoes,
-  confereSensivel,
-  corpoModelo,
-  MODELOS_CEREBRO,
-  type PaginaWiki,
-  type RegrasCerebro,
-  secoesDe,
-  tipoDe,
-  tokensDe,
+  BRAIN_MODELS,
+  type BrainRules,
+  checkSensitive,
+  completeSections,
+  modelBody,
+  sectionsOf,
+  tokensOf,
+  typeOf,
+  type WikiPage,
 } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
@@ -24,7 +24,7 @@ export function Proposta({
   autor,
   age,
 }: {
-  nota: PaginaWiki
+  nota: WikiPage
   autor: Autor
   age: (f: () => Promise<unknown>) => Promise<void>
 }) {
@@ -104,9 +104,9 @@ export function Editor({
   regras,
   fecha,
 }: {
-  nota: PaginaWiki | null
-  regras: RegrasCerebro
-  fecha: (p?: PaginaWiki) => void
+  nota: WikiPage | null
+  regras: BrainRules
+  fecha: (p?: WikiPage) => void
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -117,17 +117,17 @@ export function Editor({
   const [resumo, setResumo] = useState(nota?.resumo ?? '')
   const [tags, setTags] = useState(nota?.tags.join(', ') ?? '')
   const [setorId, setSetorId] = useState(nota?.setorId ?? '')
-  const [corpo, setCorpo] = useState(nota?.corpo ?? corpoModelo(tipoDe(regras, inicial)))
+  const [corpo, setCorpo] = useState(nota?.corpo ?? modelBody(typeOf(regras, inicial)))
   const [previa, setPrevia] = useState(false)
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
-  const tipo = tipoDe(regras, tipoId)
-  const presentes = new Set(secoesDe(corpo).map((s) => s.titulo.toLowerCase()))
-  const sensivel = confereSensivel(`${titulo}\n${resumo}\n${corpo}`, regras.nuncaGuardar)
+  const tipo = typeOf(regras, tipoId)
+  const presentes = new Set(sectionsOf(corpo).map((s) => s.titulo.toLowerCase()))
+  const sensivel = checkSensitive(`${titulo}\n${resumo}\n${corpo}`, regras.nuncaGuardar)
 
   const trocaTipo = (id: string) => {
-    if (!nota && corpo.trim() === corpoModelo(tipo).trim()) setCorpo(corpoModelo(tipoDe(regras, id)))
+    if (!nota && corpo.trim() === modelBody(tipo).trim()) setCorpo(modelBody(typeOf(regras, id)))
     setTipoId(id)
   }
   const salva = async () => {
@@ -164,7 +164,7 @@ export function Editor({
     })
   }
 
-  const grupos = Object.entries(MODELOS_CEREBRO)
+  const grupos = Object.entries(BRAIN_MODELS)
   const opcoesTipo = [
     ...regras.tipos.map((tp) => ({
       valor: tp.id,
@@ -298,7 +298,7 @@ export function Editor({
               <button
                 type="button"
                 className="link-botao pequeno"
-                onClick={() => setCorpo(completaSecoes(corpo, tipo))}
+                onClick={() => setCorpo(completeSections(corpo, tipo))}
               >
                 {t('library.editor.insertMissing')}
               </button>
@@ -319,7 +319,7 @@ export function Editor({
       )}
       <div className="linha">
         <span className="discreto pequeno">
-          {t('library.editor.footer', { tokens: tokens(tokensDe(corpo)) })}
+          {t('library.editor.footer', { tokens: tokens(tokensOf(corpo)) })}
         </span>
         <span className="espaco" />
         <Botao tipo="fantasma" pequeno onClick={() => fecha()}>

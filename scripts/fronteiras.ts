@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
-import { type Catraca, comparaCatraca, type Mudanca } from '../packages/tipos/src/contrato'
+import { type ContractChange, compareRatchet, type Ratchet } from '../packages/tipos/src/contract'
 
 export const PERMITIDO: Record<string, string[]> = {
   'packages/tipos': [],
@@ -341,8 +341,8 @@ export function verificarPastas(
   return violacoes
 }
 
-export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]): Catraca {
-  const c: Catraca = Object.fromEntries(regras.map((r) => [r.id, {}]))
+export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]): Ratchet {
+  const c: Ratchet = Object.fromEntries(regras.map((r) => [r.id, {}]))
   for (const v of violacoes) {
     const porArquivo = c[v.regra] ?? {}
     porArquivo[v.arquivo] = (porArquivo[v.arquivo] ?? 0) + 1
@@ -351,7 +351,7 @@ export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]
   return c
 }
 
-export function desceCatracaDePastas(guardada: Catraca, atual: Catraca, regras: RegraDePasta[]): Catraca {
+export function desceCatracaDePastas(guardada: Ratchet, atual: Ratchet, regras: RegraDePasta[]): Ratchet {
   return Object.fromEntries(
     regras.map(({ id }) => {
       const g = guardada[id] ?? {}
@@ -367,7 +367,7 @@ export function desceCatracaDePastas(guardada: Catraca, atual: Catraca, regras: 
   )
 }
 
-const ordenada = (c: Catraca): Catraca =>
+const ordenada = (c: Ratchet): Ratchet =>
   Object.fromEntries(
     Object.keys(c)
       .sort()
@@ -377,7 +377,7 @@ const ordenada = (c: Catraca): Catraca =>
       ]),
   )
 
-const descreve = (m: Mudanca) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
+const descreve = (m: ContractChange) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
 
 if (import.meta.main) {
   const argumentos = process.argv.slice(2)
@@ -397,7 +397,7 @@ if (import.meta.main) {
     dePasta.push(...verificarPastas(f, texto, REGRAS_DE_PASTA, modulos))
   }
   const caminhoDaCatraca = join(import.meta.dir, '..', ARQUIVO_CATRACA_DE_PASTAS)
-  const guardada: Catraca = existsSync(caminhoDaCatraca)
+  const guardada: Ratchet = existsSync(caminhoDaCatraca)
     ? JSON.parse(readFileSync(caminhoDaCatraca, 'utf8'))
     : {}
   const atual = contaPastas(REGRAS_DE_PASTA, dePasta)
@@ -414,11 +414,11 @@ if (import.meta.main) {
     )
     process.exit(0)
   }
-  let comp = comparaCatraca(guardada, atual)
+  let comp = compareRatchet(guardada, atual)
   if (argumentos.includes('--descer') && !comp.piorou.length) {
     const nova = desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)
     writeFileSync(caminhoDaCatraca, `${JSON.stringify(ordenada(nova), null, 2)}\n`)
-    comp = comparaCatraca(nova, atual)
+    comp = compareRatchet(nova, atual)
   }
   const vencidas = excecoesVencidas(EXCECOES, new Date().toISOString().slice(0, 10))
   for (const ws of desconhecidos) console.error(`${ws}: new package outside the boundaries table`)

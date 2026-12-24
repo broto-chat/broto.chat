@@ -4,14 +4,14 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { MensagemAgendada } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { ScheduledMessage } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-agendadas-')
+const dir = temporaryFolder('broto-agendadas-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -68,7 +68,7 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
     quando: daqui(120_000),
   })
   expect(r.status).toBe(201)
-  const a = (await r.json()) as MensagemAgendada & { onde: string }
+  const a = (await r.json()) as ScheduledMessage & { onde: string }
   expect(a.estado).toBe('scheduled')
   expect(a.onde).toBe(seiva.nome)
 
@@ -77,11 +77,11 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
       texto: 'vou cancelar',
       quando: daqui(180_000),
     })
-  ).json()) as MensagemAgendada
+  ).json()) as ScheduledMessage
   expect((await pede('DELETE', `/scheduled/${outra.id}`)).status).toBe(200)
   expect((await pede('DELETE', `/scheduled/${outra.id}`)).status).toBe(409)
 
-  const lista = (await (await pede('GET', '/scheduled')).json()) as MensagemAgendada[]
+  const lista = (await (await pede('GET', '/scheduled')).json()) as ScheduledMessage[]
   expect(lista.map((x) => x.estado).sort()).toEqual(['canceled', 'scheduled'])
 
   // o horário chega: vence e sai como mensagem da Ana, uma vez só
@@ -105,7 +105,7 @@ test('channel archived at send time: fails with the reason, does not send', asyn
       texto: 'aviso',
       quando: Date.now() + 120_000,
     })
-  ).json()) as MensagemAgendada
+  ).json()) as ScheduledMessage
   banco.atualizaConversa(canal.id, { arquivada: true })
   banco.mudaAgendada(a.id, 'scheduled', { quando: Date.now() - 1 })
   await app.enviaAgendadas()
@@ -180,7 +180,7 @@ test('the one that did not leave goes back to the queue with retry, and can also
         texto: 'volta',
         quando: Date.now() + 120_000,
       })
-    ).json()) as MensagemAgendada
+    ).json()) as ScheduledMessage
   const a = await criar()
   expect((await pede('POST', `/scheduled/${a.id}/retry`)).status).toBe(409)
   banco.mudaAgendada(a.id, 'scheduled', { estado: 'failed', motivo: 'O canal foi arquivado.' })

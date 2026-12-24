@@ -1,5 +1,5 @@
-import type { Execucao } from '@broto/tipos'
-import { proxima } from '@broto/tipos/cron'
+import type { Run } from '@broto/tipos'
+import { next } from '@broto/tipos/cron'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -156,7 +156,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
   const [nome, setNome] = useState(r.nome)
   const [quandoR, setQuandoR] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instrucao, setInstrucao] = useState(r.instrucao)
-  const [vezes, setVezes] = useState<Execucao[] | null>(null)
+  const [vezes, setVezes] = useState<Run[] | null>(null)
   const [erro, setErro] = useState('')
   useCarrega(() => {
     api
@@ -269,7 +269,7 @@ function SemanaRotinas({ rotinas, fuso }: { rotinas: RotinaD[]; fuso: string }) 
     let ts = Date.now()
     for (let i = 0; i < 40; i++) {
       try {
-        ts = proxima(r.quando, ts, fuso)
+        ts = next(r.quando, ts, fuso)
       } catch {
         break
       }

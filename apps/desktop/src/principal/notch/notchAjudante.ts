@@ -1,20 +1,20 @@
 import {
-  type AgenteNotch,
-  type BracoNotch,
-  type ConviteNotch,
-  type EntradaNotch,
-  type EstadoFalaNotch,
-  type ExecucaoNotch,
-  escreveNotch,
-  type Idioma,
-  LIMITES_NOTCH,
-  leEntradaNotch,
-  type PedidoNotch,
-  type ReacaoNotch,
-  type ResultadoDecisaoNotch,
-  type ReuniaoNotch,
-  type SaidaNotch,
-  VERSAO_NOTCH,
+  NOTCH_LIMITS,
+  NOTCH_VERSION,
+  type NotchAgent,
+  type NotchArm,
+  type NotchDecisionResult,
+  type NotchInput,
+  type NotchInvite,
+  type NotchMeeting,
+  type NotchOutput,
+  type NotchReaction,
+  type NotchRequest,
+  type NotchRun,
+  type NotchSpeechState,
+  readNotchInput,
+  type WorkspaceLanguage,
+  writeNotch,
 } from '@broto/tipos'
 
 export type VistaNotch = 'recolhido' | 'aviso' | 'aberto'
@@ -72,7 +72,7 @@ export function lePedidoDaPagina(x: unknown): PedidoDaPagina | null {
       return id &&
         Number.isInteger(o.opcao) &&
         (o.opcao as number) >= 0 &&
-        (o.opcao as number) < LIMITES_NOTCH.opcoes
+        (o.opcao as number) < NOTCH_LIMITS.opcoes
         ? { tipo: 'responder', id, opcao: o.opcao as number }
         : null
     case 'fechar':
@@ -123,27 +123,27 @@ export interface DepsAjudante {
 }
 
 export class AjudanteNotch {
-  time: AgenteNotch[] = []
+  time: NotchAgent[] = []
   pedeVoce = 0
-  pedidos: PedidoNotch[] = []
-  execucoes: ExecucaoNotch[] = []
-  braco: BracoNotch | null = null
+  pedidos: NotchRequest[] = []
+  execucoes: NotchRun[] = []
+  braco: NotchArm | null = null
   olhosSeguem = true
   escala = 1
-  idioma: Idioma = 'en'
+  idioma: WorkspaceLanguage = 'en'
   nivelReacoes: 'todas' | 'poucas' | 'nenhuma' = 'todas'
-  ultimaReacao: { agente: string; reacao: ReacaoNotch; texto: string } | null = null
+  ultimaReacao: { agente: string; reacao: NotchReaction; texto: string } | null = null
   decidindo = new Set<string>()
-  ultimoResultado: { id: string; resultado: ResultadoDecisaoNotch } | null = null
+  ultimoResultado: { id: string; resultado: NotchDecisionResult } | null = null
   aba: AbaNotch = 'pede'
   conversa: { eu: boolean; texto: string }[] = []
   falando: number | null = null
-  ultimaFalha: EstadoFalaNotch | null = null
+  ultimaFalha: NotchSpeechState | null = null
   digitando = false
   temTexto = false
   telas: number[] | null = null
-  reuniao: ReuniaoNotch | null = null
-  convite: ConviteNotch | null = null
+  reuniao: NotchMeeting | null = null
+  convite: NotchInvite | null = null
   dono: string | null = null
   avisoAtivo = false
   aberto = false
@@ -165,7 +165,7 @@ export class AjudanteNotch {
   }
 
   inicio() {
-    this.deps.saida(escreveNotch({ v: 1, tipo: 'pronto', versoes: [VERSAO_NOTCH] }))
+    this.deps.saida(writeNotch({ v: 1, tipo: 'pronto', versoes: [NOTCH_VERSION] }))
     this.muda()
   }
 
@@ -180,20 +180,20 @@ export class AjudanteNotch {
 
   recebe(linha: string) {
     if (!linha.trim()) return
-    const r = leEntradaNotch(linha)
+    const r = readNotchInput(linha)
     if (!r.ok) {
-      const e: SaidaNotch =
+      const e: NotchOutput =
         r.recebida === undefined
           ? { v: 1, tipo: 'erro', motivo: r.motivo }
           : { v: 1, tipo: 'erro', motivo: r.motivo, recebida: r.recebida }
-      this.deps.saida(escreveNotch(e))
+      this.deps.saida(writeNotch(e))
       return
     }
     this.aplica(r.mensagem)
     this.muda()
   }
 
-  private aplica(m: EntradaNotch) {
+  private aplica(m: NotchInput) {
     switch (m.tipo) {
       case 'estado':
         this.time = m.time
@@ -367,8 +367,8 @@ export class AjudanteNotch {
       const c = t.charCodeAt(i)
       if (c < 0x20 || c === 0x7f) semControle = false
     }
-    if (this.falando !== null || !this.braco || !t || t.length > LIMITES_NOTCH.falar || !semControle) return
-    this.ultimoN = this.ultimoN >= LIMITES_NOTCH.n ? 1 : this.ultimoN + 1
+    if (this.falando !== null || !this.braco || !t || t.length > NOTCH_LIMITS.falar || !semControle) return
+    this.ultimoN = this.ultimoN >= NOTCH_LIMITS.n ? 1 : this.ultimoN + 1
     this.falando = this.ultimoN
     this.ultimaFalha = null
     this.temTexto = false
@@ -480,8 +480,8 @@ export class AjudanteNotch {
     return c
   }
 
-  private manda(m: SaidaNotch) {
-    this.deps.saida(escreveNotch(m))
+  private manda(m: NotchOutput) {
+    this.deps.saida(writeNotch(m))
   }
 
   geo(quem = this.dono ?? 'principal'): Record<string, unknown> {

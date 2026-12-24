@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { simboloDoId } from '@broto/tipos'
+import { symbolOfId } from '@broto/tipos'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MarcaWorkspace } from './MarcaWorkspace'
 
@@ -19,7 +19,7 @@ describe('marca do workspace', () => {
   })
 
   test('without a symbol, or with the Broto, the one derived from the id', () => {
-    const doId = `--cor-perfil:var(--agente-${simboloDoId('x').cor})`
+    const doId = `--cor-perfil:var(--agente-${symbolOfId('x').cor})`
     expect(renderToStaticMarkup(<MarcaWorkspace id="x" />)).toContain(doId)
     expect(renderToStaticMarkup(<MarcaWorkspace id="x" simbolo="icone:mascote:ouro" />)).toContain(doId)
   })

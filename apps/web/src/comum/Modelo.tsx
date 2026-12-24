@@ -1,4 +1,4 @@
-import type { Agente, Esforco, Provedor } from '@broto/tipos'
+import type { Agent, Effort, Provider } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
@@ -6,13 +6,13 @@ import { useEvento } from '../ganchos/evento'
 import { Icone } from '../primitivas/Icone'
 import { type Chave, t, useT } from './i18n'
 
-const ESFORCO: [Esforco, Chave][] = [
+const ESFORCO: [Effort, Chave][] = [
   ['low', 'common.model.low'],
   ['medium', 'common.model.medium'],
   ['high', 'common.model.high'],
 ]
 
-export function nomeDoModelo(provedor: Provedor | string, modelo: string) {
+export function nomeDoModelo(provedor: Provider | string, modelo: string) {
   if (provedor === 'demo') return t('common.model.demo')
   if (provedor === 'claude-code') return 'Claude Code'
   if (provedor === 'codex') return 'Codex'
@@ -28,7 +28,7 @@ export function nomeDoModelo(provedor: Provedor | string, modelo: string) {
   return modelo
 }
 
-export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolean }) {
+export function ModeloAgente({ agente, cheio }: { agente: Agent; cheio?: boolean }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores) ?? []
@@ -43,7 +43,7 @@ export function ModeloAgente({ agente, cheio }: { agente: Agente; cheio?: boolea
     { ligado: aberto },
   )
   useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
-  const muda = (d: Partial<Agente>) => api.mudaAgente(ws, agente.id, d).catch(() => {})
+  const muda = (d: Partial<Agent>) => api.mudaAgente(ws, agente.id, d).catch(() => {})
   const esforco = t(ESFORCO.find(([k]) => k === agente.esforco)?.[1] ?? 'common.model.medium')
   return (
     <div className={`menu-ancora modelo-agente ${cheio ? 'cheio' : ''}`} ref={caixa}>

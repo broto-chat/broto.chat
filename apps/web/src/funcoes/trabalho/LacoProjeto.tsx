@@ -1,4 +1,4 @@
-import type { LacoDoProjeto, PrNoPainel } from '@broto/tipos'
+import type { PanelPr, ProjectLoop } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { idiomaAtual, useT } from '../../comum/i18n'
@@ -10,17 +10,9 @@ const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0)
 const diaMes = (ts: number) =>
   new Date(ts).toLocaleDateString(idiomaAtual(), { day: '2-digit', month: '2-digit' })
 
-export function LacoProjeto({
-  ws,
-  repositorio,
-  prs,
-}: {
-  ws: string
-  repositorio: string
-  prs: PrNoPainel[]
-}) {
+export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio: string; prs: PanelPr[] }) {
   const { t } = useT()
-  const [laco, setLaco] = useState<LacoDoProjeto | null>(null)
+  const [laco, setLaco] = useState<ProjectLoop | null>(null)
   const [motivo, setMotivo] = useState('')
   useCarrega(
     (vivo) =>

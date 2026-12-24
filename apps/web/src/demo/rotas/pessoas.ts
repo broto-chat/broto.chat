@@ -1,4 +1,4 @@
-import type { Escopo } from '@broto/tipos'
+import type { Scope } from '@broto/tipos'
 import { registra } from '../criadores'
 import {
   avisa,
@@ -37,7 +37,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (Array.isArray(b.setores) || b.escopo !== undefined) {
           if (Array.isArray(b.setores))
             alvo.setores = (b.setores as string[]).filter((id) => setores.some((s) => s.id === id))
-          if (b.escopo !== undefined) alvo.escopo = (b.escopo as Escopo | null) ?? null
+          if (b.escopo !== undefined) alvo.escopo = (b.escopo as Scope | null) ?? null
           registra('pessoa.visao', `Changed what ${alvo.nome} sees`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'membros' })
         }

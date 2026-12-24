@@ -1,5 +1,5 @@
-import type { Agente, Cargo, CargoTime, Setor } from '@broto/tipos'
-import { localeDaTela, traduz } from '@broto/tipos'
+import type { Agent, Department, Role, TeamRole } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import { Broto } from './Broto'
 import { iniciais } from './base'
@@ -8,19 +8,19 @@ import type { Opcao } from './Escolha'
 interface Membro {
   id: string
   nome: string
-  cargo: Cargo
+  cargo: Role
   cargos: string[]
 }
 
-export const NOME_CARGO: Record<Cargo, string> = {
+export const NOME_CARGO: Record<Role, string> = {
   get owner() {
-    return traduz('ui.people.owner')
+    return translate('ui.people.owner')
   },
   get admin() {
-    return traduz('ui.people.admin')
+    return translate('ui.people.admin')
   },
   get member() {
-    return traduz('ui.people.member')
+    return translate('ui.people.member')
   },
 }
 
@@ -46,7 +46,7 @@ export function AvatarPessoa({
 
 export const opcaoPessoa = (m: Membro, eu?: string, sub?: string): Opcao => ({
   valor: m.id,
-  rotulo: m.id === eu ? traduz('ui.people.you', { name: m.nome }) : m.nome,
+  rotulo: m.id === eu ? translate('ui.people.you', { name: m.nome }) : m.nome,
   sub: sub ?? NOME_CARGO[m.cargo],
   marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
 })
@@ -56,7 +56,13 @@ export const opcoesPessoas = (membros: Membro[], eu?: string, antes: Opcao[] = [
   ...membros.map((m) => opcaoPessoa(m, eu)),
 ]
 
-export function MarcaSetor({ setor, tamanho = 10 }: { setor: Pick<Setor, 'cor'> | null; tamanho?: number }) {
+export function MarcaSetor({
+  setor,
+  tamanho = 10,
+}: {
+  setor: Pick<Department, 'cor'> | null
+  tamanho?: number
+}) {
   return (
     <span
       className="marca-setor"
@@ -70,12 +76,12 @@ export function MarcaSetor({ setor, tamanho = 10 }: { setor: Pick<Setor, 'cor'> 
   )
 }
 
-export const opcoesSetores = (setores: Setor[], antes: Opcao[] = []): Opcao[] => [
+export const opcoesSetores = (setores: Department[], antes: Opcao[] = []): Opcao[] => [
   ...antes,
   ...setores.map((s) => ({ valor: s.id, rotulo: s.nome, marca: <MarcaSetor setor={s} /> })),
 ]
 
-export const opcoesAgentesMini = (agentes: Agente[], antes: Opcao[] = []): Opcao[] => [
+export const opcoesAgentesMini = (agentes: Agent[], antes: Opcao[] = []): Opcao[] => [
   ...antes,
   ...agentes.map((a) => ({
     valor: a.id,
@@ -85,11 +91,11 @@ export const opcoesAgentesMini = (agentes: Agente[], antes: Opcao[] = []): Opcao
   })),
 ]
 
-export function cargosDe(m: Membro, cargosTime: CargoTime[]) {
+export function cargosDe(m: Membro, cargosTime: TeamRole[]) {
   const proprios = m.cargos.map((id) => cargosTime.find((c) => c.id === id)?.nome).filter(Boolean)
   return [NOME_CARGO[m.cargo], ...proprios].join(' · ')
 }
 
-const usd = (v: number) => v.toLocaleString(localeDaTela(), { style: 'currency', currency: 'USD' })
+const usd = (v: number) => v.toLocaleString(screenLocale(), { style: 'currency', currency: 'USD' })
 
 export const dinheiro = (v: number) => (v < 0.01 && v > 0 ? `< ${usd(0.01)}` : usd(v))

@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import type { Agente, Id, Ordem } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Agent, Id, Order } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
 import type { MaquinasDoMotor } from './motor/base'
@@ -24,7 +24,7 @@ function prepara(
   pagina: { url: string; texto?: string; valor?: string } = { url: 'https://homolog.x' },
   falhaForaDaPagina?: string,
 ) {
-  const dataDir = pastaTemporaria('broto-cofre-digitar-')
+  const dataDir = temporaryFolder('broto-cofre-digitar-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
@@ -39,11 +39,11 @@ function prepara(
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
-  const ordens: Ordem[] = []
+  const ordens: Order[] = []
   const central: MaquinasDoMotor = {
     ligada: () => true,
     assumidaPor: () => null,
-    async pede<T>(_m: Id, o: Ordem) {
+    async pede<T>(_m: Id, o: Order) {
       ordens.push(o)
       if (o.tipo === 'pagina')
         return {
@@ -70,7 +70,7 @@ function prepara(
     chave: () => undefined,
     ollamaUrl: 'http://localhost:11434',
     claudeBin: 'claude',
-    provedorDe: (_a: Agente) => provedor,
+    provedorDe: (_a: Agent) => provedor,
     maquinas: central,
     maquinaPadrao: () => maquina.id,
     cofre: async () => SENHA,
@@ -148,7 +148,7 @@ describe('cofre_digitar', () => {
     pede('entre no homolog')
     await aprovaTudo()
     const ordem = ordens.find((o) => o.tipo === 'pagina' && o.acao === 'preencher') as Extract<
-      Ordem,
+      Order,
       { tipo: 'pagina' }
     >
     expect(ordem).toMatchObject({

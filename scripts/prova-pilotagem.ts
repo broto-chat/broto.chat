@@ -1,12 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pilota, type ResultadoPilotagem } from '../packages/motor/src/piloto'
-import type { FuncaoDoMapa, ProvasContrato } from '../packages/tipos/src/contrato'
+import type { ContractProofs, MapFunction } from '../packages/tipos/src/contract'
 
 export async function provaDePilotagem(o: {
   raiz: string
-  provas: ProvasContrato
-  funcoes: FuncaoDoMapa[]
+  provas: ContractProofs
+  funcoes: MapFunction[]
   saida: string
   chrome?: string
   semSandbox: boolean

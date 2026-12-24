@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { SaudeServidor } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { InboxHealthServer } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { comparaVersao, type EntradaSaude, montaSaude, registraVersao } from './saude'
@@ -19,7 +19,7 @@ const base: EntradaSaude = {
   maquinas: [],
   agora: 1_000_000 + DIA,
 }
-const linha = (s: SaudeServidor, id: string) => s.linhas.find((l) => l.id === id)
+const linha = (s: InboxHealthServer, id: string) => s.linhas.find((l) => l.id === id)
 
 describe('montaSaude', () => {
   test('all good: all ok and no action', () => {
@@ -103,7 +103,7 @@ test('registraVersao keeps the previous one, marks the return and does not repea
 })
 
 describe('rota /servidor/saude', () => {
-  const dir = pastaTemporaria('broto-saude-')
+  const dir = temporaryFolder('broto-saude-')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   async function sobe(extra: Record<string, string> = {}) {
@@ -144,7 +144,7 @@ describe('rota /servidor/saude', () => {
     const dona = await s.cadastra('dona@x.com')
     const r = await s.pede(`/api/w/${dona.ws}/server/health`, { cookie: dona.cookie })
     expect(r.status).toBe(200)
-    const j = (await r.json()) as SaudeServidor
+    const j = (await r.json()) as InboxHealthServer
     expect(j.linhas.map((l) => l.id)).toEqual(
       expect.arrayContaining(['versao', 'atualizacao', 'copia', 'https', 'disco']),
     )

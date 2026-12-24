@@ -1,7 +1,7 @@
-import { PREFERENCIAS_PADRAO, type Preferencias } from '@broto/tipos'
+import { DEFAULT_PREFERENCES, type Preferences } from '@broto/tipos'
 import type { Pedido, Resposta } from '../servidor'
 
-let preferencias: Preferencias = structuredClone(PREFERENCIAS_PADRAO)
+let preferencias: Preferences = structuredClone(DEFAULT_PREFERENCES)
 
 export function rotas(p: Pedido): Resposta | undefined {
   const [, , r2] = p.partes
@@ -9,7 +9,7 @@ export function rotas(p: Pedido): Resposta | undefined {
   const m = p.metodo
   switch (r2) {
     case 'preferencias':
-      if (m === 'PUT') preferencias = b as unknown as Preferencias
+      if (m === 'PUT') preferencias = b as unknown as Preferences
       return [200, preferencias]
   }
   return undefined

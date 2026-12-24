@@ -1,14 +1,14 @@
 import { copyFile, mkdir, readFile, stat } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import {
-  type Agente,
-  agoraPorExtenso,
-  caminhoEntregaRecebida,
-  caminhoRecebido,
-  dataHoraNoFuso,
-  type Execucao,
+  type Agent,
+  dateTimeInTimezone,
   type Id,
-  type Parte,
+  nowByLong,
+  type Part,
+  type Run,
+  receivedDeliveryPath,
+  receivedPath,
   type Workspace,
 } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
@@ -19,7 +19,7 @@ import { agora, quandoNoIdioma, SILENCIO } from './comum'
 import { MotorDesfecho } from './desfecho'
 
 export abstract class MotorPreparo extends MotorDesfecho {
-  protected async trazAnexos(e: Execucao, pasta: string, maquinaId: Id | null) {
+  protected async trazAnexos(e: Run, pasta: string, maquinaId: Id | null) {
     if (!e.conversaId) return
     const msgs = this.db.mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 300 })
     const ws = this.db.conversa(e.conversaId)?.workspaceId
@@ -31,7 +31,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
           continue
         }
         if (p.tipo !== 'attachment') continue
-        const relativo = caminhoRecebido(p)
+        const relativo = receivedPath(p)
         const destino = join(pasta, relativo)
         const ja = await stat(destino).then(
           () => true,
@@ -49,7 +49,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
   }
 
   protected async trazEntrega(
-    p: Extract<Parte, { tipo: 'delivery' }>,
+    p: Extract<Part, { tipo: 'delivery' }>,
     pasta: string,
     maquinaId: Id | null,
     agenteId: Id,
@@ -59,7 +59,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     const raiz = resolve(pastaDoAgente(this.o.dataDir, ent.agenteId))
     const origem = resolve(raiz, ent.caminho)
     if (origem !== raiz && !origem.startsWith(`${raiz}${sep}`)) return
-    const relativo = caminhoEntregaRecebida(p)
+    const relativo = receivedDeliveryPath(p)
     const destino = join(pasta, relativo)
     const ja = await stat(destino).then(
       () => true,
@@ -99,8 +99,8 @@ export abstract class MotorPreparo extends MotorDesfecho {
     } catch {}
   }
 
-  protected primeiroTurno(e: Execucao, agente: Agente, ws: Workspace, orcamento?: number): Turno {
-    const agoraTexto = `Now: ${agoraPorExtenso(Date.now(), ws.ajustes.fuso)}, in the timezone ${ws.ajustes.fuso}. Always state times in this timezone.`
+  protected primeiroTurno(e: Run, agente: Agent, ws: Workspace, orcamento?: number): Turno {
+    const agoraTexto = `Now: ${nowByLong(Date.now(), ws.ajustes.fuso)}, in the timezone ${ws.ajustes.fuso}. Always state times in this timezone.`
     let contexto =
       ws.ajustes.principalId === agente.id
         ? `${agoraTexto}\n${this.novidades(ws, agente)}\n\n`
@@ -130,7 +130,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     }
   }
 
-  protected rotinaDaTarefa(e: Execucao) {
+  protected rotinaDaTarefa(e: Run) {
     const t = e.tarefaId ? this.db.tarefa(e.tarefaId) : null
     if (!t) return ''
     const plano = t.plano.length
@@ -143,7 +143,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
           .slice(-5)
           .map(
             (r) =>
-              `- ${dataHoraNoFuso(r.em, this.db.workspace(t.workspaceId)?.ajustes.fuso ?? '')}: ${r.texto}`,
+              `- ${dateTimeInTimezone(r.em, this.db.workspace(t.workspaceId)?.ajustes.fuso ?? '')}: ${r.texto}`,
           )
           .join('\n')}`
       : ''
@@ -170,7 +170,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     }
   }
 
-  protected adiaSePreciso(e: Execucao, agente: Agente, ws: Workspace) {
+  protected adiaSePreciso(e: Run, agente: Agent, ws: Workspace) {
     const t = agora()
     const idioma = this.idiomaDaVez(e.pessoaId, agente)
     const { t: tr } = tradutorNucleo(idioma)
@@ -219,7 +219,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     return false
   }
 
-  protected automatica(e: Execucao) {
+  protected automatica(e: Run) {
     return Boolean(e.rotinaId) || e.segundoPlano || (Boolean(e.tarefaId) && this.semPessoa(e))
   }
 }

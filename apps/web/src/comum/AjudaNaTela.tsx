@@ -1,4 +1,4 @@
-import type { Aprovacao } from '@broto/tipos'
+import type { Approval } from '@broto/tipos'
 import { useState } from 'react'
 import { api, erroDaDecisao } from '../cliente/api'
 import { recarrega, useEstado } from '../cliente/store'
@@ -11,7 +11,7 @@ import { aprovo } from './time'
 
 const atualiza = () => recarrega().catch(() => {})
 
-export function FormAjudaTela({ aprovacao }: { aprovacao: Aprovacao }) {
+export function FormAjudaTela({ aprovacao }: { aprovacao: Approval }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)

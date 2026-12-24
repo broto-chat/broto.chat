@@ -1,6 +1,6 @@
 import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
-import type { SituacaoVoz, Workspace } from '@broto/tipos'
+import type { VoiceSituation, Workspace } from '@broto/tipos'
 import type { Contexto } from '../http/contexto'
 import type { Log } from '../observabilidade'
 import { escolheMotorDeVoz, type MotorEscolhido, transcreve } from '../voz'
@@ -49,7 +49,7 @@ export function criaVoz({ db, cfg, log, chaves, ambiente, buscaVoz, ...d }: Deps
       ...(buscaVoz ? { busca: buscaVoz } : {}),
     })
   }
-  const situacaoVoz = (ws: Workspace): SituacaoVoz => {
+  const situacaoVoz = (ws: Workspace): VoiceSituation => {
     const m = motorDoWs(ws)
     const transcreve = m ? m.tipo === 'api' || vozLocal.pronto(m.modelo) : false
     return {

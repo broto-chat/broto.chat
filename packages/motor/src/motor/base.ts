@@ -1,16 +1,16 @@
 import { hostname } from 'node:os'
 import type { Banco } from '@broto/db'
 import {
-  type Agente,
-  type Aviso,
-  descreveErro,
-  type Execucao,
+  type Agent,
+  type Check,
+  describeError,
   type Id,
-  type Ordem,
-  type Verificacao,
+  type Notice,
+  type Order,
+  type Run,
   type Workspace,
 } from '@broto/tipos'
-import { GerenteDeProcessos } from '@broto/tipos/processos'
+import { ProcessManager } from '@broto/tipos/processes'
 import type { Apps } from '../apps'
 import type { OpcoesContas } from '../contas'
 import type { OpcoesRede } from '../destinoSeguro'
@@ -27,7 +27,7 @@ import { agora } from './comum'
 export interface OpcoesMotor {
   db: Banco
   dataDir: string
-  avisa: (workspaceId: Id, aviso: Aviso) => void
+  avisa: (workspaceId: Id, aviso: Notice) => void
   chave: (workspaceId: Id, nome: string) => string | undefined
   contas?: OpcoesContas | undefined
   segundoPlanoPorWorkspace?: number
@@ -43,7 +43,7 @@ export interface OpcoesMotor {
   limiteFerramentas?: number
   tempoFerramentaMs?: number
   embeddings?: { modelo?: string; fabrica?: (url: string, modelo: string) => Embeddings }
-  provedorDe?: (agente: Agente) => Provedor
+  provedorDe?: (agente: Agent) => Provedor
   apps?: Apps
   paralelas?: number
   paralelasLocais?: number
@@ -66,7 +66,7 @@ export type NovoEvento = Parameters<Banco['criaEvento']>[0]
 
 export interface MaquinasDoMotor {
   ligada(maquinaId: Id): boolean
-  pede<T = unknown>(maquinaId: Id, ordem: Ordem, ms?: number): Promise<T>
+  pede<T = unknown>(maquinaId: Id, ordem: Order, ms?: number): Promise<T>
   assumidaPor(maquinaId: Id, agenteId: Id): Id | null
   espera?(maquinaId: Id, sinal?: AbortSignal): Promise<void>
 }
@@ -86,7 +86,7 @@ export abstract class MotorBase {
 
   protected relogio: ReturnType<typeof setInterval> | null = null
 
-  readonly processos = new GerenteDeProcessos()
+  readonly processos = new ProcessManager()
 
   protected conferindoVigias = false
 
@@ -135,7 +135,7 @@ export abstract class MotorBase {
     return 'expirou'
   }
 
-  protected avisa(ws: Id, a: Aviso) {
+  protected avisa(ws: Id, a: Notice) {
     this.o.avisa(ws, a)
   }
 
@@ -149,13 +149,13 @@ export abstract class MotorBase {
     return this.trava
   }
 
-  travar(motivo: string): Execucao[] {
+  travar(motivo: string): Run[] {
     if (this.trava) return []
     this.trava = { motivo, desde: agora() }
     const ids = [...this.emCurso.keys()]
     for (const ctrl of this.emCurso.values()) ctrl.abort()
     this.db.devolveParaFila(ids)
-    const paradas = ids.map((id) => this.db.execucao(id)).filter((e): e is Execucao => Boolean(e))
+    const paradas = ids.map((id) => this.db.execucao(id)).filter((e): e is Run => Boolean(e))
     for (const e of paradas) {
       this.estado(e.workspaceId, e.agenteId, 'idle')
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: e })
@@ -170,14 +170,14 @@ export abstract class MotorBase {
     return true
   }
 
-  enfileira(e?: Execucao) {
+  enfileira(e?: Run) {
     if (e) this.avisa(e.workspaceId, { tipo: 'execucao', execucao: e })
     queueMicrotask(() => {
       if (this.encerrado) return
       try {
         this.processa()
       } catch (e) {
-        console.error('[motor] falha ao processar a fila:', descreveErro(e))
+        console.error('[motor] falha ao processar a fila:', describeError(e))
       }
     })
   }
@@ -198,7 +198,7 @@ export abstract class MotorBase {
 
   protected ctxLocal = new Map<string, { t: number; ate: number }>()
 
-  protected async orcamentoLocal(agente: Agente, ws: Workspace): Promise<number | undefined> {
+  protected async orcamentoLocal(agente: Agent, ws: Workspace): Promise<number | undefined> {
     if (agente.provedor !== 'ollama' || this.o.provedorDe) return undefined
     const base = `${this.o.chave(ws.id, 'OLLAMA_URL') ?? this.o.ollamaUrl}`
     const k = `${base}|${agente.modelo}`
@@ -220,7 +220,7 @@ export abstract class MotorBase {
     }
   }
 
-  protected estado(ws: Id, agenteId: Id, estado: Agente['estado'], atividade = '') {
+  protected estado(ws: Id, agenteId: Id, estado: Agent['estado'], atividade = '') {
     const a = this.db.defineEstado(agenteId, estado, atividade)
     if (a) this.avisa(ws, { tipo: 'agente', agente: a })
     if (estado === 'replied' || estado === 'failed') {
@@ -233,7 +233,7 @@ export abstract class MotorBase {
 
   protected avisosDeLimite = new Set<string>()
 
-  protected ultimaVerificacao: Verificacao = { permitir: true, motivo: '' }
+  protected ultimaVerificacao: Check = { permitir: true, motivo: '' }
 
   protected readonly pares = new Map<string, number[]>()
   protected readonly julgando = new Set<Promise<unknown>>()
@@ -256,7 +256,7 @@ export abstract class MotorBase {
       try {
         fn()
       } catch (e) {
-        console.error('[motor] tarefa atrasada falhou:', descreveErro(e))
+        console.error('[motor] tarefa atrasada falhou:', describeError(e))
       }
     }, ms)
     t.unref?.()

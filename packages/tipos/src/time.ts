@@ -1,15 +1,15 @@
-import type { AnexoDaHabilidade } from './anexosDaHabilidade'
-import { CHAPEUS_BROTO, CORES_BROTO, EXPRESSOES_BROTO } from './aparencia'
-import { valida } from './cron'
-import { traduz } from './i18n'
-import { redige } from './logSeguro'
-import { type AcessosDoPacote, acessosDoPacote } from './subagenteDoClaudeCode'
-import { comTextos } from './textosLazy'
-import { valorEmIngles } from './valoresRenomeados'
+import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from './appearance'
+import { type PackageAccesses, packageAccesses } from './claudeCodeSubagent'
+import { validate } from './cron'
+import { translate } from './i18n'
+import { withTexts } from './lazyTexts'
+import { englishValue } from './renamedValues'
+import { redact } from './safeLog'
+import type { SkillAttachment } from './skillAttachments'
 
-export const FORMATO_TIME = 'broto.time'
+export const TEAM_FORMAT = 'broto.time'
 
-export interface AgenteDoPacote {
+export interface PackageAgent {
   chave: string
   nome: string
   funcao: string
@@ -19,24 +19,24 @@ export interface AgenteDoPacote {
   chapeu?: string | null
   principal?: boolean
   habilidades: string[]
-  acessos?: AcessosDoPacote
+  acessos?: PackageAccesses
   modelo?: string | null
 }
 
-export interface HabilidadeDoPacote {
+export interface PackageSkill {
   chave: string
   markdown: string
-  anexos?: AnexoDaHabilidade[]
+  anexos?: SkillAttachment[]
 }
 
-export interface CanalDoPacote {
+export interface PackageChannel {
   chave: string
   nome: string
   descricao: string
   agentes: { chave: string; sempre: boolean }[]
 }
 
-export interface RotinaDoPacote {
+export interface PackageRoutine {
   chave: string
   nome: string
   agente: string
@@ -48,7 +48,7 @@ export interface RotinaDoPacote {
   ativa: boolean
 }
 
-export interface MemoriaDoPacote {
+export interface PackageMemory {
   chave: string
   agente: string | null
   titulo?: string | null
@@ -56,31 +56,31 @@ export interface MemoriaDoPacote {
   sempre?: boolean
 }
 
-export interface ItemDeFora {
+export interface OutsideItem {
   tipo: string
   rotulo: string
   motivo: string
 }
 
-export interface FalhaDoGithub {
+export interface GithubFailure {
   caminho: string
   motivo: string
 }
 
-export interface ClaudeCodeDoGithub {
-  pacote: PacoteDeTime
-  falhas: FalhaDoGithub[]
+export interface GithubClaudeCode {
+  pacote: TeamPackage
+  falhas: GithubFailure[]
   cortadas: number
   comAppDoGithub: boolean
   cota: boolean
   lidos: number
 }
 
-export interface PreviaSkillsDoGithub {
+export interface GithubSkillsPreview {
   fonte: string
   cortadas: number
   comAppDoGithub: boolean
-  falhas: FalhaDoGithub[]
+  falhas: GithubFailure[]
   skills: {
     caminho: string
     nome: string
@@ -91,19 +91,19 @@ export interface PreviaSkillsDoGithub {
   }[]
 }
 
-export interface PacoteDeTime {
-  formato: typeof FORMATO_TIME
+export interface TeamPackage {
+  formato: typeof TEAM_FORMAT
   versao: 1
   origem: { app: string; ref: string; nome: string }
-  agentes: AgenteDoPacote[]
-  habilidades: HabilidadeDoPacote[]
-  canais: CanalDoPacote[]
-  rotinas: RotinaDoPacote[]
-  memorias: MemoriaDoPacote[]
-  deFora: ItemDeFora[]
+  agentes: PackageAgent[]
+  habilidades: PackageSkill[]
+  canais: PackageChannel[]
+  rotinas: PackageRoutine[]
+  memorias: PackageMemory[]
+  deFora: OutsideItem[]
 }
 
-export const LIMITES_PACOTE = {
+export const PACKAGE_LIMITS = {
   agentes: 200,
   habilidades: 300,
   canais: 300,
@@ -114,35 +114,35 @@ export const LIMITES_PACOTE = {
   memoria: 8000,
 }
 
-export type LeituraDoPacote =
-  { ok: true; pacote: PacoteDeTime; de: 'broto' | 'bundle' } | { ok: false; erro: string }
+export type PackageReading =
+  { ok: true; pacote: TeamPackage; de: 'broto' | 'bundle' } | { ok: false; erro: string }
 
 const obj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 const txt = (v: unknown, max = 100_000) => (typeof v === 'string' ? v : '').slice(0, max)
-const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
-export function lePacote(bruto: unknown): LeituraDoPacote {
-  if (!obj(bruto)) return { ok: false, erro: traduz('teamExport.error.notTeam') }
-  if (bruto.formato === FORMATO_TIME) {
-    if (bruto.versao !== 1) return { ok: false, erro: traduz('teamExport.error.newerVersion') }
-    return { ok: true, pacote: normalizaArquivoDoBroto(bruto), de: 'broto' }
+export function readPackage(raw: unknown): PackageReading {
+  if (!obj(raw)) return { ok: false, erro: translate('teamExport.error.notTeam') }
+  if (raw.formato === TEAM_FORMAT) {
+    if (raw.versao !== 1) return { ok: false, erro: translate('teamExport.error.newerVersion') }
+    return { ok: true, pacote: normalizeBrotoFile(raw), de: 'broto' }
   }
-  if (typeof bruto.format === 'string' && /^[a-z0-9]+\.bundle$/.test(bruto.format)) {
-    if (bruto.version !== 1) return { ok: false, erro: traduz('teamExport.error.unsupportedVersion') }
-    if (!Array.isArray(bruto.agents)) return { ok: false, erro: traduz('teamExport.error.noAgents') }
-    return { ok: true, pacote: deBundle(bruto), de: 'bundle' }
+  if (typeof raw.format === 'string' && /^[a-z0-9]+\.bundle$/.test(raw.format)) {
+    if (raw.version !== 1) return { ok: false, erro: translate('teamExport.error.unsupportedVersion') }
+    if (!Array.isArray(raw.agents)) return { ok: false, erro: translate('teamExport.error.noAgents') }
+    return { ok: true, pacote: ofBundle(raw), de: 'bundle' }
   }
-  return { ok: false, erro: traduz('teamExport.error.notTeam') }
+  return { ok: false, erro: translate('teamExport.error.notTeam') }
 }
 
-function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
+function normalizeBrotoFile(b: Record<string, unknown>): TeamPackage {
   const o = obj(b.origem) ? b.origem : {}
   return {
-    formato: FORMATO_TIME,
+    formato: TEAM_FORMAT,
     versao: 1,
     origem: { app: txt(o.app, 40) || 'broto', ref: txt(o.ref, 500), nome: txt(o.nome, 200) },
-    agentes: lista(b.agentes)
+    agentes: list(b.agentes)
       .filter(obj)
       .map((a) => ({
         chave: txt(a.chave, 200),
@@ -153,34 +153,34 @@ function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
         expressao: txt(a.expressao, 40) || null,
         chapeu: txt(a.chapeu, 40) || null,
         principal: a.principal === true,
-        habilidades: lista(a.habilidades).map((h) => txt(h, 200)),
-        ...(obj(a.acessos) ? { acessos: acessosDoPacote(a.acessos) } : {}),
+        habilidades: list(a.habilidades).map((h) => txt(h, 200)),
+        ...(obj(a.acessos) ? { acessos: packageAccesses(a.acessos) } : {}),
         ...(typeof a.modelo === 'string' && a.modelo.trim() ? { modelo: txt(a.modelo, 100) } : {}),
       })),
-    habilidades: lista(b.habilidades)
+    habilidades: list(b.habilidades)
       .filter(obj)
       .map((h) => ({
         chave: txt(h.chave, 200),
         markdown: txt(h.markdown, 1_000_000),
         ...(Array.isArray(h.anexos)
           ? {
-              anexos: lista(h.anexos)
+              anexos: list(h.anexos)
                 .filter(obj)
                 .map((x) => ({ caminho: txt(x.caminho, 300), conteudo: txt(x.conteudo, 200_000) })),
             }
           : {}),
       })),
-    canais: lista(b.canais)
+    canais: list(b.canais)
       .filter(obj)
       .map((c) => ({
         chave: txt(c.chave, 200),
         nome: txt(c.nome, 200),
         descricao: txt(c.descricao, 10_000),
-        agentes: lista(c.agentes)
+        agentes: list(c.agentes)
           .filter(obj)
           .map((x) => ({ chave: txt(x.chave, 200), sempre: x.sempre === true })),
       })),
-    rotinas: lista(b.rotinas)
+    rotinas: list(b.rotinas)
       .filter(obj)
       .map((r) => ({
         chave: txt(r.chave, 200),
@@ -188,12 +188,12 @@ function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
         agente: txt(r.agente, 200),
         instrucao: txt(r.instrucao, 100_000),
         canal: typeof r.canal === 'string' ? r.canal : null,
-        quando: valorEmIngles('routines.schedule', txt(r.quando, 200)) as string,
+        quando: englishValue('routines.schedule', txt(r.quando, 200)) as string,
         em: typeof r.em === 'string' ? r.em : null,
         fuso: typeof r.fuso === 'string' ? r.fuso : null,
         ativa: r.ativa === true,
       })),
-    memorias: lista(b.memorias)
+    memorias: list(b.memorias)
       .filter(obj)
       .map((m) => ({
         chave: txt(m.chave, 200),
@@ -202,13 +202,13 @@ function normalizaArquivoDoBroto(b: Record<string, unknown>): PacoteDeTime {
         texto: txt(m.texto, 100_000),
         ...(m.sempre === true && m.agente == null ? { sempre: true } : {}),
       })),
-    deFora: lista(b.deFora)
+    deFora: list(b.deFora)
       .filter(obj)
       .map((d) => ({ tipo: txt(d.tipo, 40), rotulo: txt(d.rotulo, 500), motivo: txt(d.motivo, 200) })),
   }
 }
 
-const CORES_DO_BUNDLE: Record<string, (typeof CORES_BROTO)[number]> = {
+const BUNDLE_COLORS: Record<string, (typeof BROTO_COLORS)[number]> = {
   sky: 'bleu',
   blue: 'bleu',
   indigo: 'encre',
@@ -230,7 +230,7 @@ const CORES_DO_BUNDLE: Record<string, (typeof CORES_BROTO)[number]> = {
   gray: 'gris',
   slate: 'gris',
 }
-const EXPRESSOES_DO_BUNDLE: Record<string, (typeof EXPRESSOES_BROTO)[number]> = {
+const BUNDLE_EXPRESSIONS: Record<string, (typeof BROTO_EXPRESSIONS)[number]> = {
   round: 'neutre',
   wide: 'surpris',
   happy: 'heureux',
@@ -241,9 +241,9 @@ const EXPRESSOES_DO_BUNDLE: Record<string, (typeof EXPRESSOES_BROTO)[number]> = 
   calm: 'blase',
 }
 
-const DIAS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
+const DAYS: Record<string, number> = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
 
-const O_QUE_FAZER: Record<string, string> = {
+const WHAT_TO_DO: Record<string, string> = {
   connection: 'teamExport.todo.connectApps',
   app: 'teamExport.todo.connectApps',
   secret: 'teamExport.todo.vault',
@@ -254,177 +254,181 @@ const O_QUE_FAZER: Record<string, string> = {
   webhook: 'teamExport.todo.webhook',
 }
 
-const POR_QUE_FICOU: Record<string, string> = {
+const BY_THAT_STAYED: Record<string, string> = {
   event_trigger: 'teamExport.left.eventTrigger',
   mail_trigger: 'teamExport.left.mailTrigger',
   other_target: 'teamExport.left.otherTarget',
 }
 
-export const textoDoMotivoDeFora = (motivo: string) =>
-  motivo.startsWith('teamExport.') ? traduz(motivo) : motivo
+export const outsideReasonText = (reason: string) =>
+  reason.startsWith('teamExport.') ? translate(reason) : reason
 
-export function regraParaCron(r: Record<string, unknown>): string | null {
+export function ruleForCron(r: Record<string, unknown>): string | null {
   const freq = r.freq
-  const intervalo = typeof r.interval === 'number' && r.interval > 1 ? r.interval : 1
-  const horas = [...(Array.isArray(r.times) ? r.times : []), ...(typeof r.time === 'string' ? [r.time] : [])]
+  const interval = typeof r.interval === 'number' && r.interval > 1 ? r.interval : 1
+  const hours = [...(Array.isArray(r.times) ? r.times : []), ...(typeof r.time === 'string' ? [r.time] : [])]
     .filter((h): h is string => typeof h === 'string' && /^\d{1,2}:\d{2}$/.test(h))
     .map((h) => h.split(':').map(Number) as [number, number])
-  const minutos = [...new Set(horas.map(([, m]) => m))]
-  if (minutos.length > 1) return null
-  const min = String(minutos[0] ?? 0)
-  const hrs = horas.length ? [...new Set(horas.map(([h]) => h))].sort((a, b) => a - b).join(',') : '9'
-  const dias = (Array.isArray(r.byWeekday) ? r.byWeekday : [])
-    .map((d) => (typeof d === 'string' ? DIAS[d.slice(-2).toUpperCase()] : undefined))
+  const minutes = [...new Set(hours.map(([, m]) => m))]
+  if (minutes.length > 1) return null
+  const min = String(minutes[0] ?? 0)
+  const hrs = hours.length ? [...new Set(hours.map(([h]) => h))].sort((a, b) => a - b).join(',') : '9'
+  const days = (Array.isArray(r.byWeekday) ? r.byWeekday : [])
+    .map((d) => (typeof d === 'string' ? DAYS[d.slice(-2).toUpperCase()] : undefined))
     .filter((d): d is number => d !== undefined)
-  const semana = dias.length ? [...new Set(dias)].sort((a, b) => a - b).join(',') : '*'
-  const diasMes = (Array.isArray(r.byMonthDay) ? r.byMonthDay : []).filter(
+  const week = days.length ? [...new Set(days)].sort((a, b) => a - b).join(',') : '*'
+  const monthDays = (Array.isArray(r.byMonthDay) ? r.byMonthDay : []).filter(
     (d): d is number => typeof d === 'number' && d >= 1 && d <= 31,
   )
-  const meses = (Array.isArray(r.byMonth) ? r.byMonth : []).filter(
+  const months = (Array.isArray(r.byMonth) ? r.byMonth : []).filter(
     (m): m is number => typeof m === 'number' && m >= 1 && m <= 12,
   )
   if (r.bySetPos != null && !(Array.isArray(r.bySetPos) && r.bySetPos.length === 0)) return null
   let cron: string | null = null
-  if (freq === 'hourly') cron = `${min} ${intervalo > 1 ? `*/${intervalo}` : '*'} * * ${semana}`
-  else if (freq === 'daily') cron = intervalo > 1 ? null : `${min} ${hrs} * * ${semana}`
-  else if (freq === 'weekly')
-    cron = intervalo > 1 ? null : `${min} ${hrs} * * ${semana === '*' ? '1' : semana}`
+  if (freq === 'hourly') cron = `${min} ${interval > 1 ? `*/${interval}` : '*'} * * ${week}`
+  else if (freq === 'daily') cron = interval > 1 ? null : `${min} ${hrs} * * ${week}`
+  else if (freq === 'weekly') cron = interval > 1 ? null : `${min} ${hrs} * * ${week === '*' ? '1' : week}`
   else if (freq === 'monthly')
-    cron = intervalo > 1 || !diasMes.length ? null : `${min} ${hrs} ${diasMes.join(',')} * *`
+    cron = interval > 1 || !monthDays.length ? null : `${min} ${hrs} ${monthDays.join(',')} * *`
   else if (freq === 'yearly')
-    cron = diasMes.length && meses.length ? `${min} ${hrs} ${diasMes.join(',')} ${meses.join(',')} *` : null
-  return cron && valida(cron) === null ? cron : null
+    cron =
+      monthDays.length && months.length ? `${min} ${hrs} ${monthDays.join(',')} ${months.join(',')} *` : null
+  return cron && validate(cron) === null ? cron : null
 }
 
-export function trocaMencoes(texto: string, nomes: Map<string, string>): string {
-  if (!nomes.size) return texto
-  return texto.replace(
+export function swapMentions(text: string, names: Map<string, string>): string {
+  if (!names.size) return text
+  return text.replace(
     /(^|[^\w.@/])@([a-z0-9][a-z0-9_.-]*[a-z0-9]|[a-z0-9])(?![\w/-])/gi,
-    (todo, antes, h) => {
-      const nome = nomes.get(String(h).toLowerCase())
-      return nome ? `${antes}@${nome}` : todo
+    (every, before, h) => {
+      const name = names.get(String(h).toLowerCase())
+      return name ? `${before}@${name}` : every
     },
   )
 }
 
-export function deBundle(b: Record<string, unknown>): PacoteDeTime {
-  const fonte = obj(b.source) ? b.source : {}
-  const agentes = lista(b.agents).filter(obj)
-  const nomes = new Map<string, string>()
-  for (const a of agentes) {
+export function ofBundle(b: Record<string, unknown>): TeamPackage {
+  const source = obj(b.source) ? b.source : {}
+  const agents = list(b.agents).filter(obj)
+  const names = new Map<string, string>()
+  for (const a of agents) {
     const h = txt(a.handle, 200).toLowerCase()
     const n = txt(a.name, 200).trim()
-    if (h && n && h !== n.toLowerCase()) nomes.set(h, n)
+    if (h && n && h !== n.toLowerCase()) names.set(h, n)
   }
-  const m = (s: string) => trocaMencoes(s, nomes)
-  const deFora: ItemDeFora[] = []
-  const rotinas: RotinaDoPacote[] = []
-  for (const r of lista(b.routines).filter(obj)) {
+  const m = (s: string) => swapMentions(s, names)
+  const ofOutside: OutsideItem[] = []
+  const routines: PackageRoutine[] = []
+  for (const r of list(b.routines).filter(obj)) {
     const t = obj(r.trigger) ? r.trigger : {}
-    const nome = txt(r.name, 500)
-    let quando: string | null = null
-    let em: string | null = null
-    let fuso: string | null = null
+    const name = txt(r.name, 500)
+    let when: string | null = null
+    let inIn: string | null = null
+    let timezone: string | null = null
     if (typeof t.cron === 'string') {
-      quando = valida(t.cron.trim()) === null ? t.cron.trim() : null
-      fuso = typeof t.timezone === 'string' ? t.timezone : null
+      when = validate(t.cron.trim()) === null ? t.cron.trim() : null
+      timezone = typeof t.timezone === 'string' ? t.timezone : null
     } else if (obj(t.rule)) {
       if (t.rule.freq === 'once') {
-        const dia = txt(t.rule.start, 10)
-        const hora = txt(t.rule.time, 5) || '09:00'
-        if (dia) {
-          quando = 'once'
-          em = `${dia}T${hora}`
+        const day = txt(t.rule.start, 10)
+        const hour = txt(t.rule.time, 5) || '09:00'
+        if (day) {
+          when = 'once'
+          inIn = `${day}T${hour}`
         }
-      } else quando = regraParaCron(t.rule)
-      fuso = typeof t.rule.timezone === 'string' ? t.rule.timezone : null
+      } else when = ruleForCron(t.rule)
+      timezone = typeof t.rule.timezone === 'string' ? t.rule.timezone : null
     } else if (typeof t.at === 'string') {
-      quando = 'once'
-      em = t.at
-    } else if (t.webhook === true) quando = 'webhook'
-    if (!quando) {
-      deFora.push({ tipo: 'rotina', rotulo: nome, motivo: 'teamExport.left.schedule' })
+      when = 'once'
+      inIn = t.at
+    } else if (t.webhook === true) when = 'webhook'
+    if (!when) {
+      ofOutside.push({ tipo: 'rotina', rotulo: name, motivo: 'teamExport.left.schedule' })
       continue
     }
-    rotinas.push({
+    routines.push({
       chave: txt(r.key, 200),
-      nome,
+      nome: name,
       agente: txt(r.agent, 200),
       instrucao: m(txt(r.prompt, 100_000)),
       canal: typeof r.channel === 'string' ? r.channel : null,
-      quando,
-      em,
-      fuso,
+      quando: when,
+      em: inIn,
+      fuso: timezone,
       ativa: r.paused !== true,
     })
   }
-  for (const t of lista(b.todo).filter(obj)) {
-    const tipo = txt(t.kind, 40) || 'configurar'
-    deFora.push({ tipo, rotulo: txt(t.label, 500), motivo: O_QUE_FAZER[tipo] ?? 'teamExport.todo.configure' })
+  for (const t of list(b.todo).filter(obj)) {
+    const type = txt(t.kind, 40) || 'configurar'
+    ofOutside.push({
+      tipo: type,
+      rotulo: txt(t.label, 500),
+      motivo: WHAT_TO_DO[type] ?? 'teamExport.todo.configure',
+    })
   }
-  for (const l of lista(b.leftOut).filter(obj)) {
-    const motivo = POR_QUE_FICOU[txt(l.reason, 40)] ?? 'teamExport.left.notInFile'
-    deFora.push({ tipo: txt(l.kind, 40), rotulo: txt(l.label, 500), motivo })
+  for (const l of list(b.leftOut).filter(obj)) {
+    const reason = BY_THAT_STAYED[txt(l.reason, 40)] ?? 'teamExport.left.notInFile'
+    ofOutside.push({ tipo: txt(l.kind, 40), rotulo: txt(l.label, 500), motivo: reason })
   }
   return {
-    formato: FORMATO_TIME,
+    formato: TEAM_FORMAT,
     versao: 1,
-    origem: { app: txt(fonte.app, 40) || 'bundle', ref: txt(fonte.ref, 500), nome: txt(fonte.name, 200) },
-    agentes: agentes.map((a) => {
-      const ap = obj(a.appearance) ? a.appearance : {}
+    origem: { app: txt(source.app, 40) || 'bundle', ref: txt(source.ref, 500), nome: txt(source.name, 200) },
+    agentes: agents.map((a) => {
+      const app = obj(a.appearance) ? a.appearance : {}
       return {
         chave: txt(a.key, 200),
         nome: txt(a.name, 200).trim() || txt(a.handle, 200),
         funcao: txt(a.role, 500),
         instrucoes: m(txt(a.instructions, 1_000_000)),
-        cor: CORES_DO_BUNDLE[txt(ap.color, 40)] ?? null,
-        expressao: EXPRESSOES_DO_BUNDLE[txt(ap.eyes, 40)] ?? null,
+        cor: BUNDLE_COLORS[txt(app.color, 40)] ?? null,
+        expressao: BUNDLE_EXPRESSIONS[txt(app.eyes, 40)] ?? null,
         chapeu: null,
         principal: a.builtin === 'right_hand',
-        habilidades: lista(a.skills).map((s) => txt(s, 200)),
+        habilidades: list(a.skills).map((s) => txt(s, 200)),
       }
     }),
-    habilidades: lista(b.skills)
+    habilidades: list(b.skills)
       .filter(obj)
       .map((s) => ({ chave: txt(s.key, 200), markdown: txt(s.markdown, 1_000_000) })),
-    canais: lista(b.channels)
+    canais: list(b.channels)
       .filter(obj)
       .map((c) => ({
         chave: txt(c.key, 200),
         nome: txt(c.name, 200),
         descricao: m(txt(c.topic, 10_000)),
-        agentes: lista(c.agents)
+        agentes: list(c.agents)
           .filter(obj)
           .map((x) => ({ chave: txt(x.key, 200), sempre: x.autoReply === true })),
       })),
-    rotinas,
-    memorias: lista(b.notes)
+    rotinas: routines,
+    memorias: list(b.notes)
       .filter(obj)
       .map((n) => {
-        const titulo = txt(n.title, 300).trim()
+        const title = txt(n.title, 300).trim()
         return {
           chave: txt(n.key, 200),
           agente: typeof n.agent === 'string' ? n.agent : null,
-          titulo: titulo || null,
+          titulo: title || null,
           texto: m(txt(n.content, 100_000).trim()),
         }
       }),
-    deFora,
+    deFora: ofOutside,
   }
 }
 
-export type TipoDoItem = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria'
-export const ORDEM_DOS_TIPOS: TipoDoItem[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
+export type ItemType = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria'
+export const TYPE_ORDER: ItemType[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
-export type MotivoDoItem =
+export type ItemReason =
   'existe' | 'agente_fora' | 'canal_fora' | 'habilidade_invalida' | 'agenda_invalida' | 'repetido' | 'falhou'
 
-export interface ItemDoPlano {
-  tipo: TipoDoItem
+export interface TeamPlanItem {
+  tipo: ItemType
   chave: string
   rotulo: string
   acao: 'criar' | 'atualizar' | 'igual' | 'pular'
-  motivo?: MotivoDoItem
+  motivo?: ItemReason
   renomeado?: string
   cortado?: string[]
   segredoOculto?: boolean
@@ -433,7 +437,7 @@ export interface ItemDoPlano {
   alvoId?: string
 }
 
-export const ROTULO_MOTIVO: Record<MotivoDoItem, string> = comTextos({}, {
+export const REASON_LABEL: Record<ItemReason, string> = withTexts({}, {
   existe: 'teamExport.reason.exists',
   agente_fora: 'teamExport.reason.agentMissing',
   canal_fora: 'teamExport.reason.channelMissing',
@@ -441,14 +445,14 @@ export const ROTULO_MOTIVO: Record<MotivoDoItem, string> = comTextos({}, {
   agenda_invalida: 'teamExport.reason.invalidSchedule',
   repetido: 'teamExport.reason.duplicate',
   falhou: 'teamExport.reason.failed',
-} satisfies Record<MotivoDoItem, string>)
+} satisfies Record<ItemReason, string>)
 
-export function semSegredo(texto: string): { texto: string; oculto: boolean } {
-  const limpo = redige(texto)
-  return { texto: limpo, oculto: limpo !== texto }
+export function withoutSecret(text: string): { texto: string; oculto: boolean } {
+  const clean = redact(text)
+  return { texto: clean, oculto: clean !== text }
 }
 
-export function impressao(v: unknown): string {
+export function print(v: unknown): string {
   const s = JSON.stringify(v)
   let h = 2166136261
   for (let i = 0; i < s.length; i++) {
@@ -458,26 +462,26 @@ export function impressao(v: unknown): string {
   return (h >>> 0).toString(36)
 }
 
-export function cabe(texto: string, max: number): { texto: string; cortou: boolean } {
-  return texto.length > max ? { texto: texto.slice(0, max), cortou: true } : { texto, cortou: false }
+export function fits(text: string, max: number): { texto: string; cortou: boolean } {
+  return text.length > max ? { texto: text.slice(0, max), cortou: true } : { texto: text, cortou: false }
 }
 
-export const TRECHO_DA_PREVIA = 280
+export const PREVIEW_SNIPPET = 280
 
-export function pacoteEmTrecho(p: PacoteDeTime, max = TRECHO_DA_PREVIA): PacoteDeTime {
-  const corta = (t: string) => {
-    const c = cabe(t, max)
+export function snippetPackage(p: TeamPackage, max = PREVIEW_SNIPPET): TeamPackage {
+  const cut = (t: string) => {
+    const c = fits(t, max)
     return c.cortou ? `${c.texto.trimEnd()}…` : c.texto
   }
   return {
     ...p,
-    agentes: p.agentes.map((a) => ({ ...a, instrucoes: corta(a.instrucoes) })),
-    habilidades: p.habilidades.map((h) => ({ ...h, markdown: corta(h.markdown) })),
-    memorias: p.memorias.map((m) => ({ ...m, texto: corta(m.texto) })),
+    agentes: p.agentes.map((a) => ({ ...a, instrucoes: cut(a.instrucoes) })),
+    habilidades: p.habilidades.map((h) => ({ ...h, markdown: cut(h.markdown) })),
+    memorias: p.memorias.map((m) => ({ ...m, texto: cut(m.texto) })),
   }
 }
 
-export function contaPacote(p: PacoteDeTime) {
+export function countPackage(p: TeamPackage) {
   return {
     agentes: p.agentes.length,
     habilidades: p.habilidades.length,
@@ -488,19 +492,19 @@ export function contaPacote(p: PacoteDeTime) {
   }
 }
 
-export function aparenciaValida(a: Pick<AgenteDoPacote, 'cor' | 'expressao' | 'chapeu'>) {
+export function appearanceValidate(a: Pick<PackageAgent, 'cor' | 'expressao' | 'chapeu'>) {
   return {
     cor:
-      a.cor && (CORES_BROTO as readonly string[]).includes(a.cor)
-        ? (a.cor as (typeof CORES_BROTO)[number])
+      a.cor && (BROTO_COLORS as readonly string[]).includes(a.cor)
+        ? (a.cor as (typeof BROTO_COLORS)[number])
         : null,
     expressao:
-      a.expressao && (EXPRESSOES_BROTO as readonly string[]).includes(a.expressao)
-        ? (a.expressao as (typeof EXPRESSOES_BROTO)[number])
+      a.expressao && (BROTO_EXPRESSIONS as readonly string[]).includes(a.expressao)
+        ? (a.expressao as (typeof BROTO_EXPRESSIONS)[number])
         : null,
     chapeu:
-      a.chapeu && (CHAPEUS_BROTO as readonly string[]).includes(a.chapeu)
-        ? (a.chapeu as (typeof CHAPEUS_BROTO)[number])
+      a.chapeu && (BROTO_HATS as readonly string[]).includes(a.chapeu)
+        ? (a.chapeu as (typeof BROTO_HATS)[number])
         : null,
   }
 }

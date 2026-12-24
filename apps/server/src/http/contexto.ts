@@ -2,16 +2,16 @@ import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { Apps, GanchosGestao, Motor } from '@broto/motor'
 import type {
-  Agente,
-  Aviso,
-  Conexao,
-  EventoGithub,
+  Agent,
+  Connection,
+  GithubEvent,
   Id,
-  LimitesPessoa,
-  limiteDe,
-  Pessoa,
-  Rotina,
-  SituacaoVoz,
+  limitOf,
+  Notice,
+  Person,
+  PersonLimits,
+  Routine,
+  VoiceSituation,
   Workspace,
 } from '@broto/tipos'
 import type { Context, Hono } from 'hono'
@@ -50,9 +50,9 @@ export interface Contexto extends Permissoes {
   cifra: Cifra
   log: Log
   erros: RegistroErros
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
   motor: Motor
-  eu: (c: Context) => Pessoa
+  eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
   empurraPush: (aparelhos: Inscricao[], aviso: AvisoPush) => Promise<number>
   enviador: Enviador | null
@@ -61,7 +61,7 @@ export interface Contexto extends Permissoes {
   ambiente: Record<string, string | undefined>
   voz: {
     local: VozLocal
-    situacao: (ws: Workspace) => SituacaoVoz
+    situacao: (ws: Workspace) => VoiceSituation
     motorDoWs: (ws: Workspace) => MotorEscolhido | null
     transcreve: (ws: Workspace, audio: Uint8Array, mime: string, contexto?: string) => Promise<string | null>
   }
@@ -69,20 +69,20 @@ export interface Contexto extends Permissoes {
   ganchosGestao: GanchosGestao
   precoDe: (ws: Workspace) => (agenteId: Id, entrada: number, saida: number) => number
   donoDe: (agenteId: Id) => Id | null
-  validaOrganizacao: (ws: Workspace, antes: Agente, m: Partial<Agente>) => void
+  validaOrganizacao: (ws: Workspace, antes: Agent, m: Partial<Agent>) => void
   buscaGithub: typeof fetch | undefined
   tokenGithub: (ws: Id) => Promise<string | null>
   maquinas: CentralMaquinas
   nuvens: ProvedorNuvem[]
   apps: Apps
-  liga: (conexao: Conexao) => Promise<{ conexao: Conexao; entrar: string | null }>
+  liga: (conexao: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
   githubApp: GithubApp
   relogios: Relogios
   loginsClaude: LoginsClaude
   buscaLocal: typeof fetch | undefined
   txt: ((nome: string) => Promise<string[][]>) | undefined
   central: Central
-  avisoRotinaGithub: (r: Rotina, repo: string) => string
+  avisoRotinaGithub: (r: Routine, repo: string) => string
   disco: typeof lerDisco | undefined
   travaDeDisco: TravaDeDisco
   agendaGoogle: AgendaGoogle | undefined
@@ -96,8 +96,8 @@ export interface Contexto extends Permissoes {
     gasto: number
     pedidos: number
     limite: number | null
-    origem: ReturnType<typeof limiteDe>['origem']
-    noLimite: LimitesPessoa['noLimite']
+    origem: ReturnType<typeof limitOf>['origem']
+    noLimite: PersonLimits['noLimite']
   }
   porTokenIp: Limitador
   doApp: (c: Context) => void
@@ -109,7 +109,7 @@ export interface Contexto extends Permissoes {
   totp: BloqueioTotp
   pedidosDeSenha: PedidosDeSenha
   metricas: Metricas
-  entregaGithub: (ws: Id, e: EventoGithub) => void
+  entregaGithub: (ws: Id, e: GithubEvent) => void
   ligaFerramentasGithub: (ws: Id, quem: Id) => void
 }
 

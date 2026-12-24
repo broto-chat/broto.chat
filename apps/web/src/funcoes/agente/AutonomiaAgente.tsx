@@ -1,4 +1,4 @@
-import { type Agente as Ag, nomeModo } from '@broto/tipos'
+import { type Agent as Ag, modeName } from '@broto/tipos'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { camadasDoAgente, Efeito, EscolheModo, heranca, Regras, Temporario } from '../../primitivas/Autonomia'
@@ -25,7 +25,7 @@ export function AutonomiaAgente({ agente }: { agente: Ag }) {
         {pode
           ? t('agent.autonomy.can', {
               name: agente.nome,
-              ceiling: nomeModo(ws.ajustes.autonomia.teto).toLowerCase(),
+              ceiling: modeName(ws.ajustes.autonomia.teto).toLowerCase(),
             })
           : t('agent.autonomy.cannot')}
       </p>

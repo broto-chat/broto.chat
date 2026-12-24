@@ -2,7 +2,7 @@ import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { chmodSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { autoresDoPr } from './autoriaPr'
 import {
   abrePrPeloApp,
@@ -20,7 +20,7 @@ import { numeroDoMerge, portaoAntesDoPr } from './ferramentas/comandos'
 // git de verdade: sob carga da máquina cada teste passa de 5 s
 setDefaultTimeout(30_000)
 
-const pasta = realpathSync(pastaTemporaria('broto-contrato-'))
+const pasta = realpathSync(temporaryFolder('broto-contrato-'))
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 const env = { PATH: process.env.PATH ?? '', HOME: pasta, GIT_CONFIG_NOSYSTEM: '1' }
 

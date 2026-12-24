@@ -1,10 +1,10 @@
 import {
-  ACOES_CANAL,
-  type AcaoCanal,
-  type Conversa,
-  type ExcecaoCanal,
-  podeNoCanal,
-  type ValorExcecao,
+  CHANNEL_ACTIONS,
+  type ChannelAction,
+  type ChannelException,
+  type Conversation,
+  canInChannel,
+  type ExceptionValue,
 } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
@@ -17,29 +17,29 @@ import { AvatarPessoa, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Modal } from '../../primitivas/Modal'
 
-export function usePodeNoCanal(conversa: Conversa | null | undefined, acao: AcaoCanal) {
+export function usePodeNoCanal(conversa: Conversation | null | undefined, acao: ChannelAction) {
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   if (!painel || !conversa || conversa.tipo !== 'channel') return true
-  return podeNoCanal(acao, eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  return canInChannel(acao, eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
 }
 
-export function resumoPermissoes(c: Conversa) {
+export function resumoPermissoes(c: Conversation) {
   const n = (c.permissoes ?? []).filter((e) => e.enviar || e.chamar || e.gerenciar).length
   return n
     ? t(n === 1 ? 'chat.perms.exceptions.one' : 'chat.perms.exceptions.other', { n })
     : t('chat.perms.followsRoles')
 }
 
-export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha: () => void }) {
+export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; fecha: () => void }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [lista, setLista] = useState<ExcecaoCanal[]>(conversa.permissoes ?? [])
+  const [lista, setLista] = useState<ChannelException[]>(conversa.permissoes ?? [])
   const [salvando, setSalvando] = useState(false)
   if (!painel) return null
-  const pode = podeNoCanal('gerenciar', eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  const pode = canInChannel('gerenciar', eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
   const souDono = painel.cargo === 'owner'
 
   const alvos: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [
@@ -84,13 +84,13 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
   const comExcecao = alvos.filter((a) => lista.some((e) => e.alvo === a.alvo))
   const semExcecao = alvos.filter((a) => !lista.some((e) => e.alvo === a.alvo) && !a.acima)
 
-  const padraoDe = (alvo: string, acao: AcaoCanal) => {
-    const info = ACOES_CANAL.find((a) => a.id === acao)
+  const padraoDe = (alvo: string, acao: ChannelAction) => {
+    const info = CHANNEL_ACTIONS.find((a) => a.id === acao)
     if (!info) return ''
     if (alvo.startsWith('pessoa:')) {
       const m = painel.membros.find((x) => `pessoa:${x.id}` === alvo)
       if (!m) return ''
-      const r = podeNoCanal(
+      const r = canInChannel(
         acao,
         m.id,
         {
@@ -124,7 +124,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
     return t(tem ? 'chat.perms.defaultAllowed' : 'chat.perms.defaultDenied')
   }
 
-  const muda = (alvo: string, acao: AcaoCanal, v: ValorExcecao | 'padrao') =>
+  const muda = (alvo: string, acao: ChannelAction, v: ExceptionValue | 'padrao') =>
     setLista((l) =>
       l
         .map((e) => {
@@ -182,7 +182,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
       <div className="permissoes-canal">
         <div className="pc-cabeca">
           <span>{t('chat.perms.header')}</span>
-          {ACOES_CANAL.map((a) => (
+          {CHANNEL_ACTIONS.map((a) => (
             <span key={a.id} className="pc-acao" data-dica={a.descricao}>
               {a.titulo}
             </span>
@@ -213,7 +213,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversa; fecha
                   </button>
                 )}
               </span>
-              {ACOES_CANAL.map((ac) => {
+              {CHANNEL_ACTIONS.map((ac) => {
                 const v = e?.[ac.id] ?? 'padrao'
                 return (
                   <span key={ac.id} className="pc-celula" data-acao={ac.titulo}>

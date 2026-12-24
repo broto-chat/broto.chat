@@ -1,8 +1,8 @@
-import { traduz } from './i18n'
+import { translate } from './i18n'
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export interface Conexao {
+export interface Connection {
   id: Id
   workspaceId: Id
   app: string
@@ -14,13 +14,13 @@ export interface Conexao {
   autenticacao: 'none' | 'token' | 'oauth' | 'github-app'
   estado: 'new' | 'connected' | 'needs-login' | 'error' | 'disconnected'
   erro: string | null
-  ferramentas: FerramentaApp[]
+  ferramentas: AppTool[]
   cabecalhos: string[]
   criadoEm: number
   atualizadoEm: number
 }
 
-export interface UsoDeConexao {
+export interface ConnectionUsage {
   id: Id
   conexaoId: Id
   ferramenta: string
@@ -35,13 +35,13 @@ export interface UsoDeConexao {
   em: number
 }
 
-export interface ResumoDeUsos {
+export interface UsageSummary {
   ultimo: number | null
   usos: number
   falhas: number
 }
 
-export interface FerramentaApp {
+export interface AppTool {
   nome: string
   titulo: string
   descricao: string
@@ -53,55 +53,55 @@ export interface FerramentaApp {
   alterada?: boolean
 }
 
-export type CategoriaApp =
+export type AppCategory =
   'trabalho' | 'code' | 'dados' | 'vendas' | 'pagamentos' | 'design' | 'docs' | 'local'
 
-export const CATEGORIAS_APP: { id: CategoriaApp; nome: string }[] = [
-  comTextos({ id: 'trabalho' as const }, { nome: 'apps.category.trabalho' }),
-  comTextos({ id: 'code' as const }, { nome: 'apps.category.codigo' }),
-  comTextos({ id: 'dados' as const }, { nome: 'apps.category.dados' }),
-  comTextos({ id: 'vendas' as const }, { nome: 'apps.category.vendas' }),
-  comTextos({ id: 'pagamentos' as const }, { nome: 'apps.category.pagamentos' }),
-  comTextos({ id: 'design' as const }, { nome: 'apps.category.design' }),
-  comTextos({ id: 'docs' as const }, { nome: 'apps.category.docs' }),
-  comTextos({ id: 'local' as const }, { nome: 'apps.category.local' }),
+export const APP_CATEGORIES: { id: AppCategory; nome: string }[] = [
+  withTexts({ id: 'trabalho' as const }, { nome: 'apps.category.trabalho' }),
+  withTexts({ id: 'code' as const }, { nome: 'apps.category.codigo' }),
+  withTexts({ id: 'dados' as const }, { nome: 'apps.category.dados' }),
+  withTexts({ id: 'vendas' as const }, { nome: 'apps.category.vendas' }),
+  withTexts({ id: 'pagamentos' as const }, { nome: 'apps.category.pagamentos' }),
+  withTexts({ id: 'design' as const }, { nome: 'apps.category.design' }),
+  withTexts({ id: 'docs' as const }, { nome: 'apps.category.docs' }),
+  withTexts({ id: 'local' as const }, { nome: 'apps.category.local' }),
 ]
 
-export interface GuiaDeApp {
+export interface AppGuide {
   indice: string
   uso: string
 }
 
-export const LIMITE_INDICE_DE_APP = 100
-export const LIMITE_USO_DE_APP = 500
+export const APP_INDEX_LIMIT = 100
+export const APP_USAGE_LIMIT = 500
 
-export interface AppCatalogo {
+export interface AppCatalog {
   id: string
   nome: string
   descricao: string
-  categoria: CategoriaApp
+  categoria: AppCategory
   destaque?: boolean
-  transporte: Conexao['transporte']
+  transporte: Connection['transporte']
   url: string
   args?: string[]
-  autenticacao: Conexao['autenticacao']
+  autenticacao: Connection['autenticacao']
   ajudaToken?: string
   precisaCliente?: string
   ajudaOauth?: string
   modosToken?: { id: string; rotulo: string; email?: boolean; ajuda: string }[]
-  guia: GuiaDeApp
+  guia: AppGuide
   docs: string
   cor: string
   linkToken?: string
   enderecos?: { rotulo: string; url: string }[]
 }
 
-export interface CabecalhoConexao {
+export interface ConnectionHeader {
   nome: string
   valor: string
 }
 
-export const CABECALHOS_PROIBIDOS = [
+export const FORBIDDEN_HEADERS = [
   'host',
   'content-length',
   'content-type',
@@ -118,17 +118,17 @@ export const CABECALHOS_PROIBIDOS = [
   'last-event-id',
 ] as const
 
-export function cabecalhoInvalido(c: CabecalhoConexao): string | null {
-  const nome = c.nome.trim()
-  if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(nome))
-    return traduz('apps.header.invalidName', { name: nome || traduz('apps.header.empty') })
-  if ((CABECALHOS_PROIBIDOS as readonly string[]).includes(nome.toLowerCase()))
-    return traduz('apps.header.protocol', { name: nome })
-  if (!c.valor) return traduz('apps.header.missingValue', { name: nome })
-  if (c.valor.length > 4000) return traduz('apps.header.tooLong', { name: nome })
-  if (/[\r\n\0]/.test(c.valor)) return traduz('apps.header.lineBreak', { name: nome })
+export function invalidHeader(c: ConnectionHeader): string | null {
+  const name = c.nome.trim()
+  if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/.test(name))
+    return translate('apps.header.invalidName', { name: name || translate('apps.header.empty') })
+  if ((FORBIDDEN_HEADERS as readonly string[]).includes(name.toLowerCase()))
+    return translate('apps.header.protocol', { name: name })
+  if (!c.valor) return translate('apps.header.missingValue', { name: name })
+  if (c.valor.length > 4000) return translate('apps.header.tooLong', { name: name })
+  if (/[\r\n\0]/.test(c.valor)) return translate('apps.header.lineBreak', { name: name })
   return null
 }
 
-export const chaveApp = (conexaoId: Id) => `app:${conexaoId}`
-export * from './catalogoApps'
+export const appKey = (connectionId: Id) => `app:${connectionId}`
+export * from './appsCatalog'

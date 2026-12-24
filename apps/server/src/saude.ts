@@ -1,8 +1,8 @@
 import { statfsSync } from 'node:fs'
 import { enderecoLocal } from '@broto/config'
 import type { Banco } from '@broto/db'
-import type { EstadoSaude, Idioma, LinhaSaude, Maquina, SaudeServidor } from '@broto/tipos'
-import { comparaSemver } from '@broto/tipos/versoes'
+import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/tipos'
+import { compareSemver } from '@broto/tipos/versions'
 import { traduzNoIdioma } from './http/idioma'
 
 const DIA = 86_400_000
@@ -20,7 +20,7 @@ export interface UltimaCopia {
   destino: string
 }
 
-export const comparaVersao = (a: string, b: string): number => Math.sign(comparaSemver(a, b))
+export const comparaVersao = (a: string, b: string): number => Math.sign(compareSemver(a, b))
 
 export function registraVersao(db: Banco, versao: string, agora = Date.now()): EstadoVersao {
   const antes = db.estadoServidor<EstadoVersao>('versao')
@@ -48,11 +48,11 @@ export function lerDisco(pasta: string): { livre: number; total: number } | null
   }
 }
 
-const gb = (b: number, idioma: Idioma) => {
+const gb = (b: number, idioma: WorkspaceLanguage) => {
   const n = (b / GB).toFixed(1)
   return `${idioma === 'pt-BR' ? n.replace('.', ',') : n} GB`
 }
-const pior = (l: LinhaSaude[]): EstadoSaude =>
+const pior = (l: HealthLine[]): HealthState =>
   l.some((x) => x.estado === 'problema')
     ? 'problema'
     : l.some((x) => x.estado === 'atencao')
@@ -66,12 +66,12 @@ export interface EntradaSaude {
   versaoRegistrada: EstadoVersao | null
   copia: UltimaCopia | null
   disco: { livre: number; total: number } | null
-  maquinas: Pick<Maquina, 'id' | 'nome' | 'estado' | 'sistema' | 'erro' | 'ultimoSinal'>[]
+  maquinas: Pick<Machine, 'id' | 'nome' | 'estado' | 'sistema' | 'erro' | 'ultimoSinal'>[]
   agora: number
 }
 
-export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServidor {
-  const linhas: LinhaSaude[] = []
+export function montaSaude(e: EntradaSaude, idioma: WorkspaceLanguage = 'en'): InboxHealthServer {
+  const linhas: HealthLine[] = []
   const t = (texto: string, campos?: Record<string, string | number>) => traduzNoIdioma(idioma, texto, campos)
 
   linhas.push({
@@ -155,7 +155,7 @@ export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServido
 
   if (e.disco) {
     const fracao = e.disco.total > 0 ? e.disco.livre / e.disco.total : 1
-    const estado: EstadoSaude =
+    const estado: HealthState =
       fracao < 0.05 || e.disco.livre < 0.5 * GB ? 'problema' : fracao < 0.15 ? 'atencao' : 'ok'
     linhas.push({
       id: 'disco',
@@ -180,7 +180,7 @@ export function montaSaude(e: EntradaSaude, idioma: Idioma = 'en'): SaudeServido
   for (const m of e.maquinas) {
     const mv = m.sistema?.versao
     const defasada = !!mv && comparaVersao(mv, e.versao) !== 0
-    const estado: EstadoSaude =
+    const estado: HealthState =
       m.estado === 'error' ? 'problema' : m.estado !== 'connected' || defasada ? 'atencao' : 'ok'
     linhas.push({
       id: `maquina:${m.id}`,

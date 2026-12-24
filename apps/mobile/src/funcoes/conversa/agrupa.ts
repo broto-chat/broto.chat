@@ -1,9 +1,9 @@
-import type { Mensagem } from '@broto/tipos'
+import type { Message } from '@broto/tipos'
 import { type Chave, t } from '@/comum/i18n'
 
 export type ItemDaConversa =
   | { tipo: 'dia'; chave: string; rotulo: string }
-  | { tipo: 'mensagem'; chave: string; m: Mensagem; primeira: boolean; ultima: boolean }
+  | { tipo: 'mensagem'; chave: string; m: Message; primeira: boolean; ultima: boolean }
 
 const JUNTA_MS = 3 * 60_000
 
@@ -21,14 +21,14 @@ export function rotuloDoDia(ms: number, agora = Date.now()) {
   })
 }
 
-export function agrupa(ms: Mensagem[], agora = Date.now()): ItemDaConversa[] {
+export function agrupa(ms: Message[], agora = Date.now()): ItemDaConversa[] {
   const itens: ItemDaConversa[] = []
   ms.forEach((m, i) => {
     const antes = ms[i - 1]
     const depois = ms[i + 1]
     if (!antes || !mesmoDia(antes.criadoEm, m.criadoEm))
       itens.push({ tipo: 'dia', chave: `dia-${m.id}`, rotulo: rotuloDoDia(m.criadoEm, agora) })
-    const junto = (a: Mensagem | undefined, b: Mensagem | undefined) =>
+    const junto = (a: Message | undefined, b: Message | undefined) =>
       !!a &&
       !!b &&
       a.autorTipo === b.autorTipo &&

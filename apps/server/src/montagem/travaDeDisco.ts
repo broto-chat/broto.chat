@@ -1,7 +1,7 @@
 import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { Motor } from '@broto/motor'
-import { descreveErro } from '@broto/tipos'
+import { describeError } from '@broto/tipos'
 import type { Central } from '../eventos'
 import type { CentralMaquinas } from '../maquinas'
 import type { Log } from '../observabilidade'
@@ -31,7 +31,7 @@ export function criaTravaDeDisco({
   disco,
 }: DepsTravaDeDisco) {
   const paraProcessosNoDisco = async () => {
-    motor.processos.encerra()
+    motor.processos.end()
     for (const w of db.todosWorkspaces())
       for (const m of db.maquinas(w.id)) {
         if (m.tipo !== 'server' || !maquinas.ligada(m.id)) continue
@@ -68,7 +68,7 @@ export function criaTravaDeDisco({
         central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })
       }
       paraProcessosNoDisco().catch((e) =>
-        log.warn('stop processes on the disk lock', { erro: descreveErro(e) }),
+        log.warn('stop processes on the disk lock', { erro: describeError(e) }),
       )
     },
     aoDestravar: (livre) => {

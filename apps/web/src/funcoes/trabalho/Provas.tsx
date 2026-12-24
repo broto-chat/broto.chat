@@ -1,9 +1,9 @@
-import { leEstados, type ProvaTarefa } from '@broto/tipos'
+import { readStates, type TaskProof } from '@broto/tipos'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
 import { Icone } from '../../primitivas/Icone'
 
-export function Provas({ ws, provas }: { ws: string; provas: ProvaTarefa[] }) {
+export function Provas({ ws, provas }: { ws: string; provas: TaskProof[] }) {
   const { t } = useT()
   if (!provas.length) return <p className="discreto pequeno">{t('work.proofs.none')}</p>
   return (
@@ -34,7 +34,7 @@ export function Provas({ ws, provas }: { ws: string; provas: ProvaTarefa[] }) {
 
 function Estados({ texto }: { texto: string }) {
   const { t } = useT()
-  const { transicoes } = leEstados(texto)
+  const { transicoes } = readStates(texto)
   return (
     <ol className="prova-estados" aria-label={t('work.proofs.diagram')}>
       {transicoes.map((tr) => (

@@ -1,4 +1,4 @@
-import type { EstadoComputador } from '@broto/tipos'
+import type { ComputerState } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { vai } from '../../../cliente/rota'
 import { useEstado } from '../../../cliente/store'
@@ -20,7 +20,7 @@ const leDepois = () => {
 
 function useAtualizacaoDoApp() {
   const pc = ponteDoApp()
-  const [e, setE] = useState<EstadoComputador | null>(null)
+  const [e, setE] = useState<ComputerState | null>(null)
   const recarrega = useCallback(() => {
     pc?.estado()
       .then(setE)

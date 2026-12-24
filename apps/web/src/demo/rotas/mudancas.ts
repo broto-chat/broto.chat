@@ -1,4 +1,4 @@
-import type { Mudanca } from '@broto/tipos'
+import type { ManagementChange } from '@broto/tipos'
 import { agente } from '../criadores'
 import {
   agora,
@@ -19,7 +19,7 @@ import {
 import { aplicaDemo } from '../gestao'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-function desfazEquipeDemo(mu: Mudanca) {
+function desfazEquipeDemo(mu: ManagementChange) {
   const tira = <T extends { id: string }>(l: T[]) => {
     const i = l.findIndex((x) => x.id === mu.alvoId)
     if (i >= 0) l.splice(i, 1)
@@ -55,7 +55,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       const mu = exige(mudancasDemo.find((x) => x.id === r3))
       if (r4 === 'desfazer' && m === 'POST') {
         if (mu.desfeitaEm) throw new ErroPedido(409, 'This change has already been undone.')
-        const volta: Mudanca = {
+        const volta: ManagementChange = {
           ...mu,
           id: novoId('mu'),
           acao: 'desfazer',

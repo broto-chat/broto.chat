@@ -1,4 +1,4 @@
-import { type Agente as Ag, CHAPEUS_BROTO, CORES_BROTO, NOME_CHAPEU } from '@broto/tipos'
+import { type Agent as Ag, BROTO_COLORS, BROTO_HATS, HAT_NAME } from '@broto/tipos'
 import { corBroto } from '@broto/tokens'
 import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
@@ -64,7 +64,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
         <div className="lista-ajustes">
           <Linha titulo={t('agent.appearance.hat')} texto={t('agent.appearance.hatHint')}>
             <fieldset className="escolha-broto" aria-label={t('agent.appearance.hat')}>
-              {CHAPEUS_BROTO.map((c) => (
+              {BROTO_HATS.map((c) => (
                 <button
                   key={c}
                   type="button"
@@ -72,14 +72,14 @@ export function Aparencia({ agente }: { agente: Ag }) {
                   className={`escolha-broto-item ${agente.chapeu === c ? 'sel' : ''}`}
                   onClick={() => salva({ chapeu: c })}
                 >
-                  <span>{NOME_CHAPEU[c]}</span>
+                  <span>{HAT_NAME[c]}</span>
                 </button>
               ))}
             </fieldset>
           </Linha>
           <Linha titulo={t('agent.appearance.color')}>
             <fieldset className="escolha-broto" aria-label={t('agent.appearance.color')}>
-              {CORES_BROTO.map((c) => (
+              {BROTO_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"

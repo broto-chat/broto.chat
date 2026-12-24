@@ -1,4 +1,4 @@
-import { descreveErro } from '@broto/tipos'
+import { describeError } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'
@@ -69,7 +69,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
         .then(() => {
           enviado = true
         })
-        .catch((e) => log.error('convite', { erro: descreveErro(e) }))
+        .catch((e) => log.error('convite', { erro: describeError(e) }))
     }
     db.registra({
       workspaceId: ws.id,

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { CHAPEUS_BROTO, CORES_BROTO, EXPRESSOES_BROTO } from '../packages/tipos/src/aparencia'
+import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/tipos/src/appearance'
 import { comparaIds } from './confere-mascote'
 
 const igual = {
-  cores: [...CORES_BROTO],
-  chapeus: [...CHAPEUS_BROTO, 'gorro'],
-  expressoes: [...EXPRESSOES_BROTO],
+  cores: [...BROTO_COLORS],
+  chapeus: [...BROTO_HATS, 'gorro'],
+  expressoes: [...BROTO_EXPRESSIONS],
 }
 
 describe('confere-mascote', () => {

@@ -7,8 +7,8 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import type { Id, Ordem } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Id, Order } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { pastaDoAgente } from './ferramentas/comum'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
-  const dataDir = pastaTemporaria('broto-baixados-')
+  const dataDir = temporaryFolder('broto-baixados-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
@@ -35,11 +35,11 @@ function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
-  const ordens: Ordem[] = []
+  const ordens: Order[] = []
   const central: MaquinasDoMotor = {
     ligada: () => true,
     assumidaPor: () => null,
-    async pede<T>(_m: Id, o: Ordem) {
+    async pede<T>(_m: Id, o: Order) {
       ordens.push(o)
       if (o.tipo === 'baixados')
         return { arquivos: [{ nome: nomeNaMaquina, tamanho: 9, em: Date.now() - 60_000 }] } as T

@@ -1,4 +1,4 @@
-import { type Agente, criaCiclo, mesmaLembranca } from '@broto/tipos'
+import { type Agent, createCycle, sameMemory } from '@broto/tipos'
 import {
   agente,
   agentePorNome,
@@ -38,7 +38,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           const nome = String(b.nome ?? '').trim()
           if (!nome) throw new ErroPedido(400, 'Give the agent a name.')
           if (agentePorNome(nome)) throw new ErroPedido(409, `An agent named ${nome} already exists.`)
-          const a = criaAgente({ ...(b as Partial<Agente>), nome })
+          const a = criaAgente({ ...(b as Partial<Agent>), nome })
           registra('agente.criado', `Created the agent ${a.nome}`, { tipo: 'person', id: eu.id })
           avisa({ tipo: 'agente', agente: a })
           const dm = direta(a)
@@ -55,13 +55,13 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, agentes.filter((a) => p.busca.get('arquivados') === '1' || !a.arquivado)]
       }
       if (r3 === 'lote' && m === 'POST') {
-        const feitos: Agente[] = []
+        const feitos: Agent[] = []
         const recusados: { id: string; nome: string; motivo: string }[] = []
-        for (const it of b.itens as (Partial<Agente> & { id: string })[]) {
+        for (const it of b.itens as (Partial<Agent> & { id: string })[]) {
           const a = agente(it.id)
           if (!a) continue
           const { id: _, ...mud } = it
-          if (mud.respondeA && criaCiclo(a.id, mud.respondeA, agentes)) {
+          if (mud.respondeA && createCycle(a.id, mud.respondeA, agentes)) {
             recusados.push({ id: a.id, nome: a.nome, motivo: 'would close a loop' })
             continue
           }
@@ -80,12 +80,12 @@ export function rotas(p: Pedido): Resposta | undefined {
       const a = exige(agente(r3))
       if (!r4) {
         if (m === 'PATCH') {
-          const novo = b as Partial<Agente>
+          const novo = b as Partial<Agent>
           if (novo.nome && novo.nome.toLowerCase() !== a.nome.toLowerCase() && agentePorNome(novo.nome))
             throw new ErroPedido(409, `An agent named ${novo.nome} already exists.`)
-          if (novo.respondeA && criaCiclo(a.id, novo.respondeA, agentes))
+          if (novo.respondeA && createCycle(a.id, novo.respondeA, agentes))
             throw new ErroPedido(409, 'That would end up with an agent reporting to itself.')
-          const antes = Object.fromEntries(Object.keys(novo).map((k) => [k, a[k as keyof Agente]]))
+          const antes = Object.fromEntries(Object.keys(novo).map((k) => [k, a[k as keyof Agent]]))
           Object.assign(a, novo)
           registra(
             'agente.alterado',
@@ -163,7 +163,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const antes = minhas.length
         const vistas: typeof minhas = []
         for (const x of minhas) {
-          const igual = vistas.find((v) => mesmaLembranca(v.texto, x.texto))
+          const igual = vistas.find((v) => sameMemory(v.texto, x.texto))
           if (igual && x.origem === 'agent') memorias.splice(memorias.indexOf(x), 1)
           else vistas.push(x)
         }

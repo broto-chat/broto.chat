@@ -1,4 +1,4 @@
-import type { Tarefa } from '@broto/tipos'
+import type { Task } from '@broto/tipos'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
@@ -43,7 +43,7 @@ export default function TarefaTela() {
     try {
       const r = await f(workspaceId)
       if (r && typeof r === 'object' && 'numero' in r) {
-        const nova = r as Tarefa
+        const nova = r as Task
         muda((e) => ({ ...e, tarefas: e.tarefas.map((x) => (x.id === nova.id ? nova : x)) }))
       }
     } catch (e) {

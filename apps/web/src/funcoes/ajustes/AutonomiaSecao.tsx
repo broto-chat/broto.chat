@@ -1,4 +1,4 @@
-import { CATEGORIAS, MODOS, modoEfetivo, nomeModo, type PoliticaWorkspace, PRESETS } from '@broto/tipos'
+import { CATEGORIES, effectiveMode, MODES, modeName, PRESETS, type WorkspacePolicy } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -26,7 +26,7 @@ export function AutonomiaSecao() {
   const ws = painel.workspace
   const pol = ws.ajustes.autonomia
   const pode = painel.permissoes.includes('workspace.ajustes')
-  const salva = async (p: Partial<PoliticaWorkspace>) => {
+  const salva = async (p: Partial<WorkspacePolicy>) => {
     setErro('')
     try {
       await api.ajusta(ws.id, { ajustes: { autonomia: { ...pol, ...p } } })
@@ -93,7 +93,7 @@ export function AutonomiaSecao() {
               rotulo={t('settings.autonomy.ceiling.title')}
               desativado={!pode}
               valor={pol.teto}
-              opcoes={MODOS.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
+              opcoes={MODES.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
               muda={(v) => salva({ teto: v })}
             />
           </Linha>
@@ -157,7 +157,7 @@ export function AutonomiaSecao() {
               <th>{t('settings.autonomy.col.agent')}</th>
               <th>{t('settings.autonomy.col.mode')}</th>
               <th>{t('settings.autonomy.col.from')}</th>
-              {CATEGORIAS.filter((c) => c.sensivel).map((c) => (
+              {CATEGORIES.filter((c) => c.sensivel).map((c) => (
                 <th key={c.id}>{c.nome}</th>
               ))}
             </tr>
@@ -165,7 +165,7 @@ export function AutonomiaSecao() {
           <tbody>
             {agentes.map((a) => {
               const cam = camadasDoAgente(a, ws, painel.setores)
-              const m = modoEfetivo(cam)
+              const m = effectiveMode(cam)
               return (
                 <tr key={a.id}>
                   <td>
@@ -179,7 +179,7 @@ export function AutonomiaSecao() {
                     </button>
                   </td>
                   <td>
-                    {nomeModo(m.modo)}
+                    {modeName(m.modo)}
                     {m.limitado && (
                       <span className="discreto pequeno">{t('settings.autonomy.ceilingTag')}</span>
                     )}
@@ -191,7 +191,7 @@ export function AutonomiaSecao() {
                         ? painel.setores.find((s) => s.id === a.setorId)?.nome
                         : t('settings.autonomy.from.workspace')}
                   </td>
-                  {CATEGORIAS.filter((c) => c.sensivel).map((c) => {
+                  {CATEGORIES.filter((c) => c.sensivel).map((c) => {
                     const v = decideCategoria(c.id, cam)
                     return (
                       <td key={c.id} title={v.motivo}>

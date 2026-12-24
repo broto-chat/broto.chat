@@ -2,11 +2,11 @@ import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import {
-  aparenciaAutomatica,
-  CHAPEUS_BROTO,
-  CORES_BROTO,
-  EXPRESSOES_AUTOMATICAS,
-  expressaoAutomatica,
+  AUTOMATIC_EXPRESSIONS,
+  automaticAppearance,
+  automaticExpression,
+  BROTO_COLORS,
+  BROTO_HATS,
 } from '@broto/tipos'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -36,18 +36,18 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
   return { status: r.status, dados: (await r.json().catch(() => ({}))) as Json }
 }
 
-test('aparenciaAutomatica: does not repeat hat + color and repeats only when pairs run out', () => {
+test('automaticAppearance: does not repeat hat + color and repeats only when pairs run out', () => {
   const usados: { chapeu: string; cor: string }[] = []
-  const pool = CHAPEUS_BROTO.filter((c) => c !== 'nenhum')
+  const pool = BROTO_HATS.filter((c) => c !== 'nenhum')
   const vistos = new Set<string>()
-  for (let i = 0; i < pool.length * CORES_BROTO.length; i++) {
-    const a = aparenciaAutomatica(usados)
+  for (let i = 0; i < pool.length * BROTO_COLORS.length; i++) {
+    const a = automaticAppearance(usados)
     const chave = `${a.chapeu}|${a.cor}`
     expect(vistos.has(chave)).toBe(false)
     vistos.add(chave)
     usados.push(a)
   }
-  expect(aparenciaAutomatica(usados).chapeu).toBe(pool[0] as never)
+  expect(automaticAppearance(usados).chapeu).toBe(pool[0] as never)
 })
 
 test('new agent gets a hat and color nobody uses; what the person picks wins', async () => {
@@ -84,11 +84,11 @@ test('new agent gets a hat and color nobody uses; what the person picks wins', a
 })
 
 test('automatic face: the least used in the workspace, never a face outside the list', () => {
-  expect(expressaoAutomatica([], () => 0)).toBe(EXPRESSOES_AUTOMATICAS[0])
-  const usadas = EXPRESSOES_AUTOMATICAS.filter((e) => e !== 'curieux')
-  expect(expressaoAutomatica(usadas, () => 0.99)).toBe('curieux')
+  expect(automaticExpression([], () => 0)).toBe(AUTOMATIC_EXPRESSIONS[0])
+  const usadas = AUTOMATIC_EXPRESSIONS.filter((e) => e !== 'curieux')
+  expect(automaticExpression(usadas, () => 0.99)).toBe('curieux')
   for (let i = 0; i < 50; i++)
-    expect(EXPRESSOES_AUTOMATICAS as readonly string[]).toContain(expressaoAutomatica(['triste', 'colere']))
+    expect(AUTOMATIC_EXPRESSIONS as readonly string[]).toContain(automaticExpression(['triste', 'colere']))
 })
 
 test('agent created without a face gets an automatic one; two in a row do not repeat', async () => {
@@ -97,6 +97,6 @@ test('agent created without a face gets an automatic one; two in a row do not re
   ).dados.workspaces[0].id
   const a = (await pede('POST', `/api/w/${ws}/agents`, { nome: 'Edu' })).dados.agente
   const b = (await pede('POST', `/api/w/${ws}/agents`, { nome: 'Fia' })).dados.agente
-  expect(EXPRESSOES_AUTOMATICAS as readonly string[]).toContain(a.expressao)
+  expect(AUTOMATIC_EXPRESSIONS as readonly string[]).toContain(a.expressao)
   expect(a.expressao).not.toBe(b.expressao)
 })

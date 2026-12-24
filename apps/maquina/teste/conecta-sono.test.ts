@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { conectaMaquina } from '../src/conecta'
 
-const raiz = pastaTemporaria('maquina-sono-')
+const raiz = temporaryFolder('maquina-sono-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
 /** Servidor falso que conta as conexões e, se `pong`, responde ao ping. */

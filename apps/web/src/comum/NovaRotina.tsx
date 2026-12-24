@@ -1,5 +1,5 @@
-import { EVENTOS_ROTINA_GITHUB, repoValido } from '@broto/tipos'
-import { descreve, valida } from '@broto/tipos/cron'
+import { GITHUB_ROUTINE_EVENTS, validRepo } from '@broto/tipos'
+import { explain, validate } from '@broto/tipos/cron'
 import { type FormEvent, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
@@ -50,7 +50,7 @@ export function EditorHorario({ valor, muda }: { valor: string; muda: (c: string
   const dias = atual.dias ?? [0, 1, 2, 3, 4, 5, 6]
   let texto = ''
   try {
-    texto = valida(valor) === null ? descreve(valor) : ''
+    texto = validate(valor) === null ? explain(valor) : ''
   } catch {}
   return (
     <div className="editor-horario">
@@ -140,7 +140,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
   const [nome, setNome] = useState('')
   const [quando, setQuando] = useState('0 9 * * 1-5')
   const [gatilho, setGatilho] = useState<'schedule' | 'webhook' | 'github'>('schedule')
-  const [evento, setEvento] = useState<string>(EVENTOS_ROTINA_GITHUB[0].id)
+  const [evento, setEvento] = useState<string>(GITHUB_ROUTINE_EVENTS[0].id)
   const [repo, setRepo] = useState('')
   const [instrucao, setInstrucao] = useState('')
   const [erro, setErro] = useState('')
@@ -152,7 +152,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
     if (gatilho === 'github') {
       const r = repo.trim()
       if (!r) return setErroRepo(t('common.routine.repoMissing'))
-      if (!repoValido(r.replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '')))
+      if (!validRepo(r.replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '')))
         return setErroRepo(t('common.routine.repoFormat'))
     }
     try {
@@ -217,7 +217,7 @@ export function NovaRotina({ agenteId, fecha }: { agenteId?: string; fecha: () =
                 rotulo={t('common.routine.whatHappens')}
                 cheia
                 valor={evento}
-                opcoes={EVENTOS_ROTINA_GITHUB.map((e) => ({ valor: e.id as string, rotulo: e.nome }))}
+                opcoes={GITHUB_ROUTINE_EVENTS.map((e) => ({ valor: e.id as string, rotulo: e.nome }))}
                 muda={setEvento}
               />
             </Campo>

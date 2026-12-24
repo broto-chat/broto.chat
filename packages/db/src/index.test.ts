@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { Banco, hashDoGatilho, novoId } from './index'
 import { MIGRACOES } from './migracoes'
 
@@ -195,7 +195,7 @@ describe('database file permission (#137)', () => {
   test('database on disk is owner-only (0600)', async () => {
     const { statSync, rmSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const dir = pastaTemporaria('broto-perm-')
+    const dir = temporaryFolder('broto-perm-')
     try {
       const b = new Banco(join(dir, 'broto.db'))
       expect(statSync(join(dir, 'broto.db')).mode & 0o777).toBe(0o600)
@@ -328,7 +328,7 @@ describe('webhook address secret (#1089)', () => {
   test('an old plain-text token becomes a hash on open and the URL keeps working', async () => {
     const { rmSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const dir = pastaTemporaria('broto-hook-')
+    const dir = temporaryFolder('broto-hook-')
     try {
       const caminho = join(dir, 'broto.db')
       const a = new Banco(caminho)

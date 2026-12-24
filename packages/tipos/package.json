@@ -5,17 +5,17 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./comando": "./src/comando.ts",
-    "./contrato": "./src/contrato.ts",
-    "./contratoInicial": "./src/contratoInicial.ts",
+    "./command": "./src/command.ts",
+    "./contract": "./src/contract.ts",
+    "./initialContract": "./src/initialContract.ts",
     "./cron": "./src/cron.ts",
-    "./codigo": "./src/codigo.ts",
-    "./desempenho": "./src/desempenho.ts",
-    "./liberacao": "./src/liberacao.ts",
-    "./processos": "./src/processos.ts",
+    "./code": "./src/code.ts",
+    "./performance": "./src/performance.ts",
+    "./release": "./src/release.ts",
+    "./processes": "./src/processes.ts",
     "./rulePacks": "./src/rulePacks.ts",
-    "./temporaria": "./src/temporaria.ts",
-    "./versoes": "./src/versoes.ts"
+    "./temporary": "./src/temporary.ts",
+    "./versions": "./src/versions.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

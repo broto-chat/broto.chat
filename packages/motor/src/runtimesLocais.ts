@@ -1,5 +1,5 @@
 import { totalmem } from 'node:os'
-import type { Idioma } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/tipos'
 import { tradutorRaiz } from './catalogos/raiz'
 
 export const RUNTIMES_CONHECIDOS = [
@@ -33,7 +33,11 @@ export function estimaRamGb(id: string): number | undefined {
   return Math.round((bilhoes * 0.6 + 1) * 10) / 10
 }
 
-export function avisoDeHardware(id: string, ramBytes = totalmem(), idioma?: Idioma): string | undefined {
+export function avisoDeHardware(
+  id: string,
+  ramBytes = totalmem(),
+  idioma?: WorkspaceLanguage,
+): string | undefined {
   const preciso = estimaRamGb(id)
   if (preciso === undefined) return undefined
   const ramGb = ramBytes / 1024 ** 3

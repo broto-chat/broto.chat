@@ -1,9 +1,9 @@
-import type { Id, Pessoa, Workspace } from '@broto/tipos'
+import type { Id, Person, Workspace } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { type Campos, Falha } from '../falha'
 
-export type Vars = { pessoa: Pessoa; workspace: Workspace; cargo: string }
+export type Vars = { pessoa: Person; workspace: Workspace; cargo: string }
 
 export type ComQuem = Pick<Context<{ Variables: Vars }>, 'get'>
 

@@ -1,11 +1,11 @@
 import {
-  type AutoriaPr,
-  type EstadoPedidoVerificacao,
+  type AuthorshipRole,
+  type CheckRequest,
+  type CheckRequestState,
   type Id,
-  type PapelAutoria,
-  type PedidoVerificacao,
-  VEREDITO_VALE_POR_MS,
-  type VereditoPr,
+  type PrAuthorship,
+  type PrVerdict,
+  VALID_VERDICT_BY_MS,
 } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { type Linha, n, novoId, ou, s } from '../linhas'
@@ -13,7 +13,7 @@ import { type Linha, n, novoId, ou, s } from '../linhas'
 const ondeDoRamo = (ramo: string) => `ramo:${ramo}`
 const ondeDoPatch = (patchId: string) => `patch:${patchId}`
 
-const paraAutoria = (l: Linha): AutoriaPr => {
+const paraAutoria = (l: Linha): PrAuthorship => {
   const onde = s(l.location)
   return {
     workspaceId: s(l.workspace_id),
@@ -21,13 +21,13 @@ const paraAutoria = (l: Linha): AutoriaPr => {
     ramo: onde.startsWith('ramo:') ? onde.slice(5) : null,
     patchId: onde.startsWith('patch:') ? onde.slice(6) : null,
     agenteId: s(l.agent_id),
-    papel: s(l.role) as PapelAutoria,
+    papel: s(l.role) as AuthorshipRole,
     numero: ou<number>(l.number),
     em: n(l.last_at),
   }
 }
 
-const paraVeredito = (l: Linha): VereditoPr => ({
+const paraVeredito = (l: Linha): PrVerdict => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   repositorio: s(l.repository),
@@ -45,7 +45,7 @@ const paraVeredito = (l: Linha): VereditoPr => ({
   valeAte: n(l.valid_until),
 })
 
-const paraPedido = (l: Linha): PedidoVerificacao => ({
+const paraPedido = (l: Linha): CheckRequest => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   repositorio: s(l.repository),
@@ -58,7 +58,7 @@ const paraPedido = (l: Linha): PedidoVerificacao => ({
   pessoaId: ou<Id>(l.person_id),
   origemConversaId: ou<Id>(l.source_conversation_id),
   origemTarefaId: ou<Id>(l.source_task_id),
-  estado: s(l.state) as EstadoPedidoVerificacao,
+  estado: s(l.state) as CheckRequestState,
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),
 })
@@ -69,7 +69,7 @@ export class Verificacoes extends BaseBanco {
       workspaceId: Id
       repositorio: string
       agenteId: Id
-      papel: PapelAutoria
+      papel: AuthorshipRole
       ramo?: string | null
       patchId?: string | null
       numero?: number | null
@@ -95,7 +95,7 @@ export class Verificacoes extends BaseBanco {
       )
   }
 
-  autoriaDoPr(repositorio: string, ramos: string[], patchId: string | null): AutoriaPr[] {
+  autoriaDoPr(repositorio: string, ramos: string[], patchId: string | null): PrAuthorship[] {
     const lugares = [...new Set(ramos.filter(Boolean))].map(ondeDoRamo)
     if (patchId) lugares.push(ondeDoPatch(patchId))
     if (!lugares.length) return []
@@ -107,7 +107,7 @@ export class Verificacoes extends BaseBanco {
     ).map(paraAutoria)
   }
 
-  autoriaRecente(workspaceId: Id, desde: number): AutoriaPr[] {
+  autoriaRecente(workspaceId: Id, desde: number): PrAuthorship[] {
     return this.todos(
       'SELECT * FROM pr_authorship WHERE workspace_id = ? AND last_at >= ? ORDER BY first_at LIMIT 2000',
       workspaceId,
@@ -116,10 +116,10 @@ export class Verificacoes extends BaseBanco {
   }
 
   anotaVereditoPr(
-    d: Omit<VereditoPr, 'id' | 'em' | 'valeAte'>,
+    d: Omit<PrVerdict, 'id' | 'em' | 'valeAte'>,
     em = Date.now(),
-    valeMs = VEREDITO_VALE_POR_MS,
-  ): VereditoPr {
+    valeMs = VALID_VERDICT_BY_MS,
+  ): PrVerdict {
     const id = novoId()
     this.roda(
       `INSERT INTO pr_verdicts (id, workspace_id, repository, number, branch, patch_id, sha, verifier_id, verifier,
@@ -143,7 +143,7 @@ export class Verificacoes extends BaseBanco {
     return paraVeredito(this.um('SELECT * FROM pr_verdicts WHERE id = ?', id) as Linha)
   }
 
-  vereditosValidos(workspaceId: Id, repositorio: string, patchId: string, agora = Date.now()): VereditoPr[] {
+  vereditosValidos(workspaceId: Id, repositorio: string, patchId: string, agora = Date.now()): PrVerdict[] {
     return this.todos(
       `SELECT * FROM pr_verdicts WHERE workspace_id = ? AND repository = ? AND patch_id = ? AND valid_until > ?
        ORDER BY at, rowid`,
@@ -154,7 +154,7 @@ export class Verificacoes extends BaseBanco {
     ).map(paraVeredito)
   }
 
-  vereditosRecentes(workspaceId: Id, desde: number): VereditoPr[] {
+  vereditosRecentes(workspaceId: Id, desde: number): PrVerdict[] {
     return this.todos(
       'SELECT * FROM pr_verdicts WHERE workspace_id = ? AND at >= ? ORDER BY at DESC, rowid DESC LIMIT 500',
       workspaceId,
@@ -163,9 +163,9 @@ export class Verificacoes extends BaseBanco {
   }
 
   criaPedidoVerificacao(
-    d: Omit<PedidoVerificacao, 'id' | 'criadoEm' | 'atualizadoEm' | 'tarefaId'>,
+    d: Omit<CheckRequest, 'id' | 'criadoEm' | 'atualizadoEm' | 'tarefaId'>,
     em = Date.now(),
-  ): PedidoVerificacao | null {
+  ): CheckRequest | null {
     const id = novoId()
     const r = this.roda(
       `INSERT OR IGNORE INTO pr_verification_requests (id, workspace_id, repository, number, branch, patch_id, author_id,
@@ -190,7 +190,7 @@ export class Verificacoes extends BaseBanco {
     return paraPedido(this.um('SELECT * FROM pr_verification_requests WHERE id = ?', id) as Linha)
   }
 
-  pedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): PedidoVerificacao | null {
+  pedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): CheckRequest | null {
     const l = this.um(
       'SELECT * FROM pr_verification_requests WHERE workspace_id = ? AND repository = ? AND patch_id = ?',
       workspaceId,
@@ -200,7 +200,7 @@ export class Verificacoes extends BaseBanco {
     return l ? paraPedido(l) : null
   }
 
-  pedidosDoPr(workspaceId: Id, repositorio: string, numero: number): PedidoVerificacao[] {
+  pedidosDoPr(workspaceId: Id, repositorio: string, numero: number): CheckRequest[] {
     return this.todos(
       'SELECT * FROM pr_verification_requests WHERE workspace_id = ? AND repository = ? AND number = ? ORDER BY created_at',
       workspaceId,
@@ -228,7 +228,7 @@ export class Verificacoes extends BaseBanco {
     )
   }
 
-  respondePedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): PedidoVerificacao | null {
+  respondePedidoVerificacao(workspaceId: Id, repositorio: string, patchId: string): CheckRequest | null {
     const r = this.roda(
       `UPDATE pr_verification_requests SET state = 'answered', updated_at = ?
        WHERE workspace_id = ? AND repository = ? AND patch_id = ? AND state <> 'answered'`,
@@ -240,7 +240,7 @@ export class Verificacoes extends BaseBanco {
     return r.changes ? this.pedidoVerificacao(workspaceId, repositorio, patchId) : null
   }
 
-  pedidosRecentes(workspaceId: Id, desde: number): PedidoVerificacao[] {
+  pedidosRecentes(workspaceId: Id, desde: number): CheckRequest[] {
     return this.todos(
       'SELECT * FROM pr_verification_requests WHERE workspace_id = ? AND updated_at >= ? ORDER BY updated_at DESC LIMIT 500',
       workspaceId,

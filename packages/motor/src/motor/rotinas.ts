@@ -1,21 +1,21 @@
 import {
-  type Agente,
-  type Conversa,
-  descreveErro,
-  type Execucao,
+  type Agent,
+  type Conversation,
+  describeError,
   type Id,
-  type Passo,
-  type Rotina,
+  type Routine,
+  type Run,
+  type Step,
   type Workspace,
 } from '@broto/tipos'
-import { proxima } from '@broto/tipos/cron'
+import { next } from '@broto/tipos/cron'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { envelope } from '../conteudoDeFora'
 import { agora } from './comum'
 import { MotorVigias } from './vigias'
 
 export abstract class MotorRotinas extends MotorVigias {
-  direta(workspaceId: Id, pessoaId: Id, agente: Agente): Conversa {
+  direta(workspaceId: Id, pessoaId: Id, agente: Agent): Conversation {
     const c = this.db.diretaComAgente(workspaceId, pessoaId, agente.id)
     if (c) return c
     const nova = this.db.criaConversa(
@@ -32,12 +32,12 @@ export abstract class MotorRotinas extends MotorVigias {
     return nova
   }
 
-  protected conversaDaRotina(r: Rotina, agente: Agente, ws: Workspace) {
+  protected conversaDaRotina(r: Routine, agente: Agent, ws: Workspace) {
     if (r.conversaId) return r.conversaId
     return agente.responsavelId ? this.direta(ws.id, agente.responsavelId, agente).id : null
   }
 
-  disparaRotina(r: Rotina, extra = '', chave: string | null = null, externo = false, titulo = r.nome) {
+  disparaRotina(r: Routine, extra = '', chave: string | null = null, externo = false, titulo = r.nome) {
     const agente = this.db.agente(r.agenteId)
     const ws = this.db.workspace(r.workspaceId)
     if (!agente || !ws || agente.arquivado || agente.pausado) return null
@@ -73,7 +73,7 @@ export abstract class MotorRotinas extends MotorVigias {
       let proximaEm: number | null = null
       if (!unica) {
         try {
-          proximaEm = proxima(r.quando, t, ws.ajustes.fuso)
+          proximaEm = next(r.quando, t, ws.ajustes.fuso)
         } catch {
           proximaEm = null
         }
@@ -109,7 +109,7 @@ export abstract class MotorRotinas extends MotorVigias {
     }
   }
 
-  protected marcaInterrompida(e: Execucao) {
+  protected marcaInterrompida(e: Run) {
     const agente = this.db.agente(e.agenteId)
     const { t } = tradutorNucleo(this.idiomaDaVez(e.pessoaId, agente))
     this.db.registra({
@@ -123,7 +123,7 @@ export abstract class MotorRotinas extends MotorVigias {
     const textos = (['en', 'pt-BR'] as const).map((i) => tradutorNucleo(i).t('rotina.reiniciado'))
     const texto = t('rotina.reiniciado')
     const jaAvisou = e.passos.some((p) => textos.includes(p.texto))
-    const passo: Passo = { texto, estado: 'esperando', em: agora() }
+    const passo: Step = { texto, estado: 'esperando', em: agora() }
     this.db.atualizaExecucao(e.id, { passos: [...e.passos, passo] })
     if (agente && !jaAvisou && !e.rotinaId && !e.segundoPlano && !this.semPessoa(e))
       this.posta(e, agente, texto, [])
@@ -137,9 +137,9 @@ export abstract class MotorRotinas extends MotorVigias {
       if (this.trava) return
       this.verificaRotinas()
       this.verificaPrazos()
-      this.verificaVigias().catch((erro) => console.error('[motor] vigias', descreveErro(erro)))
+      this.verificaVigias().catch((erro) => console.error('[motor] vigias', describeError(erro)))
       this.enfileira()
-      this.curaMemorias().catch((erro) => console.error('[motor] curadoria', descreveErro(erro)))
+      this.curaMemorias().catch((erro) => console.error('[motor] curadoria', describeError(erro)))
     }, intervaloMs)
     this.verificaRotinas()
     this.verificaPrazos()

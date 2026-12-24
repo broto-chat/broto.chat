@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Banco } from '@broto/db'
-import type { Maquina, Ordem } from '@broto/tipos'
+import type { Machine, Order } from '@broto/tipos'
 import { CentralMaquinas, novoToken } from './maquinas'
 
 const central = () =>
@@ -28,7 +28,7 @@ const liga = (c: CentralMaquinas, maquinaId: string) => {
   abertas.push(() => c.websocket.close(ws))
 }
 
-const manda = (c: CentralMaquinas, maquinaId: string, ordem: Ordem) =>
+const manda = (c: CentralMaquinas, maquinaId: string, ordem: Order) =>
   c.pede(maquinaId, ordem, 5).catch(() => null)
 
 describe('machine token', () => {
@@ -80,7 +80,7 @@ describe('machine in Docker', () => {
       return { exitCode: 0, stderr: Buffer.from('') }
     }) as unknown as typeof Bun.spawnSync)
     try {
-      await central().ligaNoDocker({ id: 'maq-d' } as Maquina, token)
+      await central().ligaNoDocker({ id: 'maq-d' } as Machine, token)
     } finally {
       espiao.mockRestore()
     }

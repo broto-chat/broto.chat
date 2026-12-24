@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import type { Agente, Id } from '@broto/tipos'
+import type { Agent, Id } from '@broto/tipos'
 import { type EscolhaDeConta, provedorComContas } from './contas'
 import { ErroDeConta } from './erroDeConta'
 import type { Pedido, Provedor, Resposta } from './historico'
 
-const agente = { id: 'a1', provedor: 'claude-code', contaIaId: null } as unknown as Agente
+const agente = { id: 'a1', provedor: 'claude-code', contaIaId: null } as unknown as Agent
 const pedido = {} as Pedido
 const ok = (texto: string): Resposta => ({ texto }) as unknown as Resposta
 
@@ -13,7 +13,7 @@ function cenario(contas: { id: Id; falha?: ErroDeConta | Error }[]) {
   const marcadas: [Id, string][] = []
   const boas: Id[] = []
   const usadas: Id[] = []
-  const contaPara = (_a: Agente, pular: ReadonlySet<Id>): EscolhaDeConta => {
+  const contaPara = (_a: Agent, pular: ReadonlySet<Id>): EscolhaDeConta => {
     if (!contas.length) return { tipo: 'nenhuma' }
     const c = contas.find((x) => !pular.has(x.id) && !marcadas.some(([id]) => id === x.id))
     return c

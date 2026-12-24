@@ -1,11 +1,11 @@
-import type { Aviso } from '@broto/tipos'
+import type { Notice } from '@broto/tipos'
 import { useEffect, useEffectEvent } from 'react'
 import { ouveAvisos } from '../cliente/store'
 
 export type Busca = (vivo: () => boolean) => unknown
 
 export interface OpcoesDaCarga {
-  aviso?: (a: Aviso) => boolean
+  aviso?: (a: Notice) => boolean
   aCada?: number | null
   espera?: number
 }
@@ -40,7 +40,7 @@ export function useCarrega(
   { aviso, aCada = null, espera = 0 }: OpcoesDaCarga = {},
 ) {
   const busca = useEffectEvent(f)
-  const interessa = useEffectEvent((a: Aviso) => aviso?.(a) ?? false)
+  const interessa = useEffectEvent((a: Notice) => aviso?.(a) ?? false)
   const ouveAviso = aviso !== undefined
   useEffect(
     () =>

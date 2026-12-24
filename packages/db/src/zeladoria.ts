@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import type {
-  AchadoZeladoria,
-  DecisaoZeladoria,
-  EstadoAchado,
-  Execucao,
+  FindingState,
+  FindingType,
+  FolderMeasurement,
+  HousekeepingDecision,
+  HousekeepingFinding,
   Id,
-  MedicaoPasta,
-  TipoAchado,
+  Run,
 } from '@broto/tipos'
 import type { Banco } from './index'
 
@@ -48,7 +48,7 @@ export const MIGRACAO_PASTAS = `
 
 type Linha = Record<string, unknown>
 
-const paraMedicao = (l: Linha): MedicaoPasta => ({
+const paraMedicao = (l: Linha): FolderMeasurement => ({
   agenteId: String(l.agent_id),
   maquinaId: l.machine_id == null ? null : String(l.machine_id),
   trabalhosKb: Number(l.work_kb),
@@ -61,30 +61,30 @@ const paraMedicao = (l: Linha): MedicaoPasta => ({
 
 const textoOuNulo = (v: unknown) => (v == null ? null : String(v))
 
-const paraAchado = (l: Linha): AchadoZeladoria => ({
+const paraAchado = (l: Linha): HousekeepingFinding => ({
   id: String(l.id),
   workspaceId: String(l.workspace_id),
-  tipo: String(l.type) as TipoAchado,
+  tipo: String(l.type) as FindingType,
   chave: String(l.key),
   tarefaId: textoOuNulo(l.task_id),
   agenteId: textoOuNulo(l.agent_id),
   pasta: textoOuNulo(l.folder),
   motivo: String(l.reason),
   pergunta: textoOuNulo(l.question),
-  estado: String(l.state) as EstadoAchado,
-  decisao: textoOuNulo(l.decision) as DecisaoZeladoria | null,
+  estado: String(l.state) as FindingState,
+  decisao: textoOuNulo(l.decision) as HousekeepingDecision | null,
   ate: l.until == null ? null : Number(l.until),
   criadoEm: Number(l.created_at),
   atualizadoEm: Number(l.updated_at),
 })
 
 export type NovoAchado = Pick<
-  AchadoZeladoria,
+  HousekeepingFinding,
   'workspaceId' | 'tipo' | 'chave' | 'tarefaId' | 'agenteId' | 'pasta' | 'motivo'
 >
 
 export type MudancaAchado = Partial<
-  Pick<AchadoZeladoria, 'estado' | 'decisao' | 'ate' | 'motivo' | 'pergunta'>
+  Pick<HousekeepingFinding, 'estado' | 'decisao' | 'ate' | 'motivo' | 'pergunta'>
 >
 
 export class TabelaZeladoria {
@@ -98,17 +98,17 @@ export class TabelaZeladoria {
     return this.banco.sql.query(q).all(...(p as never[])) as Linha[]
   }
 
-  achado(id: Id): AchadoZeladoria | null {
+  achado(id: Id): HousekeepingFinding | null {
     const l = this.um('SELECT * FROM housekeeping WHERE id = ?', id)
     return l ? paraAchado(l) : null
   }
 
-  porChave(workspaceId: Id, chave: string): AchadoZeladoria | null {
+  porChave(workspaceId: Id, chave: string): HousekeepingFinding | null {
     const l = this.um('SELECT * FROM housekeeping WHERE workspace_id = ? AND key = ?', workspaceId, chave)
     return l ? paraAchado(l) : null
   }
 
-  abre(d: NovoAchado): AchadoZeladoria {
+  abre(d: NovoAchado): HousekeepingFinding {
     const agora = Date.now()
     this.banco.sql
       .query(
@@ -130,10 +130,10 @@ export class TabelaZeladoria {
         agora,
         agora,
       )
-    return this.porChave(d.workspaceId, d.chave) as AchadoZeladoria
+    return this.porChave(d.workspaceId, d.chave) as HousekeepingFinding
   }
 
-  muda(id: Id, d: MudancaAchado): AchadoZeladoria | null {
+  muda(id: Id, d: MudancaAchado): HousekeepingFinding | null {
     const a = this.achado(id)
     if (!a) return null
     this.banco.sql
@@ -152,24 +152,24 @@ export class TabelaZeladoria {
     return this.achado(id)
   }
 
-  abertos(workspaceId: Id): AchadoZeladoria[] {
+  abertos(workspaceId: Id): HousekeepingFinding[] {
     return this.todos(
       "SELECT * FROM housekeeping WHERE workspace_id = ? AND state <> 'resolved' ORDER BY created_at",
       workspaceId,
     ).map(paraAchado)
   }
 
-  execucoesDaTarefa(tarefaId: Id, limite = 20): Execucao[] {
+  execucoesDaTarefa(tarefaId: Id, limite = 20): Run[] {
     return this.todos(
       'SELECT id FROM runs WHERE task_id = ? ORDER BY created_at DESC LIMIT ?',
       tarefaId,
       limite,
     )
       .map((l) => this.banco.execucao(String(l.id)))
-      .filter((e): e is Execucao => e !== null)
+      .filter((e): e is Run => e !== null)
   }
 
-  execucaoPorPrefixo(agenteId: Id, prefixo: string): Execucao | null {
+  execucaoPorPrefixo(agenteId: Id, prefixo: string): Run | null {
     if (!/^[A-Za-z0-9_-]{6,}$/.test(prefixo)) return null
     const l = this.um(
       'SELECT id FROM runs WHERE agent_id = ? AND substr(id, 1, ?) = ? ORDER BY created_at DESC LIMIT 1',
@@ -180,7 +180,7 @@ export class TabelaZeladoria {
     return l ? this.banco.execucao(String(l.id)) : null
   }
 
-  guardaMedicao(workspaceId: Id, m: MedicaoPasta) {
+  guardaMedicao(workspaceId: Id, m: FolderMeasurement) {
     this.banco.sql
       .query(
         `INSERT INTO housekeeping_folders (agent_id, workspace_id, machine_id, work_kb, folder_kb, shared_kb, free_kb, total_kb, measured_at)
@@ -202,12 +202,12 @@ export class TabelaZeladoria {
       )
   }
 
-  medicao(agenteId: Id): MedicaoPasta | null {
+  medicao(agenteId: Id): FolderMeasurement | null {
     const l = this.um('SELECT * FROM housekeeping_folders WHERE agent_id = ?', agenteId)
     return l ? paraMedicao(l) : null
   }
 
-  medicoes(workspaceId: Id): MedicaoPasta[] {
+  medicoes(workspaceId: Id): FolderMeasurement[] {
     return this.todos(
       'SELECT * FROM housekeeping_folders WHERE workspace_id = ? ORDER BY folder_kb DESC',
       workspaceId,

@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import {
   confereConsulta,
   consultaSoLeitura,
@@ -115,7 +115,7 @@ const temPostgres =
   existsSync(join(BIN, 'postgres')) && existsSync(join(BIN, 'initdb')) && process.getuid?.() !== 0
 
 describe.skipIf(!temPostgres)('contra um Postgres de verdade', () => {
-  const dir = pastaTemporaria('broto-pg-')
+  const dir = temporaryFolder('broto-pg-')
   let proc: ReturnType<typeof Bun.spawn> | null = null
   const porta = 54_000 + Math.floor(Math.random() * 1000)
   const url = `postgres://broto@localhost:${porta}/postgres?host=${encodeURIComponent(dir)}`

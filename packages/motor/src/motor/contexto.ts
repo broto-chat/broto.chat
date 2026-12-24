@@ -1,19 +1,19 @@
 import {
-  type Agente,
-  acessoEfetivo,
-  caminhoEntregaRecebida,
-  caminhoRecebido,
-  custo,
-  custoParaLimite,
+  type Agent,
+  cost,
+  costForLimit,
+  effectiveAccess,
   type Id,
-  type Idioma,
-  inicioDoMes,
-  limiteDe,
-  type Maquina,
-  type Parte,
-  sugereNomes,
-  tamanhoLegivel,
+  limitOf,
+  type Machine,
+  monthStart,
+  type Part,
+  readableSize,
+  receivedDeliveryPath,
+  receivedPath,
+  suggestNames,
   type Workspace,
+  type WorkspaceLanguage,
 } from '@broto/tipos'
 import { appOficial } from '../apps'
 import { tradutorNucleo } from '../catalogos/nucleo'
@@ -40,7 +40,7 @@ const COMO_ESCREVER = [
   "Do not look at the person's folders outside your own unless they ask, and do not mention projects you saw in passing.",
 ].join('\n')
 
-const IDIOMA_RESPOSTA: Record<Idioma, string> = {
+const IDIOMA_RESPOSTA: Record<WorkspaceLanguage, string> = {
   'pt-BR': 'Responda em português do Brasil.',
   en: 'Answer in English.',
   es: 'Responde en español.',
@@ -53,7 +53,7 @@ const aptDo = (programas: string[]) =>
       ? ' and system packages with apt-get install -y'
       : ''
 
-export function comoEOComputador(m: Pick<Maquina, 'tipo' | 'sistema'> | null) {
+export function comoEOComputador(m: Pick<Machine, 'tipo' | 'sistema'> | null) {
   const so = m?.sistema?.so ?? ''
   if (m?.sistema?.tela === false)
     return m.sistema.navegador
@@ -65,7 +65,7 @@ export function comoEOComputador(m: Pick<Maquina, 'tipo' | 'sistema'> | null) {
   return `You use a real computer (${nome}): tela_ver shows its screen, and mouse and keyboard act on the open apps of whoever lent it, so check before clicking and do not close what you did not open. navegador_abrir opens a browser only yours, with your profile, next to the person's apps.`
 }
 
-export function oQueAMaquinaTem(m: Pick<Maquina, 'tipo' | 'sistema'> | null) {
+export function oQueAMaquinaTem(m: Pick<Machine, 'tipo' | 'sistema'> | null) {
   const sis = m?.sistema
   if (!sis) return ''
   const programas = (sis.programas ?? [])
@@ -107,7 +107,7 @@ export function oQueOServidorTem(tem: (programa: string) => boolean = (p) => Boo
 }
 
 export abstract class MotorContexto extends MotorBase {
-  provedor(agente: Agente, aoUsarConta?: (contaId: Id) => void): Provedor {
+  provedor(agente: Agent, aoUsarConta?: (contaId: Id) => void): Provedor {
     if (this.o.provedorDe) return this.o.provedorDe(agente)
     const ws = agente.workspaceId
     switch (agente.provedor) {
@@ -157,11 +157,11 @@ export abstract class MotorContexto extends MotorBase {
     }
   }
 
-  protected idiomaDe(agente: Agente) {
+  protected idiomaDe(agente: Agent) {
     return agente.responsavelId ? this.db.pessoa(agente.responsavelId)?.idioma : undefined
   }
 
-  protected idiomaDaVez(pessoaId: Id | null | undefined, agente?: Agente | null): Idioma {
+  protected idiomaDaVez(pessoaId: Id | null | undefined, agente?: Agent | null): WorkspaceLanguage {
     return (
       (pessoaId ? this.db.pessoa(pessoaId)?.idioma : undefined) ??
       (agente ? this.idiomaDe(agente) : undefined) ??
@@ -178,32 +178,32 @@ export abstract class MotorContexto extends MotorBase {
       if (agenteId && u.agenteId !== agenteId) continue
       const a = this.db.agente(u.agenteId)
       if (!a) continue
-      total += custo(a.provedor, a.modelo, u.entrada, u.saida, ws.ajustes.precos) ?? 0
+      total += cost(a.provedor, a.modelo, u.entrada, u.saida, ws.ajustes.precos) ?? 0
     }
     return total
   }
 
   gastoDaPessoa(ws: Workspace, pessoaId: Id) {
     let total = 0
-    const cache = new Map<Id, Agente | null>()
-    for (const e of this.db.execucoesDesde(ws.id, inicioDoMes())) {
+    const cache = new Map<Id, Agent | null>()
+    for (const e of this.db.execucoesDesde(ws.id, monthStart())) {
       if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agente(e.agenteId))
       const a = cache.get(e.agenteId)
       if ((e.pessoaId ?? a?.responsavelId) !== pessoaId || !a) continue
-      total += custoParaLimite(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos)
+      total += costForLimit(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos)
     }
     return total
   }
 
   usoPorAgente(ws: Workspace) {
     const linhas = new Map<Id, { gasto: number; execucoes: number }>()
-    const cache = new Map<Id, Agente | null>()
-    for (const e of this.db.execucoesDesde(ws.id, inicioDoMes())) {
+    const cache = new Map<Id, Agent | null>()
+    for (const e of this.db.execucoesDesde(ws.id, monthStart())) {
       if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agente(e.agenteId))
       const a = cache.get(e.agenteId)
       if (!a) continue
       const l = linhas.get(a.id) ?? { gasto: 0, execucoes: 0 }
-      l.gasto += custo(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos) ?? 0
+      l.gasto += cost(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos) ?? 0
       if (e.estado !== 'queued' && e.estado !== 'running') l.execucoes++
       linhas.set(a.id, l)
     }
@@ -217,7 +217,7 @@ export abstract class MotorContexto extends MotorBase {
     }))
   }
 
-  protected bloqueioDeExecucoes(agente: Agente, ws: Workspace, idioma?: Idioma): string | null {
+  protected bloqueioDeExecucoes(agente: Agent, ws: Workspace, idioma?: WorkspaceLanguage): string | null {
     const lim = agente.limiteExecucoes
     if (lim === null) return null
     const { t } = tradutorNucleo(idioma)
@@ -245,7 +245,7 @@ export abstract class MotorContexto extends MotorBase {
     return null
   }
 
-  bloqueio(agente: Agente, ws: Workspace, pessoaId: Id | null = null): string | null {
+  bloqueio(agente: Agent, ws: Workspace, pessoaId: Id | null = null): string | null {
     const idioma = this.idiomaDaVez(pessoaId, agente)
     const { t } = tradutorNucleo(idioma)
     if (agente.pausado) return t('limite.pausado', { nome: agente.nome })
@@ -257,7 +257,7 @@ export abstract class MotorContexto extends MotorBase {
       return t('limite.teto', { valor: ws.ajustes.tetoMensal.toFixed(2) })
     const m = pessoaId ? this.db.membro(ws.id, pessoaId) : null
     if (m) {
-      const lim = limiteDe(m, ws.ajustes.limites).valor
+      const lim = limitOf(m, ws.ajustes.limites).valor
       if (lim !== null) {
         const gasto = this.gastoDaPessoa(ws, m.id)
         const mes = new Date().toISOString().slice(0, 7)
@@ -291,7 +291,7 @@ export abstract class MotorContexto extends MotorBase {
     return (tipo === 'agent' ? this.db.agente(id)?.nome : this.db.pessoa(id)?.nome) ?? '?'
   }
 
-  protected sistema(agente: Agente, ws: Workspace) {
+  protected sistema(agente: Agent, ws: Workspace) {
     const linguagem =
       ws.ajustes.linguagem === 'simples'
         ? 'Speak plainly, without technical jargon, as if to someone who does not program.'
@@ -366,13 +366,13 @@ export abstract class MotorContexto extends MotorBase {
       : ''
   }
 
-  protected semTerminal(agente: Agente) {
+  protected semTerminal(agente: Agent) {
     if (agente.acessos.comandos === 'escrever') return ''
     const quem = agente.responsavelId ? this.db.pessoa(agente.responsavelId)?.nome : null
     return `You do not run terminal commands: your "comandos" access is ${agente.acessos.comandos ?? 'none'}. Without it you cannot clone, install, run tests, open a zip or use git and gh. If the work needs that, say exactly this and who grants it: ${quem ?? 'whoever looks after you'}, in Team › ${agente.nome} › Access, turning on "comandos". Do not say the tool vanished, do not try it through the browser and, if a colleague has the access, hand the terminal part to them.`
   }
 
-  protected incidenteDoTime(agente: Agente, ws: Workspace) {
+  protected incidenteDoTime(agente: Agent, ws: Workspace) {
     const principal = ws.ajustes.principalId ? this.db.agente(ws.ajustes.principalId) : null
     const quemFala =
       principal && principal.id !== agente.id
@@ -381,8 +381,8 @@ export abstract class MotorContexto extends MotorBase {
     return `A machine down, GitHub refusing or an AI account at its limit for the whole team is a single incident. broto shows the machine and the disk in Home › Problems and resumes automatic work by itself when the machine or the account comes back. Do not schedule returns to check again, do not write "still stuck" and do not count the same blocker twice: say in one line where it stopped and finish. ${quemFala}`
   }
 
-  protected gestaoDe(agente: Agente, ws: Workspace) {
-    const acesso = acessoEfetivo(agente, 'gestao', ws.ajustes.principalId)
+  protected gestaoDe(agente: Agent, ws: Workspace) {
+    const acesso = effectiveAccess(agente, 'gestao', ws.ajustes.principalId)
     if (acesso === 'nenhum') return ''
     if (acesso === 'ler')
       return '\nYou can see the whole team (ver_time, ver_agente, ver_acessos, historico_de_mudancas), but not change anything: for changes, suggest them to the person.'
@@ -390,14 +390,14 @@ export abstract class MotorContexto extends MotorBase {
       "\nYou are the team's right hand: you see and manage everything, always within what the person who asked can do.",
       'To understand: ver_time, ver_agente, ver_acessos, historico_de_mudancas. To act: criar_agente, alterar_agente, alterar_ajustes, agendar_rotina_para, gerir_pessoas, gerir_cargos, gerir_setores, gerir_cofre, gerir_apps, gerir_maquinas, mandar_fazer (without waiting) or chamar_agente (waiting).',
       'Secrets never pass through you: vault values, tokens and app addresses only through the screen. Deleting from the vault, an app or a machine cannot be undone and only goes through a proposal.',
-      `An agent name is short and human, easy to call with @ (like ${sugereNomes(this.db.agentes(ws.id).map((a) => a.nome)).join(', ')}). What it does goes in the role, never in the name: no "Dev SIM 1". For two identical agents, two different names.`,
+      `An agent name is short and human, easy to call with @ (like ${suggestNames(this.db.agentes(ws.id).map((a) => a.nome)).join(', ')}). What it does goes in the role, never in the name: no "Dev SIM 1". For two identical agents, two different names.`,
       'Read before changing. Change only what was asked and give the reason. Several changes at once, reorganizations or anything the person may not want: use propor_mudancas and let them decide.',
       'Everything goes to the change history and can be undone.',
       'After changing the access or instructions of several agents, check with ver_time and report only what the tools confirmed: never say you changed four when the tool changed one.',
     ].join(' ')
   }
 
-  protected memoriaDe(agente: Agente) {
+  protected memoriaDe(agente: Agent) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
     const ms = this.db.memorias(agente.id, 'active')
     const regra =
@@ -410,7 +410,7 @@ export abstract class MotorContexto extends MotorBase {
     return `\nWhat you already know (your memory):\n${mostra.map((t) => `- ${t}`).join('\n')}${resto}\n${regra}`
   }
 
-  protected memoriaDaVez(agente: Agente, pedido: string) {
+  protected memoriaDaVez(agente: Agent, pedido: string) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
     const textos = this.db.memorias(agente.id, 'active').map((m) => m.texto)
     const { fora } = indiceDaMemoria(textos)
@@ -424,7 +424,7 @@ export abstract class MotorContexto extends MotorBase {
     return `\n\nFrom your older memories, related to this request:\n${achadas.map((t) => `- ${t.slice(0, 300)}`).join('\n')}`
   }
 
-  protected habilidadesDe(agente: Agente) {
+  protected habilidadesDe(agente: Agent) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
     const hs = this.db
       .habilidades(agente.workspaceId)
@@ -436,7 +436,7 @@ export abstract class MotorContexto extends MotorBase {
       .join('\n')}`
   }
 
-  protected cerebroDe(agente: Agente) {
+  protected cerebroDe(agente: Agent) {
     const acesso = agente.acessos.wiki ?? 'nenhum'
     if (acesso === 'nenhum') return ''
     const ws = this.db.workspace(agente.workspaceId)
@@ -484,7 +484,7 @@ export abstract class MotorContexto extends MotorBase {
     return `\nTeam brain (${notas.length} notes; type: addresses):\n${linhas.join('\n')}${fixadas.length ? `\nPinned:\n${fixadas.join('\n')}` : ''}\n${protocolo}`
   }
 
-  protected novidades(ws: Workspace, agente: Agente) {
+  protected novidades(ws: Workspace, agente: Agent) {
     const desde = agora() - 86_400_000
     const nome = (id: Id) => this.db.agente(id)?.nome ?? '?'
     const execs = this.db
@@ -533,15 +533,15 @@ export function indiceDaMemoria(textos: string[]) {
   return { mostra, fora: textos.length - mostra.length }
 }
 
-export function linhaDeAnexos(partes: Parte[]) {
-  const as = partes.filter((p): p is Extract<Parte, { tipo: 'attachment' }> => p.tipo === 'attachment')
+export function linhaDeAnexos(partes: Part[]) {
+  const as = partes.filter((p): p is Extract<Part, { tipo: 'attachment' }> => p.tipo === 'attachment')
   const entregas = partes
-    .filter((p): p is Extract<Parte, { tipo: 'delivery' }> => p.tipo === 'delivery')
-    .map((p) => `${caminhoEntregaRecebida(p)} (${p.titulo})`)
+    .filter((p): p is Extract<Part, { tipo: 'delivery' }> => p.tipo === 'delivery')
+    .map((p) => `${receivedDeliveryPath(p)} (${p.titulo})`)
   const linhaEntregas = entregas.length ? `[Deliveries in your folder: ${entregas.join('; ')}]` : ''
   if (!as.length) return linhaEntregas
   const um = (a: (typeof as)[number]) => {
-    const base = `${caminhoRecebido(a)} (${a.mime}, ${tamanhoLegivel(a.tamanho)})`
+    const base = `${receivedPath(a)} (${a.mime}, ${readableSize(a.tamanho)})`
     if (!a.voz) return base
     const seg = Math.round(a.voz.duracaoMs / 1000)
     return a.voz.transcrita

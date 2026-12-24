@@ -8,7 +8,7 @@ import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import {
@@ -142,7 +142,7 @@ function claudeFalso() {
 type Json = any
 
 describe('Claude accounts by login', () => {
-  const dir = pastaTemporaria('broto-login-claude-')
+  const dir = temporaryFolder('broto-login-claude-')
   const cfg = config({
     DATA_DIR: dir,
     OLLAMA_URL: 'http://127.0.0.1:1',

@@ -1,11 +1,11 @@
 import {
-  type Agente,
-  type ContextoPermissao,
-  gerenciaAgente,
-  type Permissao,
-  permissoesDe,
-  podeAprovar,
-  quemCuida,
+  type Agent,
+  canApprove,
+  manageAgent,
+  type Permission,
+  type PermissionContext,
+  permissionsOf,
+  whoHandles,
 } from '@broto/tipos'
 import type { Painel } from '../cliente/api'
 import { api } from '../cliente/api'
@@ -14,7 +14,7 @@ import { pega } from '../cliente/store'
 import { avisa, avisaErro } from '../primitivas/Avisos'
 import { plural, t } from './i18n'
 
-export function meuContexto(p: Painel, eu: string): ContextoPermissao {
+export function meuContexto(p: Painel, eu: string): PermissionContext {
   const m = p.membros.find((x) => x.id === eu)
   return {
     cargo: p.cargo,
@@ -24,13 +24,13 @@ export function meuContexto(p: Painel, eu: string): ContextoPermissao {
   }
 }
 
-export const minhasPermissoes = (p: Painel): Set<Permissao> => new Set(p.permissoes)
+export const minhasPermissoes = (p: Painel): Set<Permission> => new Set(p.permissoes)
 
-export const gerencio = (p: Painel, eu: string, a: Agente) => gerenciaAgente(eu, a, minhasPermissoes(p))
+export const gerencio = (p: Painel, eu: string, a: Agent) => manageAgent(eu, a, minhasPermissoes(p))
 
-export const aprovo = (p: Painel, eu: string, a: Agente) => podeAprovar(eu, a, p.setores, minhasPermissoes(p))
+export const aprovo = (p: Painel, eu: string, a: Agent) => canApprove(eu, a, p.setores, minhasPermissoes(p))
 
-export const cuidaDe = (p: Painel, a: Agente) => quemCuida(a, p.setores)
+export const cuidaDe = (p: Painel, a: Agent) => whoHandles(a, p.setores)
 
 export const nomePessoa = (p: Painel, id: string | null | undefined, eu?: string) => {
   if (!id) return null
@@ -38,7 +38,7 @@ export const nomePessoa = (p: Painel, id: string | null | undefined, eu?: string
   return p.membros.find((m) => m.id === id)?.nome ?? t('common.team.someoneLeft')
 }
 
-export async function conversaCom(a: Agente) {
+export async function conversaCom(a: Agent) {
   const { ws, painel } = pega()
   if (!ws || !painel) return
   try {
@@ -52,9 +52,9 @@ export async function conversaCom(a: Agente) {
 }
 
 export async function mudaEmLote(
-  agentes: Agente[],
+  agentes: Agent[],
   mudanca: Partial<
-    Pick<Agente, 'setorId' | 'responsavelId' | 'respondeA' | 'provedor' | 'modelo' | 'pausado'>
+    Pick<Agent, 'setorId' | 'responsavelId' | 'respondeA' | 'provedor' | 'modelo' | 'pausado'>
   >,
   texto: (nomes: string) => string,
 ) {
@@ -101,12 +101,12 @@ export function juntaNomes(nomes: string[]) {
 }
 
 export interface No {
-  agente: Agente
+  agente: Agent
   filhos: No[]
 }
-export function arvore(agentes: Agente[]): No[] {
+export function arvore(agentes: Agent[]): No[] {
   const ids = new Set(agentes.map((a) => a.id))
-  const por = new Map<string, Agente[]>()
+  const por = new Map<string, Agent[]>()
   for (const a of agentes) {
     const pai = a.respondeA && ids.has(a.respondeA) ? a.respondeA : ''
     por.set(pai, [...(por.get(pai) ?? []), a])
@@ -118,6 +118,6 @@ export function arvore(agentes: Agente[]): No[] {
   return monta('', new Set())
 }
 
-export const estaTrabalhando = (a: Agente) => a.estado === 'working' || a.estado === 'thinking'
+export const estaTrabalhando = (a: Agent) => a.estado === 'working' || a.estado === 'thinking'
 
-export { permissoesDe }
+export { permissionsOf as permissoesDe }

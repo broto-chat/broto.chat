@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { CatalogoVozLocal } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { LocalVoiceCatalog } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { type AddonSherpa, lePcm, plataformaSherpa, VozLocal } from './vozLocal'
 
 /** WAV PCM de 16 bits com estas amostras inteiras. */
@@ -56,7 +56,7 @@ test('only platforms with a native package run local models', () => {
 })
 
 const conteudo = new TextEncoder().encode('modelo de mentira')
-const catalogo: CatalogoVozLocal[] = [
+const catalogo: LocalVoiceCatalog[] = [
   {
     id: 'parakeet-tdt-v3',
     nome: 'Parakeet',
@@ -84,7 +84,7 @@ function cria(
     segura?: Promise<void>
   } = {},
 ) {
-  const dir = pastaTemporaria('broto-vozlocal-')
+  const dir = temporaryFolder('broto-vozlocal-')
   const pedidos: string[] = []
   const busca = (async (url: string) => {
     pedidos.push(url)

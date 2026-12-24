@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { dentro, pastaDoAgente } from '@broto/motor'
-import { type Agente, aparenciaAutomatica, expressaoAutomatica, type Workspace } from '@broto/tipos'
+import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/tipos'
 import { z } from 'zod'
 import { cabecalhosDeArquivo } from '../http/arquivo'
 import type { Contexto } from '../http/contexto'
@@ -54,9 +54,9 @@ export function rotas({
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const auto =
       b.chapeu === undefined && !('cor' in enviado)
-        ? aparenciaAutomatica(db.agentes(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
+        ? automaticAppearance(db.agentes(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
         : null
-    const expressao = resto.expressao ?? expressaoAutomatica(db.agentes(ws.id).map((x) => x.expressao))
+    const expressao = resto.expressao ?? automaticExpression(db.agentes(ws.id).map((x) => x.expressao))
     let a = db.criaAgente(ws.id, {
       ...resto,
       expressao,
@@ -66,7 +66,7 @@ export function rotas({
       criadoPor: c.get('pessoa').id,
     })
     if (somenteLocal || modeloReserva?.length || politicaTroca)
-      a = db.atualizaAgente(a.id, { somenteLocal: !!somenteLocal, modeloReserva, politicaTroca }) as Agente
+      a = db.atualizaAgente(a.id, { somenteLocal: !!somenteLocal, modeloReserva, politicaTroca }) as Agent
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.criado',
@@ -111,7 +111,7 @@ export function rotas({
         .extend({ sempreAprovado: z.array(z.string()).optional(), autonomia: esquemaPolitica.optional() }),
     )
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
-    const mudancas = Object.fromEntries(Object.entries(b).filter(([k]) => k in enviado)) as Partial<Agente>
+    const mudancas = Object.fromEntries(Object.entries(b).filter(([k]) => k in enviado)) as Partial<Agent>
     if (mudancas.autonomia) exige(c, 'autonomia.gerenciar')
     if (
       mudancas.nome &&
@@ -140,10 +140,10 @@ export function rotas({
           "The account belongs to another provider. Change the agent's provider or pick another account.",
         )
     }
-    const a = db.atualizaAgente(antes.id, mudancas) as Agente
+    const a = db.atualizaAgente(antes.id, mudancas) as Agent
     const campos = Object.keys(mudancas).join(', ')
     const mudou = Object.keys(mudancas).filter(
-      (k) => JSON.stringify(mudancas[k as keyof Agente]) !== JSON.stringify(antes[k as keyof Agente]),
+      (k) => JSON.stringify(mudancas[k as keyof Agent]) !== JSON.stringify(antes[k as keyof Agent]),
     )
     if (mudou.length)
       registraMudancaDaTela(c, {
@@ -151,8 +151,8 @@ export function rotas({
         alvoId: a.id,
         alvoNome: antes.nome,
         acao: 'alterar',
-        antes: Object.fromEntries(mudou.map((k) => [k, antes[k as keyof Agente]])),
-        depois: Object.fromEntries(mudou.map((k) => [k, mudancas[k as keyof Agente]])),
+        antes: Object.fromEntries(mudou.map((k) => [k, antes[k as keyof Agent]])),
+        depois: Object.fromEntries(mudou.map((k) => [k, mudancas[k as keyof Agent]])),
       })
     db.registra({
       workspaceId: ws.id,
@@ -162,7 +162,7 @@ export function rotas({
       resumo: `Changed ${campos} of ${a.nome}`,
       dados: {
         agenteId: a.id,
-        antes: Object.fromEntries(Object.keys(mudancas).map((k) => [k, antes[k as keyof Agente]])),
+        antes: Object.fromEntries(Object.keys(mudancas).map((k) => [k, antes[k as keyof Agent]])),
       },
     })
     avisa(ws.id, { tipo: 'agente', agente: a })
@@ -201,7 +201,7 @@ export function rotas({
       politicaTroca: a.politicaTroca,
       sempreAprovado: a.sempreAprovado,
     })
-    const pronto = db.agente(novo.id) as Agente
+    const pronto = db.agente(novo.id) as Agent
     db.registra({
       workspaceId: ws.id,
       tipo: 'agente.criado',
@@ -233,7 +233,7 @@ export function rotas({
     const ws = c.get('workspace')
     exigeGerencia(c, db.agente(c.req.param('id')))
     const a = doWs(db.agente(c.req.param('id')), ws)
-    const novo = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agente
+    const novo = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agent
     if (ws.ajustes.principalId === a.id) db.atualizaWorkspace(ws.id, { ajustes: { principalId: null } })
     db.registra({
       workspaceId: ws.id,

@@ -1,5 +1,5 @@
 import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
-import type { Mensagem } from '@broto/tipos'
+import type { Message } from '@broto/tipos'
 import { coresDeNome } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -33,7 +33,7 @@ import { Vazio } from '@/primitivas/Vazio'
 import { Vidro } from '@/primitivas/Vidro'
 import { agrupa } from './agrupa'
 
-const SEM_MENSAGENS: Mensagem[] = []
+const SEM_MENSAGENS: Message[] = []
 const CANTO = 22
 
 const hora = (t: number) => {
@@ -41,7 +41,7 @@ const hora = (t: number) => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-function resumoDasPartes(m: Mensagem) {
+function resumoDasPartes(m: Message) {
   const passos = m.partes.flatMap((p) => (p.tipo === 'steps' ? p.itens : []))
   const entregas = m.partes.flatMap((p) => (p.tipo === 'delivery' ? [p.titulo] : []))
   return { passos: passos.length, entregas }

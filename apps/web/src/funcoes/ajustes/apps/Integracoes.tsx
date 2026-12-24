@@ -1,4 +1,4 @@
-import type { Integracao } from '@broto/tipos'
+import type { Integration } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -23,10 +23,10 @@ export function Integracoes() {
   const ws = useEstado((e) => e.ws) as string
   const conversas = useEstado((e) => e.painel?.conversas)
   const canais = (conversas ?? []).filter((c) => c.tipo === 'channel' && !c.arquivada)
-  const [lista, setLista] = useState<Integracao[] | null>(null)
+  const [lista, setLista] = useState<Integration[] | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [nova, setNova] = useState(false)
-  const [editando, setEditando] = useState<Integracao | null>(null)
+  const [editando, setEditando] = useState<Integration | null>(null)
   const [publico, setPublico] = useState(location.origin)
   const carrega = useCallback(() => {
     setFalhou(false)
@@ -177,7 +177,7 @@ function JanelaIntegracao({
   ws: string
   canais: { id: string; nome: string }[]
   endereco: string
-  editando?: Integracao
+  editando?: Integration
   fecha: () => void
 }) {
   const { t } = useT()

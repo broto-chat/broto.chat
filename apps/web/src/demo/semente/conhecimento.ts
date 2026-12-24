@@ -1,4 +1,4 @@
-import { aplicaModelo, HABILIDADES_PRONTAS, REGRAS_CEREBRO_PADRAO } from '@broto/tipos'
+import { applyModel, DEFAULT_BRAIN_RULES, READY_SKILLS } from '@broto/tipos'
 import { criaHabilidade, criaMemoria, criaPagina } from '../criadores'
 import { DIA, eu, HORA, MIN, ws } from '../estado'
 import type { semeiaTime } from './time'
@@ -24,7 +24,7 @@ export function semeiaConhecimento({
   criaMemoria(rui, 'Costs in reais, with two decimal places', 'person', t0 - 19 * DIA)
 
   ws.ajustes.cerebro = {
-    ...aplicaModelo(REGRAS_CEREBRO_PADRAO, 'desenvolvimento'),
+    ...applyModel(DEFAULT_BRAIN_RULES, 'desenvolvimento'),
     nuncaGuardar: ['salary'],
   }
   criaPagina(
@@ -176,7 +176,7 @@ export function semeiaConhecimento({
     },
   )
 
-  for (const [i, h] of HABILIDADES_PRONTAS.slice(0, 3).entries())
+  for (const [i, h] of READY_SKILLS.slice(0, 3).entries())
     criaHabilidade({ ...h, usos: [14, 6, 3][i] ?? 0, criadoEm: t0 - 40 * DIA })
   criaHabilidade({
     nome: 'weekly-costs',

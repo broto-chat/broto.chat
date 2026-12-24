@@ -1,4 +1,4 @@
-import type { Aviso, Conversa, Execucao } from '@broto/tipos'
+import type { Conversation, Notice, Run } from '@broto/tipos'
 
 export const PEDIDO_LONGO = 300
 export const PASSOS_LISTA = 3
@@ -9,12 +9,12 @@ export interface DepsEventos {
   reage: (agenteId: string, reacao: string) => void
   espia: (agenteId: string) => void
   aberta: () => string | null
-  conversa: (id: string) => Pick<Conversa, 'agenteId'> | undefined
+  conversa: (id: string) => Pick<Conversation, 'agenteId'> | undefined
   agora?: () => number
 }
 
 interface Memoria {
-  estado: Execucao['estado']
+  estado: Run['estado']
   passos: number
   falhas: number
 }
@@ -32,7 +32,7 @@ export function criarEventos(deps: DepsEventos) {
     deps.reage(agenteId, reacao)
   }
 
-  function execucao(e: Execucao) {
+  function execucao(e: Run) {
     const antes = exec.get(e.id)
     const falhas = e.passos.filter((p) => p.estado === 'falhou').length
     const agoraMem: Memoria = { estado: e.estado, passos: e.passos.length, falhas }
@@ -77,7 +77,7 @@ export function criarEventos(deps: DepsEventos) {
   }
 
   return {
-    processa(a: Aviso) {
+    processa(a: Notice) {
       switch (a.tipo) {
         case 'mensagem': {
           const m = a.mensagem

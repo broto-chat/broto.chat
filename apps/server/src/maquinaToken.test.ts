@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Banco } from '@broto/db'
-import type { Maquina } from '@broto/tipos'
+import type { Machine } from '@broto/tipos'
 import { CentralMaquinas } from './maquinas'
 
 describe('machine "on this server" (#550)', () => {
@@ -10,7 +10,7 @@ describe('machine "on this server" (#550)', () => {
     enderecoInterno: () => 'http://127.0.0.1:3000',
     dataDir: '/tmp/broto-teste',
   })
-  const m = { id: 'maq-1' } as Maquina
+  const m = { id: 'maq-1' } as Machine
   const token = 'token-secreto-da-maquina'
 
   test('the token goes through the environment, never in the arguments', () => {

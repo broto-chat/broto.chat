@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import {
   apagaCopiasAntigas,
   listaCopias,
@@ -16,7 +16,7 @@ test('the backup name is the same as the night timer, in UTC', () => {
 })
 
 test('lists only the backups, newest first; deleting the old ones keeps the newest', () => {
-  const dados = pastaTemporaria('broto-copias-')
+  const dados = temporaryFolder('broto-copias-')
   const pasta = pastaDasCopias(dados)
   mkdirSync(pasta)
   for (let i = 1; i <= 4; i++) {
@@ -36,7 +36,7 @@ test('lists only the backups, newest first; deleting the old ones keeps the newe
 })
 
 test('usage separates database, backups, files and the rest', () => {
-  const dados = pastaTemporaria('broto-ocupa-')
+  const dados = temporaryFolder('broto-ocupa-')
   writeFileSync(join(dados, 'broto.db'), 'b'.repeat(100))
   mkdirSync(join(dados, 'anexos', 'w1'), { recursive: true })
   writeFileSync(join(dados, 'anexos', 'w1', 'a.pdf'), 'a'.repeat(500))
@@ -49,9 +49,9 @@ test('usage separates database, backups, files and the rest', () => {
 })
 
 test('folder size does not follow a shortcut outside it', () => {
-  const fora = pastaTemporaria('broto-fora-')
+  const fora = temporaryFolder('broto-fora-')
   writeFileSync(join(fora, 'grande'), 'g'.repeat(1000))
-  const dados = pastaTemporaria('broto-atalho-')
+  const dados = temporaryFolder('broto-atalho-')
   writeFileSync(join(dados, 'a'), 'a'.repeat(10))
   symlinkSync(fora, join(dados, 'atalho-pasta'))
   symlinkSync(join(fora, 'grande'), join(dados, 'atalho-arquivo'))
@@ -59,7 +59,7 @@ test('folder size does not follow a shortcut outside it', () => {
 })
 
 test('huge folder: stops at the limit and says the count did not finish', () => {
-  const dados = pastaTemporaria('broto-enorme-')
+  const dados = temporaryFolder('broto-enorme-')
   for (let i = 0; i < 5; i++) writeFileSync(join(dados, `f${i}`), 'x')
   expect(tamanhoDaPasta(dados, 3)).toEqual({ bytes: 3, completo: false })
 })

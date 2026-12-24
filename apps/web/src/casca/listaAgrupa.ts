@@ -1,4 +1,4 @@
-import type { Agente, Conversa, Setor } from '@broto/tipos'
+import type { Agent, Conversation, Department } from '@broto/tipos'
 import { type Chave, t } from '../comum/i18n'
 
 export type Agrupamento = 'setor' | 'tipo' | 'atividade'
@@ -11,8 +11,8 @@ export const AGRUPAMENTOS: readonly (readonly [Agrupamento, Chave])[] = [
 
 export interface ItemDaLista {
   chave: string
-  agente?: Agente
-  conversa?: Conversa
+  agente?: Agent
+  conversa?: Conversation
 }
 
 export interface Grupo<T> {
@@ -22,7 +22,7 @@ export interface Grupo<T> {
   itens: T[]
 }
 
-export function setorDoCanal(agentesDoCanal: readonly string[], agentes: readonly Agente[]): string | null {
+export function setorDoCanal(agentesDoCanal: readonly string[], agentes: readonly Agent[]): string | null {
   const setores = new Set(
     agentesDoCanal.flatMap((id) => {
       const a = agentes.find((x) => x.id === id)
@@ -33,7 +33,7 @@ export function setorDoCanal(agentesDoCanal: readonly string[], agentes: readonl
   return [...setores][0] ?? null
 }
 
-export function podeAgruparPorSetor(setores: readonly Setor[], agentes: readonly Agente[]): boolean {
+export function podeAgruparPorSetor(setores: readonly Department[], agentes: readonly Agent[]): boolean {
   const ids = new Set(setores.map((s) => s.id))
   return new Set(agentes.flatMap((a) => (a.setorId && ids.has(a.setorId) ? [a.setorId] : []))).size >= 2
 }
@@ -41,7 +41,7 @@ export function podeAgruparPorSetor(setores: readonly Setor[], agentes: readonly
 export function agrupa<T extends ItemDaLista>(
   itens: readonly T[],
   modo: Agrupamento,
-  { setores, canais }: { setores: readonly Setor[]; canais: ReadonlyMap<string, string | null> },
+  { setores, canais }: { setores: readonly Department[]; canais: ReadonlyMap<string, string | null> },
 ): Grupo<T>[] {
   if (modo === 'atividade')
     return itens.length ? [{ chave: 'tudo', nome: '', cor: null, itens: [...itens] }] : []

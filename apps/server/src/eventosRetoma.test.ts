@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Aviso } from '@broto/tipos'
+import type { Notice } from '@broto/tipos'
 import { Central, MAX_AVISOS, MAX_IDADE_MS } from './eventos'
 
-const av = (n: number) => ({ tipo: 'escopo', conversaId: `c${n}`, agenteId: 'a' }) as unknown as Aviso
+const av = (n: number) => ({ tipo: 'escopo', conversaId: `c${n}`, agenteId: 'a' }) as unknown as Notice
 
 /** Pega o id que a central deu a cada aviso. */
 const ids = (c: Central, ws: string) => {

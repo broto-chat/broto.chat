@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/tipos'
 import { agoraAVista } from './agora'
 
-const ex = (id: string, estado: Execucao['estado'], criadoEm: number) =>
-  ({ id, estado, criadoEm }) as Execucao
+const ex = (id: string, estado: Run['estado'], criadoEm: number) => ({ id, estado, criadoEm }) as Run
 
 describe('working now on Home', () => {
   test('running first, the queue after, and only 3 visible until asked for all', () => {

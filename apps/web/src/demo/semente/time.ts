@@ -1,4 +1,4 @@
-import { SSO_PADRAO } from '@broto/tipos'
+import { DEFAULT_SSO } from '@broto/tipos'
 import { criaAgente, criaItemCofreDemo, criaMaquinaDemo, criaSetorDemo } from '../criadores'
 import { agora, DIA, eu, HORA, pessoas, ws } from '../estado'
 
@@ -129,7 +129,7 @@ export function semeiaTime() {
 
   ws.ajustes.visibilidade = 'setores'
   ws.ajustes.sso = {
-    ...SSO_PADRAO,
+    ...DEFAULT_SSO,
     ativo: false,
     emissor: 'https://login.microsoftonline.com/estudionorte/v2.0',
     clienteId: '8f1c2d3e-broto',

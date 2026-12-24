@@ -5,14 +5,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { FERRAMENTAS } from '@broto/motor'
-import { contaEnquete, type Parte } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { countPoll, type Part } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-enquete-')
+const dir = temporaryFolder('broto-enquete-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -25,7 +25,7 @@ const vota = (id: string, opcoes: number[]) =>
     headers: { cookie, 'content-type': 'application/json' },
     body: JSON.stringify({ opcoes }),
   })
-const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Parte => ({
+const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Part => ({
   tipo: 'poll',
   pergunta: 'Que dia?',
   opcoes: ['Tuesday', 'Thursday', 'Friday'],
@@ -53,7 +53,7 @@ afterAll(() => {
 test('the tool puts the poll in the reply: 2 to 8 options, deadline up to 7 days, only in a conversation', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'abrir_enquete')
   if (!f) throw new Error('sem a ferramenta')
-  const partes: Parte[] = []
+  const partes: Part[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
   const ctx = { partes, execucao: { conversaId: 'c1', rotinaId: null } } as any
   await f.executa(ctx, { pergunta: 'Que dia?', opcoes: ['Tuesday', 'Thursday'], horas: 9999 })
@@ -109,8 +109,8 @@ test('expired poll closes when the server starts', async () => {
   outro.encerra()
 })
 
-test('contaEnquete', () => {
-  expect(contaEnquete({ opcoes: ['a', 'b', 'c'], votos: { p1: [0, 2], p2: [2], p3: [9] } })).toEqual({
+test('countPoll', () => {
+  expect(countPoll({ opcoes: ['a', 'b', 'c'], votos: { p1: [0, 2], p2: [2], p3: [9] } })).toEqual({
     porOpcao: [['p1'], [], ['p1', 'p2']],
     votantes: 3,
   })

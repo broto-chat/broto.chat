@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { type Aviso, horaNoFuso } from '@broto/tipos'
-import { descreve, proxima, valida } from '@broto/tipos/cron'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { type Notice, timezoneHour } from '@broto/tipos'
+import { explain, next, validate } from '@broto/tipos/cron'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { classificaSaidaDeCli, ErroDeConta } from './erroDeConta'
 import { ferramenta } from './ferramentas'
 import { dentro } from './ferramentas/comum'
@@ -20,12 +20,12 @@ afterEach(() => {
 })
 
 function prepara(provedor?: Provedor, extra: Partial<ConstructorParameters<typeof Motor>[0]> = {}) {
-  const dataDir = pastaTemporaria('broto-')
+  const dataDir = temporaryFolder('broto-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
-  const avisos: Aviso[] = []
+  const avisos: Notice[] = []
   const motor = new Motor({
     db,
     dataDir,
@@ -265,25 +265,25 @@ describe('ferramentas', () => {
 describe('cron', () => {
   test('next daily trigger', () => {
     const base = Date.UTC(2026, 0, 1, 10, 0)
-    expect(new Date(proxima('30 8 * * *', base, 'UTC')).toISOString()).toBe('2026-01-02T08:30:00.000Z')
+    expect(new Date(next('30 8 * * *', base, 'UTC')).toISOString()).toBe('2026-01-02T08:30:00.000Z')
   })
   test('respeita o fuso', () => {
     const base = Date.UTC(2026, 0, 1, 0, 0)
-    expect(new Date(proxima('0 9 * * *', base, 'America/Sao_Paulo')).toISOString()).toBe(
+    expect(new Date(next('0 9 * * *', base, 'America/Sao_Paulo')).toISOString()).toBe(
       '2026-01-01T12:00:00.000Z',
     )
   })
   test('business days', () => {
     const sabado = Date.UTC(2026, 0, 3, 12, 0)
-    expect(new Date(proxima('0 9 * * 1-5', sabado, 'UTC')).getUTCDay()).toBe(1)
+    expect(new Date(next('0 9 * * 1-5', sabado, 'UTC')).getUTCDay()).toBe(1)
   })
   test('valida e descreve', () => {
-    expect(valida('0 9 * * 1-5')).toBeNull()
-    expect(valida('99 * * * *')).not.toBeNull()
-    expect(descreve('0 9 * * 1-5')).toBe('Monday to Friday at 09:00')
-    expect(descreve('*/15 * * * *')).toBe('every 15 min')
-    expect(descreve('0 14 * * 2,4')).toBe('Tuesdays and Thursdays, at 14:00')
-    expect(descreve('5 4 1 2 *')).toBe('at a custom time')
+    expect(validate('0 9 * * 1-5')).toBeNull()
+    expect(validate('99 * * * *')).not.toBeNull()
+    expect(explain('0 9 * * 1-5')).toBe('Monday to Friday at 09:00')
+    expect(explain('*/15 * * * *')).toBe('every 15 min')
+    expect(explain('0 14 * * 2,4')).toBe('Tuesdays and Thursdays, at 14:00')
+    expect(explain('5 4 1 2 *')).toBe('at a custom time')
   })
 
   test('memorizing stores and enters the system the next time', async () => {
@@ -972,10 +972,10 @@ describe('resilience', () => {
     const aviso = x.db.mensagens(x.conversa.id).at(-1)
     expect(aviso?.autorTipo).toBe('agent')
     expect(aviso?.texto).toContain('Retomo sozinho')
-    expect(aviso?.texto).toContain(horaNoFuso(volta + 60_000, x.w.ajustes.fuso))
+    expect(aviso?.texto).toContain(timezoneHour(volta + 60_000, x.w.ajustes.fuso))
     const dorme = x.db.agente(x.agente.id)
     expect(dorme?.estado).toBe('sleeping')
-    expect(dorme?.atividade).toContain(horaNoFuso(volta + 60_000, x.w.ajustes.fuso))
+    expect(dorme?.atividade).toContain(timezoneHour(volta + 60_000, x.w.ajustes.fuso))
     x.db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
     x.motor.enfileira()
     await x.motor.ocioso()

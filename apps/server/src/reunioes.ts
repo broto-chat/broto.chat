@@ -1,13 +1,17 @@
 import {
-  type Idioma,
-  MODELOS_REUNIAO,
-  type ModeloReuniao,
-  type Reuniao,
-  type TrechoReuniao,
+  MEETING_MODELS,
+  type Meeting,
+  type MeetingModel,
+  type MeetingSnippet,
+  type WorkspaceLanguage,
 } from '@broto/tipos'
 import { tiraEco } from './transcricaoDaReuniao'
 
-const LINGUA: Record<Idioma, string> = { en: 'English', 'pt-BR': 'Brazilian Portuguese', es: 'Spanish' }
+const LINGUA: Record<WorkspaceLanguage, string> = {
+  en: 'English',
+  'pt-BR': 'Brazilian Portuguese',
+  es: 'Spanish',
+}
 
 export const marcaDeTempo = (ms: number) => {
   const s = Math.floor(ms / 1000)
@@ -26,17 +30,17 @@ export const tituloPadrao = (inicio: number, fuso?: string) =>
     ...(fuso ? { timeZone: fuso } : {}),
   }).format(inicio)}`
 
-export const cruzam = (a: Pick<TrechoReuniao, 'inicioMs' | 'fimMs'>, b: typeof a, folgaMs = 1500) =>
+export const cruzam = (a: Pick<MeetingSnippet, 'inicioMs' | 'fimMs'>, b: typeof a, folgaMs = 1500) =>
   !(a.fimMs + folgaMs < b.inicioMs || b.fimMs + folgaMs < a.inicioMs)
 
 export function ehEco(
-  microfone: Pick<TrechoReuniao, 'inicioMs' | 'fimMs' | 'texto'>,
+  microfone: Pick<MeetingSnippet, 'inicioMs' | 'fimMs' | 'texto'>,
   sistema: typeof microfone,
 ) {
   return cruzam(microfone, sistema) && tiraEco(microfone.texto, sistema.texto) === null
 }
 
-export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): string {
+export function transcricaoEmTexto(trechos: MeetingSnippet[], nome: string): string {
   const linhas: string[] = []
   let ultimo: { quem: string; texto: string[]; em: number } | null = null
   const fecha = () => {
@@ -54,9 +58,9 @@ export function transcricaoEmTexto(trechos: TrechoReuniao[], nome: string): stri
   return linhas.join('\n')
 }
 
-export function sistemaDoResumo(modelo: ModeloReuniao = 'general', idioma: Idioma = 'en'): string {
+export function sistemaDoResumo(modelo: MeetingModel = 'general', idioma: WorkspaceLanguage = 'en'): string {
   const m =
-    MODELOS_REUNIAO.find((x) => x.id === modelo) ?? (MODELOS_REUNIAO[0] as (typeof MODELOS_REUNIAO)[number])
+    MEETING_MODELS.find((x) => x.id === modelo) ?? (MEETING_MODELS[0] as (typeof MEETING_MODELS)[number])
   return `You write the final notes of a meeting, in ${LINGUA[idioma]}, from the notes the person took and the transcript.
 
 Rules:
@@ -75,7 +79,7 @@ Rules:
 - On the last line, write "Title: " and a short title (up to 6 words) for the meeting.`
 }
 
-export const sistemaDaPergunta = (idioma: Idioma = 'en') =>
+export const sistemaDaPergunta = (idioma: WorkspaceLanguage = 'en') =>
   `You answer questions about meetings, in ${LINGUA[idioma]}, using only what is in the notes, summaries and transcripts that come along.
 
 Rules:
@@ -84,11 +88,11 @@ Rules:
 - If the answer is not in the material, say it does not appear in the meetings. Do not make it up.
 - Requests for text (a follow-up email, a message to the team, a plan) come ready to copy, with no comment before or after.`
 
-export function materialDaReuniao(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
+export function materialDaReuniao(r: Meeting, trechos: MeetingSnippet[], nome: string): string {
   return [pedidoDeResumo(r, trechos, nome), '', '## Summary', r.resumo?.trim() || '(no summary)'].join('\n')
 }
 
-export function materialDeVarias(rs: Reuniao[]): string {
+export function materialDeVarias(rs: Meeting[]): string {
   return rs
     .map((r) =>
       [
@@ -118,8 +122,8 @@ Answer: ${h.resposta}`,
 }
 
 export function pedidoDeResumo(
-  r: Reuniao,
-  trechos: TrechoReuniao[],
+  r: Meeting,
+  trechos: MeetingSnippet[],
   nome: string,
   dicionario: string[] = [],
 ): string {
@@ -157,7 +161,7 @@ export function separaTitulo(texto: string): { resumo: string; titulo: string | 
   }
 }
 
-export function resumoSemIa(r: Reuniao, trechos: TrechoReuniao[], nome: string): string {
+export function resumoSemIa(r: Meeting, trechos: MeetingSnippet[], nome: string): string {
   const partes: string[] = []
   if (r.notas.trim()) partes.push('### Your notes', r.notas.trim())
   const falas = transcricaoEmTexto(trechos, nome).split('\n').filter(Boolean)
@@ -221,7 +225,7 @@ export function corrigeNome(texto: string, de: string, para: string): string {
   return texto.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])`, 'giu'), para)
 }
 
-export const sistemaAntesDaReuniao = (idioma: Idioma = 'en') =>
+export const sistemaAntesDaReuniao = (idioma: WorkspaceLanguage = 'en') =>
   `You prepare a 20-second summary for someone about to join a meeting, in ${LINGUA[idioma]}, from the notes of earlier meetings with the same people or on the same subject.
 
 Answer only with JSON, like this: {"abertura": "...", "pontos": ["...", "...", "..."]}
@@ -229,7 +233,7 @@ Answer only with JSON, like this: {"abertura": "...", "pontos": ["...", "...", "
 - "pontos": up to three, each one an open commitment, a decision that still holds, or something to ask or listen for.
 - Nothing that is not in the notes. Do not say why the meeting exists or repeat the title, time or participants.`
 
-export function pedidoAntesDaReuniao(titulo: string, anteriores: Reuniao[]): string {
+export function pedidoAntesDaReuniao(titulo: string, anteriores: Meeting[]): string {
   return [
     `Upcoming meeting: ${titulo}`,
     '',
@@ -263,7 +267,7 @@ export function leResumoAntes(texto: string): { abertura: string; pontos: string
 export const notasDoResumoAntes = (r: { abertura: string; pontos: string[] }) =>
   ['### Before the meeting', `- ${r.abertura}`, ...r.pontos.map((p) => `- ${p}`), ''].join('\n')
 
-export const sistemaMudaNotas = (idioma: Idioma = 'en') =>
+export const sistemaMudaNotas = (idioma: WorkspaceLanguage = 'en') =>
   `You rewrite the notes of a meeting at the person's request, in ${LINGUA[idioma]}, in markdown in the same format.
 
 Rules:

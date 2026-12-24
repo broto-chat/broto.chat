@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validaMapa } from '../packages/tipos/src/contrato'
-import { pastaTemporaria } from '../packages/tipos/src/temporaria'
+import { validateMap } from '../packages/tipos/src/contract'
+import { temporaryFolder } from '../packages/tipos/src/temporary'
 import { leCatracaDesempenho, medeBundle, provaDoBundle, resumeRodadas } from './prova-desempenho'
 import { leContrato } from './verificar'
 
@@ -17,7 +17,7 @@ test('the broto.chat performance ratchet is valid and points to what exists in t
 })
 
 test('every function in every PR proof has piloting in the map', () => {
-  const v = validaMapa(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
+  const v = validateMap(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
   const mapa = v.ok ? v.mapa : { funcoes: [] }
   for (const id of contrato.provas?.funcoes ?? [])
     expect({ id, pilotagem: !!mapa.funcoes.find((f) => f.id === id)?.pilotagem }).toEqual({
@@ -27,7 +27,7 @@ test('every function in every PR proof has piloting in the map', () => {
 })
 
 test('the bundle sums js and css, with and without gzip', () => {
-  const pasta = pastaTemporaria('broto-bundle-')
+  const pasta = temporaryFolder('broto-bundle-')
   try {
     mkdirSync(join(pasta, 'sub'))
     writeFileSync(join(pasta, 'a.js'), 'x'.repeat(1000))
@@ -54,7 +54,7 @@ test('the round summary is the median, with the minimum, the maximum and the spr
 })
 
 test('the bundle proof builds, compares with the margin and lowers the reference', () => {
-  const raiz = pastaTemporaria('broto-prova-bundle-')
+  const raiz = temporaryFolder('broto-prova-bundle-')
   try {
     const catraca = JSON.parse(readFileSync(join(RAIZ, 'broto.desempenho.json'), 'utf8'))
     catraca.bundle = { construir: "mkdir -p montado && printf '%01000d' 0 > montado/a.js", pasta: 'montado' }

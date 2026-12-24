@@ -1,10 +1,10 @@
 import {
-  type AnexoDaHabilidade,
-  anexoAceito,
-  deSkillMd,
-  filtraAnexos,
-  LIMITES_ANEXOS,
-  type SkillLida,
+  ATTACHMENT_LIMITS,
+  acceptedAttachment,
+  filterAttachments,
+  ofSkillMd,
+  type ReadSkill,
+  type SkillAttachment,
 } from '@broto/tipos'
 import { Falha } from './falha'
 
@@ -53,9 +53,9 @@ export function leLinkDoGithub(texto: string): LinkDoGithub | null {
   return { dono, repo, ref, caminho: resto.join('/') }
 }
 
-export interface SkillAchada extends SkillLida {
+export interface SkillAchada extends ReadSkill {
   caminho: string
-  anexos: AnexoDaHabilidade[]
+  anexos: SkillAttachment[]
 }
 
 export interface Achados {
@@ -165,7 +165,7 @@ export async function arquivosDoGithub(
         `${CRU}/${enc(base)}/${enc(ref)}/${enc(caminho)}`,
         'texto',
         token,
-        LIMITES_ANEXOS.bytes,
+        ATTACHMENT_LIMITS.bytes,
       )) as string
       arquivos.push({ caminho: caminho.slice(dentro.length), conteudo })
     } catch (erro) {
@@ -216,14 +216,14 @@ export async function achaSkills(
   let leituras = 0
   for (const caminho of caminhos.slice(0, MAX_SKILLS_POR_LINK)) {
     try {
-      const lida = deSkillMd(await cru(caminho))
+      const lida = ofSkillMd(await cru(caminho))
       const pasta = pastaDe(caminho)
-      const lidos: AnexoDaHabilidade[] = []
+      const lidos: SkillAttachment[] = []
       for (const b of blobs) {
         const relativo = b.caminho.slice(pasta.length)
-        if (!b.caminho.startsWith(pasta) || b.caminho === caminho || !anexoAceito(relativo)) continue
+        if (!b.caminho.startsWith(pasta) || b.caminho === caminho || !acceptedAttachment(relativo)) continue
         if (pastas.some((o) => o !== pasta && o.startsWith(pasta) && b.caminho.startsWith(o))) continue
-        if (b.tamanho > LIMITES_ANEXOS.bytes || leituras >= MAX_ANEXOS_POR_LINK) {
+        if (b.tamanho > ATTACHMENT_LIMITS.bytes || leituras >= MAX_ANEXOS_POR_LINK) {
           falhas.push({
             caminho: b.caminho,
             motivo: 'left out: too large or past the link limit',
@@ -232,12 +232,12 @@ export async function achaSkills(
         }
         leituras++
         try {
-          lidos.push({ caminho: relativo, conteudo: await cru(b.caminho, LIMITES_ANEXOS.bytes) })
+          lidos.push({ caminho: relativo, conteudo: await cru(b.caminho, ATTACHMENT_LIMITS.bytes) })
         } catch (erro) {
           falhas.push({ caminho: b.caminho, motivo: (erro as Error).message })
         }
       }
-      const { aceitos, fora } = filtraAnexos(lidos)
+      const { aceitos, fora } = filterAttachments(lidos)
       for (const f of fora) falhas.push({ caminho: pasta + f.caminho, motivo: f.motivo })
       skills.push({ ...lida, caminho, anexos: aceitos })
     } catch (erro) {

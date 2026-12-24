@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { argumentosDoCodex, codex, leEventos } from './codex'
 
-const dir = pastaTemporaria('broto-codex-')
+const dir = temporaryFolder('broto-codex-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 function falso(o: { sai?: number; eventos?: string[]; resposta?: string } = {}) {

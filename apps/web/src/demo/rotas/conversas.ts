@@ -1,4 +1,4 @@
-import type { Agente, Conversa, Mensagem, MensagemAgendada, Participante } from '@broto/tipos'
+import type { Agent, Conversation, Message, Participant, ScheduledMessage } from '@broto/tipos'
 import {
   adicionaParticipante,
   agente,
@@ -26,7 +26,7 @@ import {
 import { enfileira } from '../execucao'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-const comRespostas = (m: Mensagem): Mensagem => ({
+const comRespostas = (m: Message): Message => ({
   ...m,
   respostas: mensagens.filter((r) => r.threadId === m.id).length,
 })
@@ -42,7 +42,7 @@ function enviaMensagem(conv: (typeof conversas)[number], texto: string, threadId
   })
   conv.lidaEm = agora()
   avisa({ tipo: 'mensagem', conversaId: conv.id, mensagem: m })
-  const alvos = new Map<string, Agente>()
+  const alvos = new Map<string, Agent>()
   if (conv.tipo === 'direct' && conv.agenteId) {
     const a = agente(conv.agenteId)
     if (a && !a.arquivado) alvos.set(a.id, a)
@@ -93,7 +93,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             .toLowerCase()
             .replace(/\s+/g, '-')
           if (!nome) throw new ErroPedido(400, 'Give the channel a name.')
-          const parts: Participante[] = [
+          const parts: Participant[] = [
             ...pessoas.map((x) => ({ tipo: 'person' as const, id: x.id })),
             ...((b.agentes as string[] | undefined) ?? [])
               .filter((id) => agente(id))
@@ -142,7 +142,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (typeof b.nome === 'string') conv.nome = b.nome
           if (typeof b.descricao === 'string') conv.descricao = b.descricao
           if (Array.isArray(b.permissoes)) {
-            conv.permissoes = b.permissoes as Conversa['permissoes']
+            conv.permissoes = b.permissoes as Conversation['permissoes']
             registra('conversa.permissoes', `Changed the permissions of #${conv.nome}`, {
               tipo: 'person',
               id: eu.id,
@@ -154,7 +154,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, { conversa: conversaParaLista(conv), participantes: participantes.get(conv.id) ?? [] }]
       }
       if (r4 === 'participantes') {
-        const alvo = { tipo: b.tipo as Participante['tipo'], id: String(b.id) }
+        const alvo = { tipo: b.tipo as Participant['tipo'], id: String(b.id) }
         if (b.remover)
           participantes.set(
             conv.id,
@@ -169,7 +169,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         const quando = Number(b.quando)
         if (!(quando > Date.now() + 60_000))
           throw new ErroPedido(400, 'Pick a time at least 1 minute from now.')
-        const a: MensagemAgendada = {
+        const a: ScheduledMessage = {
           id: `ag${agendadas.length + 1}`,
           workspaceId: ws.id,
           conversaId: conv.id,

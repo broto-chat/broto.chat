@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
 
@@ -35,7 +35,7 @@ function roteiro(comandos: string[]): Provedor & { pedidos: Pedido[] } {
 }
 
 function cena(comandos: string[]) {
-  const dataDir = pastaTemporaria('broto-aprov-')
+  const dataDir = temporaryFolder('broto-aprov-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@a.com', 'Ana', 'x')
@@ -76,7 +76,7 @@ function cena(comandos: string[]) {
 
 describe('approvals tied to the request (#533)', () => {
   test('decided out of order, they run in the order they were requested', async () => {
-    const arq = join(pastaTemporaria('broto-ordem-'), 'ordem.txt')
+    const arq = join(temporaryFolder('broto-ordem-'), 'ordem.txt')
     pastas.push(arq.replace(/\/ordem\.txt$/, ''))
     const { db, p, w, motor, e } = cena([`echo um >> ${arq}`, `echo dois >> ${arq}`, `echo tres >> ${arq}`])
     await motor.ocioso()
@@ -96,7 +96,7 @@ describe('approvals tied to the request (#533)', () => {
   })
 
   test('two decisions at the same time (Conversation and notch) give a single execution', async () => {
-    const arq = join(pastaTemporaria('broto-dupla-'), 'vezes.txt')
+    const arq = join(temporaryFolder('broto-dupla-'), 'vezes.txt')
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, w, motor, e, provedor, ignoradas } = cena([`echo vez >> ${arq}`])
     await motor.ocioso()
@@ -117,7 +117,7 @@ describe('approvals tied to the request (#533)', () => {
   })
 
   test('a duplicate decision after done does not run again and stays in the trace', async () => {
-    const arq = join(pastaTemporaria('broto-dup-'), 'vezes.txt')
+    const arq = join(temporaryFolder('broto-dup-'), 'vezes.txt')
     pastas.push(arq.replace(/\/vezes\.txt$/, ''))
     const { db, p, motor, e, ignoradas } = cena([`echo vez >> ${arq}`])
     await motor.ocioso()
@@ -181,7 +181,7 @@ describe('approvals tied to the request (#533)', () => {
 
 describe('aprovar o resto deste trabalho', () => {
   test('with the work released, the next request that backtracks runs without asking', async () => {
-    const dataDir = pastaTemporaria('broto-aprov-trab-')
+    const dataDir = temporaryFolder('broto-aprov-trab-')
     pastas.push(dataDir)
     const db = new Banco()
     const p = db.criaPessoa('t@a.com', 'Ana', 'x')

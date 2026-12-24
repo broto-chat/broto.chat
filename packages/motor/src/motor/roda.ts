@@ -4,21 +4,21 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
 import {
-  type Agente,
-  acessoEfetivo,
-  DELEGACAO_ABERTA,
+  type Agent,
   decide,
-  type Execucao,
-  ehIrreversivel,
-  erroLegivel,
+  effectiveAccess,
   type Id,
-  MAX_BLOQUEIOS,
-  MAX_BLOQUEIOS_SEGUIDOS,
-  type Parte,
-  type Passo,
-  type Provedor as ProvedorId,
-  redige,
-  type Veredito,
+  isIrreversible,
+  MAX_BLOCKS,
+  MAX_CONSECUTIVE_BLOCKS,
+  OPEN_DELEGATION,
+  type Part,
+  type Provider as ProvedorId,
+  type Run,
+  readableError,
+  redact,
+  type Step,
+  type Verdict,
 } from '@broto/tipos'
 import {
   busca,
@@ -73,10 +73,10 @@ const TERMINAL_DO_CLI = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
 
 const ARQUIVOS_DO_CLI = ['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep', 'LS']
 
-const voltasDe = (e: Pick<Execucao, 'segundoPlano'>, base: number) =>
+const voltasDe = (e: Pick<Run, 'segundoPlano'>, base: number) =>
   e.segundoPlano ? Math.max(40, base * 3) : base
 
-export const tempoDaResposta = (e: Pick<Execucao, 'segundoPlano'>, base: number) =>
+export const tempoDaResposta = (e: Pick<Run, 'segundoPlano'>, base: number) =>
   e.segundoPlano ? Math.max(3 * 60 * 60_000, base) : base
 
 const MAX_TENTATIVAS = 3
@@ -87,7 +87,7 @@ const TEMPORARIO =
   /\b(429|500|502|503|504|529)\b|rate.?limit|overload|timed? ?out|ECONNRESET|ETIMEDOUT|ECONNREFUSED|fetch failed|socket hang up|temporar|unavailable|indispon/i
 
 export abstract class MotorRoda extends MotorRotinas {
-  async roda(e: Execucao, sinal?: AbortSignal) {
+  async roda(e: Run, sinal?: AbortSignal) {
     const db = this.db
     const doBanco = db.agente(e.agenteId)
     const ws = db.workspace(e.workspaceId)
@@ -113,8 +113,8 @@ export abstract class MotorRoda extends MotorRotinas {
     const historico = db.historico<Turno>(e.id)
     if (!historico.length)
       historico.push(this.primeiroTurno(e, agente, ws, await this.orcamentoLocal(agente, ws)))
-    let passos: Passo[] = [...e.passos]
-    const partes: Parte[] = []
+    let passos: Step[] = [...e.passos]
+    const partes: Part[] = []
     const ctx: Contexto = {
       db,
       agente,
@@ -148,11 +148,11 @@ export abstract class MotorRoda extends MotorRotinas {
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       return x
     }
-    const passo = (texto: string, estado: Passo['estado'], ferramenta?: string) => {
+    const passo = (texto: string, estado: Step['estado'], ferramenta?: string) => {
       passos = [...passos, { texto, estado, em: agora(), ...(ferramenta ? { ferramenta } : {}) }]
       salva({})
     }
-    const marcaUltimo = (estado: Passo['estado'], extra: Partial<Passo> = {}) => {
+    const marcaUltimo = (estado: Step['estado'], extra: Partial<Step> = {}) => {
       const ultimo = passos[passos.length - 1]
       if (ultimo) passos = [...passos.slice(0, -1), { ...ultimo, ...extra, estado }]
     }
@@ -163,7 +163,7 @@ export abstract class MotorRoda extends MotorRotinas {
           ...agente,
           acessos: {
             ...agente.acessos,
-            gestao: acessoEfetivo(agente, 'gestao', ws.ajustes.principalId),
+            gestao: effectiveAccess(agente, 'gestao', ws.ajustes.principalId),
           },
         }
     if (!acessoDaVez.maquinaId) delete ctx.maquina
@@ -179,7 +179,7 @@ export abstract class MotorRoda extends MotorRotinas {
     const adiados = new Set(adiadas.map((f) => f.nome))
     const indiceDosApps = adiadas.length ? textoDoIndice(this.o.apps?.indicePara?.(acessoDaVez) ?? []) : ''
     let pelaPonte = false
-    const buscas = new Map<string, NonNullable<Passo['busca']>>()
+    const buscas = new Map<string, NonNullable<Step['busca']>>()
     if (adiadas.length && !passos.some((p) => p.kit)) {
       const n = adiadas.length
       passos = [
@@ -277,7 +277,7 @@ export abstract class MotorRoda extends MotorRotinas {
             }
       } catch (erro) {
         marcaUltimo('falhou')
-        const mensagem = redige(
+        const mensagem = redact(
           escondeSegredos(agente.id, erro instanceof Error ? erro.message : String(erro)),
         )
         if (ef) db.fechaEfeito(ef.id, 'failed', mensagem)
@@ -301,7 +301,7 @@ export abstract class MotorRoda extends MotorRotinas {
           const ap = aps.find((a) => a.chamadaId === c.id)
           const d = dels.find((x) => x.chamadaId === c.id && x.espera)
           if (d) {
-            if (DELEGACAO_ABERTA.includes(d.estado)) esperando.push(d.id)
+            if (OPEN_DELEGATION.includes(d.estado)) esperando.push(d.id)
             else ultimo.resultados.push(this.respostaDe(d, c))
           } else if (ap?.estado === 'approved') {
             const r = await executa(c)
@@ -357,7 +357,7 @@ export abstract class MotorRoda extends MotorRotinas {
         }
       }
 
-      let cerebro: Agente = agente
+      let cerebro: Agent = agente
       let provedor: Provedor
       let trocou = false
       const reservas: { provedor: ProvedorId; modelo: string; contaId: string | null }[] = agente
@@ -455,7 +455,7 @@ export abstract class MotorRoda extends MotorRotinas {
                 risco: f.risco(argumentos),
                 motivo: v.motivo,
                 liberavel: v.liberavel,
-                irreversivel: ehIrreversivel(acaoDe(f, argumentos)),
+                irreversivel: isIrreversible(acaoDe(f, argumentos)),
               })
               if (f.impressao) this.impressaoDoPedido.set(ap.id, f.impressao)
               this.avisa(ws.id, { tipo: 'aprovacao', aprovacao: ap })
@@ -556,7 +556,7 @@ export abstract class MotorRoda extends MotorRotinas {
         }
 
         const resultados: Resultado[] = []
-        const pendentes: { c: Chamada; v: Veredito }[] = []
+        const pendentes: { c: Chamada; v: Verdict }[] = []
         const aguardando: Id[] = []
         const camadas = camadasDe(agente, ws, agente.setorId ? db.setor(agente.setorId) : null, kit)
         for (const c of r.chamadas) {
@@ -584,7 +584,7 @@ export abstract class MotorRoda extends MotorRotinas {
               this.trabalhoLiberado.has(e.id) &&
               v.liberavel &&
               !f.pedePessoa &&
-              !ehIrreversivel(acaoDe(f, c.argumentos))
+              !isIrreversible(acaoDe(f, c.argumentos))
             )
           )
             pendentes.push({ c, v })
@@ -596,7 +596,7 @@ export abstract class MotorRoda extends MotorRotinas {
             const ver = this.ultimaVerificacao
             barradas++
             barradasSeguidas++
-            if (barradasSeguidas >= MAX_BLOQUEIOS_SEGUIDOS || barradas >= MAX_BLOQUEIOS) {
+            if (barradasSeguidas >= MAX_CONSECUTIVE_BLOCKS || barradas >= MAX_BLOCKS) {
               pendentes.push({
                 c,
                 v: {
@@ -644,7 +644,7 @@ export abstract class MotorRoda extends MotorRotinas {
         }
 
         if (pendentes.length) {
-          const novas: Parte[] = []
+          const novas: Part[] = []
           for (const { c, v } of pendentes) {
             const f = acha(c.nome)
             if (!f) continue
@@ -661,7 +661,7 @@ export abstract class MotorRoda extends MotorRotinas {
               risco: f.risco(c.argumentos),
               motivo: v.motivo,
               liberavel: v.liberavel,
-              irreversivel: ehIrreversivel(acaoDe(f, c.argumentos)),
+              irreversivel: isIrreversible(acaoDe(f, c.argumentos)),
             })
             if (f.impressao) this.impressaoDoPedido.set(ap.id, f.impressao)
             novas.push({ tipo: 'approval', aprovacaoId: ap.id })
@@ -692,14 +692,14 @@ export abstract class MotorRoda extends MotorRotinas {
     } catch (erro) {
       if (sinal?.aborted) return
       const msgBruta = (erro as Error).message
-      const msg = erroLegivel(msgBruta)
+      const msg = readableError(msgBruta)
       if (erro instanceof ErroDeConta) {
         logaBruto(erro)
         this.o.registraErro?.(
           ws.id,
           {
             tipo: `provedor.${erro.codigo}`,
-            mensagem: redige(erro.bruto).replace(/\s+/g, ' ').slice(0, 500),
+            mensagem: redact(erro.bruto).replace(/\s+/g, ' ').slice(0, 500),
           },
           `${erro.provedor} de ${agente.nome}`,
         )
@@ -763,7 +763,7 @@ export abstract class MotorRoda extends MotorRotinas {
       }
       const falha = salva({ estado: 'failed', erro: msg })
       if (falha) this.fechaDelegacao(falha, 'failed', msg)
-      const parteErro: Parte =
+      const parteErro: Part =
         erro instanceof ErroDeConta
           ? {
               tipo: 'error',

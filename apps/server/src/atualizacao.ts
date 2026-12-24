@@ -1,16 +1,11 @@
 import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
-import type {
-  EstadoAtualizacao,
-  ModoInstalacao,
-  NovidadeServidor as Novidade,
-  ResultadoAtualizacao,
-} from '@broto/tipos'
+import type { InstallationMode, ServerNews as Novidade, UpdateResult, UpdateState } from '@broto/tipos'
 import { Falha } from './falha'
 import { comparaVersao } from './saude'
 
-export type { EstadoAtualizacao, ModoInstalacao }
+export type { InstallationMode as ModoInstalacao, UpdateState as EstadoAtualizacao }
 
 export const REPO = 'broto-chat/broto.chat'
 export const UNIDADE_ATUALIZADOR = '/etc/systemd/system/broto-chat-atualiza.path'
@@ -106,7 +101,7 @@ export interface OpcoesAtualizador {
   dataDir: string
   versao: string
   canal: string
-  modo: ModoInstalacao
+  modo: InstallationMode
   busca: typeof fetch
   agora?: () => number
   hora?: () => number
@@ -146,7 +141,7 @@ export class Atualizador {
     return this.o.modo === 'vps' && this.existe(UNIDADE_ATUALIZADOR)
   }
 
-  private resultadoDepoisDoPedido(g: Guardado): ResultadoAtualizacao | null {
+  private resultadoDepoisDoPedido(g: Guardado): UpdateResult | null {
     try {
       const j = JSON.parse(readFileSync(this.arquivoResultado, 'utf8')) as Record<string, unknown>
       const em = typeof j.em === 'number' ? j.em * (j.em < 1e12 ? 1000 : 1) : 0
@@ -162,7 +157,7 @@ export class Atualizador {
     }
   }
 
-  estado(): EstadoAtualizacao {
+  estado(): UpdateState {
     const g = this.guardado()
     const resultado = this.resultadoDepoisDoPedido(g)
     const pedidoVivo =
@@ -190,7 +185,7 @@ export class Atualizador {
     }
   }
 
-  async procura(): Promise<EstadoAtualizacao> {
+  async procura(): Promise<UpdateState> {
     if (this.o.modo === 'nenhum') return this.estado()
     if (!this.procurando)
       this.procurando = procuraNovidade(this.o.busca, this.o.canal, this.o.versao, this.o.modo === 'vps')
@@ -208,7 +203,7 @@ export class Atualizador {
     return this.estado()
   }
 
-  pede(): EstadoAtualizacao {
+  pede(): UpdateState {
     const e = this.estado()
     if (!e.podeAplicar)
       throw new Falha('This server does not update from the button. Run the command on the server.')

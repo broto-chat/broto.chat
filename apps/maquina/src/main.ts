@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { idiomaDaTela, redige } from '@broto/tipos'
+import { redact, screenLanguage } from '@broto/tipos'
 import { restauraSeTravou } from './atualiza'
 import { conectaMaquina } from './conecta'
 import { defineIdioma, t } from './i18n'
@@ -17,7 +17,7 @@ const { values } = parseArgs({
     idioma: { type: 'string' },
   },
 })
-defineIdioma(idiomaDaTela(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
+defineIdioma(screenLanguage(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
 const servidor = values.servidor ?? process.env.BROTO_SERVIDOR
 const token = values.token ?? process.env.BROTO_TOKEN
 if (!servidor || !token) {
@@ -38,7 +38,7 @@ const reinicia = () => {
 }
 if (
   programaBaixadoDoServidor &&
-  restauraSeTravou(arquivoDoPrograma, (s) => console.log(`[broto-maquina] ${redige(s)}`))
+  restauraSeTravou(arquivoDoPrograma, (s) => console.log(`[broto-maquina] ${redact(s)}`))
 )
   reinicia()
 const m = conectaMaquina({
@@ -56,7 +56,7 @@ const m = conectaMaquina({
         },
       }
     : undefined,
-  log: (s) => console.log(`[broto-maquina] ${redige(s)}`),
+  log: (s) => console.log(`[broto-maquina] ${redact(s)}`),
 })
 const sai = () => {
   m.para()

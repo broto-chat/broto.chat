@@ -1,4 +1,4 @@
-import { aspas, type PortaoContrato } from '@broto/tipos/contrato'
+import { type ContractGate, quotes } from '@broto/tipos/contract'
 import { type Rodar, separaPorMarca } from './contratoProjeto'
 
 const FILE_MARK = '@@broto-file '
@@ -21,12 +21,12 @@ export const GATE_FILES = [
 export type ProjectFiles = Map<string, string>
 
 export interface FailingGate {
-  gate: PortaoContrato
+  gate: ContractGate
   reason: string
 }
 
 export interface GateProposal {
-  passing: PortaoContrato[]
+  passing: ContractGate[]
   failing: FailingGate[]
   already?: number
 }
@@ -62,7 +62,7 @@ function scriptsOf(packageJson: string): Record<string, string> {
   }
 }
 
-function fromPackageJson(files: ProjectFiles): PortaoContrato[] {
+function fromPackageJson(files: ProjectFiles): ContractGate[] {
   const pkg = files.get('package.json')
   if (pkg === undefined) return []
   const scripts = scriptsOf(pkg)
@@ -73,18 +73,18 @@ function fromPackageJson(files: ProjectFiles): PortaoContrato[] {
   })
 }
 
-function fromPyproject(files: ProjectFiles): PortaoContrato[] {
+function fromPyproject(files: ProjectFiles): ContractGate[] {
   const py = files.get('pyproject.toml')
   if (py === undefined) return []
   const prefix = files.has('uv.lock') ? 'uv run ' : files.has('poetry.lock') ? 'poetry run ' : 'python -m '
-  const out: PortaoContrato[] = []
+  const out: ContractGate[] = []
   if (/\bruff\b/.test(py))
     out.push({ nome: 'ruff', comando: `${prefix}ruff check .`, segundos: SECONDS.lint })
   if (/\bpytest\b/.test(py)) out.push({ nome: 'pytest', comando: `${prefix}pytest`, segundos: SECONDS.test })
   return out
 }
 
-function fromMakefile(files: ProjectFiles): PortaoContrato[] {
+function fromMakefile(files: ProjectFiles): ContractGate[] {
   const make = files.get('Makefile') ?? files.get('makefile')
   if (make === undefined) return []
   return (['lint', 'test'] as const)
@@ -92,7 +92,7 @@ function fromMakefile(files: ProjectFiles): PortaoContrato[] {
     .map((t) => ({ nome: `make-${t}`, comando: `make ${t}`, segundos: SECONDS[t] }))
 }
 
-export function gateCandidates(files: ProjectFiles): PortaoContrato[] {
+export function gateCandidates(files: ProjectFiles): ContractGate[] {
   const out = [...fromPackageJson(files), ...fromPyproject(files)]
   if (files.has('go.mod'))
     out.push(
@@ -110,9 +110,9 @@ export function gateCandidates(files: ProjectFiles): PortaoContrato[] {
 export async function readProjectFiles(rodar: Rodar, root: string): Promise<ProjectFiles> {
   const script = GATE_FILES.map(
     (f) =>
-      `if [ -f ${aspas(f)} ]; then echo ${aspas(FILE_MARK + f)}; ${READ_WHOLE.includes(f) ? `head -c 200000 ${aspas(f)}; echo` : 'true'}; fi`,
+      `if [ -f ${quotes(f)} ]; then echo ${quotes(FILE_MARK + f)}; ${READ_WHOLE.includes(f) ? `head -c 200000 ${quotes(f)}; echo` : 'true'}; fi`,
   ).join('; ')
-  const r = await rodar(`cd ${aspas(root)} && ${script}`, 60)
+  const r = await rodar(`cd ${quotes(root)} && ${script}`, 60)
   return separaPorMarca(r.saida, FILE_MARK)
 }
 
@@ -128,14 +128,14 @@ const lastLines = (output: string) =>
 export async function proposeGates(
   rodar: Rodar,
   root: string,
-  existing: PortaoContrato[] = [],
+  existing: ContractGate[] = [],
 ): Promise<GateProposal> {
   const taken = new Set(existing.flatMap((g) => [g.nome, g.comando.trim()]))
   const all = gateCandidates(await readProjectFiles(rodar, root))
   const candidates = all.filter((g) => !taken.has(g.nome) && !taken.has(g.comando))
   const proposal: GateProposal = { passing: [], failing: [], already: all.length - candidates.length }
   for (const gate of candidates) {
-    const r = await rodar(`cd ${aspas(root)} && ${gate.comando}`, gate.segundos)
+    const r = await rodar(`cd ${quotes(root)} && ${gate.comando}`, gate.segundos)
     if (r.codigo === 0 && !r.estouro) proposal.passing.push(gate)
     else
       proposal.failing.push({
@@ -149,7 +149,7 @@ export async function proposeGates(
   return proposal
 }
 
-const listOf = (gates: PortaoContrato[]) => gates.map((g) => `${g.nome} (${g.comando})`).join(', ')
+const listOf = (gates: ContractGate[]) => gates.map((g) => `${g.nome} (${g.comando})`).join(', ')
 
 export function gatesText(p: GateProposal): string {
   const parts: string[] = []

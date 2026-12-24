@@ -1,4 +1,4 @@
-import type { AjustesWorkspace, Cargo, Escopo, Id, MembroEquipe, Workspace } from '@broto/tipos'
+import type { Id, Role, Scope, TeamMember, Workspace, WorkspaceSettings } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { json, n, ou, paraWorkspace, s } from '../linhas'
@@ -109,27 +109,27 @@ export class Sso extends BaseBanco {
     )
   }
 
-  workspacesDe(pessoaId: Id): (Workspace & { cargo: Cargo })[] {
+  workspacesDe(pessoaId: Id): (Workspace & { cargo: Role })[] {
     return this.todos(
       'SELECT w.*, m.role FROM workspaces w JOIN members m ON m.workspace_id = w.id WHERE m.person_id = ? ORDER BY w.created_at',
       pessoaId,
-    ).map((l) => ({ ...paraWorkspace(l), cargo: s(l.role) as Cargo }))
+    ).map((l) => ({ ...paraWorkspace(l), cargo: s(l.role) as Role }))
   }
 
   todosWorkspaces(): Workspace[] {
     return this.todos('SELECT * FROM workspaces').map(paraWorkspace)
   }
 
-  cargo(workspaceId: Id, pessoaId: Id): Cargo | null {
+  cargo(workspaceId: Id, pessoaId: Id): Role | null {
     const l = this.um(
       'SELECT role FROM members WHERE workspace_id = ? AND person_id = ?',
       workspaceId,
       pessoaId,
     )
-    return l ? (s(l.role) as Cargo) : null
+    return l ? (s(l.role) as Role) : null
   }
 
-  atualizaWorkspace(this: Banco, id: Id, dados: { nome?: string; ajustes?: Partial<AjustesWorkspace> }) {
+  atualizaWorkspace(this: Banco, id: Id, dados: { nome?: string; ajustes?: Partial<WorkspaceSettings> }) {
     const w = this.workspace(id)
     if (!w) return null
     const nome = dados.nome?.trim() || w.nome
@@ -138,7 +138,7 @@ export class Sso extends BaseBanco {
     return this.workspace(id)
   }
 
-  membros(workspaceId: Id): MembroEquipe[] {
+  membros(workspaceId: Id): TeamMember[] {
     return this.todos(
       'SELECT p.id, p.name, p.email, m.role, m.team_roles, m.departments, m.scope FROM members m JOIN people p ON p.id = m.person_id WHERE m.workspace_id = ? ORDER BY p.name',
       workspaceId,
@@ -146,18 +146,18 @@ export class Sso extends BaseBanco {
       id: s(l.id),
       nome: s(l.name),
       email: s(l.email),
-      cargo: s(l.role) as Cargo,
+      cargo: s(l.role) as Role,
       cargos: json<Id[]>(l.team_roles, []),
       setores: json<Id[]>(l.departments, []),
-      escopo: (ou(l.scope) as Escopo | null) ?? null,
+      escopo: (ou(l.scope) as Scope | null) ?? null,
     }))
   }
 
-  membro(workspaceId: Id, pessoaId: Id): MembroEquipe | null {
+  membro(workspaceId: Id, pessoaId: Id): TeamMember | null {
     return this.membros(workspaceId).find((m) => m.id === pessoaId) ?? null
   }
 
-  mudaVisaoDoMembro(workspaceId: Id, pessoaId: Id, d: { setores?: Id[]; escopo?: Escopo | null }) {
+  mudaVisaoDoMembro(workspaceId: Id, pessoaId: Id, d: { setores?: Id[]; escopo?: Scope | null }) {
     const m = this.membro(workspaceId, pessoaId)
     if (!m) return null
     this.roda(

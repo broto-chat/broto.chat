@@ -4,12 +4,12 @@ import { join, relative } from 'node:path'
 
 /**
  * Log review (#224, ADR 0011): every console.* in the server, the engine, the machine and the database
- * that writes built text (`${...}`, `.message`, raw error) goes through redige/descreveErro/
- * argsSemSegredo/urlSemSegredo. A new call that breaks this fails here.
+ * that writes built text (`${...}`, `.message`, raw error) goes through redact/describeError/
+ * argsWithoutSecret/urlWithoutSecret. A new call that breaks this fails here.
  */
 const RAIZ = join(import.meta.dir, '..')
 const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/motor/src', 'packages/db/src']
-const SEGURO = /\b(redige|descreveErro|argsSemSegredo|urlSemSegredo|logaBruto)\(/
+const SEGURO = /\b(redact|describeError|argsWithoutSecret|urlWithoutSecret|logaBruto)\(/
 // what is known not to be a secret: data path, port, text from the command line itself
 const PERMITIDOS: RegExp[] = [
   /backup ready at \$\{destino\}/,

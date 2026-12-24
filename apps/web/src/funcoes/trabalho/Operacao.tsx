@@ -1,4 +1,4 @@
-import type { PainelOperacao, PrioridadeFila } from '@broto/tipos'
+import type { OperationPanel, QueuePriority } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -11,7 +11,7 @@ import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
 import { RegrasDoContrato } from './RegrasDoContrato'
 
-const PRIORIDADE: Record<PrioridadeFila, Chave> = {
+const PRIORIDADE: Record<QueuePriority, Chave> = {
   conversa: 'work.operation.priority.chat',
   tarefa: 'work.operation.priority.task',
   outro: 'work.operation.priority.other',
@@ -28,7 +28,7 @@ const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`
 export function Operacao() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const [p, setP] = useState<PainelOperacao | null>(null)
+  const [p, setP] = useState<OperationPanel | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   useCarrega(
     (vivo) =>

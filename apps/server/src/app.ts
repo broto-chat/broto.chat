@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { type Config, VERSAO } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { Apps, GanchosGestao, Motor } from '@broto/motor'
-import { type Aviso, descreveErro, type Id, type Workspace } from '@broto/tipos'
+import { describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
 import { type Context, Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { serveStatic } from 'hono/bun'
@@ -103,7 +103,7 @@ export function criaApp(d: Dependencias) {
   const quemDecideAgente = criaQuemDecideAgente(db, permissoesDoPedido.contextoDe)
   const maquinas = criaMaquinas({ db, cfg, central, log, motor: () => motor, quemDecideAgente })
   const ganchosGestao: GanchosGestao = {}
-  let avisaDoMotor = (ws: Id, a: Aviso) => central.avisa(ws, a)
+  let avisaDoMotor = (ws: Id, a: Notice) => central.avisa(ws, a)
   const motor =
     d.motor ??
     criaMotor({
@@ -149,7 +149,7 @@ export function criaApp(d: Dependencias) {
     ...(d.fetchTelegram ? { fetchTelegram: d.fetchTelegram } : {}),
     app: () => app,
   })
-  const avisa = (ws: Id, a: Aviso) => {
+  const avisa = (ws: Id, a: Notice) => {
     central.avisa(ws, a)
     porEmail(ws, a)
     telegram.aviso(ws, a)
@@ -223,7 +223,7 @@ export function criaApp(d: Dependencias) {
   app.onError((erro, c) => {
     if (erro instanceof ErroPedido) return c.json({ erro: textoDoErro(c, erro) }, erro.status)
     log.error('unhandled error', {
-      erro: descreveErro(erro),
+      erro: describeError(erro),
       metodo: c.req.method,
       caminho: caminhoSeguro(c.req.path),
     })

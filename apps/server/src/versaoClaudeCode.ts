@@ -1,4 +1,4 @@
-import type { VersaoClaudeCode } from '@broto/tipos/versoes'
+import type { ClaudeCodeVersion } from '@broto/tipos/versions'
 import { comparaVersao } from './saude'
 
 export const registroDoNpm = (pacote: string) => `https://registry.npmjs.org/-/package/${pacote}/dist-tags`
@@ -47,7 +47,7 @@ export class VersoesClaudeCode {
     return valor ?? this.nova.valor
   }
 
-  async estado(): Promise<VersaoClaudeCode> {
+  async estado(): Promise<ClaudeCodeVersion> {
     const [instalada, maisNova] = await Promise.all([this.daInstalada(), this.daMaisNova()])
     return {
       instalada,
@@ -56,7 +56,7 @@ export class VersoesClaudeCode {
     }
   }
 
-  async atualiza(): Promise<VersaoClaudeCode & { saida: string }> {
+  async atualiza(): Promise<ClaudeCodeVersion & { saida: string }> {
     const r = await this.roda([this.bin, 'update'], 180_000)
     this.instalada = null
     const estado = await this.estado()

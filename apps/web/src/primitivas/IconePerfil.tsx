@@ -1,12 +1,12 @@
 import {
-  CORES_DE_ICONE,
-  type CorDeIcone,
-  codigoDoIcone,
-  FORMAS_DE_ICONE,
-  type FormaDeIcone,
-  type IconeLiso,
-  leIcone,
-  traduz,
+  ICON_COLORS,
+  ICON_SHAPES,
+  type IconColor,
+  type IconShape,
+  iconCode,
+  readIcon,
+  type SmoothIcon,
+  translate,
 } from '@broto/tipos'
 import { type CSSProperties, type ReactNode, useState } from 'react'
 import { Botao } from './base'
@@ -83,9 +83,9 @@ export const FORMAS = {
     nome: 'ui.shape.cloud',
     desenho: <path d="M7.5 17.5a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.4-.9 4 4 0 0 1-.1 7.9Z" />,
   },
-} satisfies Record<FormaDeIcone, { nome: string; desenho: ReactNode }>
+} satisfies Record<IconShape, { nome: string; desenho: ReactNode }>
 
-export type Forma = FormaDeIcone
+export type Forma = IconShape
 
 export const CORES = {
   vert: 'ui.color.vert',
@@ -100,15 +100,15 @@ export const CORES = {
   brun: 'ui.color.brun',
   gris: 'ui.color.gris',
   encre: 'ui.color.encre',
-} satisfies Record<CorDeIcone, string>
+} satisfies Record<IconColor, string>
 
-export type CorPerfil = CorDeIcone
-export type Perfil = IconeLiso
+export type CorPerfil = IconColor
+export type Perfil = SmoothIcon
 
 export const PERFIL_PADRAO: Perfil = { forma: 'mascote', cor: 'ouro' }
 
-export const codigoDoPerfil = codigoDoIcone
-export const lePerfil = leIcone
+export const codigoDoPerfil = iconCode
+export const lePerfil = readIcon
 
 export function IconePerfil({
   forma,
@@ -142,13 +142,13 @@ export function IconePerfil({
 export function EscolheIcone({
   titulo,
   atual,
-  formas = FORMAS_DE_ICONE,
+  formas = ICON_SHAPES,
   fecha,
   salva,
 }: {
   titulo: string
   atual: Perfil
-  formas?: readonly FormaDeIcone[]
+  formas?: readonly IconShape[]
   fecha: () => void
   salva: (p: Perfil) => void
 }) {
@@ -160,10 +160,10 @@ export function EscolheIcone({
       rodape={
         <>
           <Botao tipo="fantasma" onClick={fecha}>
-            {traduz('ui.modal.cancel')}
+            {translate('ui.modal.cancel')}
           </Botao>
           <Botao tipo="principal" onClick={() => salva(perfil)}>
-            {traduz('ui.profile.use')}
+            {translate('ui.profile.use')}
           </Botao>
         </>
       }
@@ -172,18 +172,18 @@ export function EscolheIcone({
         <div className="escolha-perfil-vista">
           <IconePerfil {...perfil} tamanho={56} />
           <span className="item-sub">
-            {traduz(FORMAS[perfil.forma].nome)} {traduz(CORES[perfil.cor]).toLowerCase()}
+            {translate(FORMAS[perfil.forma].nome)} {translate(CORES[perfil.cor]).toLowerCase()}
           </span>
         </div>
         <fieldset className="escolha-formas">
-          <legend className="so-leitor">{traduz('ui.profile.shape')}</legend>
+          <legend className="so-leitor">{translate('ui.profile.shape')}</legend>
           {formas.map((forma) => (
             <button
               key={forma}
               type="button"
               aria-pressed={perfil.forma === forma}
-              aria-label={traduz(FORMAS[forma].nome)}
-              title={traduz(FORMAS[forma].nome)}
+              aria-label={translate(FORMAS[forma].nome)}
+              title={translate(FORMAS[forma].nome)}
               className={`escolha-forma ${perfil.forma === forma ? 'marcada' : ''}`}
               onClick={() => setPerfil({ ...perfil, forma })}
             >
@@ -192,14 +192,14 @@ export function EscolheIcone({
           ))}
         </fieldset>
         <fieldset className="escolha-cor">
-          <legend className="so-leitor">{traduz('ui.color.label')}</legend>
-          {CORES_DE_ICONE.map((cor) => (
+          <legend className="so-leitor">{translate('ui.color.label')}</legend>
+          {ICON_COLORS.map((cor) => (
             <button
               key={cor}
               type="button"
               aria-pressed={perfil.cor === cor}
-              aria-label={traduz(CORES[cor])}
-              title={traduz(CORES[cor])}
+              aria-label={translate(CORES[cor])}
+              title={translate(CORES[cor])}
               className={`amostra-cor ${perfil.cor === cor ? 'marcada' : ''}`}
               style={{ '--cor': `var(--agente-${cor})` } as CSSProperties}
               onClick={() => setPerfil({ ...perfil, cor })}

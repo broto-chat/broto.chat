@@ -2,23 +2,23 @@ import { mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promise
 import { delimiter, dirname, extname, join, relative, resolve } from 'node:path'
 import type { Banco } from '@broto/db'
 import {
-  type Agente,
-  type Aviso,
-  ambienteSeguro,
-  type CategoriaAcao,
-  type Execucao,
+  type ActionCategory,
+  type Agent,
+  type ExecResponse,
+  fileSummary,
   type Id,
-  mascaraValores,
-  type Ordem,
-  type Parte,
-  type ProvaTarefa,
-  type RespostaExec,
-  type RespostaPagina,
-  type RespostaTela,
-  type Risco,
-  resumoDeArquivo,
+  type Notice,
+  type Order,
+  type PageResponse,
+  type Part,
+  type Risk,
+  type Run,
+  type ScreenResponse,
+  safeEnvironment,
+  type TaskProof,
+  valueMask,
 } from '@broto/tipos'
-import type { GerenteDeProcessos } from '@broto/tipos/processos'
+import type { ProcessManager } from '@broto/tipos/processes'
 import { ambienteDaAws } from '../awsTemporaria'
 import { LIMITES_COMANDO, rodaComLimites } from '../comando'
 import type { OpcoesRede } from '../destinoSeguro'
@@ -29,24 +29,24 @@ import type { MaquinasDoMotor, NovoEvento } from '../motor/base'
 
 export interface Contexto {
   db: Banco
-  agente: Agente
-  execucao: Execucao
+  agente: Agent
+  execucao: Run
   pasta: string
-  avisa: (aviso: Aviso) => void
-  partes: Parte[]
-  enfileira: (e: Execucao) => void
+  avisa: (aviso: Notice) => void
+  partes: Part[]
+  enfileira: (e: Run) => void
   maquina?: { id: Id; central: MaquinasDoMotor }
   cofre?: (itemId: Id) => Promise<string | null>
   credencialGit?: () => Promise<string | null>
   chave?: (nome: string) => string | undefined
   paraTrabalho?: (execucaoId: Id) => void
   urlPublica?: string
-  processos?: GerenteDeProcessos
+  processos?: ProcessManager
   chamadaId?: string
   sinal?: AbortSignal
   delega?: (p: PedidoDelegacao) => Saida
   recebe?: (d: NovoEvento) => void
-  direta?: (pessoaId: Id, agente: Agente) => Id
+  direta?: (pessoaId: Id, agente: Agent) => Id
   ganchos?: GanchosGestao
   comandos?: { segundos: number; maxSaidaKb: number }
   rede?: Omit<OpcoesRede, 'confere'>
@@ -70,11 +70,11 @@ export type Saida =
 export interface Ferramenta extends DefinicaoFerramenta {
   grupo: string
   nivel: 'ler' | 'escrever'
-  risco: (args: Record<string, unknown>) => Risco
+  risco: (args: Record<string, unknown>) => Risk
   titulo: (args: Record<string, unknown>) => string
   executa: (ctx: Contexto, args: Record<string, unknown>) => Promise<Saida>
   pedePessoa?: boolean
-  categoria?: CategoriaAcao
+  categoria?: ActionCategory
   deFora?: (args: Record<string, unknown>) => string
   impressao?: string
 }
@@ -111,7 +111,7 @@ export function ambienteLocal(
   origem: Record<string, string | undefined>,
   extra: Record<string, string>,
 ): Record<string, string> {
-  const seguro = ambienteSeguro(origem)
+  const seguro = safeEnvironment(origem)
   const ferramentas = join(pasta, '.ferramentas')
   return {
     ...seguro,
@@ -151,7 +151,7 @@ export async function ambienteDoComando(ctx: Contexto, a: Record<string, unknown
     }
   }
   if (/\bgit\b/.test(texto(a.comando)) && !env.EMAIL) env.EMAIL = EMAIL_DE_RESERVA
-  const esconde = mascaraValores(ocultos)
+  const esconde = valueMask(ocultos)
   return { env, segredosUsados, esconde }
 }
 
@@ -237,7 +237,7 @@ async function rodaSemFreio(
     const m = ctx.maquina
     await noAr(m, { sinal: ctx.sinal })
     const t0 = Date.now()
-    const r = await m.central.pede<RespostaExec>(
+    const r = await m.central.pede<ExecResponse>(
       m.id,
       {
         tipo: 'exec',
@@ -283,7 +283,7 @@ async function comecoDoArquivo(alvo: string, formato: string, tamanho: number) {
   try {
     const b = Buffer.alloc(Math.min(4096, tamanho))
     const { bytesRead } = await f.read(b, 0, b.length, 0)
-    return resumoDeArquivo(formato, b.subarray(0, bytesRead), tamanho)
+    return fileSummary(formato, b.subarray(0, bytesRead), tamanho)
   } finally {
     await f.close()
   }
@@ -325,7 +325,7 @@ export const TAREFA_PELO_NUMERO = {
 
 export function guardaProva(
   ctx: Contexto,
-  prova: Omit<ProvaTarefa, 'id' | 'em'>,
+  prova: Omit<TaskProof, 'id' | 'em'>,
   a: Record<string, unknown> = {},
 ) {
   const t = tarefaDa(ctx, a)
@@ -358,7 +358,7 @@ export function arquivosDe(ctx: Contexto) {
   const pede = async <T>(ordem: { acao: string; caminho: string; base64?: string }) => {
     await noAr(m, { sinal: ctx.sinal })
     dentro(ctx.pasta, ordem.caminho)
-    return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Ordem, 60_000)
+    return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...ordem } as Order, 60_000)
   }
   return {
     async listar(caminho: string) {
@@ -417,7 +417,7 @@ export async function foto(ctx: Contexto, texto: string): Promise<Saida> {
       return `${texto} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
   }
   await Bun.sleep(400)
-  const t = await m.central.pede<RespostaTela>(
+  const t = await m.central.pede<ScreenResponse>(
     m.id,
     { tipo: 'tela', agente: ctx.agente.id, ...conv(ctx) },
     30_000,
@@ -467,7 +467,7 @@ type AcaoPagina =
 export async function naPagina(ctx: Contexto, a: AcaoPagina) {
   const m = await maquinaLivre(ctx)
   try {
-    const r = await m.central.pede<RespostaPagina>(
+    const r = await m.central.pede<PageResponse>(
       m.id,
       { tipo: 'pagina', agente: ctx.agente.id, ...conv(ctx), ...a },
       30_000,
@@ -499,10 +499,10 @@ function lembraSegredo(agenteId: Id, valor: string) {
 export function escondeSegredos(agenteId: Id, t: string) {
   const e = SEGREDOS_USADOS.get(agenteId)
   if (!e) return t
-  return mascaraValores([...e.valores], 3)(t)
+  return valueMask([...e.valores], 3)(t)
 }
 
-function escondePagina(agenteId: Id, r: RespostaPagina): RespostaPagina {
+function escondePagina(agenteId: Id, r: PageResponse): PageResponse {
   const e = SEGREDOS_USADOS.get(agenteId)
   if (!e) return r
   const es = (t: string) => escondeSegredos(agenteId, t)
@@ -528,7 +528,7 @@ function escondePagina(agenteId: Id, r: RespostaPagina): RespostaPagina {
   }
 }
 
-export function descrevePagina(p: RespostaPagina['pagina'], limite: number) {
+export function descrevePagina(p: PageResponse['pagina'], limite: number) {
   const links = p.links
     .filter((l) => l.texto)
     .slice(0, 40)
@@ -581,7 +581,7 @@ export function rede(ctx: Contexto): OpcoesRede {
   return redeDoAgente(ctx.agente, ctx.rede)
 }
 
-export function redeDoAgente(agente: Agente, base?: Omit<OpcoesRede, 'confere'>): OpcoesRede {
+export function redeDoAgente(agente: Agent, base?: Omit<OpcoesRede, 'confere'>): OpcoesRede {
   const doAgente = (agente.sitesLiberados ?? []).map((d) =>
     d
       .trim()
@@ -596,7 +596,7 @@ export function redeDoAgente(agente: Agente, base?: Omit<OpcoesRede, 'confere'>)
   }
 }
 
-export function confereSite(agente: Pick<Agente, 'sitesLiberados'>, url: string) {
+export function confereSite(agente: Pick<Agent, 'sitesLiberados'>, url: string) {
   if (!siteLiberado(agente.sitesLiberados, url))
     throw new Error(
       `this site is not on your list of allowed sites (${(agente.sitesLiberados ?? []).join(', ') || 'none'}); ask a person to allow it`,

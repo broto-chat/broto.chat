@@ -4,14 +4,14 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
 describe('project loop', () => {
-  const dir = pastaTemporaria('broto-laco-')
+  const dir = temporaryFolder('broto-laco-')
   const banco = new Banco()
   let app: ReturnType<typeof criaApp>
   let cookie = ''

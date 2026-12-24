@@ -5,14 +5,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { FERRAMENTAS } from '@broto/motor'
-import type { Aviso, Mensagem } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Message, Notice } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-reacoes-')
+const dir = temporaryFolder('broto-reacoes-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -58,13 +58,13 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
 
   const r1 = await reage(m.id, '🎉')
   expect(r1.status).toBe(200)
-  expect(((await r1.json()) as Mensagem).reacoes).toEqual([
+  expect(((await r1.json()) as Message).reacoes).toEqual([
     { emoji: '🎉', quem: [{ tipo: 'person', id: ana.id }] },
   ])
   expect(banco.mensagens(conv.id).find((x) => x.id === m.id)?.reacoes?.[0]?.emoji).toBe('🎉')
 
   const r2 = await reage(m.id, '🎉')
-  expect(((await r2.json()) as Mensagem).reacoes).toBeUndefined()
+  expect(((await r2.json()) as Message).reacoes).toBeUndefined()
 
   expect((await reage(m.id, '💩')).status).toBe(400)
   expect((await reage('nao-existe', '👍')).status).toBe(404)
@@ -85,12 +85,12 @@ test('the agent reacts to the person last message and it is recorded that it rea
     autorId: ana.id,
     texto: 'valeu!',
   })
-  const avisos: Aviso[] = []
+  const avisos: Notice[] = []
   const ctx = {
     db: banco,
     agente: seiva,
     execucao: { conversaId: conv.id, threadId: null },
-    avisa: (a: Aviso) => void avisos.push(a),
+    avisa: (a: Notice) => void avisos.push(a),
   } as unknown as Parameters<typeof f.executa>[0]
 
   expect(await f.executa(ctx, { emoji: '🙏' })).toBe('Reacted 🙏.')

@@ -1,9 +1,9 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Banco } from '@broto/db'
-import { type Id, mascaraValores } from '@broto/tipos'
-import { aspas, validaContrato, validaMapa } from '@broto/tipos/contrato'
-import type { Processo, VistaProcesso } from '@broto/tipos/processos'
+import { type Id, valueMask } from '@broto/tipos'
+import { quotes, validateContract, validateMap } from '@broto/tipos/contract'
+import type { Process, SeenProcess } from '@broto/tipos/processes'
 import { ehPesado, freio, stashBarrado } from '../freio'
 import { leArquivoInteiro } from '../leArquivoInteiro'
 import {
@@ -40,7 +40,7 @@ async function codigoDoExplorador() {
 const gravaPeloComando = (ctx: Contexto, caminho: string, conteudo: string) =>
   rodaNoAgente(
     ctx,
-    `mkdir -p "$(dirname ${aspas(caminho)})" && printf %s ${aspas(Buffer.from(conteudo).toString('base64'))} | base64 -d > ${aspas(caminho)}`,
+    `mkdir -p "$(dirname ${quotes(caminho)})" && printf %s ${quotes(Buffer.from(conteudo).toString('base64'))} | base64 -d > ${quotes(caminho)}`,
   )
 
 const ocultosDoProcesso = new Map<string, (t: string) => string>()
@@ -77,13 +77,13 @@ export async function mascaraDoProcesso(
   } catch {
     return null
   }
-  const esconde = mascaraValores(ocultos)
+  const esconde = valueMask(ocultos)
   ocultosDoProcesso.set(p.id, esconde)
   return esconde
 }
 
 export function descreveProcesso(
-  p: Pick<Processo, 'estado' | 'inicio' | 'fim' | 'codigo'>,
+  p: Pick<Process, 'estado' | 'inicio' | 'fim' | 'codigo'>,
   agora = Date.now(),
 ) {
   const dur = (ms: number) =>
@@ -139,11 +139,11 @@ export const ferramentas: Ferramenta[] = [
     deFora: () => 'explorer output',
     async executa(ctx, a) {
       const pasta = texto(a.pasta) || '.'
-      const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
+      const raizR = await rodaNoAgente(ctx, `cd ${quotes(pasta)} && git rev-parse --show-toplevel`)
       if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const raiz = raizR.saida.trim()
-      const lido = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), `cd ${aspas(raiz)} && `, 'broto.json')
-      const v = validaContrato(JSON.parse(lido.codigo === 0 && lido.saida.trim() ? lido.saida : 'null'))
+      const lido = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), `cd ${quotes(raiz)} && `, 'broto.json')
+      const v = validateContract(JSON.parse(lido.codigo === 0 && lido.saida.trim() ? lido.saida : 'null'))
       if (!v.ok) throw new Error('the repository needs a valid broto.json, with a map and proofs')
       const { mapa, provas } = v.contrato
       if (!mapa || !provas)
@@ -158,8 +158,8 @@ export const ferramentas: Ferramenta[] = [
         throw new Error(
           `These broto.json commands will run on your machine. Call explorar_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(queRoda)} (address: ${provas.endereco})`,
         )
-      const mapaLido = await rodaNoAgente(ctx, `cd ${aspas(raiz)} && cat ${aspas(mapa)}`)
-      const m = validaMapa(
+      const mapaLido = await rodaNoAgente(ctx, `cd ${quotes(raiz)} && cat ${quotes(mapa)}`)
+      const m = validateMap(
         JSON.parse(mapaLido.codigo === 0 && mapaLido.saida.trim() ? mapaLido.saida : 'null'),
       )
       if (!m.ok) throw new Error(`the function map is invalid: ${m.erros.slice(0, 3).join('; ')}`)
@@ -183,9 +183,9 @@ export const ferramentas: Ferramenta[] = [
       const corre =
         '(command -v bun >/dev/null && bun .broto/explorador.mjs .broto/explorador.json || node .broto/explorador.mjs .broto/explorador.json)'
       const passos = [
-        provas.construir ? `(cd ${aspas(raiz)} && ${provas.construir}) >/dev/null 2>&1` : '',
+        provas.construir ? `(cd ${quotes(raiz)} && ${provas.construir}) >/dev/null 2>&1` : '',
         provas.iniciar
-          ? `(cd ${aspas(raiz)} && ${provas.iniciar}) >/dev/null 2>&1 & app=$!; sleep 8; ${corre}; kill $app 2>/dev/null; true`
+          ? `(cd ${quotes(raiz)} && ${provas.iniciar}) >/dev/null 2>&1 & app=$!; sleep 8; ${corre}; kill $app 2>/dev/null; true`
           : corre,
       ].filter(Boolean)
       const r = await rodaNoAgente(ctx, passos.join(' && '), { segundos: 900 })
@@ -275,12 +275,12 @@ export const ferramentas: Ferramenta[] = [
         ...(Array.isArray(a.segredos) && a.segredos.length ? { segredos: a.segredos.map(String) } : {}),
         ...(segredosUsados.includes('Team GitHub') ? { github: true } : {}),
       }
-      let p: Processo
+      let p: Process
       try {
         if (ctx.maquina) {
           const m = ctx.maquina
           await noAr(m, { sinal: ctx.sinal })
-          p = await m.central.pede<Processo>(m.id, {
+          p = await m.central.pede<Process>(m.id, {
             tipo: 'processo',
             agente: ctx.agente.id,
             acao: 'iniciar',
@@ -292,7 +292,7 @@ export const ferramentas: Ferramenta[] = [
         } else {
           if (!ctx.processos) throw new Error('background processes are not available here')
           await mkdir(ctx.pasta, { recursive: true })
-          p = ctx.processos.inicia({
+          p = ctx.processos.start({
             agente: ctx.agente.id,
             pasta: ctx.pasta,
             comando: executado,
@@ -362,8 +362,8 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const id = texto(a.id).trim()
       if (!id) {
-        const lista = await pedeProcesso<{ processos: Processo[] }>(ctx, { acao: 'listar' }, () => ({
-          processos: ctx.processos?.lista(ctx.agente.id, ctx.pasta) ?? [],
+        const lista = await pedeProcesso<{ processos: Process[] }>(ctx, { acao: 'listar' }, () => ({
+          processos: ctx.processos?.list(ctx.agente.id, ctx.pasta) ?? [],
         }))
         if (!lista.processos.length) return 'You have no background processes.'
         return lista.processos
@@ -373,9 +373,9 @@ export const ferramentas: Ferramenta[] = [
           .join('\n')
       }
       const linhas = Math.max(1, Math.min(Number(a.linhas) || 80, 400))
-      const v = await pedeProcesso<VistaProcesso>(ctx, { acao: 'ver', id, linhas }, () => {
+      const v = await pedeProcesso<SeenProcess>(ctx, { acao: 'ver', id, linhas }, () => {
         if (!ctx.processos) throw new Error('that process does not exist')
-        return ctx.processos.ve(ctx.agente.id, ctx.pasta, id, linhas)
+        return ctx.processos.sees(ctx.agente.id, ctx.pasta, id, linhas)
       })
       const esconde = await mascaraDoProcesso(
         {
@@ -402,9 +402,9 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => `Stop the process ${texto(a.id)}`,
     async executa(ctx, a) {
       const id = texto(a.id).trim()
-      const p = await pedeProcesso<Processo>(ctx, { acao: 'parar', id }, () => {
+      const p = await pedeProcesso<Process>(ctx, { acao: 'parar', id }, () => {
         if (!ctx.processos) throw new Error('that process does not exist')
-        return ctx.processos.para(ctx.agente.id, ctx.pasta, id)
+        return ctx.processos.target(ctx.agente.id, ctx.pasta, id)
       })
       freio.libera(id)
       for (const v of ctx.db.vigiasDoAgente(ctx.agente.id))

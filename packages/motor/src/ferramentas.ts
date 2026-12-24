@@ -1,10 +1,10 @@
 import {
-  type Acao,
-  type Acesso,
-  type Agente,
-  type CamadasAutonomia,
-  categoriaDe,
-  type Setor,
+  type Access,
+  type Action,
+  type Agent,
+  type AutonomyLayers,
+  categoryOf,
+  type Department,
   type Workspace,
 } from '@broto/tipos'
 import type { Ferramenta } from './ferramentas/comum'
@@ -16,16 +16,16 @@ export const ferramenta = (nome: string) => FERRAMENTAS.find((f) => f.nome === n
 
 export const pedeUmaPessoa = (nome: string) => FERRAMENTAS.some((f) => f.nome === nome && f.pedePessoa)
 
-export function disponiveis(acessos: Record<string, Acesso>): Ferramenta[] {
+export function disponiveis(acessos: Record<string, Access>): Ferramenta[] {
   return FERRAMENTAS.filter((f) => {
     const a = acessos[f.grupo] ?? 'nenhum'
     return a === 'escrever' || (a === 'ler' && f.nivel === 'ler')
   })
 }
 
-export const acaoDe = (f: Ferramenta, args: Record<string, unknown>): Acao => ({
+export const acaoDe = (f: Ferramenta, args: Record<string, unknown>): Action => ({
   ferramenta: f.nome,
-  categoria: f.categoria ?? categoriaDe({ nome: f.nome, grupo: f.grupo, doApp: f.grupo.startsWith('app') }),
+  categoria: f.categoria ?? categoryOf({ nome: f.nome, grupo: f.grupo, doApp: f.grupo.startsWith('app') }),
   risco: f.risco(args),
   nivel: f.nivel,
   ...(f.pedePessoa ? { pedePessoa: true } : {}),
@@ -42,11 +42,11 @@ export function sempreValido(lista: string[], kit: Ferramenta[]): string[] {
 }
 
 export function camadasDe(
-  agente: Agente,
+  agente: Agent,
   ws: Workspace,
-  setor: Setor | null,
+  setor: Department | null,
   kit: Ferramenta[] = [],
-): CamadasAutonomia {
+): AutonomyLayers {
   return {
     workspace: ws.ajustes.autonomia,
     setor: setor ? { nome: setor.nome, politica: setor.autonomia } : null,

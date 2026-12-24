@@ -1,11 +1,11 @@
 import {
-  type Acesso,
-  type Agente,
-  type Execucao,
-  GRUPOS_FERRAMENTAS,
-  type Proposta,
-  pontuaNota,
-  type Risco,
+  type Access,
+  type Agent,
+  type Proposal,
+  type Risk,
+  type Run,
+  scoreNote,
+  TOOL_GROUPS,
 } from '@broto/tipos'
 import {
   agente,
@@ -43,14 +43,14 @@ import {
 } from './estado'
 import { hora, type Plano } from './execucao'
 
-export function planeja(e: Execucao, a: Agente): Plano {
+export function planeja(e: Run, a: Agent): Plano {
   const pedido = (
     e.pedido
       .split(/(?:^|\n)(?:Pedido|Request|Tarefa #\d+|Task #\d+|Rotina agendada|Scheduled routine): /)
       .pop() ?? e.pedido
   ).trim()
   const baixo = pedido.toLowerCase()
-  const acesso = (g: string): Acesso => a.acessos[g] ?? 'nenhum'
+  const acesso = (g: string): Access => a.acessos[g] ?? 'nenhum'
   const pedeA = pedido.match(
     /^(?:@\w+\s+)?(?:(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)|(?:ask|tell))\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se |to |that |if )?(.+)$/is,
   )
@@ -64,7 +64,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
   const sem = (grupo: string, nome: string): Plano => ({
     passos: [],
     conclui: () => ({
-      texto: `I do not have access to ${nome}. If you want me to do this, enable it in **${a.nome} › Access › ${GRUPOS_FERRAMENTAS.find((g) => g.id === grupo)?.nome}**.`,
+      texto: `I do not have access to ${nome}. If you want me to do this, enable it in **${a.nome} › Access › ${TOOL_GROUPS.find((g) => g.id === grupo)?.nome}**.`,
     }),
   })
 
@@ -141,7 +141,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
     return {
       passos: ['Checked who can do what (ver_acessos)', 'Put the proposal together'],
       conclui: () => {
-        const pr: Proposta = {
+        const pr: Proposal = {
           id: novoId('pr'),
           workspaceId: ws.id,
           agenteId: a.id,
@@ -200,7 +200,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
     return {
       passos: ['Checked how the team is doing (ver_time)', 'Put the proposal together'],
       conclui: () => {
-        const pr: Proposta = {
+        const pr: Proposal = {
           id: novoId('pr'),
           workspaceId: ws.id,
           agenteId: a.id,
@@ -316,7 +316,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
     const achadas = termo
       ? paginas
           .filter((p) => p.estado === 'active')
-          .map((p) => ({ p, n: pontuaNota(p, termo) }))
+          .map((p) => ({ p, n: scoreNote(p, termo) }))
           .filter((x) => x.n > 0)
           .sort((x, y) => y.n - x.n)
           .map((x) => x.p)
@@ -573,7 +573,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
         ferramenta: 'escrever_arquivo',
         titulo: `Write ${caminho}`,
         resumo: `${conteudo.slice(0, 160)}…`,
-        risco: 'low' as Risco,
+        risco: 'low' as Risk,
         argumentos: { caminho },
       },
       conclui: (ex) => {
@@ -687,7 +687,7 @@ export function planeja(e: Execucao, a: Agente): Plano {
   }
 }
 
-function novidades(a: Agente) {
+function novidades(a: Agent) {
   const desde = agora() - DIA
   const nome = (id: string) => agente(id)?.nome ?? '?'
   const pend = aprovacoes.filter((x) => x.estado === 'pending')
@@ -717,7 +717,7 @@ function novidades(a: Agente) {
     : 'All quiet: nobody worked in the last 24 hours.'
 }
 
-function respostaLivre(a: Agente, pedido: string) {
+function respostaLivre(a: Agent, pedido: string) {
   const f = a.funcao.toLowerCase()
   if (
     /^(oi|olá|ola|bom dia|boa tarde|boa noite|e aí|hi|hello|hey|good morning|good afternoon|good evening)\b/i.test(
@@ -736,7 +736,7 @@ function respostaLivre(a: Agente, pedido: string) {
   }\n\n_This is the demo version: the agents follow scripts, with no real AI._`
 }
 
-export function documento(titulo: string, pedido: string, a: Agente) {
+export function documento(titulo: string, pedido: string, a: Agent) {
   const data = new Date().toLocaleDateString('en-US')
   return `# ${titulo}\n\n${a.nome} · ${data}\n\nRequest: ${pedido}\n\n## Summary\n\nbroto.chat moved forward on the three fronts of the week: the agent engine is stable, the main screens are ready and first use works without any AI key.\n\n## What changed\n\n- Approvals now pause the run and resume from the same point\n- Routines accept cron and one-time follow-ups\n- Deliverables show up as a card in the conversation\n\n## Next steps\n\n- Email invites for the team\n- Connectors (Slack, Gmail)\n- Long-term memory for the agents\n`
 }

@@ -2,11 +2,11 @@ import { afterAll, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { VERSAO_PROTOCOLO } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { PROTOCOL_VERSION } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { atualizaPrograma, confirmaInicio, destinoSeguro, restauraSeTravou } from '../src/atualiza'
 
-const dir = pastaTemporaria('maquina-atualiza-')
+const dir = temporaryFolder('maquina-atualiza-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 const sha = (t: string) => createHash('sha256').update(t).digest('hex')
 
@@ -16,7 +16,7 @@ function servidor(js: string, manifesto: Record<string, unknown> = {}) {
     fetch(req) {
       const u = new URL(req.url).pathname
       if (u === '/api/machine/program.json')
-        return Response.json({ protocolo: VERSAO_PROTOCOLO, sha256: sha(js), ...manifesto })
+        return Response.json({ protocolo: PROTOCOL_VERSION, sha256: sha(js), ...manifesto })
       if (u === '/api/machine/program.js') return new Response(js)
       return new Response('x', { status: 404 })
     },
@@ -75,7 +75,7 @@ test('hash that does not match: keeps the current program', async () => {
 })
 
 test("protocol older than the machine's: does not roll back", async () => {
-  const s = servidor('novo()', { protocolo: VERSAO_PROTOCOLO - 1 })
+  const s = servidor('novo()', { protocolo: PROTOCOL_VERSION - 1 })
   const a = arquivo('d.js', 'velho()')
   const r = await atualizaPrograma({ servidor: `http://localhost:${s.port}`, arquivo: a, reinicia: () => {} })
   s.stop(true)
@@ -132,7 +132,7 @@ test('both downloads refuse redirects', async () => {
   const modos: unknown[] = []
   const busca = (async (u: string, init?: RequestInit) => {
     modos.push(init?.redirect)
-    if (u.endsWith('.json')) return Response.json({ protocolo: VERSAO_PROTOCOLO, sha256: sha('novo()') })
+    if (u.endsWith('.json')) return Response.json({ protocolo: PROTOCOL_VERSION, sha256: sha('novo()') })
     return new Response('novo()')
   }) as unknown as typeof fetch
   await atualizaPrograma({ servidor: 'https://exemplo.com', arquivo: a, reinicia: () => {}, busca })

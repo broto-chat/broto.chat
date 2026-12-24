@@ -2,7 +2,7 @@ import { afterEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { OpcoesContas } from './contas'
 import { numerosDeAdr } from './ferramentas/comandos'
 import { pastaDoAgente } from './ferramentas/comum'
@@ -37,7 +37,7 @@ const chama = (nome: string, argumentos: Record<string, unknown>) => (): Respost
 })
 
 function cena(provedor: Provedor, extra: Partial<ConstructorParameters<typeof Motor>[0]> = {}) {
-  const dataDir = pastaTemporaria('broto-sematrito-')
+  const dataDir = temporaryFolder('broto-sematrito-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')

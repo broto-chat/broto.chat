@@ -1,11 +1,5 @@
 import { criarAgendador, criarReator, type OpcoesReage, temperamento } from '@broto/mascote/comportamento'
-import {
-  CHAPEUS_BROTO,
-  ESTADO_BROTO,
-  type EstadoAgente,
-  EXPRESSOES_BROTO,
-  NOME_EXPRESSAO,
-} from '@broto/tipos'
+import { type AgentState, BROTO_EXPRESSIONS, BROTO_HATS, BROTO_STATE, EXPRESSION_NAME } from '@broto/tipos'
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { BrotoPetElement } from '../broto.d'
 import { useVisivel } from '../ganchos/dom'
@@ -156,7 +150,7 @@ export function Broto({
   aoMontar,
 }: {
   cor?: string
-  estado?: EstadoAgente
+  estado?: AgentState
   tamanho?: number
   seguir?: boolean
   expressao?: string | undefined
@@ -171,7 +165,7 @@ export function Broto({
   const chapeuDoAgente = useContext(ChapeuDoAgente)(agenteId)
   const expressaoFinal = expressao
   const idChapeu = chapeu ?? chapeuDoAgente ?? 'nenhum'
-  const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
+  const acessorio = (BROTO_HATS as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
   const caixa = useRef<HTMLSpanElement>(null)
   const acordado = useAcordado(agenteId)
   const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
@@ -285,7 +279,7 @@ export function Broto({
         ref={ref}
         frozen={congela ? 0 : undefined}
         color={cor}
-        state={ESTADO_BROTO[estado] ?? 'idle'}
+        state={BROTO_STATE[estado] ?? 'idle'}
         size={tamanho}
         follow={seguir || undefined}
         {...(acessorio !== 'nenhum' ? { acessorio } : {})}

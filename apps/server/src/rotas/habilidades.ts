@@ -1,6 +1,6 @@
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
 import { nomeDeHabilidade } from '@broto/motor'
-import { deSkillMd, type Id, paraSkillMd } from '@broto/tipos'
+import { forSkillMd, type Id, ofSkillMd } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaHabilidade } from '../http/esquemas'
@@ -39,7 +39,7 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
     const h = doWs(db.habilidade(c.req.param('id')), c.get('workspace'))
     c.header('content-type', 'text/markdown; charset=utf-8')
     c.header('content-disposition', `attachment; filename="${h.nome}.SKILL.md"`)
-    return c.body(paraSkillMd(h))
+    return c.body(forSkillMd(h))
   })
 
   w.post('/skills/import', async (c) => {
@@ -49,9 +49,9 @@ export function rotas({ w, db, avisa, buscaGithub, tokenGithub }: Contexto) {
       z.object({ texto: z.string().min(1).max(60_000), agenteId: z.string().nullable().default(null) }),
     )
     if (b.agenteId) doWs(db.agente(b.agenteId), ws)
-    let lida: ReturnType<typeof deSkillMd>
+    let lida: ReturnType<typeof ofSkillMd>
     try {
-      lida = deSkillMd(b.texto)
+      lida = ofSkillMd(b.texto)
     } catch (erro) {
       throw new ErroPedido(400, 'Could not read the skill: {reason}.', { reason: erro as Error })
     }

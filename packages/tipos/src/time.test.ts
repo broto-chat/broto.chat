@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { criaTradutor, registraTradutor } from './i18n'
-import { catalogosDoTipos } from './textos'
+import { createTranslator, registerTranslator } from './i18n'
+import { typeCatalogs } from './texts'
 import {
-  FORMATO_TIME,
-  lePacote,
-  pacoteEmTrecho,
-  regraParaCron,
-  semSegredo,
-  TRECHO_DA_PREVIA,
-  textoDoMotivoDeFora,
-  trocaMencoes,
+  outsideReasonText,
+  PREVIEW_SNIPPET,
+  readPackage,
+  ruleForCron,
+  snippetPackage,
+  swapMentions,
+  TEAM_FORMAT,
+  withoutSecret,
 } from './time'
 
 /** Um pacote como o que outro gerenciador de agentes exporta, com nomes inventados. */
@@ -106,16 +106,16 @@ const bundle = {
 
 describe('readPackage', () => {
   test('a package from another manager becomes the format used here', () => {
-    const r = lePacote(bundle)
+    const r = readPackage(bundle)
     if (!r.ok) throw new Error(r.erro)
     expect(r.de).toBe('bundle')
     const p = r.pacote
-    expect(p.formato).toBe(FORMATO_TIME)
+    expect(p.formato).toBe(TEAM_FORMAT)
     expect(p.origem).toEqual({ app: 'exemplo', ref: 'org-1', nome: 'Time de teste' })
   })
 
   test('agents: main, look and mentions swapped by name', () => {
-    const r = lePacote(bundle)
+    const r = readPackage(bundle)
     if (!r.ok) throw new Error(r.erro)
     const [ana] = r.pacote.agentes
     expect(ana).toMatchObject({
@@ -138,14 +138,14 @@ describe('readPackage', () => {
   })
 
   test('routines: a rule becomes cron, paused arrives off, what cron cannot write is left out', () => {
-    const r = lePacote(bundle)
+    const r = readPackage(bundle)
     if (!r.ok) throw new Error(r.erro)
     expect(r.pacote.rotinas.map((x) => [x.chave, x.quando, x.ativa, x.fuso])).toEqual([
       ['r1', '0 10 * * 1,2,3,4,5', true, 'America/Maceio'],
       ['r2', '*/30 * * * *', false, 'UTC'],
     ])
     expect(r.pacote.rotinas[0]?.instrucao).toBe('Resuma o dia e chame @Quirino')
-    expect(r.pacote.deFora.map((d) => [d.rotulo, textoDoMotivoDeFora(d.motivo)])).toEqual([
+    expect(r.pacote.deFora.map((d) => [d.rotulo, outsideReasonText(d.motivo)])).toEqual([
       ['Quinzenal', 'a schedule this app does not repeat yet'],
       ['Ao abrir PR', 'a schedule this app does not repeat yet'],
       ['GitHub', 'connect in Settings, Apps'],
@@ -154,7 +154,7 @@ describe('readPackage', () => {
   })
 
   test('memory keeps title and content', () => {
-    const r = lePacote(bundle)
+    const r = readPackage(bundle)
     if (!r.ok) throw new Error(r.erro)
     expect(r.pacote.memorias).toEqual([
       { chave: 'n1', agente: null, titulo: 'Concorrentes', texto: 'Lista de referências.' },
@@ -162,20 +162,20 @@ describe('readPackage', () => {
   })
 
   test('the broto.chat own file comes back equal', () => {
-    const r = lePacote(bundle)
+    const r = readPackage(bundle)
     if (!r.ok) throw new Error(r.erro)
     const ida = JSON.parse(JSON.stringify(r.pacote))
-    const volta = lePacote(ida)
-    if (!volta.ok) throw new Error(volta.erro)
-    expect(volta.de).toBe('broto')
-    expect(volta.pacote).toEqual(r.pacote)
+    const rollback = readPackage(ida)
+    if (!rollback.ok) throw new Error(rollback.erro)
+    expect(rollback.de).toBe('broto')
+    expect(rollback.pacote).toEqual(r.pacote)
   })
 
   test('refuses what is not a team and an unknown version', () => {
-    expect(lePacote(null).ok).toBe(false)
-    expect(lePacote({ nome: 'x' }).ok).toBe(false)
-    expect(lePacote({ ...bundle, version: 2 }).ok).toBe(false)
-    expect(lePacote({ formato: FORMATO_TIME, versao: 9 }).ok).toBe(false)
+    expect(readPackage(null).ok).toBe(false)
+    expect(readPackage({ nome: 'x' }).ok).toBe(false)
+    expect(readPackage({ ...bundle, version: 2 }).ok).toBe(false)
+    expect(readPackage({ formato: TEAM_FORMAT, versao: 9 }).ok).toBe(false)
   })
 })
 
@@ -186,69 +186,72 @@ describe('ruleToCron', () => {
     [{ freq: 'weekly', byWeekday: ['MO', 'FR'], time: '08:30' }, '30 8 * * 1,5'],
     [{ freq: 'monthly', byMonthDay: [1], times: ['07:00'] }, '0 7 1 * *'],
     [{ freq: 'yearly', byMonth: [12], byMonthDay: [25] }, '0 9 25 12 *'],
-  ])('%o vira %s', (regra, cron) => {
-    expect(regraParaCron(regra)).toBe(cron)
+  ])('%o vira %s', (rule, cron) => {
+    expect(ruleForCron(rule)).toBe(cron)
   })
 
   test('what cron cannot write returns null', () => {
-    expect(regraParaCron({ freq: 'daily', times: ['09:00', '14:30'] })).toBeNull()
-    expect(regraParaCron({ freq: 'weekly', interval: 2 })).toBeNull()
-    expect(regraParaCron({ freq: 'monthly', byWeekday: ['MO'], bySetPos: 1 })).toBeNull()
+    expect(ruleForCron({ freq: 'daily', times: ['09:00', '14:30'] })).toBeNull()
+    expect(ruleForCron({ freq: 'weekly', interval: 2 })).toBeNull()
+    expect(ruleForCron({ freq: 'monthly', byWeekday: ['MO'], bySetPos: 1 })).toBeNull()
   })
 })
 
 describe('swapMentions', () => {
-  const nomes = new Map([
+  const names = new Map([
     ['qa', 'Quirino'],
     ['dev6', 'Téo'],
   ])
   test('swaps only a whole mention, never an email, package or path', () => {
-    expect(trocaMencoes('@qa, @dev6. @qa2 ana@qa.com @qa/core', nomes)).toBe(
+    expect(swapMentions('@qa, @dev6. @qa2 ana@qa.com @qa/core', names)).toBe(
       '@Quirino, @Téo. @qa2 ana@qa.com @qa/core',
     )
   })
 })
 
 test('withoutSecret hides what looks like a key', () => {
-  expect(semSegredo('use token=abc123456 aqui')).toEqual({ texto: 'use token=[oculto] aqui', oculto: true })
-  expect(semSegredo('nada aqui').oculto).toBe(false)
+  expect(withoutSecret('use token=abc123456 aqui')).toEqual({
+    texto: 'use token=[oculto] aqui',
+    oculto: true,
+  })
+  expect(withoutSecret('nada aqui').oculto).toBe(false)
 })
 
 describe('packageInSnippet', () => {
-  const longo = 'x'.repeat(5000)
+  const long = 'x'.repeat(5000)
   const pacote = {
-    agentes: [{ chave: 'a', nome: 'A', funcao: 'f', instrucoes: longo, habilidades: [] }],
-    habilidades: [{ chave: 'h', markdown: longo }],
-    memorias: [{ chave: 'm', titulo: 'CLAUDE.md', texto: longo }],
+    agentes: [{ chave: 'a', nome: 'A', funcao: 'f', instrucoes: long, habilidades: [] }],
+    habilidades: [{ chave: 'h', markdown: long }],
+    memorias: [{ chave: 'm', titulo: 'CLAUDE.md', texto: long }],
     canais: [],
     rotinas: [],
     deFora: [],
-  } as unknown as Parameters<typeof pacoteEmTrecho>[0]
+  } as unknown as Parameters<typeof snippetPackage>[0]
 
   test('cuts instructions, skills and memories, and does not touch the original', () => {
-    const t = pacoteEmTrecho(pacote)
-    expect((t.agentes[0]?.instrucoes ?? '').length).toBeLessThanOrEqual(TRECHO_DA_PREVIA + 1)
-    expect((t.habilidades[0]?.markdown ?? '').length).toBeLessThanOrEqual(TRECHO_DA_PREVIA + 1)
+    const t = snippetPackage(pacote)
+    expect((t.agentes[0]?.instrucoes ?? '').length).toBeLessThanOrEqual(PREVIEW_SNIPPET + 1)
+    expect((t.habilidades[0]?.markdown ?? '').length).toBeLessThanOrEqual(PREVIEW_SNIPPET + 1)
     expect(t.memorias[0]?.texto.endsWith('…')).toBe(true)
     expect(pacote.agentes[0]?.instrucoes.length).toBe(5000)
   })
 
   test('short text stays as it is', () => {
-    const t = pacoteEmTrecho({ ...pacote, memorias: [{ chave: 'm', titulo: 't', texto: 'curto' }] } as never)
+    const t = snippetPackage({ ...pacote, memorias: [{ chave: 'm', titulo: 't', texto: 'curto' }] } as never)
     expect(t.memorias[0]?.texto).toBe('curto')
   })
 })
 
 test('the reason for being left out comes in the screen language', () => {
-  registraTradutor({
-    ...criaTradutor<string>(catalogosDoTipos, 'pt-BR'),
+  registerTranslator({
+    ...createTranslator<string>(typeCatalogs, 'pt-BR'),
     idioma: () => 'pt-BR',
   })
   try {
-    expect(textoDoMotivoDeFora('teamExport.todo.connectApps')).toBe('conecte em Configurações, Apps')
-    const r = lePacote({})
+    expect(outsideReasonText('teamExport.todo.connectApps')).toBe('conecte em Configurações, Apps')
+    const r = readPackage({})
     expect(r.ok === false && r.erro).toBe('O arquivo não é um time exportado.')
   } finally {
-    registraTradutor({ ...criaTradutor<string>(catalogosDoTipos, 'en'), idioma: () => 'en' })
+    registerTranslator({ ...createTranslator<string>(typeCatalogs, 'en'), idioma: () => 'en' })
   }
 })

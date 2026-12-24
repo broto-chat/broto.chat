@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaCifra } from './cifra'
 import { ErroTroca, geraSegredo, trocaSegredo } from './trocaSegredo'
 
@@ -10,7 +10,7 @@ const ANTIGO = 'a'.repeat(40)
 const NOVO = 'b'.repeat(40)
 
 async function cenario() {
-  const dir = pastaTemporaria('troca-')
+  const dir = temporaryFolder('troca-')
   const db = new Banco(join(dir, 'broto.db'))
   const c = await criaCifra(ANTIGO)
   const p = db.criaPessoa('a@b.c', 'Ana', 'hash')

@@ -1,12 +1,12 @@
 import { extname } from 'node:path'
 import {
-  type Agente,
-  dataHoraNoFuso,
-  dataNoFuso,
+  type Agent,
+  dateInTimezone,
+  dateTimeInTimezone,
+  englishText,
   type Id,
-  leEstados,
-  type Tarefa,
-  textoEmIngles,
+  readStates,
+  type Task,
 } from '@broto/tipos'
 import {
   type Contexto,
@@ -23,8 +23,8 @@ import {
 } from './comum'
 
 export function tarefaVisivel(
-  t: Pick<Tarefa, 'agenteId'>,
-  agente: Pick<Agente, 'id' | 'setorId'>,
+  t: Pick<Task, 'agenteId'>,
+  agente: Pick<Agent, 'id' | 'setorId'>,
   setorDoDono: (id: Id) => Id | null | undefined,
   principalId: Id | null,
 ) {
@@ -55,13 +55,13 @@ const ORDEM_ESTADO = ['doing', 'review', 'todo', 'done']
 
 const ORDEM_PRIORIDADE = ['high', 'normal', 'low']
 
-export function linhaDoQuadro(t: Tarefa, dono: string, fuso: string) {
+export function linhaDoQuadro(t: Task, dono: string, fuso: string) {
   const feitos = t.plano.filter((i) => i.feito).length
   return [
     `#${t.numero} [${ESTADOS_TAREFA[t.estado] ?? t.estado}] ${t.titulo.slice(0, 120)}`,
     `owner: ${dono}`,
     ...(t.prioridade !== 'normal' ? [`priority ${t.prioridade}`] : []),
-    ...(t.prazo ? [`due ${dataNoFuso(t.prazo, fuso)}`] : []),
+    ...(t.prazo ? [`due ${dateInTimezone(t.prazo, fuso)}`] : []),
     ...(t.plano.length ? [`plan ${feitos}/${t.plano.length}`] : []),
     ...(t.arquivada ? ['archived'] : []),
   ].join(' · ')
@@ -137,7 +137,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const fuso = fusoDe(ctx)
       const nomes = new Map(ctx.db.agentes(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
-      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
+      const estado = englishText('tasks.state', texto(a.estado).trim())
       if (estado && !ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
       const dono = texto(a.dono).trim().toLowerCase()
       const busca = texto(a.busca).trim().toLowerCase()
@@ -197,7 +197,7 @@ export const ferramentas: Ferramenta[] = [
         : '?'
       return [
         linhaDoQuadro(t, dono, fuso),
-        `Created by ${criou} on ${dataHoraNoFuso(t.criadoEm, fuso)}; last changed on ${dataHoraNoFuso(t.atualizadoEm, fuso)}.`,
+        `Created by ${criou} on ${dateTimeInTimezone(t.criadoEm, fuso)}; last changed on ${dateTimeInTimezone(t.atualizadoEm, fuso)}.`,
         t.descricao.trim() ? `Description:\n${t.descricao.trim().slice(0, 3000)}` : 'No description.',
         t.plano.length
           ? `Plan:\n${t.plano.map((i) => `- [${i.feito ? 'x' : ' '}] ${i.texto}${i.verificacao ? ` (checked: ${i.verificacao.slice(0, 160)})` : ''}`).join('\n')}`
@@ -205,7 +205,7 @@ export const ferramentas: Ferramenta[] = [
         t.progresso.length
           ? `Diary (the latest):\n${t.progresso
               .slice(-5)
-              .map((p) => `- ${dataHoraNoFuso(p.em, fuso)}: ${p.texto.slice(0, 400)}`)
+              .map((p) => `- ${dateTimeInTimezone(p.em, fuso)}: ${p.texto.slice(0, 400)}`)
               .join('\n')}`
           : '',
         t.provas.length
@@ -219,7 +219,7 @@ export const ferramentas: Ferramenta[] = [
               .slice(-10)
               .map(
                 (c) =>
-                  `- ${dataHoraNoFuso(c.em, fuso)}, ${quem(c.autorTipo, c.autorId)}: ${c.texto.slice(0, 500)}`,
+                  `- ${dateTimeInTimezone(c.em, fuso)}, ${quem(c.autorTipo, c.autorId)}: ${c.texto.slice(0, 500)}`,
               )
               .join('\n')}`
           : 'No comments.',
@@ -254,13 +254,13 @@ export const ferramentas: Ferramenta[] = [
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
       const motivo = texto(a.motivo).trim()
       if (!motivo) throw new Error('say the reason for the change')
-      const muda: Partial<Pick<Tarefa, 'estado' | 'agenteId' | 'prioridade' | 'arquivada'>> = {}
+      const muda: Partial<Pick<Task, 'estado' | 'agenteId' | 'prioridade' | 'arquivada'>> = {}
       const feito: string[] = []
-      const estado = textoEmIngles('tasks.state', texto(a.estado).trim())
+      const estado = englishText('tasks.state', texto(a.estado).trim())
       if (estado) {
         if (!ESTADOS_TAREFA[estado]) throw new Error('estado is todo, doing, review or done')
         if (estado !== t.estado) {
-          muda.estado = estado as Tarefa['estado']
+          muda.estado = estado as Task['estado']
           feito.push(`state: ${ESTADOS_TAREFA[t.estado]} → ${ESTADOS_TAREFA[estado]}`)
         }
       }
@@ -278,11 +278,11 @@ export const ferramentas: Ferramenta[] = [
           feito.push(`owner: ${antes} → ${alvo?.nome ?? 'nobody'}`)
         }
       }
-      const prioridade = textoEmIngles('tasks.priority', texto(a.prioridade).trim())
+      const prioridade = englishText('tasks.priority', texto(a.prioridade).trim())
       if (prioridade) {
         if (!ORDEM_PRIORIDADE.includes(prioridade)) throw new Error('prioridade is low, normal or high')
         if (prioridade !== t.prioridade) {
-          muda.prioridade = prioridade as Tarefa['prioridade']
+          muda.prioridade = prioridade as Task['prioridade']
           feito.push(`priority: ${t.prioridade} → ${prioridade}`)
         }
       }
@@ -429,7 +429,7 @@ export const ferramentas: Ferramenta[] = [
           a,
         )
       } else if (texto(a.estados).trim()) {
-        const { transicoes, erros } = leEstados(texto(a.estados))
+        const { transicoes, erros } = readStates(texto(a.estados))
         if (erros.length) throw new Error(erros.slice(0, 3).join('; '))
         if (transicoes.length < 2) throw new Error('a state diagram needs at least two transitions')
         t = guardaProva(

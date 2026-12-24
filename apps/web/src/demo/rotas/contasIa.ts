@@ -1,4 +1,4 @@
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/tipos'
 import { avisa, contaDemo, contasIa, ErroPedido, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
@@ -12,7 +12,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         if (m === 'POST') {
           const c = contaDemo({
             id: `ci-${contasIa.length + 1}`,
-            provedor: b.provedor as ContaIa['provedor'],
+            provedor: b.provedor as AiAccount['provedor'],
             apelido: String(b.apelido ?? 'Account'),
             ordem: contasIa.length,
             ...(typeof b.enderecoBase === 'string' ? { enderecoBase: b.enderecoBase } : {}),

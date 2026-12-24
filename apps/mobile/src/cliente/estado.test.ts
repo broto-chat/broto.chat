@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Conversa, Mensagem } from '@broto/tipos'
+import type { Conversation, Message } from '@broto/tipos'
 import { aplicaAviso, type Estado, emOrdem } from './estado'
 
-const conversa = (id: string, ultimaEm: number): Conversa => ({
+const conversa = (id: string, ultimaEm: number): Conversation => ({
   id,
   workspaceId: 'w',
   tipo: 'direct',
@@ -15,10 +15,10 @@ const conversa = (id: string, ultimaEm: number): Conversa => ({
 })
 const mensagem = (
   id: string,
-  autorTipo: Mensagem['autorTipo'],
+  autorTipo: Message['autorTipo'],
   autorId: string,
   threadId: string | null = null,
-): Mensagem => ({
+): Message => ({
   id,
   conversaId: 'c1',
   threadId,

@@ -1,13 +1,13 @@
-import { criaTradutor, type Idioma } from '@broto/tipos'
+import { createTranslator, type WorkspaceLanguage } from '@broto/tipos'
 import { en, ptBR } from './catalogos'
 
 type Chave = keyof typeof en
 
-const monta = (idioma: Idioma) => criaTradutor<Chave>({ en, 'pt-BR': ptBR }, idioma)
+const monta = (idioma: WorkspaceLanguage) => createTranslator<Chave>({ en, 'pt-BR': ptBR }, idioma)
 
 let ativo = monta('en')
 
-export const defineIdioma = (idioma: Idioma) => {
+export const defineIdioma = (idioma: WorkspaceLanguage) => {
   ativo = monta(idioma)
 }
 

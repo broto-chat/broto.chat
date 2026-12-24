@@ -1,5 +1,5 @@
 import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
-import { type Agente, tamanhoLegivel } from '@broto/tipos'
+import { type Agent, readableSize } from '@broto/tipos'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
@@ -109,7 +109,7 @@ export function CampoMensagem({
   ) => Promise<void>
   agenda?: ((t: string, quando: number) => Promise<void>) | undefined
   anexa?: ((f: File) => Promise<{ id: string }>) | undefined
-  agente?: Agente | null | undefined
+  agente?: Agent | null | undefined
   placeholder?: string | undefined
   onDigitando?: ((sim: boolean) => void) | undefined
   trabalhando?: boolean | undefined
@@ -331,7 +331,7 @@ export function CampoMensagem({
                   ? t('chat.compose.uploading')
                   : p.estado === 'erro'
                     ? p.erro
-                    : tamanhoLegivel(p.tamanho)}
+                    : readableSize(p.tamanho)}
               </span>
               <button
                 type="button"

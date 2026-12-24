@@ -1,4 +1,4 @@
-import type { Evento, Id, IniciadorEvento } from '@broto/tipos'
+import type { BrotoEvent, EventLauncher, Id } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { novoId, paraEvento } from '../linhas'
@@ -6,9 +6,9 @@ import { novoId, paraEvento } from '../linhas'
 export class Auditoria extends BaseBanco {
   protected iniciadorDe(
     this: Banco,
-    d: Pick<Evento, 'workspaceId' | 'tipo' | 'atorTipo' | 'atorId' | 'dados'>,
+    d: Pick<BrotoEvent, 'workspaceId' | 'tipo' | 'atorTipo' | 'atorId' | 'dados'>,
   ): {
-    iniciador: IniciadorEvento
+    iniciador: EventLauncher
     iniciadorId: Id | null
   } {
     if (d.atorTipo === 'person') return { iniciador: 'person', iniciadorId: d.atorId }
@@ -39,8 +39,8 @@ export class Auditoria extends BaseBanco {
     return { iniciador: 'unrecorded', iniciadorId: null }
   }
 
-  registra(this: Banco, d: Omit<Evento, 'id' | 'criadoEm' | 'iniciador' | 'iniciadorId'>): Evento {
-    const e: Evento = { ...d, ...this.iniciadorDe(d), id: novoId(), criadoEm: Date.now() }
+  registra(this: Banco, d: Omit<BrotoEvent, 'id' | 'criadoEm' | 'iniciador' | 'iniciadorId'>): BrotoEvent {
+    const e: BrotoEvent = { ...d, ...this.iniciadorDe(d), id: novoId(), criadoEm: Date.now() }
     this.roda(
       `INSERT INTO events (id, workspace_id, type, actor_type, actor_id, summary, data, created_at, initiator, initiator_id)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -67,9 +67,9 @@ export class Auditoria extends BaseBanco {
       atorId?: Id
       tipo?: string
       dado?: [string, string]
-      iniciadores?: readonly IniciadorEvento[]
+      iniciadores?: readonly EventLauncher[]
     } = {},
-  ): Evento[] {
+  ): BrotoEvent[] {
     const onde = ['workspace_id = ?']
     const vals: unknown[] = [workspaceId]
     if (f.desde) {

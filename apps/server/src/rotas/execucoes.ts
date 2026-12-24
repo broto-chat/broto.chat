@@ -1,5 +1,5 @@
 import { ErroHabilidade } from '@broto/motor'
-import { redige } from '@broto/tipos'
+import { redact } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaHabilidade } from '../http/esquemas'
@@ -49,8 +49,8 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     const h = db.propoeHabilidade({
       workspaceId: ws.id,
       nome: b.nome,
-      titulo: redige(b.titulo ?? r.titulo),
-      descricao: redige(b.descricao),
+      titulo: redact(b.titulo ?? r.titulo),
+      descricao: redact(b.descricao),
       instrucao: r.instrucao,
     })
     db.registra({

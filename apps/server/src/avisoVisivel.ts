@@ -1,4 +1,4 @@
-import type { Aprovacao, Aviso, Entrega, Execucao, Id } from '@broto/tipos'
+import type { Approval, Delivery, Id, Notice, Run } from '@broto/tipos'
 
 export interface VisaoDoAviso {
   pessoaId: Id
@@ -13,7 +13,7 @@ type ConversaApagada = null
 
 export type Participa = (conversaId: Id) => boolean | ConversaApagada
 
-export function execucaoPara(e: Execucao, participa: Participa): Execucao {
+export function execucaoPara(e: Run, participa: Participa): Run {
   if (!e.conversaId || participa(e.conversaId) === true) return e
   return {
     ...e,
@@ -29,10 +29,10 @@ export function execucaoPara(e: Execucao, participa: Participa): Execucao {
 }
 
 export function aprovacaoPara(
-  ap: Aprovacao,
+  ap: Approval,
   participa: Participa,
   decide: (agenteId: Id) => boolean,
-): Aprovacao {
+): Approval {
   if (!ap.conversaId || participa(ap.conversaId) === true || decide(ap.agenteId)) return ap
   const { versao: _versao, ...resto } = ap
   return {
@@ -53,7 +53,7 @@ type ExecucaoApagada = undefined
 export type ConversaDaExecucao = (execucaoId: Id) => Id | ExecucaoSemConversa | ExecucaoApagada
 
 export function entregaVisivel(
-  e: Pick<Entrega, 'agenteId' | 'execucaoId'>,
+  e: Pick<Delivery, 'agenteId' | 'execucaoId'>,
   v: Pick<VisaoDoAviso, 've' | 'decide'>,
   participa: Participa,
   conversaDaExecucao: ConversaDaExecucao,
@@ -66,11 +66,11 @@ export function entregaVisivel(
 }
 
 export function avisoVisivel(
-  a: Aviso,
+  a: Notice,
   v: VisaoDoAviso,
   participa: Participa,
   conversaDaExecucao: ConversaDaExecucao,
-): Aviso | null {
+): Notice | null {
   const ou = (ok: boolean) => (ok ? a : null)
   const doAgente = (id: Id | null) => id === null || v.ve(id)
   switch (a.tipo) {
@@ -183,7 +183,7 @@ export function avisoVisivel(
   }
 }
 
-export const MUDA_VISAO: ReadonlySet<Aviso['tipo']> = new Set([
+export const MUDA_VISAO: ReadonlySet<Notice['tipo']> = new Set([
   'membros',
   'workspace',
   'agente',

@@ -1,19 +1,25 @@
-import { type Catalogo, criaTradutor, type Idioma, type Pessoa, primeiroIdiomaDaTela } from '@broto/tipos'
+import {
+  type Catalog,
+  createTranslator,
+  type Person,
+  screenFirstLanguage,
+  type WorkspaceLanguage,
+} from '@broto/tipos'
 import { z } from 'zod'
 import { type Campos, Falha } from '../falha'
 import { ptBR } from '../mensagens'
 import { ErroDeCorpo, type ErroPedido } from './pedido'
 
-const fonte: Catalogo = new Proxy({} as Catalogo, {
+const fonte: Catalog = new Proxy({} as Catalog, {
   get: (_, chave) => (typeof chave === 'string' ? chave : undefined),
 })
 
-const tradutores = new Map<Idioma, ReturnType<typeof criaTradutor<string>>>()
+const tradutores = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<string>>>()
 
-const tradutorDe = (idioma: Idioma) => {
+const tradutorDe = (idioma: WorkspaceLanguage) => {
   const feito = tradutores.get(idioma)
   if (feito) return feito
-  const novo = criaTradutor<string>({ en: fonte, 'pt-BR': ptBR }, idioma)
+  const novo = createTranslator<string>({ en: fonte, 'pt-BR': ptBR }, idioma)
   tradutores.set(idioma, novo)
   return novo
 }
@@ -23,17 +29,17 @@ type ComPedido = {
   get: (...args: never[]) => unknown
 }
 
-export function idiomaDoPedido(c: ComPedido): Idioma {
-  const pessoa = (c as unknown as { get: (chave: string) => unknown }).get('pessoa') as Pessoa | undefined
+export function idiomaDoPedido(c: ComPedido): WorkspaceLanguage {
+  const pessoa = (c as unknown as { get: (chave: string) => unknown }).get('pessoa') as Person | undefined
   if (pessoa?.idioma) return idiomaDaPessoa(pessoa)
   const aceita = c.req.header('accept-language') ?? ''
-  return primeiroIdiomaDaTela(aceita.split(',').map((p) => p.split(';')[0]?.trim() ?? ''))
+  return screenFirstLanguage(aceita.split(',').map((p) => p.split(';')[0]?.trim() ?? ''))
 }
 
-export const idiomaDaPessoa = (pessoa: Pessoa | null | undefined): Idioma =>
-  primeiroIdiomaDaTela(pessoa?.idioma ? [pessoa.idioma] : [])
+export const idiomaDaPessoa = (pessoa: Person | null | undefined): WorkspaceLanguage =>
+  screenFirstLanguage(pessoa?.idioma ? [pessoa.idioma] : [])
 
-export function traduzNoIdioma(idioma: Idioma, texto: string, parametros?: Campos): string {
+export function traduzNoIdioma(idioma: WorkspaceLanguage, texto: string, parametros?: Campos): string {
   const { t } = tradutorDe(idioma)
   if (!parametros) return t(texto)
   const traduzidos = Object.fromEntries(

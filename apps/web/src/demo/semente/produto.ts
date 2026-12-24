@@ -1,4 +1,4 @@
-import type { Agente, Delegacao, Proposta } from '@broto/tipos'
+import type { Agent, Delegation, Proposal } from '@broto/tipos'
 import { falasAntigasDoGeral } from '../conversaLonga'
 import { criaEntrega, direta, disco } from '../criadores'
 import { DIA, delegacoes, eu, HORA, MIN, memorias, novoId, type PessoaD, propostasDemo, ws } from '../estado'
@@ -82,14 +82,14 @@ export function semeiaProduto({
   )
 
   const pede = (
-    de: Agente,
-    para: Agente,
+    de: Agent,
+    para: Agent,
     pedido: string,
     atras: number,
-    fim: Partial<Delegacao>,
+    fim: Partial<Delegation>,
     conversaId: string | null,
   ) => {
-    const d: Delegacao = {
+    const d: Delegation = {
       id: novoId('dl'),
       workspaceId: ws.id,
       deAgenteId: de.id,
@@ -231,7 +231,7 @@ export function semeiaProduto({
   }
   m(dLia.id, eu, 'Rui is spending a lot on simple reports. What can we do?', 50 * MIN)
   {
-    const pr: Proposta = {
+    const pr: Proposal = {
       id: novoId('pr'),
       workspaceId: ws.id,
       agenteId: seiva.id,
@@ -368,7 +368,7 @@ export function semeiaProduto({
   m(dMax.id, max, 'Hi! I am Max, from sales. I prepare proposals and follow up on contacts.', 6 * DIA)
   dMax.lidaEm = t0
 
-  for (const f of falasAntigasDoGeral<PessoaD | Agente>([marina, caio, seiva, rui, eu], DIA, HORA))
+  for (const f of falasAntigasDoGeral<PessoaD | Agent>([marina, caio, seiva, rui, eu], DIA, HORA))
     m(geral.id, f.autor, f.texto, f.atras)
 
   for (const c of [geral, produto, lancamento]) c.lidaEm = t0 - 6 * HORA

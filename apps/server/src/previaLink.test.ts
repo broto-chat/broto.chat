@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { extraiPrevia, PreviasDeLink } from './previaLink'
@@ -129,7 +129,7 @@ describe('page body', () => {
 })
 
 describe('rota /previa', () => {
-  const dir = pastaTemporaria('broto-previa-')
+  const dir = temporaryFolder('broto-previa-')
   let app: ReturnType<typeof criaApp>
   let cookie = ''
   let ws = ''

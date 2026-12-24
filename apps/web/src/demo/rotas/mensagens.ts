@@ -1,4 +1,4 @@
-import { EMOJIS_DE_REACAO, type Reacao } from '@broto/tipos'
+import { REACTION_EMOJIS, type Reaction } from '@broto/tipos'
 import { agendadas, avisa, conversas, ErroPedido, eu, mensagens } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
@@ -13,8 +13,8 @@ export function rotas(p: Pedido): Resposta | undefined {
         'Message not found.',
       )
       if (r4 === 'reacao' && m === 'POST') {
-        const emoji = String(b.emoji ?? '') as Reacao['emoji']
-        if (!(EMOJIS_DE_REACAO as readonly string[]).includes(emoji))
+        const emoji = String(b.emoji ?? '') as Reaction['emoji']
+        if (!(REACTION_EMOJIS as readonly string[]).includes(emoji))
           throw new ErroPedido(400, 'Emoji not in the list.')
         const lista = msg.reacoes ? msg.reacoes.map((r) => ({ ...r, quem: [...r.quem] })) : []
         let r = lista.find((x) => x.emoji === emoji)

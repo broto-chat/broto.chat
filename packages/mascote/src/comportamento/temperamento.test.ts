@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { EXPRESSOES_BROTO } from '@broto/tipos'
+import { BROTO_EXPRESSIONS } from '@broto/tipos'
 import { aleatorioDe, MIN_OCIOSAS, sorteia, temperamento, trocaReacao } from './temperamento'
 
 const catalogo = readFileSync(new URL('../../../../apps/web/public/broto-pet.js', import.meta.url), 'utf8')
@@ -18,7 +18,7 @@ describe('temperament', () => {
   })
 
   test('every profile has 3+ idle ones and catalog ids', () => {
-    for (const exp of EXPRESSOES_BROTO) {
+    for (const exp of BROTO_EXPRESSIONS) {
       for (let i = 0; i < 30; i++) {
         const t = temperamento(`id-${i}`, exp)
         const ids = Object.keys(t.ociosas)

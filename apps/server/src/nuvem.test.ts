@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { criaNuvens, nomeDeHost } from './nuvem'
 
-const dir = pastaTemporaria('broto-nuvem-')
+const dir = temporaryFolder('broto-nuvem-')
 const banco = new Banco()
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any

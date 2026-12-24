@@ -1,4 +1,4 @@
-import type { Evento, Maquina, OrdemRegistrada, RespostaSaude } from '@broto/tipos'
+import type { BrotoEvent, HealthResponse, Machine, RegisteredOrder } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -28,12 +28,12 @@ const duracaoLonga = (s: number) =>
       ? `${Math.floor(s / 3600)} h`
       : `${Math.floor(s / 60)} min`
 
-export function DetalheMaquina({ maquina: m, pode }: { maquina: Maquina; pode: boolean }) {
+export function DetalheMaquina({ maquina: m, pode }: { maquina: Machine; pode: boolean }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [saude, setSaude] = useState<RespostaSaude | null>(null)
-  const [registro, setRegistro] = useState<{ eventos: Evento[]; ordens: OrdemRegistrada[] } | null>(null)
+  const [saude, setSaude] = useState<HealthResponse | null>(null)
+  const [registro, setRegistro] = useState<{ eventos: BrotoEvent[]; ordens: RegisteredOrder[] } | null>(null)
   const [msg, setMsg] = useState('')
   const [remover, setRemover] = useState(false)
   const ligada = m.estado === 'connected'

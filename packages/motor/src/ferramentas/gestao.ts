@@ -1,11 +1,11 @@
 import {
-  dataHoraNoFuso,
-  dataNoFuso,
+  dateInTimezone,
+  dateTimeInTimezone,
+  FIELD_NAME,
   type Id,
-  NOME_CAMPO,
-  nomeModo,
-  PERMISSOES,
-  resumoPolitica,
+  modeName,
+  PERMISSIONS,
+  policySummary,
 } from '@broto/tipos'
 import { confereDados } from '../gestao/confere'
 import { resumoMudanca } from '../gestao/desfaz'
@@ -54,11 +54,11 @@ export const ferramentas: Ferramenta[] = [
         .filter((a) => !a.arquivado)
         .map(
           (a) =>
-            `- ${a.nome}${a.id === ws.ajustes.principalId ? ' (main)' : ''}: ${a.funcao || 'no role'} · ${nomeSetor(a.setorId)} · ${a.provedor}/${a.modelo} · autonomy ${resumoPolitica(a.autonomia)} · ${a.pausado ? 'paused' : a.estado} · looked after by: ${nomePessoa(a.responsavelId)} · ${rotinas.filter((r) => r.agenteId === a.id).length} routines`,
+            `- ${a.nome}${a.id === ws.ajustes.principalId ? ' (main)' : ''}: ${a.funcao || 'no role'} · ${nomeSetor(a.setorId)} · ${a.provedor}/${a.modelo} · autonomy ${policySummary(a.autonomia)} · ${a.pausado ? 'paused' : a.estado} · looked after by: ${nomePessoa(a.responsavelId)} · ${rotinas.filter((r) => r.agenteId === a.id).length} routines`,
         )
       const abertas = ctx.db.propostas(ws.id, 'open')
       return [
-        `Workspace ${ws.nome}: autonomy ${nomeModo(ws.ajustes.autonomia.modo)} (ceiling ${nomeModo(ws.ajustes.autonomia.teto)}), visibility ${ws.ajustes.visibilidade}, language ${ws.ajustes.linguagem}, monthly cap ${ws.ajustes.tetoMensal ?? 'no cap'}, time zone ${ws.ajustes.fuso}.`,
+        `Workspace ${ws.nome}: autonomy ${modeName(ws.ajustes.autonomia.modo)} (ceiling ${modeName(ws.ajustes.autonomia.teto)}), visibility ${ws.ajustes.visibilidade}, language ${ws.ajustes.linguagem}, monthly cap ${ws.ajustes.tetoMensal ?? 'no cap'}, time zone ${ws.ajustes.fuso}.`,
         `Agents (${agentes.length}):\n${agentes.join('\n')}`,
         setores.length
           ? `Sectors: ${setores.map((s) => `${s.nome} (led by: ${nomePessoa(s.responsavelId)})`).join(', ')}`
@@ -91,7 +91,7 @@ export const ferramentas: Ferramenta[] = [
       return [
         `${ag.nome} · ${ag.funcao || 'no role'} · ${ag.provedor}/${ag.modelo} (effort ${ag.esforco})${ag.pausado ? ' · PAUSED' : ''}`,
         `Sector: ${ctx.db.setores(ws.id).find((s) => s.id === ag.setorId)?.nome ?? 'none'} · monthly limit: ${ag.limiteMensal ?? 'none'}`,
-        `Own autonomy: ${resumoPolitica(ag.autonomia)}`,
+        `Own autonomy: ${policySummary(ag.autonomia)}`,
         `Access: ${Object.entries(ag.acessos)
           .map(([g, n]) => `${g}=${n}`)
           .join(', ')}`,
@@ -125,7 +125,7 @@ export const ferramentas: Ferramenta[] = [
       return ms
         .map(
           (m) =>
-            `- ${dataHoraNoFuso(m.criadoEm, wsDe(ctx).ajustes.fuso)} · ${quem(m.autorTipo, m.autorId)}: ${resumoMudanca(m)}${m.desfeitaEm ? ' (undone)' : ''}${m.motivo ? ` — ${m.motivo}` : ''}`,
+            `- ${dateTimeInTimezone(m.criadoEm, wsDe(ctx).ajustes.fuso)} · ${quem(m.autorTipo, m.autorId)}: ${resumoMudanca(m)}${m.desfeitaEm ? ' (undone)' : ''}${m.motivo ? ` — ${m.motivo}` : ''}`,
         )
         .join('\n')
     },
@@ -166,7 +166,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'high',
     titulo: (a) =>
       `Change ${Object.keys((a.mudancas as object) ?? {})
-        .map((k) => NOME_CAMPO[k] ?? k)
+        .map((k) => FIELD_NAME[k] ?? k)
         .join(', ')} of ${txt(a.agente)}`,
     async executa(ctx, a) {
       return aplica(
@@ -193,7 +193,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'high',
     titulo: (a) =>
       `Change ${Object.keys((a.mudancas as object) ?? {})
-        .map((k) => NOME_CAMPO[k] ?? k)
+        .map((k) => FIELD_NAME[k] ?? k)
         .join(', ')} of the workspace`,
     async executa(ctx, a) {
       return aplica(ctx, itemDe(ctx, { tipo: 'alterar_ajustes', mudancas: a.mudancas }), txt(a.motivo))
@@ -264,7 +264,7 @@ export const ferramentas: Ferramenta[] = [
           ? `Team roles:\n${cargos.map((c) => `- ${c.nome}: ${c.permissoes.join(', ') || 'no extra permission'}`).join('\n')}`
           : 'No team roles.',
         cofre.length
-          ? `Vault (names only):\n${cofre.map((i) => `- ${i.nome} (${i.tipo}) · used by: ${i.agentes ? nomes(i.agentes, agentes) : 'all agents'}${i.expiraEm ? ` · expires ${dataNoFuso(i.expiraEm, wsDe(ctx).ajustes.fuso)}` : ''}`).join('\n')}`
+          ? `Vault (names only):\n${cofre.map((i) => `- ${i.nome} (${i.tipo}) · used by: ${i.agentes ? nomes(i.agentes, agentes) : 'all agents'}${i.expiraEm ? ` · expires ${dateInTimezone(i.expiraEm, wsDe(ctx).ajustes.fuso)}` : ''}`).join('\n')}`
           : 'Vault empty.',
         apps.length
           ? `Apps: ${apps.map((c) => `${c.nome} (${c.estado}, ${c.ferramentas.length} tools)`).join(', ')}`
@@ -282,7 +282,7 @@ export const ferramentas: Ferramenta[] = [
               )
               .join(', ')}`
           : 'No machine.',
-        `Permissions a role can grant: ${PERMISSOES.map((p) => `${p.id} (${p.titulo.toLowerCase()})`).join(', ')}`,
+        `Permissions a role can grant: ${PERMISSIONS.map((p) => `${p.id} (${p.titulo.toLowerCase()})`).join(', ')}`,
       ]
         .filter(Boolean)
         .join('\n\n')

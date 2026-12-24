@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { caminhoAtual, caminhoLegado, ROTAS_RENOMEADAS } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { currentPath, legacyPath, RENAMED_ROUTES } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-aliases-')
+const dir = temporaryFolder('broto-aliases-')
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
 const SO_LEITURA_AUTENTICADA = [
   '/api/w/:ws/codex',
@@ -71,25 +71,25 @@ const chama = async (metodo: string, caminho: string, comCookie: boolean) => {
 
 describe('paths in English and aliases in Portuguese', () => {
   test('the table has no repeated path nor alias that collides with a new path', () => {
-    const novos = ROTAS_RENOMEADAS.map(([n]) => n)
-    const antigos = ROTAS_RENOMEADAS.map(([, a]) => a)
+    const novos = RENAMED_ROUTES.map(([n]) => n)
+    const antigos = RENAMED_ROUTES.map(([, a]) => a)
     expect(new Set(novos).size).toBe(novos.length)
     expect(new Set(antigos).size).toBe(antigos.length)
-    for (const n of novos) expect(caminhoAtual(concreto(n, 'w1'))).toBeNull()
-    for (const [n, a] of ROTAS_RENOMEADAS) {
-      expect(caminhoAtual(concreto(a, 'w1'))).toBe(concreto(n, 'w1'))
-      expect(caminhoLegado(concreto(n, 'w1'))).toBe(concreto(a, 'w1'))
+    for (const n of novos) expect(currentPath(concreto(n, 'w1'))).toBeNull()
+    for (const [n, a] of RENAMED_ROUTES) {
+      expect(currentPath(concreto(a, 'w1'))).toBe(concreto(n, 'w1'))
+      expect(legacyPath(concreto(n, 'w1'))).toBe(concreto(a, 'w1'))
     }
   })
 
   test('the parameters stay in the same order and with the same names', () => {
     const nomes = (c: string) => c.split('/').filter((s) => s.startsWith(':'))
-    for (const [n, a] of ROTAS_RENOMEADAS) expect(nomes(n)).toEqual(nomes(a))
+    for (const [n, a] of RENAMED_ROUTES) expect(nomes(n)).toEqual(nomes(a))
   })
 
   test('each new path exists on the server', () => {
     const registradas = new Set(app.app.routes.map((x) => x.path))
-    const faltando = ROTAS_RENOMEADAS.map(([n]) => n).filter(
+    const faltando = RENAMED_ROUTES.map(([n]) => n).filter(
       (n) => !ROTAS_DE_WEBSOCKET.includes(n) && !registradas.has(n),
     )
     expect(faltando).toEqual([])
@@ -97,10 +97,10 @@ describe('paths in English and aliases in Portuguese', () => {
 
   test('no old path remains registered as its own route', () => {
     const registradas = new Set(app.app.routes.map((x) => x.path))
-    expect(ROTAS_RENOMEADAS.map(([, a]) => a).filter((a) => registradas.has(a))).toEqual([])
+    expect(RENAMED_ROUTES.map(([, a]) => a).filter((a) => registradas.has(a))).toEqual([])
   })
 
-  describe.each(ROTAS_RENOMEADAS.filter(([n]) => !ROTAS_DE_WEBSOCKET.includes(n)))(
+  describe.each(RENAMED_ROUTES.filter(([n]) => !ROTAS_DE_WEBSOCKET.includes(n)))(
     '%s <- %s',
     (novo, antigo) => {
       test('no login: same status and same body on every method', async () => {

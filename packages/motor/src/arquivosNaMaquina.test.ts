@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import { ligaCompartilhada } from './motor/roda'
 
@@ -14,7 +14,7 @@ afterEach(() => {
 
 /** Uma máquina de mentira: um mapa de arquivos e as ordens que recebeu. */
 function cena(ligada = true, velha = false) {
-  const pasta = pastaTemporaria('broto-am-')
+  const pasta = temporaryFolder('broto-am-')
   pastas.push(pasta)
   const naMaquina = new Map<string, Buffer>([['projeto/README.md', Buffer.from('# Projeto')]])
   const ordens: Record<string, unknown>[] = []
@@ -171,7 +171,7 @@ describe('file tools with a machine', () => {
 })
 
 test("shared folder on the server: the same place for the team's agents", () => {
-  const r = pastaTemporaria('broto-comp-')
+  const r = temporaryFolder('broto-comp-')
   pastas.push(r)
   const comum = join(r, 'compartilhadas', 'w1')
   const a = join(r, 'agentes', 'a1')

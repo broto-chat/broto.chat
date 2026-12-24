@@ -1,7 +1,7 @@
 /** ADR 0074: busca na web e imagens da web. Sem rede: o fetch e o DNS são trocados. */
 
 import { describe, expect, test } from 'bun:test'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { baixaImagem, buscaNaWeb, formatoDaImagem, lePaginaDuckDuckGo } from './buscaWeb'
 
 const PAGINA_DDG = `
@@ -54,7 +54,7 @@ describe('buscaNaWeb', () => {
         resolver,
         fetch: (async (u: string) => {
           pedidos.push(u)
-          if (u.includes('brave.com')) return new Response('limite', { status: 429 })
+          if (new URL(u).hostname === 'api.search.brave.com') return new Response('limite', { status: 429 })
           return Response.json({
             results: [
               { title: 'Um', url: 'https://um.com', content: 'primeiro' },
@@ -127,7 +127,7 @@ describe('ferramentas', () => {
     const { join } = await import('node:path')
     const f = FERRAMENTAS.find((x) => x.nome === 'mostrar_imagens')
     if (!f) throw new Error('sem a ferramenta')
-    const pasta = pastaTemporaria('broto-img-')
+    const pasta = temporaryFolder('broto-img-')
     const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2])
     const partes: unknown[] = []
     const ctx = {

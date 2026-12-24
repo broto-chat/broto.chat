@@ -1,4 +1,4 @@
-import type { EventoAgenda } from '@broto/tipos'
+import type { EventSchedule } from '@broto/tipos'
 import { Falha } from './falha'
 import { aleatorio, pkce } from './sso'
 
@@ -45,7 +45,7 @@ interface EventoGoogle {
 const LINK_DE_CHAMADA =
   /https:\/\/(?:[\w-]+\.)?(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|whereby\.com|webex\.com|meet\.jit\.si)\/[^\s<>"')]+/i
 
-export function paraEvento(e: EventoGoogle): EventoAgenda | null {
+export function paraEvento(e: EventoGoogle): EventSchedule | null {
   if (!e.id || e.status === 'cancelled') return null
   const diaInteiro = !e.start?.dateTime
   const inicio = Date.parse(e.start?.dateTime ?? e.start?.date ?? '')
@@ -71,13 +71,13 @@ export function paraEvento(e: EventoGoogle): EventoAgenda | null {
   }
 }
 
-export const ehReuniao = (e: EventoAgenda) =>
+export const ehReuniao = (e: EventSchedule) =>
   !e.diaInteiro && !e.recusado && (Boolean(e.link) || e.participantes.length > 1)
 
 export class AgendaGoogle {
   private readonly pendentes = new Map<string, Pendente>()
   private readonly acessos = new Map<string, { token: string; ate: number }>()
-  private readonly cache = new Map<string, { eventos: EventoAgenda[]; ate: number }>()
+  private readonly cache = new Map<string, { eventos: EventSchedule[]; ate: number }>()
 
   constructor(
     private readonly o: {
@@ -198,7 +198,7 @@ export class AgendaGoogle {
     return d.access_token
   }
 
-  async eventos(l: LigacaoGoogle, agora = Date.now()): Promise<EventoAgenda[]> {
+  async eventos(l: LigacaoGoogle, agora = Date.now()): Promise<EventSchedule[]> {
     const c = this.cache.get(l.refresh)
     if (c && c.ate > agora) return c.eventos
     const de = new Date(agora)
@@ -221,7 +221,7 @@ export class AgendaGoogle {
     }
     if (!r.ok) throw new Falha('The calendar answered {status}.', { status: r.status })
     const itens = ((await r.json()) as { items?: EventoGoogle[] }).items ?? []
-    const eventos = itens.map(paraEvento).filter((e): e is EventoAgenda => e !== null)
+    const eventos = itens.map(paraEvento).filter((e): e is EventSchedule => e !== null)
     this.cache.set(l.refresh, { eventos, ate: agora + 120_000 })
     return eventos
   }

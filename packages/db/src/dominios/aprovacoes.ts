@@ -1,19 +1,11 @@
-import type {
-  Aprovacao,
-  ComentarioTarefa,
-  Id,
-  LugarDecisao,
-  MetodoDecisao,
-  Rotina,
-  Tarefa,
-} from '@broto/tipos'
+import type { Approval, DecisionMethod, DecisionPlace, Id, Routine, Task, TaskComment } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { hashDoGatilho, n, novoId, paraAprovacao, paraRotina, paraTarefa } from '../linhas'
 
 export class Aprovacoes extends BaseBanco {
   criaAprovacao(
-    d: Omit<Aprovacao, 'id' | 'estado' | 'decididaPor' | 'decididaEm' | 'criadoEm'> & { chamadaId: string },
+    d: Omit<Approval, 'id' | 'estado' | 'decididaPor' | 'decididaEm' | 'criadoEm'> & { chamadaId: string },
   ) {
     const id = novoId()
     this.roda(
@@ -35,7 +27,7 @@ export class Aprovacoes extends BaseBanco {
       Number(d.irreversivel ?? false),
       Date.now(),
     )
-    return this.aprovacao(id) as Aprovacao & { chamadaId: string }
+    return this.aprovacao(id) as Approval & { chamadaId: string }
   }
 
   aprovacao(id: Id) {
@@ -57,7 +49,7 @@ export class Aprovacoes extends BaseBanco {
     return this.aprovacao(id)
   }
 
-  aprovacoes(workspaceId: Id, estado?: Aprovacao['estado']) {
+  aprovacoes(workspaceId: Id, estado?: Approval['estado']) {
     return (
       estado
         ? this.todos(
@@ -88,8 +80,8 @@ export class Aprovacoes extends BaseBanco {
     id: Id,
     estado: 'approved' | 'declined',
     pessoaId: Id,
-    onde?: LugarDecisao,
-    como?: { metodo?: MetodoDecisao; segurouMs?: number },
+    onde?: DecisionPlace,
+    como?: { metodo?: DecisionMethod; segurouMs?: number },
   ) {
     const r = this.roda(
       `UPDATE approvals SET state = ?, decided_by = ?, decided_at = ?, decided_where = ?, decided_method = ?, held_ms = ? WHERE id = ? AND state = 'pending'`,
@@ -123,14 +115,11 @@ export class Aprovacoes extends BaseBanco {
   }
 
   criaTarefa(
-    d: Pick<Tarefa, 'workspaceId' | 'titulo'> &
+    d: Pick<Task, 'workspaceId' | 'titulo'> &
       Partial<
-        Pick<
-          Tarefa,
-          'descricao' | 'agenteId' | 'criadaPor' | 'conversaId' | 'estado' | 'prazo' | 'prioridade'
-        >
+        Pick<Task, 'descricao' | 'agenteId' | 'criadaPor' | 'conversaId' | 'estado' | 'prazo' | 'prioridade'>
       >,
-  ): Tarefa {
+  ): Task {
     const id = novoId()
     const agora = Date.now()
     const numero = n(
@@ -153,15 +142,15 @@ export class Aprovacoes extends BaseBanco {
       d.prazo ?? null,
       d.prioridade ?? 'normal',
     )
-    return this.tarefa(id) as Tarefa
+    return this.tarefa(id) as Task
   }
 
-  tarefa(id: Id): Tarefa | null {
+  tarefa(id: Id): Task | null {
     const l = this.um('SELECT * FROM tasks WHERE id = ?', id)
     return l ? paraTarefa(l) : null
   }
 
-  tarefas(workspaceId: Id): Tarefa[] {
+  tarefas(workspaceId: Id): Task[] {
     return this.todos('SELECT * FROM tasks WHERE workspace_id = ? ORDER BY number DESC', workspaceId).map(
       paraTarefa,
     )
@@ -171,7 +160,7 @@ export class Aprovacoes extends BaseBanco {
     id: Id,
     d: Partial<
       Pick<
-        Tarefa,
+        Task,
         | 'titulo'
         | 'descricao'
         | 'estado'
@@ -213,10 +202,10 @@ export class Aprovacoes extends BaseBanco {
     return this.tarefa(id)
   }
 
-  comentaTarefa(id: Id, c: Omit<ComentarioTarefa, 'id' | 'em'>) {
+  comentaTarefa(id: Id, c: Omit<TaskComment, 'id' | 'em'>) {
     const t = this.tarefa(id)
     if (!t) return null
-    const novo: ComentarioTarefa = { ...c, id: novoId(), em: Date.now() }
+    const novo: TaskComment = { ...c, id: novoId(), em: Date.now() }
     return this.atualizaTarefa(id, { comentarios: [...t.comentarios, novo] })
   }
 
@@ -225,9 +214,9 @@ export class Aprovacoes extends BaseBanco {
   }
 
   criaRotina(
-    d: Pick<Rotina, 'workspaceId' | 'agenteId' | 'nome' | 'quando' | 'instrucao'> &
-      Partial<Pick<Rotina, 'conversaId' | 'proximaEm' | 'gatilho' | 'token'>>,
-  ): Rotina {
+    d: Pick<Routine, 'workspaceId' | 'agenteId' | 'nome' | 'quando' | 'instrucao'> &
+      Partial<Pick<Routine, 'conversaId' | 'proximaEm' | 'gatilho' | 'token'>>,
+  ): Routine {
     const id = novoId()
     this.roda(
       `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash)
@@ -244,17 +233,17 @@ export class Aprovacoes extends BaseBanco {
       d.gatilho ?? 'schedule',
       d.token ? hashDoGatilho(d.token) : null,
     )
-    return { ...(this.rotina(id) as Rotina), token: d.token ?? null }
+    return { ...(this.rotina(id) as Routine), token: d.token ?? null }
   }
 
-  trocaTokenDaRotina(id: Id, token: string): Rotina | null {
+  trocaTokenDaRotina(id: Id, token: string): Routine | null {
     const r = this.um("SELECT id FROM routines WHERE id = ? AND trigger_type = 'webhook'", id)
     if (!r) return null
     this.roda('UPDATE routines SET token_hash = ?, token = NULL WHERE id = ?', hashDoGatilho(token), id)
-    return { ...(this.rotina(id) as Rotina), token }
+    return { ...(this.rotina(id) as Routine), token }
   }
 
-  rotinaPorToken(token: string): Rotina | null {
+  rotinaPorToken(token: string): Routine | null {
     const l = this.um(
       "SELECT * FROM routines WHERE token_hash = ? AND trigger_type = 'webhook'",
       hashDoGatilho(token),
@@ -262,22 +251,22 @@ export class Aprovacoes extends BaseBanco {
     return l ? paraRotina(l) : null
   }
 
-  rotina(id: Id): Rotina | null {
+  rotina(id: Id): Routine | null {
     const l = this.um('SELECT * FROM routines WHERE id = ?', id)
     return l ? paraRotina(l) : null
   }
 
-  rotinas(workspaceId: Id): Rotina[] {
+  rotinas(workspaceId: Id): Routine[] {
     return this.todos('SELECT * FROM routines WHERE workspace_id = ? ORDER BY next_at', workspaceId).map(
       paraRotina,
     )
   }
 
-  rotinasGithubAtivas(): Rotina[] {
+  rotinasGithubAtivas(): Routine[] {
     return this.todos("SELECT * FROM routines WHERE trigger_type = 'github' AND active = 1").map(paraRotina)
   }
 
-  rotinasVencidas(agora: number): Rotina[] {
+  rotinasVencidas(agora: number): Routine[] {
     return this.todos(
       'SELECT * FROM routines WHERE active = 1 AND next_at IS NOT NULL AND next_at <= ?',
       agora,
@@ -288,7 +277,7 @@ export class Aprovacoes extends BaseBanco {
     id: Id,
     d: Partial<
       Pick<
-        Rotina,
+        Routine,
         'nome' | 'quando' | 'instrucao' | 'ativa' | 'proximaEm' | 'ultimaEm' | 'ultimoEstado' | 'conversaId'
       >
     >,

@@ -1,12 +1,12 @@
 import { TabelaZeladoria } from '@broto/db/zeladoria'
-import { decisaoDaResposta, GRUPO_ZELADORIA, OPCOES_ZELADORIA } from '@broto/tipos'
+import { HOUSEKEEPING_GROUP, HOUSEKEEPING_OPTIONS, responseDecision } from '@broto/tipos'
 import { aplicaDecisao } from '../zeladoriaMotor'
 import type { Contexto, Ferramenta } from './comum'
 
 const txt = (v: unknown) => (typeof v === 'string' ? v : '')
 
 function cartaoDoAchado(ctx: Contexto, pergunta: string) {
-  const opcoes = JSON.stringify(OPCOES_ZELADORIA.map((o) => o.texto))
+  const opcoes = JSON.stringify(HOUSEKEEPING_OPTIONS.map((o) => o.texto))
   return ctx.db
     .aprovacoesDaExecucao(ctx.execucao.id)
     .filter(
@@ -25,7 +25,7 @@ export const ORDEM = 15
 export const ferramentas: Ferramenta[] = [
   {
     nome: 'decidir_zeladoria',
-    grupo: GRUPO_ZELADORIA,
+    grupo: HOUSEKEEPING_GROUP,
     nivel: 'escrever',
     categoria: 'agentes',
     descricao:
@@ -50,10 +50,10 @@ export const ferramentas: Ferramenta[] = [
       if (!cartao?.resposta)
         throw new Error(
           `no answer yet: ask with perguntar, question "${achado.pergunta}", options ${JSON.stringify(
-            OPCOES_ZELADORIA.map((o) => o.texto),
+            HOUSEKEEPING_OPTIONS.map((o) => o.texto),
           )} and another one set to false`,
         )
-      const decisao = decisaoDaResposta(cartao.resposta)
+      const decisao = responseDecision(cartao.resposta)
       if (!decisao)
         return `The person answered "${cartao.resposta}", which is not one of the options. Nothing changed; say so in the conversation.`
       return aplicaDecisao({ db: ctx.db, recebe: (d) => ctx.recebe?.(d) }, achado, decisao, {

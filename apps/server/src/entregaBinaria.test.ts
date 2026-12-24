@@ -6,11 +6,11 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-entrega-binaria-')
+const dir = temporaryFolder('broto-entrega-binaria-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>

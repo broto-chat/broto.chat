@@ -7,14 +7,14 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 // cadastro faz hash de senha: em máquina cheia passa dos 5s padrão
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-scim-')
+const dir = temporaryFolder('broto-scim-')
 // vários cadastros e erros esperados do mesmo IP: sobe o limite de tentativas (#22) só aqui
 const cfg = config({
   DATA_DIR: dir,

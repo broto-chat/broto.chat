@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { VALORES_RENOMEADOS } from '@broto/tipos'
+import { RENAMED_VALUES } from '@broto/tipos'
 import mapa from '../valores-em-ingles.json'
 import { Banco } from './index'
 import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
@@ -91,7 +91,7 @@ test('the runtime table of renamed values equals the migrated groups of the map'
   for (const g of GRUPOS_MIGRADOS)
     for (const [chave, coluna] of Object.entries(GRUPOS_DE_VALORES[g]?.columns ?? {}))
       doMapa[chave] = coluna.values
-  expect(VALORES_RENOMEADOS).toEqual(doMapa as typeof VALORES_RENOMEADOS)
+  expect(RENAMED_VALUES).toEqual(doMapa as typeof RENAMED_VALUES)
   expect(mapa.groups).toBe(GRUPOS_DE_VALORES as typeof mapa.groups)
 })
 

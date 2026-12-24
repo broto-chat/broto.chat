@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import type { Agente, Id, Ordem } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Agent, Id, Order } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { dicaDePaginaVazia } from './ferramentas/web'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
-  const dataDir = pastaTemporaria('broto-ajuda-tela-')
+  const dataDir = temporaryFolder('broto-ajuda-tela-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
@@ -35,11 +35,11 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
     },
   }
   let assumida: Id | null = null
-  const ordens: Ordem[] = []
+  const ordens: Order[] = []
   const central: MaquinasDoMotor = {
     ligada: () => true,
     assumidaPor: () => assumida,
-    async pede<T>(_m: Id, o: Ordem) {
+    async pede<T>(_m: Id, o: Order) {
       ordens.push(o)
       return { png: 'iVBORw0KGgo=', largura: 1280, altura: 800 } as T
     },
@@ -51,7 +51,7 @@ function prepara(chamadas: Chamada[], comMaquinaDoTime = true) {
     chave: () => undefined,
     ollamaUrl: 'http://localhost:11434',
     claudeBin: 'claude',
-    provedorDe: (_a: Agente) => provedor,
+    provedorDe: (_a: Agent) => provedor,
     maquinas: central,
     ...(comMaquinaDoTime ? { maquinaPadrao: () => maquina.id } : {}),
   })

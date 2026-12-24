@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Banco } from '@broto/db'
-import { type Agente, chaveApp, type Execucao, montaCaixa } from '@broto/tipos'
+import { type Agent, appKey, buildInbox, type Run } from '@broto/tipos'
 import {
   acionaVerificador,
   escolheVerificador,
@@ -37,11 +37,11 @@ function time() {
       responsavelId: p.id,
       acessos,
     })
-  const pode = { comandos: 'escrever' as const, [chaveApp(github.id)]: 'escrever' as const }
+  const pode = { comandos: 'escrever' as const, [appKey(github.id)]: 'escrever' as const }
   const caio = dev('Caio', pode)
   const execucao = db.criaExecucao({ workspaceId: w.id, agenteId: caio.id, pedido: 'juntar', pessoaId: p.id })
-  const enfileiradas: Execucao[] = []
-  const ctxDe = (agente: Agente, e: Execucao = execucao) =>
+  const enfileiradas: Run[] = []
+  const ctxDe = (agente: Agent, e: Run = execucao) =>
     ({
       db,
       agente,
@@ -49,7 +49,7 @@ function time() {
       pasta: '.',
       avisa: () => {},
       partes: [],
-      enfileira: (x: Execucao) => enfileiradas.push(x),
+      enfileira: (x: Run) => enfileiradas.push(x),
     }) as Contexto
   return { db, p, w, dev, pode, caio, ctx: ctxDe(caio), ctxDe, enfileiradas }
 }
@@ -72,7 +72,7 @@ describe('quem verifica', () => {
     const base = {
       agentes: db.agentes(caio.workspaceId),
       principalId: null,
-      github: (a: Agente) => escreveNoGithub(db, a),
+      github: (a: Agent) => escreveNoGithub(db, a),
     }
     const fila = (id: string) => (id === bia.id ? 2 : 0)
     expect(escolheVerificador({ ...base, autores: new Set([caio.id]), fila })?.id).toBe(leo.id)
@@ -87,7 +87,7 @@ describe('quem verifica', () => {
     expect(enfileiradas).toHaveLength(0)
     const pedido = db.pedidoVerificacao(w.id, 'time/app', 'p1')
     expect(pedido).toMatchObject({ estado: 'no_candidate', verificadorId: null, autorId: caio.id })
-    const itens = montaCaixa({
+    const itens = buildInbox({
       pessoa: p,
       agentes: db.agentes(w.id),
       conversas: [],
@@ -114,7 +114,7 @@ describe('acionar o verificador', () => {
     const r = acionaVerificador(ctx, { ...pr(), autores: new Set([caio.id]) })
     expect(r).toContain('I asked Bia')
     expect(enfileiradas).toHaveLength(1)
-    const x = enfileiradas[0] as Execucao
+    const x = enfileiradas[0] as Run
     expect(x.agenteId).toBe(bia.id)
     expect(x.conversaId).toBeNull()
     expect(x.pedido).toContain('preparar_copia')
@@ -140,7 +140,7 @@ describe('acionar o verificador', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
-    db.atualizaExecucao((enfileiradas[0] as Execucao).id, { estado: 'ready' })
+    db.atualizaExecucao((enfileiradas[0] as Run).id, { estado: 'ready' })
     expect(acionaVerificador(ctx, pr())).toContain('finished without giving a verdict')
     expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
     expect(enfileiradas).toHaveLength(1)
@@ -176,12 +176,12 @@ describe('acionar o verificador', () => {
     const { dev, pode, ctx, ctxDe, enfileiradas, caio } = time()
     const bia = dev('Bia', pode)
     acionaVerificador(ctx, pr())
-    const daBia = ctxDe(bia, enfileiradas[0] as Execucao)
+    const daBia = ctxDe(bia, enfileiradas[0] as Run)
     const v = { repositorio: 'time/app', patchId: 'p1', numero: 7, aprovado: true, motivo: 'faz o que diz' }
     voltaAoAutor(daBia, v)
     voltaAoAutor(daBia, v)
     expect(enfileiradas).toHaveLength(2)
     expect(enfileiradas[1]).toMatchObject({ agenteId: caio.id })
-    expect((enfileiradas[1] as Execucao).pedido).toContain('Try to merge again')
+    expect((enfileiradas[1] as Run).pedido).toContain('Try to merge again')
   })
 })

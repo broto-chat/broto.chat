@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/motor'
-import { descreveErro, redige } from '@broto/tipos'
+import { describeError, redact } from '@broto/tipos'
 import { criaApp } from './app'
 import { criaCifra, segredoMestre } from './cifra'
 import { RegistroErros } from './observabilidade'
@@ -21,14 +21,14 @@ if (process.argv[2] === 'copia') {
   try {
     Banco.copiaDe(join(c.DATA_DIR, 'broto.db'), destino)
   } catch (e) {
-    console.error(`backup failed: ${redige(e instanceof Error ? e.message : String(e))}`)
+    console.error(`backup failed: ${redact(e instanceof Error ? e.message : String(e))}`)
     process.exit(1)
   }
   try {
     Banco.defineEstadoNoArquivo(join(c.DATA_DIR, 'broto.db'), 'copia', { em: Date.now(), destino })
   } catch (e) {
     console.error(
-      `backup ready, but it could not be recorded: ${redige(e instanceof Error ? e.message : String(e))}`,
+      `backup ready, but it could not be recorded: ${redact(e instanceof Error ? e.message : String(e))}`,
     )
   }
   console.log(`backup ready at ${destino}`)
@@ -109,12 +109,12 @@ const {
   disco: lerDisco,
 })
 process.on('uncaughtException', (e) => {
-  console.error('unhandled error, shutting down:', descreveErro(e))
+  console.error('unhandled error, shutting down:', describeError(e))
   process.exit(1)
 })
 process.on('unhandledRejection', (e) => {
   erros.registra('servidor', e, 'promessa')
-  console.error('unhandled promise rejection:', descreveErro(e))
+  console.error('unhandled promise rejection:', describeError(e))
 })
 motor.inicia(c.AGENDADOR_MS)
 const zeladoria = new Zeladoria({
@@ -140,7 +140,7 @@ const zeladoria = new Zeladoria({
   },
 })
 const relogioDaZeladoria = setInterval(
-  () => zeladoria.volta().catch((e) => console.error('zeladoria:', descreveErro(e))),
+  () => zeladoria.volta().catch((e) => console.error('zeladoria:', describeError(e))),
   c.AGENDADOR_MS,
 )
 
@@ -157,10 +157,10 @@ const servidor = Bun.serve({
 try {
   confereContasIaAntigas()
 } catch (e) {
-  console.error('AI accounts with an old address:', descreveErro(e))
+  console.error('AI accounts with an old address:', describeError(e))
 }
-religaMaquinas().catch((e) => console.error('machines on this server:', descreveErro(e)))
-telegram.religa().catch((e) => console.error('Telegram bots:', descreveErro(e)))
+religaMaquinas().catch((e) => console.error('machines on this server:', describeError(e)))
+telegram.religa().catch((e) => console.error('Telegram bots:', describeError(e)))
 console.log(`broto.chat at http://localhost:${servidor.port} · data in ${c.DATA_DIR}`)
 
 const encerra = async () => {

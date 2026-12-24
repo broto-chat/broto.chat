@@ -1,16 +1,16 @@
-import type { ContaIa, Id, ItemCofre } from '@broto/tipos'
+import type { AiAccount, Id, VaultItem } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, novoId, paraContaIa, paraItemCofre, s } from '../linhas'
 
 export class Cofre extends BaseBanco {
   criaItemCofre(
     d: Pick<
-      ItemCofre,
+      VaultItem,
       'workspaceId' | 'tipo' | 'nome' | 'site' | 'usuario' | 'descricao' | 'agentes' | 'criadoPor'
     > &
-      Partial<Pick<ItemCofre, 'expiraEm'>>,
+      Partial<Pick<VaultItem, 'expiraEm'>>,
     valorCifrado: string,
-  ): ItemCofre {
+  ): VaultItem {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -30,15 +30,15 @@ export class Cofre extends BaseBanco {
       agora,
       d.expiraEm ?? null,
     )
-    return this.itemCofre(id) as ItemCofre
+    return this.itemCofre(id) as VaultItem
   }
 
-  itemCofre(id: Id): ItemCofre | null {
+  itemCofre(id: Id): VaultItem | null {
     const l = this.um('SELECT * FROM vault WHERE id = ?', id)
     return l ? paraItemCofre(l) : null
   }
 
-  itemCofrePorNome(workspaceId: Id, nome: string): ItemCofre | null {
+  itemCofrePorNome(workspaceId: Id, nome: string): VaultItem | null {
     const l = this.um(
       'SELECT * FROM vault WHERE workspace_id = ? AND lower(name) = lower(?)',
       workspaceId,
@@ -47,7 +47,7 @@ export class Cofre extends BaseBanco {
     return l ? paraItemCofre(l) : null
   }
 
-  cofre(workspaceId: Id): ItemCofre[] {
+  cofre(workspaceId: Id): VaultItem[] {
     return this.todos('SELECT * FROM vault WHERE workspace_id = ? ORDER BY type, name', workspaceId).map(
       paraItemCofre,
     )
@@ -60,10 +60,10 @@ export class Cofre extends BaseBanco {
 
   atualizaItemCofre(
     id: Id,
-    d: Partial<Pick<ItemCofre, 'nome' | 'site' | 'usuario' | 'descricao' | 'agentes' | 'expiraEm'>> & {
+    d: Partial<Pick<VaultItem, 'nome' | 'site' | 'usuario' | 'descricao' | 'agentes' | 'expiraEm'>> & {
       valorCifrado?: string
     },
-  ): ItemCofre | null {
+  ): VaultItem | null {
     const it = this.itemCofre(id)
     if (!it) return null
     const x = { ...it, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
@@ -91,9 +91,12 @@ export class Cofre extends BaseBanco {
   }
 
   criaContaIa(
-    d: Pick<ContaIa, 'workspaceId' | 'provedor' | 'apelido' | 'email' | 'plano' | 'ultimos4' | 'criadoPor'> &
-      Partial<Pick<ContaIa, 'id' | 'runtime' | 'enderecoBase' | 'modelo'>>,
-  ): ContaIa {
+    d: Pick<
+      AiAccount,
+      'workspaceId' | 'provedor' | 'apelido' | 'email' | 'plano' | 'ultimos4' | 'criadoPor'
+    > &
+      Partial<Pick<AiAccount, 'id' | 'runtime' | 'enderecoBase' | 'modelo'>>,
+  ): AiAccount {
     const id = d.id ?? novoId()
     const agora = Date.now()
     const ordem = n(
@@ -120,10 +123,10 @@ export class Cofre extends BaseBanco {
       d.enderecoBase ?? '',
       d.modelo ?? '',
     )
-    return this.contaIa(id) as ContaIa
+    return this.contaIa(id) as AiAccount
   }
 
-  contaIa(id: Id): ContaIa | null {
+  contaIa(id: Id): AiAccount | null {
     const l = this.um('SELECT * FROM ai_accounts WHERE id = ?', id)
     return l ? paraContaIa(l) : null
   }

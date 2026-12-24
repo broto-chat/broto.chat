@@ -1,39 +1,39 @@
 import {
-  type Agente,
-  AJUSTES_PADRAO,
-  type Aprovacao,
-  type AutoriaPr,
-  type Aviso,
-  type CargoTime,
-  type Conexao,
-  type ContaIa,
-  type Conversa,
-  type Convite,
-  type Delegacao,
-  type Entrega,
-  type Escopo,
-  type Evento,
-  type Execucao,
-  type FerramentaApp,
-  type Habilidade,
-  type ItemCofre,
-  type Maquina,
-  type Memoria,
-  type Mensagem,
-  type MensagemAgendada,
-  type Mudanca,
-  type PaginaWiki,
-  type PapelAutoria,
-  type Participante,
-  type PedidoVerificacao,
-  type Proposta,
-  type Reuniao,
-  type Rotina,
-  type Sessao,
-  type Setor,
-  type Tarefa,
-  type TrechoReuniao,
-  type VereditoPr,
+  type Agent,
+  type AiAccount,
+  type Approval,
+  type AppTool,
+  type AuthorshipRole,
+  type BrotoEvent,
+  type CheckRequest,
+  type Connection,
+  type Conversation,
+  DEFAULT_SETTINGS,
+  type Delegation,
+  type Delivery,
+  type Department,
+  type Invite,
+  type Machine,
+  type ManagementChange,
+  type Meeting,
+  type MeetingSnippet,
+  type Memory,
+  type Message,
+  type Notice,
+  type Participant,
+  type PrAuthorship,
+  type Proposal,
+  type PrVerdict,
+  type Routine,
+  type Run,
+  type ScheduledMessage,
+  type Scope,
+  type Session,
+  type Skill,
+  type Task,
+  type TeamRole,
+  type VaultItem,
+  type WikiPage,
   type Workspace,
 } from '@broto/tipos'
 
@@ -75,7 +75,7 @@ export interface PessoaD {
   cargo: 'owner' | 'admin' | 'member'
   cargos: string[]
   setores?: string[]
-  escopo?: Escopo | null
+  escopo?: Scope | null
   foto?: string | null
   idioma?: 'pt-BR' | 'en' | 'es'
   doisFatores?: boolean
@@ -130,9 +130,9 @@ export const membrosDemo = () =>
     escopo: escopo ?? null,
   }))
 
-export const convites: Convite[] = []
+export const convites: Invite[] = []
 
-export const sessoesDemo: Sessao[] = [
+export const sessoesDemo: Session[] = [
   {
     id: 's-este',
     tipo: 'browser',
@@ -157,14 +157,14 @@ export const ws: Workspace = {
   id: 'broto',
   nome: 'Broto Team',
   criadoEm: agora() - 40 * DIA,
-  ajustes: { ...AJUSTES_PADRAO },
+  ajustes: { ...DEFAULT_SETTINGS },
 }
 
-export const agentes: Agente[] = []
+export const agentes: Agent[] = []
 
-export const setores: Setor[] = []
+export const setores: Department[] = []
 
-export const cargosTime: CargoTime[] = [
+export const cargosTime: TeamRole[] = [
   {
     id: 'ct-lider',
     workspaceId: 'broto',
@@ -185,43 +185,45 @@ export const cargosTime: CargoTime[] = [
   },
 ]
 
-export const conversas: (Conversa & { lidaEm: number })[] = []
+export const conversas: (Conversation & { lidaEm: number })[] = []
 
-export const participantes = new Map<string, Participante[]>()
+export const participantes = new Map<string, Participant[]>()
 
-export const mensagens: Mensagem[] = []
+export const mensagens: Message[] = []
 
-export const execucoes: Execucao[] = []
+export const execucoes: Run[] = []
 
-export const delegacoes: Delegacao[] = []
+export const delegacoes: Delegation[] = []
 
-export const aprovacoes: Aprovacao[] = []
+export const aprovacoes: Approval[] = []
 
-export const mudancasDemo: Mudanca[] = []
+export const mudancasDemo: ManagementChange[] = []
 
-export const propostasDemo: Proposta[] = []
+export const propostasDemo: Proposal[] = []
 
-export const tarefas: Tarefa[] = []
+export const tarefas: Task[] = []
 
-export const rotinas: Rotina[] = []
+export const rotinas: Routine[] = []
 
-export const entregas: Entrega[] = []
+export const entregas: Delivery[] = []
 
-export const eventos: Evento[] = []
+export const eventos: BrotoEvent[] = []
 
 export const discos = new Map<string, Map<string, string>>()
 
-export const memorias: Memoria[] = []
+export const memorias: Memory[] = []
 
-export const habilidades: Habilidade[] = []
+export const habilidades: Skill[] = []
 
-export const agendadas: MensagemAgendada[] = []
+export const agendadas: ScheduledMessage[] = []
 
-export const reunioesDemo: Reuniao[] = []
+export const reunioesDemo: Meeting[] = []
 
-export const trechosDemo: TrechoReuniao[] = []
+export const trechosDemo: MeetingSnippet[] = []
 
-export const contaDemo = (o: Partial<ContaIa> & Pick<ContaIa, 'id' | 'provedor' | 'apelido'>): ContaIa => ({
+export const contaDemo = (
+  o: Partial<AiAccount> & Pick<AiAccount, 'id' | 'provedor' | 'apelido'>,
+): AiAccount => ({
   workspaceId: 'w-demo',
   email: '',
   plano: '',
@@ -236,7 +238,7 @@ export const contaDemo = (o: Partial<ContaIa> & Pick<ContaIa, 'id' | 'provedor' 
   ...o,
 })
 
-export const contasIa: ContaIa[] = [
+export const contasIa: AiAccount[] = [
   contaDemo({
     id: 'ci-1',
     provedor: 'claude-code',
@@ -258,7 +260,7 @@ export const contasIa: ContaIa[] = [
   contaDemo({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ordem: 2 }),
 ]
 
-export const conexoes: Conexao[] = []
+export const conexoes: Connection[] = []
 
 export const caixaEstado = { vistaEm: agora() - 5 * HORA, arquivadas: [] as string[] }
 
@@ -306,7 +308,7 @@ const verificacaoDemo = {
   origemTarefaId: null,
 }
 
-export const vereditosDeExemplo: VereditoPr[] = [
+export const vereditosDeExemplo: PrVerdict[] = [
   {
     ...verificacaoDemo,
     id: 'vd-1',
@@ -351,7 +353,7 @@ export const vereditosDeExemplo: VereditoPr[] = [
   },
 ]
 
-export const pedidosDeExemplo: PedidoVerificacao[] = [
+export const pedidosDeExemplo: CheckRequest[] = [
   {
     ...verificacaoDemo,
     id: 'pv-1',
@@ -380,7 +382,7 @@ export const pedidosDeExemplo: PedidoVerificacao[] = [
   },
 ]
 
-const autor = (agenteId: string, repositorio: string, ramo: string, papel: PapelAutoria): AutoriaPr => ({
+const autor = (agenteId: string, repositorio: string, ramo: string, papel: AuthorshipRole): PrAuthorship => ({
   workspaceId: 'ws-demo',
   repositorio,
   ramo,
@@ -391,7 +393,7 @@ const autor = (agenteId: string, repositorio: string, ramo: string, papel: Papel
   em: agora() - 6 * HORA,
 })
 
-export const autoriaDeExemplo: AutoriaPr[] = [
+export const autoriaDeExemplo: PrAuthorship[] = [
   autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'created_branch'),
   autor('ag-teo', 'time-broto/site', 'feat/annual-pricing', 'opened_pr'),
   autor('ag-ana', 'time-broto/site', 'fix/footer', 'created_branch'),
@@ -402,7 +404,7 @@ export const autoriaDeExemplo: AutoriaPr[] = [
   autor('ag-rui', 'time-broto/app', 'feat/notifications', 'created_branch'),
 ]
 
-export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva = false): FerramentaApp => ({
+export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva = false): AppTool => ({
   nome,
   titulo,
   descricao: titulo,
@@ -412,7 +414,7 @@ export const f = (nome: string, titulo: string, soLeitura: boolean, destrutiva =
   impressao: `demo-${nome}`,
 })
 
-export const FERRAMENTAS_DEMO: Record<string, FerramentaApp[]> = {
+export const FERRAMENTAS_DEMO: Record<string, AppTool[]> = {
   github: [
     f('search_issues', 'Search issues', true),
     f('get_pull_request', 'Read pull request', true),
@@ -459,17 +461,17 @@ export const FERRAMENTAS_DEMO: Record<string, FerramentaApp[]> = {
   mcp: [f('consultar', 'Query', true), f('registrar', 'Log', false)],
 }
 
-export const ouvintes = new Set<(a: Aviso) => void>()
+export const ouvintes = new Set<(a: Notice) => void>()
 
-export const avisa = (a: Aviso) => {
+export const avisa = (a: Notice) => {
   for (const o of ouvintes) o(structuredClone(a))
 }
 
-export const paginas: PaginaWiki[] = []
+export const paginas: WikiPage[] = []
 
-export const maquinas: Maquina[] = []
+export const maquinas: Machine[] = []
 
-export const cofre: ItemCofre[] = []
+export const cofre: VaultItem[] = []
 
 export const assumidas = new Map<string, string>()
 
@@ -479,4 +481,4 @@ export const paradas = new Set<string>()
 
 export const filas = new Map<string, Promise<void>>()
 
-export const esperasDelegacao = new Map<string, (d: Delegacao) => void>()
+export const esperasDelegacao = new Map<string, (d: Delegation) => void>()

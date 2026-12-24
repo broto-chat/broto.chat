@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { idiomaDaTela } from '@broto/tipos'
+import { screenLanguage } from '@broto/tipos'
 import { spawn, spawnSync } from 'bun'
 import raiz from '../../../package.json'
 import { PACOTES_AREA, PACOTES_TELA } from '../../maquina/src/areaDeTrabalho'
@@ -30,7 +30,7 @@ const { values: o, positionals } = parseArgs({
   },
 })
 
-const idioma = idiomaDaTela(o.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale)
+const idioma = screenLanguage(o.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale)
 defineIdioma(idioma)
 defineIdiomaMaquina(idioma)
 const [comando = 'ajuda', sub] = positionals

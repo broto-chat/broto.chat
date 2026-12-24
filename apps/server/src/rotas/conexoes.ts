@@ -1,13 +1,13 @@
 import { conexoesStdio } from '@broto/config'
 import { nomeDeHabilidade, STDIO_DESLIGADO, segredosDaConexao } from '@broto/motor'
 import {
-  argsSemSegredo,
-  CATALOGO_APPS,
-  type CabecalhoConexao,
-  type Conexao,
-  cabecalhoInvalido,
-  chaveApp,
-  urlSemSegredo,
+  APPS_CATALOG,
+  appKey,
+  argsWithoutSecret,
+  type Connection,
+  type ConnectionHeader,
+  invalidHeader,
+  urlWithoutSecret,
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
@@ -40,23 +40,23 @@ export function rotas({
 
   w.get('/app-catalog', (c) => {
     const stdio = conexoesStdio(cfg)
-    return c.json({ stdio, apps: CATALOGO_APPS.filter((x) => stdio || x.transporte !== 'stdio') })
+    return c.json({ stdio, apps: APPS_CATALOG.filter((x) => stdio || x.transporte !== 'stdio') })
   })
 
   const esquemaCabecalhos = z
     .array(z.object({ nome: z.string().trim().max(100), valor: z.string().max(4000) }))
     .max(20)
-  const confereCabecalhos = (lista: CabecalhoConexao[]) => {
+  const confereCabecalhos = (lista: ConnectionHeader[]) => {
     const vistos = new Set<string>()
     for (const h of lista) {
-      const motivo = cabecalhoInvalido(h)
+      const motivo = invalidHeader(h)
       if (motivo) throw new ErroPedido(400, motivo)
       const k = h.nome.toLowerCase()
       if (vistos.has(k)) throw new ErroPedido(400, 'The header {name} appears twice.', { name: h.nome })
       vistos.add(k)
     }
   }
-  const guardaCabecalhos = async (conexao: Conexao, lista: CabecalhoConexao[]) => {
+  const guardaCabecalhos = async (conexao: Connection, lista: ConnectionHeader[]) => {
     if (lista.length)
       db.guardaSegredo(
         conexao.workspaceId,
@@ -68,7 +68,7 @@ export function rotas({
   }
 
   const guardaCredenciais = async (
-    conexao: Conexao,
+    conexao: Connection,
     b: { token?: string | undefined; clienteId?: string | undefined; clienteSegredo?: string | undefined },
   ) => {
     if (b.token)
@@ -96,7 +96,7 @@ export function rotas({
     }
   }
 
-  const mudaDestino = (conexao: Conexao, url: string | undefined, args: string[] | undefined) => {
+  const mudaDestino = (conexao: Connection, url: string | undefined, args: string[] | undefined) => {
     if (conexao.transporte === 'http') {
       if (!url) return false
       try {
@@ -145,7 +145,7 @@ export function rotas({
         agentes: z.array(z.string()).optional(),
       }),
     )
-    const modelo = CATALOGO_APPS.find((x) => x.id === b.app)
+    const modelo = APPS_CATALOG.find((x) => x.id === b.app)
     if (!modelo && b.app !== 'mcp') throw new ErroPedido(400, 'Unknown app.')
     const transporte = b.transporte ?? modelo?.transporte ?? 'http'
     const url = b.url ?? modelo?.url
@@ -206,7 +206,7 @@ export function rotas({
     for (const a of db.agentes(ws.id)) {
       if (b.agentes && !b.agentes.includes(a.id)) continue
       const nivel = a.id === ws.ajustes.principalId ? 'escrever' : 'ler'
-      const novo = db.atualizaAgente(a.id, { acessos: { ...a.acessos, [chaveApp(conexao.id)]: nivel } })
+      const novo = db.atualizaAgente(a.id, { acessos: { ...a.acessos, [appKey(conexao.id)]: nivel } })
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }
     db.registra({
@@ -219,8 +219,8 @@ export function rotas({
         conexaoId: conexao.id,
         app: b.app,
         transporte,
-        url: urlSemSegredo(conexao.url),
-        args: argsSemSegredo(conexao.args),
+        url: urlWithoutSecret(conexao.url),
+        args: argsWithoutSecret(conexao.args),
         ...(conexao.cabecalhos.length ? { cabecalhos: conexao.cabecalhos } : {}),
       },
     })
@@ -354,8 +354,8 @@ export function rotas({
     const muda = {
       ...(b.nome && b.nome !== conexao.nome ? { nome: b.nome } : {}),
       ...(b.ligada !== undefined ? { ligada: b.ligada } : {}),
-      ...(mudouUrl && b.url ? { url: urlSemSegredo(b.url) } : {}),
-      ...(mudouArgs && b.args ? { args: argsSemSegredo(b.args) } : {}),
+      ...(mudouUrl && b.url ? { url: urlWithoutSecret(b.url) } : {}),
+      ...(mudouArgs && b.args ? { args: argsWithoutSecret(b.args) } : {}),
       ...(destinoNovo ? { credenciais: b.token ? 'trocadas' : 'apagadas' } : {}),
     }
     if (Object.keys(muda).length)
@@ -367,8 +367,8 @@ export function rotas({
         antes: {
           ...('nome' in muda ? { nome: conexao.nome } : {}),
           ...('ligada' in muda ? { ligada: conexao.estado !== 'disconnected' } : {}),
-          ...(mudouUrl ? { url: urlSemSegredo(conexao.url) } : {}),
-          ...(mudouArgs ? { args: argsSemSegredo(conexao.args) } : {}),
+          ...(mudouUrl ? { url: urlWithoutSecret(conexao.url) } : {}),
+          ...(mudouArgs ? { args: argsWithoutSecret(conexao.args) } : {}),
         },
         depois: muda,
       })
@@ -424,8 +424,8 @@ export function rotas({
       depois: { apagada: true },
     })
     for (const a of db.agentes(ws.id, true)) {
-      if (!(chaveApp(conexao.id) in a.acessos)) continue
-      const { [chaveApp(conexao.id)]: _, ...resto } = a.acessos
+      if (!(appKey(conexao.id) in a.acessos)) continue
+      const { [appKey(conexao.id)]: _, ...resto } = a.acessos
       const novo = db.atualizaAgente(a.id, { acessos: resto })
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }

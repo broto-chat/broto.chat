@@ -1,10 +1,10 @@
-import type { Id, Mensagem, MensagemAgendada, Parte, Reacao } from '@broto/tipos'
+import type { Id, Message, Part, Reaction, ScheduledMessage } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { json, n, novoId, paraAgendada, paraMensagem, s } from '../linhas'
 
 export class Agendadas extends BaseBanco {
   criaAgendada(
-    d: Pick<MensagemAgendada, 'workspaceId' | 'conversaId' | 'threadId' | 'pessoaId' | 'texto' | 'quando'>,
+    d: Pick<ScheduledMessage, 'workspaceId' | 'conversaId' | 'threadId' | 'pessoaId' | 'texto' | 'quando'>,
   ) {
     const id = novoId()
     this.roda(
@@ -19,15 +19,15 @@ export class Agendadas extends BaseBanco {
       d.quando,
       Date.now(),
     )
-    return this.agendada(id) as MensagemAgendada
+    return this.agendada(id) as ScheduledMessage
   }
 
-  agendada(id: Id): MensagemAgendada | null {
+  agendada(id: Id): ScheduledMessage | null {
     const l = this.um('SELECT * FROM scheduled_messages WHERE id = ?', id)
     return l ? paraAgendada(l) : null
   }
 
-  agendadasDa(workspaceId: Id, pessoaId: Id, desde = Date.now() - 7 * 86_400_000): MensagemAgendada[] {
+  agendadasDa(workspaceId: Id, pessoaId: Id, desde = Date.now() - 7 * 86_400_000): ScheduledMessage[] {
     return this.todos(
       `SELECT * FROM scheduled_messages WHERE workspace_id = ? AND person_id = ?
        AND (state = 'scheduled' OR coalesce(sent_at, created_at) >= ?) ORDER BY send_at LIMIT 200`,
@@ -37,7 +37,7 @@ export class Agendadas extends BaseBanco {
     ).map(paraAgendada)
   }
 
-  agendadasVencidas(agora: number, limite = 50): MensagemAgendada[] {
+  agendadasVencidas(agora: number, limite = 50): ScheduledMessage[] {
     return this.todos(
       "SELECT * FROM scheduled_messages WHERE state = 'scheduled' AND send_at <= ? ORDER BY send_at LIMIT ?",
       agora,
@@ -47,9 +47,9 @@ export class Agendadas extends BaseBanco {
 
   mudaAgendada(
     id: Id,
-    de: MensagemAgendada['estado'],
+    de: ScheduledMessage['estado'],
     para: Partial<
-      Pick<MensagemAgendada, 'estado' | 'motivo' | 'mensagemId' | 'enviadaEm' | 'texto' | 'quando'>
+      Pick<ScheduledMessage, 'estado' | 'motivo' | 'mensagemId' | 'enviadaEm' | 'texto' | 'quando'>
     >,
   ) {
     const campos: string[] = []
@@ -79,14 +79,14 @@ export class Agendadas extends BaseBanco {
     return r.changes > 0
   }
 
-  mensagem(id: Id): Mensagem | null {
+  mensagem(id: Id): Message | null {
     const l = this.um('SELECT * FROM messages WHERE id = ?', id)
     return l ? (this.comReacoes([paraMensagem(l)])[0] ?? null) : null
   }
 
-  protected comReacoes(ms: Mensagem[]): Mensagem[] {
+  protected comReacoes(ms: Message[]): Message[] {
     if (ms.length === 0) return ms
-    const por = new Map<Id, Reacao[]>()
+    const por = new Map<Id, Reaction[]>()
     for (let i = 0; i < ms.length; i += 500) {
       const ids = ms.slice(i, i + 500).map((m) => m.id)
       const linhas = this.todos(
@@ -96,7 +96,7 @@ export class Agendadas extends BaseBanco {
       )
       for (const l of linhas) {
         const lista = por.get(s(l.message_id)) ?? []
-        const emoji = s(l.emoji) as Reacao['emoji']
+        const emoji = s(l.emoji) as Reaction['emoji']
         let r = lista.find((x) => x.emoji === emoji)
         if (!r) {
           r = { emoji, quem: [] }
@@ -153,7 +153,7 @@ export class Agendadas extends BaseBanco {
     return quer
   }
 
-  atualizaMensagem(id: Id, d: { texto?: string; partes?: Parte[] }) {
+  atualizaMensagem(id: Id, d: { texto?: string; partes?: Part[] }) {
     const m = this.mensagem(id)
     if (!m) return null
     this.roda(
@@ -168,7 +168,7 @@ export class Agendadas extends BaseBanco {
   mensagens(
     conversaId: Id,
     opcoes: { threadId?: Id | null; antes?: number; limite?: number } = {},
-  ): Mensagem[] {
+  ): Message[] {
     const limite = opcoes.limite ?? 100
     const antes = opcoes.antes ?? Number.MAX_SAFE_INTEGER
     const linhas = opcoes.threadId
@@ -189,7 +189,7 @@ export class Agendadas extends BaseBanco {
     return this.comReacoes(linhas.map(paraMensagem))
   }
 
-  mensagensComMencao(workspaceId: Id, desde: number, limite = 400): Mensagem[] {
+  mensagensComMencao(workspaceId: Id, desde: number, limite = 400): Message[] {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
        WHERE c.workspace_id = ? AND m.created_at >= ? AND m.text LIKE '%@%'
@@ -200,7 +200,7 @@ export class Agendadas extends BaseBanco {
     ).map(paraMensagem)
   }
 
-  mensagensComEscolhaAberta(workspaceId: Id, desde: number, limite = 100): Mensagem[] {
+  mensagensComEscolhaAberta(workspaceId: Id, desde: number, limite = 100): Message[] {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
        WHERE c.workspace_id = ? AND m.created_at >= ? AND m.author_type = 'agent'
@@ -215,7 +215,7 @@ export class Agendadas extends BaseBanco {
     ).map(paraMensagem)
   }
 
-  respostasNasThreadsDa(workspaceId: Id, pessoaId: Id, desde: number, limite = 300): Mensagem[] {
+  respostasNasThreadsDa(workspaceId: Id, pessoaId: Id, desde: number, limite = 300): Message[] {
     return this.todos(
       `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
        WHERE c.workspace_id = ? AND m.thread_id IS NOT NULL AND m.created_at >= ?

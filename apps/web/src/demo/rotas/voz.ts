@@ -1,7 +1,7 @@
-import type { SituacaoVoz } from '@broto/tipos'
+import type { VoiceSituation } from '@broto/tipos'
 import type { Pedido, Resposta } from '../servidor'
 
-const vozDemo: Omit<SituacaoVoz, 'transcreve' | 'usando' | 'local'> = {
+const vozDemo: Omit<VoiceSituation, 'transcreve' | 'usando' | 'local'> = {
   motor: { tipo: 'local', modelo: 'parakeet-tdt-v3' },
   localDisponivel: true,
   locais: [
@@ -11,7 +11,7 @@ const vozDemo: Omit<SituacaoVoz, 'transcreve' | 'usando' | 'local'> = {
   chaveGuardada: false,
 }
 
-function situacaoVozDemo(): SituacaoVoz {
+function situacaoVozDemo(): VoiceSituation {
   const m = vozDemo.motor
   const pronto =
     m?.tipo !== 'local' || vozDemo.locais.find((l) => l.id === m.modelo)?.situacao.estado === 'pronto'
@@ -35,7 +35,7 @@ export function rotas(p: Pedido): Resposta | undefined {
   switch (r2) {
     case 'voz': {
       if (!r3 && m === 'PUT') {
-        vozDemo.motor = (b.motor as SituacaoVoz['motor']) ?? null
+        vozDemo.motor = (b.motor as VoiceSituation['motor']) ?? null
         if (b.chave !== undefined) vozDemo.chaveGuardada = Boolean(b.chave)
         return [200, situacaoVozDemo()]
       }

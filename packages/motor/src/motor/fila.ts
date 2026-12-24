@@ -1,4 +1,4 @@
-import { acessoEfetivo, descreveErro, type EventoEntrada, type Execucao, type Id } from '@broto/tipos'
+import { describeError, effectiveAccess, type Id, type InputEventRecord, type Run } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { disponiveis } from '../ferramentas'
 import { DA_MAQUINA } from '../ferramentas/comum'
@@ -9,12 +9,12 @@ import { MotorRoda } from './roda'
 
 export abstract class MotorFila extends MotorRoda {
   consomeEventos(t = agora()) {
-    const criadas: Execucao[] = []
+    const criadas: Run[] = []
     this.db.transacao(() => {
       const prontos = this.db.eventosProntos(t)
       if (!prontos.length) return
       const ocupados = this.db.agentesOcupados()
-      const lotes = new Map<string, EventoEntrada[]>()
+      const lotes = new Map<string, InputEventRecord[]>()
       for (const ev of prontos) {
         if (ocupados.has(ev.agenteId)) continue
         const k = [ev.agenteId, ev.tipo, ev.conversaId, ev.threadId, ev.tarefaId, ev.rotinaId].join('|')
@@ -22,7 +22,7 @@ export abstract class MotorFila extends MotorRoda {
       }
       const usados = new Set<Id>()
       for (const lote of lotes.values()) {
-        const p = lote[0] as EventoEntrada
+        const p = lote[0] as InputEventRecord
         if (usados.has(p.agenteId)) continue
         const agente = this.db.agente(p.agenteId)
         if (!agente || agente.arquivado) {
@@ -80,7 +80,7 @@ export abstract class MotorFila extends MotorRoda {
           continue
         }
         usados.add(p.agenteId)
-        const ultimo = lote.at(-1) as EventoEntrada
+        const ultimo = lote.at(-1) as InputEventRecord
         const e = this.db.criaExecucao({
           workspaceId: p.workspaceId,
           agenteId: p.agenteId,
@@ -138,7 +138,7 @@ export abstract class MotorFila extends MotorRoda {
       this.avisa(e.workspaceId, { tipo: 'execucao', execucao: rodando })
       this.marcaDelegacao(rodando, 'working')
       this.rodaComFreio(rodando, ctrl.signal)
-        .catch((erro) => console.error(rotuloMotor(e.id), descreveErro(erro)))
+        .catch((erro) => console.error(rotuloMotor(e.id), describeError(erro)))
         .finally(() => {
           this.emCurso.delete(e.id)
           this.fechaEventos(e.id)
@@ -147,7 +147,7 @@ export abstract class MotorFila extends MotorRoda {
     }
   }
 
-  protected async rodaComFreio(e: Execucao, sinal: AbortSignal) {
+  protected async rodaComFreio(e: Run, sinal: AbortSignal) {
     const agente = this.db.agente(e.agenteId)
     if (agente?.provedor !== 'ollama') return this.roda(e, sinal)
     const max = this.o.paralelasLocais ?? 2
@@ -185,7 +185,7 @@ export abstract class MotorFila extends MotorRoda {
     if (!agente || !ws) throw new ErroHabilidade('Run not found.')
     const acesso = {
       ...agente,
-      acessos: { ...agente.acessos, gestao: acessoEfetivo(agente, 'gestao', ws.ajustes.principalId) },
+      acessos: { ...agente.acessos, gestao: effectiveAccess(agente, 'gestao', ws.ajustes.principalId) },
     }
     const kit = [
       ...disponiveis(acesso.acessos).filter((f) => acesso.maquinaId || !DA_MAQUINA.has(f.nome)),
@@ -206,8 +206,8 @@ export abstract class MotorFila extends MotorRoda {
   }
 }
 
-export function pedidoDoLote(lote: EventoEntrada[]) {
-  if (lote.length === 1) return (lote[0] as EventoEntrada).texto
+export function pedidoDoLote(lote: InputEventRecord[]) {
+  if (lote.length === 1) return (lote[0] as InputEventRecord).texto
   const corpo = lote.map((ev, i) => `${i + 1}. ${ev.texto}`).join('\n\n')
   return `${lote.length} messages arrived in a row. Answer all of them at once, in a single reply:\n\n${corpo}`
 }

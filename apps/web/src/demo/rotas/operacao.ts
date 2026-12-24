@@ -1,4 +1,4 @@
-import { montaLaco, montaOperacao, montaPrsDoPainel } from '@broto/tipos'
+import { buildLoop, buildOperation, buildPanelPrs } from '@broto/tipos'
 import {
   agentes,
   agora,
@@ -29,7 +29,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           200,
           {
             ok: true,
-            laco: montaLaco({
+            laco: buildLoop({
               repositorio: repo,
               principal: 'main',
               contrato: {
@@ -57,13 +57,13 @@ export function rotas(p: Pedido): Resposta | undefined {
       const fim = new Set(['ready', 'failed', 'stopped'])
       return [
         200,
-        montaOperacao({
+        buildOperation({
           capacidade: 16,
           agentes,
           ativas: execucoes.filter((e) => ativos.has(e.estado)),
           terminadas: execucoes.filter((e) => fim.has(e.estado) && e.atualizadoEm >= agora() - DIA),
           verificacoes: verificacoesDeExemplo,
-          prs: montaPrsDoPainel({
+          prs: buildPanelPrs({
             vereditos: vereditosDeExemplo,
             pedidos: pedidosDeExemplo,
             autoria: autoriaDeExemplo,

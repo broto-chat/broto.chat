@@ -2,44 +2,44 @@ import type { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
 import { nomeDeHabilidade, proxima, valida } from '@broto/motor'
 import {
-  type AcessosDoPacote,
-  type Agente,
-  type AnexoDaHabilidade,
-  aparenciaAutomatica,
-  aparenciaValida,
-  type Conversa,
-  cabe,
-  deMarkdown,
-  deSkillMd,
-  expressaoAutomatica,
-  filtraAnexos,
+  type Agent,
+  appearanceValidate,
+  automaticAppearance,
+  automaticExpression,
+  type Conversation,
+  filterAttachments,
+  fits,
   type Id,
-  type ItemDoPlano,
-  impressao,
-  LIMITES_PACOTE,
-  modeloDoSubagente,
-  type PacoteDeTime,
-  type Provedor,
-  semSegredo,
-  type TipoDoItem,
+  type ItemType,
+  ofMarkdown,
+  ofSkillMd,
+  PACKAGE_LIMITS,
+  type PackageAccesses,
+  type Provider,
+  print,
+  type SkillAttachment,
+  subagentModel,
+  type TeamPackage,
+  type TeamPlanItem,
   type Workspace,
+  withoutSecret,
 } from '@broto/tipos'
 
 export interface DepsImportacao {
   db: Banco
-  direta: (wsId: Id, pessoaId: Id, agente: Agente) => Conversa
+  direta: (wsId: Id, pessoaId: Id, agente: Agent) => Conversation
   avisa: (wsId: Id, aviso: never) => void
 }
 
 export interface PedidoImportacao {
-  pacote: PacoteDeTime
+  pacote: TeamPackage
   escolha?: string[] | undefined
-  cerebro?: { provedor: Provedor; modelo: string } | undefined
+  cerebro?: { provedor: Provider; modelo: string } | undefined
 }
 
 const CANAL_DE_TODOS_NOS_OUTROS_APPS = 'general'
 
-const chaveDe = (tipo: TipoDoItem, chave: string) => `${tipo}:${chave}`
+const chaveDe = (tipo: ItemType, chave: string) => `${tipo}:${chave}`
 
 function nomeLivre(base: string, usados: Set<string>) {
   const limpo = base.trim().slice(0, 60) || 'Agente'
@@ -68,14 +68,14 @@ interface DadosItem {
   canal?: string | null
   em?: number
   texto?: string
-  acessos?: AcessosDoPacote
+  acessos?: PackageAccesses
   modeloDaOrigem?: string
-  anexos?: AnexoDaHabilidade[]
+  anexos?: SkillAttachment[]
   sempre?: boolean
 }
 
 interface Previsto {
-  item: ItemDoPlano
+  item: TeamPlanItem
   dados: DadosItem
 }
 
@@ -87,15 +87,15 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   const { db } = deps
   const p = ped.pacote
   const quer = ped.escolha ? new Set(ped.escolha) : null
-  const escolhido = (tipo: TipoDoItem, chave: string) => !quer || quer.has(chaveDe(tipo, chave))
+  const escolhido = (tipo: ItemType, chave: string) => !quer || quer.has(chaveDe(tipo, chave))
   const ja = db.importados(ws.id, pessoaId, p.origem.app, p.origem.ref)
-  const existe = (tipo: TipoDoItem, chave: string, vivo: (id: Id) => boolean) => {
+  const existe = (tipo: ItemType, chave: string, vivo: (id: Id) => boolean) => {
     const r = ja.get(chaveDe(tipo, chave))
     return r && vivo(r.alvoId) ? r : null
   }
   const saida: Previsto[] = []
   const vistos = new Set<string>()
-  const repetido = (tipo: TipoDoItem, chave: string) => {
+  const repetido = (tipo: ItemType, chave: string) => {
     const k = chaveDe(tipo, chave)
     if (vistos.has(k)) return true
     vistos.add(k)
@@ -108,21 +108,21 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       for (const h of a.habilidades) donosDaHabilidade.set(h, [...(donosDaHabilidade.get(h) ?? []), a.chave])
   for (const h of p.habilidades) {
     if (!escolhido('habilidade', h.chave)) continue
-    const base: ItemDoPlano = { tipo: 'habilidade', chave: h.chave, rotulo: h.chave, acao: 'criar' }
+    const base: TeamPlanItem = { tipo: 'habilidade', chave: h.chave, rotulo: h.chave, acao: 'criar' }
     if (repetido('habilidade', h.chave)) {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })
       continue
     }
-    let lida: ReturnType<typeof deSkillMd>
+    let lida: ReturnType<typeof ofSkillMd>
     try {
-      lida = deSkillMd(h.markdown)
+      lida = ofSkillMd(h.markdown)
     } catch {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'habilidade_invalida' }, dados: {} })
       continue
     }
     const nome = nomeDeHabilidade(lida.nome)
-    const limpo = semSegredo(lida.instrucao)
-    const anexos = filtraAnexos(h.anexos ?? []).aceitos
+    const limpo = withoutSecret(lida.instrucao)
+    const anexos = filterAttachments(h.anexos ?? []).aceitos
     const dados = {
       nome,
       titulo: lida.titulo,
@@ -130,13 +130,13 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       instrucao: limpo.texto,
       ...(anexos.length ? { anexos } : {}),
     }
-    const item: ItemDoPlano = {
+    const item: TeamPlanItem = {
       ...base,
       rotulo: anexos.length ? `/${nome} (+${anexos.length} arquivos)` : `/${nome}`,
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
     const antes = existe('habilidade', h.chave, (id) => Boolean(db.habilidade(id)))
-    const imp = impressao(dados)
+    const imp = print(dados)
     if (antes) {
       saida.push({
         item: { ...item, acao: antes.impressao === imp ? 'igual' : 'atualizar', alvoId: antes.alvoId },
@@ -151,14 +151,14 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   const agentesQueVem = new Set<string>()
   for (const a of p.agentes) {
     if (!escolhido('agente', a.chave)) continue
-    const base: ItemDoPlano = { tipo: 'agente', chave: a.chave, rotulo: a.nome, acao: 'criar' }
+    const base: TeamPlanItem = { tipo: 'agente', chave: a.chave, rotulo: a.nome, acao: 'criar' }
     if (repetido('agente', a.chave)) {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })
       continue
     }
-    const instr = cabe(a.instrucoes, LIMITES_PACOTE.instrucoes)
-    const limpo = semSegredo(instr.texto)
-    const funcao = cabe(a.funcao.trim(), 120)
+    const instr = fits(a.instrucoes, PACKAGE_LIMITS.instrucoes)
+    const limpo = withoutSecret(instr.texto)
+    const funcao = fits(a.funcao.trim(), 120)
     const cortado = [...(instr.cortou ? ['instructions'] : []), ...(funcao.cortou ? ['role'] : [])]
     const conteudo = {
       funcao: funcao.texto,
@@ -166,7 +166,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       ...(a.acessos && Object.keys(a.acessos).length ? { acessos: a.acessos } : {}),
       ...(a.modelo ? { modeloDaOrigem: a.modelo } : {}),
     }
-    const imp = impressao(conteudo)
+    const imp = print(conteudo)
     const marcas = {
       ...(cortado.length ? { cortado } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
@@ -176,7 +176,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       return Boolean(x && !x.arquivado)
     })
     if (antes) {
-      const atual = db.agente(antes.alvoId) as Agente
+      const atual = db.agente(antes.alvoId) as Agent
       saida.push({
         item: {
           ...base,
@@ -192,7 +192,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       usados.add(nome.toLowerCase())
       saida.push({
         item: { ...base, ...(nome !== a.nome.trim() ? { renomeado: nome } : {}), ...marcas },
-        dados: { ...conteudo, nome, impressao: imp, ...aparenciaValida(a) },
+        dados: { ...conteudo, nome, impressao: imp, ...appearanceValidate(a) },
       })
     }
     agentesQueVem.add(a.chave)
@@ -204,15 +204,15 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     if (!escolhido('canal', c.chave)) continue
     const bruto = c.nome.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 80) || 'canal'
     const nome = bruto === CANAL_DE_TODOS_NOS_OUTROS_APPS ? 'geral' : bruto
-    const base: ItemDoPlano = { tipo: 'canal', chave: c.chave, rotulo: `#${nome}`, acao: 'criar' }
+    const base: TeamPlanItem = { tipo: 'canal', chave: c.chave, rotulo: `#${nome}`, acao: 'criar' }
     if (repetido('canal', c.chave)) {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })
       continue
     }
     const agentes = c.agentes.filter((x) => agentesQueVem.has(x.chave))
-    const desc = semSegredo(cabe(c.descricao, 500).texto)
+    const desc = withoutSecret(fits(c.descricao, 500).texto)
     const dados = { nome, descricao: desc.texto, agentes }
-    const imp = impressao({ agentes })
+    const imp = print({ agentes })
     const antes = existe('canal', c.chave, (id) => Boolean(db.conversa(id)))
     const mesmoNome = canaisAqui.find((x) => x.nome.toLowerCase() === nome && !x.arquivada)
     if (antes)
@@ -242,7 +242,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
 
   for (const r of p.rotinas) {
     if (!escolhido('rotina', r.chave)) continue
-    const base: ItemDoPlano = {
+    const base: TeamPlanItem = {
       tipo: 'rotina',
       chave: r.chave,
       rotulo: r.nome,
@@ -270,8 +270,8 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       saida.push({ item: { ...base, acao: 'pular', motivo: 'agenda_invalida' }, dados: {} })
       continue
     }
-    const instr = cabe(r.instrucao, LIMITES_PACOTE.instrucaoRotina)
-    const limpo = semSegredo(instr.texto)
+    const instr = fits(r.instrucao, PACKAGE_LIMITS.instrucaoRotina)
+    const limpo = withoutSecret(instr.texto)
     const nome = r.nome.trim().slice(0, 120) || 'Rotina importada'
     const dados = {
       nome,
@@ -281,7 +281,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       canal: r.canal,
       ...(umaVez ? { em: quandoEm } : {}),
     }
-    const imp = impressao(dados)
+    const imp = print(dados)
     const marcas = {
       ...(instr.cortou ? { cortado: ['instruction'] } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
@@ -307,7 +307,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     if (!escolhido('memoria', m.chave)) continue
     const titulo = (m.titulo ?? '').trim()
     const rotulo = (titulo || m.texto).replace(/\s+/g, ' ').slice(0, 80)
-    const base: ItemDoPlano = { tipo: 'memoria', chave: m.chave, rotulo, acao: 'criar' }
+    const base: TeamPlanItem = { tipo: 'memoria', chave: m.chave, rotulo, acao: 'criar' }
     if (repetido('memoria', m.chave)) {
       saida.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })
       continue
@@ -316,10 +316,10 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       saida.push({ item: { ...base, acao: 'pular', motivo: 'agente_fora' }, dados: {} })
       continue
     }
-    const corpo = cabe(m.texto, LIMITES_PACOTE.memoria)
-    const limpo = semSegredo(corpo.texto)
+    const corpo = fits(m.texto, PACKAGE_LIMITS.memoria)
+    const limpo = withoutSecret(corpo.texto)
     const dados = { agente: m.agente, titulo, texto: limpo.texto, ...(m.sempre ? { sempre: true } : {}) }
-    const imp = impressao(dados)
+    const imp = print(dados)
     const marcas = {
       ...(corpo.cortou ? { cortado: ['texto'] } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
@@ -349,13 +349,13 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
 export function cerebroDosImportados(
   db: Banco,
   ws: Workspace,
-  pedido?: { provedor: Provedor; modelo: string },
+  pedido?: { provedor: Provider; modelo: string },
 ) {
   if (pedido) return pedido
   if (ws.ajustes.cerebroPadrao) return ws.ajustes.cerebroPadrao
   const principal = ws.ajustes.principalId ? db.agente(ws.ajustes.principalId) : null
   if (principal) return { provedor: principal.provedor, modelo: principal.modelo }
-  return { provedor: 'demo' as Provedor, modelo: 'demo' }
+  return { provedor: 'demo' as Provider, modelo: 'demo' }
 }
 
 export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImportacao) {
@@ -364,7 +364,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   const p = ped.pacote
   const previstos = monta(deps, ws, pessoaId, ped)
   const cerebro = cerebroDosImportados(db, ws, ped.cerebro)
-  const marca = (item: ItemDoPlano, alvoId: Id, imp: string, adotado = false) =>
+  const marca = (item: TeamPlanItem, alvoId: Id, imp: string, adotado = false) =>
     db.marcaImportado({
       workspaceId: ws.id,
       pessoaId,
@@ -382,7 +382,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   for (const x of previstos)
     if (x.item.alvoId && x.item.tipo === 'agente') agenteDe.set(x.item.chave, x.item.alvoId)
     else if (x.item.alvoId && x.item.tipo === 'canal') canalDe.set(x.item.chave, x.item.alvoId)
-  const feitos: ItemDoPlano[] = []
+  const feitos: TeamPlanItem[] = []
   for (const { item, dados } of previstos) {
     if (item.acao === 'pular' || item.acao === 'igual') {
       feitos.push(item)
@@ -392,7 +392,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
     const t = (v?: string | null) => v ?? ''
     try {
       if (item.tipo === 'habilidade') {
-        const imp = impressao({
+        const imp = print({
           nome: t(d.nome),
           titulo: t(d.titulo),
           descricao: d.descricao,
@@ -417,25 +417,25 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
         if (h) avisa(ws.id, { tipo: 'habilidade', habilidade: h })
         feitos.push({ ...item, alvoId: id })
       } else if (item.tipo === 'agente') {
-        let a: Agente
-        const modelo = modeloDoSubagente(d.modeloDaOrigem, cerebro.provedor) ?? cerebro.modelo
+        let a: Agent
+        const modelo = subagentModel(d.modeloDaOrigem, cerebro.provedor) ?? cerebro.modelo
         if (item.alvoId) {
-          const atual = db.agente(item.alvoId) as Agente
+          const atual = db.agente(item.alvoId) as Agent
           a = db.atualizaAgente(item.alvoId, {
             funcao: d.funcao,
             instrucoes: d.instrucoes,
             ...(d.acessos ? { acessos: { ...atual.acessos, ...d.acessos } } : {}),
-          }) as Agente
+          }) as Agent
         } else {
           const outros = db.agentes(ws.id)
-          const auto = aparenciaAutomatica(outros.map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
+          const auto = automaticAppearance(outros.map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
           a = db.criaAgente(ws.id, {
             nome: t(d.nome),
             funcao: d.funcao,
             instrucoes: d.instrucoes,
             cor: (d.cor as string | null) ?? auto.cor,
             chapeu: (d.chapeu as string | null) ?? auto.chapeu,
-            expressao: (d.expressao as string | null) ?? expressaoAutomatica(outros.map((x) => x.expressao)),
+            expressao: (d.expressao as string | null) ?? automaticExpression(outros.map((x) => x.expressao)),
             provedor: cerebro.provedor,
             modelo,
             ...(d.acessos ? { acessos: d.acessos } : {}),
@@ -458,7 +458,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             descricao: d.descricao,
           }).id
         }
-        const c = db.conversa(id) as Conversa
+        const c = db.conversa(id) as Conversation
         const ja = new Set(db.participantes(id).map((x) => `${x.tipo}:${x.id}`))
         if (!ja.has(`pessoa:${pessoaId}`) && !item.adotado)
           db.adicionaParticipante(id, { tipo: 'person', id: pessoaId })
@@ -477,7 +477,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
         const canal = d.canal as string | null
         const conversaId = canal
           ? (canalDe.get(canal) ?? null)
-          : deps.direta(ws.id, pessoaId, db.agente(agenteId) as Agente).id
+          : deps.direta(ws.id, pessoaId, db.agente(agenteId) as Agent).id
         const quando = d.quando as string
         const webhook = quando === 'webhook'
         let id = item.alvoId
@@ -525,7 +525,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
               origem: 'person',
             }).id
         } else {
-          const n = deMarkdown(
+          const n = ofMarkdown(
             `importado/${titulo || item.chave}.md`,
             `# ${titulo || 'Nota importada'}\n\n${d.texto}`,
             ws.ajustes.cerebro,
@@ -572,7 +572,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   return feitos
 }
 
-export function contagem(itens: ItemDoPlano[]) {
+export function contagem(itens: TeamPlanItem[]) {
   const c: Record<string, number> = {}
   for (const i of itens) c[i.acao] = (c[i.acao] ?? 0) + 1
   return c

@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -14,7 +14,7 @@ import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
 import { UsoDaTela } from './UsoDaTela'
 
-export function ComputadorDoAgente({ agente }: { agente: Agente }) {
+export function ComputadorDoAgente({ agente }: { agente: Agent }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
@@ -214,7 +214,7 @@ async function temConteudo(img: HTMLImageElement) {
   return max - min > 6
 }
 
-export function MiniaturaTela({ agente, abre }: { agente: Agente; abre: () => void }) {
+export function MiniaturaTela({ agente, abre }: { agente: Agent; abre: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const m = useEstado((e) =>

@@ -1,14 +1,14 @@
 import type { Banco } from '@broto/db'
 import {
-  type Agente,
-  achaSecao,
-  completaSecoes,
-  confereSensivel,
-  cortaNoOrcamento,
-  linksDe,
-  type PaginaWiki,
-  secoesDe,
-  tipoDe,
+  type Agent,
+  checkSensitive,
+  completeSections,
+  cutInBudget,
+  findSection,
+  linksOf,
+  sectionsOf,
+  typeOf,
+  type WikiPage,
 } from '@broto/tipos'
 import { type Ferramenta, obj, str, texto } from './comum'
 
@@ -27,7 +27,7 @@ export function slugLivre(db: Banco, ws: string, base: string) {
   return s
 }
 
-const visivel = (n: PaginaWiki, a: Agente) => !n.setorId || n.setorId === a.setorId
+const visivel = (n: WikiPage, a: Agent) => !n.setorId || n.setorId === a.setorId
 
 export const ORDEM = 9
 
@@ -58,10 +58,10 @@ export const ferramentas: Ferramenta[] = [
       if (!achados.length)
         return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with escrever_nota.'
       const linhas = achados.map(({ nota: n, trecho }) => {
-        const t = tipoDe(ws.ajustes.cerebro, n.tipo)
+        const t = typeOf(ws.ajustes.cerebro, n.tipo)
         return `- ${n.slug} [${t.id}] ${n.titulo}${n.resumo ? ` — ${n.resumo}` : ''}${trecho ? `\n  ${trecho}` : ''}`
       })
-      const { texto: saida, cortou } = cortaNoOrcamento(
+      const { texto: saida, cortou } = cutInBudget(
         linhas.join('\n'),
         Math.min(2400, ws.ajustes.cerebro.orcamento),
       )
@@ -89,23 +89,23 @@ export const ferramentas: Ferramenta[] = [
       const n = ctx.db.paginaPorSlug(ws.id, nomeDeSlug(texto(a.nota)))
       if (!n || n.estado === 'archived' || !visivel(n, ctx.agente))
         throw new Error(`note ${texto(a.nota)} does not exist`)
-      const t = tipoDe(ws.ajustes.cerebro, n.tipo)
+      const t = typeOf(ws.ajustes.cerebro, n.tipo)
       const cab = `# ${n.titulo} [${t.nome}]${n.estado === 'suggested' ? ' (suggestion, not approved yet)' : ''}${n.resumo ? `\n${n.resumo}` : ''}`
       const orc = ws.ajustes.cerebro.orcamento
       const pedida = texto(a.secao).trim()
       if (pedida) {
-        const s = achaSecao(n.corpo, pedida)
+        const s = findSection(n.corpo, pedida)
         if (!s)
-          return `${cab}\nThere is no section "${pedida}". Sections: ${secoesDe(n.corpo)
+          return `${cab}\nThere is no section "${pedida}". Sections: ${sectionsOf(n.corpo)
             .map((x) => x.titulo)
             .join(' · ')}`
-        const { texto: c, cortou } = cortaNoOrcamento(s.texto || '(empty)', orc)
+        const { texto: c, cortou } = cutInBudget(s.texto || '(empty)', orc)
         return `${cab}\n\n## ${s.titulo}\n${c}${cortou ? '\n(cut off at the limit)' : ''}`
       }
-      const ligacoes = linksDe(n.corpo)
-      const { texto: c, cortou } = cortaNoOrcamento(n.corpo, orc)
+      const ligacoes = linksOf(n.corpo)
+      const { texto: c, cortou } = cutInBudget(n.corpo, orc)
       const sumario = cortou
-        ? `\n(cut off at the limit; ask for a section: ${secoesDe(n.corpo)
+        ? `\n(cut off at the limit; ask for a section: ${sectionsOf(n.corpo)
             .map((x) => x.titulo)
             .join(' · ')})`
         : ''
@@ -152,15 +152,15 @@ export const ferramentas: Ferramenta[] = [
         throw new Error(
           `only people write notes of type ${t.nome}; suggest in the conversation what to change`,
         )
-      const corpo = completaSecoes(texto(a.corpo).slice(0, 40_000), t)
-      const sensivel = confereSensivel(`${titulo}\n${resumo}\n${corpo}`, regras.nuncaGuardar)
+      const corpo = completeSections(texto(a.corpo).slice(0, 40_000), t)
+      const sensivel = checkSensitive(`${titulo}\n${resumo}\n${corpo}`, regras.nuncaGuardar)
       if (sensivel.length)
         throw new Error(
           `not saved: ${sensivel.join('; ')}. Remove that part and try again, or do not record it.`,
         )
       const motivo = texto(a.motivo).trim().slice(0, 300)
       const revisa = t.escrita === 'revisao' || Boolean(existe?.sempre)
-      let n: PaginaWiki | null
+      let n: WikiPage | null
       if (existe) {
         n =
           revisa && existe.estado === 'active'

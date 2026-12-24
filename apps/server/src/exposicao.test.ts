@@ -8,11 +8,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-exposicao-')
+const dir = temporaryFolder('broto-exposicao-')
 const APP_TOKEN = 'a'.repeat(40)
 const cfg = config({
   DATA_DIR: dir,
@@ -188,7 +188,7 @@ describe('headers, body and Origin (#38)', () => {
   })
 
   test('without https in the address, no HSTS', async () => {
-    const d = pastaTemporaria('broto-sem-hsts-')
+    const d = temporaryFolder('broto-sem-hsts-')
     const a = criaApp({
       config: config({
         DATA_DIR: d,
@@ -220,7 +220,7 @@ describe('headers, body and Origin (#38)', () => {
 
 describe('"server without HTTPS" banner (#460)', () => {
   const abre = async (publicUrl: string) => {
-    const d = pastaTemporaria('broto-semhttps-')
+    const d = temporaryFolder('broto-semhttps-')
     const a = criaApp({
       config: config({ DATA_DIR: d, OLLAMA_URL: 'http://127.0.0.1:1', APP_TOKEN, PUBLIC_URL: publicUrl }),
       db: new Banco(),
@@ -258,7 +258,7 @@ describe('"server without HTTPS" banner (#460)', () => {
   }, 60_000)
 
   test('whoever is not the owner does not get it', async () => {
-    const d = pastaTemporaria('broto-semhttps-membro-')
+    const d = temporaryFolder('broto-semhttps-membro-')
     const a = criaApp({
       config: config({
         DATA_DIR: d,

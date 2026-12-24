@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import { Motor } from './motor'
 import { type AlvoPagina, condicaoAtendida, hashDoGancho, trechoDaPagina } from './vigias'
@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 function cena() {
-  const dir = pastaTemporaria('broto-vigias-')
+  const dir = temporaryFolder('broto-vigias-')
   pastas.push(dir)
   const db = new Banco(join(dir, 'broto.db'))
   const motor = new Motor({

@@ -1,27 +1,27 @@
 import type { Banco } from '@broto/db'
 import {
-  type Agente,
-  type AlvoMudanca,
-  type Aviso,
-  type CargoTime,
-  type Conversa,
-  dataHoraNoFuso,
+  type Agent,
+  type ChangeTarget,
+  type Conversation,
+  changeSummary,
+  type Department,
+  dateTimeInTimezone,
   type Id,
-  type Maquina,
-  type MembroEquipe,
-  type Mudanca,
-  type Participante,
-  type Permissao,
-  resumoDaMudanca,
-  type Setor,
+  type Machine,
+  type ManagementChange,
+  type Notice,
+  type Participant,
+  type Permission,
+  type TeamMember,
+  type TeamRole,
   type Workspace,
 } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { mudaConexao, mudaPessoa } from './aplica'
 import { type GanchosGestao, permissoesDaPessoa, so } from './confere'
 
-export function permissaoParaDesfazer(m: Mudanca): Permissao {
-  const por: Record<AlvoMudanca, Permissao> = {
+export function permissaoParaDesfazer(m: ManagementChange): Permission {
+  const por: Record<ChangeTarget, Permission> = {
     workspace: 'workspace.ajustes',
     rotina: 'rotinas.criar',
     agente: m.acao === 'criar' ? 'agentes.criar' : 'agentes.editar',
@@ -37,16 +37,16 @@ export function permissaoParaDesfazer(m: Mudanca): Permissao {
   return por[m.alvoTipo]
 }
 
-export function confereDesfazer(db: Banco, ws: Workspace, m: Mudanca, pessoaId: Id) {
+export function confereDesfazer(db: Banco, ws: Workspace, m: ManagementChange, pessoaId: Id) {
   const perms = permissoesDaPessoa(db, ws, pessoaId)
-  const darSo = (novas: Permissao[]) => {
+  const darSo = (novas: Permission[]) => {
     const falta = novas.filter((p) => !perms.has(p))
     if (falta.length) throw new Error(`you cannot grant what you do not have (${falta.join(', ')})`)
   }
   const antes = (m.antes ?? {}) as Record<string, unknown>
   if (m.alvoTipo === 'cargo') {
-    const p = (antes.permissoes ?? (antes.cargo as CargoTime | undefined)?.permissoes) as
-      | Permissao[]
+    const p = (antes.permissoes ?? (antes.cargo as TeamRole | undefined)?.permissoes) as
+      | Permission[]
       | undefined
     if (p) darSo(p)
   }
@@ -61,9 +61,9 @@ export function desfaz(
   db: Banco,
   mudancaId: Id,
   pessoaId: Id,
-  avisa: (a: Aviso) => void,
+  avisa: (a: Notice) => void,
   ganchos: GanchosGestao = {},
-): Mudanca {
+): ManagementChange {
   const m = db.mudanca(mudancaId)
   if (!m) throw new Error('change not found')
   if (m.desfeitaEm) throw new Error('this change was already undone')
@@ -88,25 +88,25 @@ export function desfaz(
       execucaoId: null,
       propostaId: null,
       motivo: tradutorNucleo(idioma).t('gestao.desfezMotivo', {
-        quando: dataHoraNoFuso(m.criadoEm, ws.ajustes.fuso),
+        quando: dateTimeInTimezone(m.criadoEm, ws.ajustes.fuso),
       }),
       antes,
       depois: dep,
     })
   const antes = (m.antes ?? {}) as Record<string, unknown>
   const atualDe = (o: object | null) => so(o ?? {}, Object.keys(antes))
-  let volta: Mudanca
+  let volta: ManagementChange
   switch (m.alvoTipo) {
     case 'agente': {
       const a = db.agente(m.alvoId)
       if (!a) throw new Error('the agent no longer exists')
       if (m.acao === 'criar') {
-        const x = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agente
+        const x = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agent
         volta = registra({ arquivado: false }, { arquivado: true })
         avisa({ tipo: 'agente', agente: x })
       } else {
         const atual = atualDe(a)
-        const x = db.atualizaAgente(a.id, antes as Partial<Agente>) as Agente
+        const x = db.atualizaAgente(a.id, antes as Partial<Agent>) as Agent
         volta = registra(atual, antes)
         avisa({ tipo: 'agente', agente: x })
       }
@@ -137,7 +137,7 @@ export function desfaz(
       if (m.acao === 'apagar') {
         if (!db.pessoa(m.alvoId)) throw new Error('that person no longer exists')
         if (db.membro(ws.id, m.alvoId)) throw new Error('that person already came back to the team')
-        db.adicionaMembro(ws.id, m.alvoId, (antes.cargo as MembroEquipe['cargo']) ?? 'member')
+        db.adicionaMembro(ws.id, m.alvoId, (antes.cargo as TeamMember['cargo']) ?? 'member')
         const cargos = new Set(db.cargosTime(ws.id).map((c) => c.id))
         const setores = new Set(db.setores(ws.id).map((s) => s.id))
         mudaPessoa(db, ws.id, m.alvoId, {
@@ -163,7 +163,7 @@ export function desfaz(
         if (ct) avisa({ tipo: 'cargoTime', cargo: ct, removido: true })
         volta = registra(m.depois, { apagado: true })
       } else if (m.acao === 'apagar') {
-        const velho = antes.cargo as CargoTime
+        const velho = antes.cargo as TeamRole
         if (db.cargosTime(ws.id).some((c) => c.nome.toLowerCase() === velho.nome.toLowerCase()))
           throw new Error(`another role ${velho.nome} already exists`)
         const ct = db.criaCargoTime(ws.id, velho)
@@ -177,7 +177,7 @@ export function desfaz(
         const ct = db.cargoTime(m.alvoId)
         if (!ct) throw new Error('the role no longer exists')
         const atual = atualDe(ct)
-        const x = db.atualizaCargoTime(ct.id, antes) as CargoTime
+        const x = db.atualizaCargoTime(ct.id, antes) as TeamRole
         avisa({ tipo: 'cargoTime', cargo: x })
         volta = registra(atual, antes)
       }
@@ -196,7 +196,7 @@ export function desfaz(
         }
         volta = registra(m.depois, { apagado: true })
       } else if (m.acao === 'apagar') {
-        const velho = antes.setor as Setor
+        const velho = antes.setor as Department
         if (db.setores(ws.id).some((s) => s.nome.toLowerCase() === velho.nome.toLowerCase()))
           throw new Error(`another sector ${velho.nome} already exists`)
         const novo = db.criaSetor(ws.id, {
@@ -208,7 +208,7 @@ export function desfaz(
           substitutoId: velho.substitutoId,
           supervisorId: velho.supervisorId,
           autonomia: velho.autonomia,
-        }) as Setor
+        }) as Department
         for (const id of (antes.agentes as Id[]) ?? []) {
           const a = db.agente(id)
           if (a && !a.setorId) {
@@ -227,7 +227,7 @@ export function desfaz(
         const st = db.setor(m.alvoId)
         if (!st) throw new Error('the sector no longer exists')
         const atual = atualDe(st)
-        const x = db.atualizaSetor(st.id, antes as Partial<Setor>) as Setor
+        const x = db.atualizaSetor(st.id, antes as Partial<Department>) as Department
         avisa({ tipo: 'setor', setor: x })
         volta = registra(atual, antes)
       }
@@ -249,8 +249,8 @@ export function desfaz(
         conv,
         Object.keys(antes).filter((k) => k === 'nome' || k === 'descricao'),
       )
-      const quem = (nomes: unknown): Participante[] =>
-        ((nomes as string[]) ?? []).flatMap<Participante>((n) => {
+      const quem = (nomes: unknown): Participant[] =>
+        ((nomes as string[]) ?? []).flatMap<Participant>((n) => {
           const ag = n.startsWith('@') ? db.agentePorNome(ws.id, n.slice(1)) : null
           const pe = n.startsWith('@') ? null : db.membros(ws.id).find((x) => x.nome === n)
           return ag
@@ -265,7 +265,7 @@ export function desfaz(
       })
       for (const p of quem(antes.entram)) db.adicionaParticipante(conv.id, p)
       for (const p of quem(antes.saem)) db.removeParticipante(conv.id, p)
-      avisa({ tipo: 'conversa', conversa: db.conversa(conv.id) as Conversa })
+      avisa({ tipo: 'conversa', conversa: db.conversa(conv.id) as Conversation })
       volta = registra(
         {
           ...atual,
@@ -303,7 +303,7 @@ export function desfaz(
       } else {
         const mq = db.maquina(m.alvoId)
         if (!mq) throw new Error('the machine no longer exists')
-        const x = db.atualizaMaquina(mq.id, { nome: String(antes.nome ?? mq.nome) }) as Maquina
+        const x = db.atualizaMaquina(mq.id, { nome: String(antes.nome ?? mq.nome) }) as Machine
         avisa({ tipo: 'maquina', maquina: x })
         volta = registra({ nome: mq.nome }, antes)
       }
@@ -311,7 +311,7 @@ export function desfaz(
     }
   }
   db.marcaDesfeita(m.id, pessoaId)
-  avisa({ tipo: 'mudanca', mudanca: db.mudanca(m.id) as Mudanca })
+  avisa({ tipo: 'mudanca', mudanca: db.mudanca(m.id) as ManagementChange })
   avisa({ tipo: 'mudanca', mudanca: volta })
   db.registra({
     workspaceId: ws.id,
@@ -324,4 +324,4 @@ export function desfaz(
   return volta
 }
 
-export const resumoMudanca = resumoDaMudanca
+export const resumoMudanca = changeSummary

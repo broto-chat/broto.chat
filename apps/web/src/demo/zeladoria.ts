@@ -1,4 +1,4 @@
-import type { PainelZeladoria } from '@broto/tipos'
+import type { HousekeepingPanel } from '@broto/tipos'
 
 const HORA = 60 * 60_000
 const GB = 1024 * 1024
@@ -9,14 +9,14 @@ export function zeladoriaDeExemplo(
   metodo: string,
   corpo: { ligada?: boolean },
   agentes: { id: string }[],
-): PainelZeladoria {
+): HousekeepingPanel {
   if (metodo === 'PUT' && typeof corpo.ligada === 'boolean') ligada = corpo.ligada
   const agora = Date.now()
   const [a = 'ag-seiva', b = a, c = a] = agentes.map((x) => x.id)
   const achado = (
     id: string,
-    tipo: PainelZeladoria['achados'][number]['tipo'],
-    estado: PainelZeladoria['achados'][number]['estado'],
+    tipo: HousekeepingPanel['achados'][number]['tipo'],
+    estado: HousekeepingPanel['achados'][number]['estado'],
     motivo: string,
     ate: number | null,
     agenteId: string | null,

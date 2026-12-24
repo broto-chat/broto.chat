@@ -1,4 +1,4 @@
-import type { AnexoDaHabilidade, Id } from '@broto/tipos'
+import type { Id, SkillAttachment } from '@broto/tipos'
 import type { Banco } from './index'
 
 export const MIGRACAO_ANEXOS = `
@@ -13,7 +13,7 @@ export const MIGRACAO_ANEXOS = `
 export class TabelaAnexos {
   constructor(private readonly banco: Banco) {}
 
-  lista(habilidadeId: Id): AnexoDaHabilidade[] {
+  lista(habilidadeId: Id): SkillAttachment[] {
     return (
       this.banco.sql
         .query('SELECT path, content FROM skill_attachments WHERE skill_id = ? ORDER BY path')
@@ -33,7 +33,7 @@ export class TabelaAnexos {
     return contagem
   }
 
-  troca(habilidadeId: Id, anexos: AnexoDaHabilidade[]) {
+  troca(habilidadeId: Id, anexos: SkillAttachment[]) {
     this.banco.sql.transaction(() => {
       this.banco.sql.query('DELETE FROM skill_attachments WHERE skill_id = ?').run(habilidadeId)
       const insere = this.banco.sql.query(

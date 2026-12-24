@@ -1,26 +1,26 @@
 import type { Banco } from '@broto/db'
 import {
-  type Conexao,
-  type Conversa,
-  type Convite,
+  type Connection,
+  type Conversation,
+  canInChannel,
   type Id,
-  type ItemGestao,
-  type Maquina,
-  type MembroEquipe,
-  type Participante,
-  type Permissao,
-  permissoesDe,
-  permissoesDoItem,
-  podeNoCanal,
+  type Invite,
+  itemPermissions,
+  type Machine,
+  type ManagementItem,
+  type Participant,
+  type Permission,
+  permissionsOf,
+  type TeamMember,
   type Workspace,
 } from '@broto/tipos'
-import { valida } from '@broto/tipos/cron'
+import { validate } from '@broto/tipos/cron'
 
 export interface GanchosGestao {
-  convidou?: (convite: Convite, ws: Workspace, quem: Id | null) => void
-  conexaoMudou?: (conexao: Conexao, ligar: boolean | undefined) => void
-  conexaoApagada?: (conexao: Conexao) => void
-  maquinaApagada?: (maquina: Maquina) => void
+  convidou?: (convite: Invite, ws: Workspace, quem: Id | null) => void
+  conexaoMudou?: (conexao: Connection, ligar: boolean | undefined) => void
+  conexaoApagada?: (conexao: Connection) => void
+  maquinaApagada?: (maquina: Machine) => void
 }
 
 export interface Autor {
@@ -32,11 +32,11 @@ export interface Autor {
   motivo?: string
 }
 
-export function permissoesDaPessoa(db: Banco, ws: Workspace, pessoaId: Id | null): Set<Permissao> {
+export function permissoesDaPessoa(db: Banco, ws: Workspace, pessoaId: Id | null): Set<Permission> {
   if (!pessoaId) return new Set()
   const m = db.membro(ws.id, pessoaId)
   if (!m) return new Set()
-  return permissoesDe({
+  return permissionsOf({
     cargo: m.cargo,
     cargos: m.cargos,
     todos: ws.ajustes.permissoesTodos,
@@ -44,13 +44,13 @@ export function permissoesDaPessoa(db: Banco, ws: Workspace, pessoaId: Id | null
   })
 }
 
-export function canalDoWs(db: Banco, ws: Workspace, id: Id): Conversa {
+export function canalDoWs(db: Banco, ws: Workspace, id: Id): Conversation {
   const c = doWs(db.conversa(id), ws, 'canal')
   if (c.tipo !== 'channel') throw new Error('channel not found')
   return c
 }
 
-export function quemEntra(db: Banco, p: Participante): string {
+export function quemEntra(db: Banco, p: Participant): string {
   return p.tipo === 'agent' ? `@${db.agente(p.id)?.nome ?? '?'}` : (db.pessoa(p.id)?.nome ?? '?')
 }
 
@@ -61,11 +61,11 @@ const doWs = <T extends { workspaceId: Id }>(x: T | null, ws: Workspace, o: stri
   return x
 }
 
-export function confereItem(db: Banco, ws: Workspace, item: ItemGestao, pessoaId: Id | null) {
+export function confereItem(db: Banco, ws: Workspace, item: ManagementItem, pessoaId: Id | null) {
   if (!pessoaId)
     throw new Error('there is no person to make this change on behalf of; propose it instead of applying it')
   const perms = permissoesDaPessoa(db, ws, pessoaId)
-  const exige = [...permissoesDoItem(item)]
+  const exige = [...itemPermissions(item)]
   if ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao)
     exige.push('workspace.ajustes')
   const falta = exige.filter((p) => !perms.has(p))
@@ -86,7 +86,7 @@ export function confereItem(db: Banco, ws: Workspace, item: ItemGestao, pessoaId
         todos: ws.ajustes.permissoesTodos,
         cargosTime: db.cargosTime(ws.id),
       }
-      if (podeNoCanal('gerenciar', pessoaId, ctxPerm, conv.permissoes ?? []).pode) falta.length = 0
+      if (canInChannel('gerenciar', pessoaId, ctxPerm, conv.permissoes ?? []).pode) falta.length = 0
     }
   }
   if (falta.length) throw new Error(`whoever asked does not have permission for this (${falta.join(', ')})`)
@@ -94,8 +94,14 @@ export function confereItem(db: Banco, ws: Workspace, item: ItemGestao, pessoaId
   confereQuemPode(db, ws, item, pessoaId, perms)
 }
 
-function confereQuemPode(db: Banco, ws: Workspace, item: ItemGestao, pessoaId: Id, perms: Set<Permissao>) {
-  const darSo = (novas: Permissao[], antes: Permissao[] = []) => {
+function confereQuemPode(
+  db: Banco,
+  ws: Workspace,
+  item: ManagementItem,
+  pessoaId: Id,
+  perms: Set<Permission>,
+) {
+  const darSo = (novas: Permission[], antes: Permission[] = []) => {
     const falta = novas.filter((p) => !antes.includes(p) && !perms.has(p))
     if (falta.length)
       throw new Error(`whoever asked cannot grant what they do not have (${falta.join(', ')})`)
@@ -104,7 +110,7 @@ function confereQuemPode(db: Banco, ws: Workspace, item: ItemGestao, pessoaId: I
   if (item.tipo === 'alterar_cargo' && item.dados.permissoes)
     darSo(item.dados.permissoes, db.cargoTime(item.cargoId)?.permissoes)
   if (item.tipo === 'alterar_pessoa') {
-    const alvo = db.membro(ws.id, item.pessoaId) as MembroEquipe
+    const alvo = db.membro(ws.id, item.pessoaId) as TeamMember
     if (item.dados.cargo !== undefined && item.dados.cargo !== alvo.cargo) {
       if (db.cargo(ws.id, pessoaId) !== 'owner') throw new Error("only an owner changes people's roles")
       if (alvo.cargo === 'owner') throw new Error("an owner's role can only be changed through the screen")
@@ -119,7 +125,7 @@ function confereQuemPode(db: Banco, ws: Workspace, item: ItemGestao, pessoaId: I
   }
 }
 
-export function confereDados(db: Banco, ws: Workspace, item: ItemGestao) {
+export function confereDados(db: Banco, ws: Workspace, item: ManagementItem) {
   const membro = (id: Id | null | undefined, o: string) => {
     if (id && !db.membro(ws.id, id)) throw new Error(`${o} is not on the team`)
   }
@@ -144,7 +150,7 @@ export function confereDados(db: Banco, ws: Workspace, item: ItemGestao) {
     case 'criar_rotina': {
       const a = db.agente(item.agenteId)
       if (!a || a.workspaceId !== ws.id || a.arquivado) throw new Error('agent not found')
-      const erro = valida(item.dados.quando)
+      const erro = validate(item.dados.quando)
       if (erro) throw new Error(`quando: ${erro}`)
       return
     }

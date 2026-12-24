@@ -1,4 +1,4 @@
-import { deSkillMd } from '@broto/tipos'
+import { ofSkillMd } from '@broto/tipos'
 import { criaHabilidade, nomeDeHabilidade } from '../criadores'
 import { agora, avisa, ErroPedido, habilidades } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
@@ -69,9 +69,9 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [201, { criadas, puladas: [] }]
       }
       if (r3 === 'importar' && m === 'POST') {
-        let lida: ReturnType<typeof deSkillMd>
+        let lida: ReturnType<typeof ofSkillMd>
         try {
-          lida = deSkillMd(String(b.texto ?? ''))
+          lida = ofSkillMd(String(b.texto ?? ''))
         } catch (x) {
           throw new ErroPedido(400, `Could not read the skill: ${(x as Error).message}.`)
         }

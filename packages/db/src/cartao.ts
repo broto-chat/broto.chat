@@ -1,4 +1,4 @@
-import { type CartaoGravado, type Id, type Mensagem, type OrigemDeCartao, validaCartao } from '@broto/tipos'
+import { type CardOrigin, type Id, type Message, type RecordedCard, validateCard } from '@broto/tipos'
 import type { Banco } from './index'
 
 export const AVISO_CARTAO_RECUSADO = 'I could not build the card. Continuing in text only.'
@@ -12,11 +12,11 @@ export function publicaCartao(
     agenteId: Id
     pessoaId: Id
     bruto: unknown
-    origem: OrigemDeCartao
+    origem: CardOrigin
     texto?: string
   },
-): { ok: true; cartao: CartaoGravado; mensagem: Mensagem } | { ok: false; mensagem: Mensagem } {
-  const v = validaCartao(d.bruto, d.origem)
+): { ok: true; cartao: RecordedCard; mensagem: Message } | { ok: false; mensagem: Message } {
+  const v = validateCard(d.bruto, d.origem)
   if (!v.ok) {
     db.registra({
       workspaceId: d.workspaceId,

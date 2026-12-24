@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { explora } from '../packages/motor/src/explorador'
-import { type FuncaoDoMapa, validaMapa } from '../packages/tipos/src/contrato'
+import { type MapFunction, validateMap } from '../packages/tipos/src/contract'
 import { provaDeDesempenho, provaDoBundle } from './prova-desempenho'
 import { provaDePilotagem } from './prova-pilotagem'
 import { esperaOServidor } from './prova-servidor'
@@ -10,7 +10,7 @@ import { leContrato } from './verificar'
 
 export async function tiraProvas(
   raiz: string,
-  funcoes: FuncaoDoMapa[],
+  funcoes: MapFunction[],
   endereco: string,
   saida: string,
   antesDeAbrir?: string,
@@ -54,7 +54,7 @@ if (import.meta.main) {
     console.error('broto.json needs "mapa" and "provas" to take proofs.')
     process.exit(2)
   }
-  const v = validaMapa(JSON.parse(readFileSync(join(raiz, contrato.mapa), 'utf8')))
+  const v = validateMap(JSON.parse(readFileSync(join(raiz, contrato.mapa), 'utf8')))
   if (!v.ok) {
     console.error(`Invalid function map:\n${v.erros.join('\n')}`)
     process.exit(2)

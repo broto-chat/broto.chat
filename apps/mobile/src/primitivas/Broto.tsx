@@ -16,7 +16,7 @@ import {
   tons,
   VB,
 } from '@broto/mascote'
-import { type Agente, CHAPEUS_BROTO, ESTADO_BROTO, type EstadoAgente } from '@broto/tipos'
+import { type Agent, type AgentState, BROTO_HATS, BROTO_STATE } from '@broto/tipos'
 import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
 import { type GestureResponderEvent, Pressable } from 'react-native'
 import Animated, {
@@ -300,7 +300,7 @@ export function Broto({
   papel = 'white',
 }: {
   cor?: string
-  estado?: EstadoAgente
+  estado?: AgentState
   tamanho?: number
   expressao?: string | undefined
   olhar?: string | undefined
@@ -314,9 +314,7 @@ export function Broto({
   const uid = `b${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const acordado = useAcordado(agenteId)
   const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
-  const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(chapeu ?? '')
-    ? (chapeu as string)
-    : 'nenhum'
+  const acessorio = (BROTO_HATS as readonly string[]).includes(chapeu ?? '') ? (chapeu as string) : 'nenhum'
   const fotos = useFotosDoChapeu(acessorio, useContext(FotosDoChapeu))
   const leve = tamanho <= 40
   const tom = useMemo(() => {
@@ -335,7 +333,7 @@ export function Broto({
     (c) => {
       p.configura(
         {
-          estado: ESTADO_BROTO[c.estado] ?? 'idle',
+          estado: BROTO_STATE[c.estado] ?? 'idle',
           expressao: c.expressao ?? 'neutre',
           acessorio: c.acessorio,
           semente: c.agenteId ?? 0,
@@ -500,7 +498,7 @@ export function BrotoDoAgente({
   interativo,
   olhar,
 }: {
-  agente: Pick<Agente, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  agente: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
   tamanho: number
   interativo?: boolean
   olhar?: string

@@ -1,4 +1,4 @@
-import { mesmaLembranca } from '@broto/tipos'
+import { sameMemory } from '@broto/tipos'
 import { anexosNaPasta } from '../anexosNaPasta'
 import { memoriasQueCombinam, termosDaBusca } from '../memoriaQueCombina'
 import { arquivosDe, type Ferramenta, obj, str, texto } from './comum'
@@ -29,7 +29,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const t = texto(a.texto).trim().slice(0, 500)
       if (!t) throw new Error('nothing to save')
-      const ja = ctx.db.memorias(ctx.agente.id).find((m) => mesmaLembranca(m.texto, t))
+      const ja = ctx.db.memorias(ctx.agente.id).find((m) => sameMemory(m.texto, t))
       if (ja) {
         if (t.length > ja.texto.length) {
           const m = ctx.db.atualizaMemoria(ja.id, { texto: t })

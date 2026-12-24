@@ -1,7 +1,7 @@
 import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { CodigoErroConta, ErroDeConta, EscolhaDeConta } from '@broto/motor'
-import type { Agente, Aviso, ContaIa, Id } from '@broto/tipos'
+import type { Agent, AiAccount, Id, Notice } from '@broto/tipos'
 import { SEGREDOS } from '../chaves'
 import type { Cifra } from '../cifra'
 import { recusaEnderecoLocal } from '../enderecoLocal'
@@ -46,11 +46,11 @@ export interface DepsContasIa {
   chaves: Map<string, string>
   loginsClaude: LoginsClaude
   log: Log
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
 }
 
 export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: DepsContasIa) {
-  const contaPara = (agente: Agente, pular: ReadonlySet<Id>): EscolhaDeConta => {
+  const contaPara = (agente: Agent, pular: ReadonlySet<Id>): EscolhaDeConta => {
     const ws = agente.workspaceId
     if (!['anthropic', 'openai', 'claude-code', 'codex'].includes(agente.provedor)) return { tipo: 'nenhuma' }
     const agora = Date.now()
@@ -59,12 +59,12 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
       .filter((x) => x.provedor === agente.provedor && !x.removidaEm && x.estado !== 'disabled')
     if (!contas.length) return { tipo: 'nenhuma' }
     const chaveDe = (id: Id) => chaves.get(`${ws}:conta-ia:${id}`) || ''
-    const login = (x: ContaIa) => x.provedor === 'claude-code' || (x.provedor === 'codex' && !chaveDe(x.id))
-    const livre = (x: ContaIa) =>
+    const login = (x: AiAccount) => x.provedor === 'claude-code' || (x.provedor === 'codex' && !chaveDe(x.id))
+    const livre = (x: AiAccount) =>
       !pular.has(x.id) &&
       (login(x) || !!chaveDe(x.id)) &&
       (x.estado === 'active' || (x.estado === 'limit' && (x.limiteAte ?? 0) <= agora))
-    const escolhe = (x: ContaIa): EscolhaDeConta => ({
+    const escolhe = (x: AiAccount): EscolhaDeConta => ({
       tipo: 'conta',
       id: x.id,
       apelido: x.apelido,
@@ -103,7 +103,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     }
     aplicaMarca(conta, codigo, voltaEm, erro?.message)
   }
-  const aplicaMarca = (conta: ContaIa, codigo: CodigoErroConta, voltaEm?: number, motivo?: string) => {
+  const aplicaMarca = (conta: AiAccount, codigo: CodigoErroConta, voltaEm?: number, motivo?: string) => {
     const contaId = conta.id
     const nova =
       codigo === 'limite_esgotado' || codigo === 'credito_esgotado'

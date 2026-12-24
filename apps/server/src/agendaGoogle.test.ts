@@ -5,8 +5,8 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { Aviso, Reuniao, SituacaoAgenda } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Meeting, Notice, SituationSchedule } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { AgendaGoogle, ehReuniao, paraEvento } from './agendaGoogle'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -110,7 +110,7 @@ describe('the connection state', () => {
   })
 })
 
-const dir = pastaTemporaria('broto-agenda-')
+const dir = temporaryFolder('broto-agenda-')
 const banco = new Banco(join(dir, 'b.db'))
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -190,7 +190,7 @@ const pede = (metodo: string, caminho: string, corpo?: unknown, extra: Record<st
     headers: { cookie, 'content-type': 'application/json', ...extra },
     ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
   })
-const situacao = async () => (await (await pede('GET', `/w/${ws}/calendar`)).json()) as SituacaoAgenda
+const situacao = async () => (await (await pede('GET', `/w/${ws}/calendar`)).json()) as SituationSchedule
 
 /** Liga a agenda como o navegador faria: pede o endereço, vai ao Google e volta com o código. */
 const liga = async (comCookieDoState = true) => {
@@ -236,7 +236,7 @@ describe('connect the calendar and follow the meetings', () => {
   })
 
   test('at meeting time it warns only once, and does not warn about what is not a meeting', async () => {
-    const avisos: Aviso[] = []
+    const avisos: Notice[] = []
     const para = app.central.ouve(ws, (a) => {
       avisos.push(a)
     })
@@ -251,7 +251,7 @@ describe('connect the calendar and follow the meetings', () => {
   test('recording from the event carries the title, the link and the participants', async () => {
     const r = (await (
       await pede('POST', `/w/${ws}/meetings`, { titulo: 'Meeting on 12/17, 09:00', eventoId: 'daily' })
-    ).json()) as Reuniao
+    ).json()) as Meeting
     expect(r.titulo).toBe('Daily do produto')
     expect(r.evento).toEqual({
       id: 'daily',

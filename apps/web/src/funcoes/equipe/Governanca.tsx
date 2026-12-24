@@ -1,4 +1,4 @@
-import { LIMITES_PADRAO, type LimitesPessoa, limiteDe, localeDaTela } from '@broto/tipos'
+import { DEFAULT_LIMITS, limitOf, type PersonLimits, screenLocale } from '@broto/tipos'
 import { useCallback, useMemo, useState } from 'react'
 import { api, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -101,7 +101,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
   const conta = (f: Faixa) =>
     uso.pessoas.filter((u) => (f === 'sem' ? u.pedidos === 0 : nivel(u.gastoMes, u.limite) === f)).length
   const total = uso.pessoas.reduce((s, u) => s + u.gasto, 0)
-  const mes = new Date().toLocaleDateString(localeDaTela(), { month: 'long' })
+  const mes = new Date().toLocaleDateString(screenLocale(), { month: 'long' })
   const periodo =
     dias === '0' ? mes.charAt(0).toUpperCase() + mes.slice(1) : t('team.usage.lastDays', { n: dias })
   const nome = (id: string | null) =>
@@ -321,7 +321,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
                   <span className="discreto">—</span>
                 )}
               </span>
-              <span className="te-num">{u.pedidos.toLocaleString(localeDaTela())}</span>
+              <span className="te-num">{u.pedidos.toLocaleString(screenLocale())}</span>
               <span className="te-brotos te-so-largo">
                 {u.agentes.length ? (
                   <span
@@ -387,8 +387,8 @@ function Limites() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const salvo = painel?.workspace.ajustes.limites ?? LIMITES_PADRAO
-  const [l, setL] = useState<LimitesPessoa>(salvo)
+  const salvo = painel?.workspace.ajustes.limites ?? DEFAULT_LIMITS
+  const [l, setL] = useState<PersonLimits>(salvo)
   const [salvando, setSalvando] = useState(false)
   useQuandoMuda([salvo], () => setL(salvo))
   if (!painel) return null
@@ -545,7 +545,7 @@ function Limites() {
               muda={(id) => {
                 const m = painel.membros.find((x) => x.id === id)
                 if (!m) return
-                setL({ ...l, porPessoa: { ...l.porPessoa, [id]: limiteDe(m, l).valor ?? 50 } })
+                setL({ ...l, porPessoa: { ...l.porPessoa, [id]: limitOf(m, l).valor ?? 50 } })
               }}
               opcoes={semExcecao.map((m) => ({
                 valor: m.id,

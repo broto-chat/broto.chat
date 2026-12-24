@@ -1,4 +1,4 @@
-import { EXPRESSOES_BROTO } from '@broto/tipos'
+import { BROTO_EXPRESSIONS } from '@broto/tipos'
 
 export type JeitoPonteiro =
   'segue-ponteiro' | 'encara-ponteiro' | 'vigia-ponteiro' | 'brinca-ponteiro' | 'ignora-ponteiro'
@@ -56,7 +56,7 @@ interface Base {
   trocaChance?: Record<string, number>
 }
 
-const PERFIL_POR_EXPRESSAO: Record<(typeof EXPRESSOES_BROTO)[number], Base> = {
+const PERFIL_POR_EXPRESSAO: Record<(typeof BROTO_EXPRESSIONS)[number], Base> = {
   neutre: {
     intervalo: [10, 22],
     gestos: ['olha-esquerda', 'olha-direita', 'varre-sala', 'olha-horizonte'],
@@ -192,8 +192,8 @@ export function temperamento(agenteId: string, expressao?: string): Temperamento
   const chave = `${agenteId}\u0000${expressao ?? ''}`
   const guardado = memo.get(chave)
   if (guardado) return guardado
-  const exp = (EXPRESSOES_BROTO as readonly string[]).includes(expressao ?? '')
-    ? (expressao as (typeof EXPRESSOES_BROTO)[number])
+  const exp = (BROTO_EXPRESSIONS as readonly string[]).includes(expressao ?? '')
+    ? (expressao as (typeof BROTO_EXPRESSIONS)[number])
     : 'neutre'
   const base = PERFIL_POR_EXPRESSAO[exp]
   const rnd = aleatorioDe(fnv1a(chave))

@@ -1,5 +1,5 @@
-import type { AjustesSso } from '@broto/tipos'
-import { localeDaTela } from '@broto/tipos'
+import type { SsoSettings } from '@broto/tipos'
+import { screenLocale } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -16,7 +16,7 @@ export function SsoSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [info, setInfo] = useState<{ segredoGuardado: boolean; volta: string; entrar: string } | null>(null)
-  const [rascunho, setRascunho] = useState<AjustesSso | null>(null)
+  const [rascunho, setRascunho] = useState<SsoSettings | null>(null)
   const [segredo, setSegredo] = useState('')
   const [dominio, setDominio] = useState('')
   const [teste, setTeste] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -53,7 +53,7 @@ export function SsoSecao() {
       </>
     )
   const s = rascunho
-  const poe = (d: Partial<AjustesSso>) => {
+  const poe = (d: Partial<SsoSettings>) => {
     setSalvo(false)
     setRascunho({ ...s, ...d })
   }
@@ -388,7 +388,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
       .catch(() => {})
   useCarrega(carrega, [ws])
   const quando = (ms: number) =>
-    new Date(ms).toLocaleString(localeDaTela(), { dateStyle: 'short', timeStyle: 'short' })
+    new Date(ms).toLocaleString(screenLocale(), { dateStyle: 'short', timeStyle: 'short' })
   return (
     <section className="grupo-ajustes">
       <div className="linha">

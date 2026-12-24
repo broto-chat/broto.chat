@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, extname } from 'node:path'
-import { type RespostaBaixado, type RespostaBaixados, resumoDeArquivo } from '@broto/tipos'
+import { type DownloadedFileResponse, type DownloadedFilesResponse, fileSummary } from '@broto/tipos'
 import {
   type Contexto,
   dentro,
@@ -61,7 +61,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<RespostaBaixados>(
+      const r = await m.central.pede<DownloadedFilesResponse>(
         m.id,
         { tipo: 'baixados', agente: ctx.agente.id },
         20_000,
@@ -92,7 +92,7 @@ export const ferramentas: Ferramenta[] = [
     async executa(ctx, a) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<RespostaBaixado>(
+      const r = await m.central.pede<DownloadedFileResponse>(
         m.id,
         { tipo: 'baixado', agente: ctx.agente.id, nome: texto(a.nome) },
         60_000,
@@ -117,7 +117,7 @@ export const ferramentas: Ferramenta[] = [
         entregaId: e.id,
         titulo: e.titulo,
         formato,
-        resumo: resumoDeArquivo(formato, bytes, bytes.length),
+        resumo: fileSummary(formato, bytes, bytes.length),
       })
       ctx.avisa({ tipo: 'entrega', entrega: e })
       return `Delivery created: ${e.titulo} (${tamanhoLegivel(bytes.length)}). The person can already open it in the conversation.`

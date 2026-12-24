@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
-import type { Aviso } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Notice } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { avisoVisivel, entregaVisivel, type VisaoDoAviso } from './avisoVisivel'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-entrega-escopo-')
+const dir = temporaryFolder('broto-entrega-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -208,7 +208,7 @@ describe('entregaVisivel and the delivery notice in /events (#675)', () => {
   })
 
   test('delivery notice of someone else conversation does not pass', () => {
-    const aviso = (execucaoId: string | null): Aviso => ({
+    const aviso = (execucaoId: string | null): Notice => ({
       tipo: 'entrega',
       entrega: {
         id: 'e1',

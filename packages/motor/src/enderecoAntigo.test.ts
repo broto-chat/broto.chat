@@ -1,23 +1,23 @@
 import { describe, expect, test } from 'bun:test'
 import { Banco } from '@broto/db'
-import { type Aviso, semTodosOsGrupos } from '@broto/tipos'
+import { type Notice, withoutAllGroup } from '@broto/tipos'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { Apps } from './apps'
 
 describe('address that turns on all tool groups', () => {
   test('toolsets=all is dropped, the other parameters and the chosen groups stay', () => {
-    expect(semTodosOsGrupos('https://mcp.datadoghq.com/v1/mcp?toolsets=all')).toBe(
+    expect(withoutAllGroup('https://mcp.datadoghq.com/v1/mcp?toolsets=all')).toBe(
       'https://mcp.datadoghq.com/v1/mcp',
     )
-    expect(semTodosOsGrupos('https://mcp.datadoghq.eu/v1/mcp?toolsets=all,apm&x=1')).toBe(
+    expect(withoutAllGroup('https://mcp.datadoghq.eu/v1/mcp?toolsets=all,apm&x=1')).toBe(
       'https://mcp.datadoghq.eu/v1/mcp?x=1',
     )
-    expect(semTodosOsGrupos('https://mcp.datadoghq.com/v1/mcp?toolsets=core,apm')).toBe(
+    expect(withoutAllGroup('https://mcp.datadoghq.com/v1/mcp?toolsets=core,apm')).toBe(
       'https://mcp.datadoghq.com/v1/mcp?toolsets=core,apm',
     )
-    expect(semTodosOsGrupos('https://mcp.sentry.dev/mcp')).toBe('https://mcp.sentry.dev/mcp')
-    expect(semTodosOsGrupos('não é endereço')).toBe('não é endereço')
+    expect(withoutAllGroup('https://mcp.sentry.dev/mcp')).toBe('https://mcp.sentry.dev/mcp')
+    expect(withoutAllGroup('não é endereço')).toBe('não é endereço')
   })
 
   test('on upgrade, the old connection loses toolsets=all, keeps the login and rebuilds the tool list', async () => {
@@ -27,7 +27,7 @@ describe('address that turns on all tool groups', () => {
     const s = new McpServer({ name: 'datadog', version: '1.0.0' })
     s.registerTool('search_logs', { description: 'Busca logs' }, async () => ({ content: [] }))
     const enderecos: string[] = []
-    const avisos: Aviso[] = []
+    const avisos: Notice[] = []
     const cofre = new Map<string, string>([['conexao:x:oauth', '{"tokens":{"access_token":"a"}}']])
     const apps = new Apps({
       db,

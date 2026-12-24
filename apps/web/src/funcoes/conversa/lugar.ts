@@ -1,13 +1,13 @@
-import type { Mensagem } from '@broto/tipos'
+import type { Message } from '@broto/tipos'
 import { t } from '../../comum/i18n'
 
-export const minha = (m: Mensagem, eu: string) => m.autorTipo === 'person' && m.autorId === eu
+export const minha = (m: Message, eu: string) => m.autorTipo === 'person' && m.autorId === eu
 
-export function primeiraNova(mensagens: Mensagem[], naoLidas: number, eu: string): string | null {
+export function primeiraNova(mensagens: Message[], naoLidas: number, eu: string): string | null {
   if (naoLidas <= 0) return null
   let falta = naoLidas
   for (let i = mensagens.length - 1; i >= 0; i--) {
-    const m = mensagens[i] as Mensagem
+    const m = mensagens[i] as Message
     if (minha(m, eu)) continue
     falta--
     if (falta === 0) return i === 0 ? null : m.id
@@ -22,7 +22,7 @@ export function quemFalou(nomes: string[]): string {
   return t('chat.who.more', { a: unicos[0] as string, n: unicos.length - 1 })
 }
 
-export function marcou(m: Mensagem, nomePessoa: string): boolean {
+export function marcou(m: Message, nomePessoa: string): boolean {
   const nomes = [nomePessoa, nomePessoa.split(' ')[0] ?? '']
     .filter(Boolean)
     .map((n) => n.toLowerCase().replace(/\s+/g, ''))
@@ -37,8 +37,8 @@ export interface Chegadas {
 }
 
 export function resumoChegadas(
-  novas: Mensagem[],
-  nomeDe: (m: Mensagem) => string,
+  novas: Message[],
+  nomeDe: (m: Message) => string,
   nomePessoa: string,
 ): Chegadas {
   return {

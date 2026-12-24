@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { type EventoGithub, leEventoGithub } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { type GithubEvent, leEventoGithub } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { VigiaGithub } from './vigiaGithub'
@@ -43,7 +43,7 @@ const pr = (id: string, n: number) => ({
 describe('event reader', () => {
   test('the first read only marks; afterwards it delivers what is new, from oldest to newest', async () => {
     let agora = 0
-    const entregues: EventoGithub[] = []
+    const entregues: GithubEvent[] = []
     const v = new VigiaGithub({
       busca: falso,
       repos: () => new Map([['ws1', new Set(['time/app'])]]),
@@ -82,7 +82,7 @@ describe('event reader', () => {
 })
 
 describe('routes and trigger', () => {
-  const dir = pastaTemporaria('broto-rotina-github-')
+  const dir = temporaryFolder('broto-rotina-github-')
   const banco = new Banco()
   let app: ReturnType<typeof criaApp>
   let cookie = ''

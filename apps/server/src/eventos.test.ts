@@ -2,13 +2,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { Aviso } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Notice } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { avisoVisivel, type VisaoDoAviso } from './avisoVisivel'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-eventos-')
+const dir = temporaryFolder('broto-eventos-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -315,8 +315,8 @@ describe('avisoVisivel', () => {
   const participa = (id: string) => (id === 'c-minha' ? true : id === 'c-apagada' ? null : false)
   const semExecucao = () => null
   const msg = (conversaId: string) =>
-    ({ tipo: 'mensagem', conversaId, mensagem: { conversaId } }) as unknown as Aviso
-  const com = (tipo: string, chave: string, x: object) => ({ tipo, [chave]: x }) as unknown as Aviso
+    ({ tipo: 'mensagem', conversaId, mensagem: { conversaId } }) as unknown as Notice
+  const com = (tipo: string, chave: string, x: object) => ({ tipo, [chave]: x }) as unknown as Notice
 
   test('message and conversation only for whoever takes part', () => {
     expect(avisoVisivel(msg('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
@@ -340,13 +340,13 @@ describe('avisoVisivel', () => {
       removida: true,
       conversa: { id: 'c-apagada', nome: 'segredo', descricao: 'd' },
     }
-    const r = avisoVisivel(a as unknown as Aviso, restrita, participa, semExecucao) as Json
+    const r = avisoVisivel(a as unknown as Notice, restrita, participa, semExecucao) as Json
     expect(r.conversa.id).toBe('c-apagada')
     expect(JSON.stringify(r)).not.toContain('segredo')
     // removida de uma conversa que ainda existe e a pessoa não participa: nada
     expect(
       avisoVisivel(
-        { ...a, conversa: { id: 'c-outra' } } as unknown as Aviso,
+        { ...a, conversa: { id: 'c-outra' } } as unknown as Notice,
         restrita,
         participa,
         semExecucao,
@@ -355,16 +355,16 @@ describe('avisoVisivel', () => {
   })
 
   test('conversation scope only for whoever takes part', () => {
-    const esc = (conversaId: string) => ({ tipo: 'escopo', conversaId, agenteId: 'ag-meu' }) as Aviso
+    const esc = (conversaId: string) => ({ tipo: 'escopo', conversaId, agenteId: 'ag-meu' }) as Notice
     expect(avisoVisivel(esc('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
     expect(avisoVisivel(esc('c-outra'), restrita, participa, semExecucao)).toBeNull()
     expect(avisoVisivel(esc('c-apagada'), restrita, participa, semExecucao)).toBeNull()
-    const deOutroAgente = { tipo: 'escopo', conversaId: 'c-minha', agenteId: 'ag-outro' } as Aviso
+    const deOutroAgente = { tipo: 'escopo', conversaId: 'c-minha', agenteId: 'ag-outro' } as Notice
     expect(avisoVisivel(deOutroAgente, restrita, participa, semExecucao)).toBeNull()
   })
 
   test('the rest follows the agent scope, like the routes', () => {
-    const casos: [Aviso, boolean][] = [
+    const casos: [Notice, boolean][] = [
       [com('memoria', 'memoria', { agenteId: 'ag-outro' }), false],
       [com('memoria', 'memoria', { agenteId: 'ag-meu' }), true],
       [com('aprovacao', 'aprovacao', { agenteId: 'ag-outro' }), false],
@@ -451,12 +451,12 @@ describe('avisoVisivel', () => {
 
   test('scheduled message only for who wrote it; meeting and its notices only for who recorded it', () => {
     const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
-    const de = (pessoaId: string): Aviso[] => [
+    const de = (pessoaId: string): Notice[] => [
       com('agendada', 'agendada', { pessoaId, conversaId: 'c-minha' }),
       com('reuniao', 'reuniao', { pessoaId }),
-      { tipo: 'reuniao-trecho', reuniaoId: 'r', pessoaId, trecho: {} } as unknown as Aviso,
-      { tipo: 'reuniao-transcricao', reuniaoId: 'r', pessoaId, trechos: null } as Aviso,
-      { tipo: 'reuniao-comecando', pessoaId, evento: {} } as unknown as Aviso,
+      { tipo: 'reuniao-trecho', reuniaoId: 'r', pessoaId, trecho: {} } as unknown as Notice,
+      { tipo: 'reuniao-transcricao', reuniaoId: 'r', pessoaId, trechos: null } as Notice,
+      { tipo: 'reuniao-comecando', pessoaId, evento: {} } as unknown as Notice,
     ]
     for (const a of de('p1'))
       expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, true])
@@ -474,7 +474,7 @@ describe('avisoVisivel', () => {
       criadoEm: 1,
     }
     const r = avisoVisivel(
-      { tipo: 'setor', removido: true, setor } as unknown as Aviso,
+      { tipo: 'setor', removido: true, setor } as unknown as Notice,
       restrita,
       participa,
       semExecucao,
@@ -488,12 +488,12 @@ describe('avisoVisivel', () => {
   })
 
   test('the disk lock reaches everyone', () => {
-    const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Aviso
+    const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Notice
     expect(avisoVisivel(disco, restrita, participa, semExecucao)).toBe(disco)
   })
 
   test('type outside the list is not delivered', () => {
-    const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Aviso
+    const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Notice
     expect(avisoVisivel(estranho, restrita, participa, semExecucao)).toBeNull()
   })
 

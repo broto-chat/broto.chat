@@ -1,4 +1,4 @@
-import type { ProjetoNaOperacao } from '@broto/tipos'
+import type { OperationProject } from '@broto/tipos'
 
 const variacao = (agora: number, antes: number) => {
   const d = agora - antes
@@ -6,7 +6,7 @@ const variacao = (agora: number, antes: number) => {
   return `${d > 0 ? '+' : ''}${d} em 30 dias`
 }
 
-export function RegrasDoContrato({ projeto }: { projeto: ProjetoNaOperacao }) {
+export function RegrasDoContrato({ projeto }: { projeto: OperationProject }) {
   if (projeto.regras === null) return null
   const serie = projeto.evolucaoDasRegras
   const maior = Math.max(1, ...serie.map((x) => x.regras))

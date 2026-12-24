@@ -1,4 +1,4 @@
-import { type Agente, type Conexao, chaveApp } from '@broto/tipos'
+import { type Agent, appKey, type Connection } from '@broto/tipos'
 import { type Chave, t } from '../../../comum/i18n'
 
 export interface RotinaDoApp {
@@ -87,11 +87,11 @@ export function rotinaDoApp(app: string): RotinaDoApp | null {
 }
 
 export function quemFaz(
-  agentes: Agente[],
-  conexao: Pick<Conexao, 'id'>,
+  agentes: Agent[],
+  conexao: Pick<Connection, 'id'>,
   principalId: string | null,
-): Agente[] {
+): Agent[] {
   return agentes
-    .filter((a) => !a.arquivado && (a.acessos[chaveApp(conexao.id)] ?? 'nenhum') !== 'nenhum')
+    .filter((a) => !a.arquivado && (a.acessos[appKey(conexao.id)] ?? 'nenhum') !== 'nenhum')
     .sort((a, b) => Number(a.id === principalId) - Number(b.id === principalId))
 }

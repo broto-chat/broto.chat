@@ -1,12 +1,12 @@
-import type { Idioma } from './workspace'
+import type { WorkspaceLanguage } from './workspace'
 
-export const IDIOMAS_DO_NOTCH: readonly Idioma[] = ['en', 'pt-BR', 'es']
+export const NOTCH_LANGUAGES: readonly WorkspaceLanguage[] = ['en', 'pt-BR', 'es']
 
-export const VERSAO_NOTCH = 1
+export const NOTCH_VERSION = 1
 
-export const LINHA_MAX_NOTCH = 64 * 1024
+export const NOTCH_MAX_LINE = 64 * 1024
 
-export const LIMITES_NOTCH = {
+export const NOTCH_LIMITS = {
   id: 128,
   versao: 64,
   nome: 80,
@@ -25,11 +25,11 @@ export const LIMITES_NOTCH = {
   nivel: 10,
 } as const
 
-export type EstadoBrotoNotch = 'trabalhando' | 'esperando' | 'dormindo'
-export type RiscoNotch = 'baixo' | 'medio' | 'alto'
-export type ReacaoNotch = 'pedido' | 'entrega' | 'falha'
+export type NotchBrotoState = 'trabalhando' | 'esperando' | 'dormindo'
+export type NotchRisk = 'baixo' | 'medio' | 'alto'
+export type NotchReaction = 'pedido' | 'entrega' | 'falha'
 
-export const CORES_AGENTE_NOTCH = [
+export const NOTCH_AGENT_COLORS = [
   'ouro',
   'orange',
   'rose',
@@ -45,82 +45,82 @@ export const CORES_AGENTE_NOTCH = [
   'encre',
 ] as const
 
-export interface AgenteNotch {
+export interface NotchAgent {
   id: string
   nome: string
-  estado: EstadoBrotoNotch
+  estado: NotchBrotoState
   cor?: string
 }
 
-export type TipoPedidoNotch = 'aprovacao' | 'pergunta' | 'abrir'
+export type NotchRequestType = 'aprovacao' | 'pergunta' | 'abrir'
 
-export interface PedidoNotch {
+export interface NotchRequest {
   id: string
   versao: string
   agente: string
   texto: string
-  risco: RiscoNotch
-  tipo?: TipoPedidoNotch
+  risco: NotchRisk
+  tipo?: NotchRequestType
   opcoes?: string[]
   cor?: string
 }
 
-export interface BracoNotch {
+export interface NotchArm {
   nome: string
   cor?: string
   trabalhando: number
 }
 
-export type EstadoFalaNotch = 'enviando' | 'respondeu' | 'recusada' | 'erro'
+export type NotchSpeechState = 'enviando' | 'respondeu' | 'recusada' | 'erro'
 
-export interface ExecucaoNotch {
+export interface NotchRun {
   id: string
   agente: string
   passo: string
 }
 
-export type ResultadoDecisaoNotch = 'feita' | 'mudou' | 'erro'
+export type NotchDecisionResult = 'feita' | 'mudou' | 'erro'
 
-export type EstadoReuniaoNotch = 'gravando' | 'terminando' | 'escrevendo'
+export type NotchMeetingState = 'gravando' | 'terminando' | 'escrevendo'
 
-export interface FalaReuniaoNotch {
+export interface NotchMeetingSpeech {
   eu: boolean
   texto: string
 }
 
-export interface ReuniaoNotch {
-  estado: EstadoReuniaoNotch
+export interface NotchMeeting {
+  estado: NotchMeetingState
   titulo: string
   decorrido: number
   nivel: number
   chamada: boolean
-  falas: FalaReuniaoNotch[]
+  falas: NotchMeetingSpeech[]
 }
 
-export type MotivoConviteNotch = 'agenda' | 'chamada' | 'fim'
+export type NotchInviteReason = 'agenda' | 'chamada' | 'fim'
 
-export interface ConviteNotch {
+export interface NotchInvite {
   id: string
-  motivo: MotivoConviteNotch
+  motivo: NotchInviteReason
   titulo: string
   detalhe?: string
   link: boolean
   app?: string
 }
 
-export interface AppNoMicrofone {
+export interface MicrophoneApp {
   id: string
   nome: string
 }
 
-export type EntradaNotch =
-  | { v: 1; tipo: 'estado'; time: AgenteNotch[]; pedeVoce: number }
-  | { v: 1; tipo: 'pedidos'; lista: PedidoNotch[] }
-  | { v: 1; tipo: 'execucoes'; lista: ExecucaoNotch[] }
-  | { v: 1; tipo: 'reacao'; agente: string; reacao: ReacaoNotch; texto: string }
-  | { v: 1; tipo: 'decisao'; id: string; resultado: ResultadoDecisaoNotch }
-  | ({ v: 1; tipo: 'braco' } & BracoNotch)
-  | { v: 1; tipo: 'fala'; n: number; estado: EstadoFalaNotch; texto?: string }
+export type NotchInput =
+  | { v: 1; tipo: 'estado'; time: NotchAgent[]; pedeVoce: number }
+  | { v: 1; tipo: 'pedidos'; lista: NotchRequest[] }
+  | { v: 1; tipo: 'execucoes'; lista: NotchRun[] }
+  | { v: 1; tipo: 'reacao'; agente: string; reacao: NotchReaction; texto: string }
+  | { v: 1; tipo: 'decisao'; id: string; resultado: NotchDecisionResult }
+  | ({ v: 1; tipo: 'braco' } & NotchArm)
+  | { v: 1; tipo: 'fala'; n: number; estado: NotchSpeechState; texto?: string }
   | { v: 1; tipo: 'telas'; ids: number[] | null }
   | {
       v: 1
@@ -128,14 +128,14 @@ export type EntradaNotch =
       olhosSeguem: boolean
       reacoes: 'todas' | 'poucas' | 'nenhuma'
       escala?: number
-      idioma?: Idioma
+      idioma?: WorkspaceLanguage
     }
   | { v: 1; tipo: 'esquecer' }
-  | { v: 1; tipo: 'reuniao'; reuniao: ReuniaoNotch | null }
-  | { v: 1; tipo: 'convite'; convite: ConviteNotch | null }
+  | { v: 1; tipo: 'reuniao'; reuniao: NotchMeeting | null }
+  | { v: 1; tipo: 'convite'; convite: NotchInvite | null }
   | { v: 1; tipo: 'encerrar' }
 
-export type SaidaNotch =
+export type NotchOutput =
   | { v: 1; tipo: 'pronto'; versoes: number[] }
   | { v: 1; tipo: 'permitir'; id: string; versao: string }
   | { v: 1; tipo: 'recusar'; id: string; versao: string }
@@ -147,32 +147,32 @@ export type SaidaNotch =
   | { v: 1; tipo: 'abrirReuniao' }
   | { v: 1; tipo: 'esconder' }
   | { v: 1; tipo: 'dispensar'; id: string }
-  | { v: 1; tipo: 'microfone'; emUso: boolean; apps?: AppNoMicrofone[] }
+  | { v: 1; tipo: 'microfone'; emUso: boolean; apps?: MicrophoneApp[] }
   | { v: 1; tipo: 'ignorar'; id: string }
-  | { v: 1; tipo: 'erro'; motivo: MotivoErroNotch; recebida?: number }
+  | { v: 1; tipo: 'erro'; motivo: NotchErrorReason; recebida?: number }
 
-export type MotivoErroNotch = 'versao_desconhecida' | 'invalida' | 'longa'
+export type NotchErrorReason = 'versao_desconhecida' | 'invalida' | 'longa'
 
-export type LeituraNotch<T> =
-  { ok: true; mensagem: T } | { ok: false; motivo: MotivoErroNotch; recebida?: number }
+export type NotchReading<T> =
+  { ok: true; mensagem: T } | { ok: false; motivo: NotchErrorReason; recebida?: number }
 
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
-const VERSAO = /^[A-Za-z0-9_-]{1,64}$/
-const ESTADOS: readonly string[] = ['trabalhando', 'esperando', 'dormindo']
-const RISCOS: readonly string[] = ['baixo', 'medio', 'alto']
-const REACOES: readonly string[] = ['pedido', 'entrega', 'falha']
-const RESULTADOS: readonly string[] = ['feita', 'mudou', 'erro']
-const TIPOS_PEDIDO: readonly string[] = ['aprovacao', 'pergunta', 'abrir']
-const ESTADOS_FALA: readonly string[] = ['enviando', 'respondeu', 'recusada', 'erro']
-const ESTADOS_REUNIAO: readonly string[] = ['gravando', 'terminando', 'escrevendo']
-const MOTIVOS_CONVITE: readonly string[] = ['agenda', 'chamada', 'fim']
+const VERSION = /^[A-Za-z0-9_-]{1,64}$/
+const STATES: readonly string[] = ['trabalhando', 'esperando', 'dormindo']
+const RISKS: readonly string[] = ['baixo', 'medio', 'alto']
+const REACTIONS: readonly string[] = ['pedido', 'entrega', 'falha']
+const RESULTS: readonly string[] = ['feita', 'mudou', 'erro']
+const REQUEST_TYPES: readonly string[] = ['aprovacao', 'pergunta', 'abrir']
+const SPEECH_STATES: readonly string[] = ['enviando', 'respondeu', 'recusada', 'erro']
+const MEETING_STATES: readonly string[] = ['gravando', 'terminando', 'escrevendo']
+const INVITE_REASONS: readonly string[] = ['agenda', 'chamada', 'fim']
 
 type Obj = Record<string, unknown>
 
-const ehObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
-const ehId = (x: unknown): x is string => typeof x === 'string' && ID.test(x)
-const ehVersao = (x: unknown): x is string => typeof x === 'string' && VERSAO.test(x)
-function semControle(x: string): boolean {
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
+const isId = (x: unknown): x is string => typeof x === 'string' && ID.test(x)
+const isVersion = (x: unknown): x is string => typeof x === 'string' && VERSION.test(x)
+function withoutControl(x: string): boolean {
   for (let i = 0; i < x.length; i++) {
     const c = x.charCodeAt(i)
     if (c < 0x20 || c === 0x7f) return false
@@ -180,258 +180,258 @@ function semControle(x: string): boolean {
   return true
 }
 
-const ehTexto = (x: unknown, max: number): x is string =>
-  typeof x === 'string' && x.length > 0 && x.length <= max && semControle(x)
-const ehInteiro = (x: unknown, max: number): x is number =>
+const isText = (x: unknown, max: number): x is string =>
+  typeof x === 'string' && x.length > 0 && x.length <= max && withoutControl(x)
+const isInteger = (x: unknown, max: number): x is number =>
   typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= max
 
-function soCampos(o: Obj, campos: string[]): boolean {
-  return Object.keys(o).every((k) => campos.includes(k))
+function fieldOnly(o: Obj, fields: string[]): boolean {
+  return Object.keys(o).every((k) => fields.includes(k))
 }
 
-function ehAgente(x: unknown): x is AgenteNotch {
+function isAgent(x: unknown): x is NotchAgent {
   return (
-    ehObj(x) &&
-    soCampos(x, ['id', 'nome', 'estado', 'cor']) &&
+    isObj(x) &&
+    fieldOnly(x, ['id', 'nome', 'estado', 'cor']) &&
     (x.cor === undefined ||
-      (typeof x.cor === 'string' && (CORES_AGENTE_NOTCH as readonly string[]).includes(x.cor))) &&
-    ehId(x.id) &&
-    ehTexto(x.nome, LIMITES_NOTCH.nome) &&
+      (typeof x.cor === 'string' && (NOTCH_AGENT_COLORS as readonly string[]).includes(x.cor))) &&
+    isId(x.id) &&
+    isText(x.nome, NOTCH_LIMITS.nome) &&
     typeof x.estado === 'string' &&
-    ESTADOS.includes(x.estado)
+    STATES.includes(x.estado)
   )
 }
 
-const ehCor = (x: unknown) =>
-  x === undefined || (typeof x === 'string' && (CORES_AGENTE_NOTCH as readonly string[]).includes(x))
+const isColor = (x: unknown) =>
+  x === undefined || (typeof x === 'string' && (NOTCH_AGENT_COLORS as readonly string[]).includes(x))
 
-function ehPedido(x: unknown): x is PedidoNotch {
+function isRequest(x: unknown): x is NotchRequest {
   if (
-    !ehObj(x) ||
-    !soCampos(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor']) ||
-    !ehId(x.id) ||
-    !ehVersao(x.versao) ||
-    !ehTexto(x.agente, LIMITES_NOTCH.nome) ||
-    !ehTexto(x.texto, LIMITES_NOTCH.texto) ||
+    !isObj(x) ||
+    !fieldOnly(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor']) ||
+    !isId(x.id) ||
+    !isVersion(x.versao) ||
+    !isText(x.agente, NOTCH_LIMITS.nome) ||
+    !isText(x.texto, NOTCH_LIMITS.texto) ||
     typeof x.risco !== 'string' ||
-    !RISCOS.includes(x.risco) ||
-    !ehCor(x.cor)
+    !RISKS.includes(x.risco) ||
+    !isColor(x.cor)
   )
     return false
-  const tipo = x.tipo ?? 'aprovacao'
-  if (typeof tipo !== 'string' || !TIPOS_PEDIDO.includes(tipo)) return false
-  if (tipo !== 'pergunta') return x.opcoes === undefined
+  const type = x.tipo ?? 'aprovacao'
+  if (typeof type !== 'string' || !REQUEST_TYPES.includes(type)) return false
+  if (type !== 'pergunta') return x.opcoes === undefined
   return (
     Array.isArray(x.opcoes) &&
     x.opcoes.length > 0 &&
-    x.opcoes.length <= LIMITES_NOTCH.opcoes &&
-    x.opcoes.every((o) => ehTexto(o, LIMITES_NOTCH.opcao))
+    x.opcoes.length <= NOTCH_LIMITS.opcoes &&
+    x.opcoes.every((o) => isText(o, NOTCH_LIMITS.opcao))
   )
 }
 
-function ehExecucao(x: unknown): x is ExecucaoNotch {
+function isRun(x: unknown): x is NotchRun {
   return (
-    ehObj(x) &&
-    soCampos(x, ['id', 'agente', 'passo']) &&
-    ehId(x.id) &&
-    ehTexto(x.agente, LIMITES_NOTCH.nome) &&
-    ehTexto(x.passo, LIMITES_NOTCH.passo)
+    isObj(x) &&
+    fieldOnly(x, ['id', 'agente', 'passo']) &&
+    isId(x.id) &&
+    isText(x.agente, NOTCH_LIMITS.nome) &&
+    isText(x.passo, NOTCH_LIMITS.passo)
   )
 }
 
-const ehLista = <T>(x: unknown, max: number, item: (y: unknown) => y is T): x is T[] =>
+const isList = <T>(x: unknown, max: number, item: (y: unknown) => y is T): x is T[] =>
   Array.isArray(x) && x.length <= max && x.every(item)
 
-function ehFalaReuniao(x: unknown): x is FalaReuniaoNotch {
+function isMeetingSpeech(x: unknown): x is NotchMeetingSpeech {
   return (
-    ehObj(x) &&
-    soCampos(x, ['eu', 'texto']) &&
+    isObj(x) &&
+    fieldOnly(x, ['eu', 'texto']) &&
     typeof x.eu === 'boolean' &&
-    ehTexto(x.texto, LIMITES_NOTCH.texto)
+    isText(x.texto, NOTCH_LIMITS.texto)
   )
 }
 
-function ehReuniao(x: unknown): x is ReuniaoNotch {
+function isMeeting(x: unknown): x is NotchMeeting {
   return (
-    ehObj(x) &&
-    soCampos(x, ['estado', 'titulo', 'decorrido', 'nivel', 'chamada', 'falas']) &&
+    isObj(x) &&
+    fieldOnly(x, ['estado', 'titulo', 'decorrido', 'nivel', 'chamada', 'falas']) &&
     typeof x.estado === 'string' &&
-    ESTADOS_REUNIAO.includes(x.estado) &&
-    ehTexto(x.titulo, LIMITES_NOTCH.nome) &&
-    ehInteiro(x.decorrido, LIMITES_NOTCH.decorrido) &&
-    ehInteiro(x.nivel, LIMITES_NOTCH.nivel) &&
+    MEETING_STATES.includes(x.estado) &&
+    isText(x.titulo, NOTCH_LIMITS.nome) &&
+    isInteger(x.decorrido, NOTCH_LIMITS.decorrido) &&
+    isInteger(x.nivel, NOTCH_LIMITS.nivel) &&
     typeof x.chamada === 'boolean' &&
-    ehLista(x.falas, LIMITES_NOTCH.falasReuniao, ehFalaReuniao)
+    isList(x.falas, NOTCH_LIMITS.falasReuniao, isMeetingSpeech)
   )
 }
 
-function ehConvite(x: unknown): x is ConviteNotch {
+function isInvite(x: unknown): x is NotchInvite {
   return (
-    ehObj(x) &&
-    soCampos(x, ['id', 'motivo', 'titulo', 'detalhe', 'link', 'app']) &&
-    ehId(x.id) &&
+    isObj(x) &&
+    fieldOnly(x, ['id', 'motivo', 'titulo', 'detalhe', 'link', 'app']) &&
+    isId(x.id) &&
     typeof x.motivo === 'string' &&
-    MOTIVOS_CONVITE.includes(x.motivo) &&
-    ehTexto(x.titulo, LIMITES_NOTCH.nome) &&
-    (x.detalhe === undefined || ehTexto(x.detalhe, LIMITES_NOTCH.nome)) &&
-    (x.app === undefined || ehTexto(x.app, LIMITES_NOTCH.nome)) &&
+    INVITE_REASONS.includes(x.motivo) &&
+    isText(x.titulo, NOTCH_LIMITS.nome) &&
+    (x.detalhe === undefined || isText(x.detalhe, NOTCH_LIMITS.nome)) &&
+    (x.app === undefined || isText(x.app, NOTCH_LIMITS.nome)) &&
     typeof x.link === 'boolean'
   )
 }
 
-const ehAppNoMicrofone = (x: unknown): x is AppNoMicrofone =>
-  ehObj(x) && soCampos(x, ['id', 'nome']) && ehId(x.id) && ehTexto(x.nome, LIMITES_NOTCH.nome)
+const isAppInMicrophone = (x: unknown): x is MicrophoneApp =>
+  isObj(x) && fieldOnly(x, ['id', 'nome']) && isId(x.id) && isText(x.nome, NOTCH_LIMITS.nome)
 
-function envelope(linha: string): LeituraNotch<Obj> {
-  if (linha.length > LINHA_MAX_NOTCH) return { ok: false, motivo: 'longa' }
-  let dado: unknown
+function envelope(line: string): NotchReading<Obj> {
+  if (line.length > NOTCH_MAX_LINE) return { ok: false, motivo: 'longa' }
+  let data: unknown
   try {
-    dado = JSON.parse(linha)
+    data = JSON.parse(line)
   } catch {
     return { ok: false, motivo: 'invalida' }
   }
-  if (!ehObj(dado)) return { ok: false, motivo: 'invalida' }
-  if (typeof dado.v !== 'number' || !Number.isInteger(dado.v)) return { ok: false, motivo: 'invalida' }
-  if (dado.v !== VERSAO_NOTCH) return { ok: false, motivo: 'versao_desconhecida', recebida: dado.v }
-  if (typeof dado.tipo !== 'string') return { ok: false, motivo: 'invalida' }
-  return { ok: true, mensagem: dado }
+  if (!isObj(data)) return { ok: false, motivo: 'invalida' }
+  if (typeof data.v !== 'number' || !Number.isInteger(data.v)) return { ok: false, motivo: 'invalida' }
+  if (data.v !== NOTCH_VERSION) return { ok: false, motivo: 'versao_desconhecida', recebida: data.v }
+  if (typeof data.tipo !== 'string') return { ok: false, motivo: 'invalida' }
+  return { ok: true, mensagem: data }
 }
 
-export function leEntradaNotch(linha: string): LeituraNotch<EntradaNotch> {
-  const e = envelope(linha)
+export function readNotchInput(line: string): NotchReading<NotchInput> {
+  const e = envelope(line)
   if (!e.ok) return e
   const m = e.mensagem
-  const valida = (() => {
+  const validate = (() => {
     switch (m.tipo) {
       case 'estado':
         return (
-          soCampos(m, ['v', 'tipo', 'time', 'pedeVoce']) &&
-          ehLista(m.time, LIMITES_NOTCH.time, ehAgente) &&
-          ehInteiro(m.pedeVoce, 9999)
+          fieldOnly(m, ['v', 'tipo', 'time', 'pedeVoce']) &&
+          isList(m.time, NOTCH_LIMITS.time, isAgent) &&
+          isInteger(m.pedeVoce, 9999)
         )
       case 'pedidos':
-        return soCampos(m, ['v', 'tipo', 'lista']) && ehLista(m.lista, LIMITES_NOTCH.pedidos, ehPedido)
+        return fieldOnly(m, ['v', 'tipo', 'lista']) && isList(m.lista, NOTCH_LIMITS.pedidos, isRequest)
       case 'execucoes':
-        return soCampos(m, ['v', 'tipo', 'lista']) && ehLista(m.lista, LIMITES_NOTCH.execucoes, ehExecucao)
+        return fieldOnly(m, ['v', 'tipo', 'lista']) && isList(m.lista, NOTCH_LIMITS.execucoes, isRun)
       case 'reacao':
         return (
-          soCampos(m, ['v', 'tipo', 'agente', 'reacao', 'texto']) &&
-          ehTexto(m.agente, LIMITES_NOTCH.nome) &&
+          fieldOnly(m, ['v', 'tipo', 'agente', 'reacao', 'texto']) &&
+          isText(m.agente, NOTCH_LIMITS.nome) &&
           typeof m.reacao === 'string' &&
-          REACOES.includes(m.reacao) &&
-          ehTexto(m.texto, LIMITES_NOTCH.texto)
+          REACTIONS.includes(m.reacao) &&
+          isText(m.texto, NOTCH_LIMITS.texto)
         )
       case 'decisao':
         return (
-          soCampos(m, ['v', 'tipo', 'id', 'resultado']) &&
-          ehId(m.id) &&
+          fieldOnly(m, ['v', 'tipo', 'id', 'resultado']) &&
+          isId(m.id) &&
           typeof m.resultado === 'string' &&
-          RESULTADOS.includes(m.resultado)
+          RESULTS.includes(m.resultado)
         )
       case 'braco':
         return (
-          soCampos(m, ['v', 'tipo', 'nome', 'cor', 'trabalhando']) &&
-          ehTexto(m.nome, LIMITES_NOTCH.nome) &&
-          ehCor(m.cor) &&
-          ehInteiro(m.trabalhando, 9999)
+          fieldOnly(m, ['v', 'tipo', 'nome', 'cor', 'trabalhando']) &&
+          isText(m.nome, NOTCH_LIMITS.nome) &&
+          isColor(m.cor) &&
+          isInteger(m.trabalhando, 9999)
         )
       case 'fala':
         return (
-          soCampos(m, ['v', 'tipo', 'n', 'estado', 'texto']) &&
-          ehInteiro(m.n, LIMITES_NOTCH.n) &&
+          fieldOnly(m, ['v', 'tipo', 'n', 'estado', 'texto']) &&
+          isInteger(m.n, NOTCH_LIMITS.n) &&
           (m.n as number) > 0 &&
           typeof m.estado === 'string' &&
-          ESTADOS_FALA.includes(m.estado) &&
-          (m.estado === 'respondeu' ? ehTexto(m.texto, LIMITES_NOTCH.fala) : m.texto === undefined)
+          SPEECH_STATES.includes(m.estado) &&
+          (m.estado === 'respondeu' ? isText(m.texto, NOTCH_LIMITS.fala) : m.texto === undefined)
         )
       case 'telas':
         return (
-          soCampos(m, ['v', 'tipo', 'ids']) &&
+          fieldOnly(m, ['v', 'tipo', 'ids']) &&
           'ids' in m &&
           (m.ids === null ||
-            (Array.isArray(m.ids) && m.ids.length <= 16 && m.ids.every((x) => ehInteiro(x, 4_294_967_295))))
+            (Array.isArray(m.ids) && m.ids.length <= 16 && m.ids.every((x) => isInteger(x, 4_294_967_295))))
         )
       case 'prefs':
         return (
-          soCampos(m, ['v', 'tipo', 'olhosSeguem', 'reacoes', 'escala', 'idioma']) &&
+          fieldOnly(m, ['v', 'tipo', 'olhosSeguem', 'reacoes', 'escala', 'idioma']) &&
           typeof m.olhosSeguem === 'boolean' &&
           typeof m.reacoes === 'string' &&
           ['todas', 'poucas', 'nenhuma'].includes(m.reacoes) &&
           (m.escala === undefined || (typeof m.escala === 'number' && m.escala >= 0.8 && m.escala <= 1.3)) &&
           (m.idioma === undefined ||
-            (typeof m.idioma === 'string' && (IDIOMAS_DO_NOTCH as readonly string[]).includes(m.idioma)))
+            (typeof m.idioma === 'string' && (NOTCH_LANGUAGES as readonly string[]).includes(m.idioma)))
         )
       case 'reuniao':
-        return soCampos(m, ['v', 'tipo', 'reuniao']) && (m.reuniao === null || ehReuniao(m.reuniao))
+        return fieldOnly(m, ['v', 'tipo', 'reuniao']) && (m.reuniao === null || isMeeting(m.reuniao))
       case 'convite':
-        return soCampos(m, ['v', 'tipo', 'convite']) && (m.convite === null || ehConvite(m.convite))
+        return fieldOnly(m, ['v', 'tipo', 'convite']) && (m.convite === null || isInvite(m.convite))
       case 'esquecer':
       case 'encerrar':
-        return soCampos(m, ['v', 'tipo'])
+        return fieldOnly(m, ['v', 'tipo'])
       default:
         return false
     }
   })()
-  return valida ? { ok: true, mensagem: m as unknown as EntradaNotch } : { ok: false, motivo: 'invalida' }
+  return validate ? { ok: true, mensagem: m as unknown as NotchInput } : { ok: false, motivo: 'invalida' }
 }
 
-export function leSaidaNotch(linha: string): LeituraNotch<SaidaNotch> {
-  const e = envelope(linha)
+export function readNotchOutput(line: string): NotchReading<NotchOutput> {
+  const e = envelope(line)
   if (!e.ok) return e
   const m = e.mensagem
-  const valida = (() => {
+  const validate = (() => {
     switch (m.tipo) {
       case 'pronto':
         return (
-          soCampos(m, ['v', 'tipo', 'versoes']) &&
+          fieldOnly(m, ['v', 'tipo', 'versoes']) &&
           Array.isArray(m.versoes) &&
           m.versoes.length > 0 &&
           m.versoes.length <= 8 &&
-          m.versoes.every((x) => ehInteiro(x, 1000))
+          m.versoes.every((x) => isInteger(x, 1000))
         )
       case 'permitir':
       case 'recusar':
-        return soCampos(m, ['v', 'tipo', 'id', 'versao']) && ehId(m.id) && ehVersao(m.versao)
+        return fieldOnly(m, ['v', 'tipo', 'id', 'versao']) && isId(m.id) && isVersion(m.versao)
       case 'abrir':
-        return soCampos(m, ['v', 'tipo', 'id']) && (m.id === null || ehId(m.id))
+        return fieldOnly(m, ['v', 'tipo', 'id']) && (m.id === null || isId(m.id))
       case 'responder':
         return (
-          soCampos(m, ['v', 'tipo', 'id', 'opcao']) &&
-          ehId(m.id) &&
-          ehInteiro(m.opcao, LIMITES_NOTCH.opcoes - 1)
+          fieldOnly(m, ['v', 'tipo', 'id', 'opcao']) &&
+          isId(m.id) &&
+          isInteger(m.opcao, NOTCH_LIMITS.opcoes - 1)
         )
       case 'falar':
         return (
-          soCampos(m, ['v', 'tipo', 'n', 'texto']) &&
-          ehInteiro(m.n, LIMITES_NOTCH.n) &&
+          fieldOnly(m, ['v', 'tipo', 'n', 'texto']) &&
+          isInteger(m.n, NOTCH_LIMITS.n) &&
           (m.n as number) > 0 &&
-          ehTexto(m.texto, LIMITES_NOTCH.falar)
+          isText(m.texto, NOTCH_LIMITS.falar)
         )
       case 'gravar':
         return (
-          soCampos(m, ['v', 'tipo', 'id', 'entrar']) &&
+          fieldOnly(m, ['v', 'tipo', 'id', 'entrar']) &&
           'id' in m &&
-          (m.id === null || ehId(m.id)) &&
+          (m.id === null || isId(m.id)) &&
           typeof m.entrar === 'boolean'
         )
       case 'terminar':
       case 'abrirReuniao':
       case 'esconder':
-        return soCampos(m, ['v', 'tipo'])
+        return fieldOnly(m, ['v', 'tipo'])
       case 'dispensar':
-        return soCampos(m, ['v', 'tipo', 'id']) && ehId(m.id)
+        return fieldOnly(m, ['v', 'tipo', 'id']) && isId(m.id)
       case 'microfone':
         return (
-          soCampos(m, ['v', 'tipo', 'emUso', 'apps']) &&
+          fieldOnly(m, ['v', 'tipo', 'emUso', 'apps']) &&
           typeof m.emUso === 'boolean' &&
           (m.apps === undefined ||
-            (Array.isArray(m.apps) && m.apps.length <= 8 && m.apps.every(ehAppNoMicrofone)))
+            (Array.isArray(m.apps) && m.apps.length <= 8 && m.apps.every(isAppInMicrophone)))
         )
       case 'ignorar':
-        return soCampos(m, ['v', 'tipo', 'id']) && ehId(m.id)
+        return fieldOnly(m, ['v', 'tipo', 'id']) && isId(m.id)
       case 'erro':
         return (
-          soCampos(m, ['v', 'tipo', 'motivo', 'recebida']) &&
+          fieldOnly(m, ['v', 'tipo', 'motivo', 'recebida']) &&
           (m.motivo === 'versao_desconhecida' || m.motivo === 'invalida' || m.motivo === 'longa') &&
           (m.recebida === undefined || (typeof m.recebida === 'number' && Number.isInteger(m.recebida)))
         )
@@ -439,16 +439,20 @@ export function leSaidaNotch(linha: string): LeituraNotch<SaidaNotch> {
         return false
     }
   })()
-  return valida ? { ok: true, mensagem: m as unknown as SaidaNotch } : { ok: false, motivo: 'invalida' }
+  return validate ? { ok: true, mensagem: m as unknown as NotchOutput } : { ok: false, motivo: 'invalida' }
 }
 
-export function escreveNotch(m: EntradaNotch | SaidaNotch): string {
+export function writeNotch(m: NotchInput | NotchOutput): string {
   const { v, tipo, ...resto } = m
   return `${JSON.stringify({ v, tipo, ...resto })}\n`
 }
 
-const SO_NO_APP_NOTCH = /^(cofre_|rodar_comando$)/
+const APP_NOTCH_ONLY = /^(cofre_|rodar_comando$)/
 
-export function aprovaSoNoApp(ap: { risco: string; irreversivel?: boolean; ferramenta: string }): boolean {
-  return ap.risco === 'high' || Boolean(ap.irreversivel) || SO_NO_APP_NOTCH.test(ap.ferramenta)
+export function approveOnlyInApp(app: {
+  risco: string
+  irreversivel?: boolean
+  ferramenta: string
+}): boolean {
+  return app.risco === 'high' || Boolean(app.irreversivel) || APP_NOTCH_ONLY.test(app.ferramenta)
 }

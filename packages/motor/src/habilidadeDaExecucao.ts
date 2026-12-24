@@ -1,16 +1,16 @@
-import { type Execucao, filtraPassos, OCULTO, type PassoGravado, type Risco } from '@broto/tipos'
+import { filterSteps, HIDDEN, type RecordedStep, type Risk, type Run } from '@broto/tipos'
 import type { Turno } from './historico'
 
 export interface FerramentaDaHabilidade {
   grupo: string
-  risco: (args: Record<string, unknown>) => Risco
+  risco: (args: Record<string, unknown>) => Risk
   titulo: (args: Record<string, unknown>) => string
 }
 
 export interface HabilidadeDaExecucao {
   titulo: string
   instrucao: string
-  passos: PassoGravado[]
+  passos: RecordedStep[]
   origem: { execucaoId: string; tokensEntrada: number; tokensSaida: number }
 }
 
@@ -58,7 +58,7 @@ function semTextoDigitado(titulo: string, args: Record<string, unknown>): string
 export class ErroHabilidade extends Error {}
 
 export function habilidadeDaExecucao(
-  e: Pick<Execucao, 'id' | 'estado' | 'titulo' | 'pedido' | 'tokensEntrada' | 'tokensSaida'>,
+  e: Pick<Run, 'id' | 'estado' | 'titulo' | 'pedido' | 'tokensEntrada' | 'tokensSaida'>,
   historico: Turno[],
   acha: (nome: string) => FerramentaDaHabilidade | undefined,
   idsDasChamadasAprovadas: ReadonlySet<string> = new Set(),
@@ -78,13 +78,13 @@ export function habilidadeDaExecucao(
       if (FERRAMENTAS_DE_BASTIDOR.has(c.nome) || erros.has(c.id) || !feitos.has(c.id)) continue
       const f = acha(c.nome)
       let titulo = ''
-      let risco: Risco = 'high'
+      let risco: Risk = 'high'
       let tituloOriginalTemSegredo = false
       if (f) {
         try {
           const original = f.titulo(c.argumentos).slice(0, CORTE_ANTES_DO_EMAIL)
           tituloOriginalTemSegredo = Boolean(
-            filtraPassos([{ tipo: 'digitar', alvo: c.nome, valor: original }])[0]?.sensivel,
+            filterSteps([{ tipo: 'digitar', alvo: c.nome, valor: original }])[0]?.sensivel,
           )
           titulo = limpaTitulo(semTextoDigitado(original, c.argumentos))
           risco = f.risco(c.argumentos)
@@ -107,23 +107,23 @@ export function habilidadeDaExecucao(
   if (brutos.length > MAX_PASSOS_HABILIDADE)
     throw new ErroHabilidade(`Too many steps (${brutos.length}); the maximum is ${MAX_PASSOS_HABILIDADE}.`)
 
-  const filtrados = filtraPassos(brutos.map((b) => ({ tipo: 'digitar', alvo: b.alvo, valor: b.valor })))
-  const passos: PassoGravado[] = filtrados.map((p, i) => {
+  const filtrados = filterSteps(brutos.map((b) => ({ tipo: 'digitar', alvo: b.alvo, valor: b.valor })))
+  const passos: RecordedStep[] = filtrados.map((p, i) => {
     const sensivel = p.sensivel || Boolean(brutos[i]?.sensivel)
-    return { ...p, valor: sensivel ? OCULTO : p.valor, sensivel }
+    return { ...p, valor: sensivel ? HIDDEN : p.valor, sensivel }
   })
-  const [titulo] = filtraPassos([
+  const [titulo] = filterSteps([
     { tipo: 'digitar', alvo: 'titulo', valor: limpaTitulo(e.titulo || e.pedido, 120) },
   ])
   return {
-    titulo: limpaTitulo(titulo?.valor ?? OCULTO, 120) || 'Untitled skill',
+    titulo: limpaTitulo(titulo?.valor ?? HIDDEN, 120) || 'Untitled skill',
     instrucao: instrucaoDaExecucao(passos),
     passos,
     origem: { execucaoId: e.id, tokensEntrada: e.tokensEntrada, tokensSaida: e.tokensSaida },
   }
 }
 
-export function instrucaoDaExecucao(passos: PassoGravado[]): string {
+export function instrucaoDaExecucao(passos: RecordedStep[]): string {
   return passos
     .map((p) => {
       const v = p.valor && !p.sensivel ? `: ${p.valor}` : ''

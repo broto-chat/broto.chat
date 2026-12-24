@@ -5,12 +5,12 @@ import { join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { SignedXml } from 'xml-crypto'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-empresa-')
+const dir = temporaryFolder('broto-empresa-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -230,7 +230,7 @@ describe('SCIM 2.0', () => {
 })
 
 describe('SSO by SAML 2.0', () => {
-  const chaves = pastaTemporaria('broto-saml-')
+  const chaves = temporaryFolder('broto-saml-')
   execFileSync('openssl', [
     'req',
     '-x509',

@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/tipos'
 import { useAoMontar } from './interno'
 
 export function instalaDicas() {
@@ -57,13 +57,13 @@ export function instalaDicas() {
   }
   const mensagemDoCampo = (c: HTMLInputElement | HTMLTextAreaElement) => {
     const v = c.validity
-    if (v.valueMissing) return traduz('client.field.required')
-    if (v.typeMismatch && c.type === 'email') return traduz('client.field.email')
-    if (v.typeMismatch && c.type === 'url') return traduz('client.field.url')
-    if (v.tooShort) return traduz('client.field.tooShort', { n: c.minLength })
-    if (v.tooLong) return traduz('client.field.tooLong', { n: c.maxLength })
-    if (v.patternMismatch) return traduz('client.field.pattern')
-    return traduz('client.field.check')
+    if (v.valueMissing) return translate('client.field.required')
+    if (v.typeMismatch && c.type === 'email') return translate('client.field.email')
+    if (v.typeMismatch && c.type === 'url') return translate('client.field.url')
+    if (v.tooShort) return translate('client.field.tooShort', { n: c.minLength })
+    if (v.tooLong) return translate('client.field.tooLong', { n: c.maxLength })
+    if (v.patternMismatch) return translate('client.field.pattern')
+    return translate('client.field.check')
   }
   let primeiro = true
   const invalido = (e: Event) => {

@@ -1,4 +1,4 @@
-import { type Acesso, type Agente as Ag, acessoEfetivo } from '@broto/tipos'
+import { type Access, type Agent as Ag, effectiveAccess } from '@broto/tipos'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
@@ -36,9 +36,9 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                     </span>
                   )}
               </span>
-              <Segmentado<Acesso>
+              <Segmentado<Access>
                 rotulo={t('agent.access.groupLabel', { name: g.nome })}
-                valor={acessoEfetivo(agente, g.id, principalId)}
+                valor={effectiveAccess(agente, g.id, principalId)}
                 opcoes={[
                   { valor: 'nenhum', texto: t('agent.access.level.none') },
                   { valor: 'ler', texto: t('agent.access.level.read') },
@@ -78,7 +78,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                       : ''}
                   </span>
                 </span>
-                <Segmentado<Acesso>
+                <Segmentado<Access>
                   rotulo={t('agent.access.appLabel', { name: c.nome })}
                   valor={agente.acessos[`app:${c.id}`] ?? 'nenhum'}
                   opcoes={[

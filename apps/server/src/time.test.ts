@@ -8,12 +8,12 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
-import type { ItemDoPlano, PacoteDeTime } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { TeamPackage, TeamPlanItem } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-time-')
+const dir = temporaryFolder('broto-time-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -138,8 +138,8 @@ const bundle = {
   leftOut: [],
 }
 
-type Previa = { itens: ItemDoPlano[]; deFora: unknown[]; de: string }
-const porChave = (itens: ItemDoPlano[]) => Object.fromEntries(itens.map((i) => [`${i.tipo}:${i.chave}`, i]))
+type Previa = { itens: TeamPlanItem[]; deFora: unknown[]; de: string }
+const porChave = (itens: TeamPlanItem[]) => Object.fromEntries(itens.map((i) => [`${i.tipo}:${i.chave}`, i]))
 
 describe('bringing a team from another manager', () => {
   test('the preview says what each item becomes and records nothing', async () => {
@@ -160,7 +160,7 @@ describe('bringing a team from another manager', () => {
 
   test('importing creates everything linked together, with mentions by name and routines off', async () => {
     const { pede, ws } = await cadastra('importa@ex.com')
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
+    const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(r.status).toBe(200)
     expect(r.dados.itens.filter((i) => i.acao === 'pular')).toEqual([])
     const paula = banco.agentePorNome(ws, 'Paula')
@@ -194,7 +194,7 @@ describe('bringing a team from another manager', () => {
     const { pede, ws } = await cadastra('denovo@ex.com')
     await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     const n = banco.agentes(ws).length
-    const de2 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, {
+    const de2 = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
     })
     expect(new Set(de2.dados.itens.map((i) => i.acao))).toEqual(new Set(['igual']))
@@ -204,7 +204,7 @@ describe('bringing a team from another manager', () => {
     banco.atualizaRotina(r1?.id as string, { ativa: true })
     const mudou = structuredClone(bundle)
     ;(mudou.agents[0] as { instructions: string }).instructions = 'Coordinate the whole team.'
-    const de3 = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: mudou })
+    const de3 = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: mudou })
     expect(porChave(de3.dados.itens)['agente:a1']?.acao).toBe('atualizar')
     expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('Coordinate the whole team.')
     expect(banco.rotina(r1?.id as string)?.ativa).toBe(true)
@@ -213,7 +213,7 @@ describe('bringing a team from another manager', () => {
   test('an agent with the same name that already exists here is not touched: the imported one gets another name', async () => {
     const { pede, ws } = await cadastra('nome@ex.com')
     await pede('POST', `/api/w/${ws}/agents`, { nome: 'Paula', instrucoes: 'A minha Paula.' })
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
+    const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: bundle })
     expect(porChave(r.dados.itens)['agente:a1']).toMatchObject({ acao: 'criar', renomeado: 'Paula 2' })
     expect(banco.agentePorNome(ws, 'Paula')?.instrucoes).toBe('A minha Paula.')
     expect(banco.agentePorNome(ws, 'Paula 2')).not.toBeNull()
@@ -221,7 +221,7 @@ describe('bringing a team from another manager', () => {
 
   test('choosing only some: routine of the agent left out does not come', async () => {
     const { pede, ws } = await cadastra('escolha@ex.com')
-    const r = await pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${ws}/team/import`, {
+    const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, {
       arquivo: bundle,
       escolha: ['agente:a1', 'rotina:r1', 'rotina:r2', 'canal:c1'],
     })
@@ -233,7 +233,7 @@ describe('bringing a team from another manager', () => {
 
   test('the team CLAUDE.md arrives as an always-in-context rule', async () => {
     const { pede, ws } = await cadastra('regras@ex.com')
-    const pacote: PacoteDeTime = {
+    const pacote: TeamPackage = {
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'claude-code', ref: 'github.com/time/app', nome: 'time/app' },
@@ -261,7 +261,7 @@ describe('bringing a team from another manager', () => {
 
   test('skill with attachments goes and comes back with them', async () => {
     const um = await cadastra('anexos@ex.com')
-    const pacote: PacoteDeTime = {
+    const pacote: TeamPackage = {
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'claude-code', ref: 'github.com/time/app', nome: 'time/app' },
@@ -281,12 +281,12 @@ describe('bringing a team from another manager', () => {
       memorias: [],
       deFora: [],
     }
-    const previa = await um.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${um.ws}/team/preview`, {
+    const previa = await um.pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${um.ws}/team/preview`, {
       arquivo: pacote,
     })
     expect(previa.dados.itens[0]?.rotulo).toBe('/deploy (+1 arquivos)')
     await um.pede('POST', `/api/w/${um.ws}/team/import`, { arquivo: pacote })
-    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/team/export`)
+    const ex = await um.pede<TeamPackage>('GET', `/api/w/${um.ws}/team/export`)
     const deploy = ex.dados.habilidades.find((h) => h.markdown.includes('name: deploy'))
     expect(deploy?.anexos).toEqual([{ caminho: 'scripts/sobe.sh', conteudo: 'echo sobe' }])
     const outro = await cadastra('anexos-volta@ex.com')
@@ -299,7 +299,7 @@ describe('bringing a team from another manager', () => {
 
   test('subagent arrives with the accesses and the model from there', async () => {
     const { pede, ws } = await cadastra('subagente@ex.com')
-    const pacote: PacoteDeTime = {
+    const pacote: TeamPackage = {
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'claude-code', ref: 'github.com/time/app', nome: 'time/app' },
@@ -341,7 +341,7 @@ describe('taking the team', () => {
   test('the exported team comes back equal in another workspace and carries no secret or conversation', async () => {
     const um = await cadastra('ida@ex.com')
     await um.pede('POST', `/api/w/${um.ws}/team/import`, { arquivo: bundle })
-    const ex = await um.pede<PacoteDeTime>('GET', `/api/w/${um.ws}/team/export`)
+    const ex = await um.pede<TeamPackage>('GET', `/api/w/${um.ws}/team/export`)
     expect(ex.status).toBe(200)
     expect(ex.dados.formato).toBe('broto.time')
     expect(ex.dados.agentes.map((a) => a.nome).sort()).toEqual(
@@ -349,7 +349,7 @@ describe('taking the team', () => {
     )
     expect(JSON.stringify(ex.dados)).not.toMatch(/mensagens|cofre|senha/)
     const outro = await cadastra('volta@ex.com')
-    const r = await outro.pede<{ itens: ItemDoPlano[] }>('POST', `/api/w/${outro.ws}/team/import`, {
+    const r = await outro.pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${outro.ws}/team/import`, {
       arquivo: ex.dados,
     })
     expect(r.status).toBe(200)

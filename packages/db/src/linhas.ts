@@ -1,72 +1,72 @@
 import { createHash } from 'node:crypto'
 import {
-  ACESSOS_PADRAO,
-  type AcaoDeReuniao,
-  type Agente,
-  AJUSTES_PADRAO,
-  type AjustesWorkspace,
-  type Aprovacao,
-  type AudioDeReuniao,
-  type CargoTime,
-  type ComentarioTarefa,
-  type Conexao,
-  type ContaIa,
-  type Conversa,
-  cargoEmIngles,
-  type Delegacao,
-  type Efeito,
-  type Entrega,
-  type EstadoAgente,
-  type EstadoContaIa,
-  type EstadoDelegacao,
-  type EstadoExecucao,
-  type EstadoTarefa,
-  type Evento,
-  type EventoEntrada,
-  type ExcecaoCanal,
-  type Execucao,
-  type Habilidade,
+  type Agent,
+  type AgentState,
+  type AiAccount,
+  type AiAccountState,
+  type Approval,
+  type BrotoEvent,
+  type ChannelException,
+  type Connection,
+  type ConnectionUsage,
+  type Conversation,
+  DEFAULT_ACCESSES,
+  DEFAULT_LIMITS,
+  DEFAULT_SETTINGS,
+  DEFAULT_SPEECH_WHO,
+  DEFAULT_SSO,
+  type DecisionMethod,
+  type DecisionPlace,
+  type Delegation,
+  type DelegationState,
+  type Delivery,
+  type Department,
+  type Effect,
+  englishPart,
+  englishRole,
+  englishText,
+  englishVocabulary,
   type Id,
-  type Integracao,
-  type ItemCofre,
-  type ItemGestao,
-  type ItemPlano,
-  type LadoDaFala,
-  LIMITES_PADRAO,
-  type LugarDecisao,
-  type Maquina,
-  type Memoria,
-  type Mensagem,
-  type MensagemAgendada,
-  type MetodoDecisao,
-  type ModoResposta,
-  type Mudanca,
-  type PaginaWiki,
-  type Parte,
-  type Passo,
-  type Permissao,
-  type Prioridade,
-  type Proposta,
-  type ProvaTarefa,
-  type Provedor,
-  parteEmIngles,
-  politicaDe,
-  politicaWorkspaceDe,
-  QUEM_FALA_PADRAO,
-  type QuemFala,
-  type RegistroProgresso,
-  type Reuniao,
-  type Rotina,
+  type InputEventRecord,
+  type Integration,
+  type Machine,
+  type ManagementChange,
+  type ManagementItem,
+  type Meeting,
+  type MeetingAction,
+  type MeetingAudio,
+  type MeetingSnippet,
+  type Memory,
+  type Message,
+  type Part,
+  type Permission,
+  type Priority,
+  type ProgressRecord,
+  type Proposal,
+  type Provider,
+  policyOf,
+  type ResponseMode,
+  type Routine,
+  type Run,
+  type RunState,
   type RuntimeLocal,
-  type Setor,
-  SSO_PADRAO,
-  type Tarefa,
-  type TrechoReuniao,
-  textoEmIngles,
-  type UsoDeConexao,
-  type Vigia,
-  vocabularioEmIngles,
+  type ScheduledMessage,
+  type Skill,
+  type SpeechSide,
+  type Step,
+  type Task,
+  type TaskComment,
+  type TaskPlanItem,
+  type TaskProof,
+  type TaskState,
+  type TeamRole,
+  type VaultItem,
+  type Watcher,
+  type WhoSpeaks,
+  type WikiPage,
   type Workspace,
+  type WorkspaceSettings,
+  workspacePolicyOf,
 } from '@broto/tipos'
 
 export type Linha = Record<string, unknown>
@@ -98,35 +98,35 @@ export const paraWorkspace = (l: Linha): Workspace => ({
   nome: s(l.name),
   criadoEm: n(l.created_at),
   ajustes: (() => {
-    const cru = json<Partial<AjustesWorkspace> & { aprovacoes?: 'arriscado' | 'escrita' | 'nada' }>(
+    const cru = json<Partial<WorkspaceSettings> & { aprovacoes?: 'arriscado' | 'escrita' | 'nada' }>(
       l.settings,
       {},
     )
     const { aprovacoes: antigo, ...resto } = cru
-    const a = { ...AJUSTES_PADRAO, ...resto }
+    const a = { ...DEFAULT_SETTINGS, ...resto }
     return {
       ...a,
       limites: {
-        ...LIMITES_PADRAO,
+        ...DEFAULT_LIMITS,
         ...a.limites,
         porCargo: Object.fromEntries(
-          Object.entries({ ...LIMITES_PADRAO.porCargo, ...a.limites?.porCargo }).map(([k, v]) => [
-            cargoEmIngles(k),
+          Object.entries({ ...DEFAULT_LIMITS.porCargo, ...a.limites?.porCargo }).map(([k, v]) => [
+            englishRole(k),
             v,
           ]),
         ),
       },
-      autonomia: politicaWorkspaceDe(cru.autonomia, antigo),
+      autonomia: workspacePolicyOf(cru.autonomia, antigo),
       sso: {
-        ...SSO_PADRAO,
+        ...DEFAULT_SSO,
         ...(cru.sso ?? {}),
-        cargoPadrao: cargoEmIngles(cru.sso?.cargoPadrao ?? SSO_PADRAO.cargoPadrao) as 'admin' | 'member',
+        cargoPadrao: englishRole(cru.sso?.cargoPadrao ?? DEFAULT_SSO.cargoPadrao) as 'admin' | 'member',
       },
     }
   })(),
 })
 
-export const paraSetor = (l: Linha): Setor => ({
+export const paraSetor = (l: Linha): Department => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   nome: s(l.name),
@@ -134,22 +134,22 @@ export const paraSetor = (l: Linha): Setor => ({
   responsavelId: ou(l.owner_id),
   substitutoId: ou(l.substitute_id),
   supervisorId: ou(l.supervisor_id),
-  autonomia: politicaDe(json(l.autonomy, null)),
+  autonomia: policyOf(json(l.autonomy, null)),
   ordem: n(l.sort_order),
   criadoEm: n(l.created_at),
 })
 
-export const paraCargoTime = (l: Linha): CargoTime => ({
+export const paraCargoTime = (l: Linha): TeamRole => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   nome: s(l.name),
   cor: s(l.color),
   descricao: s(l.description),
-  permissoes: json<Permissao[]>(l.permissions, []),
+  permissoes: json<Permission[]>(l.permissions, []),
   criadoEm: n(l.created_at),
 })
 
-export const paraAgente = (l: Linha): Agente => ({
+export const paraAgente = (l: Linha): Agent => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   nome: s(l.name),
@@ -157,36 +157,36 @@ export const paraAgente = (l: Linha): Agente => ({
   cor: s(l.color),
   expressao: s(l.expression) || 'neutre',
   instrucoes: s(l.instructions),
-  provedor: s(l.provider) as Agente['provedor'],
-  modelo: textoEmIngles('agents.model', s(l.model)),
-  esforco: s(l.effort) as Agente['esforco'],
+  provedor: s(l.provider) as Agent['provedor'],
+  modelo: englishText('agents.model', s(l.model)),
+  esforco: s(l.effort) as Agent['esforco'],
   reserva: (() => {
-    const r = json<Agente['reserva']>(l.fallback, null)
-    return r ? { ...r, modelo: textoEmIngles('agents.model', r.modelo) } : r
+    const r = json<Agent['reserva']>(l.fallback, null)
+    return r ? { ...r, modelo: englishText('agents.model', r.modelo) } : r
   })(),
-  acessos: { ...ACESSOS_PADRAO, ...json(l.access, {}) },
+  acessos: { ...DEFAULT_ACCESSES, ...json(l.access, {}) },
   sempreAprovado: json(l.always_approved, []),
-  autonomia: politicaDe(json(l.autonomy, null)),
-  estado: s(l.state) as EstadoAgente,
+  autonomia: policyOf(json(l.autonomy, null)),
+  estado: s(l.state) as AgentState,
   estadoDesde: n(l.state_since),
   atividade: s(l.activity),
   responsavelId: ou(l.owner_id),
   setorId: ou(l.department_id),
   respondeA: ou(l.replies_to),
   quemFala: (() => {
-    const q = { ...QUEM_FALA_PADRAO, ...json<Partial<QuemFala>>(l.who_speaks, {}) }
-    return { ...q, cargos: q.cargos.map(cargoEmIngles) }
+    const q = { ...DEFAULT_SPEECH_WHO, ...json<Partial<WhoSpeaks>>(l.who_speaks, {}) }
+    return { ...q, cargos: q.cargos.map(englishRole) }
   })(),
   criadoPor: ou(l.created_by),
   maquinaId: ou(l.machine_id),
   pausado: Boolean(l.paused),
   somenteLocal: Boolean(l.local_only),
-  modeloReserva: json<Agente['modeloReserva']>(l.fallback_model, []).map((r) => ({
+  modeloReserva: json<Agent['modeloReserva']>(l.fallback_model, []).map((r) => ({
     ...r,
-    modelo: textoEmIngles('agents.model', r.modelo),
+    modelo: englishText('agents.model', r.modelo),
   })),
   contaIaId: ou(l.ai_account_id),
-  politicaTroca: (l.switch_policy as Agente['politicaTroca']) ?? 'perguntar',
+  politicaTroca: (l.switch_policy as Agent['politicaTroca']) ?? 'perguntar',
   limiteMensal: l.monthly_limit === null || l.monthly_limit === undefined ? null : Number(l.monthly_limit),
   limiteExecucoes: l.run_limit === null || l.run_limit === undefined ? null : Number(l.run_limit),
   sitesLiberados: json<string[] | null>(l.allowed_sites, null),
@@ -195,17 +195,17 @@ export const paraAgente = (l: Linha): Agente => ({
   criadoEm: n(l.created_at),
 })
 
-export const paraConversa = (l: Linha): Conversa => ({
+export const paraConversa = (l: Linha): Conversation => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
-  tipo: s(l.type) as Conversa['tipo'],
+  tipo: s(l.type) as Conversation['tipo'],
   nome: s(l.name),
   descricao: s(l.description),
   agenteId: ou(l.agent_id),
-  permissoes: json<ExcecaoCanal[]>(l.permissions, []).map((e) => ({ ...e, alvo: cargoEmIngles(e.alvo) })),
+  permissoes: json<ChannelException[]>(l.permissions, []).map((e) => ({ ...e, alvo: englishRole(e.alvo) })),
   arquivada: Boolean(l.archived),
   ...(l.quick ? { rapida: true } : {}),
-  respostas: json<Record<Id, ModoResposta>>(l.replies, {}),
+  respostas: json<Record<Id, ResponseMode>>(l.replies, {}),
   criadoEm: n(l.created_at),
   ...(l.nao_lidas !== undefined ? { naoLidas: n(l.nao_lidas) } : {}),
   ...(l.last_at !== undefined ? { ultimaEm: n(l.last_at) } : {}),
@@ -216,54 +216,54 @@ export const paraConversa = (l: Linha): Conversa => ({
             ? null
             : {
                 texto: s(l.previa_texto).slice(0, 160),
-                autorTipo: s(l.previa_autor_tipo) as Mensagem['autorTipo'],
+                autorTipo: s(l.previa_autor_tipo) as Message['autorTipo'],
                 autorId: ou(l.previa_autor_id),
               },
       }
     : {}),
 })
 
-export const paraMensagem = (l: Linha): Mensagem => ({
+export const paraMensagem = (l: Linha): Message => ({
   id: s(l.id),
   conversaId: s(l.conversation_id),
   threadId: ou(l.thread_id),
-  autorTipo: s(l.author_type) as Mensagem['autorTipo'],
+  autorTipo: s(l.author_type) as Message['autorTipo'],
   autorId: ou(l.author_id),
   texto: s(l.text),
-  partes: json<Parte[]>(l.parts, []).map(parteEmIngles),
+  partes: json<Part[]>(l.parts, []).map(englishPart),
   execucaoId: ou(l.run_id),
   criadoEm: n(l.created_at),
   ...(l.replies !== undefined ? { respostas: n(l.replies) } : {}),
 })
 
-export const paraReuniao = (l: Linha): Reuniao => ({
+export const paraReuniao = (l: Linha): Meeting => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   pessoaId: s(l.person_id),
   titulo: s(l.title),
   inicio: n(l.started_at),
   fim: l.ended_at === null || l.ended_at === undefined ? null : n(l.ended_at),
-  estado: s(l.state) as Reuniao['estado'],
+  estado: s(l.state) as Meeting['estado'],
   notas: s(l.notes),
   notasInicio: s(l.initial_notes),
   serie: ou(l.series),
   resumo: ou(l.summary),
-  modelo: (ou(l.model) ?? 'general') as Reuniao['modelo'],
+  modelo: (ou(l.model) ?? 'general') as Meeting['modelo'],
   erro: ou(l.error),
-  evento: json<Reuniao['evento']>(l.event, null),
+  evento: json<Meeting['evento']>(l.event, null),
   criadaEm: n(l.created_at),
 })
 
-export const paraTrecho = (l: Linha): TrechoReuniao => ({
+export const paraTrecho = (l: Linha): MeetingSnippet => ({
   id: s(l.id),
   reuniaoId: s(l.meeting_id),
-  quem: s(l.speaker) as LadoDaFala,
+  quem: s(l.speaker) as SpeechSide,
   inicioMs: n(l.start_ms),
   fimMs: n(l.end_ms),
   texto: s(l.text),
 })
 
-export const paraAgendada = (l: Linha): MensagemAgendada => ({
+export const paraAgendada = (l: Linha): ScheduledMessage => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   conversaId: s(l.conversation_id),
@@ -271,14 +271,14 @@ export const paraAgendada = (l: Linha): MensagemAgendada => ({
   pessoaId: s(l.person_id),
   texto: s(l.text),
   quando: n(l.send_at),
-  estado: s(l.state) as MensagemAgendada['estado'],
+  estado: s(l.state) as ScheduledMessage['estado'],
   motivo: ou(l.reason),
   mensagemId: ou(l.message_id),
   criadoEm: n(l.created_at),
   enviadaEm: l.sent_at === null || l.sent_at === undefined ? null : n(l.sent_at),
 })
 
-export const paraExecucao = (l: Linha): Execucao => ({
+export const paraExecucao = (l: Linha): Run => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
@@ -289,15 +289,15 @@ export const paraExecucao = (l: Linha): Execucao => ({
   pessoaId: ou(l.person_id),
   pedido: s(l.request),
   titulo: s(l.title),
-  estado: s(l.state) as EstadoExecucao,
-  passos: json<Passo[]>(l.steps, []),
+  estado: s(l.state) as RunState,
+  passos: json<Step[]>(l.steps, []),
   tokensEntrada: n(l.input_tokens),
   tokensSaida: n(l.output_tokens),
   erro: ou(l.error),
   delegacaoId: ou(l.delegation_id),
   tentativas: n(l.attempts),
   tentarEm: ou(l.retry_at),
-  provedor: ou(l.provider) as Provedor | null,
+  provedor: ou(l.provider) as Provider | null,
   modelo: ou(l.model),
   contaId: ou(l.account_id),
   ...(n(l.background) ? { segundoPlano: true } : {}),
@@ -305,11 +305,11 @@ export const paraExecucao = (l: Linha): Execucao => ({
   atualizadoEm: n(l.updated_at),
 })
 
-export const paraEventoEntrada = (l: Linha): EventoEntrada => ({
+export const paraEventoEntrada = (l: Linha): InputEventRecord => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
-  tipo: s(l.type) as EventoEntrada['tipo'],
+  tipo: s(l.type) as InputEventRecord['tipo'],
   chave: ou(l.key),
   conversaId: ou(l.conversation_id),
   threadId: ou(l.thread_id),
@@ -318,13 +318,13 @@ export const paraEventoEntrada = (l: Linha): EventoEntrada => ({
   rotinaId: ou(l.routine_id),
   texto: s(l.text),
   titulo: s(l.title),
-  estado: s(l.state) as EventoEntrada['estado'],
+  estado: s(l.state) as InputEventRecord['estado'],
   execucaoId: ou(l.run_id),
   prontoEm: n(l.ready_at),
   criadoEm: n(l.created_at),
 })
 
-export const paraDelegacao = (l: Linha): Delegacao => ({
+export const paraDelegacao = (l: Linha): Delegation => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   deAgenteId: s(l.from_agent_id),
@@ -336,7 +336,7 @@ export const paraDelegacao = (l: Linha): Delegacao => ({
   pedido: s(l.request),
   contexto: s(l.context),
   espera: Boolean(l.wait),
-  estado: s(l.state) as EstadoDelegacao,
+  estado: s(l.state) as DelegationState,
   resultado: s(l.result),
   erro: ou(l.error),
   profundidade: n(l.depth),
@@ -362,7 +362,7 @@ export function versaoDaAprovacao(l: Linha) {
     .slice(0, 16)
 }
 
-export const paraAprovacao = (l: Linha): Aprovacao & { chamadaId: string } => ({
+export const paraAprovacao = (l: Linha): Approval & { chamadaId: string } => ({
   id: s(l.id),
   versao: versaoDaAprovacao(l),
   workspaceId: s(l.workspace_id),
@@ -374,31 +374,31 @@ export const paraAprovacao = (l: Linha): Aprovacao & { chamadaId: string } => ({
   chamadaId: s(l.call_id),
   titulo: s(l.title),
   resumo: s(l.summary),
-  risco: s(l.risk) as Aprovacao['risco'],
+  risco: s(l.risk) as Approval['risco'],
   motivo: s(l.reason),
   liberavel: l.releasable === undefined ? true : Boolean(l.releasable),
   irreversivel: Boolean(l.irreversible),
-  decididaMetodo: l.decided_method ? (s(l.decided_method) as MetodoDecisao) : null,
+  decididaMetodo: l.decided_method ? (s(l.decided_method) as DecisionMethod) : null,
   segurouMs: l.held_ms == null ? null : Number(l.held_ms),
-  estado: s(l.state) as Aprovacao['estado'],
+  estado: s(l.state) as Approval['estado'],
   decididaPor: ou(l.decided_by),
   decididaEm: ou(l.decided_at),
-  decididaOnde: l.decided_where ? (s(l.decided_where) as LugarDecisao) : null,
+  decididaOnde: l.decided_where ? (s(l.decided_where) as DecisionPlace) : null,
   expiradaEm: l.state === 'expired' && l.decided_at != null ? n(l.decided_at) : null,
   resposta: ou(l.response),
   criadoEm: n(l.created_at),
 })
 
-export const paraMudanca = (l: Linha): Mudanca => ({
+export const paraMudanca = (l: Linha): ManagementChange => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
-  alvoTipo: s(l.target_type) as Mudanca['alvoTipo'],
+  alvoTipo: s(l.target_type) as ManagementChange['alvoTipo'],
   alvoId: s(l.target_id),
   alvoNome: s(l.target_name),
-  acao: s(l.action) as Mudanca['acao'],
+  acao: s(l.action) as ManagementChange['acao'],
   antes: l.before_data == null ? null : json<Record<string, unknown>>(l.before_data, {}),
   depois: json<Record<string, unknown>>(l.after_data, {}),
-  autorTipo: s(l.author_type) as Mudanca['autorTipo'],
+  autorTipo: s(l.author_type) as ManagementChange['autorTipo'],
   autorId: ou(l.author_id),
   emNomeDe: ou(l.on_behalf_of),
   execucaoId: ou(l.run_id),
@@ -409,7 +409,7 @@ export const paraMudanca = (l: Linha): Mudanca => ({
   criadoEm: n(l.created_at),
 })
 
-export const paraProposta = (l: Linha): Proposta => ({
+export const paraProposta = (l: Linha): Proposal => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
@@ -417,20 +417,20 @@ export const paraProposta = (l: Linha): Proposta => ({
   conversaId: ou(l.conversation_id),
   titulo: s(l.title),
   porque: s(l.why),
-  itens: json<ItemGestao[]>(l.items, []),
-  estado: s(l.state) as Proposta['estado'],
+  itens: json<ManagementItem[]>(l.items, []),
+  estado: s(l.state) as Proposal['estado'],
   decididaPor: ou(l.decided_by),
   decididaEm: l.decided_at == null ? null : n(l.decided_at),
   erro: ou(l.error),
   criadoEm: n(l.created_at),
 })
 
-export const paraEfeito = (l: Linha): Efeito => ({
+export const paraEfeito = (l: Linha): Effect => ({
   id: s(l.id),
   execucaoId: s(l.run_id),
   chamadaId: s(l.call_id),
   ferramenta: s(l.tool),
-  estado: s(l.state) as Efeito['estado'],
+  estado: s(l.state) as Effect['estado'],
   resultado: s(l.result),
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),
@@ -438,7 +438,7 @@ export const paraEfeito = (l: Linha): Efeito => ({
 
 export const DIA_MS = 86_400_000
 
-export const paraUsoDeConexao = (l: Linha): UsoDeConexao => ({
+export const paraUsoDeConexao = (l: Linha): ConnectionUsage => ({
   id: s(l.id),
   conexaoId: s(l.connection_id),
   ferramenta: s(l.tool),
@@ -453,7 +453,7 @@ export const paraUsoDeConexao = (l: Linha): UsoDeConexao => ({
   em: n(l.at),
 })
 
-export const paraAcao = (l: Linha): AcaoDeReuniao => ({
+export const paraAcao = (l: Linha): MeetingAction => ({
   id: s(l.id),
   reuniaoId: s(l.meeting_id),
   texto: s(l.text),
@@ -464,39 +464,39 @@ export const paraAcao = (l: Linha): AcaoDeReuniao => ({
   criadaEm: n(l.created_at),
 })
 
-export const paraAudioDeReuniao = (l: Linha): AudioDeReuniao => ({
+export const paraAudioDeReuniao = (l: Linha): MeetingAudio => ({
   id: s(l.id),
   reuniaoId: s(l.meeting_id),
   quem: s(l.speaker) === 'eu' ? 'eu' : 'outros',
   inicioMs: n(l.start_ms),
   fimMs: n(l.end_ms),
   tipo: s(l.type),
-  estado: s(l.state) as AudioDeReuniao['estado'],
+  estado: s(l.state) as MeetingAudio['estado'],
   tentativas: n(l.attempts),
   erro: l.error == null ? null : s(l.error),
   criadoEm: n(l.created_at),
 })
 
-export const paraTarefa = (l: Linha): Tarefa => ({
+export const paraTarefa = (l: Linha): Task => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   numero: n(l.number),
   titulo: s(l.title),
   descricao: s(l.description),
-  estado: s(l.state) as EstadoTarefa,
+  estado: s(l.state) as TaskState,
   agenteId: ou(l.agent_id),
   criadaPor: ou(l.created_by),
   conversaId: ou(l.conversation_id),
   prazo: l.due === null || l.due === undefined ? null : n(l.due),
-  prioridade: (s(l.priority) || 'normal') as Prioridade,
+  prioridade: (s(l.priority) || 'normal') as Priority,
   arquivada: Boolean(l.archived),
-  comentarios: json<ComentarioTarefa[]>(l.comments, []).map((c) => ({
+  comentarios: json<TaskComment[]>(l.comments, []).map((c) => ({
     ...c,
-    autorTipo: textoEmIngles('messages.author_type', c.autorTipo) as ComentarioTarefa['autorTipo'],
+    autorTipo: englishText('messages.author_type', c.autorTipo) as TaskComment['autorTipo'],
   })),
-  plano: json<ItemPlano[]>(l.plan, []),
-  progresso: json<RegistroProgresso[]>(l.progress, []),
-  provas: json<ProvaTarefa[]>(l.proofs, []),
+  plano: json<TaskPlanItem[]>(l.plan, []),
+  progresso: json<ProgressRecord[]>(l.progress, []),
+  provas: json<TaskProof[]>(l.proofs, []),
   continuar: l.keep_going === undefined ? true : Boolean(l.keep_going),
   voltas: l.rounds === undefined ? 0 : n(l.rounds),
   criadoEm: n(l.created_at),
@@ -505,7 +505,7 @@ export const paraTarefa = (l: Linha): Tarefa => ({
 
 export const hashDoGatilho = (token: string) => createHash('sha256').update(token).digest('hex')
 
-export const paraRotina = (l: Linha): Rotina => ({
+export const paraRotina = (l: Linha): Routine => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
@@ -517,13 +517,13 @@ export const paraRotina = (l: Linha): Rotina => ({
   proximaEm: ou(l.next_at),
   ultimaEm: ou(l.last_at),
   ultimoEstado: ou(l.last_state),
-  gatilho: (s(l.trigger_type) || 'schedule') as Rotina['gatilho'],
+  gatilho: (s(l.trigger_type) || 'schedule') as Routine['gatilho'],
   token: null,
   temEndereco: ou(l.token_hash) !== null,
   criadoEm: n(l.created_at),
 })
 
-export const paraEntrega = (l: Linha): Entrega => ({
+export const paraEntrega = (l: Linha): Delivery => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
@@ -536,17 +536,17 @@ export const paraEntrega = (l: Linha): Entrega => ({
   criadoEm: n(l.created_at),
 })
 
-export const paraConexao = (l: Linha): Conexao => ({
+export const paraConexao = (l: Linha): Connection => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   app: s(l.app),
   nome: s(l.name),
   slug: s(l.slug),
-  transporte: s(l.transport) as Conexao['transporte'],
+  transporte: s(l.transport) as Connection['transporte'],
   url: s(l.url),
   args: json(l.args, []),
-  autenticacao: s(l.authentication) as Conexao['autenticacao'],
-  estado: s(l.state) as Conexao['estado'],
+  autenticacao: s(l.authentication) as Connection['autenticacao'],
+  estado: s(l.state) as Connection['estado'],
   erro: ou(l.error),
   ferramentas: json(l.tools, []),
   cabecalhos: json(l.headers, []),
@@ -554,17 +554,17 @@ export const paraConexao = (l: Linha): Conexao => ({
   atualizadoEm: n(l.updated_at),
 })
 
-export const paraMemoria = (l: Linha): Memoria => ({
+export const paraMemoria = (l: Linha): Memory => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
   texto: s(l.text),
-  origem: s(l.source) as Memoria['origem'],
-  estado: s(l.state) as Memoria['estado'],
+  origem: s(l.source) as Memory['origem'],
+  estado: s(l.state) as Memory['estado'],
   criadoEm: n(l.created_at),
 })
 
-export const paraHabilidade = (l: Linha): Habilidade => ({
+export const paraHabilidade = (l: Linha): Skill => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: ou(l.agent_id),
@@ -579,15 +579,15 @@ export const paraHabilidade = (l: Linha): Habilidade => ({
   atualizadoEm: n(l.updated_at),
 })
 
-export const paraPagina = (l: Linha): PaginaWiki => ({
+export const paraPagina = (l: Linha): WikiPage => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   slug: s(l.slug),
   titulo: s(l.title),
   corpo: s(l.body),
-  autorTipo: s(l.author_type) as PaginaWiki['autorTipo'],
+  autorTipo: s(l.author_type) as WikiPage['autorTipo'],
   autorId: ou(l.author_id),
-  editorTipo: s(l.editor_type) as PaginaWiki['editorTipo'],
+  editorTipo: s(l.editor_type) as WikiPage['editorTipo'],
   editorId: ou(l.editor_id),
   fixada: Boolean(l.pinned),
   sempre: Boolean(l.always),
@@ -595,28 +595,28 @@ export const paraPagina = (l: Linha): PaginaWiki => ({
   resumo: s(l.summary),
   tags: json<string[]>(l.tags, []),
   setorId: ou(l.department_id),
-  estado: (s(l.state) || 'active') as PaginaWiki['estado'],
+  estado: (s(l.state) || 'active') as WikiPage['estado'],
   revisadaEm: n(l.reviewed_at),
-  proposta: json<PaginaWiki['proposta']>(l.proposal, null),
+  proposta: json<WikiPage['proposta']>(l.proposal, null),
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),
 })
 
-export const paraMaquina = (l: Linha): Maquina => ({
+export const paraMaquina = (l: Linha): Machine => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   nome: s(l.name),
-  tipo: s(l.type) as Maquina['tipo'],
-  estado: s(l.state) as Maquina['estado'],
-  sistema: json<Maquina['sistema']>(l.os, null),
+  tipo: s(l.type) as Machine['tipo'],
+  estado: s(l.state) as Machine['estado'],
+  sistema: json<Machine['sistema']>(l.os, null),
   ultimoSinal: l.last_signal === null ? null : n(l.last_signal),
   saiuSemAviso: n(l.left_without_notice) === 1,
   erro: ou(l.error),
-  nuvem: json<Maquina['nuvem']>(l.cloud, null),
+  nuvem: json<Machine['nuvem']>(l.cloud, null),
   criadoEm: n(l.created_at),
 })
 
-export const paraIntegracao = (l: Linha): Integracao => ({
+export const paraIntegracao = (l: Linha): Integration => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   nome: s(l.name),
@@ -629,15 +629,15 @@ export const paraIntegracao = (l: Linha): Integracao => ({
   revogadaEm: l.revoked_at == null ? null : n(l.revoked_at),
 })
 
-export const paraContaIa = (l: Linha): ContaIa => ({
+export const paraContaIa = (l: Linha): AiAccount => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
-  provedor: s(l.provider) as ContaIa['provedor'],
+  provedor: s(l.provider) as AiAccount['provedor'],
   apelido: s(l.nickname),
   email: s(l.email),
   plano: s(l.plan),
   ordem: n(l.sort_order),
-  estado: s(l.state) as EstadoContaIa,
+  estado: s(l.state) as AiAccountState,
   limiteAte: l.limit_until == null ? null : n(l.limit_until),
   ultimos4: s(l.last4),
   ...(s(l.base_url)
@@ -650,10 +650,10 @@ export const paraContaIa = (l: Linha): ContaIa => ({
   motivo: l.reason == null ? null : s(l.reason),
 })
 
-export const paraItemCofre = (l: Linha): ItemCofre => ({
+export const paraItemCofre = (l: Linha): VaultItem => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
-  tipo: s(l.type) as ItemCofre['tipo'],
+  tipo: s(l.type) as VaultItem['tipo'],
   nome: s(l.name),
   site: s(l.site),
   usuario: s(l.username),
@@ -666,35 +666,35 @@ export const paraItemCofre = (l: Linha): ItemCofre => ({
   expiraEm: l.expires_at === null || l.expires_at === undefined ? null : n(l.expires_at),
 })
 
-export const paraEvento = (l: Linha): Evento => ({
+export const paraEvento = (l: Linha): BrotoEvent => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   tipo: s(l.type),
-  atorTipo: s(l.actor_type) as Evento['atorTipo'],
+  atorTipo: s(l.actor_type) as BrotoEvent['atorTipo'],
   atorId: ou(l.actor_id),
-  iniciador: (ou(l.initiator) ?? 'nao_registrado') as Evento['iniciador'],
+  iniciador: (ou(l.initiator) ?? 'nao_registrado') as BrotoEvent['iniciador'],
   iniciadorId: ou(l.initiator_id),
   resumo: s(l.summary),
   dados: json(l.data, {}),
   criadoEm: n(l.created_at),
 })
 
-export const paraVigia = (l: Record<string, unknown>): Vigia => ({
+export const paraVigia = (l: Record<string, unknown>): Watcher => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
   agenteId: s(l.agent_id),
   conversaId: ou(l.conversation_id),
   threadId: ou(l.thread_id),
   pessoaId: ou(l.person_id),
-  tipo: s(l.type) as Vigia['tipo'],
+  tipo: s(l.type) as Watcher['tipo'],
   alvo: (() => {
     const a = json<Record<string, unknown>>(l.target, {})
     return typeof a.condicao === 'string'
-      ? { ...a, condicao: vocabularioEmIngles('watchCondition', a.condicao) }
+      ? { ...a, condicao: englishVocabulary('watchCondition', a.condicao) }
       : a
   })(),
   motivo: s(l.reason),
-  estado: s(l.state) as Vigia['estado'],
+  estado: s(l.state) as Watcher['estado'],
   proximaEm: n(l.next_at),
   expiraEm: n(l.expires_at),
   criadoEm: n(l.created_at),

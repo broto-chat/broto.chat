@@ -2,11 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { leEstados, montaCaixa } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { buildInbox, readStates } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { ferramenta } from './ferramentas'
 
-const pasta = pastaTemporaria('broto-provas-')
+const pasta = temporaryFolder('broto-provas-')
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 
 function cena() {
@@ -31,9 +31,9 @@ function cena() {
   return { db, t, anexa, partes, w }
 }
 
-describe('leEstados', () => {
+describe('readStates', () => {
   test('reads the transitions and points to the line outside the format', () => {
-    expect(leEstados('Vazio -> Com itens: adicionar\nCom itens -> Vazio\n\nsolto')).toEqual({
+    expect(readStates('Vazio -> Com itens: adicionar\nCom itens -> Vazio\n\nsolto')).toEqual({
       transicoes: [
         { de: 'Vazio', para: 'Com itens', acao: 'adicionar' },
         { de: 'Com itens', para: 'Vazio', acao: '' },
@@ -88,7 +88,7 @@ describe('anexar_prova', () => {
   test('the inbox says how many proofs the review has, or that it has none', async () => {
     const { db, t, anexa, w } = cena()
     const em = (x: ReturnType<typeof db.tarefa>) =>
-      montaCaixa({
+      buildInbox({
         pessoa: { id: 'p', nome: 'Ana' },
         agentes: [],
         conversas: [],

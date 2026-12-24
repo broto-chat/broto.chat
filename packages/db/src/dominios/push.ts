@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Cargo, EstadoExecucao, Id } from '@broto/tipos'
+import type { Id, Role, RunState } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, ou, s } from '../linhas'
 
@@ -85,13 +85,13 @@ export class Push extends BaseBanco {
     ).map((l) => ({
       agenteId: s(l.agent_id),
       pessoaId: ou<Id>(l.person_id),
-      estado: s(l.state) as EstadoExecucao,
+      estado: s(l.state) as RunState,
       tokensEntrada: n(l.input_tokens),
       tokensSaida: n(l.output_tokens),
     }))
   }
 
-  adicionaMembro(workspaceId: Id, pessoaId: Id, cargo: Cargo) {
+  adicionaMembro(workspaceId: Id, pessoaId: Id, cargo: Role) {
     this.roda(
       'INSERT OR IGNORE INTO members (workspace_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
       workspaceId,
@@ -101,7 +101,7 @@ export class Push extends BaseBanco {
     )
   }
 
-  mudaCargo(workspaceId: Id, pessoaId: Id, cargo: Cargo) {
+  mudaCargo(workspaceId: Id, pessoaId: Id, cargo: Role) {
     this.roda(
       'UPDATE members SET role = ? WHERE workspace_id = ? AND person_id = ?',
       cargo,

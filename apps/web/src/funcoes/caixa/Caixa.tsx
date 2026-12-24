@@ -1,4 +1,4 @@
-import type { Execucao, ItemCaixa } from '@broto/tipos'
+import type { InboxItem, Run } from '@broto/tipos'
 import { useMemo, useRef, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -21,7 +21,7 @@ import { Texto } from '../../primitivas/Texto'
 import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 
-const FILTROS: [string, Chave, (i: ItemCaixa) => boolean][] = [
+const FILTROS: [string, Chave, (i: InboxItem) => boolean][] = [
   ['tudo', 'inbox.filter.all', () => true],
   ['voce', 'inbox.filter.asks', (i) => i.pendente],
   ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
@@ -32,7 +32,7 @@ const FILTROS: [string, Chave, (i: ItemCaixa) => boolean][] = [
   ],
 ]
 
-export const ICONE: Record<ItemCaixa['tipo'], string> = {
+export const ICONE: Record<InboxItem['tipo'], string> = {
   aprovacao: 'cadeado',
   proposta: 'regras',
   pergunta: 'conversa',
@@ -92,7 +92,7 @@ export function Inicio() {
     const c = await api.caixaArquiva(ws, chaves).catch(() => null)
     if (c) muda(() => ({ caixa: c }))
   }
-  const abre = (i: ItemCaixa | ItemAgrupado) => {
+  const abre = (i: InboxItem | ItemAgrupado) => {
     if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
     const a = i.alvo
     if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
@@ -315,7 +315,7 @@ export function PreviaCaixa({
   abre,
   arquiva,
 }: {
-  item: ItemCaixa
+  item: InboxItem
   fecha: () => void
   abre: () => void
   arquiva: () => void
@@ -543,7 +543,7 @@ function PedidoRapido() {
   )
 }
 
-function TrabalhandoAgora({ ativas }: { ativas: Execucao[] }) {
+function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []

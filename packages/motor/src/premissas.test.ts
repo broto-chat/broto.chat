@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { verificaPorRegras } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { verifyByRules } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { leAvaliacao, leCuradoria } from './curadoria'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
@@ -41,7 +41,7 @@ function cena(
   extra: Partial<ConstructorParameters<typeof Motor>[0]> = {},
   somenteLocal = false,
 ) {
-  const dataDir = pastaTemporaria('broto-premissas-')
+  const dataDir = temporaryFolder('broto-premissas-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
@@ -90,18 +90,16 @@ describe('modo automático', () => {
       risco: 'high',
       nivel: 'escrever',
     } as const
-    expect(verificaPorRegras(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(
-      false,
-    )
-    expect(verificaPorRegras(cmd, 'rodar_comando Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
+    expect(verifyByRules(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
+    expect(verifyByRules(cmd, 'rodar_comando Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
     const email = {
       ferramenta: 'gmail_send',
       categoria: 'mensagens',
       risco: 'medium',
       nivel: 'escrever',
     } as const
-    expect(verificaPorRegras(email, 'gmail_send para: x', 'resuma minha caixa').permitir).toBe(false)
-    expect(verificaPorRegras(email, 'gmail_send para: x', 'responda o e-mail do Rui').permitir).toBe(true)
+    expect(verifyByRules(email, 'gmail_send para: x', 'resuma minha caixa').permitir).toBe(false)
+    expect(verifyByRules(email, 'gmail_send para: x', 'responda o e-mail do Rui').permitir).toBe(true)
   })
 
   test('a blocked action returns to the agent, which takes another path without asking for ok', async () => {

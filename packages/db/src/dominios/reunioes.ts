@@ -1,12 +1,12 @@
-import type { AcaoDeReuniao, AudioDeReuniao, Id, ResumoDeReuniao, Reuniao, TrechoReuniao } from '@broto/tipos'
+import type { Id, Meeting, MeetingAction, MeetingAudio, MeetingSnippet, MeetingSummary } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, novoId, paraAcao, paraAudioDeReuniao, paraReuniao, paraTrecho, s } from '../linhas'
 
 export class Reunioes extends BaseBanco {
   criaReuniao(
-    d: Pick<Reuniao, 'workspaceId' | 'pessoaId' | 'titulo' | 'inicio' | 'evento'> &
-      Partial<Pick<Reuniao, 'modelo' | 'notas' | 'serie'>>,
-  ): Reuniao {
+    d: Pick<Meeting, 'workspaceId' | 'pessoaId' | 'titulo' | 'inicio' | 'evento'> &
+      Partial<Pick<Meeting, 'modelo' | 'notas' | 'serie'>>,
+  ): Meeting {
     const id = novoId()
     const notas = d.notas ?? ''
     this.roda(
@@ -24,15 +24,15 @@ export class Reunioes extends BaseBanco {
       notas,
       d.serie ?? null,
     )
-    return this.reuniao(id) as Reuniao
+    return this.reuniao(id) as Meeting
   }
 
-  reuniao(id: Id): Reuniao | null {
+  reuniao(id: Id): Meeting | null {
     const l = this.um('SELECT * FROM meetings WHERE id = ?', id)
     return l ? paraReuniao(l) : null
   }
 
-  reunioesDa(workspaceId: Id, pessoaId: Id, limite = 200): Reuniao[] {
+  reunioesDa(workspaceId: Id, pessoaId: Id, limite = 200): Meeting[] {
     return this.todos(
       'SELECT * FROM meetings WHERE workspace_id = ? AND person_id = ? ORDER BY started_at DESC LIMIT ?',
       workspaceId,
@@ -41,14 +41,14 @@ export class Reunioes extends BaseBanco {
     ).map(paraReuniao)
   }
 
-  reunioesEm(estado: Reuniao['estado']): Reuniao[] {
+  reunioesEm(estado: Meeting['estado']): Meeting[] {
     return this.todos('SELECT * FROM meetings WHERE state = ?', estado).map(paraReuniao)
   }
 
   mudaReuniao(
     id: Id,
-    d: Partial<Pick<Reuniao, 'titulo' | 'fim' | 'estado' | 'notas' | 'resumo' | 'erro' | 'modelo'>>,
-  ): Reuniao | null {
+    d: Partial<Pick<Meeting, 'titulo' | 'fim' | 'estado' | 'notas' | 'resumo' | 'erro' | 'modelo'>>,
+  ): Meeting | null {
     const mapa = {
       titulo: 'title',
       fim: 'ended_at',
@@ -74,7 +74,7 @@ export class Reunioes extends BaseBanco {
     this.roda('DELETE FROM meetings WHERE id = ?', id)
   }
 
-  criaTrecho(d: Omit<TrechoReuniao, 'id'>): TrechoReuniao {
+  criaTrecho(d: Omit<MeetingSnippet, 'id'>): MeetingSnippet {
     const t = { id: novoId(), ...d }
     this.roda(
       'INSERT INTO meeting_segments (id, meeting_id, speaker, start_ms, end_ms, text) VALUES (?, ?, ?, ?, ?, ?)',
@@ -88,7 +88,7 @@ export class Reunioes extends BaseBanco {
     return t
   }
 
-  trechosDa(reuniaoId: Id): TrechoReuniao[] {
+  trechosDa(reuniaoId: Id): MeetingSnippet[] {
     return this.todos(
       'SELECT * FROM meeting_segments WHERE meeting_id = ? ORDER BY start_ms, speaker',
       reuniaoId,
@@ -104,9 +104,9 @@ export class Reunioes extends BaseBanco {
   }
 
   trocaAcoesDaReuniao(
-    r: Pick<Reuniao, 'id' | 'workspaceId' | 'pessoaId'>,
+    r: Pick<Meeting, 'id' | 'workspaceId' | 'pessoaId'>,
     acoes: { texto: string; dono: string | null; prazo: string | null; feita: boolean }[],
-  ): AcaoDeReuniao[] {
+  ): MeetingAction[] {
     const antes = new Map(this.acoesDaReuniao(r.id).map((a) => [a.texto.toLowerCase(), a]))
     this.roda('DELETE FROM meeting_actions WHERE meeting_id = ?', r.id)
     const agora = Date.now()
@@ -131,19 +131,19 @@ export class Reunioes extends BaseBanco {
     return this.acoesDaReuniao(r.id)
   }
 
-  acoesDaReuniao(reuniaoId: Id): AcaoDeReuniao[] {
+  acoesDaReuniao(reuniaoId: Id): MeetingAction[] {
     return this.todos(
       'SELECT * FROM meeting_actions WHERE meeting_id = ? ORDER BY sort_order',
       reuniaoId,
     ).map(paraAcao)
   }
 
-  acao(id: Id): (AcaoDeReuniao & { pessoaId: Id; workspaceId: Id }) | null {
+  acao(id: Id): (MeetingAction & { pessoaId: Id; workspaceId: Id }) | null {
     const l = this.um('SELECT * FROM meeting_actions WHERE id = ?', id)
     return l ? { ...paraAcao(l), pessoaId: s(l.person_id), workspaceId: s(l.workspace_id) } : null
   }
 
-  acoesAbertas(workspaceId: Id, pessoaId: Id, limite = 100): (AcaoDeReuniao & { titulo: string })[] {
+  acoesAbertas(workspaceId: Id, pessoaId: Id, limite = 100): (MeetingAction & { titulo: string })[] {
     return this.todos(
       `SELECT a.*, r.title AS title FROM meeting_actions a JOIN meetings r ON r.id = a.meeting_id
        WHERE a.workspace_id = ? AND a.person_id = ? AND a.done = 0 ORDER BY r.started_at DESC, a.sort_order LIMIT ?`,
@@ -172,13 +172,13 @@ export class Reunioes extends BaseBanco {
     )
   }
 
-  resumosDa(reuniaoId: Id): ResumoDeReuniao[] {
+  resumosDa(reuniaoId: Id): MeetingSummary[] {
     return this.todos(
       'SELECT * FROM meeting_summaries WHERE meeting_id = ? ORDER BY created_at DESC',
       reuniaoId,
     ).map((l) => ({
       id: s(l.id),
-      modelo: s(l.model) as ResumoDeReuniao['modelo'],
+      modelo: s(l.model) as MeetingSummary['modelo'],
       texto: s(l.text),
       criadoEm: n(l.created_at),
     }))
@@ -228,8 +228,8 @@ export class Reunioes extends BaseBanco {
   }
 
   criaAudioDeReuniao(
-    d: Pick<AudioDeReuniao, 'reuniaoId' | 'quem' | 'inicioMs' | 'fimMs' | 'tipo'>,
-  ): AudioDeReuniao {
+    d: Pick<MeetingAudio, 'reuniaoId' | 'quem' | 'inicioMs' | 'fimMs' | 'tipo'>,
+  ): MeetingAudio {
     const id = novoId()
     this.roda(
       `INSERT INTO meeting_audios (id, meeting_id, speaker, start_ms, end_ms, type, created_at)
@@ -242,29 +242,29 @@ export class Reunioes extends BaseBanco {
       d.tipo,
       Date.now(),
     )
-    return this.audioDeReuniao(id) as AudioDeReuniao
+    return this.audioDeReuniao(id) as MeetingAudio
   }
 
-  audioDeReuniao(id: Id): AudioDeReuniao | null {
+  audioDeReuniao(id: Id): MeetingAudio | null {
     const l = this.um('SELECT * FROM meeting_audios WHERE id = ?', id)
     return l ? paraAudioDeReuniao(l) : null
   }
 
-  audiosDaReuniao(reuniaoId: Id): AudioDeReuniao[] {
+  audiosDaReuniao(reuniaoId: Id): MeetingAudio[] {
     return this.todos(
       'SELECT * FROM meeting_audios WHERE meeting_id = ? ORDER BY start_ms, speaker',
       reuniaoId,
     ).map(paraAudioDeReuniao)
   }
 
-  audiosPendentes(limite = 50): AudioDeReuniao[] {
+  audiosPendentes(limite = 50): MeetingAudio[] {
     return this.todos(
       "SELECT * FROM meeting_audios WHERE state = 'pending' ORDER BY created_at LIMIT ?",
       limite,
     ).map(paraAudioDeReuniao)
   }
 
-  mudaAudioDeReuniao(id: Id, d: Partial<Pick<AudioDeReuniao, 'estado' | 'tentativas' | 'erro'>>) {
+  mudaAudioDeReuniao(id: Id, d: Partial<Pick<MeetingAudio, 'estado' | 'tentativas' | 'erro'>>) {
     const atual = this.audioDeReuniao(id)
     if (!atual) return
     this.roda(

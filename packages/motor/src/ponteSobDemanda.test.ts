@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Apps } from './apps'
 import { BUSCAR_FERRAMENTAS, USAR_FERRAMENTA } from './buscaFerramentas'
 import type { Ferramenta } from './ferramentas/comum'
@@ -33,7 +33,7 @@ const CONECTOR = [
 type Chama = (nome: string, a: Record<string, unknown>) => Promise<{ texto: string; erro?: boolean }>
 
 function prepara(roteiro: (chama: Chama, lista: string[]) => Promise<string>) {
-  const dataDir = pastaTemporaria('broto-ponte-')
+  const dataDir = temporaryFolder('broto-ponte-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')

@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
-import { caminhoRecebido } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { receivedPath } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { nomeDeAnexo, tipoDeAnexo } from './http/arquivo'
@@ -32,7 +32,7 @@ describe('attachment name and type', () => {
   })
 })
 
-const dir = pastaTemporaria('broto-anexos-')
+const dir = temporaryFolder('broto-anexos-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let ws = ''
@@ -138,7 +138,7 @@ test('uploads, goes in a message only once, downloads safely and reaches the age
   expect((await pede('bia', 'GET', `/api/w/${ws}/attachments/${a.id}`)).status).toBe(404)
 
   // a execução copia o anexo para a pasta do agente, em recebidos/
-  const destino = join(pastaDoAgente(dir, seiva.id), caminhoRecebido(a))
+  const destino = join(pastaDoAgente(dir, seiva.id), receivedPath(a))
   for (let i = 0; i < 50 && !existsSync(destino); i++) await Bun.sleep(100)
   expect(readFileSync(destino, 'utf8')).toBe('nome,valor\nacme,10\n')
 })

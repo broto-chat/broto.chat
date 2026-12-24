@@ -1,4 +1,4 @@
-import type { EstadoComputador, PonteApp } from '@broto/tipos'
+import type { AppBridge, ComputerState } from '@broto/tipos'
 
 if (new URLSearchParams(location.search).has('app')) {
   const agora = Date.now()
@@ -6,7 +6,7 @@ if (new URLSearchParams(location.search).has('app')) {
   const avisa = () => {
     for (const f of ouvintes) f()
   }
-  const e: EstadoComputador = {
+  const e: ComputerState = {
     plataforma: 'darwin',
     versao: '0.2.0',
     build: { commit: 'a1b2c3d', data: '2026-12-12T15:00:00.000Z' },
@@ -134,7 +134,7 @@ if (new URLSearchParams(location.search).has('app')) {
     avisa()
   }
   const servidores = { atual: 'local' as string | null, lista: ['https://broto.masp.digital'] }
-  const ponte: PonteApp = {
+  const ponte: AppBridge = {
     plataforma: 'darwin',
     marca: () => {},
     servidor: {
@@ -208,5 +208,5 @@ if (new URLSearchParams(location.search).has('app')) {
       abre: async () => {},
     },
   }
-  ;(window as unknown as { brotoApp: PonteApp }).brotoApp = ponte
+  ;(window as unknown as { brotoApp: AppBridge }).brotoApp = ponte
 }

@@ -1,13 +1,13 @@
-import type { Acesso, CorBroto } from '@broto/tipos'
+import type { Access, BrotoColor } from '@broto/tipos'
 import type { Chave } from '../../comum/i18n'
 
 export interface ModeloDeAgente {
   id: string
   nome: string
   funcao: Chave | null
-  cor: CorBroto
+  cor: BrotoColor
   instrucoes: Chave | null
-  acessos?: Record<string, Acesso>
+  acessos?: Record<string, Access>
 }
 
 export const MODELOS: ModeloDeAgente[] = [

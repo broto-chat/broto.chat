@@ -1,4 +1,4 @@
-import type { Agente, CargoTime, Convite, ItemGestao, Mudanca, Setor } from '@broto/tipos'
+import type { Agent, Department, Invite, ManagementChange, ManagementItem, TeamRole } from '@broto/tipos'
 import { agente, criaAgente, criaRotina } from './criadores'
 import {
   agora,
@@ -16,7 +16,7 @@ import {
 } from './estado'
 
 export function aplicaDemo(
-  item: ItemGestao,
+  item: ManagementItem,
   autor: { tipo: 'person' | 'agent'; id: string },
   propostaId: string | null,
   motivo = '',
@@ -34,7 +34,7 @@ export function aplicaDemo(
     desfeitaPor: null,
     criadoEm: agora(),
   }
-  let m: Mudanca
+  let m: ManagementChange
   if (item.tipo === 'criar_agente') {
     const { autonomia, ...resto } = item.dados
     const a = criaAgente({ ...resto, responsavelId: eu.id })
@@ -54,7 +54,7 @@ export function aplicaDemo(
     if (!a) throw new ErroPedido(404, 'Agent not found.')
     const d: Record<string, unknown> = { ...item.dados }
     if (item.dados.autonomia) d.autonomia = { ...a.autonomia, ...item.dados.autonomia }
-    const antes = Object.fromEntries(Object.keys(d).map((k) => [k, a[k as keyof Agente]]))
+    const antes = Object.fromEntries(Object.keys(d).map((k) => [k, a[k as keyof Agent]]))
     Object.assign(a, d)
     avisa({ tipo: 'agente', agente: a })
     m = { ...base, alvoTipo: 'agente', alvoId: a.id, alvoNome: a.nome, acao: 'alterar', antes, depois: d }
@@ -91,13 +91,13 @@ export function aplicaDemo(
 }
 
 function aplicaEquipeDemo(
-  item: ItemGestao,
-  base: Omit<Mudanca, 'alvoTipo' | 'alvoId' | 'alvoNome' | 'acao' | 'antes' | 'depois'>,
-): Mudanca {
+  item: ManagementItem,
+  base: Omit<ManagementChange, 'alvoTipo' | 'alvoId' | 'alvoNome' | 'acao' | 'antes' | 'depois'>,
+): ManagementChange {
   const so = (o: object, ks: string[]) =>
     Object.fromEntries(ks.map((k) => [k, (o as Record<string, unknown>)[k]]))
   if (item.tipo === 'convidar_pessoa') {
-    const cv: Convite = {
+    const cv: Invite = {
       id: novoId('cv'),
       workspaceId: ws.id,
       email: item.dados.email,
@@ -136,7 +136,7 @@ function aplicaEquipeDemo(
     }
   }
   if (item.tipo === 'criar_cargo') {
-    const ct: CargoTime = {
+    const ct: TeamRole = {
       id: novoId('ct'),
       workspaceId: ws.id,
       nome: item.dados.nome,
@@ -174,7 +174,7 @@ function aplicaEquipeDemo(
     }
   }
   if (item.tipo === 'criar_setor') {
-    const st: Setor = {
+    const st: Department = {
       id: novoId('se'),
       workspaceId: ws.id,
       nome: item.dados.nome,

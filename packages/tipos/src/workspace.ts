@@ -1,38 +1,42 @@
-import { POLITICA_WORKSPACE_PADRAO, type PoliticaWorkspace } from './autonomia'
-import { REGRAS_CEREBRO_PADRAO, type RegrasCerebro } from './cerebro'
-import { LIMITES_PADRAO, type LimitesPessoa, PERMISSOES_TODOS_PADRAO, type Permissao } from './equipe'
+import { DEFAULT_WORKSPACE_POLICY, type WorkspacePolicy } from './autonomy'
+import { type BrainRules, DEFAULT_BRAIN_RULES } from './brain'
+import type { HousekeepingSettings } from './housekeeping'
 import type { Id } from './id'
-import type { PrecosDoWorkspace, Provedor } from './provedores'
-import type { Escopo } from './visibilidade'
-import type { MotorVoz } from './voz'
-import type { AjustesZeladoria } from './zeladoria'
+import type { Provider, WorkspacePrices } from './providers'
+import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS, type Permission, type PersonLimits } from './team'
+import type { Scope } from './visibilidade'
+import type { VoiceEngine } from './voice'
 
-export interface Pessoa {
+export interface Person {
   id: Id
   email: string
   nome: string
   foto?: string | null
-  idioma?: Idioma
+  idioma?: WorkspaceLanguage
   doisFatores?: boolean
   criadoEm: number
 }
 
-export type Idioma = 'pt-BR' | 'en' | 'es'
+export type WorkspaceLanguage = 'pt-BR' | 'en' | 'es'
 
-export const IDIOMAS: Record<Idioma, string> = { 'pt-BR': 'Português', en: 'English', es: 'Español' }
+export const LANGUAGES: Record<WorkspaceLanguage, string> = {
+  'pt-BR': 'Português',
+  en: 'English',
+  es: 'Español',
+}
 
-export interface Convite {
+export interface Invite {
   id: Id
   workspaceId: Id
   email: string
-  cargo: Cargo
+  cargo: Role
   token: string
   criadoPor: Id | null
   criadoEm: number
   aceitoEm: number | null
 }
 
-export interface Sessao {
+export interface Session {
   id: string
   tipo: 'browser' | 'token'
   nome: string
@@ -42,7 +46,7 @@ export interface Sessao {
   atual: boolean
 }
 
-export interface Preferencias {
+export interface Preferences {
   notificacoes: {
     navegador: boolean
     email: boolean
@@ -52,7 +56,7 @@ export interface Preferencias {
   conversas: { fixadas: Id[]; silenciadas: Id[]; arquivadas: Id[] }
 }
 
-export const PREFERENCIAS_PADRAO: Preferencias = {
+export const DEFAULT_PREFERENCES: Preferences = {
   notificacoes: {
     navegador: false,
     email: false,
@@ -62,38 +66,38 @@ export const PREFERENCIAS_PADRAO: Preferencias = {
   conversas: { fixadas: [], silenciadas: [], arquivadas: [] },
 }
 
-export type Cargo = 'owner' | 'admin' | 'member'
+export type Role = 'owner' | 'admin' | 'member'
 
 export interface Workspace {
   id: Id
   nome: string
   criadoEm: number
-  ajustes: AjustesWorkspace
+  ajustes: WorkspaceSettings
 }
 
-export interface AjustesWorkspace {
-  autonomia: PoliticaWorkspace
+export interface WorkspaceSettings {
+  autonomia: WorkspacePolicy
   linguagem: 'simples' | 'tecnica'
   comoFizAberto: boolean
   fuso: string
   principalId: Id | null
-  zeladoria?: AjustesZeladoria
+  zeladoria?: HousekeepingSettings
   maquinaPadraoId?: Id | null
-  cerebroPadrao: { provedor: Provedor; modelo: string } | null
+  cerebroPadrao: { provedor: Provider; modelo: string } | null
   tetoMensal: number | null
-  precos: PrecosDoWorkspace
-  permissoesTodos: Permissao[]
-  limites: LimitesPessoa
-  cerebro: RegrasCerebro
-  visibilidade: Escopo
-  sso: AjustesSso
+  precos: WorkspacePrices
+  permissoesTodos: Permission[]
+  limites: PersonLimits
+  cerebro: BrainRules
+  visibilidade: Scope
+  sso: SsoSettings
   cor?: string | null
   simbolo?: string | null
   logo?: string | null
-  voz?: MotorVoz | null
+  voz?: VoiceEngine | null
 }
 
-export interface AjustesSso {
+export interface SsoSettings {
   ativo: boolean
   emissor: string
   clienteId: string
@@ -103,17 +107,17 @@ export interface AjustesSso {
   cargoPadrao: 'admin' | 'member'
   grupos: { grupo: string; cargoTimeId: Id | null; setorId: Id | null }[]
   protocolo: 'oidc' | 'saml'
-  saml: AjustesSaml
+  saml: SamlSettings
   scim: boolean
 }
 
-export interface AjustesSaml {
+export interface SamlSettings {
   entrada: string
   emissor: string
   certificado: string
 }
 
-export const SSO_PADRAO: AjustesSso = {
+export const DEFAULT_SSO: SsoSettings = {
   ativo: false,
   emissor: '',
   clienteId: '',
@@ -127,10 +131,10 @@ export const SSO_PADRAO: AjustesSso = {
   scim: false,
 }
 
-export const AJUSTES_PADRAO: AjustesWorkspace = {
-  autonomia: POLITICA_WORKSPACE_PADRAO,
+export const DEFAULT_SETTINGS: WorkspaceSettings = {
+  autonomia: DEFAULT_WORKSPACE_POLICY,
   visibilidade: 'tudo',
-  sso: SSO_PADRAO,
+  sso: DEFAULT_SSO,
   linguagem: 'simples',
   comoFizAberto: false,
   fuso: 'America/Sao_Paulo',
@@ -138,7 +142,7 @@ export const AJUSTES_PADRAO: AjustesWorkspace = {
   cerebroPadrao: null,
   tetoMensal: null,
   precos: {},
-  permissoesTodos: PERMISSOES_TODOS_PADRAO,
-  limites: LIMITES_PADRAO,
-  cerebro: REGRAS_CEREBRO_PADRAO,
+  permissoesTodos: ALL_DEFAULT_PERMISSIONS,
+  limites: DEFAULT_LIMITS,
+  cerebro: DEFAULT_BRAIN_RULES,
 }

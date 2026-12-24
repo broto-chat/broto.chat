@@ -1,4 +1,4 @@
-import { acessoEfetivo, type Conversa as Conv, type Execucao, type Participante } from '@broto/tipos'
+import { type Conversation as Conv, effectiveAccess, type Participant, type Run } from '@broto/tipos'
 import { type ReactNode, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -50,7 +50,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
   const [sub, setSub] = useState<Sub>('raiz')
   useDepois(() => reage(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
   const [rotinas, setRotinas] = useState<RotinaD[]>([])
-  const [recentes, setRecentes] = useState<Execucao[]>([])
+  const [recentes, setRecentes] = useState<Run[]>([])
   const [memorias, setMemorias] = useState(0)
   const [detalhe, setDetalhe] = useState<string | null>(null)
 
@@ -80,7 +80,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
   if (!agente || !painel) return null
   const perfil = (aba = '') => vai(`/w/${ws}/a/${agente.id}${aba ? `/${aba}` : ''}`)
   const liberados = painel.grupos.filter(
-    (g) => acessoEfetivo(agente, g.id, painel.workspace.ajustes.principalId) !== 'nenhum',
+    (g) => effectiveAccess(agente, g.id, painel.workspace.ajustes.principalId) !== 'nenhum',
   ).length
   const info = ESTADO_INFO[agente.estado]
   const maquina = painel.maquinas.find((m) => m.id === maquinaDoAgente(agente, painel.workspace))
@@ -208,7 +208,7 @@ export function PainelAgente({ agenteId }: { agenteId: string }) {
   )
 }
 
-export function PainelCanal({ conversa, participantes }: { conversa: Conv; participantes: Participante[] }) {
+export function PainelCanal({ conversa, participantes }: { conversa: Conv; participantes: Participant[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)

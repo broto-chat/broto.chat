@@ -1,17 +1,17 @@
-import type { Acesso, CorBroto, ItemGestao } from '@broto/tipos'
+import type { Access, BrotoColor, ManagementItem } from '@broto/tipos'
 
 export interface MembroModelo {
   nome: string
   funcao: string
-  cor: CorBroto
+  cor: BrotoColor
   instrucoes: string
-  acessos?: Record<string, Acesso>
+  acessos?: Record<string, Access>
 }
 
 export interface ModeloTime {
   id: 'desenvolvimento' | 'atendimento' | 'marketing'
   titulo: string
-  setor: { nome: string; cor: CorBroto }
+  setor: { nome: string; cor: BrotoColor }
   porque: string
   membros: MembroModelo[]
 }
@@ -97,8 +97,8 @@ export function itensDoModelo(
   m: ModeloTime,
   jaExiste: { setor: (nome: string) => boolean; agente: (nome: string) => boolean },
   setorNome = m.setor.nome,
-): ItemGestao[] {
-  const itens: ItemGestao[] = []
+): ManagementItem[] {
+  const itens: ManagementItem[] = []
   if (!jaExiste.setor(setorNome))
     itens.push({ tipo: 'criar_setor', dados: { nome: setorNome, cor: m.setor.cor } })
   for (const x of m.membros) {

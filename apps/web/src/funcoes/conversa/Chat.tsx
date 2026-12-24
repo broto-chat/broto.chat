@@ -1,11 +1,11 @@
 import {
-  type Aprovacao,
-  EMOJIS_DE_REACAO,
-  type Mensagem as Msg,
-  type Parte,
-  type Passo,
-  resumoEstragado,
-  tamanhoLegivel,
+  type Approval,
+  brokenSummary,
+  type Message as Msg,
+  type Part,
+  REACTION_EMOJIS,
+  readableSize,
+  type Step,
 } from '@broto/tipos'
 import { corBroto } from '@broto/tokens'
 import { type ReactNode, useState } from 'react'
@@ -64,7 +64,7 @@ export function Separador({ em }: { em: number }) {
   )
 }
 
-export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+export function CartaoPassos({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const feitos = itens.filter((p) => p.estado === 'feito').length
@@ -119,11 +119,11 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
   )
 }
 
-export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'delivery' }> }) {
+export function CartaoArquivo({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
-  const resumo = resumoEstragado(parte.resumo) ? '' : parte.resumo
+  const resumo = brokenSummary(parte.resumo) ? '' : parte.resumo
   if (['webm', 'mp4', 'm4v', 'mov'].includes(parte.formato))
     return (
       <figure className="imagem-entregue video-entregue">
@@ -231,7 +231,7 @@ export function Bolha({
   link,
 }: {
   m: Msg
-  aprovacoes: Aprovacao[]
+  aprovacoes: Approval[]
   canal: boolean
   agrupada: boolean
   comoFizAberto: boolean
@@ -392,7 +392,7 @@ export function Bolha({
         {paleta && (
           <fieldset className="msg-paleta">
             <legend className="so-leitor">{t('chat.msg.react')}</legend>
-            {EMOJIS_DE_REACAO.map((e) => (
+            {REACTION_EMOJIS.map((e) => (
               <button
                 key={e}
                 type="button"
@@ -496,7 +496,7 @@ export function Bolha({
   )
 }
 
-export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
+export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -507,18 +507,18 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   useLembraPendentes(aprovacoes, lembraPendente)
   if (!aprovacoes.length) return null
-  const primeira = aprovacoes[0] as Aprovacao
-  const decido = (ap: Aprovacao) => {
+  const primeira = aprovacoes[0] as Approval
+  const decido = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     return !painel || !ag || aprovo(painel, eu, ag)
   }
-  const quemDecide = (ap: Aprovacao) => {
+  const quemDecide = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     const id = ag && painel ? cuidaDe(painel, ag) : null
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
   const a = agentes.find((x) => x.id === primeira.agenteId)
-  const decide = async (ap: Aprovacao, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
+  const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
     setOcupado(ap.id)
     setErro('')
     try {
@@ -616,7 +616,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
   )
 }
 
-function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'attachment' }> }) {
+function AnexoNaMensagem({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
@@ -644,7 +644,7 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'attachment'
     <a className="anexo-arquivo" href={url} download={anexo.nome}>
       <Icone nome="arquivo" tamanho={18} />
       <span className="anexo-nome">{anexo.nome}</span>
-      <span className="discreto">{tamanhoLegivel(anexo.tamanho)}</span>
+      <span className="discreto">{readableSize(anexo.tamanho)}</span>
     </a>
   )
 }

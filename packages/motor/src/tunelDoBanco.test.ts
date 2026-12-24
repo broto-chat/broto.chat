@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import {
   argumentosDoSsh,
   comTunelSePreciso,
@@ -10,7 +10,7 @@ import {
   linhaDeHostConhecido,
 } from './tunelDoBanco'
 
-const pasta = pastaTemporaria('broto-tunel-teste-')
+const pasta = temporaryFolder('broto-tunel-teste-')
 afterAll(() => rmSync(pasta, { recursive: true, force: true }))
 
 const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOrrTf7lUoZ1b9iVfJzqk3S5c2fQ6c9P1qNq7m0tKZx1'

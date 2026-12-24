@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import type { Pessoa } from '@broto/tipos'
+import type { Person } from '@broto/tipos'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
@@ -43,7 +43,7 @@ export function nomeDoNavegador(ua: string) {
 export function abreSessao(
   c: Context,
   db: Banco,
-  pessoa: Pessoa,
+  pessoa: Person,
   seguro: boolean,
   opcoes: { duracaoMs?: number; nome?: string } = {},
 ) {
@@ -64,7 +64,7 @@ export function abreSessao(
   })
 }
 
-export function abreSessaoDoApp(db: Banco, pessoa: Pessoa, duracaoMs: number, nome: string) {
+export function abreSessaoDoApp(db: Banco, pessoa: Person, duracaoMs: number, nome: string) {
   const token = `brs_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
   db.criaSessao(hash(token), pessoa.id, duracaoMs, 'browser', nome)
   return token
@@ -72,7 +72,7 @@ export function abreSessaoDoApp(db: Banco, pessoa: Pessoa, duracaoMs: number, no
 
 const sessaoDoApp = (c: Context) => c.req.header('authorization')?.match(/^Bearer (brs_[\w-]+)$/)?.[1]
 
-export function pessoaDoPedido(c: Context, db: Banco): Pessoa | null {
+export function pessoaDoPedido(c: Context, db: Banco): Person | null {
   const portador = c.req.header('authorization')?.match(/^Bearer (brt_[\w-]+)$/)?.[1]
   if (portador) return db.pessoaDaSessao(hash(portador), 'token')
   const doApp = sessaoDoApp(c)

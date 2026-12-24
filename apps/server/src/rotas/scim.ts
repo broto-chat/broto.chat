@@ -1,6 +1,13 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { Banco } from '@broto/db'
-import { type Aviso, descreveErro, type Id, type MembroEquipe, type Pessoa, type Setor } from '@broto/tipos'
+import {
+  type Department,
+  describeError,
+  type Id,
+  type Notice,
+  type Person,
+  type TeamMember,
+} from '@broto/tipos'
 import type { Context, Env, Hono } from 'hono'
 import { hashSenha } from '../auth'
 import type { Contexto } from '../http/contexto'
@@ -35,14 +42,14 @@ function filtroEq(f: string | undefined) {
 function rotasScim<E extends Env>(d: {
   app: Hono<E>
   db: Banco
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
   publico: string
 }) {
   const { app, db, avisa } = d
 
   const base = (ws: Id) => `${d.publico}/scim/v2/${ws}`
 
-  const usuario = (ws: Id, p: Pessoa, m: MembroEquipe | null): Json => {
+  const usuario = (ws: Id, p: Person, m: TeamMember | null): Json => {
     const [dado, ...resto] = p.nome.split(' ')
     return {
       schemas: [USER],
@@ -61,7 +68,7 @@ function rotasScim<E extends Env>(d: {
     }
   }
 
-  const grupo = (ws: Id, s: Setor): Json => ({
+  const grupo = (ws: Id, s: Department): Json => ({
     schemas: [GROUP],
     id: s.id,
     displayName: s.nome,
@@ -105,7 +112,7 @@ function rotasScim<E extends Env>(d: {
       dados,
     })
 
-  const desativa = (ws: Id, p: Pessoa) => {
+  const desativa = (ws: Id, p: Person) => {
     const m = db.membro(ws, p.id)
     if (!m) return
     if (m.cargo === 'owner')
@@ -118,7 +125,7 @@ function rotasScim<E extends Env>(d: {
     avisa(ws, { tipo: 'membros' })
   }
 
-  const ativa = (ws: Id, p: Pessoa) => {
+  const ativa = (ws: Id, p: Person) => {
     if (db.membro(ws, p.id)) return
     const w = db.workspace(ws)
     db.adicionaMembro(ws, p.id, w?.ajustes.sso.cargoPadrao ?? 'member')
@@ -161,7 +168,7 @@ function rotasScim<E extends Env>(d: {
       return await fn(c)
     } catch (e) {
       const x = e instanceof ErroScim ? e : new ErroScim(500, 'Internal error.')
-      if (!(e instanceof ErroScim)) console.error('[scim]', descreveErro(e))
+      if (!(e instanceof ErroScim)) console.error('[scim]', describeError(e))
       return c.json(
         {
           schemas: [ERRO],
@@ -215,7 +222,7 @@ function rotasScim<E extends Env>(d: {
       if (f) {
         if (f.atributo === 'username' || f.atributo === 'emails.value' || f.atributo === 'emails') {
           const p = db.pessoaPorEmail(f.valor.toLowerCase())
-          pessoas = p ? [{ p: db.pessoa(p.id) as Pessoa, m: db.membro(ws.id, p.id) as MembroEquipe }] : []
+          pessoas = p ? [{ p: db.pessoa(p.id) as Person, m: db.membro(ws.id, p.id) as TeamMember }] : []
           if (p && !pessoas[0]?.m && !db.eventos(ws.id, 1, { dado: ['pessoaId', p.id] }).length) pessoas = []
         } else if (f.atributo === 'id') pessoas = pessoas.filter((x) => x.p.id === f.valor)
         else throw new ErroScim(400, `Filtering by ${f.atributo} is not accepted.`, 'invalidFilter')
@@ -254,7 +261,7 @@ function rotasScim<E extends Env>(d: {
           'That account already exists and this workspace has not proven the email domain.',
         )
       const p = existente
-        ? (db.pessoa(existente.id) as Pessoa)
+        ? (db.pessoa(existente.id) as Person)
         : db.criaPessoa(email, nomeDe(b, email), await hashSenha(aleatorio(32)))
       if (!existente) db.ligaSso(ws.id, p.id, { origem: '', sujeito: '', dona: true })
       if (b.active !== false) ativa(ws.id, p)

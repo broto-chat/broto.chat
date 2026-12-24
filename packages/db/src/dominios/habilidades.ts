@@ -1,10 +1,10 @@
-import type { Habilidade, Id, Memoria } from '@broto/tipos'
+import type { Id, Memory, Skill } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { novoId, paraHabilidade, paraMemoria } from '../linhas'
 
 export class Habilidades extends BaseBanco {
   criaMemoria(
-    d: Pick<Memoria, 'workspaceId' | 'agenteId' | 'texto' | 'origem'> & Partial<Pick<Memoria, 'estado'>>,
+    d: Pick<Memory, 'workspaceId' | 'agenteId' | 'texto' | 'origem'> & Partial<Pick<Memory, 'estado'>>,
   ) {
     const id = novoId()
     this.roda(
@@ -17,7 +17,7 @@ export class Habilidades extends BaseBanco {
       d.estado ?? 'active',
       Date.now(),
     )
-    return this.memoria(id) as Memoria
+    return this.memoria(id) as Memory
   }
 
   importados(workspaceId: Id, pessoaId: Id, app: string, ref: string) {
@@ -70,26 +70,26 @@ export class Habilidades extends BaseBanco {
     ) as { app: string; ref: string; tipo: string; n: number; em: number }[]
   }
 
-  memoria(id: Id): Memoria | null {
+  memoria(id: Id): Memory | null {
     const l = this.um('SELECT * FROM memories WHERE id = ?', id)
     return l ? paraMemoria(l) : null
   }
 
-  memorias(agenteId: Id, estado?: Memoria['estado']): Memoria[] {
+  memorias(agenteId: Id, estado?: Memory['estado']): Memory[] {
     return this.todos(
       `SELECT * FROM memories WHERE agent_id = ? ${estado ? 'AND state = ?' : ''} ORDER BY created_at`,
       ...(estado ? [agenteId, estado] : [agenteId]),
     ).map(paraMemoria)
   }
 
-  memoriasSugeridas(workspaceId: Id): Memoria[] {
+  memoriasSugeridas(workspaceId: Id): Memory[] {
     return this.todos(
       "SELECT * FROM memories WHERE workspace_id = ? AND state = 'suggested' ORDER BY created_at",
       workspaceId,
     ).map(paraMemoria)
   }
 
-  atualizaMemoria(id: Id, d: Partial<Pick<Memoria, 'texto' | 'estado'>>) {
+  atualizaMemoria(id: Id, d: Partial<Pick<Memory, 'texto' | 'estado'>>) {
     const m = this.memoria(id)
     if (!m) return null
     this.roda(
@@ -106,8 +106,8 @@ export class Habilidades extends BaseBanco {
   }
 
   criaHabilidade(
-    d: Pick<Habilidade, 'workspaceId' | 'nome' | 'titulo' | 'instrucao'> &
-      Partial<Pick<Habilidade, 'agenteId' | 'descricao'>>,
+    d: Pick<Skill, 'workspaceId' | 'nome' | 'titulo' | 'instrucao'> &
+      Partial<Pick<Skill, 'agenteId' | 'descricao'>>,
   ) {
     const id = novoId()
     const agora = Date.now()
@@ -124,21 +124,21 @@ export class Habilidades extends BaseBanco {
       agora,
       agora,
     )
-    return this.habilidade(id) as Habilidade
+    return this.habilidade(id) as Skill
   }
 
-  habilidade(id: Id): Habilidade | null {
+  habilidade(id: Id): Skill | null {
     const l = this.um('SELECT * FROM skills WHERE id = ?', id)
     return l ? paraHabilidade(l) : null
   }
 
-  habilidadePorNome(workspaceId: Id, nome: string, incluiPropostas = false): Habilidade | null {
+  habilidadePorNome(workspaceId: Id, nome: string, incluiPropostas = false): Skill | null {
     const l = this.um('SELECT * FROM skills WHERE workspace_id = ? AND name = ?', workspaceId, nome)
     const h = l ? paraHabilidade(l) : null
     return h && (incluiPropostas || h.estado !== 'proposed') ? h : null
   }
 
-  habilidades(workspaceId: Id, incluiPropostas = false): Habilidade[] {
+  habilidades(workspaceId: Id, incluiPropostas = false): Skill[] {
     return this.todos('SELECT * FROM skills WHERE workspace_id = ? ORDER BY uses DESC, title', workspaceId)
       .map(paraHabilidade)
       .filter((h) => incluiPropostas || h.estado !== 'proposed')

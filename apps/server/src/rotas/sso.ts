@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Banco } from '@broto/db'
-import type { Id, Pessoa, Workspace } from '@broto/tipos'
+import type { Id, Person, Workspace } from '@broto/tipos'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -29,11 +29,11 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
   const entra = async (
     ws: Workspace,
     quem: { email: string; nome: string; grupos: string[]; via: string; origem: string; sujeito: string },
-  ): Promise<Pessoa> => {
+  ): Promise<Person> => {
     const sso = ws.ajustes.sso
     const email = quem.email.trim().toLowerCase()
     const ligada = db.pessoaDoSso(ws.id, quem.origem, quem.sujeito)
-    let pessoa: Pessoa | null = ligada ? db.pessoa(ligada) : null
+    let pessoa: Person | null = ligada ? db.pessoa(ligada) : null
     if (pessoa && !donoDaConta(ws, pessoa.email))
       throw new Falha('the domain of {email} no longer belongs to this workspace', { email: pessoa.email })
     if (!pessoa) {

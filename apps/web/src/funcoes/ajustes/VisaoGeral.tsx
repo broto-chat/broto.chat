@@ -1,4 +1,4 @@
-import type { ContaIa, SaudeServidor } from '@broto/tipos'
+import type { AiAccount, InboxHealthServer } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -18,7 +18,7 @@ interface Passo {
   onde: string
 }
 
-const PROBLEMA_CONTA: Record<ContaIa['estado'], Chave | null> = {
+const PROBLEMA_CONTA: Record<AiAccount['estado'], Chave | null> = {
   active: null,
   limit: 'settings.overview.problem.limit',
   invalid: 'settings.overview.problem.invalid',
@@ -29,8 +29,8 @@ export function VisaoGeral() {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const servidor = useAtualizacaoServidor().estado
-  const [contas, setContas] = useState<ContaIa[] | null | undefined>(undefined)
-  const [saude, setSaude] = useState<SaudeServidor | null | undefined>(undefined)
+  const [contas, setContas] = useState<AiAccount[] | null | undefined>(undefined)
+  const [saude, setSaude] = useState<InboxHealthServer | null | undefined>(undefined)
   const ws = painel?.workspace.id
   const podeContas = painel?.permissoes.includes('chaves.ia') ?? false
   const donoDoServidor = !!servidor && servidor.modo !== 'nenhum'

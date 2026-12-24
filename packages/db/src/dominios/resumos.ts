@@ -1,4 +1,4 @@
-import type { EventoEntrada, Execucao, Id } from '@broto/tipos'
+import type { Id, InputEventRecord, Run } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import {
   type Linha,
@@ -66,7 +66,7 @@ export class Resumos extends BaseBanco {
     return todas.length || palavras.length < 2 ? todas : busca(' OR ')
   }
 
-  pegaDaFila(dono: string, leaseMs: number): Execucao | null {
+  pegaDaFila(dono: string, leaseMs: number): Run | null {
     const agora = Date.now()
     const l = this.um(
       `UPDATE runs SET state = 'running', owner = ?, lease_until = ?, updated_at = ?
@@ -88,7 +88,7 @@ export class Resumos extends BaseBanco {
     return this.sql.transaction(fn).immediate()
   }
 
-  trabalhosDoAgente(agenteId: Id, limite = 10): Execucao[] {
+  trabalhosDoAgente(agenteId: Id, limite = 10): Run[] {
     return this.todos(
       'SELECT * FROM runs WHERE agent_id = ? AND background = 1 ORDER BY created_at DESC LIMIT ?',
       agenteId,
@@ -114,7 +114,7 @@ export class Resumos extends BaseBanco {
     )
   }
 
-  execucoesSemDono(t = Date.now()): Execucao[] {
+  execucoesSemDono(t = Date.now()): Run[] {
     return this.todos(
       `SELECT * FROM runs WHERE state = 'running' AND (lease_until IS NULL OR lease_until < ?)`,
       t,
@@ -139,14 +139,14 @@ export class Resumos extends BaseBanco {
   }
 
   criaEvento(
-    d: Pick<EventoEntrada, 'workspaceId' | 'agenteId' | 'tipo' | 'texto'> &
+    d: Pick<InputEventRecord, 'workspaceId' | 'agenteId' | 'tipo' | 'texto'> &
       Partial<
         Pick<
-          EventoEntrada,
+          InputEventRecord,
           'chave' | 'conversaId' | 'threadId' | 'pessoaId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'prontoEm'
         >
       >,
-  ): { evento: EventoEntrada; novo: boolean } {
+  ): { evento: InputEventRecord; novo: boolean } {
     const existente = () =>
       d.chave
         ? this.um('SELECT * FROM inbound_events WHERE workspace_id = ? AND key = ?', d.workspaceId, d.chave)

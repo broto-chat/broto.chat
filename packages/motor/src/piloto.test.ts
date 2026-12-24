@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { FuncaoDoMapa } from '@broto/tipos/contrato'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { MapFunction } from '@broto/tipos/contract'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { achaChrome } from './explorador'
 import { baseDoEndereco, descreveAlvo, descrevePasso, medeRodada, pilota, rotaAtual } from './piloto'
 
@@ -14,7 +14,7 @@ const temChrome = (() => {
   }
 })()
 
-const pasta = pastaTemporaria('broto-piloto-')
+const pasta = temporaryFolder('broto-piloto-')
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 
 const APP = `<!doctype html><html><body><main id="m"></main><script>
@@ -32,7 +32,7 @@ function desenha(r) {
 ir(location.hash.slice(1) || '/')
 </script></body></html>`
 
-const funcao: FuncaoDoMapa = {
+const funcao: MapFunction = {
   id: 'ajustes',
   nome: 'Ajustes',
   rota: '/ajustes',
@@ -94,7 +94,7 @@ describe('piloto', () => {
         funcao: {
           ...funcao,
           pilotagem: { ...funcao.pilotagem, passos: [{ clicar: { texto: 'Não existe' } }] },
-        } as FuncaoDoMapa,
+        } as MapFunction,
         saida,
       })
       expect(errada.ok).toBe(false)

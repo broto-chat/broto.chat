@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Rodar } from './contratoProjeto'
 import { leArquivoInteiro } from './leArquivoInteiro'
 
@@ -19,7 +19,7 @@ const rodarComoAMaquina: Rodar = async (comando) => {
 
 describe('leArquivoInteiro', () => {
   test('a broto.json larger than the machine cut arrives whole and with accents', async () => {
-    const pasta = pastaTemporaria('le-inteiro-')
+    const pasta = temporaryFolder('le-inteiro-')
     const regras = Array.from({ length: 600 }, (_, i) => ({
       id: `regra-${i}`,
       mensagem: 'do not comment code ✓',
@@ -33,7 +33,7 @@ describe('leArquivoInteiro', () => {
   })
 
   test('a file that does not exist returns an error code and nothing read', async () => {
-    const pasta = pastaTemporaria('le-inteiro-')
+    const pasta = temporaryFolder('le-inteiro-')
     const lido = await leArquivoInteiro(rodarComoAMaquina, `cd '${pasta}' && `, 'broto.json')
     expect(lido.codigo).not.toBe(0)
     expect(lido.saida).toBe('')

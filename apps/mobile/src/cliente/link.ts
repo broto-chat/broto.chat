@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/tipos'
 
 export interface Pareamento {
   base: string
@@ -36,10 +36,10 @@ export function motivoDoLink(texto: string): string {
   try {
     u = new URL(texto.trim())
   } catch {
-    return traduz('link.notQr')
+    return translate('link.notQr')
   }
-  if (u.protocol === 'http:' && !enderecoLocal(u.hostname)) return traduz('link.https')
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return traduz('link.notBroto')
-  if (!/\/parear\/?$/.test(u.pathname)) return traduz('link.address')
-  return traduz('link.expired')
+  if (u.protocol === 'http:' && !enderecoLocal(u.hostname)) return translate('link.https')
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return translate('link.notBroto')
+  if (!/\/parear\/?$/.test(u.pathname)) return translate('link.address')
+  return translate('link.expired')
 }

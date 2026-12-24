@@ -1,4 +1,4 @@
-import type { Evento } from '@broto/tipos'
+import type { BrotoEvent } from '@broto/tipos'
 import { Falha } from './falha'
 
 const PROFUNDIDADE_MAXIMA = 6
@@ -19,11 +19,11 @@ export function ocultaSegredos(v: unknown, fundo = 0): unknown {
   return v
 }
 
-export function eventoExportado(e: Evento): Evento {
+export function eventoExportado(e: BrotoEvent): BrotoEvent {
   return { ...e, dados: ocultaSegredos(e.dados) as Record<string, unknown> }
 }
 
-export function emJsonLines(lista: Evento[]): string {
+export function emJsonLines(lista: BrotoEvent[]): string {
   return lista.map((e) => JSON.stringify(e)).join('\n') + (lista.length ? '\n' : '')
 }
 
@@ -52,7 +52,7 @@ export function periodoDaAuditoria(desde?: string, ate?: string): { desde?: numb
 
 export async function enviaAuditoria(
   url: string,
-  lista: Evento[],
+  lista: BrotoEvent[],
   f: typeof fetch,
 ): Promise<{ ok: true } | { ok: false; erro: Falha }> {
   try {

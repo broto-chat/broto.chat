@@ -1,13 +1,13 @@
 import { execFile, spawn } from 'node:child_process'
 import {
-  type EntradaNotch,
-  escreveNotch,
-  LINHA_MAX_NOTCH,
-  leSaidaNotch,
-  type PedidoNotch,
-  type ResultadoDecisaoNotch,
-  type SaidaNotch,
-  VERSAO_NOTCH,
+  NOTCH_MAX_LINE,
+  NOTCH_VERSION,
+  type NotchDecisionResult,
+  type NotchInput,
+  type NotchOutput,
+  type NotchRequest,
+  readNotchOutput,
+  writeNotch,
 } from '@broto/tipos'
 import { tr } from '../i18n'
 import { VERSAO_AUSENTE } from './notchServidor'
@@ -36,7 +36,7 @@ export interface DepsPonte {
   inicia: () => ProcessoNotch
   registra: (texto: string) => void
   aoAgir: (acao: AcaoNotch) => void
-  aoReuniao?: (m: SaidaNotch) => void
+  aoReuniao?: (m: NotchOutput) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
@@ -48,7 +48,7 @@ export class LeitorDeLinhas {
   constructor(
     private readonly aoLinha: (linha: string) => void,
     private readonly aoLonga: () => void,
-    private readonly max = LINHA_MAX_NOTCH,
+    private readonly max = NOTCH_MAX_LINE,
   ) {}
 
   empurra(pedaco: string) {
@@ -90,10 +90,10 @@ export class PonteNotch {
   private cancelaEspera: (() => void) | null = null
   private ultimas = new Map<
     'estado' | 'pedidos' | 'execucoes' | 'braco' | 'telas' | 'reuniao' | 'convite',
-    EntradaNotch
+    NotchInput
   >()
   private falando: number | null = null
-  private pedidos = new Map<string, PedidoNotch>()
+  private pedidos = new Map<string, NotchRequest>()
   private decidindo = new Set<string>()
   private readonly agora: () => number
   private readonly espera: (ms: number, fn: () => void) => () => void
@@ -128,13 +128,13 @@ export class PonteNotch {
     this.processo = null
     if (p) {
       try {
-        p.escreve(escreveNotch({ v: 1, tipo: 'encerrar' }))
+        p.escreve(writeNotch({ v: 1, tipo: 'encerrar' }))
       } catch {}
       p.encerra()
     }
   }
 
-  envia(m: EntradaNotch) {
+  envia(m: NotchInput) {
     if (m.tipo === 'pedidos') {
       this.pedidos = new Map(m.lista.map((p) => [p.id, p]))
       for (const id of this.decidindo) if (!this.pedidos.has(id)) this.decidindo.delete(id)
@@ -155,14 +155,14 @@ export class PonteNotch {
     this.escreve(m)
   }
 
-  resultado(id: string, resultado: ResultadoDecisaoNotch) {
+  resultado(id: string, resultado: NotchDecisionResult) {
     if (!this.decidindo.delete(id)) return
     if (this.estadoAtual === 'pronta') this.escreve({ v: 1, tipo: 'decisao', id, resultado })
   }
 
-  private escreve(m: EntradaNotch) {
+  private escreve(m: NotchInput) {
     try {
-      this.processo?.escreve(escreveNotch(m))
+      this.processo?.escreve(writeNotch(m))
     } catch {}
   }
 
@@ -212,7 +212,7 @@ export class PonteNotch {
   }
 
   private recebe(linha: string) {
-    const r = leSaidaNotch(linha)
+    const r = readNotchOutput(linha)
     if (!r.ok) {
       this.deps.registra(
         r.motivo === 'versao_desconhecida'
@@ -224,8 +224,8 @@ export class PonteNotch {
     const m = r.mensagem
     switch (m.tipo) {
       case 'pronto':
-        if (!m.versoes.includes(VERSAO_NOTCH)) {
-          this.deps.registra(tr('notch.log.noVersion', { versao: VERSAO_NOTCH }))
+        if (!m.versoes.includes(NOTCH_VERSION)) {
+          this.deps.registra(tr('notch.log.noVersion', { versao: NOTCH_VERSION }))
           this.desliga()
           return
         }
@@ -306,10 +306,10 @@ export class PonteNotch {
 }
 
 export interface DepsDecisao {
-  decide: (id: string, decisao: 'approved' | 'declined', versao: string) => Promise<ResultadoDecisaoNotch>
-  responde: (id: string, opcao: number) => Promise<ResultadoDecisaoNotch>
+  decide: (id: string, decisao: 'approved' | 'declined', versao: string) => Promise<NotchDecisionResult>
+  responde: (id: string, opcao: number) => Promise<NotchDecisionResult>
   fala: (n: number, texto: string) => Promise<void>
-  resultado: (id: string, resultado: ResultadoDecisaoNotch) => void
+  resultado: (id: string, resultado: NotchDecisionResult) => void
   recarrega: () => Promise<void>
   abre: (id: string | null) => void
   esconde?: () => void
@@ -319,7 +319,7 @@ export interface DepsDecisao {
 export async function levaAcaoDoNotch(
   acao: AcaoNotch,
   deps: DepsDecisao,
-): Promise<ResultadoDecisaoNotch | null> {
+): Promise<NotchDecisionResult | null> {
   if (acao.tipo === 'abrir') {
     deps.abre(acao.id)
     return null
@@ -336,7 +336,7 @@ export async function levaAcaoDoNotch(
     }
     return null
   }
-  let r: ResultadoDecisaoNotch
+  let r: NotchDecisionResult
   try {
     r =
       acao.tipo === 'responder'

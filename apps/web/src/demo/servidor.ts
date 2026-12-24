@@ -1,18 +1,18 @@
 import {
-  caminhoLegado,
-  custo,
-  type Execucao,
-  GRUPOS_FERRAMENTAS,
-  inicioDoMes,
-  limiteDe,
-  PROVEDORES,
-  type Reuniao,
-  type Rotina,
-  somaUsoPorPessoa,
-  TODAS_PERMISSOES,
-  type TrechoReuniao,
+  ALL_PERMISSIONS,
+  cost,
+  legacyPath,
+  limitOf,
+  type Meeting,
+  type MeetingSnippet,
+  monthStart,
+  PROVIDERS,
+  type Routine,
+  type Run,
+  TOOL_GROUPS,
+  usageSumByPerson,
 } from '@broto/tipos'
-import { proxima } from '@broto/tipos/cron'
+import { next } from '@broto/tipos/cron'
 import { agente, conversaParaLista, criaExecucao, defineEstado, direta } from './criadores'
 import {
   agentes,
@@ -60,7 +60,7 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
 
 {
   const inicio = agora() - DIA - 3 * HORA
-  const r: Reuniao = {
+  const r: Meeting = {
     id: 'reuniao-1',
     workspaceId: ws.id,
     pessoaId: eu.id,
@@ -88,7 +88,7 @@ let logado = typeof location === 'undefined' || !new URLSearchParams(location.se
     criadaEm: inicio,
   }
   reunioesDemo.push(r)
-  const falas: [TrechoReuniao['quem'], number, string][] = [
+  const falas: [MeetingSnippet['quem'], number, string][] = [
     [
       'eu',
       4,
@@ -133,7 +133,7 @@ function disparaRotinasVencidas() {
 }
 setInterval(disparaRotinasVencidas, 5000)
 
-export function disparaRotina(r: Rotina, manual = false) {
+export function disparaRotina(r: Routine, manual = false) {
   const a = agente(r.agenteId)
   if (!a) return
   const conversaId = r.conversaId ?? direta(a).id
@@ -155,7 +155,7 @@ export function disparaRotina(r: Rotina, manual = false) {
       e.rotinaId = null
       e.pedido = 'Scheduled routine: check the contract'
     }
-  } else if (!manual) r.proximaEm = proxima(r.quando, agora() + MIN, ws.ajustes.fuso)
+  } else if (!manual) r.proximaEm = next(r.quando, agora() + MIN, ws.ajustes.fuso)
   avisa({ tipo: 'rotina', rotina: r })
   avisa({ tipo: 'execucao', execucao: e })
   if (/caio|contrato|contract/i.test(r.instrucao)) {
@@ -203,7 +203,7 @@ export function painel() {
   return {
     workspace: ws,
     cargo: eu.cargo,
-    permissoes: TODAS_PERMISSOES,
+    permissoes: ALL_PERMISSIONS,
     escopo: 'tudo' as const,
     membros: membrosDemo(),
     setores: [...setores].sort((a, b) => a.ordem - b.ordem),
@@ -217,15 +217,15 @@ export function painel() {
     propostas: propostasDemo.filter((x) => x.estado === 'open'),
     habilidades: [...habilidades].sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
     conexoes,
-    provedores: PROVEDORES,
-    grupos: GRUPOS_FERRAMENTAS,
+    provedores: PROVIDERS,
+    grupos: TOOL_GROUPS,
     maquinas,
   }
 }
 
 export function precoDemo(agenteId: string, entrada: number, saida: number) {
   const a = agente(agenteId)
-  return a ? (custo(a.provedor, a.modelo, entrada, saida, ws.ajustes.precos) ?? 0) : 0
+  return a ? (cost(a.provedor, a.modelo, entrada, saida, ws.ajustes.precos) ?? 0) : 0
 }
 
 export function donoDemo(agenteId: string) {
@@ -234,13 +234,13 @@ export function donoDemo(agenteId: string) {
 
 export function usoDaPessoa(pessoaId: string) {
   const m = membrosDemo().find((x) => x.id === pessoaId)
-  const desde = inicioDoMes()
-  const u = somaUsoPorPessoa(
+  const desde = monthStart()
+  const u = usageSumByPerson(
     execucoes.filter((e) => e.criadoEm >= desde),
     precoDemo,
     donoDemo,
   ).find((x) => x.pessoaId === pessoaId)
-  const lim = m ? limiteDe(m, ws.ajustes.limites) : { valor: null, origem: 'padrao' as const }
+  const lim = m ? limitOf(m, ws.ajustes.limites) : { valor: null, origem: 'padrao' as const }
   return {
     gasto: u?.gasto ?? 0,
     pedidos: u?.pedidos ?? 0,
@@ -256,7 +256,7 @@ export function conta() {
   return { pessoa, workspaces: [{ ...ws, cargo: eu.cargo }] }
 }
 
-export function para(e: Execucao) {
+export function para(e: Run) {
   if (['ready', 'failed', 'stopped'].includes(e.estado)) return e
   paradas.add(e.id)
   salva(e, { estado: 'stopped' })
@@ -435,7 +435,7 @@ function trata(p: Pedido): [number, unknown] {
 
 export async function responde(metodo: string, url: string, corpoTxt: string | null): Promise<Response> {
   const u = new URL(url, 'http://demo')
-  const partes = (caminhoLegado(u.pathname) ?? u.pathname)
+  const partes = (legacyPath(u.pathname) ?? u.pathname)
     .replace(/^\/api\/?/, '')
     .split('/')
     .filter(Boolean)

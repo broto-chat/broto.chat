@@ -164,7 +164,10 @@ export function config(env: Record<string, string | undefined> = process.env): C
   return lido.data
 }
 
-export { VERSAO_MINIMA_APP, VERSAO_MINIMA_SERVIDOR } from '@broto/tipos/versoes'
+export {
+  MINIMUM_VERSION_APP as VERSAO_MINIMA_APP,
+  MINIMUM_VERSION_SERVER as VERSAO_MINIMA_SERVIDOR,
+} from '@broto/tipos/versions'
 
 export function execucoesSimultaneas(configurado: number | undefined, memoriaBytes: number): number {
   if (configurado) return configurado

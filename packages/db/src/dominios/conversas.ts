@@ -1,15 +1,15 @@
 import {
-  type Acesso,
-  type Agente,
-  type Conversa,
-  type ExcecaoCanal,
+  type Access,
+  type Agent,
+  type ChannelException,
+  type Conversation,
+  type ConversationReductions,
   type Id,
-  type Mensagem,
-  type ModoResposta,
-  type Participante,
-  type ReducoesConversa,
-  reducoesValidas,
-  type Vigia,
+  type Message,
+  type Participant,
+  type ResponseMode,
+  validReductions,
+  type Watcher,
 } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, novoId, ou, paraConversa, paraMensagem, paraVigia, s } from '../linhas'
@@ -17,12 +17,12 @@ import { n, novoId, ou, paraConversa, paraMensagem, paraVigia, s } from '../linh
 export class Conversas extends BaseBanco {
   criaConversa(
     workspaceId: Id,
-    tipo: Conversa['tipo'],
+    tipo: Conversation['tipo'],
     nome: string,
-    participantes: Participante[],
+    participantes: Participant[],
     d: { descricao?: string; agenteId?: Id | null } = {},
   ) {
-    const c: Conversa = {
+    const c: Conversation = {
       id: novoId(),
       workspaceId,
       tipo,
@@ -47,11 +47,11 @@ export class Conversas extends BaseBanco {
     return c
   }
 
-  adicionaParticipante(conversaId: Id, p: Participante) {
+  adicionaParticipante(conversaId: Id, p: Participant) {
     this.roda('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversaId, p.tipo, p.id)
   }
 
-  removeParticipante(conversaId: Id, p: Participante) {
+  removeParticipante(conversaId: Id, p: Participant) {
     this.roda(
       'DELETE FROM participants WHERE conversation_id = ? AND type = ? AND ref_id = ?',
       conversaId,
@@ -60,14 +60,14 @@ export class Conversas extends BaseBanco {
     )
   }
 
-  canais(workspaceId: Id): Conversa[] {
+  canais(workspaceId: Id): Conversation[] {
     return this.todos(
       "SELECT * FROM conversations WHERE workspace_id = ? AND type = 'channel'",
       workspaceId,
     ).map(paraConversa)
   }
 
-  conversa(id: Id): Conversa | null {
+  conversa(id: Id): Conversation | null {
     const l = this.um('SELECT * FROM conversations WHERE id = ?', id)
     return l ? paraConversa(l) : null
   }
@@ -82,16 +82,16 @@ export class Conversas extends BaseBanco {
     ).map((l) => s(l.ref_id))
   }
 
-  participantes(conversaId: Id): Participante[] {
+  participantes(conversaId: Id): Participant[] {
     return this.todos('SELECT type, ref_id FROM participants WHERE conversation_id = ?', conversaId).map(
       (l) => ({
-        tipo: s(l.type) as Participante['tipo'],
+        tipo: s(l.type) as Participant['tipo'],
         id: s(l.ref_id),
       }),
     )
   }
 
-  conversasDe(workspaceId: Id, pessoaId: Id): Conversa[] {
+  conversasDe(workspaceId: Id, pessoaId: Id): Conversation[] {
     return this.todos(
       `SELECT c.*,
         (SELECT max(created_at) FROM messages m WHERE m.conversation_id = c.id AND m.thread_id IS NULL) AS last_at,
@@ -115,7 +115,7 @@ export class Conversas extends BaseBanco {
     ).map(paraConversa)
   }
 
-  diretaComAgente(workspaceId: Id, pessoaId: Id, agenteId: Id): Conversa | null {
+  diretaComAgente(workspaceId: Id, pessoaId: Id, agenteId: Id): Conversation | null {
     const l = this.um(
       `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
        WHERE c.workspace_id = ? AND c.type = 'direct' AND c.quick = 0 AND c.agent_id = ? AND p.type = 'person' AND p.ref_id = ?`,
@@ -126,7 +126,7 @@ export class Conversas extends BaseBanco {
     return l ? paraConversa(l) : null
   }
 
-  conversaRapida(workspaceId: Id, pessoaId: Id): Conversa | null {
+  conversaRapida(workspaceId: Id, pessoaId: Id): Conversation | null {
     const l = this.um(
       `SELECT c.* FROM conversations c JOIN participants p ON p.conversation_id = c.id
        WHERE c.workspace_id = ? AND c.quick = 1 AND p.type = 'person' AND p.ref_id = ?
@@ -137,7 +137,7 @@ export class Conversas extends BaseBanco {
     return l ? paraConversa(l) : null
   }
 
-  criaConversaRapida(workspaceId: Id, pessoaId: Id, agente: Agente): Conversa {
+  criaConversaRapida(workspaceId: Id, pessoaId: Id, agente: Agent): Conversation {
     const c = this.criaConversa(
       workspaceId,
       'direct',
@@ -166,9 +166,9 @@ export class Conversas extends BaseBanco {
     d: {
       nome?: string
       descricao?: string
-      permissoes?: ExcecaoCanal[]
+      permissoes?: ChannelException[]
       arquivada?: boolean
-      respostas?: Record<Id, ModoResposta>
+      respostas?: Record<Id, ResponseMode>
     },
   ) {
     const c = this.conversa(id)
@@ -189,14 +189,14 @@ export class Conversas extends BaseBanco {
     this.roda('DELETE FROM conversations WHERE id = ?', id)
   }
 
-  reducoesConversa(conversaId: Id, agenteId: Id): ReducoesConversa | null {
+  reducoesConversa(conversaId: Id, agenteId: Id): ConversationReductions | null {
     try {
       const linhas = this.todos(
         'SELECT group_name, access FROM conversation_scope WHERE conversation_id = ? AND agent_id = ?',
         conversaId,
         agenteId,
       )
-      return reducoesValidas(Object.fromEntries(linhas.map((l) => [s(l.group_name), s(l.access)])))
+      return validReductions(Object.fromEntries(linhas.map((l) => [s(l.group_name), s(l.access)])))
     } catch {
       return null
     }
@@ -206,7 +206,7 @@ export class Conversas extends BaseBanco {
     conversaId: Id,
     agenteId: Id,
     grupo: string,
-  ): { acesso: Acesso; anterior: Acesso | null; pessoaId: Id | null; criadoEm: number } | null {
+  ): { acesso: Access; anterior: Access | null; pessoaId: Id | null; criadoEm: number } | null {
     const l = this.um(
       'SELECT * FROM conversation_scope WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
       conversaId,
@@ -215,14 +215,14 @@ export class Conversas extends BaseBanco {
     )
     if (!l) return null
     return {
-      acesso: s(l.access) as Acesso,
-      anterior: ou(l.previous) as Acesso | null,
+      acesso: s(l.access) as Access,
+      anterior: ou(l.previous) as Access | null,
       pessoaId: ou(l.person_id),
       criadoEm: n(l.created_at),
     }
   }
 
-  reduzConversa(conversaId: Id, agenteId: Id, grupo: string, acesso: Acesso, pessoaId: Id) {
+  reduzConversa(conversaId: Id, agenteId: Id, grupo: string, acesso: Access, pessoaId: Id) {
     const antes = this.reducaoConversa(conversaId, agenteId, grupo)
     this.roda(
       `INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, person_id, created_at)
@@ -261,10 +261,10 @@ export class Conversas extends BaseBanco {
   }
 
   criaMensagem(
-    d: Omit<Mensagem, 'id' | 'criadoEm' | 'partes' | 'threadId' | 'execucaoId'> &
-      Partial<Pick<Mensagem, 'partes' | 'threadId' | 'execucaoId'>>,
-  ): Mensagem {
-    const m: Mensagem = {
+    d: Omit<Message, 'id' | 'criadoEm' | 'partes' | 'threadId' | 'execucaoId'> &
+      Partial<Pick<Message, 'partes' | 'threadId' | 'execucaoId'>>,
+  ): Message {
+    const m: Message = {
       id: novoId(),
       conversaId: d.conversaId,
       threadId: d.threadId ?? null,
@@ -295,7 +295,7 @@ export class Conversas extends BaseBanco {
     pessoaId: Id,
     consulta: string,
     o: { autorId?: Id; conversaId?: Id; limite?: number } = {},
-  ): { mensagem: Mensagem; trecho: string }[] {
+  ): { mensagem: Message; trecho: string }[] {
     const palavras = consulta
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -331,13 +331,13 @@ export class Conversas extends BaseBanco {
     ).map((l) => ({ mensagem: paraMensagem(l), trecho: s(l.trecho).replace(/\s+/g, ' ').trim() }))
   }
 
-  mensagensComEnqueteAberta(): Mensagem[] {
+  mensagensComEnqueteAberta(): Message[] {
     return this.todos(
       `SELECT * FROM messages WHERE (parts LIKE '%"tipo":"poll"%' OR parts LIKE '%"tipo":"enquete"%') AND parts LIKE '%"fechada":false%'`,
     ).map(paraMensagem)
   }
 
-  criaVigia(v: Omit<Vigia, 'id' | 'estado' | 'criadoEm' | 'disparouEm'> & { tokenHash?: string }): Vigia {
+  criaVigia(v: Omit<Watcher, 'id' | 'estado' | 'criadoEm' | 'disparouEm'> & { tokenHash?: string }): Watcher {
     const id = novoId()
     this.roda(
       `INSERT INTO watchers (id, workspace_id, agent_id, conversation_id, thread_id, person_id, type, target, reason, state,
@@ -356,20 +356,20 @@ export class Conversas extends BaseBanco {
       v.tokenHash ?? null,
       Date.now(),
     )
-    return this.vigia(id) as Vigia
+    return this.vigia(id) as Watcher
   }
 
-  vigia(id: Id): Vigia | null {
+  vigia(id: Id): Watcher | null {
     const l = this.um('SELECT * FROM watchers WHERE id = ?', id)
     return l ? paraVigia(l) : null
   }
 
-  vigiaDoToken(tokenHash: string): Vigia | null {
+  vigiaDoToken(tokenHash: string): Watcher | null {
     const l = this.um("SELECT * FROM watchers WHERE token_hash = ? AND state = 'active'", tokenHash)
     return l ? paraVigia(l) : null
   }
 
-  vigiasVencidas(agora: number, limite = 100): Vigia[] {
+  vigiasVencidas(agora: number, limite = 100): Watcher[] {
     return this.todos(
       "SELECT * FROM watchers WHERE state = 'active' AND next_at <= ? ORDER BY next_at LIMIT ?",
       agora,
@@ -377,14 +377,14 @@ export class Conversas extends BaseBanco {
     ).map(paraVigia)
   }
 
-  vigiasDoAgente(agenteId: Id, soAtivas = true): Vigia[] {
+  vigiasDoAgente(agenteId: Id, soAtivas = true): Watcher[] {
     return this.todos(
       `SELECT * FROM watchers WHERE agent_id = ? ${soAtivas ? "AND state = 'active'" : ''} ORDER BY created_at DESC LIMIT 50`,
       agenteId,
     ).map(paraVigia)
   }
 
-  atualizaVigia(id: Id, d: Partial<Pick<Vigia, 'estado' | 'proximaEm' | 'alvo' | 'disparouEm'>>) {
+  atualizaVigia(id: Id, d: Partial<Pick<Watcher, 'estado' | 'proximaEm' | 'alvo' | 'disparouEm'>>) {
     const campos: string[] = []
     const args: unknown[] = []
     if (d.estado) campos.push('state = ?') && args.push(d.estado)

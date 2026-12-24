@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import { pastaTemporaria } from '../../../packages/tipos/src/temporaria'
+import { temporaryFolder } from '../../../packages/tipos/src/temporary'
 import { diagnostico } from './doctor'
 
-const pasta = () => pastaTemporaria('broto-doctor-')
+const pasta = () => temporaryFolder('broto-doctor-')
 const falso = (rotas: Record<string, () => Response>) =>
   (async (url: string) => {
     const f = rotas[new URL(url).pathname]

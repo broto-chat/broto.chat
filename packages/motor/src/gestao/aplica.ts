@@ -1,42 +1,42 @@
 import type { Banco } from '@broto/db'
 import {
-  ACESSOS_PADRAO,
-  type Agente,
-  type AlvoMudanca,
-  type Aviso,
-  acessosDoPapel,
-  type CargoTime,
-  CORES_BROTO,
-  type Conexao,
-  type Conversa,
-  chaveApp,
-  descreveItem,
+  type Agent,
+  appKey,
+  BROTO_COLORS,
+  type ChangeTarget,
+  type Connection,
+  type Conversation,
+  DEFAULT_ACCESSES,
+  type Department,
+  describeItem,
+  drawBroto,
   type Id,
-  type ItemGestao,
-  type Maquina,
-  type MembroEquipe,
-  type Mudanca,
-  type Participante,
-  type Setor,
-  sorteiaBroto,
+  type Machine,
+  type ManagementChange,
+  type ManagementItem,
+  type Notice,
+  type Participant,
+  roleAccesses,
+  type TeamMember,
+  type TeamRole,
   type Workspace,
 } from '@broto/tipos'
-import { proxima } from '@broto/tipos/cron'
+import { next } from '@broto/tipos/cron'
 import { type Autor, canalDoWs, type GanchosGestao, nomeDe, quemEntra, so } from './confere'
 
 export function aplicaItem(
   db: Banco,
   ws: Workspace,
-  item: ItemGestao,
+  item: ManagementItem,
   autor: Autor,
-  avisa: (a: Aviso) => void,
+  avisa: (a: Notice) => void,
   ganchos: GanchosGestao = {},
-): Mudanca {
+): ManagementChange {
   const registra = (
-    alvoTipo: AlvoMudanca,
+    alvoTipo: ChangeTarget,
     alvoId: Id,
     alvoNome: string,
-    acao: Mudanca['acao'],
+    acao: ManagementChange['acao'],
     antes: Record<string, unknown> | null,
     depois: Record<string, unknown>,
   ) =>
@@ -62,7 +62,7 @@ export function aplicaItem(
     tipo: `gestao.${item.tipo}`,
     atorTipo: autor.tipo,
     atorId: autor.id,
-    resumo: descreveItem(item, nomeDe(db)),
+    resumo: describeItem(item, nomeDe(db)),
     dados: {
       mudancaId: m.id,
       emNomeDe: autor.emNomeDe,
@@ -74,28 +74,28 @@ export function aplicaItem(
 }
 
 type Registra = (
-  alvoTipo: AlvoMudanca,
+  alvoTipo: ChangeTarget,
   alvoId: Id,
   alvoNome: string,
-  acao: Mudanca['acao'],
+  acao: ManagementChange['acao'],
   antes: Record<string, unknown> | null,
   depois: Record<string, unknown>,
-) => Mudanca
+) => ManagementChange
 
 function aplicaNoBanco(
   db: Banco,
   ws: Workspace,
-  item: ItemGestao,
+  item: ManagementItem,
   autor: Autor,
-  avisa: (a: Aviso) => void,
+  avisa: (a: Notice) => void,
   ganchos: GanchosGestao,
   registra: Registra,
-): Mudanca {
+): ManagementChange {
   switch (item.tipo) {
     case 'criar_agente': {
       const d = item.dados
       const cerebro = ws.ajustes.cerebroPadrao
-      const sorteio = sorteiaBroto(
+      const sorteio = drawBroto(
         db
           .agentes(ws.id)
           .map((x) => ({ nome: x.nome, cor: x.cor, chapeu: x.chapeu, expressao: x.expressao })),
@@ -103,14 +103,14 @@ function aplicaNoBanco(
       const a = db.criaAgente(ws.id, {
         nome: d.nome,
         funcao: d.funcao ?? '',
-        cor: d.cor && (CORES_BROTO as readonly string[]).includes(d.cor) ? d.cor : sorteio.cor,
+        cor: d.cor && (BROTO_COLORS as readonly string[]).includes(d.cor) ? d.cor : sorteio.cor,
         chapeu: sorteio.chapeu,
         expressao: sorteio.expressao,
         instrucoes: d.instrucoes ?? '',
         provedor: d.provedor ?? cerebro?.provedor ?? 'demo',
         modelo: d.modelo ?? cerebro?.modelo ?? 'demo',
         ...(d.esforco ? { esforco: d.esforco } : {}),
-        acessos: { ...ACESSOS_PADRAO, ...acessosDoPapel(d.funcao ?? '', d.acessos ?? {}) },
+        acessos: { ...DEFAULT_ACCESSES, ...roleAccesses(d.funcao ?? '', d.acessos ?? {}) },
         responsavelId: d.responsavelId ?? autor.emNomeDe,
         criadoPor: autor.emNomeDe,
         setorId:
@@ -126,13 +126,13 @@ function aplicaNoBanco(
             ...(d.pausado !== undefined ? { pausado: d.pausado } : {}),
             ...(d.limiteMensal !== undefined ? { limiteMensal: d.limiteMensal } : {}),
             ...(d.maquinaId !== undefined ? { maquinaId: d.maquinaId } : {}),
-          }) as Agente)
+          }) as Agent)
         : a
       avisa({ tipo: 'agente', agente: final })
       return registra('agente', a.id, a.nome, 'criar', null, d)
     }
     case 'alterar_agente': {
-      const a = db.agente(item.agenteId) as Agente
+      const a = db.agente(item.agenteId) as Agent
       const d = { ...item.dados } as Record<string, unknown>
       if (
         a.somenteLocal &&
@@ -144,7 +144,7 @@ function aplicaNoBanco(
       if (item.dados.acessos) d.acessos = { ...a.acessos, ...item.dados.acessos }
       if (item.dados.autonomia) d.autonomia = { ...a.autonomia, ...item.dados.autonomia }
       const antes = so(a, Object.keys(d))
-      const novo = db.atualizaAgente(a.id, d as Partial<Agente>) as Agente
+      const novo = db.atualizaAgente(a.id, d as Partial<Agent>) as Agent
       avisa({ tipo: 'agente', agente: novo })
       return registra('agente', a.id, a.nome, 'alterar', antes, d)
     }
@@ -165,7 +165,7 @@ function aplicaNoBanco(
         quando: d.quando,
         instrucao: d.instrucao.slice(0, 8000),
         conversaId: d.conversaId ?? null,
-        proximaEm: proxima(d.quando, Date.now(), ws.ajustes.fuso),
+        proximaEm: next(d.quando, Date.now(), ws.ajustes.fuso),
       })
       avisa({ tipo: 'rotina', rotina: r })
       return registra('rotina', r.id, r.nome, 'criar', null, d)
@@ -182,7 +182,7 @@ function aplicaNoBanco(
       return registra('convite', c.id, c.email, 'criar', null, { email: c.email, cargo: c.cargo })
     }
     case 'alterar_pessoa': {
-      const alvo = db.membro(ws.id, item.pessoaId) as MembroEquipe
+      const alvo = db.membro(ws.id, item.pessoaId) as TeamMember
       const d = item.dados
       const antes = so(alvo, Object.keys(d))
       mudaPessoa(db, ws.id, alvo.id, { ...d })
@@ -190,7 +190,7 @@ function aplicaNoBanco(
       return registra('pessoa', alvo.id, alvo.nome, 'alterar', antes, { ...d })
     }
     case 'remover_pessoa': {
-      const alvo = db.membro(ws.id, item.pessoaId) as MembroEquipe
+      const alvo = db.membro(ws.id, item.pessoaId) as TeamMember
       db.removeMembro(ws.id, alvo.id)
       avisa({ tipo: 'membros' })
       const antes = so(alvo, ['nome', 'email', 'cargo', 'cargos', 'setores', 'escopo'])
@@ -207,15 +207,15 @@ function aplicaNoBanco(
       return registra('cargo', ct.id, ct.nome, 'criar', null, { ...item.dados })
     }
     case 'alterar_cargo': {
-      const ct = db.cargoTime(item.cargoId) as CargoTime
+      const ct = db.cargoTime(item.cargoId) as TeamRole
       const antes = so(ct, Object.keys(item.dados))
-      const novo = db.atualizaCargoTime(ct.id, item.dados) as CargoTime
+      const novo = db.atualizaCargoTime(ct.id, item.dados) as TeamRole
       avisa({ tipo: 'cargoTime', cargo: novo })
       avisa({ tipo: 'membros' })
       return registra('cargo', ct.id, ct.nome, 'alterar', antes, { ...item.dados })
     }
     case 'apagar_cargo': {
-      const ct = db.cargoTime(item.cargoId) as CargoTime
+      const ct = db.cargoTime(item.cargoId) as TeamRole
       const membros = db
         .membros(ws.id)
         .filter((x) => x.cargos.includes(ct.id))
@@ -236,21 +236,21 @@ function aplicaNoBanco(
         st = db.atualizaSetor(st.id, {
           ...(d.substitutoId !== undefined ? { substitutoId: d.substitutoId } : {}),
           ...(d.autonomia ? { autonomia: { ...st.autonomia, ...d.autonomia } } : {}),
-        }) as Setor
+        }) as Department
       avisa({ tipo: 'setor', setor: st })
       return registra('setor', st.id, st.nome, 'criar', null, { ...d })
     }
     case 'alterar_setor': {
-      const st = db.setor(item.setorId) as Setor
+      const st = db.setor(item.setorId) as Department
       const d = { ...item.dados } as Record<string, unknown>
       if (item.dados.autonomia) d.autonomia = { ...st.autonomia, ...item.dados.autonomia }
       const antes = so(st, Object.keys(d))
-      const novo = db.atualizaSetor(st.id, d as Partial<Setor>) as Setor
+      const novo = db.atualizaSetor(st.id, d as Partial<Department>) as Department
       avisa({ tipo: 'setor', setor: novo })
       return registra('setor', st.id, st.nome, 'alterar', antes, d)
     }
     case 'apagar_setor': {
-      const st = db.setor(item.setorId) as Setor
+      const st = db.setor(item.setorId) as Department
       const agentes = db.agentes(ws.id, true).filter((a) => a.setorId === st.id)
       const membros = db
         .membros(ws.id)
@@ -282,7 +282,7 @@ function aplicaNoBanco(
     case 'alterar_canal': {
       const conv = canalDoWs(db, ws, item.conversaId)
       const d = item.dados
-      const jaEsta = (p: Participante) =>
+      const jaEsta = (p: Participant) =>
         db.participantes(conv.id).some((x) => x.tipo === p.tipo && x.id === p.id)
       const entram = (d.entram ?? []).filter((p) => !jaEsta(p))
       const saem = (d.saem ?? []).filter(jaEsta)
@@ -306,7 +306,7 @@ function aplicaNoBanco(
       })
       for (const p of entram) db.adicionaParticipante(conv.id, p)
       for (const p of saem) db.removeParticipante(conv.id, p)
-      avisa({ tipo: 'conversa', conversa: db.conversa(conv.id) as Conversa })
+      avisa({ tipo: 'conversa', conversa: db.conversa(conv.id) as Conversation })
       return registra('canal', conv.id, conv.nome, 'alterar', antes, depois)
     }
     case 'apagar_canal': {
@@ -337,7 +337,7 @@ function aplicaNoBanco(
       return registra('cofre', it.id, it.nome, 'apagar', antes, { apagado: true })
     }
     case 'alterar_conexao': {
-      const c = db.conexao(item.conexaoId) as Conexao
+      const c = db.conexao(item.conexaoId) as Connection
       const antes = {
         ...('nome' in item.dados ? { nome: c.nome } : {}),
         ...('ligada' in item.dados ? { ligada: c.estado !== 'disconnected' } : {}),
@@ -347,11 +347,11 @@ function aplicaNoBanco(
       return registra('conexao', c.id, c.nome, 'alterar', antes, { ...item.dados })
     }
     case 'apagar_conexao': {
-      const c = db.conexao(item.conexaoId) as Conexao
+      const c = db.conexao(item.conexaoId) as Connection
       db.apagaConexao(c.id)
       for (const a of db.agentes(ws.id, true)) {
-        if (!(chaveApp(c.id) in a.acessos)) continue
-        const { [chaveApp(c.id)]: _, ...resto } = a.acessos
+        if (!(appKey(c.id) in a.acessos)) continue
+        const { [appKey(c.id)]: _, ...resto } = a.acessos
         const novo = db.atualizaAgente(a.id, { acessos: resto })
         if (novo) avisa({ tipo: 'agente', agente: novo })
       }
@@ -360,13 +360,13 @@ function aplicaNoBanco(
       return registra('conexao', c.id, c.nome, 'apagar', { nome: c.nome, app: c.app }, { apagada: true })
     }
     case 'alterar_maquina': {
-      const mq = db.maquina(item.maquinaId) as Maquina
-      const novo = db.atualizaMaquina(mq.id, { nome: item.dados.nome }) as Maquina
+      const mq = db.maquina(item.maquinaId) as Machine
+      const novo = db.atualizaMaquina(mq.id, { nome: item.dados.nome }) as Machine
       avisa({ tipo: 'maquina', maquina: novo })
       return registra('maquina', mq.id, mq.nome, 'alterar', { nome: mq.nome }, { nome: item.dados.nome })
     }
     case 'apagar_maquina': {
-      const mq = db.maquina(item.maquinaId) as Maquina
+      const mq = db.maquina(item.maquinaId) as Machine
       const usam = db.agentes(ws.id, true).filter((a) => a.maquinaId === mq.id)
       db.apagaMaquina(mq.id)
       db.apagaSegredo(ws.id, `maquina:${mq.id}`)
@@ -383,26 +383,26 @@ function aplicaNoBanco(
 }
 
 export function mudaPessoa(db: Banco, wsId: Id, pessoaId: Id, d: Record<string, unknown>) {
-  if (typeof d.cargo === 'string') db.mudaCargo(wsId, pessoaId, d.cargo as MembroEquipe['cargo'])
+  if (typeof d.cargo === 'string') db.mudaCargo(wsId, pessoaId, d.cargo as TeamMember['cargo'])
   if (Array.isArray(d.cargos)) db.mudaCargosDoMembro(wsId, pessoaId, d.cargos as Id[])
   if ('setores' in d || 'escopo' in d)
     db.mudaVisaoDoMembro(wsId, pessoaId, {
       ...(Array.isArray(d.setores) ? { setores: d.setores as Id[] } : {}),
-      ...('escopo' in d ? { escopo: (d.escopo as MembroEquipe['escopo']) ?? null } : {}),
+      ...('escopo' in d ? { escopo: (d.escopo as TeamMember['escopo']) ?? null } : {}),
     })
 }
 
 export function mudaConexao(
   db: Banco,
-  c: Conexao,
+  c: Connection,
   d: { nome?: string | undefined; ligada?: boolean | undefined },
   ganchos: GanchosGestao,
-): Conexao {
+): Connection {
   const novo = db.atualizaConexao(c.id, {
     ...(d.nome ? { nome: d.nome } : {}),
     ...(d.ligada === false ? { estado: 'disconnected' as const } : {}),
     ...(d.ligada === true && c.estado === 'disconnected' ? { estado: 'new' as const } : {}),
-  }) as Conexao
+  }) as Connection
   if (d.ligada !== undefined) ganchos.conexaoMudou?.(novo, d.ligada)
   return novo
 }

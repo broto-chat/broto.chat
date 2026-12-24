@@ -7,13 +7,13 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, spyOn, test }
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-contas-ia-')
+const dir = temporaryFolder('broto-contas-ia-')
 const cfg = config({
   DATA_DIR: dir,
   OLLAMA_URL: 'http://127.0.0.1:1',
@@ -441,7 +441,7 @@ describe('local runtimes (#254)', () => {
   }) as typeof fetch
 
   const comFalso = async () => {
-    const dir2 = pastaTemporaria('broto-locais-')
+    const dir2 = temporaryFolder('broto-locais-')
     const a = criaApp({
       config: config({ DATA_DIR: dir2, PUBLIC_URL: 'http://broto.test', CADASTRO_ABERTO: 'true' }),
       db: new Banco(),

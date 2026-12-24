@@ -49,10 +49,23 @@ const team = async (language: string, email: string) => {
     skills: db.skills(id).map((s) => [s.titulo, s.descricao].join(' | ')),
     tools: workspace.grupos.map((g) => g.nome),
     providers: workspace.provedores.map((p) => p.nome),
+    welcome: db
+      .conversationsOf(id, db.personByEmail(email)?.id ?? '')
+      .flatMap((c) => db.messages(c.id))
+      .map((m) => m.texto)
+      .join('\n'),
   }
 }
 
 describe('team language', () => {
+  test('the first message points to the settings menu by its real name', async () => {
+    const pt = await team('pt-BR', 'menu-pt@example.com')
+    const en = await team('en', 'menu-en@example.com')
+    expect(pt.welcome).toContain('Configurações › IA e uso')
+    expect(en.welcome).toContain('Settings › AI and usage')
+    expect(pt.welcome + en.welcome).not.toMatch(/› (Providers|Provedores)/)
+  })
+
   test('a Portuguese team has no English system texts, and English stays English', async () => {
     const pt = await team('pt-BR', 'pt@example.com')
     const en = await team('en', 'en@example.com')

@@ -16,8 +16,8 @@ export const texts: Record<string, string> = {
   'Right hand': 'Braço direito',
   'Help with whatever is needed. When a request belongs to another area, call the right colleague.':
     'Ajude no que for preciso. Quando um pedido for de outra área, chame o colega certo.',
-  "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › Providers so I can really think.":
-    'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Estou no modo demonstração: ligue um provedor de IA em Configurações › Provedores para eu pensar de verdade.',
+  "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › AI and usage so I can really think.":
+    'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Estou no modo demonstração: ligue um provedor de IA em Configurações › IA e uso para eu pensar de verdade.',
   "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?":
     'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Por onde começamos?',
   '{inviter} invited you to {workspace} on broto.chat':

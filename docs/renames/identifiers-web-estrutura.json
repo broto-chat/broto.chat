@@ -1,0 +1,28 @@
+{
+  "total": 92,
+  "porTipo": {
+    "variable": 71,
+    "type": 1,
+    "interface": 1,
+    "parameter": 10,
+    "function": 9
+  },
+  "simbolosDeModulo": {
+    "apps/web/src/comum/timeModelo.ts#ErroNome": "NameError",
+    "apps/web/src/comum/timeModelo.ts#Linha": "ModelTeamLine",
+    "apps/web/src/comum/timeModelo.ts#temNome": "hasName",
+    "apps/web/src/comum/timeModelo.ts#linhasDoModelo": "modelLines",
+    "apps/web/src/comum/timeModelo.ts#entra": "enter",
+    "apps/web/src/comum/timeModelo.ts#erroDoNome": "nameError",
+    "apps/web/src/comum/TimePorModelo.tsx#TEXTOS": "TEXTS",
+    "apps/web/src/comum/TimePorModelo.tsx#usePodeMontarTime": "useCanBuildTeam",
+    "apps/web/src/comum/TimePorModelo.tsx#ChipsDeTime": "TeamChips",
+    "apps/web/src/comum/TimePorModelo.tsx#TimePorModelo": "TeamByModel",
+    "apps/web/src/comum/TimePorModelo.tsx#Modelos": "Models",
+    "apps/web/src/comum/TimePorModelo.tsx#Pessoa": "Person",
+    "apps/web/src/comum/timeModelo.test.ts#com": "using",
+    "apps/web/src/comum/VisorTela.tsx#CorpoDoFazendo": "DoingBody",
+    "apps/web/src/comum/VisorTela.tsx#VisorTela": "ScreenViewer",
+    "apps/web/src/primitivas/Choice.tsx#Numero": "NumberChoice"
+  }
+}

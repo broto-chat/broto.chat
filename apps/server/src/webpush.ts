@@ -6,10 +6,10 @@ import {
   createSign,
   randomBytes,
 } from 'node:crypto'
-import type { Banco } from '@broto/db'
-import type { Cifra } from './cifra'
+import type { Db } from '@broto/db'
+import type { Cipher } from './cipher'
 
-export interface ChavesVapid {
+export interface VapidKeys {
   publica: string
   privada: string
 }
@@ -20,7 +20,7 @@ export interface Inscricao {
   auth: string
 }
 
-export interface AvisoPush {
+export interface PushNotice {
   titulo: string
   texto: string
   url: string
@@ -30,32 +30,32 @@ export interface AvisoPush {
 const b64 = (b: Buffer | Uint8Array) => Buffer.from(b).toString('base64url')
 const desb64 = (s: string) => Buffer.from(s, 'base64url')
 
-const CHAVE_ESTADO = 'vapid'
-const DELIMITADOR_DO_ULTIMO_REGISTRO = 2
-const VALIDADE_DO_VAPID_S = 12 * 3600
+const STATE_KEY = 'vapid'
+const LAST_RECORD_DELIMITER = 2
+const VAPID_VALIDITY_S = 12 * 3600
 
-export async function chavesVapid(db: Banco, cifra: Cifra): Promise<ChavesVapid> {
-  const guardada = db.estadoServidor<{ publica: string; privada: string }>(CHAVE_ESTADO)?.valor
-  if (guardada) {
+export async function vapidKeys(db: Db, cipher: Cipher): Promise<VapidKeys> {
+  const saved = db.serverState<{ publica: string; privada: string }>(STATE_KEY)?.valor
+  if (saved) {
     try {
-      return { publica: guardada.publica, privada: await cifra.decifra(guardada.privada) }
+      return { publica: saved.publica, privada: await cipher.decifra(saved.privada) }
     } catch {}
   }
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
-  const novas = { publica: b64(ecdh.getPublicKey()), privada: b64(ecdh.getPrivateKey()) }
-  db.defineEstadoServidor(CHAVE_ESTADO, { publica: novas.publica, privada: await cifra.cifra(novas.privada) })
-  return novas
+  const fresh = { publica: b64(ecdh.getPublicKey()), privada: b64(ecdh.getPrivateKey()) }
+  db.setServerState(STATE_KEY, { publica: fresh.publica, privada: await cipher.cifra(fresh.privada) })
+  return fresh
 }
 
-const SERVICOS_DE_PUSH_DOS_NAVEGADORES = [
+const BROWSER_PUSH_SERVICES = [
   /^fcm\.googleapis\.com$/,
   /^updates\.push\.services\.mozilla\.com$/,
   /(^|\.)push\.apple\.com$/,
   /(^|\.)notify\.windows\.com$/,
   /(^|\.)push\.services\.mozilla\.com$/,
 ]
-export function endpointValido(endpoint: string): boolean {
+export function validEndpoint(endpoint: string): boolean {
   if (endpoint.length > 2048) return false
   let u: URL
   try {
@@ -64,7 +64,7 @@ export function endpointValido(endpoint: string): boolean {
     return false
   }
   if (u.protocol !== 'https:' || u.username || u.password || u.port) return false
-  return SERVICOS_DE_PUSH_DOS_NAVEGADORES.some((r) => r.test(u.hostname.toLowerCase()))
+  return BROWSER_PUSH_SERVICES.some((r) => r.test(u.hostname.toLowerCase()))
 }
 
 function hkdf(sal: Buffer, ikm: Buffer, info: Buffer, tam: number) {
@@ -75,49 +75,44 @@ function hkdf(sal: Buffer, ikm: Buffer, info: Buffer, tam: number) {
     .subarray(0, tam)
 }
 
-export function cifraCorpo(
+export function bodyCipher(
   insc: Inscricao,
-  texto: Buffer,
-  efemeraFixaDeTeste?: { privada: Buffer; sal: Buffer },
+  text: Buffer,
+  testEphemeralPin?: { privada: Buffer; sal: Buffer },
 ): Buffer {
   const ua = desb64(insc.p256dh)
   const autenticacao = desb64(insc.auth)
   if (ua.length !== 65 || ua[0] !== 4 || autenticacao.length !== 16) throw new Error('invalid subscription')
   const ecdh = createECDH('prime256v1')
-  if (efemeraFixaDeTeste) ecdh.setPrivateKey(efemeraFixaDeTeste.privada)
+  if (testEphemeralPin) ecdh.setPrivateKey(testEphemeralPin.privada)
   else ecdh.generateKeys()
-  const publicaAs = ecdh.getPublicKey()
-  const sal = efemeraFixaDeTeste?.sal ?? randomBytes(16)
-  const segredo = ecdh.computeSecret(ua)
-  const ikm = hkdf(autenticacao, segredo, Buffer.concat([Buffer.from('WebPush: info\0'), ua, publicaAs]), 32)
-  const chave = hkdf(sal, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16)
+  const publicAs = ecdh.getPublicKey()
+  const sal = testEphemeralPin?.sal ?? randomBytes(16)
+  const secret = ecdh.computeSecret(ua)
+  const ikm = hkdf(autenticacao, secret, Buffer.concat([Buffer.from('WebPush: info\0'), ua, publicAs]), 32)
+  const key = hkdf(sal, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16)
   const nonce = hkdf(sal, ikm, Buffer.from('Content-Encoding: nonce\0'), 12)
-  const c = createCipheriv('aes-128-gcm', chave, nonce)
-  const cifrado = Buffer.concat([
-    c.update(Buffer.concat([texto, Buffer.from([DELIMITADOR_DO_ULTIMO_REGISTRO])])),
+  const c = createCipheriv('aes-128-gcm', key, nonce)
+  const encrypted = Buffer.concat([
+    c.update(Buffer.concat([text, Buffer.from([LAST_RECORD_DELIMITER])])),
     c.final(),
     c.getAuthTag(),
   ])
-  const tamanhoRegistro = Buffer.alloc(4)
-  tamanhoRegistro.writeUInt32BE(4096)
-  return Buffer.concat([sal, tamanhoRegistro, Buffer.from([publicaAs.length]), publicaAs, cifrado])
+  const recordSize = Buffer.alloc(4)
+  recordSize.writeUInt32BE(4096)
+  return Buffer.concat([sal, recordSize, Buffer.from([publicAs.length]), publicAs, encrypted])
 }
 
-export function autorizacaoVapid(
-  endpoint: string,
-  k: ChavesVapid,
-  contato: string,
-  agora = Date.now(),
-): string {
+export function autorizacaoVapid(endpoint: string, k: VapidKeys, contact: string, now = Date.now()): string {
   const u = new URL(endpoint)
   const cab = b64(Buffer.from(JSON.stringify({ typ: 'JWT', alg: 'ES256' })))
-  const corpo = b64(
+  const body = b64(
     Buffer.from(
-      JSON.stringify({ aud: u.origin, exp: Math.floor(agora / 1000) + VALIDADE_DO_VAPID_S, sub: contato }),
+      JSON.stringify({ aud: u.origin, exp: Math.floor(now / 1000) + VAPID_VALIDITY_S, sub: contact }),
     ),
   )
   const pub = desb64(k.publica)
-  const chavePrivada = createPrivateKey({
+  const privateKey = createPrivateKey({
     key: {
       kty: 'EC',
       crv: 'P-256',
@@ -127,35 +122,35 @@ export function autorizacaoVapid(
     },
     format: 'jwk',
   })
-  const assinatura = createSign('SHA256')
-    .update(`${cab}.${corpo}`)
-    .sign({ key: chavePrivada, dsaEncoding: 'ieee-p1363' })
-  return `vapid t=${cab}.${corpo}.${b64(assinatura)}, k=${k.publica}`
+  const signature = createSign('SHA256')
+    .update(`${cab}.${body}`)
+    .sign({ key: privateKey, dsaEncoding: 'ieee-p1363' })
+  return `vapid t=${cab}.${body}.${b64(signature)}, k=${k.publica}`
 }
 
-export type Envio = 'enviado' | 'expirada' | 'falhou'
-type Busca = (url: string, init: RequestInit) => Promise<Response>
+export type Send = 'enviado' | 'expirada' | 'falhou'
+type Search = (url: string, init: RequestInit) => Promise<Response>
 
-export async function enviaPush(
+export async function sendPush(
   insc: Inscricao,
-  aviso: AvisoPush,
-  k: ChavesVapid,
-  contato: string,
-  busca: Busca = fetch,
-): Promise<Envio> {
-  if (!endpointValido(insc.endpoint)) return 'expirada'
+  notice: PushNotice,
+  k: VapidKeys,
+  contact: string,
+  search: Search = fetch,
+): Promise<Send> {
+  if (!validEndpoint(insc.endpoint)) return 'expirada'
   try {
-    const corpo = cifraCorpo(insc, Buffer.from(JSON.stringify(aviso)))
-    const r = await busca(insc.endpoint, {
+    const body = bodyCipher(insc, Buffer.from(JSON.stringify(notice)))
+    const r = await search(insc.endpoint, {
       method: 'POST',
       headers: {
-        authorization: autorizacaoVapid(insc.endpoint, k, contato),
+        authorization: autorizacaoVapid(insc.endpoint, k, contact),
         'content-encoding': 'aes128gcm',
         'content-type': 'application/octet-stream',
         ttl: '3600',
         urgency: 'high',
       },
-      body: corpo,
+      body: body,
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     })

@@ -150,6 +150,15 @@ function alinhamento(sep: string): 'left' | 'center' | 'right' | undefined {
   return undefined
 }
 
+const externalHref = (raw: string) => {
+  try {
+    const url = new URL(raw)
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '#'
+  } catch {
+    return '#'
+  }
+}
+
 function inline(t: string, nomes: string[]): ReactNode[] {
   const partes: ReactNode[] = []
   const re =
@@ -162,7 +171,12 @@ function inline(t: string, nomes: string[]): ReactNode[] {
     if (s.startsWith('[[')) {
       const [alvo = '', rotulo] = s.slice(2, -2).split('|')
       partes.push(
-        <a key={k++} href={`#wiki-${alvo.trim()}`} data-wiki={alvo.trim()} className="link-wiki">
+        <a
+          key={k++}
+          href={`#wiki-${encodeURIComponent(alvo.trim())}`}
+          data-wiki={alvo.trim()}
+          className="link-wiki"
+        >
           {(rotulo ?? alvo).trim()}
         </a>,
       )
@@ -171,10 +185,10 @@ function inline(t: string, nomes: string[]): ReactNode[] {
       partes.push(
         <a
           key={k++}
-          href={s.slice(fim + 2, -1)}
+          href={externalHref(s.slice(fim + 2, -1))}
           target="_blank"
           rel="noreferrer"
-          title={s.slice(fim + 2, -1)}
+          title={externalHref(s.slice(fim + 2, -1))}
         >
           {s.slice(1, fim)}
         </a>,
@@ -184,7 +198,7 @@ function inline(t: string, nomes: string[]): ReactNode[] {
     else if (s.startsWith('`')) partes.push(<code key={k++}>{s.slice(1, -1)}</code>)
     else if (s.startsWith('http'))
       partes.push(
-        <a key={k++} href={s} target="_blank" rel="noreferrer">
+        <a key={k++} href={externalHref(s)} target="_blank" rel="noreferrer">
           {s.replace(/^https?:\/\//, '').slice(0, 60)}
         </a>,
       )

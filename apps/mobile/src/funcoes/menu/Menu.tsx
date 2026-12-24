@@ -1,4 +1,4 @@
-import { escuro } from '@broto/tokens'
+import { dark } from '@broto/tokens'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import type { ComponentProps } from 'react'
@@ -36,7 +36,7 @@ export default function Menu() {
   const revisar = useEstado((e) => e.tarefas.filter((t) => t.estado === 'review' && !t.arquivada).length)
   const naoLidas = useEstado((e) => e.conversas.reduce((s, c) => s + (c.naoLidas ? 1 : 0), 0))
   const trabalhando = useEstado(
-    (e) => e.agentes.filter((a) => a.estado === 'trabalhando' || a.estado === 'pensando').length,
+    (e) => e.agentes.filter((a) => a.estado === 'working' || a.estado === 'thinking').length,
   )
 
   useTransicaoAte(aberta, 1, { duration: menos ? 0 : TEMPO.folha, easing: SAIDA })
@@ -66,8 +66,8 @@ export default function Menu() {
         {rotulo}
       </Texto>
       {conta ? (
-        <View style={[estilos.conta, { backgroundColor: ambar ? escuro.atencao : cores.elevada }]}>
-          <Texto estilo="legenda" peso="700" numerico style={{ color: ambar ? escuro.fundo : cores.texto }}>
+        <View style={[estilos.conta, { backgroundColor: ambar ? dark.atencao : cores.elevada }]}>
+          <Texto estilo="legenda" peso="700" numerico style={{ color: ambar ? dark.fundo : cores.texto }}>
             {conta}
           </Texto>
         </View>
@@ -78,7 +78,7 @@ export default function Menu() {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: escuro.moldura }, veu]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: dark.moldura }, veu]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('menu.close')}

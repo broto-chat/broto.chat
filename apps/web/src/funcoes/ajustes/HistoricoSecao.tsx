@@ -1,4 +1,4 @@
-import { type Mudanca, NOME_CAMPO, valorLegivel } from '@broto/tipos'
+import { FIELD_NAME, type ManagementChange, readableValue } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -15,7 +15,7 @@ export function HistoricoSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = painel?.workspace.id ?? ''
-  const [lista, setLista] = useState<Mudanca[] | null>(null)
+  const [lista, setLista] = useState<ManagementChange[] | null>(null)
   const [filtro, setFiltro] = useState('')
   const [aberta, setAberta] = useState<string | null>(null)
   const [erro, setErro] = useState<{ id: string; texto: string } | null>(null)
@@ -33,7 +33,7 @@ export function HistoricoSecao() {
   if (!painel) return null
   const agente = (id: string | null) => painel.agentes.find((a) => a.id === id)
   const pessoa = (id: string | null) => painel.membros.find((m) => m.id === id)
-  const desfaz = async (m: Mudanca) => {
+  const desfaz = async (m: ManagementChange) => {
     setErro(null)
     try {
       await api.desfazMudanca(ws, m.id)
@@ -71,14 +71,14 @@ export function HistoricoSecao() {
         <Vazio
           titulo={t('settings.history.empty.title')}
           texto={t('settings.history.empty.hint')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <ul className="historico-lista">
           {lista.map((m) => {
-            const ag = m.autorTipo === 'agente' ? agente(m.autorId) : undefined
-            const p = m.autorTipo === 'pessoa' ? pessoa(m.autorId) : undefined
-            const emNome = m.autorTipo === 'agente' ? pessoa(m.emNomeDe) : undefined
+            const ag = m.autorTipo === 'agent' ? agente(m.autorId) : undefined
+            const p = m.autorTipo === 'person' ? pessoa(m.autorId) : undefined
+            const emNome = m.autorTipo === 'agent' ? pessoa(m.emNomeDe) : undefined
             const abre = aberta === m.id
             const campos =
               m.acao === 'apagar'
@@ -126,14 +126,14 @@ export function HistoricoSecao() {
                   <dl className="historico-diff">
                     {campos.map((k) => (
                       <div key={k}>
-                        <dt>{NOME_CAMPO[k] ?? k}</dt>
+                        <dt>{FIELD_NAME[k] ?? k}</dt>
                         {m.antes && (
                           <dd className="antes">
-                            <Icone nome="menos" tamanho={11} /> <code>{valorLegivel(m.antes[k])}</code>
+                            <Icone nome="menos" tamanho={11} /> <code>{readableValue(m.antes[k])}</code>
                           </dd>
                         )}
                         <dd className="depois">
-                          <Icone nome="mais" tamanho={11} /> <code>{valorLegivel(m.depois[k])}</code>
+                          <Icone nome="mais" tamanho={11} /> <code>{readableValue(m.depois[k])}</code>
                         </dd>
                       </div>
                     ))}

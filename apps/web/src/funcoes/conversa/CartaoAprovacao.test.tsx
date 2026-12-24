@@ -12,7 +12,7 @@ const base = {
   argumentos: {},
   titulo: 'Enviar o e-mail',
   resumo: 'SEGREDO-123',
-  risco: 'baixo',
+  risco: 'low',
   motivo: '',
   liberavel: false,
   estado: 'approved',

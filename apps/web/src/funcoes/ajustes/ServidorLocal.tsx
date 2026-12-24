@@ -1,4 +1,4 @@
-import type { EstadoComputador } from '@broto/tipos'
+import type { ComputerState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -19,7 +19,7 @@ const ICONE_ATIVIDADE: Record<string, string> = {
   erro: 'aviso',
 }
 
-export function Atividade({ e }: { e: EstadoComputador }) {
+export function Atividade({ e }: { e: ComputerState }) {
   const { t } = useT()
   const painel = useEstado((s) => s.painel)
   const nome = (id?: string) =>
@@ -41,7 +41,7 @@ export function Atividade({ e }: { e: EstadoComputador }) {
   )
 }
 
-export function OApp({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
   const [msg, setMsg] = useState('')
   const painel = useEstado((s) => s.painel)

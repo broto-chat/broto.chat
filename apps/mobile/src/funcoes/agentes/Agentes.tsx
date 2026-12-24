@@ -12,7 +12,7 @@ import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/Ti
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 
-const ATIVOS = new Set(['esperando', 'trabalhando', 'pensando', 'falhou'])
+const ATIVOS = new Set(['waiting', 'working', 'thinking', 'failed'])
 
 export default function Agentes() {
   const cores = useCores()
@@ -59,12 +59,12 @@ export default function Agentes() {
               agente={a}
               nome={a.nome}
               detalhe={a.funcao}
-              naoLidas={conversas.find((c) => c.tipo === 'direta' && c.agenteId === a.id)?.naoLidas ?? 0}
+              naoLidas={conversas.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
               rotulo={`${a.nome}, ${e.texto}`}
               aoTocar={() => router.push({ pathname: '/agente/[id]', params: { id: a.id } })}
               previa={
                 <Texto estilo="detalheConversa" tom={e.papel} numberOfLines={1}>
-                  {a.atividade && a.estado !== 'parado' ? a.atividade : e.texto}
+                  {a.atividade && a.estado !== 'idle' ? a.atividade : e.texto}
                 </Texto>
               }
             />

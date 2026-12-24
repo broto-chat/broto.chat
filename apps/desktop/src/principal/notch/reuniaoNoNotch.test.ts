@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { EntradaNotch, EventoAgenda } from '@broto/tipos'
+import type { EventSchedule, NotchInput } from '@broto/types'
 import {
   type AcaoNaPagina,
   CHAMADA_APOS_MS,
@@ -13,7 +13,7 @@ import {
 function monta() {
   let t = 1_000_000
   const fila: { em: number; fn: () => void; vivo: boolean }[] = []
-  const enviadas: EntradaNotch[] = []
+  const enviadas: NotchInput[] = []
   const pagina: AcaoNaPagina[] = []
   const links: string[] = []
   let janelas = 0
@@ -43,7 +43,7 @@ function monta() {
   return { r, enviadas, pagina, links, anda, convite, janelas: () => janelas, agora: () => t }
 }
 
-const evento = (o: Partial<EventoAgenda> = {}): EventoAgenda => ({
+const evento = (o: Partial<EventSchedule> = {}): EventSchedule => ({
   id: 'daily1',
   titulo: 'Product daily',
   inicio: 1_000_000 + 60_000,
@@ -207,7 +207,7 @@ describe('the call through the app that uses the microphone', () => {
     const ignorados: string[] = []
     const t = { agora: 5_000_000 }
     const fila: { em: number; fn: () => void; vivo: boolean }[] = []
-    const enviadas: EntradaNotch[] = []
+    const enviadas: NotchInput[] = []
     const r2 = new ReuniaoNoNotch({
       envia: (m) => enviadas.push(m),
       pagina: () => {},

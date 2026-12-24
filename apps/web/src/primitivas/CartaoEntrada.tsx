@@ -25,7 +25,7 @@ export function TrioEntrada({
       <Broto
         cor="bleu"
         tamanho={40}
-        estado={ocupado ? 'pensando' : 'parado'}
+        estado={ocupado ? 'thinking' : 'idle'}
         seguir={seguir ?? false}
         interativo
         agenteId="entrar"

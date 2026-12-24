@@ -1,21 +1,23 @@
 import {
-  LIMITE_SEMPRE,
-  linksDe,
-  type PaginaWiki,
-  type RegrasCerebro,
-  regrasSempre,
-  secoesDe,
-  tipoDe,
-  tokensDe,
-} from '@broto/tipos'
+  ALWAYS_LIMIT,
+  alwaysRules,
+  type BrainRules,
+  linksOf,
+  sectionsOf,
+  tokensOf,
+  typeOf,
+  type WikiPage,
+} from '@broto/types'
 import { type MouseEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { Botao, Etiqueta, quando } from '../../../primitivas/base'
+import { Broto } from '../../../primitivas/Broto'
+import { Botao, quando } from '../../../primitivas/base'
 import { Icone } from '../../../primitivas/Icone'
+import { Menu } from '../../../primitivas/Menu'
 import { Texto } from '../../../primitivas/Texto'
-import { type Autor, Aviso, ChipTipo, fmt, tokens, type Vista, Voltar } from './comum'
+import { type Autor, Aviso, fmt, Ponto, tokens, type Vista, Voltar } from './comum'
 import { Proposta } from './Editor'
 
 export function Leitura({
@@ -26,11 +28,11 @@ export function Leitura({
   abre,
   edita,
 }: {
-  nota: PaginaWiki
-  notas: PaginaWiki[]
-  regras: RegrasCerebro
+  nota: WikiPage
+  notas: WikiPage[]
+  regras: BrainRules
   autor: Autor
-  abre: (p: PaginaWiki | Vista | null) => void
+  abre: (p: WikiPage | Vista | null) => void
   edita: () => void
 }) {
   const { t } = useT()
@@ -38,18 +40,19 @@ export function Leitura({
   const painel = useEstado((e) => e.painel)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
-  const tipo = tipoDe(regras, nota.tipo)
+  const tipo = typeOf(regras, nota.tipo)
   const editor = autor(nota.editorTipo, nota.editorId)
   const setor = painel?.setores.find((s) => s.id === nota.setorId)
-  const saem = linksDe(nota.corpo)
-  const mencionam = notas.filter((p) => p.id !== nota.id && linksDe(p.corpo).includes(nota.slug))
-  const secoes = secoesDe(nota.corpo).filter((s) => s.titulo !== t('brain.opening'))
+  const saem = linksOf(nota.corpo)
+  const mencionam = notas.filter((p) => p.id !== nota.id && linksOf(p.corpo).includes(nota.slug))
+  const secoes = sectionsOf(nota.corpo).filter((s) => s.titulo !== t('brain.opening'))
+  const agente = painel?.agentes.find((a) => a.id === nota.editorId)
   const faltam = tipo.secoes.filter(
     (s) => !secoes.some((x) => x.titulo.toLowerCase() === s.titulo.toLowerCase()),
   )
   const diasDesde = Math.floor((Date.now() - nota.revisadaEm) / 86_400_000)
   const vencida = nota.estado === 'active' && tipo.revisarDias !== null && diasDesde > tipo.revisarDias
-  const foraDoTeto = nota.sempre && regrasSempre(notas, nota.setorId).cortadas.some((n) => n.id === nota.id)
+  const foraDoTeto = nota.sempre && alwaysRules(notas, nota.setorId).cortadas.some((n) => n.id === nota.id)
   const age = async (f: () => Promise<unknown>) => {
     setErro('')
     try {
@@ -67,58 +70,108 @@ export function Leitura({
   }
   return (
     <>
-      <header className="wiki-topo">
+      <header className="leitura-topo">
         <Voltar abre={abre} />
-        <div className="linha">
-          <ChipTipo tipo={tipo} />
-          {setor && <span className="pilula pequena">{setor.nome}</span>}
-          {nota.estado === 'archived' && <Etiqueta papel="neutro">{t('library.reading.archived')}</Etiqueta>}
+        <div className="leitura-selos">
+          <span>{tipo.nome}</span>
+          {setor && (
+            <span>
+              <Ponto cor={setor.cor} />
+              {setor.nome}
+            </span>
+          )}
+          {nota.estado === 'archived' && <span>{t('library.reading.archived')}</span>}
+          <span className="leitura-botoes">
+            <button
+              type="button"
+              className="secoes-icone"
+              aria-pressed={nota.fixada}
+              aria-label={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
+              title={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
+              onClick={() => age(() => api.mudaPagina(ws, nota.id, { fixada: !nota.fixada }))}
+            >
+              <Icone nome="fixar" tamanho={15} />
+            </button>
+            <button
+              type="button"
+              className="secoes-icone"
+              aria-label={t('library.reading.edit')}
+              title={t('library.reading.edit')}
+              onClick={edita}
+            >
+              <Icone nome="lapis" tamanho={15} />
+            </button>
+            <Menu
+              rotulo={t('library.reading.more')}
+              classeBase="secoes-icone"
+              itens={[
+                {
+                  rotulo: nota.sempre ? t('library.reading.unrule') : t('library.reading.rule'),
+                  icone: 'regras',
+                  faz: () => age(() => api.mudaPagina(ws, nota.id, { sempre: !nota.sempre })),
+                },
+                {
+                  rotulo:
+                    nota.estado === 'archived' ? t('library.reading.restore') : t('library.reading.archive'),
+                  icone: 'pasta',
+                  faz: () =>
+                    age(() =>
+                      api.mudaPagina(ws, nota.id, {
+                        estado: nota.estado === 'archived' ? 'active' : 'archived',
+                      }),
+                    ),
+                },
+                {
+                  rotulo: t('library.reading.delete'),
+                  icone: 'lixo',
+                  perigo: true,
+                  faz: () => setApagar(true),
+                },
+              ]}
+            />
+          </span>
         </div>
-        <div className="linha">
-          <h2>{nota.titulo}</h2>
-          <span className="espaco" />
-          <button
-            type="button"
-            className={`botao-icone ${nota.fixada ? 'ativo' : ''}`}
-            aria-pressed={nota.fixada}
-            aria-label={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
-            title={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
-            onClick={() => age(() => api.mudaPagina(ws, nota.id, { fixada: !nota.fixada }))}
-          >
-            <Icone nome="fixar" tamanho={15} />
-          </button>
-          <button
-            type="button"
-            className={`botao-icone ${nota.sempre ? 'ativo' : ''}`}
-            aria-pressed={nota.sempre}
-            aria-label={nota.sempre ? t('library.reading.unrule') : t('library.reading.rule')}
-            title={nota.sempre ? t('library.reading.unrule') : t('library.reading.rule')}
-            onClick={() => age(() => api.mudaPagina(ws, nota.id, { sempre: !nota.sempre }))}
-          >
-            <Icone nome="regras" tamanho={15} />
-          </button>
-          <Botao pequeno tipo="secundario" icone="lapis" onClick={edita}>
-            {t('library.reading.edit')}
-          </Botao>
-        </div>
+        <h2>{nota.titulo}</h2>
         {nota.resumo ? (
-          <p className="cerebro-resumo">{nota.resumo}</p>
+          <p className="leitura-resumo">{nota.resumo}</p>
         ) : (
-          <p className="cerebro-resumo falta">{t('library.reading.noSummary')}</p>
+          <p className="leitura-resumo falta">{t('library.reading.noSummary')}</p>
         )}
-        <p className="discreto pequeno cerebro-meta">
-          <code>{nota.slug}</code>
+        <p className="leitura-quem" title={`${nota.slug} · ${tokens(tokensOf(nota.corpo))}`}>
+          {agente && (
+            <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={18} />
+          )}
           <span>
             {t('library.reading.editedBy', { name: editor?.nome ?? '?', when: quando(nota.atualizadoEm) })}
           </span>
-          <span title={t('library.reading.cost')}>{tokens(tokensDe(nota.corpo))}</span>
           {nota.tags.map((tag) => (
-            <span key={tag} className="cerebro-tag">
-              #{tag}
-            </span>
+            <span key={tag}>#{tag}</span>
           ))}
         </p>
       </header>
+
+      {apagar && (
+        <div className="leitura-apagar">
+          <span className="papel-texto-erro">
+            {t('library.reading.confirmDelete', { title: nota.titulo })}
+          </span>
+          <Botao
+            pequeno
+            tipo="perigo"
+            onClick={() =>
+              age(async () => {
+                await api.apagaPagina(ws, nota.id)
+                abre(null)
+              })
+            }
+          >
+            {t('library.reading.delete')}
+          </Botao>
+          <Botao pequeno tipo="fantasma" onClick={() => setApagar(false)}>
+            {t('library.reading.cancel')}
+          </Botao>
+        </div>
+      )}
 
       {nota.estado === 'suggested' && (
         <Aviso icone="ia" papel="ia">
@@ -165,7 +218,7 @@ export function Leitura({
         <Aviso icone="regras" papel={foraDoTeto ? 'atencao' : 'ia'}>
           <span>
             {foraDoTeto
-              ? t('library.reading.overBudget', { n: fmt.format(Math.ceil(LIMITE_SEMPRE / 4)) })
+              ? t('library.reading.overBudget', { n: fmt.format(Math.ceil(ALWAYS_LIMIT / 4)) })
               : setor
                 ? t('library.reading.ruleSector', { sector: setor.nome })
                 : t('library.reading.ruleTeam')}
@@ -178,18 +231,9 @@ export function Leitura({
         </p>
       )}
 
-      {(secoes.length > 1 || faltam.length > 0) && (
-        <p className="cerebro-secoes pequeno discreto">
-          {secoes.map((s) => (
-            <span key={s.titulo}>
-              {s.titulo} <small>{fmt.format(tokensDe(s.texto))}</small>
-            </span>
-          ))}
-          {faltam.length > 0 && (
-            <span className="falta">
-              {t('library.reading.missing', { list: faltam.map((f) => f.titulo).join(', ') })}
-            </span>
-          )}
+      {faltam.length > 0 && (
+        <p className="leitura-faltam">
+          {t('library.reading.missing', { list: faltam.map((f) => f.titulo).join(', ') })}
         </p>
       )}
 
@@ -207,84 +251,36 @@ export function Leitura({
       </div>
 
       {(saem.length > 0 || mencionam.length > 0) && (
-        <footer className="wiki-mencoes cerebro-ligacoes">
+        <footer className="leitura-ligacoes">
           {saem.length > 0 && (
             <div>
-              <p className="secao-titulo">{t('library.reading.linksTo')}</p>
-              <div className="filtros">
-                {saem.map((s) => {
-                  const alvo = notas.find((p) => p.slug === s)
-                  return alvo ? (
-                    <button key={s} type="button" className="pilula" onClick={() => abre(alvo)}>
-                      {alvo.titulo}
-                    </button>
-                  ) : (
-                    <span key={s} className="pilula quebrada" title={t('library.reading.noNote')}>
-                      {s}
-                    </span>
-                  )
-                })}
-              </div>
+              <span>{t('library.reading.linksTo')}</span>
+              {saem.map((s) => {
+                const alvo = notas.find((p) => p.slug === s)
+                return alvo ? (
+                  <button key={s} type="button" onClick={() => abre(alvo)}>
+                    {alvo.titulo}
+                  </button>
+                ) : (
+                  <em key={s} title={t('library.reading.noNote')}>
+                    {s}
+                  </em>
+                )
+              })}
             </div>
           )}
           {mencionam.length > 0 && (
             <div>
-              <p className="secao-titulo">{t('library.reading.mentionedIn')}</p>
-              <div className="filtros">
-                {mencionam.map((p) => (
-                  <button key={p.id} type="button" className="pilula" onClick={() => abre(p)}>
-                    {p.titulo}
-                  </button>
-                ))}
-              </div>
+              <span>{t('library.reading.citedIn')}</span>
+              {mencionam.map((p) => (
+                <button key={p.id} type="button" onClick={() => abre(p)}>
+                  {p.titulo}
+                </button>
+              ))}
             </div>
           )}
         </footer>
       )}
-      <div className="linha wiki-rodape">
-        {apagar ? (
-          <>
-            <span className="papel-texto-erro">
-              {t('library.reading.confirmDelete', { title: nota.titulo })}
-            </span>
-            <Botao
-              pequeno
-              tipo="perigo"
-              onClick={() =>
-                age(async () => {
-                  await api.apagaPagina(ws, nota.id)
-                  abre(null)
-                })
-              }
-            >
-              {t('library.reading.delete')}
-            </Botao>
-            <Botao pequeno tipo="fantasma" onClick={() => setApagar(false)}>
-              {t('library.reading.cancel')}
-            </Botao>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="link-botao pequeno discreto"
-              onClick={() =>
-                age(() =>
-                  api.mudaPagina(ws, nota.id, {
-                    estado: nota.estado === 'archived' ? 'active' : 'archived',
-                  }),
-                )
-              }
-            >
-              <Icone nome="pasta" tamanho={13} />{' '}
-              {nota.estado === 'archived' ? t('library.reading.restore') : t('library.reading.archive')}
-            </button>
-            <button type="button" className="link-botao pequeno discreto" onClick={() => setApagar(true)}>
-              <Icone nome="lixo" tamanho={13} /> {t('library.reading.delete')}
-            </button>
-          </>
-        )}
-      </div>
     </>
   )
 }

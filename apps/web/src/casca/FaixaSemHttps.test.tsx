@@ -3,17 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { Conta } from '../cliente/api'
 import { COMANDO_HTTPS, CorpoFaixaSemHttps, mostraFaixaSemHttps } from './FaixaSemHttps'
 
-const conta = (cargo: 'dono' | 'membro', semHttps?: boolean) =>
+const conta = (cargo: 'owner' | 'member', semHttps?: boolean) =>
   ({ pessoa: null, workspaces: [{ id: 'w', cargo }], semHttps }) as unknown as Conta
 
 describe('no-HTTPS banner (#460)', () => {
   test('shows to the owner when the server warns', () => {
-    expect(mostraFaixaSemHttps(conta('dono', true), 'w')).toBe(true)
+    expect(mostraFaixaSemHttps(conta('owner', true), 'w')).toBe(true)
   })
   test('does not show to non-owners, without a warning or in another workspace', () => {
-    expect(mostraFaixaSemHttps(conta('membro', true), 'w')).toBe(false)
-    expect(mostraFaixaSemHttps(conta('dono'), 'w')).toBe(false)
-    expect(mostraFaixaSemHttps(conta('dono', true), 'outro')).toBe(false)
+    expect(mostraFaixaSemHttps(conta('member', true), 'w')).toBe(false)
+    expect(mostraFaixaSemHttps(conta('owner'), 'w')).toBe(false)
+    expect(mostraFaixaSemHttps(conta('owner', true), 'outro')).toBe(false)
     expect(mostraFaixaSemHttps(null, 'w')).toBe(false)
   })
   test('the text and the command', () => {

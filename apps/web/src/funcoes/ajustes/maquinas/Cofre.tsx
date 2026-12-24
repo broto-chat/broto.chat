@@ -1,4 +1,4 @@
-import type { Agente, Evento, ItemCofre } from '@broto/tipos'
+import type { Agent, BrotoEvent, VaultItem } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -14,8 +14,8 @@ import { TopoAjustes } from '../TopoAjustes'
 export function CofreSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
-  const [itens, setItens] = useState<ItemCofre[] | null>(null)
-  const [tipo, setTipo] = useState<ItemCofre['tipo'] | null>(null)
+  const [itens, setItens] = useState<VaultItem[] | null>(null)
+  const [tipo, setTipo] = useState<VaultItem['tipo'] | null>(null)
   const [nome, setNome] = useState('')
   const [site, setSite] = useState('')
   const [usuario, setUsuario] = useState('')
@@ -238,7 +238,7 @@ export function CofreSecao() {
                 >
                   {t('settings.vault.everyone')}
                 </button>
-                {painel.agentes.map((a: Agente) => {
+                {painel.agentes.map((a: Agent) => {
                   const sel = quem?.includes(a.id) ?? false
                   return (
                     <button
@@ -276,13 +276,13 @@ export function CofreSecao() {
   )
 }
 
-function DetalheCofre({ item: it, pode }: { item: ItemCofre; pode: boolean }) {
+function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const membros = useEstado((e) => e.painel?.membros) ?? []
   const [novo, setNovo] = useState('')
-  const [historico, setHistorico] = useState<Evento[] | null>(null)
+  const [historico, setHistorico] = useState<BrotoEvent[] | null>(null)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
   useCarrega(() => {
@@ -299,8 +299,8 @@ function DetalheCofre({ item: it, pode }: { item: ItemCofre; pode: boolean }) {
       setErro((x as Error).message)
     }
   }
-  const quem = (e: Evento) =>
-    e.atorTipo === 'agente'
+  const quem = (e: BrotoEvent) =>
+    e.atorTipo === 'agent'
       ? (agentes.find((a) => a.id === e.atorId)?.nome ?? t('settings.vault.agent'))
       : (membros.find((m) => m.id === e.atorId)?.nome ?? t('settings.vault.someone'))
   const dia = (ms: number | null) => {

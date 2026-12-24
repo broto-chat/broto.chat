@@ -1,5 +1,0 @@
-export * from './agendador'
-export * from './eventosBroto'
-export * from './reacoesChat'
-export * from './reator'
-export * from './temperamento'

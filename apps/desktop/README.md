@@ -59,7 +59,7 @@ pill on a Mac without a notch and in a floating island on Windows (ADRs 0123, 01
 
 On Mac, the notch is a Swift helper (`notch/`, ADR 0039) that draws the `notch/web` page; on
 Windows, a window of the app itself with the same page. Both speak the same bridge
-(`packages/tipos/src/notch.ts`, examples in `notch/protocolo/v1.json`).
+(`packages/types/src/notch.ts`, examples in `notch/protocolo/v1.json`).
 
 ## Install
 

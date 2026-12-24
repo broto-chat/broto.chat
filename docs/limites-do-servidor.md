@@ -1,6 +1,6 @@
 # Known server limits
 
-Measured by `apps/server/src/escala.test.ts` (SQLite database on a temporary disk, no network, one development machine).
+Measured by `apps/server/src/scale.test.ts` (SQLite database on a temporary disk, no network, one development machine).
 
 ## Load
 

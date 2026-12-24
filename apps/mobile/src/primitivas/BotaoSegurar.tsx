@@ -1,5 +1,5 @@
-import { traduz } from '@broto/tipos'
-import { escuro } from '@broto/tokens'
+import { dark } from '@broto/tokens'
+import { translate } from '@broto/types'
 import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native'
@@ -49,7 +49,7 @@ export function BotaoSegurar({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      accessibilityHint={traduz('hold.hint')}
+      accessibilityHint={translate('hold.hint')}
       disabled={desligado}
       onPressIn={comeca}
       onPressOut={solta}
@@ -64,7 +64,7 @@ export function BotaoSegurar({
           },
         ]}
       />
-      <Texto estilo="destaque" style={{ color: segurando ? escuro.fundo : cores.texto }}>
+      <Texto estilo="destaque" style={{ color: segurando ? dark.fundo : cores.texto }}>
         {segurando ? 'Continue segurando…' : rotulo}
       </Texto>
     </Pressable>

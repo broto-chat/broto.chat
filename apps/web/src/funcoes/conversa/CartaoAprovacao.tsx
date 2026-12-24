@@ -1,4 +1,4 @@
-import type { Aprovacao } from '@broto/tipos'
+import type { Approval } from '@broto/types'
 import { useRef } from 'react'
 import { useEstado } from '../../cliente/store'
 import { t, useT } from '../../comum/i18n'
@@ -9,13 +9,13 @@ import { Icone } from '../../primitivas/Icone'
 const vistosPendentes = new Set<string>()
 export const lembraPendente = (id: string) => vistosPendentes.add(id)
 
-function tituloDe(ap: Aprovacao) {
+function tituloDe(ap: Approval) {
   return ap.ferramenta === 'cofre_pedir'
     ? t('chat.approval.vaultTitle', { nome: String(ap.argumentos.nome ?? '') })
     : ap.titulo
 }
 
-export function CartaoAprovacao({ ap }: { ap: Aprovacao }) {
+export function CartaoAprovacao({ ap }: { ap: Approval }) {
   const painel = useEstado((e) => e.painel)
   return (
     <VistaAprovacao
@@ -31,7 +31,7 @@ export function VistaAprovacao({
   agente,
   quem: nomeQuem,
 }: {
-  ap: Aprovacao
+  ap: Approval
   agente?: string | undefined
   quem?: string | undefined
 }) {

@@ -1,10 +1,10 @@
-import type { LadoDaFala } from '@broto/tipos'
+import type { SpeechSide } from '@broto/types'
 
 export interface TrechoGuardado {
   id: string
   ws: string
   reuniaoId: string
-  quem: LadoDaFala
+  quem: SpeechSide
   inicio: number
   fim: number
   wav: Uint8Array<ArrayBuffer>

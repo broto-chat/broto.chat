@@ -1,13 +1,13 @@
 import {
-  type Acesso,
-  type Agente,
-  type AppCatalogo,
-  CATALOGO_APPS,
-  CATEGORIAS_APP,
-  type CategoriaApp,
-  type Conexao,
-  type ResumoDeUsos,
-} from '@broto/tipos'
+  type Access,
+  type Agent,
+  APP_CATEGORIES,
+  APPS_CATALOG,
+  type AppCatalog,
+  type AppCategory,
+  type Connection,
+  type UsageSummary,
+} from '@broto/types'
 import { useState } from 'react'
 import { api, type EstadoGithubApp } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -29,18 +29,18 @@ import { Integracoes } from './Integracoes'
 import { RotinaSugerida } from './RotinaSugerida'
 import { falhandoMuito, linhaDeUso } from './usos'
 
-export const chaveDe = (c: Conexao) => `app:${c.id}`
+export const chaveDe = (c: Connection) => `app:${c.id}`
 
-let catalogoDoServidor: AppCatalogo[] | null = null
+let catalogoDoServidor: AppCatalog[] | null = null
 
-function useCatalogo(ws: string): AppCatalogo[] {
-  const [c, setC] = useState<AppCatalogo[]>(catalogoDoServidor ?? CATALOGO_APPS)
+function useCatalogo(ws: string): AppCatalog[] {
+  const [c, setC] = useState<AppCatalog[]>(catalogoDoServidor ?? APPS_CATALOG)
   useCarrega(() => {
     if (catalogoDoServidor) return
     api
       .catalogoApps(ws)
       .then((r) => {
-        const doServidor = r.apps.map((a) => CATALOGO_APPS.find((x) => x.id === a.id) ?? a)
+        const doServidor = r.apps.map((a) => APPS_CATALOG.find((x) => x.id === a.id) ?? a)
         catalogoDoServidor = doServidor
         setC(doServidor)
       })
@@ -49,15 +49,15 @@ function useCatalogo(ws: string): AppCatalogo[] {
   return c
 }
 
-export const semTerminar = (c: Conexao) =>
+export const semTerminar = (c: Connection) =>
   c.estado === 'new' || c.estado === 'needs-login' || (c.estado === 'error' && c.ferramentas.length === 0)
 
-export const quebrada = (c: Conexao) => c.estado === 'error' && c.ferramentas.length > 0
+export const quebrada = (c: Connection) => c.estado === 'error' && c.ferramentas.length > 0
 
-const comAcesso = (agentes: Agente[], c: Conexao) =>
+const comAcesso = (agentes: Agent[], c: Connection) =>
   agentes.filter((a) => (a.acessos[chaveDe(c)] ?? 'nenhum') !== 'nenhum')
 
-export const ondeRoda = (c: Conexao) => {
+export const ondeRoda = (c: Connection) => {
   if (c.transporte === 'stdio') return tg('settings.apps.onYourComputer')
   try {
     return new URL(c.url).host
@@ -66,7 +66,7 @@ export const ondeRoda = (c: Conexao) => {
   }
 }
 
-function Brotos({ agentes, max = 3 }: { agentes: Agente[]; max?: number }) {
+function Brotos({ agentes, max = 3 }: { agentes: Agent[]; max?: number }) {
   return (
     <span className="pilha-brotos" aria-hidden="true">
       {agentes.slice(0, max).map((a) => (
@@ -124,7 +124,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [github, setGithub] = useState<EstadoGithubApp | null>(null)
   const [proprio, setProprio] = useState(false)
-  const [usos, setUsos] = useState<Record<string, ResumoDeUsos>>({})
+  const [usos, setUsos] = useState<Record<string, UsageSummary>>({})
   const qtas = conexoes.length
   useCarrega(
     (vivo) =>
@@ -164,7 +164,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   const quebradas = conexoes.filter(quebrada)
   const prontas = conexoes.filter((c) => !semTerminar(c) && !quebrada(c))
   const [testando, setTestando] = useState<string | null>(null)
-  const testa = async (c: Conexao) => {
+  const testa = async (c: Connection) => {
     setTestando(c.id)
     try {
       const { conexao: d } = await api.testaConexao(ws, c.id)
@@ -183,7 +183,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   }
   const [terminando, setTerminando] = useState<string | null>(null)
   const [entrarEm, setEntrarEm] = useState<Record<string, string>>({})
-  const termina = async (c: Conexao) => {
+  const termina = async (c: Connection) => {
     setTerminando(c.id)
     try {
       const r = await api.testaConexao(ws, c.id)
@@ -373,7 +373,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   )
 }
 
-export const OPCOES_ACESSO: { valor: Acesso; chave: Chave }[] = [
+export const OPCOES_ACESSO: { valor: Access; chave: Chave }[] = [
   { valor: 'nenhum', chave: 'settings.apps.access.none' },
   { valor: 'ler', chave: 'settings.apps.access.read' },
   { valor: 'escrever', chave: 'settings.apps.access.write' },
@@ -385,7 +385,7 @@ function AcessoDosAgentes() {
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [erro, setErro] = useState('')
-  const muda = async (a: Agente, c: Conexao, v: Acesso) => {
+  const muda = async (a: Agent, c: Connection, v: Access) => {
     setErro('')
     try {
       await api.mudaAgente(ws, a.id, { acessos: { ...a.acessos, [chaveDe(c)]: v } })
@@ -433,7 +433,7 @@ function AcessoDosAgentes() {
                   const v = a.acessos[chaveDe(c)] ?? 'nenhum'
                   return (
                     <td key={c.id} className={`acesso-${v}`}>
-                      <Escolha<Acesso>
+                      <Escolha<Access>
                         rotulo={t('settings.apps.access.cell', { agente: a.nome, app: c.nome })}
                         tamanho="p"
                         variante="fantasma"
@@ -462,7 +462,7 @@ export function Voltar({ voltar, texto }: { voltar: () => void; texto?: string }
   )
 }
 
-type Prateleira = 'destaques' | CategoriaApp
+type Prateleira = 'destaques' | AppCategory
 
 function Loja({ voltar }: { voltar: () => void }) {
   const { t } = useT()
@@ -472,7 +472,7 @@ function Loja({ voltar }: { voltar: () => void }) {
   const [busca, setBusca] = useState('')
   const [conectar, setConectar] = useState<string | null>(null)
   const catalogo = useCatalogo(ws)
-  const categorias = CATEGORIAS_APP.filter((c) => catalogo.some((a) => a.categoria === c.id))
+  const categorias = APP_CATEGORIES.filter((c) => catalogo.some((a) => a.categoria === c.id))
   const termo = busca.trim().toLowerCase()
   const achados = termo
     ? catalogo.filter((a) => `${a.nome} ${a.descricao}`.toLowerCase().includes(termo))
@@ -589,7 +589,7 @@ function ListaLoja({ apps, abre }: { apps: string[]; abre: (app: string) => void
   return (
     <ul className="lista-loja">
       {apps.map((id) => {
-        const a = CATALOGO_APPS.find((x) => x.id === id)
+        const a = APPS_CATALOG.find((x) => x.id === id)
         if (!a) return null
         const conectado = conexoes.some((c) => c.app === a.id && !semTerminar(c))
         return (

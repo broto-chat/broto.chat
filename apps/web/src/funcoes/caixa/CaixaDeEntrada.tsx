@@ -1,28 +1,34 @@
-import type { ItemCaixa } from '@broto/tipos'
-import { useMemo, useRef, useState } from 'react'
-import { api } from '../../cliente/api'
+import type { InboxItem } from '@broto/types'
+import { useMemo, useState } from 'react'
+import { api, erroDaDecisao } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
-import { muda, useEstado } from '../../cliente/store'
+import { recarrega, useEstado } from '../../cliente/store'
 import { DA_CAIXA } from '../../comum/contagemDaCaixa'
 import { type Chave, useT } from '../../comum/i18n'
 import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
-import { useDepois } from '../../ganchos/tempo'
+import { useMidia } from '../../ganchos/dom'
+import { useEvento } from '../../ganchos/evento'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, iniciais, quando, Vazio } from '../../primitivas/base'
+import { iniciais } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
-import { Aprovar, ICONE, PreviaCaixa, TeclasCaixa } from './Caixa'
+import { Aprovar } from './Caixa'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
+import { aprovacaoDe, digitando, entraEmLote, frase, useCaixa } from './itens'
+import { Petalas } from './Petalas'
+import { Previa } from './Previa'
+import { curto, ha } from './tempo'
 
-const FILTROS_CAIXA: [string, Chave, (i: ItemCaixa) => boolean][] = [
-  ['tudo', 'inbox.filter.all', () => true],
-  ['voce', 'inbox.filter.waiting', (i) => i.pendente],
-  ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
-  ['diretas', 'inbox.filter.directs', (i) => i.tipo === 'direta'],
-  ['threads', 'inbox.filter.threads', (i) => i.tipo === 'thread'],
+const FILTROS_CAIXA: [string, Chave, (i: InboxItem) => boolean, boolean][] = [
+  ['tudo', 'inbox.filter.all', () => true, true],
+  ['voce', 'inbox.filter.waiting', (i) => i.pendente, true],
+  ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao', true],
+  ['diretas', 'inbox.filter.directs', (i) => i.tipo === 'direta', false],
+  ['threads', 'inbox.filter.threads', (i) => i.tipo === 'thread', false],
   [
     'problemas',
     'inbox.filter.problems',
     (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao',
+    true,
   ],
 ]
 
@@ -38,224 +44,371 @@ export function grupoDoDia(em: number, agora = Date.now()): 'hoje' | 'ontem' | '
   return 'antes'
 }
 
-const NOME_DO_GRUPO = {
-  hoje: 'inbox.group.today',
-  ontem: 'inbox.group.yesterday',
-  semana: 'inbox.group.week',
-  antes: 'inbox.group.before',
-} as const satisfies Record<string, Chave>
+const GRUPOS = [
+  ['inbox.group.today', ['hoje']],
+  ['inbox.group.week', ['ontem', 'semana']],
+  ['inbox.group.before', ['antes']],
+] as const
+
+const ehProblema = (i: InboxItem) => i.tipo === 'falha' || i.tipo === 'servidor'
 
 export function CaixaDeEntrada() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const caixa = useEstado((e) => e.caixa)
+  const { ws, caixa, aprovacoes, vista, arquiva, abre } = useCaixa()
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const aprovacoes = useEstado((e) => e.painel?.aprovacoes) ?? []
   const [filtro, setFiltro] = useState('tudo')
   const [sel, setSel] = useState<string | null>(null)
-  const largo = typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches
-  const vistaAoAbrir = useRef<number | null>(null)
-  if (caixa && vistaAoAbrir.current === null) vistaAoAbrir.current = caixa.vistaEm
-
-  const carregada = caixa !== null
-  useDepois(
-    () =>
-      api
-        .caixaVista(ws)
-        .then((c) => muda(() => ({ caixa: c })))
-        .catch(() => {}),
-    carregada ? 1500 : null,
-    [ws],
-  )
+  const [selecionando, setSelecionando] = useState(false)
+  const [marcadas, setMarcadas] = useState<string[]>([])
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState('')
+  const largo = useMidia('(min-width: 64rem)')
 
   const itens = useMemo(() => {
     const f = FILTROS_CAIXA.find(([k]) => k === filtro)?.[2] ?? (() => true)
     return agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA).filter(f))
   }, [caixa, filtro])
 
-  if (!caixa) return <div className="pagina carregando" />
-
-  const vista = vistaAoAbrir.current ?? 0
   const pede = itens.filter((i) => i.pendente)
   const resto = itens.filter((i) => !i.pendente)
-  const naoVistosAgora = resto.filter((i) => i.em > vista).length
-  const grupos = (['hoje', 'ontem', 'semana', 'antes'] as const)
-    .map((g) => ({ g, itens: resto.filter((i) => grupoDoDia(i.em) === g) }))
-    .filter((x) => x.itens.length)
+  const grupos = GRUPOS.map(([nome, dias]) => ({
+    nome,
+    itens: resto.filter((i) => (dias as readonly string[]).includes(grupoDoDia(i.em))),
+  })).filter((x) => x.itens.length)
   const ordem = [...pede, ...grupos.flatMap((x) => x.itens)]
-  const aberto = ordem.find((i) => i.chave === sel) ?? null
+  const aberto = largo ? (ordem.find((i) => i.chave === sel) ?? ordem[0] ?? null) : null
 
-  const arquiva = async (chaves: string[]) => {
-    if (!chaves.length) return
-    muda((e) =>
-      e.caixa ? { caixa: { ...e.caixa, itens: e.caixa.itens.filter((i) => !chaves.includes(i.chave)) } } : {},
+  const escolhidos = ordem.filter((i) => marcadas.includes(i.chave))
+  const aprovaveis = escolhidos.filter((i) => i.pendente)
+  const arquivaveis = escolhidos.filter((i) => !i.pendente)
+  const limpa = () => {
+    setMarcadas([])
+    setSelecionando(false)
+    setErro('')
+  }
+  const marca = (i: ItemAgrupado) => {
+    if (!entraEmLote(i, aprovacaoDe(i, aprovacoes))) return
+    setSelecionando(true)
+    setMarcadas((m) => (m.includes(i.chave) ? m.filter((x) => x !== i.chave) : [...m, i.chave]))
+  }
+  const decide = async (d: 'approved' | 'declined') => {
+    setOcupado(true)
+    setErro('')
+    try {
+      for (const i of aprovaveis) {
+        const ap = aprovacaoDe(i, aprovacoes)
+        if (ap) await api.decide(ws, ap.id, d, false, { metodo: 'tap' }, ap.versao)
+      }
+      limpa()
+    } catch (e) {
+      setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
+    } finally {
+      setOcupado(false)
+    }
+  }
+  const arquivaUm = (i: ItemAgrupado) => {
+    const n = ordem.indexOf(i)
+    setSel(ordem[n + 1]?.chave ?? ordem[n - 1]?.chave ?? null)
+    arquiva(i.chaves)
+  }
+
+  useEvento('janela', 'keydown', (e) => {
+    if (digitando(e)) return
+    const i = ordem.findIndex((x) => x.chave === aberto?.chave)
+    const atual = ordem[i]
+    if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(e.key))
+      (document.activeElement as HTMLElement | null)?.blur()
+    if (e.key === 'j' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSel(ordem[Math.min(ordem.length - 1, i + 1)]?.chave ?? null)
+    } else if (e.key === 'k' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSel(ordem[Math.max(0, i - 1)]?.chave ?? null)
+    } else if (e.key === 'Enter' && atual && !(e.target as HTMLElement | null)?.closest?.('button, a'))
+      abre(atual)
+    else if (e.key === 'e' && atual && !atual.pendente) arquivaUm(atual)
+    else if (e.key === 'x' && atual) marca(atual)
+    else if (e.key === 'Escape') limpa()
+  })
+
+  if (!caixa) return <div className="pagina carregando" />
+
+  const todos = caixa.itens.filter(DA_CAIXA)
+  const esperando = todos.filter((i) => i.pendente).length
+  const agenteDe = (i: InboxItem) => agentes.find((a) => a.id === i.agenteId)
+
+  const avatar = (i: InboxItem, tamanho: number) => {
+    const ag = agenteDe(i)
+    return ag ? (
+      <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={tamanho} />
+    ) : (
+      <span className="avatar-pessoa">{iniciais(i.autor)}</span>
     )
-    const c = await api.caixaArquiva(ws, chaves).catch(() => null)
-    if (c) muda(() => ({ caixa: c }))
   }
-  const abre = (i: ItemCaixa | ItemAgrupado) => {
-    if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
-    const a = i.alvo
-    if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
-    else if (a.tela === 'aprovar') {
-      const ap = aprovacoes.find((x) => x.id === a.aprovacaoId)
-      vai(`/w/${ws}${ap?.conversaId ? `/c/${ap.conversaId}` : ''}`)
-    } else if (a.tela === 'tarefa') vai(`/w/${ws}/trabalho`)
-    else if (a.tela === 'entrega') vai(`/w/${ws}/biblioteca/arquivos`)
-    else if (a.tela === 'servidor') vai(`/w/${ws}/ajustes/servidor`)
-    else if (a.tela === 'operacao') vai(`/w/${ws}/trabalho/operacao`)
-    else vai(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
-  }
-  const escolhe = (i: ItemAgrupado) => (largo ? setSel(i.chave) : abre(i))
 
   const linha = (i: ItemAgrupado) => {
-    const ag = agentes.find((a) => a.id === i.agenteId)
+    const ap = aprovacaoDe(i, aprovacoes)
     const novo = !i.pendente && i.em > vista
+    const pode = entraEmLote(i, ap)
+    const sub = i.pendente
+      ? [
+          `${i.autor} ${frase(i, ap)}`,
+          selecionando && ap ? t(`inbox.risk.${ap.risco}`) : '',
+          selecionando && !pode ? t('inbox.select.notInBatch') : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : i.texto
     return (
       <li
         key={i.chave}
-        className={`caixa-item caixa-${i.tipo} ${i.pendente ? 'caixa-pede' : ''} ${novo ? 'novo' : ''} ${sel === i.chave ? 'sel' : ''}`}
+        className={`cxa-linha ${aberto?.chave === i.chave ? 'sel' : ''} ${i.pendente ? 'pede' : ''} ${novo ? 'novo' : ''}`}
       >
-        <span className="caixa-quem">
-          {ag ? (
-            <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={40} />
-          ) : (
-            <span className="avatar-pessoa">{iniciais(i.autor)}</span>
-          )}
-          <span className="caixa-tipo">
-            <Icone nome={ICONE[i.tipo]} tamanho={11} />
-          </span>
-        </span>
-        <div className="caixa-miolo">
-          <button type="button" className="caixa-textos" onClick={() => escolhe(i)}>
-            <span className="caixa-sobre discreto pequeno">
-              {i.autor}
-              {i.onde ? ` · ${i.onde}` : ''} · {quando(i.em)}
-            </span>
-            <span className="caixa-titulo">
-              {i.titulo}
-              {i.vezes > 1 && <span className="discreto"> ×{i.vezes}</span>}
-            </span>
-            {i.texto && i.tipo !== 'enquete' && <span className="caixa-texto">{i.texto}</span>}
+        {selecionando && (
+          <button
+            type="button"
+            className="cxa-marca"
+            aria-pressed={marcadas.includes(i.chave)}
+            aria-label={t('inbox.select.choose', { titulo: i.titulo })}
+            disabled={!pode}
+            onClick={() => marca(i)}
+          >
+            <span aria-hidden="true">{marcadas.includes(i.chave) && <Icone nome="ok" tamanho={11} />}</span>
           </button>
-          {i.acao && <AcaoNaCaixa acao={i.acao} />}
-        </div>
-        <span className="caixa-lado">
-          {i.alvo.tela === 'aprovar' ? (
-            <Aprovar id={i.alvo.aprovacaoId} />
-          ) : i.semConta ? (
-            <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              {t('inbox.connectAi')}
-            </Botao>
-          ) : i.acao ? (
-            <Botao pequeno tipo="fantasma" onClick={() => abre(i)}>
-              {t('inbox.open')}
-            </Botao>
-          ) : i.pendente ? (
-            <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              {t('inbox.review')}
-            </Botao>
-          ) : (
-            <button
-              type="button"
-              className="botao-icone caixa-arquivar"
-              aria-label={t('inbox.archive')}
-              title={t('inbox.archive')}
-              onClick={() => arquiva(i.chaves)}
-            >
-              <Icone nome="ok" tamanho={15} />
-            </button>
-          )}
-        </span>
+        )}
+        <button
+          type="button"
+          className="cxa-abre"
+          aria-current={aberto?.chave === i.chave ? 'true' : undefined}
+          onClick={() => (largo ? setSel(i.chave) : abre(i))}
+        >
+          <span className="cxa-avatar">{avatar(i, 40)}</span>
+          <span className="cxa-textos">
+            <span className="cxa-titulo">
+              {ehProblema(i) && (
+                <span className="cxa-perigo">
+                  <Icone nome="aviso" tamanho={14} />
+                </span>
+              )}
+              <span>
+                {i.titulo}
+                {i.vezes > 1 ? ` ×${i.vezes}` : ''}
+              </span>
+            </span>
+            {sub && <span className="cxa-sub">{sub}</span>}
+          </span>
+          <span className="cxa-quando">
+            {curto(i.em)}
+            {novo && <span className="cxa-ponto" role="img" aria-label={t('inbox.unread.label')} />}
+          </span>
+        </button>
       </li>
     )
   }
 
-  const subtitulo = [
-    pede.length ? plural('inbox.subtitle.waiting', pede.length) : '',
-    naoVistosAgora ? plural('inbox.subtitle.unread', naoVistosAgora) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const cartao = (i: ItemAgrupado) => {
+    const ap = aprovacaoDe(i, aprovacoes)
+    return (
+      <li key={i.chave} className={`cxa-pedido ${ap ? 'aprovar' : ''}`}>
+        <div className="cxa-pedido-quem">
+          {avatar(i, 24)}
+          <strong>{i.autor}</strong>
+          <span>{frase(i, ap)}</span>
+          <time>{ha(i.em)}</time>
+        </div>
+        <button type="button" className="cxa-pedido-texto" onClick={() => abre(i)}>
+          <span className="cxa-pedido-titulo">{i.titulo}</span>
+          {ap && ap.ferramenta !== 'perguntar' && <span className="cxa-pedido-sub">{i.texto}</span>}
+        </button>
+        {i.acao && <AcaoNaCaixa acao={i.acao} />}
+        {ap && ap.ferramenta !== 'perguntar' && ap.ferramenta !== 'pedir_ajuda_na_tela' ? (
+          <Aprovar id={ap.id} sempre />
+        ) : i.acao ? null : (
+          <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>
+            {i.tipo === 'proposta'
+              ? t('inbox.seeProposal')
+              : i.tipo === 'pergunta' || i.tipo === 'enquete' || ap
+                ? t('inbox.reply')
+                : t('inbox.review')}
+          </button>
+        )}
+      </li>
+    )
+  }
+
+  const novidade = (i: ItemAgrupado) => (
+    <li key={i.chave} className="cxa-novidade">
+      <button type="button" onClick={() => abre(i)}>
+        {avatar(i, 40)}
+        <span className="cxa-textos">
+          <span className="cxa-novidade-topo">
+            <span className="cxa-titulo">
+              <span>{i.titulo}</span>
+            </span>
+            <time>{ha(i.em)}</time>
+          </span>
+          <span className="cxa-sub">
+            {ehProblema(i) && (
+              <span className="cxa-perigo">
+                <Icone nome="aviso" tamanho={14} />
+              </span>
+            )}
+            <span>{i.texto}</span>
+          </span>
+        </span>
+      </button>
+    </li>
+  )
+
+  const arquivaResto = resto.length > 0 && (
+    <button
+      type="button"
+      className="cxa-botao fantasma cxa-arquiva-resto"
+      onClick={() => arquiva(resto.flatMap((i) => i.chaves))}
+    >
+      <Icone nome="arquivar" tamanho={16} />
+      {t('inbox.archiveRest')}
+    </button>
+  )
 
   return (
-    <div className={`pagina caixa ${aberto ? 'com-previa' : ''}`}>
-      <TeclasCaixa
-        ordem={ordem}
-        sel={sel}
-        setSel={setSel}
-        abre={abre}
-        arquiva={(i) => !i.pendente && arquiva(i.chaves)}
-      />
-      <header className="pagina-topo">
-        <div>
-          <h1>{t('inbox.title')}</h1>
-          <p className="discreto">{subtitulo || t('inbox.allCaughtUp')}</p>
-        </div>
-        {resto.length > 0 && (
-          <Botao pequeno tipo="fantasma" icone="ok" onClick={() => arquiva(resto.flatMap((i) => i.chaves))}>
-            {t('inbox.archiveRest')}
-          </Botao>
+    <div className="cxa">
+      <header className="cxa-topo">
+        <h1>{t('inbox.title')}</h1>
+        <nav className="cxa-filtros" aria-label={t('inbox.filter.label')}>
+          {FILTROS_CAIXA.map(([k, rotulo, f, sempre]) => {
+            const n = todos.filter(f).length
+            if (!sempre && !n && filtro !== k) return null
+            return (
+              <button
+                key={k}
+                type="button"
+                className={filtro === k ? 'sel' : ''}
+                aria-pressed={filtro === k}
+                onClick={() => {
+                  setFiltro(k)
+                  setSel(null)
+                }}
+              >
+                {t(rotulo)}
+                {k !== 'tudo' && <span className={k === 'voce' && n ? 'pede' : ''}>{n}</span>}
+              </button>
+            )
+          })}
+        </nav>
+        {esperando > 0 && <p className="cxa-esperam">{plural('inbox.waitingCount', esperando)}</p>}
+        <span className="cxa-estica" />
+        {!selecionando && ordem.length > 0 && (
+          <button
+            type="button"
+            className="cxa-botao texto cxa-escolher"
+            onClick={() => setSelecionando(true)}
+          >
+            {t('inbox.select.start')}
+          </button>
         )}
+        {arquivaResto}
       </header>
-      <div className="filtros margem-baixo">
-        {FILTROS_CAIXA.map(([k, rotuloFiltro, f]) => {
-          const n = caixa.itens.filter(DA_CAIXA).filter(f).length
-          return (
-            <button
-              key={k}
-              type="button"
-              className={`pilula ${filtro === k ? 'sel' : ''}`}
-              aria-pressed={filtro === k}
-              onClick={() => setFiltro(k)}
-            >
-              {t(rotuloFiltro)}
-              {n > 0 && <span className="discreto"> {n}</span>}
-            </button>
-          )
-        })}
-      </div>
       {itens.length === 0 ? (
-        <Vazio
-          titulo={t('inbox.allCaughtUp')}
-          texto={filtro === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}
-          estado="parado"
-        />
-      ) : (
-        <div className="caixa-corpo">
-          <div className="caixa-colunas">
+        <div className="cxa-vazio">
+          <Petalas />
+          <div>
+            <Broto cor="ouro" estado="idle" tamanho={132} seguir interativo />
+            <h2>{t('inbox.allCaughtUp')}</h2>
+            <p>{filtro === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}</p>
+            <button
+              type="button"
+              className="cxa-botao neutro"
+              onClick={() => vai(`/w/${ws}/trabalho/operacao`)}
+            >
+              {t('inbox.empty.see')}
+            </button>
+          </div>
+        </div>
+      ) : largo ? (
+        <div className="cxa-paineis">
+          <div className="cxa-lista">
+            {selecionando && (
+              <div className="cxa-lote" role="toolbar" aria-label={t('inbox.select.toolbar')}>
+                <span>{plural('inbox.select.count', escolhidos.length)}</span>
+                <button type="button" className="cxa-botao fantasma" onClick={limpa}>
+                  {t('inbox.select.clear')}
+                </button>
+                {arquivaveis.length > 0 && (
+                  <button
+                    type="button"
+                    className="cxa-botao fantasma"
+                    onClick={() => {
+                      arquiva(arquivaveis.flatMap((i) => i.chaves))
+                      limpa()
+                    }}
+                  >
+                    {t('inbox.archive')}
+                  </button>
+                )}
+                {aprovaveis.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      className="cxa-botao fantasma"
+                      disabled={ocupado}
+                      onClick={() => decide('declined')}
+                    >
+                      {t('inbox.decline')}
+                    </button>
+                    <button
+                      type="button"
+                      className="cxa-botao principal"
+                      disabled={ocupado}
+                      onClick={() => decide('approved')}
+                    >
+                      {t('inbox.select.approve', { n: aprovaveis.length })}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {erro && (
+              <p className="erro-texto pequeno" role="alert">
+                {erro}
+              </p>
+            )}
             {pede.length > 0 && (
               <section aria-label={t('inbox.filter.waiting')}>
-                <p className="secao-titulo papel-texto-atencao">
-                  {t('inbox.section.waiting', { n: pede.length })}
-                </p>
-                <ul className="caixa-lista">{pede.map(linha)}</ul>
+                <p className="cxa-grupo pede">{t('inbox.group.waiting', { n: pede.length })}</p>
+                <ul>{pede.map(linha)}</ul>
               </section>
             )}
-            {grupos.map(({ g, itens: doGrupo }) => {
-              const n = doGrupo.filter((i) => i.em > vista).length
-              return (
-                <section key={g} aria-label={t(NOME_DO_GRUPO[g])}>
-                  <p className="secao-titulo">
-                    {t(NOME_DO_GRUPO[g]).toUpperCase()}
-                    {n ? ` · ${n} ${plural('inbox.unread', n).toUpperCase()}` : ''}
-                  </p>
-                  <ul className="caixa-lista">{doGrupo.map(linha)}</ul>
-                </section>
-              )
-            })}
+            {grupos.map((g) => (
+              <section key={g.nome} aria-label={t(g.nome)}>
+                <p className="cxa-grupo">{t(g.nome)}</p>
+                <ul>{g.itens.map(linha)}</ul>
+              </section>
+            ))}
           </div>
           {aberto && (
-            <PreviaCaixa
+            <Previa
               item={aberto}
-              fecha={() => setSel(null)}
+              selecionando={selecionando}
               abre={() => abre(aberto)}
-              arquiva={() => {
-                const i = ordem.indexOf(aberto)
-                setSel(ordem[i + 1]?.chave ?? ordem[i - 1]?.chave ?? null)
-                arquiva(aberto.chaves)
-              }}
+              arquiva={() => arquivaUm(aberto)}
             />
+          )}
+        </div>
+      ) : (
+        <div className="cxa-celular">
+          {pede.length > 0 && (
+            <section aria-label={t('inbox.filter.waiting')}>
+              <p className="cxa-grupo">{t('inbox.phone.waiting')}</p>
+              <ul className="cxa-pedidos">{pede.map(cartao)}</ul>
+            </section>
+          )}
+          {resto.length > 0 && (
+            <section aria-label={t('inbox.phone.news')}>
+              <p className="cxa-grupo">{t('inbox.phone.news')}</p>
+              <ul>{resto.map(novidade)}</ul>
+              {arquivaResto}
+            </section>
           )}
         </div>
       )}

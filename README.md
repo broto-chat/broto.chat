@@ -214,7 +214,7 @@ scripts/
   instalar-vps.sh  old shortcut to the root instalar.sh
 ```
 
-The Broto and its animation engine live in [broto-chat-mascot](https://github.com/enrick-dev/broto-chat-mascot); here it comes in as the `<broto-pet>` Web Component and as the copy of the engine in `packages/mascote` (ADR 0116).
+The Broto and its animation engine live in [broto-chat-mascot](https://github.com/enrick-dev/broto-chat-mascot); here it comes in as the `<broto-pet>` Web Component and as the copy of the engine in `packages/mascot` (ADR 0116).
 
 ## Documents
 

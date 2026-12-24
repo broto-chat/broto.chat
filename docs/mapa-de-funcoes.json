@@ -13,7 +13,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Home and inbox"
+              "nome": "Home"
             }
           },
           {
@@ -23,12 +23,7 @@
         "efeito": {
           "oQue": "The team summary opens, with what needs you on top.",
           "rota": "/",
-          "ver": [
-            {
-              "papel": "button",
-              "nome": "Needs you"
-            }
-          ]
+          "ver": [{ "texto": "Needs you" }]
         }
       }
     },
@@ -74,7 +69,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Seiva Right hand"
+              "nome": "Seiva Waiting for your review"
             }
           },
           {
@@ -283,7 +278,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tasks and routines"
+              "nome": "Work"
             }
           },
           {
@@ -326,7 +321,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tasks and routines"
+              "nome": "Work"
             }
           },
           {

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pastaTemporaria } from '../packages/tipos/src/temporaria'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 // the copy script lives inside instalar.sh (the installer runs via curl | sh); here it is
 // extracted and actually run with a fake "server" that only creates the file.
@@ -10,7 +10,7 @@ const instalador = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf
 const script = instalador.split("<<'COPIA_SH'\n")[1]?.split('\nCOPIA_SH\n')[0] ?? ''
 
 function prepara() {
-  const raiz = pastaTemporaria('broto-copia-')
+  const raiz = temporaryFolder('broto-copia-')
   const bin = join(raiz, 'broto-servidor')
   writeFileSync(bin, '#!/bin/sh\n[ "$1" = copia ] && echo "database of $(date +%s%N)" > "$2"\n')
   chmodSync(bin, 0o755)
@@ -91,7 +91,7 @@ test('without the password nothing is sent offsite (never unencrypted)', () => {
 })
 
 test('broto-servidor copia without the database exits with an error and creates nothing', () => {
-  const dados = pastaTemporaria('broto-copia-sem-banco-')
+  const dados = temporaryFolder('broto-copia-sem-banco-')
   const destino = join(dados, 'copia.db')
   const main = fileURLToPath(new URL('../apps/server/src/main.ts', import.meta.url))
   const r = Bun.spawnSync(['bun', main, 'copia', destino], {

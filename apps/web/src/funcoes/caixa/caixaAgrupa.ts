@@ -1,12 +1,12 @@
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { t } from '../../comum/i18n'
 
-export type ItemAgrupado = ItemCaixa & { chaves: string[]; vezes: number; semConta: boolean }
+export type ItemAgrupado = InboxItem & { chaves: string[]; vezes: number; semConta: boolean }
 
-export const ehSemConta = (i: Pick<ItemCaixa, 'tipo' | 'texto' | 'titulo'>) =>
+export const ehSemConta = (i: Pick<InboxItem, 'tipo' | 'texto' | 'titulo'>) =>
   i.tipo === 'falha' && /falta a chave d[ao]\s+(anthropic|openai)/i.test(`${i.titulo} ${i.texto}`)
 
-export function agrupaFalhas(itens: ItemCaixa[]): ItemAgrupado[] {
+export function agrupaFalhas(itens: InboxItem[]): ItemAgrupado[] {
   const fora: ItemAgrupado[] = []
   const porGrupo = new Map<string, ItemAgrupado>()
   for (const i of itens) {

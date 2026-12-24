@@ -1,4 +1,4 @@
-import { type CargoTime, GRUPOS_PERMISSOES, type Permissao } from '@broto/tipos'
+import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -12,7 +12,7 @@ import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
 import { TopoAjustes } from './TopoAjustes'
 
-type Sel = 'todos' | 'dono' | 'admin' | string
+type Sel = 'todos' | 'owner' | 'admin' | string
 
 export function CargosSecao() {
   const { t, plural } = useT()
@@ -31,9 +31,9 @@ export function CargosSecao() {
       cor: 'vert',
     },
     {
-      id: 'dono',
+      id: 'owner',
       nome: t('settings.roles.owner.name'),
-      sub: t('settings.roles.owner.sub', { n: n((m) => m.cargo === 'dono') }),
+      sub: t('settings.roles.owner.sub', { n: n((m) => m.cargo === 'owner') }),
       cor: 'ouro',
     },
     {
@@ -109,18 +109,18 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
   const meus = new Set(painel.permissoes)
   const proprio = painel.cargosTime.find((c) => c.id === id)
   const base = painel.workspace.ajustes.permissoesTodos
-  const fixo = id === 'dono' || id === 'admin'
-  const tem = (p: Permissao) =>
+  const fixo = id === 'owner' || id === 'admin'
+  const tem = (p: Permission) =>
     fixo ? true : id === 'todos' ? base.includes(p) : (proprio?.permissoes.includes(p) ?? false)
   const nome =
     proprio?.nome ??
     (id === 'todos'
       ? t('settings.roles.all.name')
-      : id === 'dono'
+      : id === 'owner'
         ? t('settings.roles.owner.name')
         : t('settings.roles.admin.name'))
 
-  const alterna = async (p: Permissao, liga: boolean) => {
+  const alterna = async (p: Permission, liga: boolean) => {
     try {
       if (id === 'todos') {
         const antes = base
@@ -148,14 +148,14 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
   }
 
   const pessoas = painel.membros.filter((m) =>
-    id === 'todos' ? true : id === 'dono' || id === 'admin' ? m.cargo === id : m.cargos.includes(id),
+    id === 'todos' ? true : id === 'owner' || id === 'admin' ? m.cargo === id : m.cargos.includes(id),
   )
 
   return (
     <section className="cargo-detalhe">
       <header className="cargo-detalhe-topo">
         <MarcaSetor
-          setor={{ cor: proprio?.cor ?? (id === 'dono' ? 'ouro' : id === 'admin' ? 'bleu' : 'vert') }}
+          setor={{ cor: proprio?.cor ?? (id === 'owner' ? 'ouro' : id === 'admin' ? 'bleu' : 'vert') }}
           tamanho={14}
         />
         <div>
@@ -163,7 +163,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
           <p className="discreto pequeno">
             {id === 'todos'
               ? t('settings.roles.desc.all')
-              : id === 'dono'
+              : id === 'owner'
                 ? t('settings.roles.desc.owner')
                 : id === 'admin'
                   ? t('settings.roles.desc.admin')
@@ -200,7 +200,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
       </nav>
 
       {aba === 'permissoes' &&
-        GRUPOS_PERMISSOES.map((g) => (
+        PERMISSION_GROUPS.map((g) => (
           <div key={g.titulo} className="grupo-permissoes">
             <p className="grupo-permissoes-titulo">{g.titulo}</p>
             {g.itens.map((p) => {
@@ -312,11 +312,11 @@ function PessoasDoCargo({ id }: { id: Sel }) {
           <span className="linha-marcavel-textos">
             <strong>{m.id === eu ? t('settings.roles.you', { nome: m.nome }) : m.nome}</strong>
             <span className="discreto pequeno">
-              {m.cargo === 'membro'
+              {m.cargo === 'member'
                 ? m.email
                 : t('settings.roles.canDoAll', {
                     cargo:
-                      m.cargo === 'dono' ? t('settings.roles.owner.name') : t('settings.roles.admin.name'),
+                      m.cargo === 'owner' ? t('settings.roles.owner.name') : t('settings.roles.admin.name'),
                   })}
             </span>
           </span>
@@ -331,8 +331,8 @@ function AgentesDoCargo({ id }: { id: Sel }) {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   if (!painel) return null
-  const chave = id === 'todos' ? 'membro' : id
-  const fixo = id === 'dono' || id === 'admin'
+  const chave = id === 'todos' ? 'member' : id
+  const fixo = id === 'owner' || id === 'admin'
   const alterna = async (agenteId: string, liga: boolean) => {
     const a = painel.agentes.find((x) => x.id === agenteId)
     if (!a) return
@@ -376,7 +376,7 @@ function AgentesDoCargo({ id }: { id: Sel }) {
   )
 }
 
-function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime) => void }) {
+function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState('')
@@ -445,7 +445,7 @@ function NovoCargo({ fecha, criado }: { fecha: () => void; criado: (c: CargoTime
   )
 }
 
-function EditaCargo({ cargo, fecha }: { cargo: CargoTime; fecha: () => void }) {
+function EditaCargo({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(cargo.nome)

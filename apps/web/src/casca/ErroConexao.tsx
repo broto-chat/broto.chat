@@ -15,7 +15,7 @@ export function ErroConexaoVista({ aoTentar, tentando, painel }: Props & { paine
       semJardim
       cabecalho={
         <div className="trio" aria-hidden="true">
-          <Broto cor="ouro" tamanho={44} estado="parado" expressao="triste" />
+          <Broto cor="ouro" tamanho={44} estado="idle" expressao="triste" />
         </div>
       }
     >

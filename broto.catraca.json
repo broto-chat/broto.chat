@@ -1,6 +1,5 @@
 {
   "mascara-segredo-so-por-funcao": {},
-  "nome-antigo-do-repositorio": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
@@ -16,27 +15,27 @@
     "apps/maquina/src/tela.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
-    "packages/motor/src/ferramentas/comum.ts": 1,
-    "packages/motor/src/ferramentas/processos.ts": 1,
-    "packages/motor/src/provedores/claudeCode.ts": 2
+    "packages/engine/src/providers/claudeCode.ts": 2,
+    "packages/engine/src/tools/common.ts": 1,
+    "packages/engine/src/tools/processes.ts": 1
   },
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
   "cor-so-por-token": {
-    "apps/web/src/demo/instala.ts": 13,
+    "apps/web/src/demo/install.ts": 13,
     "apps/web/src/entrada.css": 3,
     "apps/web/src/equipe.css": 3,
     "apps/web/src/estilo.css": 9,
     "apps/web/src/funcoes/ajustes/AdicionaConta.tsx": 5,
     "apps/web/src/funcoes/ajustes/ia/IaEUso.tsx": 6,
-    "apps/web/src/molde.css": 27,
+    "apps/web/src/molde.css": 24,
     "apps/web/src/primitivas/IconeApp.tsx": 1
   },
   "movimento-so-por-token": {
     "apps/web/src/entrada.css": 2,
     "apps/web/src/equipe.css": 6,
     "apps/web/src/estilo.css": 24,
-    "apps/web/src/molde.css": 57
+    "apps/web/src/molde.css": 44
   },
   "controle-nativo": {
     "apps/web/src/comum/ComQuem.tsx": 3,
@@ -48,19 +47,19 @@
   "sem-travessao": {
     "apps/web/src/comum/Gestao.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 1,
-    "apps/web/src/funcoes/biblioteca/Biblioteca.tsx": 1,
     "apps/web/src/funcoes/equipe/Governanca.tsx": 3,
     "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
-    "packages/motor/src/conteudoDeFora.ts": 1,
-    "packages/motor/src/curadoria.ts": 2,
-    "packages/motor/src/ferramentas/comumGestao.ts": 3,
-    "packages/motor/src/ferramentas/gestao.ts": 1,
-    "packages/motor/src/ferramentas/wiki.ts": 1,
-    "packages/motor/src/motor/comum.ts": 3,
-    "packages/motor/src/motor/contexto.ts": 1
+    "packages/engine/src/curation.ts": 2,
+    "packages/engine/src/engine/common.ts": 3,
+    "packages/engine/src/engine/context.ts": 1,
+    "packages/engine/src/outsideContent.ts": 1,
+    "packages/engine/src/tools/commonManagement.ts": 3,
+    "packages/engine/src/tools/management.ts": 1,
+    "packages/engine/src/tools/wiki.ts": 1
   },
+  "nome-antigo-do-repositorio": {},
   "timer-zero": {
     "apps/desktop/src/principal/notch/notchEventos.test.ts": 1
   },
@@ -69,7 +68,7 @@
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/casca/Atalhos.tsx": 1,
     "apps/web/src/casca/Busca.tsx": 2,
-    "apps/web/src/casca/Casca.tsx": 2,
+    "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
     "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,
@@ -88,7 +87,7 @@
     "apps/web/src/primitivas/Estados.tsx": 1,
     "apps/web/src/primitivas/Jardim.tsx": 1,
     "apps/web/src/primitivas/Modal.tsx": 1,
-    "packages/motor/src/conteudoDeFora.ts": 2
+    "packages/engine/src/outsideContent.ts": 2
   },
   "sem-any": {},
   "markdown-fora-de-docs": {
@@ -107,7 +106,7 @@
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/casca/Atalhos.tsx": 1,
     "apps/web/src/casca/Busca.tsx": 2,
-    "apps/web/src/casca/Casca.tsx": 2,
+    "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
     "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,
@@ -127,19 +126,19 @@
     "apps/web/src/primitivas/Estados.tsx": 1,
     "apps/web/src/primitivas/Jardim.tsx": 1,
     "apps/web/src/primitivas/Modal.tsx": 1,
-    "packages/mascote/src/motor/acessorios.ts": 8,
-    "packages/mascote/src/motor/acoes.ts": 26,
-    "packages/mascote/src/motor/base.ts": 13,
-    "packages/mascote/src/motor/chapeus3d.ts": 4,
-    "packages/mascote/src/motor/cores.ts": 6,
-    "packages/mascote/src/motor/expressoes.ts": 5,
-    "packages/mascote/src/motor/forma.ts": 15,
-    "packages/mascote/src/motor/marcas.ts": 12,
-    "packages/mascote/src/motor/motor.ts": 56,
-    "packages/mascote/src/motor/olhos.ts": 45,
-    "packages/mascote/src/motor/reacoes.ts": 29,
-    "packages/mascote/src/motor/vida.ts": 18,
-    "packages/motor/src/conteudoDeFora.ts": 2
+    "packages/engine/src/outsideContent.ts": 2,
+    "packages/mascot/src/engine/accessories.ts": 8,
+    "packages/mascot/src/engine/actions.ts": 26,
+    "packages/mascot/src/engine/base.ts": 13,
+    "packages/mascot/src/engine/colors.ts": 6,
+    "packages/mascot/src/engine/dHats3.ts": 4,
+    "packages/mascot/src/engine/engine.ts": 56,
+    "packages/mascot/src/engine/expressions.ts": 5,
+    "packages/mascot/src/engine/eyes.ts": 45,
+    "packages/mascot/src/engine/marks.ts": 12,
+    "packages/mascot/src/engine/reactions.ts": 29,
+    "packages/mascot/src/engine/shape.ts": 15,
+    "packages/mascot/src/engine/vida.ts": 18
   },
   "remendo-de-ordem": {
     "apps/web/src/comum/BotaoDitar.tsx": 1,
@@ -150,8 +149,8 @@
   "alocacao-no-quadro": {},
   "arquivo-grande": {
     "apps/desktop/src/principal/inicio/main.ts": 1135,
-    "packages/db/src/migracoes.ts": 1039,
-    "packages/mascote/src/motor/reacoes.ts": 997
+    "packages/db/src/migrations.ts": 1039,
+    "packages/mascot/src/engine/reactions.ts": 997
   },
   "temporaria-de-teste": {},
   "fora-da-estrutura": {},

@@ -2,17 +2,17 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { config } from '../packages/config/src/index'
+import { openLocalBridge } from '../packages/engine/src/evaluation/cega/caseBridge'
 import {
-  avalia,
-  type CasoDeAvaliacao,
-  type ResultadoDaAvaliacao,
-} from '../packages/motor/src/avaliacao/cega/avaliacaoCega'
-import { abrePonteLocal } from '../packages/motor/src/avaliacao/cega/ponteDoCaso'
-import type { Provedor } from '../packages/motor/src/historico'
-import { anthropic } from '../packages/motor/src/provedores/anthropic'
-import { claudeCode } from '../packages/motor/src/provedores/claudeCode'
-import { openai } from '../packages/motor/src/provedores/openai'
-import { pastaTemporaria } from '../packages/tipos/src/temporaria'
+  type EvaluationCase,
+  type EvaluationResult,
+  evaluate,
+} from '../packages/engine/src/evaluation/cega/cegaEvaluation'
+import type { Provider } from '../packages/engine/src/history'
+import { anthropic } from '../packages/engine/src/providers/anthropic'
+import { claudeCode } from '../packages/engine/src/providers/claudeCode'
+import { openai } from '../packages/engine/src/providers/openai'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 const AJUDA = `Blind evaluation of two versions of a prompt or skill.
 
@@ -31,7 +31,7 @@ export function provedorDe(
   fornecedor: string,
   c = config(),
   acha: (bin: string) => string | null = (bin) => Bun.which(bin),
-): Provedor {
+): Provider {
   if (fornecedor === 'claude-code') {
     const bin = acha(c.CLAUDE_BIN)
     if (!bin) throw new Error(`could not find ${c.CLAUDE_BIN}: install Claude Code or set CLAUDE_BIN`)
@@ -55,7 +55,7 @@ export function separaModelo(valor: string): { fornecedor: string; modelo: strin
   return { fornecedor: valor.slice(0, i), modelo: valor.slice(i + 1) }
 }
 
-export function resumo(r: ResultadoDaAvaliacao): string {
+export function resumo(r: EvaluationResult): string {
   return [
     `Case ${r.caso}: ${r.rodadas.length} rounds, candidate ${r.candidato}, judge ${r.juiz}.`,
     `${r.versoes.A} (A) won ${r.placar.A}, ${r.versoes.B} (B) won ${r.placar.B}, ${r.placar.empate} tie(s).`,
@@ -77,13 +77,13 @@ async function roda(values: {
   juiz: string
   saida: string
 }) {
-  const caso = JSON.parse(readFileSync(values.caso, 'utf8')) as CasoDeAvaliacao
+  const caso = JSON.parse(readFileSync(values.caso, 'utf8')) as EvaluationCase
   const versao = (caminho: string) => ({ nome: basename(caminho), sistema: readFileSync(caminho, 'utf8') })
   const candidato = separaModelo(values.candidato)
   const juiz = separaModelo(values.juiz)
-  const ponte = (fornecedor: string) => (fornecedor === 'claude-code' ? abrePonteLocal() : undefined)
-  const pasta = pastaTemporaria('broto-avaliacao-')
-  const r = await avalia({
+  const ponte = (fornecedor: string) => (fornecedor === 'claude-code' ? openLocalBridge() : undefined)
+  const pasta = temporaryFolder('broto-avaliacao-')
+  const r = await evaluate({
     caso,
     a: versao(values.a),
     b: versao(values.b),

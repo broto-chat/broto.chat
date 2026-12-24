@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Button } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { OrigemDaHabilidade, PedidosDaHabilidade, TextoDaHabilidade } from './LeituraHabilidade'
 
 export function ParaRevisar({
@@ -20,13 +20,13 @@ export function ParaRevisar({
   const [propostas, setPropostas] = useState<Skill[]>([])
   const [aberta, setAberta] = useState('')
   const [erro, setErro] = useState('')
-  useCarrega(
-    async (vivo) => {
+  useLoad(
+    async (alive) => {
       try {
         const todas = await api.habilidades(ws)
-        if (vivo()) setPropostas(todas.filter((h) => h.estado === 'proposed'))
+        if (alive()) setPropostas(todas.filter((h) => h.estado === 'proposed'))
       } catch (x) {
-        if (vivo()) setErro((x as Error).message)
+        if (alive()) setErro((x as Error).message)
       }
     },
     [ws],
@@ -45,13 +45,13 @@ export function ParaRevisar({
           <li key={h.id}>
             <div className="habilidade-topo">
               <span className="habilidade-caixa" aria-hidden="true">
-                <Icone nome="raio" tamanho={16} />
+                <Icon nome="raio" tamanho={16} />
               </span>
               <div>
                 <h3>{h.titulo}</h3>
                 <code>/{h.nome}</code>
               </div>
-              <Botao
+              <Button
                 pequeno
                 aria-expanded={aberta === h.id}
                 aria-label={t(aberta === h.id ? 'library.skills.closeOne' : 'library.skills.readOne', {
@@ -60,7 +60,7 @@ export function ParaRevisar({
                 onClick={() => setAberta(aberta === h.id ? '' : h.id)}
               >
                 {aberta === h.id ? t('library.skills.closeText') : t('library.skills.read')}
-              </Botao>
+              </Button>
             </div>
             {h.descricao && <p>{h.descricao}</p>}
             {h.origem && <OrigemDaHabilidade origem={h.origem} />}
@@ -93,13 +93,13 @@ function Leitura({
   const [revisao, setRevisao] = useState<SkillReview | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  useCarrega(
-    async (vivo) => {
+  useLoad(
+    async (alive) => {
       try {
         const r = await api.revisaoHabilidade(ws, habilidade.id)
-        if (vivo()) setRevisao(r)
+        if (alive()) setRevisao(r)
       } catch (x) {
-        if (vivo()) setErro((x as Error).message)
+        if (alive()) setErro((x as Error).message)
       }
     },
     [ws, habilidade.id],
@@ -126,12 +126,12 @@ function Leitura({
       {erro && <p className="erro-texto">{erro}</p>}
       <div className="linha">
         <span className="espaco" />
-        <Botao tipo="fantasma" pequeno onClick={descarta}>
+        <Button tipo="fantasma" pequeno onClick={descarta}>
           {t('library.skills.discard')}
-        </Botao>
-        <Botao tipo="principal" pequeno icone="ok" disabled={!revisao || ocupado} onClick={ativa}>
+        </Button>
+        <Button tipo="principal" pequeno icone="ok" disabled={!revisao || ocupado} onClick={ativa}>
           {t('library.skills.activate')}
-        </Botao>
+        </Button>
       </div>
     </>
   )

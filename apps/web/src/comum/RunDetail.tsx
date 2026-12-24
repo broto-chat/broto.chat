@@ -2,9 +2,9 @@ import type { Delegation, Effect, InputEventRecord, Step } from '@broto/types'
 import { useId, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
-import { useCarrega } from '../ganchos/carga'
-import { Etiqueta, hora, quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { useLoad } from '../ganchos/load'
+import { baseHour, Label, when } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { Modal } from '../primitivas/Modal'
 import { currentLanguage, type Key, useT } from './i18n'
 import { footerTools, MAX_LABELS, orderLabels, searchText } from './searchTrace'
@@ -30,7 +30,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const [d, setD] = useState<Awaited<ReturnType<typeof api.detalheExecucao>> | null>(null)
   const [error, setError] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     api
       .detalheExecucao(ws, id)
       .then(setD)
@@ -43,7 +43,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
   return (
     <Modal
       titulo={e?.titulo || t('common.run.title')}
-      texto={e ? `${quando(e.criadoEm)} · ${e.estado}` : ''}
+      texto={e ? `${when(e.criadoEm)} · ${e.estado}` : ''}
       fecha={fecha}
       largura="medio"
     >
@@ -56,16 +56,16 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
             <h3>{t('common.run.why')}</h3>
             {d.origem ? (
               <p>
-                <Icone nome="bot" tamanho={14} />{' '}
+                <Icon nome="bot" tamanho={14} />{' '}
                 {t('common.run.asked', { name: nome(d.origem.deAgenteId), request: d.origem.pedido })}
               </p>
             ) : d.eventos.length ? (
               <ul className="traco-lista">
                 {d.eventos.map((ev) => (
                   <li key={ev.id}>
-                    <Etiqueta papel="neutro">{t(ORIGIN[ev.tipo])}</Etiqueta>
+                    <Label papel="neutro">{t(ORIGIN[ev.tipo])}</Label>
                     <span className="traco-texto">{ev.texto}</span>
-                    <span className="discreto pequeno">{hora(ev.criadoEm)}</span>
+                    <span className="discreto pequeno">{baseHour(ev.criadoEm)}</span>
                   </li>
                 ))}
               </ul>
@@ -86,13 +86,13 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
                     <SearchStep key={`${p.em}-${i}`} passo={p} busca={p.busca} />
                   ) : (
                     <li key={`${p.em}-${i}`}>
-                      <Icone
+                      <Icon
                         nome={p.estado === 'feito' ? 'feito' : p.estado === 'falhou' ? 'falhou' : 'relogio'}
                         tamanho={14}
                         className={p.estado === 'falhou' ? 'papel-texto-erro' : ''}
                       />
                       <span className="traco-texto">{p.texto}</span>
-                      <span className="discreto pequeno">{hora(p.em)}</span>
+                      <span className="discreto pequeno">{baseHour(p.em)}</span>
                     </li>
                   ),
                 )}
@@ -108,7 +108,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
               <ul className="traco-lista">
                 {d.efeitos.map((ef) => (
                   <li key={ef.id}>
-                    <Etiqueta papel={EFFECT[ef.estado].papel}>{t(EFFECT[ef.estado].texto)}</Etiqueta>
+                    <Label papel={EFFECT[ef.estado].papel}>{t(EFFECT[ef.estado].texto)}</Label>
                     <code className="traco-ferramenta">{ef.ferramenta}</code>
                     <span className="traco-texto discreto">{ef.resultado.slice(0, 160)}</span>
                   </li>
@@ -126,7 +126,7 @@ export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
               <ul className="traco-lista">
                 {d.delegacoes.map((x) => (
                   <li key={x.id}>
-                    <Etiqueta papel="neutro">{x.estado}</Etiqueta>
+                    <Label papel="neutro">{x.estado}</Label>
                     <span className="traco-texto">
                       {nome(x.paraAgenteId)}: {x.pedido}
                     </span>
@@ -165,7 +165,7 @@ export function SearchStep({ passo, busca }: { passo: Step; busca: NonNullable<S
   const rest = order.length - shown.length
   return (
     <li>
-      <Icone nome={vazio ? 'busca' : 'feito'} tamanho={14} className={vazio ? 'discreto' : ''} />
+      <Icon nome={vazio ? 'busca' : 'feito'} tamanho={14} className={vazio ? 'discreto' : ''} />
       <div className="traco-busca">
         <span className="traco-texto">
           {texto} · <span className={vazio ? 'discreto' : ''}>{resultado}</span>
@@ -199,7 +199,7 @@ export function SearchStep({ passo, busca }: { passo: Step; busca: NonNullable<S
           </ul>
         )}
       </div>
-      <span className="discreto pequeno">{hora(passo.em)}</span>
+      <span className="discreto pequeno">{baseHour(passo.em)}</span>
     </li>
   )
 }

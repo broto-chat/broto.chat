@@ -8,9 +8,9 @@ import {
   skillOriginUrl,
 } from '@broto/types'
 import { useT } from '../../comum/i18n'
-import { Etiqueta, type Papel } from '../../primitivas/base'
+import { Label, type Role } from '../../primitivas/base'
 
-const SINAIS: Record<SkillSignal, { papel: Papel; icone: string }> = {
+const SINAIS: Record<SkillSignal, { papel: Role; icone: string }> = {
   download_and_run: { papel: 'risco', icone: 'aviso' },
   install: { papel: 'atencao', icone: 'download' },
   network: { papel: 'neutro', icone: 'globo' },
@@ -25,10 +25,10 @@ export function PedidosDaHabilidade({ pede, linhas }: SkillRequests) {
       {pede.map((sinal) => {
         const onde = linhas.find((l) => l.sinal === sinal)
         return (
-          <Etiqueta key={sinal} papel={SINAIS[sinal].papel} icone={SINAIS[sinal].icone}>
+          <Label key={sinal} papel={SINAIS[sinal].papel} icone={SINAIS[sinal].icone}>
             {t(`library.asks.${sinal}`)}
             {onde && ` · ${onde.caminho}:${onde.linha}`}
-          </Etiqueta>
+          </Label>
         )
       })}
     </div>
@@ -80,9 +80,9 @@ export function OrigemDaHabilidade({ origem }: { origem: SkillOrigin }) {
       rel="noreferrer"
       title={t('library.skills.originTitle')}
     >
-      <Etiqueta papel="agendado" icone="link">
+      <Label papel="agendado" icone="link">
         {t('library.skills.outside')}
-      </Etiqueta>
+      </Label>
       <span>{origem.repositorio}</span>
       <code>{origem.commit.slice(0, 7)}</code>
     </a>

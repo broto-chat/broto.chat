@@ -17,7 +17,20 @@ export function routinesRoutes({
   doEscopo,
   exige,
   conversaVisivel,
+  exigeFalar,
 }: RouteContext) {
+  const usableAgent = (c: Parameters<typeof exige>[0], agentId: string) => {
+    exige(c, 'rotinas.criar')
+    const agent = ofWs(db.agent(agentId), c.get('workspace'))
+    if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
+    exigeFalar(c, agent)
+  }
+  const editableRoutine = (c: Parameters<typeof exige>[0], routineId: string) => {
+    const routine = ofWs(db.routine(routineId), c.get('workspace'))
+    usableAgent(c, routine.agenteId)
+    return routine
+  }
+
   w.get('/routines', (c) => {
     const ws = c.get('workspace').id
     return c.json(
@@ -31,7 +44,6 @@ export function routinesRoutes({
 
   w.post('/routines', async (c) => {
     const ws = c.get('workspace')
-    exige(c, 'rotinas.criar')
     const b = await body(
       c,
       z.object({
@@ -57,7 +69,7 @@ export function routinesRoutes({
         throw new RequestError(400, 'GitHub routine: {reason}.', { reason: error as Error })
       }
     }
-    ofWs(db.agent(b.agenteId), ws)
+    usableAgent(c, b.agenteId)
     if (b.conversaId) conversaVisivel(c, b.conversaId)
     const webhook = b.gatilho === 'webhook'
     const { evento: _event, repo: _repo, ...dados } = b
@@ -80,7 +92,7 @@ export function routinesRoutes({
 
   w.patch('/routines/:id', async (c) => {
     const ws = c.get('workspace')
-    const r = ofWs(db.routine(c.req.param('id')), ws)
+    const r = editableRoutine(c, c.req.param('id'))
     const b = await body(
       c,
       z.object({
@@ -102,14 +114,38 @@ export function routinesRoutes({
       ...b,
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })
-    if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: fresh })
-    return c.json(fresh && withDescription(fresh))
+    if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
+    return c.json(fresh && withDescription(withoutSecret(fresh)))
+  })
+
+  w.post('/routines/:id/trust', async (c) => {
+    const ws = c.get('workspace')
+    exige(c, 'rotinas.criar')
+    const r = ofWs(db.routine(c.req.param('id')), ws)
+    if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
+    if (!leitor(c).decide(r.agenteId))
+      throw new RequestError(403, 'Only who can approve for this agent can do this.')
+    if (r.gatilho === 'schedule') throw new RequestError(400, 'A scheduled routine gets no outside text.')
+    const { trusted } = await body(c, z.object({ trusted: z.boolean() }))
+    const fresh = db.updateRoutine(r.id, { trustedSource: trusted })
+    if (!fresh) throw new RequestError(404, 'Not found.')
+    db.register({
+      workspaceId: ws.id,
+      tipo: trusted ? 'rotina.liberada' : 'rotina.travada',
+      atorTipo: 'person',
+      atorId: c.get('pessoa').id,
+      resumo: trusted
+        ? `Marked the source of the routine ${r.nome} as their own system`
+        : `Removed the own system mark from the routine ${r.nome}`,
+      dados: { rotinaId: r.id, agenteId: r.agenteId },
+    })
+    avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
+    return c.json(withDescription(withoutSecret(fresh)))
   })
 
   w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
-    const r = ofWs(db.routine(c.req.param('id')), ws)
-    if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
+    const r = editableRoutine(c, c.req.param('id'))
     if (r.gatilho !== 'webhook') throw new RequestError(400, 'Only a webhook routine has an address.')
     const fresh = db.swapRoutineToken(r.id, triggerToken())
     if (!fresh) throw new RequestError(404, 'Not found.')
@@ -128,15 +164,14 @@ export function routinesRoutes({
   })
 
   w.post('/routines/:id/run', (c) => {
-    const ws = c.get('workspace')
-    const r = ofWs(db.routine(c.req.param('id')), ws)
+    const r = editableRoutine(c, c.req.param('id'))
     const d = motor.fireRoutine(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
     if (!d) throw new RequestError(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })
 
   w.delete('/routines/:id', (c) => {
-    const r = ofWs(db.routine(c.req.param('id')), c.get('workspace'))
+    const r = editableRoutine(c, c.req.param('id'))
     db.deleteRoutine(r.id)
     return c.json({ ok: true })
   })

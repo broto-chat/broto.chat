@@ -143,10 +143,10 @@
       "id": "controle-nativo",
       "padrao": "<select|type=\"(checkbox|radio|date|time|range|color)\"",
       "arquivos": ["apps/web/src/*.tsx"],
-      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitivas (Escolha, DataEscolha, HoraEscolha, Numero). Missing a piece? It goes into primitivas/, never local to the screen.",
+      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitivas (Choice, DateChoice, HourChoice, NumberChoice). Missing a piece? It goes into primitivas/, never local to the screen.",
       "exemplos": {
         "casa": ["<select value={valor}>", "<input type=\"checkbox\" />", "<input type=\"date\" />"],
-        "naoCasa": ["<Escolha valor={valor} />", "<input type=\"text\" />"]
+        "naoCasa": ["<Choice valor={valor} />", "<input type=\"text\" />"]
       }
     },
     {
@@ -274,11 +274,11 @@
         "casa": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
         "naoCasa": ["useCarrega(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
       },
-      "mensagem": "Effects only in the named hooks of apps/web/src/ganchos. API data: useCarrega (with notice, aCada and wait). DOM event: useEvento. Workspace notices: useAvisos. Time: useDepois, useAte, useIntervalo, useRelogio. Focus, scroll and measure: useFoco, useRolaAte, useAtributo, useAlturaDoTexto, useSegueOFim, useAoRedimensionar, useVisivel, useMidia. State that copies a prop: useQuandoMuda, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in ganchos/. Missing a hook? It goes into ganchos/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/ganchos: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
+      "mensagem": "Effects only in the named hooks of apps/web/src/ganchos. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in ganchos/. Missing a hook? It goes into ganchos/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/ganchos: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
     },
     {
       "id": "gancho-generico-so-em-ganchos",
-      "padrao": "ganchos/interno",
+      "padrao": "ganchos/(interno|internal)",
       "arquivos": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
@@ -289,16 +289,19 @@
       ],
       "exemplos": {
         "casa": [
-          "import { useSincroniza } from '../ganchos/interno'",
-          "import { useAoMontar } from '@/ganchos/interno'"
+          "import { useSync } from '../ganchos/internal'",
+          "import { useOnMount } from '@/ganchos/internal'",
+          "import { useSincroniza } from '../ganchos/interno'"
         ],
         "naoCasa": [
+          "import { useSync } from './internal'",
+          "import { useLoad } from '../ganchos/load'",
+          "import { useLoad } from '@/ganchos/load'",
           "import { useSincroniza } from './interno'",
-          "import { useCarrega } from '../ganchos/carga'",
-          "import { useCarrega } from '@/ganchos/carga'"
+          "import { useCarrega } from '../ganchos/carga'"
         ]
       },
-      "mensagem": "useSincroniza, useAoMontar, useAoDesmontar and the like are useEffect under another name and live only inside apps/web/src/ganchos and apps/mobile/src/ganchos. Use a hook named for what it does, or create one in ganchos/ (with a test) that uses the internal one inside."
+      "mensagem": "useSync, useOnMount, useOnUnmount (useSincroniza, useAoMontar and useAoDesmontar on mobile) and the like are useEffect under another name and live only inside apps/web/src/ganchos and apps/mobile/src/ganchos. Use a hook named for what it does, or create one in ganchos/ (with a test) that uses the internal one inside."
     },
     {
       "id": "rota-fora-da-pasta",
@@ -458,10 +461,10 @@
           "apps/mobile/src/util.ts"
         ],
         "naoCasa": [
-          "apps/web/src/funcoes/caixa/Caixa.tsx",
+          "apps/web/src/funcoes/inbox/Inbox.tsx",
           "apps/web/src/primitivas/Botao.tsx",
           "apps/web/src/main.tsx",
-          "apps/web/src/estilo.css",
+          "apps/web/src/style.css",
           "apps/web/src/broto.d.ts",
           "apps/desktop/src/principal/inicio/main.ts",
           "apps/desktop/src/preload/app.ts",
@@ -487,7 +490,7 @@
         "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
         "naoCasa": [
           "<h3>{t('settings.appearance.title')}</h3>",
-          "useState<Tema>(temaSalvo())",
+          "useState<Theme>(savedTheme())",
           "const f = (a: number) => a < 3"
         ]
       }

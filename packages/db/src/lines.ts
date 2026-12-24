@@ -22,6 +22,8 @@ import {
   type Delivery,
   type Department,
   type Effect,
+  englishChangeData,
+  englishItem,
   englishPart,
   englishRole,
   englishText,
@@ -301,6 +303,7 @@ export const toRun = (l: Line): Run => ({
   modelo: or(l.model),
   contaId: or(l.account_id),
   ...(n(l.background) ? { segundoPlano: true } : {}),
+  ...(n(l.outside_origin) ? { outsideOrigin: true } : {}),
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),
 })
@@ -320,6 +323,7 @@ export const toInputEvent = (l: Line): InputEventRecord => ({
   titulo: s(l.title),
   estado: s(l.state) as InputEventRecord['estado'],
   execucaoId: or(l.run_id),
+  ...(n(l.outside_origin) ? { outsideOrigin: true } : {}),
   prontoEm: n(l.ready_at),
   criadoEm: n(l.created_at),
 })
@@ -389,6 +393,9 @@ export const toApproval = (l: Line): Approval & { chamadaId: string } => ({
   criadoEm: n(l.created_at),
 })
 
+const changeData = (l: Line, raw: unknown) =>
+  englishChangeData(s(l.target_type) as ManagementChange['alvoTipo'], json<Record<string, unknown>>(raw, {}))
+
 export const toChange = (l: Line): ManagementChange => ({
   id: s(l.id),
   workspaceId: s(l.workspace_id),
@@ -396,8 +403,8 @@ export const toChange = (l: Line): ManagementChange => ({
   alvoId: s(l.target_id),
   alvoNome: s(l.target_name),
   acao: s(l.action) as ManagementChange['acao'],
-  antes: l.before_data == null ? null : json<Record<string, unknown>>(l.before_data, {}),
-  depois: json<Record<string, unknown>>(l.after_data, {}),
+  antes: l.before_data == null ? null : changeData(l, l.before_data),
+  depois: changeData(l, l.after_data),
   autorTipo: s(l.author_type) as ManagementChange['autorTipo'],
   autorId: or(l.author_id),
   emNomeDe: or(l.on_behalf_of),
@@ -417,7 +424,7 @@ export const toProposal = (l: Line): Proposal => ({
   conversaId: or(l.conversation_id),
   titulo: s(l.title),
   porque: s(l.why),
-  itens: json<ManagementItem[]>(l.items, []),
+  itens: json<ManagementItem[]>(l.items, []).map(englishItem),
   estado: s(l.state) as Proposal['estado'],
   decididaPor: or(l.decided_by),
   decididaEm: l.decided_at == null ? null : n(l.decided_at),
@@ -520,6 +527,7 @@ export const toRoutine = (l: Line): Routine => ({
   gatilho: (s(l.trigger_type) || 'schedule') as Routine['gatilho'],
   token: null,
   temEndereco: or(l.token_hash) !== null,
+  ...(l.trusted_source ? { trustedSource: true } : {}),
   criadoEm: n(l.created_at),
 })
 

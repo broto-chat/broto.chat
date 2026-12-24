@@ -11,11 +11,11 @@ import {
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
-import { useAvisos } from '../ganchos/avisos'
-import { useCarrega } from '../ganchos/carga'
+import { useLoad } from '../ganchos/load'
+import { useNotices } from '../ganchos/notices'
 import { Broto } from '../primitivas/Broto'
-import { Botao, Etiqueta, quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Button, Label, when } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { currentLanguage, type Key, t, useT } from './i18n'
 
 const decided = new Map<string, Proposal>()
@@ -24,7 +24,7 @@ function useProposal(id: string) {
   const ws = useEstado((e) => e.ws) as string
   const openItem = useEstado((e) => e.painel?.propostas?.find((p) => p.id === id))
   const [other, setOther] = useState<Proposal | undefined>(decided.get(id))
-  useCarrega(() => {
+  useLoad(() => {
     if (openItem || other) return
     api
       .propostas(ws)
@@ -34,7 +34,7 @@ function useProposal(id: string) {
       })
       .catch(() => {})
   }, [ws, id, openItem, other])
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo === 'proposta' && a.proposta.id === id) {
       decided.set(id, a.proposta)
       setOther(a.proposta)
@@ -117,7 +117,7 @@ export function ProposalCard({ id }: { id: string }) {
         {author && <Broto cor={author.cor} agenteId={author.id} expressao={author.expressao} tamanho={18} />}
         <strong className="proposta-titulo">{p.titulo}</strong>
         <span className="espaco" />
-        <Etiqueta papel={STATE[p.estado].papel}>{t(STATE[p.estado].texto)}</Etiqueta>
+        <Label papel={STATE[p.estado].papel}>{t(STATE[p.estado].texto)}</Label>
       </header>
       {p.porque && <p className="proposta-porque">{p.porque}</p>}
       <ol className="proposta-itens">
@@ -139,7 +139,7 @@ export function ProposalCard({ id }: { id: string }) {
                   })
                 }
               >
-                <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={12} />
+                <Icon nome={aberto ? 'baixo' : 'direita'} tamanho={12} />
                 <span>{describeItem(item, nome)}</span>
               </button>
               {aberto && lines.length > 0 && (
@@ -158,7 +158,7 @@ export function ProposalCard({ id }: { id: string }) {
       {error && <p className="erro-texto pequeno">{error}</p>}
       {p.estado === 'open' ? (
         <div className="linha proposta-acoes">
-          <Botao
+          <Button
             pequeno
             tipo="principal"
             icone="ok"
@@ -168,14 +168,14 @@ export function ProposalCard({ id }: { id: string }) {
             {p.itens.length > 1
               ? t('common.governance.applyAll', { n: p.itens.length })
               : t('common.governance.apply')}
-          </Botao>
-          <Botao pequeno tipo="fantasma" disabled={busy} onClick={() => decide(api.recusaProposta)}>
+          </Button>
+          <Button pequeno tipo="fantasma" disabled={busy} onClick={() => decide(api.recusaProposta)}>
             {t('common.governance.refuse')}
-          </Botao>
+          </Button>
         </div>
       ) : (
         p.decididaEm && (
-          <p className="discreto pequeno">{t('common.governance.decided', { when: quando(p.decididaEm) })}</p>
+          <p className="discreto pequeno">{t('common.governance.decided', { when: when(p.decididaEm) })}</p>
         )
       )}
     </section>
@@ -213,7 +213,7 @@ export function UndoChange({
           }
         }}
       >
-        <Icone nome="desfazer" tamanho={12} /> {t('common.governance.undo')}
+        <Icon nome="desfazer" tamanho={12} /> {t('common.governance.undo')}
       </button>
       {error && <span className="erro-texto pequeno">{error}</span>}
     </span>

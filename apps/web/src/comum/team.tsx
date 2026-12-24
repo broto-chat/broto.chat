@@ -11,7 +11,7 @@ import type { Panel } from '../cliente/api'
 import { api } from '../cliente/api'
 import { go } from '../cliente/route'
 import { current } from '../cliente/store'
-import { avisa, avisaErro } from '../primitivas/Avisos'
+import { noticesNotify, notifyError } from '../primitivas/Notices'
 import { plural, t } from './i18n'
 
 export function myContext(p: Panel, eu: string): PermissionContext {
@@ -47,7 +47,7 @@ export async function conversationWith(a: Agent) {
       (await api.conversaCom(ws, a.id))
     go(`/w/${ws}/c/${c.id}`)
   } catch (e) {
-    avisaErro(e)
+    notifyError(e)
   }
 }
 
@@ -68,7 +68,7 @@ export async function changeInBatch(
     if (r.feitos.length) {
       const names = mergeNames(r.feitos.map((a) => a.nome))
       const done = new Set(r.feitos.map((a) => a.id))
-      avisa(text(names), {
+      noticesNotify(text(names), {
         desfazer: async () => {
           await api.lote(
             ws,
@@ -78,7 +78,7 @@ export async function changeInBatch(
       })
     }
     if (r.recusados.length)
-      avisa(
+      noticesNotify(
         plural('common.team.refused', r.recusados.length, {
           names: mergeNames(r.recusados.map((x) => x.nome)),
           reason: r.recusados[0]?.motivo ?? '',
@@ -87,7 +87,7 @@ export async function changeInBatch(
       )
     return r
   } catch (e) {
-    avisaErro(e)
+    notifyError(e)
   }
 }
 

@@ -4,13 +4,13 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useEvento } from '../../ganchos/evento'
+import { useEvent } from '../../ganchos/event'
 import { Broto } from '../../primitivas/Broto'
-import { Interruptor, iniciais, quando } from '../../primitivas/base'
-import { DataEscolha, Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Interruptor, initial, when } from '../../primitivas/base'
+import { Choice, DateChoice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
-import { opcoesAgentes } from '../../primitivas/opcoes'
+import { agentOptions } from '../../primitivas/options'
 import { Provas } from './Provas'
 import { diaDoInput } from './prazoDaTarefa'
 import { COLUNAS } from './Tarefas'
@@ -33,7 +33,7 @@ export function DetalheTarefa({
   const eu = useEstado((e) => e.conta?.pessoa?.id)
   const [comentario, setComentario] = useState('')
   const [descricao, setDescricao] = useState<string | null>(null)
-  useEvento('janela', 'keydown', (e) => {
+  useEvent('janela', 'keydown', (e) => {
     if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.balao')) fecha()
   })
   const dono = agentes.find((a) => a.id === tf.agenteId)
@@ -51,7 +51,7 @@ export function DetalheTarefa({
         <div>
           <span className="tarefa-etapa">
             #{tf.numero} ·
-            <Escolha<TaskState>
+            <Choice<TaskState>
               rotulo={t('work.task.stage')}
               tamanho="p"
               variante="fantasma"
@@ -61,7 +61,7 @@ export function DetalheTarefa({
             />
           </span>
           <button type="button" className="secoes-icone" aria-label={t('work.task.close')} onClick={fecha}>
-            <Icone nome="x" tamanho={17} />
+            <Icon nome="x" tamanho={17} />
           </button>
         </div>
         <h2>{tf.titulo}</h2>
@@ -100,18 +100,18 @@ export function DetalheTarefa({
         <div className="tarefa-campos-grade">
           <div>
             <span>{t('work.task.agent')}</span>
-            <Escolha
+            <Choice
               rotulo={t('work.task.agent')}
               tamanho="p"
               cheia
               valor={tf.agenteId ?? ''}
-              opcoes={opcoesAgentes(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+              opcoes={agentOptions(agentes, [{ valor: '', rotulo: t('work.task.noAgent') }])}
               muda={(v) => muda({ agenteId: v || null })}
             />
           </div>
           <div>
             <span>{t('work.task.deadline')}</span>
-            <DataEscolha
+            <DateChoice
               rotulo={t('work.task.deadline')}
               vazio={t('work.task.noDeadline')}
               tamanho="p"
@@ -121,7 +121,7 @@ export function DetalheTarefa({
           </div>
           <div>
             <span>{t('work.task.priority')}</span>
-            <Escolha<Task['prioridade']>
+            <Choice<Task['prioridade']>
               rotulo={t('work.task.priority')}
               tamanho="p"
               cheia
@@ -164,7 +164,7 @@ export function DetalheTarefa({
                           : 'work.task.stepTodo',
                     )}
                   >
-                    {i.feito && <Icone nome="ok" tamanho={10} />}
+                    {i.feito && <Icon nome="ok" tamanho={10} />}
                   </span>
                   <span>
                     {i.texto}
@@ -177,7 +177,7 @@ export function DetalheTarefa({
         )}
         {registro && (
           <section className="tarefa-bloco">
-            <h3>{t('work.task.lastRecordTitle', { when: quando(registro.em) })}</h3>
+            <h3>{t('work.task.lastRecordTitle', { when: when(registro.em) })}</h3>
             <p>{registro.texto}</p>
           </section>
         )}
@@ -198,14 +198,14 @@ export function DetalheTarefa({
                 {tf.comentarios.map((c) => (
                   <li key={c.id}>
                     <span className="tarefa-avatar" aria-hidden="true">
-                      {iniciais(
+                      {initial(
                         (c.autorTipo === 'agent' ? agentes : membros).find((x) => x.id === c.autorId)?.nome ??
                           autor(c),
                       )}
                     </span>
                     <div>
                       <span>
-                        <strong>{autor(c)}</strong> · {quando(c.em)}
+                        <strong>{autor(c)}</strong> · {when(c.em)}
                       </span>
                       <p>{c.texto}</p>
                     </div>
@@ -238,7 +238,7 @@ export function DetalheTarefa({
       <footer>
         {tf.conversaId && (
           <button type="button" className="secoes-botao" onClick={() => go(`/w/${ws}/c/${tf.conversaId}`)}>
-            <Icone nome="conversa" tamanho={15} />
+            <Icon nome="conversa" tamanho={15} />
             {t('work.task.openConversation')}
           </button>
         )}

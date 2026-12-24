@@ -1,8 +1,8 @@
 import { asksToRun, type PreviewedSkill } from '@broto/types'
 import { useState } from 'react'
 import { useT } from '../../comum/i18n'
-import { Botao } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Button } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { PedidosDaHabilidade, TextoDaHabilidade } from './LeituraHabilidade'
 
 export function ItemDoGithub({
@@ -21,7 +21,7 @@ export function ItemDoGithub({
     <li className="habilidade-previa">
       <div className="loja-linha">
         <span className="habilidade-icone">
-          <Icone nome="raio" tamanho={16} />
+          <Icon nome="raio" tamanho={16} />
         </span>
         <span className="loja-linha-textos">
           <span>
@@ -34,7 +34,7 @@ export function ItemDoGithub({
             {skill.existe ? t('library.github.exists') : skill.descricao || skill.caminho}
           </span>
         </span>
-        <Botao
+        <Button
           tipo="fantasma"
           pequeno
           aria-expanded={aberto}
@@ -42,8 +42,8 @@ export function ItemDoGithub({
           onClick={() => setAberto(!aberto)}
         >
           {aberto ? t('library.skills.closeText') : t('library.skills.read')}
-        </Botao>
-        <Botao
+        </Button>
+        <Button
           pequeno
           icone={marcado ? 'ok' : 'mais'}
           aria-pressed={marcado}
@@ -51,7 +51,7 @@ export function ItemDoGithub({
           onClick={alterna}
         >
           {marcado ? t('library.github.chosen') : t('library.github.choose')}
-        </Botao>
+        </Button>
       </div>
       <PedidosDaHabilidade pede={skill.pede} linhas={skill.linhas} />
       {!skill.existe && asksToRun(skill.pede) && (

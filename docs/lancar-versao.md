@@ -38,7 +38,7 @@ Only an admin creates a `v*` tag, and a version tag cannot be deleted or moved
 release comes out wrong, bump to the next version (version PR again, with the next `v*`).
 
 4. **Approve the Mac job** on the run page (Review deployments › `lancamento-mac`). Without the
-   approval, the Mac does not ship and the release stays a draft until the Mac fails or is approved.
+   approval, the release stays a draft.
 
 ## What the pipeline does
 
@@ -46,10 +46,10 @@ release comes out wrong, bump to the next version (version PR again, with the ne
 |---|---|---|
 | `servidor-e-pc` | Server for VPS (x64 and arm64), Windows and Linux app (`.zip`), Windows installer (`-setup.exe`), `.deb`, SBOM. Starts the server from the package itself and checks `/api/health`. | Always |
 | `imagem` | Docker image `ghcr.io/broto-chat/broto.chat` (amd64 and arm64), with the version and `latest`. The `HEALTHCHECK` runs `bun scripts/healthcheck.ts` (the slim image has no curl): it fails if `/api/health` does not give 200 with the `publico` field or if the MCP bridge gives 404. Without credentials the bridge answers 401, as expected; only 404 means a missing route. | Always; only publishes on a tag |
-| `mac` | Mac app (`.zip` and `.dmg`, Apple Silicon and Intel), with the notch helper. With Apple secrets, signed and notarized (ADR 0043); without them, ad-hoc. | Always; may fail without blocking the rest |
+| `mac` | Mac app (`.zip` and `.dmg`, Apple Silicon and Intel), with the notch helper. With Apple secrets, signed and notarized (ADR 0043); without them, ad-hoc. | Always; on a tag, the release is not published without it |
 | `publica` | Creates the draft release with the files, the `SHA256SUMS`, each file's provenance attestation and the notes: first "Install" (`scripts/notasDeInstalacao.ts`), then the notes GitHub generates. | On a tag, after `servidor-e-pc` |
 | `publica-mac` | Puts the Mac files in the release, with attestation, and redoes the `SHA256SUMS`. | On a tag, if `mac` succeeded |
-| `finaliza` | Publishes the draft. After that the release is immutable. | On a tag, after `publica-mac` succeeds or is left out |
+| `finaliza` | Publishes the draft. After that the release is immutable. | On a tag. Ends red and keeps the draft unless `publica-mac` succeeded |
 
 The `.zip` files are the ones the app downloads to update itself; the installers (`.dmg`,
 `-setup.exe`, `.deb`) are what the person downloads the first time (ADR 0129).
@@ -62,11 +62,11 @@ Smoke test without publishing: Actions tab › release › **Run workflow**.
 |---|---|
 | `servidor-e-pc` stops at "the tag matches the app version" | The tag was created before the version merge. A tag cannot be deleted: bump to the next version. |
 | `mac` stays on "Waiting" | It is waiting for approval in the `lancamento-mac` environment (step 4). |
-| The release stayed a draft | `publica-mac` failed midway. Check the log; to publish without the Mac, run `gh release edit <tag> --draft=false` after checking the draft's `SHA256SUMS`. |
+| The release stayed a draft and `finaliza` is red | The Mac files are not in it. Use **Re-run failed jobs**. To publish without the Mac on purpose, see [verificar-lancamento.md](verificar-lancamento.md#a-release-without-the-mac-files-is-not-published). |
 | A workflow does not even start ("not allowed to be used") | An action outside the repository's list. See "Adding a new action" in [seguranca-do-repositorio.md](seguranca-do-repositorio.md). |
 | `imagem` fails with `permission_denied: read_package` | The `broto.chat` package on GitHub does not give write access to this repository. On the package page › Package settings › Manage Actions access, add `broto-chat/broto.chat` with the Write role and run again. |
 | `imagem` fails downloading BuildKit ("authentication required") | Docker Hub refused the anonymous download. Run the job again. The builder already pulls images through the `mirror.gcr.io` mirror, which avoids most of these refusals. |
-| `mac` sits in the queue without starting | GitHub's Mac machine queue. Wait or cancel and run again. If it does not go out, check in the organization's Settings › Actions that GitHub's machines are enabled. |
+| `mac` sits in the queue without starting | GitHub's Mac machine queue. Wait or cancel, then **Re-run failed jobs**. If it does not go out, check in the organization's Settings › Actions that GitHub's machines are enabled. |
 | `mac` fails at "is Apple signing on?" | There is `MAC_TEAM_ID` without the Apple secrets: on a tag, the Mac does not go out ad-hoc by mistake. Put the secrets in the `lancamento-mac` environment or remove the variable. |
 
 ## After publishing

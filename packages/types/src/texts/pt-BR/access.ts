@@ -76,6 +76,8 @@ export const access: Record<keyof typeof en, string> = {
   'autonomy.preset.autonomo.desc': 'Nada pede ok, menos dinheiro. Apagar continua permitido',
   'autonomy.preset.total.name': 'Liberar tudo',
   'autonomy.preset.total.desc': 'Nenhum pedido de ok. Os agentes agem sozinhos em tudo que têm acesso',
+  'autonomy.reason.outsideOrigin':
+    'O pedido veio de fora (link de gatilho ou GitHub). Espera uma pessoa, a não ser que a rotina esteja marcada como sistema seu.',
   'autonomy.reason.personOnly': 'Só uma pessoa pode fazer isto (o agente não vê o valor)',
   'autonomy.reason.label.workspace': 'Regra do workspace',
   'autonomy.reason.label.setor': 'Regra do setor {nome}',

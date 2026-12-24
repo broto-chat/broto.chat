@@ -2,8 +2,8 @@ import type { Agent, Effort, Provider } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
-import { useEvento } from '../ganchos/evento'
-import { Icone } from '../primitivas/Icone'
+import { useEvent } from '../ganchos/event'
+import { Icon } from '../primitivas/Icon'
 import { type Key, t, useT } from './i18n'
 
 const EFFORT: [Effort, Key][] = [
@@ -34,7 +34,7 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
   const providers = useEstado((e) => e.painel?.provedores) ?? []
   const [open, setOpen] = useState(false)
   const inbox = useRef<HTMLDivElement>(null)
-  useEvento(
+  useEvent(
     'documento',
     'mousedown',
     (e) => {
@@ -42,7 +42,7 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
     },
     { ligado: open },
   )
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setOpen(false), { ligado: open })
+  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setOpen(false), { ligado: open })
   const change = (d: Partial<Agent>) => api.mudaAgente(ws, agente.id, d).catch(() => {})
   const effort = t(EFFORT.find(([k]) => k === agente.esforco)?.[1] ?? 'common.model.medium')
   return (
@@ -55,10 +55,10 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
         title={t('common.model.brain')}
         onClick={() => setOpen((v) => !v)}
       >
-        <Icone nome="ia" tamanho={14} />
+        <Icon nome="ia" tamanho={14} />
         <strong>{modelName(agente.provedor, agente.modelo)}</strong>
         {agente.provedor !== 'demo' && <span className="discreto">· {effort}</span>}
-        <Icone nome="baixo" tamanho={13} />
+        <Icon nome="baixo" tamanho={13} />
       </button>
       {open && (
         <div className="menu menu-modelo" role="menu">
@@ -81,7 +81,7 @@ export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }
                   >
                     <span>{modelName(p.id, m)}</span>
                     <span className="discreto mono pequeno">{p.id === 'demo' ? '' : m}</span>
-                    {sel && <Icone nome="ok" tamanho={14} />}
+                    {sel && <Icon nome="ok" tamanho={14} />}
                   </button>
                 )
               })}

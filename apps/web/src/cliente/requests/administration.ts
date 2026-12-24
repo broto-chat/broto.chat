@@ -42,7 +42,7 @@ import {
   type TeamUsage,
   w,
 } from '../api'
-import type { PlanUsage } from '../planUsage'
+import type { PlanUsage, UsageLine } from '../planUsage'
 
 export const apiAdministration = {
   provedores: (ws: string) => pede<Providers>('GET', w(ws, '/providers')),
@@ -66,6 +66,8 @@ export const apiAdministration = {
       ),
     ),
   usoPlano: (ws: string) => pede<PlanUsage>('GET', w(ws, '/usage/plan')),
+  usoAgregado: (ws: string, days = 7) =>
+    pede<{ linhas: UsageLine[] }>('GET', w(ws, `/usage/aggregate?dias=${days}`)),
   usoDiario: (ws: string, days = 30) => pede<DayUsage[]>('GET', w(ws, `/usage/daily?dias=${days}`)),
 
   mudancas: (ws: string, target?: string) =>
@@ -224,6 +226,12 @@ export const apiAdministration = {
   ) => pede<Call>('POST', w(ws, `/connections/${id}/reconnect`), d),
   apagaConexao: (ws: string, id: string) => pede('DELETE', w(ws, `/connections/${id}`)),
 
+  modelosDeTime: (ws: string) => pede<{ names: string[] }>('GET', w(ws, '/team-templates')),
+  criaTime: (
+    ws: string,
+    id: string,
+    d: { department: string; members: { template: string; name: string; role?: string }[] },
+  ) => pede<{ names: string[] }>('POST', w(ws, `/team-templates/${id}`), d),
   criaSetor: (
     ws: string,
     d: Pick<Department, 'nome'> & Partial<Pick<Department, 'cor' | 'responsavelId'>> & { agentes?: string[] },

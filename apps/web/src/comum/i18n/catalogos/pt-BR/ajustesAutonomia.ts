@@ -11,6 +11,14 @@ export const ajustesAutonomia: Record<keyof typeof en, string> = {
   'settings.autonomy.rules.title': 'Regras para todo o workspace',
   'settings.autonomy.rules.hint':
     'Valem em qualquer modo. “Pede ok” e “Nunca” daqui nenhum setor ou agente desfaz; “Sozinho” pode ser apertado por eles.',
+  'settings.autonomy.always.title': 'Sempre passa por você',
+  'settings.autonomy.more': 'Mais {n} categorias seguem o modo',
+  'settings.autonomy.strays.title': 'Quem foge do padrão',
+  'settings.autonomy.strays.none': 'Ninguém: todo setor e agente segue o workspace.',
+  'settings.autonomy.strays.rules': 'regras próprias',
+  'settings.autonomy.strays.department': 'setor',
+  'settings.autonomy.advanced': 'Avançado',
+  'settings.autonomy.advanced.hint': 'Ponto de partida, teto, verificador, cada agente',
   'settings.autonomy.governance': 'Governança',
   'settings.autonomy.ceiling.title': 'Teto de autonomia',
   'settings.autonomy.ceiling.hint':

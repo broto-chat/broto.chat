@@ -17,6 +17,7 @@ import { approvalOf, enterInBatch, phrase, typing, useInbox } from './items'
 import { LoadingInbox } from './LoadingInbox'
 import { Petals } from './Petals'
 import { Preview } from './Preview'
+import { shownItem } from './shownItem'
 import { has, timeShort } from './teamPackage'
 
 const INBOX_FILTERS: [string, Key, (i: InboxItem) => boolean, boolean][] = [
@@ -77,7 +78,8 @@ export function InboxPanel() {
     itens: rest.filter((i) => (days as readonly string[]).includes(dayGroup(i.em))),
   })).filter((x) => x.itens.length)
   const order = [...request, ...groups.flatMap((x) => x.itens)]
-  const open = wide ? (order.find((i) => i.chave === sel) ?? order[0] ?? null) : null
+  const open = wide ? shownItem(order, sel) : null
+  if (open && open.chave !== sel) setSel(open.chave)
 
   const chosen = order.filter((i) => marked.includes(i.chave))
   const aprovaveis = chosen.filter((i) => i.pendente)

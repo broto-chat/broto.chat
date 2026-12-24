@@ -42,6 +42,8 @@ const team = async (language: string, email: string) => {
   const workspace = await request<Panel>('GET', `/api/w/${id}`)
   const inbox = await request<unknown>('GET', `/api/w/${id}/inbox`)
   return {
+    id,
+    request,
     inbox: JSON.stringify(inbox),
     skills: db.skills(id).map((s) => [s.titulo, s.descricao].join(' | ')),
     tools: workspace.grupos.map((g) => g.nome),
@@ -65,5 +67,27 @@ describe('team language', () => {
     expect(pt.inbox).not.toContain('Direct message')
     expect(en.inbox).toContain('Direct message')
     expect(again.tools).toEqual(pt.tools)
+  })
+
+  test('changing the account language rewrites only the untouched system texts', async () => {
+    const { id, request } = await team('pt-BR', 'switch@example.com')
+    const texts = () => ({
+      skills: db.skills(id).map((s) => s.titulo),
+      role: db.agents(id)[0]?.funcao,
+      channel: db.channels(id)[0]?.descricao,
+    })
+    const before = texts()
+    const edited = db.skills(id)[0]
+    db.updateSkill(edited?.id ?? '', { titulo: 'Meu título' })
+    await request('PATCH', '/api/account', { idioma: 'en' })
+    const en = texts()
+    expect(en.role).toBe('Right hand')
+    expect(en.channel).toBe('Everyone on the team')
+    expect(en.skills).toContain('Meu título')
+    expect(en.skills.join()).not.toBe(before.skills.join())
+    await request('PATCH', '/api/account', { idioma: 'pt-BR' })
+    expect(texts().role).toBe(before.role)
+    expect(texts().channel).toBe(before.channel)
+    expect(texts().skills).toContain('Meu título')
   })
 })

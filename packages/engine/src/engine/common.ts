@@ -1,11 +1,36 @@
-import type { WorkspaceLanguage } from '@broto/types'
-import { FIELD_NAME, timezoneHour, timezoneWhen } from '@broto/types'
+import type { Run, WorkspaceLanguage } from '@broto/types'
+import { FIELD_NAME, redact, timezoneHour, timezoneWhen } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
 import type { Call } from '../history'
 
-export function engineLabel(runId: string, stage?: string): string {
-  return stage ? `[motor exec=${runId}] ${stage}` : `[motor exec=${runId}]`
+export interface EngineLog {
+  info(msg: string, fields?: Record<string, unknown>): void
+  warn(msg: string, fields?: Record<string, unknown>): void
+  error(msg: string, fields?: Record<string, unknown>): void
 }
+
+const oneLine = (msg: string, fields: Record<string, unknown> = {}) =>
+  redact(
+    [
+      `[motor] ${msg}`,
+      ...Object.entries(fields).map(
+        ([k, v]) => `${k}=${(typeof v === 'string' ? v : JSON.stringify(v)).replace(/\s+/g, ' ')}`,
+      ),
+    ].join(' '),
+  )
+
+export const consoleLog: EngineLog = {
+  info: (m, c) => console.info(oneLine(m, c)),
+  warn: (m, c) => console.warn(oneLine(m, c)),
+  error: (m, c) => console.error(oneLine(m, c)),
+}
+
+export const runFields = (e: Pick<Run, 'id' | 'agenteId' | 'workspaceId'>, stage?: string) => ({
+  execucao: e.id,
+  agente: e.agenteId,
+  workspace: e.workspaceId,
+  ...(stage ? { etapa: stage } : {}),
+})
 
 export const now = () => Date.now()
 

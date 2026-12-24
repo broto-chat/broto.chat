@@ -3,10 +3,11 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { redact, screenLanguage } from '@broto/types'
-import { restauraSeTravou } from './atualiza'
-import { conectaMaquina } from './conecta'
-import { defineIdioma, t } from './i18n'
+import { describeError, redact, screenLanguage } from '@broto/types'
+import { connectMachine } from './connect'
+import { writeError } from './errorLog'
+import { setLanguage, t } from './i18n'
+import { restoreIfStuck } from './update'
 
 const { values } = parseArgs({
   options: {
@@ -17,19 +18,28 @@ const { values } = parseArgs({
     idioma: { type: 'string' },
   },
 })
-defineIdioma(screenLanguage(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
-const servidor = values.servidor ?? process.env.BROTO_SERVIDOR
+setLanguage(screenLanguage(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
+const server = values.servidor ?? process.env.BROTO_SERVIDOR
 const token = values.token ?? process.env.BROTO_TOKEN
-if (!servidor || !token) {
+if (!server || !token) {
   console.error(t('usage'))
   process.exit(1)
 }
-const raiz = values.raiz ?? process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina')
-const rodaSobOSystemd = Boolean(process.env.INVOCATION_ID)
-const arquivoDoPrograma = process.argv[1]
-const programaBaixadoDoServidor = arquivoDoPrograma?.endsWith('maquina.js') === true
+const root = values.raiz ?? process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina')
+const runUnderSystemd = Boolean(process.env.INVOCATION_ID)
+process.on('uncaughtException', (e) => {
+  writeError(root, 'exception', e)
+  console.error(`[broto-maquina] unhandled error, exiting: ${describeError(e)}`)
+  process.exit(1)
+})
+process.on('unhandledRejection', (e) => {
+  writeError(root, 'rejection', e)
+  console.error(`[broto-maquina] unhandled rejection: ${describeError(e)}`)
+})
+const programFile = process.argv[1]
+const serverDownloadedProgram = programFile?.endsWith('maquina.js') === true
 const reinicia = () => {
-  if (!rodaSobOSystemd)
+  if (!runUnderSystemd)
     spawn(process.argv[0] ?? 'bun', process.argv.slice(1), {
       detached: true,
       stdio: 'inherit',
@@ -37,19 +47,20 @@ const reinicia = () => {
   process.exit(0)
 }
 if (
-  programaBaixadoDoServidor &&
-  restauraSeTravou(arquivoDoPrograma, (s) => console.log(`[broto-maquina] ${redact(s)}`))
+  serverDownloadedProgram &&
+  restoreIfStuck(programFile, (s) => console.log(`[broto-maquina] ${redact(s)}`))
 )
   reinicia()
-const m = conectaMaquina({
-  servidor,
+const m = connectMachine({
+  servidor: server,
   token,
-  raiz,
+  raiz: root,
   computador: Boolean(values.computador),
-  usa: (agente, acao) => console.log(`@uso ${JSON.stringify({ agente, acao, em: Date.now() })}`),
-  atualiza: programaBaixadoDoServidor
+  usa: (agent, action) =>
+    console.log(`@uso ${JSON.stringify({ agente: agent, acao: action, em: Date.now() })}`),
+  atualiza: serverDownloadedProgram
     ? {
-        arquivo: arquivoDoPrograma,
+        arquivo: programFile,
         reinicia: () => {
           m.para()
           reinicia()
@@ -58,9 +69,9 @@ const m = conectaMaquina({
     : undefined,
   log: (s) => console.log(`[broto-maquina] ${redact(s)}`),
 })
-const sai = () => {
+const exit = () => {
   m.para()
   process.exit(0)
 }
-process.on('SIGINT', sai)
-process.on('SIGTERM', sai)
+process.on('SIGINT', exit)
+process.on('SIGTERM', exit)

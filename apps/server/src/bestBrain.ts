@@ -1,6 +1,6 @@
 import type { AiAccount, Id, Provider } from '@broto/types'
 import type { RouteContext } from './http/context'
-import { serverOwnersWorkspace } from './serverOwner'
+import { serverOwnersWorkspace } from './http/serverOwner'
 
 const OLLAMA_WAIT_MS = 600
 

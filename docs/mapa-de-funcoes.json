@@ -23,9 +23,7 @@
         "efeito": {
           "oQue": "The team summary opens, with what needs you on top.",
           "rota": "/",
-          "ver": [
-            { "texto": "Needs you" }
-          ]
+          "ver": [{ "texto": "Needs you" }]
         }
       }
     },

@@ -4,6 +4,7 @@ export const comum: Record<keyof typeof en, string> = {
   'common.code.label': 'código',
   'common.code.copy': 'Copiar',
   'common.code.copied': 'Copiado',
+  'common.code.copyFailed': 'Não copiou',
   'common.cards.login': 'Login',
   'common.cards.key': 'Chave',
   'common.cards.userPlaceholder': 'usuário',

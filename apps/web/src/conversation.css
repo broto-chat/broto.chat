@@ -561,6 +561,9 @@
 .faixa-pausado > span {
   flex: 1;
 }
+.faixa-pausado .erro-texto {
+  display: block;
+}
 
 .texto .bloco-codigo {
   margin: 6px 0;

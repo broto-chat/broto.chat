@@ -35,5 +35,6 @@ describe('rotuloAtalho', () => {
   test('no Windows e no Linux, Ctrl+Shift', () => {
     expect(rotuloAtalho('⇧⌘N', false)).toBe('Ctrl+Shift+N')
     expect(rotuloAtalho('⌘K', false)).toBe('Ctrl+K')
+    expect(rotuloAtalho('⌘F', false)).toBe('Ctrl+F')
   })
 })

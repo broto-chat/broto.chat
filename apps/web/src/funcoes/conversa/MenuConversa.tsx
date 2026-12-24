@@ -4,6 +4,7 @@ import { alternaConversa, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
 import { Icone } from '../../primitivas/Icone'
+import { rotuloAtalho } from '../../primitivas/Menu'
 import { BaixarConversa } from './BaixarConversa'
 import { SeletorFundo } from './SeletorFundo'
 import { VozNaConversa } from './voz/VozNaConversa'
@@ -57,7 +58,7 @@ export function MenuConversa({
       <div className={`conversa-menu ${aberto ? 'menu' : 'fechado'}`}>
         <button type="button" className="conversa-menu-linha" onClick={faz(busca)}>
           <span>{t('chat.search.label')}</span>
-          <kbd>⌘F</kbd>
+          <kbd>{rotuloAtalho('⌘F')}</kbd>
         </button>
         <BaixarConversa
           ws={ws}

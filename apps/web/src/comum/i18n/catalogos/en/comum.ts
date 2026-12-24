@@ -2,6 +2,7 @@ export const comum = {
   'common.code.label': 'code',
   'common.code.copy': 'Copy',
   'common.code.copied': 'Copied',
+  'common.code.copyFailed': 'Not copied',
   'common.cards.login': 'Login',
   'common.cards.key': 'Key',
   'common.cards.userPlaceholder': 'username',

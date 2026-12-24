@@ -4,6 +4,7 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.file.delivered': 'Arquivo entregue',
   'chat.paused.notice': '{nome} está em pausa: não responde nem roda rotinas.',
   'chat.paused.resume': 'Voltar a ligar',
+  'chat.paused.resumeFailed': 'Não deu para voltar a ligar. Tente de novo.',
   'chat.header.inChannel.one': '{n} no canal',
   'chat.header.inChannel.other': '{n} no canal',
   'chat.header.more': 'Mais',

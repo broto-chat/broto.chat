@@ -1,14 +1,14 @@
 import type { Connection } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { Botao } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
-import { opcaoAgente } from '../../../primitivas/opcoes'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { agentOption } from '../../../primitivas/options'
 import { quemFaz, rotinaDoApp } from './rotinaDoApp'
 
 const chaveVista = (id: string) => `broto:rotina-do-app:${id}`
@@ -39,7 +39,7 @@ export function RotinaSugerida({ conexao }: { conexao: Connection }) {
   const [criada, setCriada] = useState<{ id: string; agente: string } | null>(null)
   const quem = agenteId || candidatos[0]?.id || ''
 
-  useCarrega(() => {
+  useLoad(() => {
     if (!modelo || fechada) return
     api
       .rotinas(ws)
@@ -81,21 +81,21 @@ export function RotinaSugerida({ conexao }: { conexao: Connection }) {
   if (criada)
     return (
       <section className="rotina-sugerida feita" aria-live="polite">
-        <Icone nome="ok" tamanho={16} />
+        <Icon nome="ok" tamanho={16} />
         <p>
           <strong>{modelo.nome}</strong>{' '}
           {t('settings.apps.suggested.created', { agente: criada.agente, quando: modelo.quandoTexto })}
         </p>
-        <Botao pequeno tipo="fantasma" onClick={() => vai(`/w/${ws}/trabalho/rotinas`)}>
+        <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
           {t('settings.apps.suggested.seeRoutines')}
-        </Botao>
+        </Button>
       </section>
     )
 
   return (
     <section className="rotina-sugerida" aria-label={t('settings.apps.suggested.label')}>
       <div className="rotina-sugerida-topo">
-        <Icone nome="relogio" tamanho={16} />
+        <Icon nome="relogio" tamanho={16} />
         <div>
           <p className="rotina-sugerida-titulo">
             {modelo.nome} <span className="discreto">· {modelo.quandoTexto}</span>
@@ -105,28 +105,28 @@ export function RotinaSugerida({ conexao }: { conexao: Connection }) {
       </div>
       {candidatos.length ? (
         <div className="rotina-sugerida-acoes">
-          <Escolha
+          <Choice
             rotulo={t('settings.apps.suggested.who')}
             valor={quem}
-            opcoes={candidatos.map((a) => opcaoAgente(a))}
+            opcoes={candidatos.map((a) => agentOption(a))}
             muda={setAgenteId}
             tamanho="p"
           />
           <span className="espaco" />
-          <Botao pequeno tipo="fantasma" onClick={fecha}>
+          <Button pequeno tipo="fantasma" onClick={fecha}>
             {t('settings.apps.suggested.notNow')}
-          </Botao>
-          <Botao pequeno tipo="principal" onClick={cria} disabled={ocupado}>
+          </Button>
+          <Button pequeno tipo="principal" onClick={cria} disabled={ocupado}>
             {ocupado ? t('settings.apps.suggested.creating') : t('settings.apps.suggested.create')}
-          </Botao>
+          </Button>
         </div>
       ) : (
         <div className="rotina-sugerida-acoes">
           <p className="discreto pequeno">{t('settings.apps.suggested.noAgent')}</p>
           <span className="espaco" />
-          <Botao pequeno tipo="fantasma" onClick={fecha}>
+          <Button pequeno tipo="fantasma" onClick={fecha}>
             {t('settings.apps.suggested.notNow')}
-          </Botao>
+          </Button>
         </div>
       )}
       {erro && <p className="erro-texto pequeno">{erro}</p>}

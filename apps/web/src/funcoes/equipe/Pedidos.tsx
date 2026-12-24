@@ -2,13 +2,13 @@ import { type Delegation, OPEN_DELEGATION } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { CartaoDelegacao } from '../../comum/Delegacao'
+import { DelegationCard } from '../../comum/Delegation'
 import { useT } from '../../comum/i18n'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
 import { Broto } from '../../primitivas/Broto'
-import { quando, Segmentado, Vazio } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
+import { Empty, Segmented, when } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
 
 export function Pedidos() {
   const { t, plural } = useT()
@@ -18,7 +18,7 @@ export function Pedidos() {
   const [filtro, setFiltro] = useState<'abertos' | 'problemas' | 'todos'>('abertos')
   const [agente, setAgente] = useState('')
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .delegacoes(ws)
@@ -26,7 +26,7 @@ export function Pedidos() {
         .catch(() => setLista([])),
     [ws],
   )
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo !== 'delegacao') return
     setLista((l) => (l ? [a.delegacao, ...l.filter((x) => x.id !== a.delegacao.id)] : l))
   })
@@ -115,7 +115,7 @@ export function Pedidos() {
         </div>
       )}
       <div className="linha pedidos-filtros">
-        <Segmentado
+        <Segmented
           rotulo={t('team.requests.filterLabel')}
           valor={filtro}
           muda={setFiltro}
@@ -126,7 +126,7 @@ export function Pedidos() {
           ]}
         />
         <span className="espaco" />
-        <Escolha
+        <Choice
           rotulo={t('team.requests.agentLabel')}
           tamanho="p"
           valor={agente}
@@ -138,7 +138,7 @@ export function Pedidos() {
         />
       </div>
       {visiveis.length === 0 ? (
-        <Vazio
+        <Empty
           titulo={filtro === 'abertos' ? t('team.requests.emptyOpen') : t('team.requests.emptyAll')}
           texto={t('team.requests.emptyText')}
           estado="idle"
@@ -147,10 +147,10 @@ export function Pedidos() {
         <ul className="pedidos-lista">
           {visiveis.map((d) => (
             <li key={d.id}>
-              <CartaoDelegacao delegacaoId={d.id} />
+              <DelegationCard delegacaoId={d.id} />
               {d.estado === 'completed' && d.resultado && (
                 <details className="pedidos-resposta">
-                  <summary>{t('team.requests.reply', { when: quando(d.atualizadoEm) })}</summary>
+                  <summary>{t('team.requests.reply', { when: when(d.atualizadoEm) })}</summary>
                   <p>{d.resultado.slice(0, 1200)}</p>
                 </details>
               )}

@@ -1,4 +1,4 @@
-import type { ResumoDeVolta as Resumo } from '../../cliente/api'
+import type { RollbackSummary as Resumo } from '../../cliente/api'
 
 export function cacheDeResumo() {
   const pedidos = new Map<string, Promise<Resumo | null>>()

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { useAvisos } from '../../ganchos/avisos'
-import { useAcoesNaJanela, useMandaParaOApp } from '../../ganchos/ponte'
-import { useDepois } from '../../ganchos/tempo'
-import { avisa } from '../../primitivas/Avisos'
-import { microfoneAberto, useMicrofoneAberto } from '../../primitivas/microfoneEmUso'
+import { useSendToApp, useWindowActions } from '../../ganchos/bridge'
+import { useNotices } from '../../ganchos/notices'
+import { useAfter } from '../../ganchos/time'
+import { usageMicrophoneOpenMicrophone, useOpenMicrophone } from '../../primitivas/microphoneInUse'
+import { noticesNotify } from '../../primitivas/Notices'
 import {
   comecaReuniao,
   type GravacaoReuniao,
@@ -32,7 +32,7 @@ declare global {
 export function useReuniaoNoApp() {
   const ws = useEstado((e) => e.ws)
   const g = useGravacaoReuniao()
-  const mic = useMicrofoneAberto()
+  const mic = useOpenMicrophone()
   const [escrevendo, setEscrevendo] = useState<{ id: string; titulo: string; decorrido: number } | null>(null)
   const antes = useRef<GravacaoReuniao | null>(g)
   antes.current = g
@@ -44,17 +44,17 @@ export function useReuniaoNoApp() {
       setEscrevendo({ id: anterior.reuniaoId, titulo: anterior.titulo, decorrido: anterior.decorrido })
   }
 
-  useAvisos((a) => {
+  useNotices((a) => {
     if (!escrevendo || a.tipo !== 'reuniao' || a.reuniao.id !== escrevendo.id) return
     if (a.reuniao.estado !== 'ready' && a.reuniao.estado !== 'failed') return
     ponte()?.estado({
       reuniao: null,
-      microfone: microfoneAberto(),
+      microfone: usageMicrophoneOpenMicrophone(),
       ...(a.reuniao.estado === 'ready' ? { pronta: a.reuniao.titulo } : {}),
     })
     setEscrevendo(null)
   }, escrevendo !== null)
-  useDepois(() => setEscrevendo(null), escrevendo ? 3 * 60_000 : null, [escrevendo])
+  useAfter(() => setEscrevendo(null), escrevendo ? 3 * 60_000 : null, [escrevendo])
 
   const reuniao = g
     ? {
@@ -75,24 +75,24 @@ export function useReuniaoNoApp() {
           falas: [],
         }
       : null
-  useMandaParaOApp({ reuniao, microfone: mic }, (v) => ponte()?.estado(v))
+  useSendToApp({ reuniao, microfone: mic }, (v) => ponte()?.estado(v))
 
-  useAcoesNaJanela(
+  useWindowActions(
     '__brotoReuniao',
     ponte() && ws
       ? {
           gravar: async (o?: { eventoId?: string; titulo?: string }) => {
             try {
               const r = await comecaReuniao(ws, o?.titulo || tituloDeAgora(), o?.eventoId)
-              vai(`/w/${ws}/reunioes/${r.id}`)
+              go(`/w/${ws}/reunioes/${r.id}`)
             } catch (e) {
-              avisa((e as Error).message, { erro: true })
+              noticesNotify((e as Error).message, { erro: true })
             }
           },
           terminar: () => terminaReuniao(),
           abrir: () => {
             const id = antes.current?.reuniaoId ?? escrevendo?.id
-            vai(id ? `/w/${ws}/reunioes/${id}` : `/w/${ws}/reunioes`)
+            go(id ? `/w/${ws}/reunioes/${id}` : `/w/${ws}/reunioes`)
           },
         }
       : null,

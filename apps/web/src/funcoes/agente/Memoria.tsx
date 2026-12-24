@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 export function MemoriaAba({ agente }: { agente: Ag }) {
   const { t, plural } = useT()
@@ -16,7 +16,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
   const [erro, setErro] = useState('')
   const [organizando, setOrganizando] = useState(false)
   const [aviso, setAviso] = useState('')
-  useCarrega(
+  useLoad(
     () =>
       api
         .memorias(ws, agente.id)
@@ -61,7 +61,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
             {m.origem === 'agent'
               ? t('agent.memory.learned', { name: agente.nome })
               : t('agent.memory.taught')}{' '}
-            · {quando(m.criadoEm)}
+            · {when(m.criadoEm)}
           </small>
         </span>
       )}
@@ -85,7 +85,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
           title={t('agent.memory.edit')}
           onClick={() => setEditando({ id: m.id, texto: m.texto })}
         >
-          <Icone nome="lapis" tamanho={15} />
+          <Icon nome="lapis" tamanho={15} />
         </button>
         <button
           type="button"
@@ -94,7 +94,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
           title={t('agent.memory.forget')}
           onClick={() => api.apagaMemoria(ws, m.id)}
         >
-          <Icone nome="x" tamanho={15} />
+          <Icon nome="x" tamanho={15} />
         </button>
       </span>
     </li>

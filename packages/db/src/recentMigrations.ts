@@ -76,6 +76,9 @@ export const MIGRATED_GROUPS = [
   'models',
 ] as const
 
+export const LEFT_WITHOUT_NOTICE_MIGRATION =
+  'ALTER TABLE machines ADD COLUMN left_without_notice INTEGER NOT NULL DEFAULT 0;'
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -85,6 +88,21 @@ export const RECENT_MIGRATIONS = [
   CHECK_REQUEST_MIGRATION,
   "ALTER TABLE push_inscricoes ADD COLUMN nome TEXT NOT NULL DEFAULT '';",
   ENGLISH_NAME_MIGRATION,
-  ...MIGRATED_GROUPS.map((g) => valueMigration(g, 'ida')),
-  'ALTER TABLE machines ADD COLUMN left_without_notice INTEGER NOT NULL DEFAULT 0;',
+  valueMigration('tasks', 'ida'),
+  valueMigration('routines', 'ida'),
+  valueMigration('knowledge', 'ida'),
+  valueMigration('meetings', 'ida'),
+  valueMigration('housekeeping', 'ida'),
+  valueMigration('events', 'ida'),
+  valueMigration('connections', 'ida'),
+  valueMigration('approvals', 'ida'),
+  valueMigration('runs', 'ida'),
+  LEFT_WITHOUT_NOTICE_MIGRATION,
+  valueMigration('agents', 'ida'),
+  valueMigration('conversations', 'ida'),
+  valueMigration('roles', 'ida'),
+  valueMigration('models', 'ida'),
+  `ALTER TABLE runs ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE inbound_events ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
 ]

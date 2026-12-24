@@ -7,12 +7,12 @@ import {
   TARGET_MEETING_SNIPPET_MS,
 } from '@broto/types'
 import { useSyncExternalStore } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import { ouveAvisos } from '../../cliente/store'
-import { ouveFluxo, preparaDitado } from '../../comum/ditadoAoVivo'
-import { idiomaAtual, t } from '../../comum/i18n'
-import { avisa } from '../../primitivas/Avisos'
-import { codificaWav, Fatiador, Reamostrador, TAXA_DITADO } from '../../primitivas/ditado'
+import { ApiError, api } from '../../cliente/api'
+import { listenNotices } from '../../cliente/store'
+import { currentLanguage, t } from '../../comum/i18n'
+import { listenFlow, prepareDictation } from '../../comum/liveDictation'
+import { DICTATION_RATE, encodeWav, Resampler, Slicer } from '../../primitivas/dictation'
+import { noticesNotify } from '../../primitivas/Notices'
 import {
   AVISO_DISCO_CHEIO,
   AVISO_GUARDADOS_AO_TERMINAR,
@@ -24,7 +24,7 @@ import { esqueceTrecho, guardaTrecho, trechosGuardados } from './trechosGuardado
 
 export const tituloDeAgora = () =>
   t('meetings.defaultTitle', {
-    date: new Date().toLocaleString(idiomaAtual(), {
+    date: new Date().toLocaleString(currentLanguage(), {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -50,15 +50,15 @@ export interface GravacaoReuniao {
 
 interface Lado {
   fecha: () => void
-  reamostrador: Reamostrador | null
-  fatiador: Fatiador
+  reamostrador: Resampler | null
+  fatiador: Slicer
   fila: ItemDaFila[]
   enviando: boolean
   deslocamento: number
 }
 
 const novoFatiador = () =>
-  new Fatiador({
+  new Slicer({
     pausaMs: 600,
     antesMs: 600,
     minimoMs: MINIMUM_MEETING_SNIPPET_MS,
@@ -76,12 +76,12 @@ interface ItemDaFila {
 function poeNaFila(quem: SpeechSide, l: Lado, t: { inicio: number; audio: Float32Array }) {
   const g = atual
   if (!g) return
-  const inicio = ((t.inicio + l.deslocamento) / TAXA_DITADO) * 1000
+  const inicio = ((t.inicio + l.deslocamento) / DICTATION_RATE) * 1000
   const item: ItemDaFila = {
     id: novoIdDeTrecho(),
     inicio,
-    fim: inicio + (t.audio.length / TAXA_DITADO) * 1000,
-    wav: codificaWav(t.audio, TAXA_DITADO) as Uint8Array<ArrayBuffer>,
+    fim: inicio + (t.audio.length / DICTATION_RATE) * 1000,
+    wav: encodeWav(t.audio, DICTATION_RATE) as Uint8Array<ArrayBuffer>,
   }
   l.fila.push(item)
   void guardaTrecho({ ...item, ws: g.ws, reuniaoId: g.reuniaoId, quem, em: Date.now() })
@@ -143,7 +143,7 @@ async function envia(quem: SpeechSide) {
           }
           break
         } catch (e) {
-          const destino = destinoDaFalha(e instanceof ErroApi ? e.status : null, ++tentativas)
+          const destino = destinoDaFalha(e instanceof ApiError ? e.status : null, ++tentativas)
           if (destino === 'descarta') {
             muda({ aviso: (e as Error).message })
             for (const x of l.fila) void esqueceTrecho(x.id)
@@ -186,8 +186,8 @@ function ouve(quem: SpeechSide, cru: Float32Array, taxa: number) {
     mostrouNivel = Date.now()
     muda({ niveis: { ...niveis } })
   }
-  l.reamostrador ??= new Reamostrador(taxa)
-  for (const t of l.fatiador.empurraComPosicao(l.reamostrador.empurra(cru))) poeNaFila(quem, l, t)
+  l.reamostrador ??= new Resampler(taxa)
+  for (const t of l.fatiador.pushWithPosition(l.reamostrador.push(cru))) poeNaFila(quem, l, t)
   if (l.fila.length) {
     muda({ pendentes: conta() })
     void envia(quem)
@@ -202,10 +202,10 @@ async function liga(quem: SpeechSide, stream: MediaStream) {
     fatiador: novoFatiador(),
     fila: antes?.fila ?? [],
     enviando: antes?.enviando ?? false,
-    deslocamento: atual ? Math.max(0, Math.round(((Date.now() - atual.inicio) / 1000) * TAXA_DITADO)) : 0,
+    deslocamento: atual ? Math.max(0, Math.round(((Date.now() - atual.inicio) / 1000) * DICTATION_RATE)) : 0,
   }
   lados[quem] = l
-  l.fecha = await ouveFluxo(stream, (x, taxa) => ouve(quem, x, taxa))
+  l.fecha = await listenFlow(stream, (x, taxa) => ouve(quem, x, taxa))
   if (quem === 'outros') vigiaSomDaChamada(stream)
 }
 
@@ -233,7 +233,7 @@ const SITUACAO_NATIVA: Record<EstadoNativo['estado'], SituacaoFonte> = {
   indisponivel: 'desligado',
 }
 
-export function silencioAntes(recebidas: number, ms: number, taxa = TAXA_DITADO): number {
+export function silencioAntes(recebidas: number, ms: number, taxa = DICTATION_RATE): number {
   const alvo = Math.round((ms / 1000) * taxa)
   const falta = alvo - recebidas
   if (falta < taxa / 10) return 0
@@ -273,7 +273,9 @@ function ligaNativo(fone: boolean) {
     fatiador: novoFatiador(),
     fila: lados.outros?.fila ?? [],
     enviando: lados.outros?.enviando ?? false,
-    deslocamento: atual ? Math.max(0, Math.round(((inicioNativo - atual.inicio) / 1000) * TAXA_DITADO)) : 0,
+    deslocamento: atual
+      ? Math.max(0, Math.round(((inicioNativo - atual.inicio) / 1000) * DICTATION_RATE))
+      : 0,
   }
   lados.outros = l
   let recebidas = 0
@@ -285,7 +287,7 @@ function ligaNativo(fone: boolean) {
     const x = new Float32Array(silencio + n)
     for (let i = 0; i < n; i++) x[silencio + i] = dados.getInt16(i * 2, true) / 32768
     recebidas += x.length
-    ouve('outros', x, TAXA_DITADO)
+    ouve('outros', x, DICTATION_RATE)
   })
   const tiraEstado = ponte.aoEstado((e) => {
     const s = leEstadoNativo(e)
@@ -361,7 +363,7 @@ export async function religaSomDaChamada(daPessoa = true): Promise<boolean> {
     const l = lados.outros
     if (l) {
       l.fecha()
-      const aberto = l.fatiador.fechaComPosicao()
+      const aberto = l.fatiador.closeWithPosition()
       if (aberto) poeNaFila('outros', l, aberto)
       if (l.fila.length) void envia('outros')
     }
@@ -430,7 +432,7 @@ async function grava(
   const solta = () => {
     for (const t of chamada.stream?.getTracks() ?? []) t.stop()
   }
-  const { motivo } = await preparaDitado(ws)
+  const { motivo } = await prepareDictation(ws)
   if (motivo) {
     solta()
     if (nativo) void ponteSom()?.para()
@@ -479,7 +481,7 @@ async function grava(
     if (decorrido >= MAXIMUM_MEETING_MS) void terminaReuniao()
   }, 1000)
   addEventListener('beforeunload', segura)
-  paraDeOuvir = ouveAvisos((a) => {
+  paraDeOuvir = listenNotices((a) => {
     if (!atual) return
     if (a.tipo === 'reuniao' && a.reuniao.id === atual.reuniaoId && a.reuniao.titulo !== atual.titulo)
       muda({ titulo: a.reuniao.titulo })
@@ -508,7 +510,7 @@ export async function terminaReuniao(): Promise<void> {
     const l = lados[quem]
     if (!l) continue
     l.fecha()
-    const ultimo = l.fatiador.fechaComPosicao()
+    const ultimo = l.fatiador.closeWithPosition()
     if (ultimo) poeNaFila(quem, l, ultimo)
   }
   muda({ pendentes: conta() })
@@ -529,7 +531,7 @@ export async function terminaReuniao(): Promise<void> {
 export async function sobraGuardado(reuniaoId: string): Promise<boolean> {
   await reenviaGuardados().catch(() => 0)
   const sobra = (await trechosGuardados()).some((t) => t.reuniaoId === reuniaoId)
-  if (sobra) avisa(t(AVISO_GUARDADOS_AO_TERMINAR), { erro: true })
+  if (sobra) noticesNotify(t(AVISO_GUARDADOS_AO_TERMINAR), { erro: true })
   return sobra
 }
 
@@ -547,7 +549,7 @@ export async function reenviaGuardados(): Promise<number> {
         await esqueceTrecho(t.id)
         mandados++
       } catch (e) {
-        if (e instanceof ErroApi && [400, 403, 404, 409, 413, 415].includes(e.status))
+        if (e instanceof ApiError && [400, 403, 404, 409, 413, 415].includes(e.status))
           await esqueceTrecho(t.id)
         else break
       }

@@ -1,12 +1,12 @@
 import { type Access, type ActionCategory, type Agent as Ag, effectiveAccess } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { camadasDoAgente, decideCategoria, Efeito, heranca, Regras } from '../../primitivas/Autonomia'
-import { Botao, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { IconeApp } from '../../primitivas/IconeApp'
+import { AppIcon } from '../../primitivas/AppIcon'
+import { agentLayers, decideCategory, Effect, inheritance, Rules } from '../../primitivas/Autonomy'
+import { Button, Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { AutonomiaAgente } from './AutonomiaAgente'
 import { Salvar, useSalva } from './comum'
 
@@ -53,11 +53,11 @@ export function AcessoAba({ agente }: { agente: Ag }) {
   const [abertas, setAbertas] = useState<string[]>([])
   if (!painel) return null
   const principalId = painel.workspace.ajustes.principalId ?? null
-  const camadas = camadasDoAgente(agente, painel.workspace, painel.setores)
+  const camadas = agentLayers(agente, painel.workspace, painel.setores)
   const linhas: Linha[] = [
     ...painel.grupos.map((g) => ({
       id: g.id,
-      marca: <Icone nome={ICONE[g.id] ?? 'pilha'} tamanho={18} />,
+      marca: <Icon nome={ICONE[g.id] ?? 'pilha'} tamanho={18} />,
       nome: g.nome,
       sobre: g.descricao,
       categoria: CATEGORIA[g.id] ?? 'apps',
@@ -67,7 +67,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
     })),
     ...painel.conexoes.map((c) => ({
       id: `app:${c.id}`,
-      marca: <IconeApp app={c.app} nome={c.nome} tamanho={18} />,
+      marca: <AppIcon app={c.app} nome={c.nome} tamanho={18} />,
       nome: c.nome,
       sobre:
         c.estado === 'connected'
@@ -92,7 +92,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           : t('agent.access.level.write')
   const como = (l: Linha) => {
     if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
-    const v = decideCategoria(l.categoria, camadas)
+    const v = decideCategory(l.categoria, camadas)
     if (v.decisao === 'permitir') return <span title={v.motivo}>{t('agent.access.alone')}</span>
     if (v.decisao === 'negar') return <span title={v.motivo}>{t('agent.access.never')}</span>
     return (
@@ -119,7 +119,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           aria-expanded={aberta}
           onClick={() => setAbertas((a) => (aberta ? a.filter((x) => x !== id) : [...a, id]))}
         >
-          <Icone nome={aberta ? 'baixo' : 'direita'} tamanho={14} />
+          <Icon nome={aberta ? 'baixo' : 'direita'} tamanho={14} />
           <strong>{titulo}</strong>
           <span>{resumo}</span>
         </button>
@@ -139,7 +139,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           <button
             type="button"
             className="tm-link pf-pequeno"
-            onClick={() => vai(`/w/${agente.workspaceId}/ajustes/apps`)}
+            onClick={() => go(`/w/${agente.workspaceId}/ajustes/apps`)}
           >
             {t('agent.access.connectApp')}
           </button>
@@ -169,7 +169,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                   </th>
                   <td>
                     {aberta ? (
-                      <Segmentado<Access>
+                      <Segmented<Access>
                         rotulo={t(app ? 'agent.access.appLabel' : 'agent.access.groupLabel', {
                           name: l.nome,
                         })}
@@ -224,7 +224,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
             <ul className="pf-simples">
               {agente.sempreAprovado.map((f) => (
                 <li key={f}>
-                  <Icone nome="ok" tamanho={15} className="papel-texto-pronto" />
+                  <Icon nome="ok" tamanho={15} className="papel-texto-pronto" />
                   <code>{f}</code>
                   <span className="tm-folga" />
                   <button
@@ -233,7 +233,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
                     aria-label={t('agent.access.always.revoke', { name: f })}
                     onClick={() => salva({ sempreAprovado: agente.sempreAprovado.filter((x) => x !== f) })}
                   >
-                    <Icone nome="x" tamanho={15} />
+                    <Icon nome="x" tamanho={15} />
                   </button>
                 </li>
               ))}
@@ -245,10 +245,10 @@ export function AcessoAba({ agente }: { agente: Ag }) {
           t('agent.autonomy.rules', { name: agente.nome }),
           regras ? String(regras) : t('agent.access.always.nothing'),
           <>
-            <Regras
+            <Rules
               politica={agente.autonomia}
               herdadas={
-                heranca(
+                inheritance(
                   painel.workspace.ajustes.autonomia,
                   painel.setores.find((s) => s.id === agente.setorId),
                 ).regras
@@ -257,7 +257,7 @@ export function AcessoAba({ agente }: { agente: Ag }) {
               muda={(p) => salva({ autonomia: p })}
             />
             <p className="pf-fraco">{t('agent.autonomy.effect')}</p>
-            <Efeito camadas={camadas} />
+            <Effect camadas={camadas} />
           </>,
         )}
       </div>
@@ -283,7 +283,7 @@ function SitesLiberados({ agente }: { agente: Ag }) {
   return (
     <>
       <Salvar {...estado} />
-      <Segmentado
+      <Segmented
         rotulo={t('agent.access.sites.label')}
         valor={sites === null ? 'todos' : 'lista'}
         opcoes={[
@@ -297,7 +297,7 @@ function SitesLiberados({ agente }: { agente: Ag }) {
           <ul className="pf-simples">
             {sites.map((d) => (
               <li key={d}>
-                <Icone nome="globo" tamanho={15} />
+                <Icon nome="globo" tamanho={15} />
                 <span className="item-nome">{d}</span>
                 <span className="espaco" />
                 <button
@@ -306,7 +306,7 @@ function SitesLiberados({ agente }: { agente: Ag }) {
                   aria-label={t('agent.access.sites.remove', { domain: d })}
                   onClick={() => salva({ sitesLiberados: sites.filter((x) => x !== d) })}
                 >
-                  <Icone nome="x" tamanho={15} />
+                  <Icon nome="x" tamanho={15} />
                 </button>
               </li>
             ))}
@@ -325,9 +325,9 @@ function SitesLiberados({ agente }: { agente: Ag }) {
               placeholder={t('agent.access.sites.placeholder')}
               aria-label={t('agent.access.sites.domainLabel')}
             />
-            <Botao pequeno type="submit" disabled={!novo.trim()}>
+            <Button pequeno type="submit" disabled={!novo.trim()}>
               {t('agent.access.sites.allow')}
-            </Botao>
+            </Button>
           </form>
           <p className="discreto pequeno">{t('agent.access.sites.hint')}</p>
         </>

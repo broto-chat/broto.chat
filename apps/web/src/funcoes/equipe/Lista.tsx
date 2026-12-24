@@ -1,17 +1,17 @@
 import { type Agent, PROVIDERS } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { api, type MapaEquipe } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type TeamMap } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { conversaCom, gerencio, mudaEmLote } from '../../comum/time'
-import { useCarrega } from '../../ganchos/carga'
+import { modelName } from '../../comum/Model'
+import { changeInBatch, conversationWith, manage } from '../../comum/team'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
-import { AvatarPessoa, MarcaSetor } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
-import { type ItemMenu, Menu } from '../../primitivas/Menu'
+import { CardWithPointer } from '../../primitivas/CardWithPointer'
+import { Icon } from '../../primitivas/Icon'
+import { Menu, type MenuItem } from '../../primitivas/Menu'
+import { AvatarPerson, DepartmentMark } from '../../primitivas/People'
 import { useSituacoes } from './Agentes'
 import { NovoSetor } from './ListaPessoas'
 
@@ -28,8 +28,8 @@ interface Grupo {
 
 export function useCanaisDosAgentes() {
   const ws = useEstado((e) => e.ws) as string
-  const [mapa, setMapa] = useState<MapaEquipe | null>(null)
-  useCarrega(
+  const [mapa, setMapa] = useState<TeamMap | null>(null)
+  useLoad(
     () =>
       api
         .mapa(ws)
@@ -70,7 +70,7 @@ export function Lista({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa })
           ...painel.setores.map((s) => ({
             chave: s.id,
             titulo: s.nome,
-            marca: <MarcaSetor setor={s} />,
+            marca: <DepartmentMark setor={s} />,
             agentes: resto.filter((a) => a.setorId === s.id),
           })),
           {
@@ -84,7 +84,7 @@ export function Lista({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa })
             ...painel.membros.map((m) => ({
               chave: m.id,
               titulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
-              marca: <AvatarPessoa nome={m.nome} tamanho={16} />,
+              marca: <AvatarPerson nome={m.nome} tamanho={16} />,
               agentes: resto.filter((a) => a.responsavelId === m.id),
             })),
             {
@@ -133,7 +133,7 @@ export function Lista({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa })
             aria-expanded={!fechados.has('precisa')}
             onClick={() => alternaEm(setFechados)('precisa')}
           >
-            <Icone nome={fechados.has('precisa') ? 'direita' : 'baixo'} tamanho={13} />
+            <Icon nome={fechados.has('precisa') ? 'direita' : 'baixo'} tamanho={13} />
             <i className="tm-ponto atencao" />
             <strong>{t('team.table.needsYou')}</strong>
             <span>{precisam.length}</span>
@@ -152,7 +152,7 @@ export function Lista({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa })
               aria-expanded={!fechado}
               onClick={() => alternaEm(setFechados)(g.chave)}
             >
-              <Icone nome={fechado ? 'direita' : 'baixo'} tamanho={13} />
+              <Icon nome={fechado ? 'direita' : 'baixo'} tamanho={13} />
               {g.marca}
               <strong>{g.titulo}</strong>
               <span>{g.agentes.length}</span>
@@ -207,17 +207,17 @@ function Linha({
   const situacoes = useSituacoes()
   if (!painel) return null
   const resp = painel.membros.find((m) => m.id === a.responsavelId)
-  const posso = gerencio(painel, eu, a)
+  const posso = manage(painel, eu, a)
   const s = situacoes.de(a)
-  const acoes: ItemMenu[] = [
-    { rotulo: t('team.list.action.chat'), icone: 'conversa', faz: () => conversaCom(a) },
-    { rotulo: t('team.list.action.profile'), icone: 'usuario', faz: () => vai(`/w/${ws}/a/${a.id}`) },
+  const acoes: MenuItem[] = [
+    { rotulo: t('team.list.action.chat'), icone: 'conversa', faz: () => conversationWith(a) },
+    { rotulo: t('team.list.action.profile'), icone: 'usuario', faz: () => go(`/w/${ws}/a/${a.id}`) },
     {
       rotulo: a.pausado ? t('team.list.action.resume') : t('team.list.action.pause'),
       icone: a.pausado ? 'play' : 'pausa',
       desativado: !posso,
       faz: () =>
-        mudaEmLote([a], { pausado: !a.pausado }, (names) =>
+        changeInBatch([a], { pausado: !a.pausado }, (names) =>
           plural(a.pausado ? 'team.list.batch.resumed' : 'team.list.batch.paused', 1, { names }),
         ),
     },
@@ -229,7 +229,7 @@ function Linha({
     },
   ]
   return (
-    <CartaoComPonteiro
+    <CardWithPointer
       agente={a}
       rapido={false}
       className={`te-linha tm-linha ${marcado ? 'marcada' : ''} ${escolhendo ? 'escolhendo' : ''}`}
@@ -251,7 +251,7 @@ function Linha({
             aria-label={t('team.list.selectOne', { name: a.nome })}
           />
         </span>
-        <button type="button" className="tm-abre" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
+        <button type="button" className="tm-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
           {a.nome}
           {painel.workspace.ajustes.principalId === a.id && (
             <>
@@ -267,16 +267,16 @@ function Linha({
         <span className="tm-corta">{t(s.chave, { title: s.titulo ?? '' })}</span>
       </span>
       <span className="tm-resp">
-        {resp ? <AvatarPessoa nome={resp.nome} tamanho={18} /> : null}
+        {resp ? <AvatarPerson nome={resp.nome} tamanho={18} /> : null}
         <span className="tm-corta">
           {resp ? (resp.id === eu ? t('team.map.you') : resp.nome) : t('team.org.admins')}
         </span>
       </span>
       <span className="tm-modelo">
-        <span className="tm-corta">{nomeDoModelo(a.provedor, a.modelo)}</span>
+        <span className="tm-corta">{modelName(a.provedor, a.modelo)}</span>
         <Menu itens={acoes} rotulo={t('team.list.options', { name: a.nome })} />
       </span>
-    </CartaoComPonteiro>
+    </CardWithPointer>
   )
 }
 
@@ -288,12 +288,12 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
   if (!painel) return null
   const n = agentes.length
   const todosPausados = agentes.every((a) => a.pausado)
-  const setores: ItemMenu[] = [
+  const setores: MenuItem[] = [
     ...painel.setores.map((s) => ({
       rotulo: s.nome,
       icone: 'pilha',
       faz: () =>
-        mudaEmLote(agentes, { setorId: s.id }, (names) =>
+        changeInBatch(agentes, { setorId: s.id }, (names) =>
           plural('team.list.batch.movedDepartment', n, { names, department: s.nome }),
         ),
     })),
@@ -302,7 +302,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
       icone: 'x',
       separa: painel.setores.length > 0,
       faz: () =>
-        mudaEmLote(agentes, { setorId: null }, (names) =>
+        changeInBatch(agentes, { setorId: null }, (names) =>
           plural('team.list.batch.noDepartment', n, { names }),
         ),
     },
@@ -310,12 +310,12 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
       ? [{ rotulo: t('team.list.batch.newDepartment'), icone: 'mais', faz: () => setNovoSetor(true) }]
       : []),
   ]
-  const pessoas: ItemMenu[] = [
+  const pessoas: MenuItem[] = [
     ...painel.membros.map((m) => ({
       rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
       icone: 'usuario',
       faz: () =>
-        mudaEmLote(agentes, { responsavelId: m.id }, (x) =>
+        changeInBatch(agentes, { responsavelId: m.id }, (x) =>
           t('team.org.nowLooksAfter', { who: m.id === eu ? t('team.map.you') : m.nome, n: x }),
         ),
     })),
@@ -323,16 +323,16 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
       rotulo: t('team.list.batch.administrators'),
       icone: 'escudo',
       separa: true,
-      faz: () => mudaEmLote(agentes, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
+      faz: () => changeInBatch(agentes, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
     },
   ]
-  const cerebros: ItemMenu[] = PROVIDERS.filter((p) => p.id !== 'demo').flatMap((p) =>
+  const cerebros: MenuItem[] = PROVIDERS.filter((p) => p.id !== 'demo').flatMap((p) =>
     p.modelos.map((m) => ({
-      rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}`,
+      rotulo: `${modelName(p.id, m)} · ${p.nome}`,
       icone: p.local ? 'computador' : 'ia',
       faz: () =>
-        mudaEmLote(agentes, { provedor: p.id, modelo: m }, (names) =>
-          plural('team.list.batch.thinks', n, { names, model: nomeDoModelo(p.id, m) }),
+        changeInBatch(agentes, { provedor: p.id, modelo: m }, (names) =>
+          plural('team.list.batch.thinks', n, { names, model: modelName(p.id, m) }),
         ),
     })),
   )
@@ -344,7 +344,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
         itens={cerebros}
         gatilho={
           <>
-            <Icone nome="ia" tamanho={14} /> {t('team.list.batch.changeAi')}
+            <Icon nome="ia" tamanho={14} /> {t('team.list.batch.changeAi')}
           </>
         }
       />
@@ -353,7 +353,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
         itens={setores}
         gatilho={
           <>
-            <Icone nome="pilha" tamanho={14} /> {t('team.list.batch.changeDepartment')}
+            <Icon nome="pilha" tamanho={14} /> {t('team.list.batch.changeDepartment')}
           </>
         }
       />
@@ -362,7 +362,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
         itens={pessoas}
         gatilho={
           <>
-            <Icone nome="usuario" tamanho={14} /> {t('team.list.batch.changeOwner')}
+            <Icon nome="usuario" tamanho={14} /> {t('team.list.batch.changeOwner')}
           </>
         }
       />
@@ -370,16 +370,16 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
         type="button"
         className="botao botao-fantasma botao-p"
         onClick={() =>
-          mudaEmLote(agentes, { pausado: !todosPausados }, (names) =>
+          changeInBatch(agentes, { pausado: !todosPausados }, (names) =>
             plural(todosPausados ? 'team.list.batch.resumed' : 'team.list.batch.paused', n, { names }),
           )
         }
       >
-        <Icone nome={todosPausados ? 'play' : 'pausa'} tamanho={14} />{' '}
+        <Icon nome={todosPausados ? 'play' : 'pausa'} tamanho={14} />{' '}
         {todosPausados ? t('team.list.action.resume') : t('team.list.action.pause')}
       </button>
       <button type="button" className="botao botao-fantasma botao-p" onClick={limpa}>
-        <Icone nome="x" tamanho={14} /> {t('team.list.batch.clear')}
+        <Icon nome="x" tamanho={14} /> {t('team.list.batch.clear')}
       </button>
       {novoSetor && <NovoSetor agentes={agentes} fecha={() => setNovoSetor(false)} />}
     </div>

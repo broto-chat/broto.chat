@@ -15,13 +15,13 @@ import { type FormEvent, useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { useIntervalo } from '../../../ganchos/tempo'
-import { avisa } from '../../../primitivas/Avisos'
-import { Botao, Campo, Etiqueta, Segmentado } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Esqueleto, Falha } from '../../../primitivas/Estados'
-import { Icone } from '../../../primitivas/Icone'
+import { useLoad } from '../../../ganchos/load'
+import { useInterval } from '../../../ganchos/time'
+import { Button, Field, Label, Segmented } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { noticesNotify } from '../../../primitivas/Notices'
+import { Failure, Skeleton } from '../../../primitivas/States'
 import { detalheDaConta } from './contas'
 
 type Modo = 'auto' | VoiceEngine['tipo']
@@ -68,10 +68,10 @@ export function VozSecao() {
         .then(setContas)
         .catch(() => setContas([]))
   }, [ws, pode])
-  useCarrega(carrega, [carrega])
+  useLoad(carrega, [carrega])
 
   const baixando = situacao?.locais.some((l) => l.situacao.estado === 'baixando')
-  useIntervalo(
+  useInterval(
     () =>
       api
         .voz(ws)
@@ -115,8 +115,8 @@ export function VozSecao() {
     }
   }
 
-  if (falhou) return <Falha nivel="h3" titulo={t('settings.voice.loadFailed')} aoTentar={carrega} />
-  if (!situacao) return <Esqueleto rotulo={t('settings.voice.loading')} linhas={3} alturaMinima={160} />
+  if (falhou) return <Failure nivel="h3" titulo={t('settings.voice.loadFailed')} aoTentar={carrega} />
+  if (!situacao) return <Skeleton rotulo={t('settings.voice.loading')} linhas={3} alturaMinima={160} />
   const motor = situacao.motor
 
   return (
@@ -126,13 +126,13 @@ export function VozSecao() {
       <div className="pilha">
         <p>
           {situacao.transcreve ? (
-            <Etiqueta papel="pronto" icone="ok">
+            <Label papel="pronto" icone="ok">
               {t('settings.voice.transcribingWith', { usando: situacao.usando ?? '' })}
-            </Etiqueta>
+            </Label>
           ) : (
-            <Etiqueta papel="atencao" icone="aviso">
+            <Label papel="atencao" icone="aviso">
               {t('settings.voice.notTranscribing')}
-            </Etiqueta>
+            </Label>
           )}
         </p>
         {erro && (
@@ -140,7 +140,7 @@ export function VozSecao() {
             {erro}
           </p>
         )}
-        <Segmentado
+        <Segmented
           rotulo={t('settings.voice.engine')}
           valor={modo}
           opcoes={[
@@ -164,15 +164,15 @@ export function VozSecao() {
                   return (
                     <li key={m.id} className="linha-conta">
                       <span className="icone-app" aria-hidden="true">
-                        <Icone nome="mic" tamanho={16} />
+                        <Icon nome="mic" tamanho={16} />
                       </span>
                       <span className="item-textos">
                         <span className="item-nome">
                           {m.nome}{' '}
                           {emUso && (
-                            <Etiqueta papel="pronto" icone="ok">
+                            <Label papel="pronto" icone="ok">
                               {t('settings.voice.inUse')}
-                            </Etiqueta>
+                            </Label>
                           )}
                         </span>
                         <span className="item-sub">
@@ -189,7 +189,7 @@ export function VozSecao() {
                         pode && (
                           <span className="linha">
                             {!emUso && (
-                              <Botao
+                              <Button
                                 pequeno
                                 tipo="principal"
                                 disabled={ocupado}
@@ -198,19 +198,19 @@ export function VozSecao() {
                                 {s.estado === 'pronto'
                                   ? t('settings.voice.useThis')
                                   : t('settings.voice.downloadAndUse')}
-                              </Botao>
+                              </Button>
                             )}
                             {emUso && s.estado !== 'pronto' && (
-                              <Botao pequeno onClick={() => baixa(m.id)}>
+                              <Button pequeno onClick={() => baixa(m.id)}>
                                 {s.estado === 'erro'
                                   ? t('settings.voice.retry')
                                   : t('settings.voice.download')}
-                              </Botao>
+                              </Button>
                             )}
                             {s.estado === 'pronto' && !emUso && (
-                              <Botao pequeno tipo="fantasma" onClick={() => apaga(m.id)}>
+                              <Button pequeno tipo="fantasma" onClick={() => apaga(m.id)}>
                                 {t('settings.voice.delete')}
-                              </Botao>
+                              </Button>
                             )}
                           </span>
                         )
@@ -240,9 +240,9 @@ export function VozSecao() {
           <div className="pilha">
             <p className="discreto pequeno">{t('settings.voice.autoHint')}</p>
             {pode && motor && (
-              <Botao pequeno disabled={ocupado} onClick={() => salva(null)}>
+              <Button pequeno disabled={ocupado} onClick={() => salva(null)}>
                 {t('settings.voice.backToAuto')}
-              </Botao>
+              </Button>
             )}
           </div>
         )}
@@ -281,7 +281,7 @@ function PorConta({
   return (
     <form className="pilha" onSubmit={envia}>
       <p className="discreto pequeno">{t('settings.voice.accountHint')}</p>
-      <Escolha
+      <Choice
         rotulo={t('settings.voice.account')}
         cheia
         desativado={!pode}
@@ -295,9 +295,9 @@ function PorConta({
       />
       <CampoModelo modelos={modelos} valor={modelo} muda={setModelo} desativado={!pode} />
       {pode && (
-        <Botao tipo="principal" type="submit" disabled={ocupado || !modelo.trim()}>
+        <Button tipo="principal" type="submit" disabled={ocupado || !modelo.trim()}>
           {t('settings.voice.useAccount')}
-        </Botao>
+        </Button>
       )}
     </form>
   )
@@ -335,7 +335,7 @@ function PorChave({
   return (
     <form className="pilha" onSubmit={envia}>
       <p className="discreto pequeno">{t('settings.voice.keyHint')}</p>
-      <Escolha
+      <Choice
         rotulo={t('settings.voice.service')}
         cheia
         desativado={!pode}
@@ -347,7 +347,7 @@ function PorChave({
         }}
       />
       {outro && (
-        <Campo rotulo={t('settings.voice.address')} dica={t('settings.voice.addressHint')}>
+        <Field rotulo={t('settings.voice.address')} dica={t('settings.voice.addressHint')}>
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -355,10 +355,10 @@ function PorChave({
             className="mono"
             disabled={!pode}
           />
-        </Campo>
+        </Field>
       )}
       <CampoModelo modelos={modelosVozDe(provedor)} valor={modelo} muda={setModelo} desativado={!pode} />
-      <Campo
+      <Field
         rotulo={outro ? t('settings.voice.keyOptional') : t('settings.voice.key')}
         dica={guardada ? t('settings.voice.keyStored') : t('settings.voice.keyEncrypted')}
       >
@@ -371,24 +371,24 @@ function PorChave({
           disabled={!pode}
           placeholder={guardada ? '••••••••' : ''}
         />
-      </Campo>
+      </Field>
       {pode && (
         <span className="linha">
-          <Botao
+          <Button
             tipo="principal"
             type="submit"
             disabled={ocupado || !modelo.trim() || faltaChave || (outro && !url.trim())}
           >
             {t('settings.voice.useKey')}
-          </Botao>
+          </Button>
           {guardada && (
-            <Botao
+            <Button
               tipo="fantasma"
               disabled={ocupado}
               onClick={() => salva(motor?.tipo === 'chave' ? null : motor, null)}
             >
               {t('settings.voice.deleteKey')}
-            </Botao>
+            </Button>
           )}
         </span>
       )}
@@ -410,7 +410,7 @@ function CampoModelo({
   const { t } = useT()
   if (modelos.length)
     return (
-      <Escolha
+      <Choice
         rotulo={t('settings.voice.model')}
         cheia
         desativado={desativado}
@@ -420,9 +420,9 @@ function CampoModelo({
       />
     )
   return (
-    <Campo rotulo={t('settings.voice.model')} dica={t('settings.voice.modelHint')}>
+    <Field rotulo={t('settings.voice.model')} dica={t('settings.voice.modelHint')}>
       <input value={valor} onChange={(e) => muda(e.target.value)} className="mono" disabled={desativado} />
-    </Campo>
+    </Field>
   )
 }
 
@@ -432,7 +432,7 @@ export function DicionarioDaVoz() {
   const pode = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
   const [termos, setTermos] = useState<string[] | null>(null)
   const [novo, setNovo] = useState('')
-  useCarrega(() => api.dicionarioVoz(ws).then(setTermos, () => setTermos([])), [ws])
+  useLoad(() => api.dicionarioVoz(ws).then(setTermos, () => setTermos([])), [ws])
   const poe = (e: FormEvent) => {
     e.preventDefault()
     const termo = novo.trim()
@@ -442,7 +442,7 @@ export function DicionarioDaVoz() {
         setTermos(l)
         setNovo('')
       },
-      (x) => avisa((x as Error).message, { erro: true }),
+      (x) => noticesNotify((x as Error).message, { erro: true }),
     )
   }
   return (
@@ -457,9 +457,9 @@ export function DicionarioDaVoz() {
           aria-label={t('settings.voice.dictionary.label')}
           maxLength={80}
         />
-        <Botao pequeno type="submit" disabled={!novo.trim()}>
+        <Button pequeno type="submit" disabled={!novo.trim()}>
           {t('settings.voice.dictionary.add')}
-        </Botao>
+        </Button>
       </form>
       {termos && termos.length > 0 && (
         <ul className="termos">
@@ -473,7 +473,7 @@ export function DicionarioDaVoz() {
                   aria-label={t('settings.voice.dictionary.remove', { termo })}
                   onClick={() => api.tiraDoDicionario(ws, termo).then(setTermos, () => {})}
                 >
-                  <Icone nome="x" tamanho={12} />
+                  <Icon nome="x" tamanho={12} />
                 </button>
               )}
             </li>

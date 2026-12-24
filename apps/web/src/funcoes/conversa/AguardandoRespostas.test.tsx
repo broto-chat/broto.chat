@@ -25,3 +25,23 @@ describe('AguardandoRespostas', () => {
     expect(h).not.toContain('Paused')
   })
 })
+
+describe('AguardandoRespostas with several runs', () => {
+  test('collapses into one summary that counts working, waiting and paused', () => {
+    const h = renderToStaticMarkup(
+      <AguardandoRespostas
+        ativas={[
+          ex({ id: 'a', estado: 'running' }),
+          ex({ id: 'b', estado: 'running' }),
+          ex({ id: 'c', estado: 'waiting' }),
+          ex({ id: 'd', tentarEm: Date.now() + 3_600_000 }),
+        ]}
+      />,
+    )
+    expect(h).toContain('2 agents working')
+    expect(h).toContain('1 waiting for you')
+    expect(h).toContain('1 paused')
+    expect(h).toContain('aria-expanded="false"')
+    expect(h).not.toContain('<li')
+  })
+})

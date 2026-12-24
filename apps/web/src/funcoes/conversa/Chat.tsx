@@ -9,32 +9,32 @@ import {
   type Step,
 } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { api, erroDaDecisao } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
-import { FormAjudaTela } from '../../comum/AjudaNaTela'
+import { api, decisionError } from '../../cliente/api'
+import { reload, useEstado } from '../../cliente/store'
+import { AccountError } from '../../comum/AccountError'
 import {
-  CartaoEnquete,
-  CartaoEscolhas,
-  CartaoFala,
-  CartaoMemoria,
-  CartaoMudanca,
-  CartaoPagina,
-  FormPergunta,
-  FormSegredo,
-} from '../../comum/Cartoes'
-import { CartaoDelegacao } from '../../comum/Delegacao'
-import { ErroConta } from '../../comum/ErroConta'
-import { CartaoProposta } from '../../comum/Gestao'
-import { idiomaAtual, t, useT } from '../../comum/i18n'
-import { nomeDoAutor } from '../../comum/pecas'
-import { Texto } from '../../comum/Texto'
-import { aprovo, cuidaDe } from '../../comum/time'
-import { useLembraPendentes } from '../../ganchos/aprovacoes'
-import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
+  ChangeCard,
+  ChoiceCard,
+  FormQuestion,
+  FormSecret,
+  MemoryCard,
+  PageCard,
+  PollCard,
+  SpeechCard,
+} from '../../comum/Cards'
+import { DelegationCard } from '../../comum/Delegation'
+import { currentLanguage, t, useT } from '../../comum/i18n'
+import { ProposalCard } from '../../comum/Management'
+import { authorName } from '../../comum/pieces'
+import { FormScreenHelp } from '../../comum/ScreenHelp'
+import { Texto } from '../../comum/TextBlock'
+import { approve, handledBy } from '../../comum/team'
+import { useRememberPending } from '../../ganchos/approvals'
+import { ApproveButton, type HowApproved } from '../../primitivas/ApproveButton'
 import { Broto } from '../../primitivas/Broto'
-import { hora, iniciais, quando } from '../../primitivas/base'
-import { relogio } from '../../primitivas/gravador'
-import { Icone } from '../../primitivas/Icone'
+import { baseHour, initial, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { clock } from '../../primitivas/recorder'
 import { CartaoAprovacao, lembraPendente } from './CartaoAprovacao'
 import { PreviaDeLink } from './PreviaLink'
 import { primeiroLink } from './primeiroLink'
@@ -44,11 +44,11 @@ const origemPropria = typeof location === 'undefined' ? '' : location.origin
 function dataSeparador(ts: number) {
   const d = new Date(ts)
   const hoje = new Date().setHours(0, 0, 0, 0)
-  if (ts >= hoje) return t('chat.date.today', { hora: hora(ts) })
-  if (ts >= hoje - 864e5) return t('chat.date.yesterday', { hora: hora(ts) })
+  if (ts >= hoje) return t('chat.date.today', { hora: baseHour(ts) })
+  if (ts >= hoje - 864e5) return t('chat.date.yesterday', { hora: baseHour(ts) })
   return `${d
-    .toLocaleDateString(idiomaAtual(), { weekday: 'short', day: 'numeric', month: 'short' })
-    .replace(/\./g, '')}, ${hora(ts)}`
+    .toLocaleDateString(currentLanguage(), { weekday: 'short', day: 'numeric', month: 'short' })
+    .replace(/\./g, '')}, ${baseHour(ts)}`
 }
 
 export const precisaSeparador = (m: Msg, ant: Msg | undefined) =>
@@ -84,7 +84,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Step[]; aberto
         {rodando ? (
           <span className="girando" />
         ) : (
-          <Icone
+          <Icon
             nome={falhou ? 'falhou' : 'feito'}
             tamanho={16}
             className={falhou ? 'papel-texto-erro' : ''}
@@ -96,7 +96,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Step[]; aberto
             : plural('chat.steps.total', itens.length)}
           {tempo ? ` · ${tempo}` : ''}
         </span>
-        <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={14} />
+        <Icon nome={aberto ? 'baixo' : 'direita'} tamanho={14} />
       </button>
       {aberto && (
         <ol>
@@ -105,7 +105,7 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Step[]; aberto
               {p.estado === 'rodando' ? (
                 <span className="girando pequeno" />
               ) : (
-                <Icone
+                <Icon
                   nome={p.estado === 'feito' ? 'ok' : p.estado === 'falhou' ? 'x' : 'cadeado'}
                   tamanho={13}
                 />
@@ -200,11 +200,11 @@ export function AvatarAutor({
   return (
     <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho, fontSize: tamanho * 0.36 }}>
       {tipo === 'system' ? (
-        <Icone nome="ia" tamanho={tamanho * 0.5} />
+        <Icon nome="ia" tamanho={tamanho * 0.5} />
       ) : tipo === 'integration' ? (
-        <Icone nome="tomada" tamanho={tamanho * 0.5} />
+        <Icon nome="tomada" tamanho={tamanho * 0.5} />
       ) : (
-        iniciais(pessoa?.nome ?? '?')
+        initial(pessoa?.nome ?? '?')
       )}
     </span>
   )
@@ -258,7 +258,7 @@ export function Bolha({
   const minha = m.autorTipo === 'person' && m.autorId === eu
   const sistema = m.autorTipo === 'system'
   const agente = m.autorTipo === 'agent' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
-  const nome = nomeDoAutor(m, painel.agentes, painel.membros, painel.integracoes)
+  const nome = authorName(m, painel.agentes, painel.membros, painel.integracoes)
   const primeiro = conta?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   const mostraAutor = canal && !minha && !agrupada
   const corNome = agente && agente.cor in brotoColor ? `var(--nome-${agente.cor})` : undefined
@@ -268,15 +268,16 @@ export function Bolha({
   const fora: ReactNode[] = []
   m.partes.forEach((p, i) => {
     if (p.tipo === 'delivery') dentro.push(<CartaoArquivo key={i} parte={p} />)
-    else if (p.tipo === 'memory') dentro.push(<CartaoMemoria key={i} parte={p} />)
-    else if (p.tipo === 'page') dentro.push(<CartaoPagina key={i} parte={p} />)
-    else if (p.tipo === 'delegation') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
-    else if (p.tipo === 'speech') dentro.push(<CartaoFala key={i} parte={p} />)
-    else if (p.tipo === 'change') dentro.push(<CartaoMudanca key={i} parte={p} />)
-    else if (p.tipo === 'proposal') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
-    else if (p.tipo === 'choices') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'poll') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'memory') dentro.push(<MemoryCard key={i} parte={p} />)
+    else if (p.tipo === 'page') dentro.push(<PageCard key={i} parte={p} />)
+    else if (p.tipo === 'delegation') dentro.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
+    else if (p.tipo === 'speech') dentro.push(<SpeechCard key={i} parte={p} />)
+    else if (p.tipo === 'change') dentro.push(<ChangeCard key={i} parte={p} />)
+    else if (p.tipo === 'proposal') dentro.push(<ProposalCard key={i} id={p.propostaId} />)
+    else if (p.tipo === 'error')
+      dentro.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'choices') fora.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'poll') fora.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'attachment') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
     else if (p.tipo === 'approval') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
@@ -399,13 +400,13 @@ export function Bolha({
         )}
         {abreThread && m.respostas ? (
           <button type="button" className="msg-respostas" onClick={() => abreThread(m.id)}>
-            <Icone nome="conversa" tamanho={13} /> {plural('chat.msg.replies', m.respostas)}
+            <Icon nome="conversa" tamanho={13} /> {plural('chat.msg.replies', m.respostas)}
           </button>
         ) : null}
       </div>
       <div className="msg-acoes">
         <time className="msg-hora" dateTime={new Date(m.criadoEm).toISOString()}>
-          {hora(m.criadoEm)}
+          {baseHour(m.criadoEm)}
         </time>
         <button
           type="button"
@@ -414,7 +415,7 @@ export function Bolha({
           aria-expanded={paleta}
           onClick={() => setPaleta((v) => !v)}
         >
-          <Icone nome={paleta ? 'x' : 'estrela'} tamanho={14} />
+          <Icon nome={paleta ? 'x' : 'estrela'} tamanho={14} />
         </button>
         {m.texto.trim() && (
           <button
@@ -428,7 +429,7 @@ export function Bolha({
               })
             }}
           >
-            <Icone nome={copiado ? 'ok' : 'copiar'} tamanho={14} />
+            <Icon nome={copiado ? 'ok' : 'copiar'} tamanho={14} />
           </button>
         )}
         {link && (
@@ -443,7 +444,7 @@ export function Bolha({
               })
             }}
           >
-            <Icone nome={linkCopiado ? 'ok' : 'link'} tamanho={14} />
+            <Icon nome={linkCopiado ? 'ok' : 'link'} tamanho={14} />
           </button>
         )}
         {abreThread && (
@@ -453,7 +454,7 @@ export function Bolha({
             title={t('chat.msg.replyInThread')}
             onClick={() => abreThread(m.id)}
           >
-            <Icone nome="conversa" tamanho={14} />
+            <Icon nome="conversa" tamanho={14} />
           </button>
         )}
         {minha && edita && editando === null && (
@@ -466,7 +467,7 @@ export function Bolha({
               aoEditar?.()
             }}
           >
-            <Icone nome="lapis" tamanho={14} />
+            <Icon nome="lapis" tamanho={14} />
           </button>
         )}
         {minha && viraRegra && m.texto.trim() && (
@@ -476,12 +477,12 @@ export function Bolha({
             title={t('chat.msg.makeRuleHint')}
             onClick={() => viraRegra(m.texto)}
           >
-            <Icone nome="escudo" tamanho={14} />
+            <Icon nome="escudo" tamanho={14} />
           </button>
         )}
         {refaz && (
           <button type="button" aria-label={t('chat.msg.redo')} title={t('chat.msg.redo')} onClick={refaz}>
-            <Icone nome="reiniciar" tamanho={14} />
+            <Icon nome="reiniciar" tamanho={14} />
           </button>
         )}
       </div>
@@ -497,24 +498,24 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
   const [erro, setErro] = useState('')
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  useLembraPendentes(aprovacoes, lembraPendente)
+  useRememberPending(aprovacoes, lembraPendente)
   if (!aprovacoes.length) return null
   const decido = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
-    return !painel || !ag || aprovo(painel, eu, ag)
+    return !painel || !ag || approve(painel, eu, ag)
   }
   const quemDecide = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
-    const id = ag && painel ? cuidaDe(painel, ag) : null
+    const id = ag && painel ? handledBy(painel, ag) : null
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
-  const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
+  const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: HowApproved) => {
     setOcupado(ap.id)
     setErro('')
     try {
       await api.decide(ws, ap.id, d, sempre, como, ap.versao)
     } catch (e) {
-      setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
+      setErro(decisionError(e, () => reload().catch(() => {})))
     } finally {
       setOcupado('')
     }
@@ -535,25 +536,25 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
               </span>
             )}
             <span className="espaco" />
-            <span>{quando(ap.criadoEm)}</span>
+            <span>{when(ap.criadoEm)}</span>
           </header>
           <h2 className="precisa-titulo">{ap.titulo}</h2>
           {!decido(ap) ? (
             <p className="discreto pequeno pedido-de-outro">
-              <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
+              <Icon nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
             </p>
           ) : ap.ferramenta === 'cofre_pedir' ? (
-            <FormSegredo aprovacao={ap} />
+            <FormSecret aprovacao={ap} />
           ) : ap.ferramenta === 'perguntar' ? (
-            <FormPergunta aprovacao={ap} />
+            <FormQuestion aprovacao={ap} />
           ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
-            <FormAjudaTela aprovacao={ap} />
+            <FormScreenHelp aprovacao={ap} />
           ) : (
             <>
               {ap.resumo && <pre className="precisa-comando">{ap.resumo}</pre>}
               {ap.motivo && <p className="precisa-motivo">{t('chat.needs.why', { motivo: ap.motivo })}</p>}
               <div className="precisa-acoes">
-                <BotaoAprovar
+                <ApproveButton
                   tipo="claro"
                   irreversivel={ap.irreversivel}
                   disabled={ocupado === ap.id}
@@ -586,7 +587,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
       ))}
       {erro && (
         <p className="erro-texto pequeno precisa-erro" role="alert">
-          <Icone nome="falhou" tamanho={13} /> {erro}
+          <Icon nome="falhou" tamanho={13} /> {erro}
         </p>
       )}
     </div>
@@ -605,7 +606,7 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' 
         <span className="discreto pequeno">
           {anexo.voz
             ? t(anexo.voz.transcrita ? 'chat.attach.voice' : 'chat.attach.voiceNoTranscript', {
-                tempo: relogio(anexo.voz.duracaoMs),
+                tempo: clock(anexo.voz.duracaoMs),
               })
             : anexo.nome}
         </span>
@@ -619,7 +620,7 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' 
     )
   return (
     <a className="anexo-arquivo" href={url} download={anexo.nome}>
-      <Icone nome="arquivo" tamanho={18} />
+      <Icon nome="arquivo" tamanho={18} />
       <span className="anexo-nome">{anexo.nome}</span>
       <span className="discreto">{readableSize(anexo.tamanho)}</span>
     </a>

@@ -8,125 +8,121 @@ import {
   useSyncExternalStore,
 } from 'react'
 
-export function assinaMidia(q: string, avisa: () => void) {
+export function signMedia(q: string, notify: () => void) {
   if (typeof matchMedia !== 'function') return () => {}
   const m = matchMedia(q)
-  m.addEventListener('change', avisa)
-  return () => m.removeEventListener('change', avisa)
+  m.addEventListener('change', notify)
+  return () => m.removeEventListener('change', notify)
 }
 
-export const casaMidia = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches
+export const mediaMatches = (q: string) => typeof matchMedia === 'function' && matchMedia(q).matches
 
-export function useMidia(q: string) {
-  const assina = useCallback((avisa: () => void) => assinaMidia(q, avisa), [q])
+export function useMedia(q: string) {
+  const sign = useCallback((notify: () => void) => signMedia(q, notify), [q])
   return useSyncExternalStore(
-    assina,
-    () => casaMidia(q),
+    sign,
+    () => mediaMatches(q),
     () => false,
   )
 }
 
-export function useVisivel(
+export function useVisible(
   ref: RefObject<Element | null>,
-  inicial = true,
-  aoMudar?: (visivel: boolean) => void,
+  initial = true,
+  onChange?: (visible: boolean) => void,
 ) {
-  const [visivel, setVisivel] = useState(inicial)
-  const avisa = useEffectEvent((v: boolean) => {
-    setVisivel(v)
-    aoMudar?.(v)
+  const [visible, setVisible] = useState(initial)
+  const notify = useEffectEvent((v: boolean) => {
+    setVisible(v)
+    onChange?.(v)
   })
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return
     const o = new IntersectionObserver((es) => {
-      for (const e of es) avisa(e.isIntersecting)
+      for (const e of es) notify(e.isIntersecting)
     })
     o.observe(el)
     return () => o.disconnect()
   }, [ref])
-  return visivel
+  return visible
 }
 
-export function useAoRedimensionar(
-  ref: RefObject<Element | null>,
-  f: () => void,
-  chaves: readonly unknown[],
-) {
-  const mede = useEffectEvent(f)
+export function useOnResize(ref: RefObject<Element | null>, f: () => void, keys: readonly unknown[]) {
+  const measure = useEffectEvent(f)
   useLayoutEffect(() => {
-    mede()
+    measure()
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const o = new ResizeObserver(() => mede())
+    const o = new ResizeObserver(() => measure())
     o.observe(el)
     return () => o.disconnect()
-  }, [ref, ...chaves])
+  }, [ref, ...keys])
 }
 
-export function ajustaAltura(el: HTMLElement | null, maximo?: number) {
+export function adjustHeight(el: HTMLElement | null, maximum?: number) {
   if (!el) return
   el.style.height = 'auto'
-  el.style.height = `${maximo === undefined ? el.scrollHeight : Math.min(el.scrollHeight, maximo)}px`
+  el.style.height = `${maximum === undefined ? el.scrollHeight : Math.min(el.scrollHeight, maximum)}px`
 }
 
-export function useAlturaDoTexto(ref: RefObject<HTMLElement | null>, valor: unknown, maximo?: number) {
+export function useTextHeight(ref: RefObject<HTMLElement | null>, value: unknown, maximum?: number) {
   useLayoutEffect(() => {
-    void valor
-    ajustaAltura(ref.current, maximo)
-  }, [ref, valor, maximo])
+    void value
+    adjustHeight(ref.current, maximum)
+  }, [ref, value, maximum])
 }
 
-type Alvo<T> = () => T | null | undefined
+type Target<T> = () => T | null | undefined
 
-export function useFoco(alvo: Alvo<HTMLElement>, chaves: readonly unknown[]) {
-  const acha = useEffectEvent(alvo)
+export function useFocus(target: Target<HTMLElement>, keys: readonly unknown[]) {
+  const find = useEffectEvent(target)
   useEffect(() => {
-    acha()?.focus()
-  }, [...chaves])
+    find()?.focus()
+  }, [...keys])
 }
 
-const ehLista = (x: Element | Iterable<Element>): x is Iterable<Element> => Symbol.iterator in x
+const isList = (x: Element | Iterable<Element>): x is Iterable<Element> => Symbol.iterator in x
 
-export const listaDe = (x: Element | Iterable<Element> | null | undefined): Element[] =>
-  !x ? [] : ehLista(x) ? [...x] : [x]
+export const listOf = (x: Element | Iterable<Element> | null | undefined): Element[] =>
+  !x ? [] : isList(x) ? [...x] : [x]
 
-export function useRolaAte(
-  alvo: Alvo<Element | Iterable<Element>>,
-  chaves: readonly unknown[],
-  opcoes?: ScrollIntoViewOptions,
+export function useScrollUntil(
+  target: Target<Element | Iterable<Element>>,
+  keys: readonly unknown[],
+  options?: ScrollIntoViewOptions,
 ) {
-  const acha = useEffectEvent(alvo)
-  const como = useEffectEvent(() => opcoes)
+  const find = useEffectEvent(target)
+  const how = useEffectEvent(() => options)
   useEffect(() => {
-    for (const el of listaDe(acha())) el.scrollIntoView(como())
-  }, [...chaves])
+    for (const el of listOf(find())) el.scrollIntoView(how())
+  }, [...keys])
 }
 
-export function useAtributo(
-  alvo: Alvo<Element>,
-  nome: string,
-  valor: string | null,
-  chaves: readonly unknown[],
+export function useAttribute(
+  target: Target<Element>,
+  name: string,
+  value: string | null,
+  keys: readonly unknown[],
 ) {
-  const acha = useEffectEvent(alvo)
+  const find = useEffectEvent(target)
   useEffect(() => {
-    const el = acha()
+    const el = find()
     if (!el) return
-    if (valor === null) el.removeAttribute(nome)
-    else el.setAttribute(nome, valor)
-  }, [nome, valor, ...chaves])
+    if (value === null) el.removeAttribute(name)
+    else el.setAttribute(name, value)
+  }, [name, value, ...keys])
 }
 
-export const pertoDoFim = (
+export const endNear = (
   el: { scrollHeight: number; scrollTop: number; clientHeight: number },
-  folga: number,
-) => el.scrollHeight - el.scrollTop - el.clientHeight < folga
+  slack: number,
+) => el.scrollHeight - el.scrollTop - el.clientHeight < slack
 
-export function useSegueOFim(ref: RefObject<HTMLElement | null>, total: number, folga = 160) {
+export function useFollowEnd(ref: RefObject<HTMLElement | null>, total: number, slack = 160) {
   useLayoutEffect(() => {
     const el = ref.current
     if (!el || !total) return
-    if (pertoDoFim(el, folga)) el.scrollTop = el.scrollHeight
-  }, [ref, total, folga])
+    if (endNear(el, slack)) el.scrollTop = el.scrollHeight
+  }, [ref, total, slack])
 }

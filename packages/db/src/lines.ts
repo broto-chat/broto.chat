@@ -301,6 +301,7 @@ export const toRun = (l: Line): Run => ({
   modelo: or(l.model),
   contaId: or(l.account_id),
   ...(n(l.background) ? { segundoPlano: true } : {}),
+  ...(n(l.outside_origin) ? { outsideOrigin: true } : {}),
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),
 })
@@ -320,6 +321,7 @@ export const toInputEvent = (l: Line): InputEventRecord => ({
   titulo: s(l.title),
   estado: s(l.state) as InputEventRecord['estado'],
   execucaoId: or(l.run_id),
+  ...(n(l.outside_origin) ? { outsideOrigin: true } : {}),
   prontoEm: n(l.ready_at),
   criadoEm: n(l.created_at),
 })
@@ -520,6 +522,7 @@ export const toRoutine = (l: Line): Routine => ({
   gatilho: (s(l.trigger_type) || 'schedule') as Routine['gatilho'],
   token: null,
   temEndereco: or(l.token_hash) !== null,
+  ...(l.trusted_source ? { trustedSource: true } : {}),
   criadoEm: n(l.created_at),
 })
 

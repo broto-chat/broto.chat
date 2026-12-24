@@ -1,12 +1,12 @@
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
-import { api, ErroApi } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { ApiError, api } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { Botao } from '../../../primitivas/base'
-import { Esqueleto, Falha } from '../../../primitivas/Estados'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { Failure, Skeleton } from '../../../primitivas/States'
 import {
   horaDeVolta,
   maiorPeriodo,
@@ -23,22 +23,26 @@ export function MedidorDoPlano() {
   const [falhou, setFalhou] = useState(false)
   const [semRota, setSemRota] = useState(false)
   const [tentativa, setTentativa] = useState(0)
-  useCarrega(() => {
+  useLoad(() => {
     setFalhou(false)
     api
       .usoPlano(ws)
       .then(setUso)
       .catch((e) => {
-        if (e instanceof ErroApi && (e.status === 404 || e.status === 403)) setSemRota(true)
+        if (e instanceof ApiError && (e.status === 404 || e.status === 403)) setSemRota(true)
         else setFalhou(true)
       })
   }, [ws, tentativa])
   if (semRota) return null
   if (falhou)
     return (
-      <Falha nivel="h3" titulo={t('settings.plan.loadFailed')} aoTentar={() => setTentativa((n) => n + 1)} />
+      <Failure
+        nivel="h3"
+        titulo={t('settings.plan.loadFailed')}
+        aoTentar={() => setTentativa((n) => n + 1)}
+      />
     )
-  if (!uso) return <Esqueleto rotulo={t('settings.plan.loading')} linhas={2} />
+  if (!uso) return <Skeleton rotulo={t('settings.plan.loading')} linhas={2} />
   return <PlanoDeUso uso={uso} />
 }
 
@@ -69,14 +73,18 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
         <div className="medidor-vazio">
           <p>{t('settings.plan.empty.title')}</p>
           <p className="discreto">{t('settings.plan.empty.text')}</p>
-          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+          <Button pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
             {t('settings.plan.empty.action')}
-          </Botao>
+          </Button>
         </div>
       )}
       {conta && (
         <p className="discreto">
-          {t('settings.plan.account', { apelido: conta.conta.apelido, plano: conta.conta.plano })}
+          {conta.conta.id === null
+            ? t(conta.conta.plano ? 'settings.plan.server.plan' : 'settings.plan.server', {
+                plano: conta.conta.plano,
+              })
+            : t('settings.plan.account', { apelido: conta.conta.apelido, plano: conta.conta.plano })}
         </p>
       )}
       {visao === 'limite' && (
@@ -91,9 +99,9 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
               ? t('settings.plan.error.login')
               : t('settings.plan.error.off')}
           </p>
-          <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/ia`)}>
+          <Button pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
             {t(conta.estado === 'precisa_entrar' ? 'settings.plan.error.enter' : 'settings.plan.error.see')}
-          </Botao>
+          </Button>
         </div>
       )}
       {visao !== 'vazio' && (

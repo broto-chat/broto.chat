@@ -1,7 +1,7 @@
 import type { WorkspaceSettings } from '@broto/types'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
-import { avisa } from '../../primitivas/Avisos'
+import { reload, useEstado } from '../../cliente/store'
+import { noticesNotify } from '../../primitivas/Notices'
 
 type Mudanca = { nome?: string; ajustes?: Partial<WorkspaceSettings> }
 
@@ -11,15 +11,15 @@ export function useAjustaWorkspace(aoErro: (m: string) => void) {
     aoErro('')
     try {
       await api.ajusta(ws, d)
-      await recarrega()
+      await reload()
       if (texto)
-        avisa(
+        noticesNotify(
           texto,
           antes
             ? {
                 desfazer: async () => {
                   await api.ajusta(ws, antes)
-                  await recarrega()
+                  await reload()
                 },
               }
             : {},

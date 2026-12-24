@@ -182,6 +182,7 @@ export interface AutonomyLayers {
   workspace: WorkspacePolicy
   setor?: { nome: string; politica: AutonomyPolicy } | null
   agente: { nome: string; politica: AutonomyPolicy; sempreAprovado: string[] }
+  outsideOrigin?: boolean
 }
 
 export interface Verdict {
@@ -218,6 +219,24 @@ export function effectiveMode(
 
 const READABLE_TARGET = (r: ActionRule) =>
   r.alvo.startsWith('cat:') ? categoryName(r.alvo.slice(4)) : r.alvo.slice('ferramenta:'.length)
+
+const HELD_FROM_OUTSIDE: ActionCategory[] = [
+  'dinheiro',
+  'mensagens',
+  'apagar',
+  'segredos',
+  'comandos',
+  'computador',
+  'internet',
+  'apps',
+  'gestao',
+]
+
+const SCHEDULES_LATER_RUN = ['agendar_retorno', 'voltar_quando']
+
+const heldFromOutside = (a: Action) =>
+  a.nivel === 'escrever' &&
+  (HELD_FROM_OUTSIDE.includes(a.categoria) || SCHEDULES_LATER_RUN.includes(a.ferramenta))
 
 export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict {
   if (a.pedePessoa)
@@ -259,6 +278,13 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
         }
     }
   }
+  if (c.outsideOrigin && heldFromOutside(a))
+    return {
+      decisao: 'perguntar',
+      motivo: translate('autonomy.reason.outsideOrigin'),
+      origem: 'sempre',
+      liberavel: false,
+    }
   if (c.agente.sempreAprovado.includes(a.ferramenta))
     return {
       decisao: 'permitir',

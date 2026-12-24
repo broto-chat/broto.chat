@@ -2,143 +2,140 @@ import { createReactor, createScheduler, type ReactOptions, temperament } from '
 import { type AgentState, BROTO_EXPRESSIONS, BROTO_HATS, BROTO_STATE, EXPRESSION_NAME } from '@broto/types'
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { BrotoPetElement } from '../broto.d'
-import { useVisivel } from '../ganchos/dom'
-import { useEvento } from '../ganchos/evento'
+import { useVisible } from '../ganchos/dom'
+import { useEvent } from '../ganchos/event'
 import {
-  useEntregaElemento,
-  useGestosDoMascote,
-  useReacaoPedida,
-  useReacoesDoMascote,
-  useVagaDoMascote,
-} from '../ganchos/mascote'
-import { useDepois } from '../ganchos/tempo'
-import { criarOrcamento } from './orcamentoBroto'
+  useElementDelivery,
+  useMascotGestures,
+  useMascotReactions,
+  useMascotSlot,
+  useRequestedReaction,
+} from '../ganchos/mascot'
+import { useAfter } from '../ganchos/time'
+import { createBudget } from './brotoBudget'
 
-export const ChapeuDoAgente = createContext<(agenteId: string | undefined) => string | undefined>(
-  () => undefined,
-)
+export const AgentHat = createContext<(agentId: string | undefined) => string | undefined>(() => undefined)
 
-const reator = createReactor()
-const orcamento = criarOrcamento()
-const agendador = createScheduler()
+const reactor = createReactor()
+const budget = createBudget()
+const scheduler = createScheduler()
 
-export function reage(agenteId: string, reacao: string, opcoes?: ReactOptions) {
-  return reator.reage(agenteId, reacao, opcoes)
+export function react(agentId: string, reaction: string, options?: ReactOptions) {
+  return reactor.reage(agentId, reaction, options)
 }
 
-export const ACORDADO_MS = 15000
-const acordados = new Map<string, ReturnType<typeof setTimeout>>()
-const ouvemAcordar = new Set<() => void>()
-const avisaAcordar = () => {
-  for (const f of ouvemAcordar) f()
+export const AWAKE_MS = 15000
+const awake = new Map<string, ReturnType<typeof setTimeout>>()
+const listenWake = new Set<() => void>()
+const notifyWake = () => {
+  for (const f of listenWake) f()
 }
 
-export function acorda(agenteId: string): boolean {
-  const antes = acordados.get(agenteId)
-  if (antes !== undefined) clearTimeout(antes)
-  acordados.set(
-    agenteId,
+export function wake(agentId: string): boolean {
+  const before = awake.get(agentId)
+  if (before !== undefined) clearTimeout(before)
+  awake.set(
+    agentId,
     setTimeout(() => {
-      acordados.delete(agenteId)
-      avisaAcordar()
-    }, ACORDADO_MS),
+      awake.delete(agentId)
+      notifyWake()
+    }, AWAKE_MS),
   )
-  if (antes === undefined) avisaAcordar()
-  return antes === undefined
+  if (before === undefined) notifyWake()
+  return before === undefined
 }
 
-function useAcordado(agenteId: string | undefined) {
+function useAwake(agentId: string | undefined) {
   return useSyncExternalStore(
     (f) => {
-      ouvemAcordar.add(f)
-      return () => ouvemAcordar.delete(f)
+      listenWake.add(f)
+      return () => listenWake.delete(f)
     },
-    () => (agenteId ? acordados.has(agenteId) : false),
+    () => (agentId ? awake.has(agentId) : false),
     () => false,
   )
 }
 
-const BRAVO_CLIQUES = 3
-const BRAVO_JANELA_MS = 1000
-let chegou = false
+const BRAVO_CLICKS = 3
+const BRAVO_WINDOW_MS = 1000
+let reached = false
 
-const vivos = new Set<{ agenteId: string; el: HTMLElement | null }>()
-const VOLTA_LONGA_MS = 30 * 60 * 1000
-let ociosoDesde = 0
+const alive = new Set<{ agenteId: string; el: HTMLElement | null }>()
+const LONG_ROLLBACK_MS = 30 * 60 * 1000
+let idleSince = 0
 
-function espreguica() {
-  const lista = [...vivos].filter((v) => v.el)
-  for (let i = 0; i < 2 && lista.length; i++) {
-    const v = lista.splice(Math.floor(Math.random() * lista.length), 1)[0]
-    if (v) reage(v.agenteId, 'espreguica', { prioridade: 'ocioso', so: v.el })
+function stretch() {
+  const list = [...alive].filter((v) => v.el)
+  for (let i = 0; i < 2 && list.length; i++) {
+    const v = list.splice(Math.floor(Math.random() * list.length), 1)[0]
+    if (v) react(v.agenteId, 'espreguica', { prioridade: 'ocioso', so: v.el })
   }
 }
 
-export function espiadinha(origem: string) {
+export function peek(origin: string) {
   const vh = typeof innerHeight === 'number' ? innerHeight : 0
   const vw = typeof innerWidth === 'number' ? innerWidth : 0
-  const porAgente = new Map<string, HTMLElement>()
-  for (const v of vivos) {
-    if (v.agenteId === origem || !v.el || !v.el.isConnected || porAgente.has(v.agenteId)) continue
+  const byAgent = new Map<string, HTMLElement>()
+  for (const v of alive) {
+    if (v.agenteId === origin || !v.el || !v.el.isConnected || byAgent.has(v.agenteId)) continue
     const r = v.el.getBoundingClientRect()
-    if (r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw)
-      porAgente.set(v.agenteId, v.el)
+    if (r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw) byAgent.set(v.agenteId, v.el)
   }
-  const lista = [...porAgente]
-  for (let i = 0; i < 2 && lista.length; i++) {
-    const [id, el] = lista.splice(Math.floor(Math.random() * lista.length), 1)[0] as [string, HTMLElement]
-    reage(id, 'espiadinha', { prioridade: 'ocioso', so: el })
+  const list = [...byAgent]
+  for (let i = 0; i < 2 && list.length; i++) {
+    const [id, el] = list.splice(Math.floor(Math.random() * list.length), 1)[0] as [string, HTMLElement]
+    react(id, 'espiadinha', { prioridade: 'ocioso', so: el })
   }
 }
 
-const OCIOSO_MS = 20000
-let ocioso = false
-let relogioOcioso: ReturnType<typeof setTimeout> | undefined
-const assinantes = new Set<() => void>()
+const IDLE_MS = 20000
+let idle = false
+let idleClock: ReturnType<typeof setTimeout> | undefined
+const subscribers = new Set<() => void>()
 
-function muda(v: boolean) {
-  if (ocioso === v) return
-  ocioso = v
-  if (v) ociosoDesde = Date.now()
-  else if (ociosoDesde && Date.now() - ociosoDesde > VOLTA_LONGA_MS) setTimeout(espreguica, 400)
-  for (const f of assinantes) f()
+function change(v: boolean) {
+  if (idle === v) return
+  idle = v
+  if (v) idleSince = Date.now()
+  else if (idleSince && Date.now() - idleSince > LONG_ROLLBACK_MS) setTimeout(stretch, 400)
+  for (const f of subscribers) f()
 }
 
-function atividade() {
-  muda(false)
-  clearTimeout(relogioOcioso)
-  relogioOcioso = setTimeout(() => muda(true), OCIOSO_MS)
+function activity() {
+  change(false)
+  clearTimeout(idleClock)
+  idleClock = setTimeout(() => change(true), IDLE_MS)
 }
 
-function assina(f: () => void) {
-  if (assinantes.size === 0 && typeof window !== 'undefined') {
+function sign(f: () => void) {
+  if (subscribers.size === 0 && typeof window !== 'undefined') {
     for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focus'])
-      window.addEventListener(e, atividade, { passive: true })
-    atividade()
+      window.addEventListener(e, activity, { passive: true })
+    activity()
   }
-  assinantes.add(f)
+  subscribers.add(f)
   return () => {
-    assinantes.delete(f)
-    if (assinantes.size === 0 && typeof window !== 'undefined') {
+    subscribers.delete(f)
+    if (subscribers.size === 0 && typeof window !== 'undefined') {
       for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focus'])
-        window.removeEventListener(e, atividade)
-      clearTimeout(relogioOcioso)
-      ocioso = false
+        window.removeEventListener(e, activity)
+      clearTimeout(idleClock)
+      idle = false
     }
   }
 }
 
-function useOcioso() {
+function useIdle() {
   return useSyncExternalStore(
-    assina,
-    () => ocioso,
+    sign,
+    () => idle,
     () => false,
   )
 }
 
 export function Broto({
   cor = 'ouro',
-  estado: estadoDoAgente = 'idle',
+  estado: agentState = 'idle',
   tamanho = 28,
   seguir = false,
   expressao,
@@ -162,129 +159,129 @@ export function Broto({
   aoMontar?: (el: BrotoPetElement | null) => void
 }) {
   const ref = useRef<BrotoPetElement>(null)
-  const chapeuDoAgente = useContext(ChapeuDoAgente)(agenteId)
-  const expressaoFinal = expressao
-  const idChapeu = chapeu ?? chapeuDoAgente ?? 'nenhum'
-  const acessorio = (BROTO_HATS as readonly string[]).includes(idChapeu) ? idChapeu : 'nenhum'
-  const caixa = useRef<HTMLSpanElement>(null)
-  const acordado = useAcordado(agenteId)
-  const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
-  const ocioso = useOcioso() && estado === 'idle' && !interativo
-  const foraDaTela = useRef(false)
-  const visivel = useVisivel(caixa, true, (v) => {
-    foraDaTela.current = !v
+  const agentHat = useContext(AgentHat)(agenteId)
+  const finalExpression = expressao
+  const idHat = chapeu ?? agentHat ?? 'nenhum'
+  const accessory = (BROTO_HATS as readonly string[]).includes(idHat) ? idHat : 'nenhum'
+  const inbox = useRef<HTMLSpanElement>(null)
+  const acordado = useAwake(agenteId)
+  const state = acordado && agentState === 'sleeping' ? 'idle' : agentState
+  const idle = useIdle() && state === 'idle' && !interativo
+  const screenOutside = useRef(false)
+  const visible = useVisible(inbox, true, (v) => {
+    screenOutside.current = !v
   })
-  const [temVez, setTemVez] = useState(false)
-  const [reagindo, setReagindo] = useState(0)
-  const pendente = useRef<string | null>(null)
-  const congela = ocioso || !temVez
-  const ocupado = estado === 'thinking' || estado === 'working'
-  const pedido = { visivel: visivel && !ocioso, interativo, reagindo: reagindo > 0, ocupado, tamanho }
-  useVagaDoMascote(orcamento, pedido, setTemVez)
-  useDepois(() => setReagindo(0), reagindo ? 3000 : null, [reagindo])
-  useDepois(
+  const [hasTurn, setHasTurn] = useState(false)
+  const [reacting, setReacting] = useState(0)
+  const pending = useRef<string | null>(null)
+  const freeze = idle || !hasTurn
+  const busy = state === 'thinking' || state === 'working'
+  const request = { visivel: visible && !idle, interativo, reagindo: reacting > 0, ocupado: busy, tamanho }
+  useMascotSlot(budget, request, setHasTurn)
+  useAfter(() => setReacting(0), reacting ? 3000 : null, [reacting])
+  useAfter(
     () => {
-      const r = pendente.current
-      pendente.current = null
+      const r = pending.current
+      pending.current = null
       if (r) ref.current?.reage?.(r)
     },
-    congela ? null : 120,
-    [congela],
+    freeze ? null : 120,
+    [freeze],
   )
-  const dados = useRef({ estado, tamanho, congela, expressao: expressaoFinal })
-  dados.current = { estado, tamanho, congela, expressao: expressaoFinal }
-  useEntregaElemento(ref, aoMontar)
-  useReacoesDoMascote(reator, agenteId, (id) => ({
-    el: caixa.current,
+  const data = useRef({ estado: state, tamanho, congela: freeze, expressao: finalExpression })
+  data.current = { estado: state, tamanho, congela: freeze, expressao: finalExpression }
+  useElementDelivery(ref, aoMontar)
+  useMascotReactions(reactor, agenteId, (id) => ({
+    el: inbox.current,
     toca: (r: string) => {
-      setReagindo(Date.now())
-      if (dados.current.congela) {
-        pendente.current = r
+      setReacting(Date.now())
+      if (data.current.congela) {
+        pending.current = r
         return true
       }
       return ref.current?.reage?.(r)
     },
-    temperamento: () => temperament(id, dados.current.expressao),
+    temperamento: () => temperament(id, data.current.expressao),
   }))
-  const comGestos = agenteId && tamanho >= 24 && !congela ? agenteId : null
-  useGestosDoMascote(
-    agendador,
-    vivos,
-    comGestos
+  const withGestures = agenteId && tamanho >= 24 && !freeze ? agenteId : null
+  useMascotGestures(
+    scheduler,
+    alive,
+    withGestures
       ? () => ({
-          vivo: { agenteId: comGestos, el: caixa.current },
+          vivo: { agenteId: withGestures, el: inbox.current },
           alvo: {
-            temperamento: () => temperament(comGestos, dados.current.expressao),
+            temperamento: () => temperament(withGestures, data.current.expressao),
             estado: () => ({
-              congelado: dados.current.congela,
-              foraDaTela: foraDaTela.current,
-              tamanho: dados.current.tamanho,
-              ocupado: dados.current.estado === 'thinking' || dados.current.estado === 'working',
-              dormindo: dados.current.estado === 'sleeping',
-              reacaoEventoEm: reator.ultimoEvento(comGestos),
+              congelado: data.current.congela,
+              foraDaTela: screenOutside.current,
+              tamanho: data.current.tamanho,
+              ocupado: data.current.estado === 'thinking' || data.current.estado === 'working',
+              dormindo: data.current.estado === 'sleeping',
+              reacaoEventoEm: reactor.ultimoEvento(withGestures),
             }),
             gesto: (id: string) => {
-              const e = dados.current.estado
+              const e = data.current.estado
               if (e === 'idle' || e === 'waiting' || e === 'thinking' || e === 'working' || e === 'sleeping')
-                reage(comGestos, id, { prioridade: 'ocioso', so: caixa.current })
+                react(withGestures, id, { prioridade: 'ocioso', so: inbox.current })
             },
           },
         })
       : null,
-    [agenteId, tamanho, congela],
+    [agenteId, tamanho, freeze],
   )
-  const toques = useRef<number[]>([])
-  useEvento(
-    caixa,
+  const touches = useRef<number[]>([])
+  useEvent(
+    inbox,
     'broto-toque',
     () => {
       if (!agenteId) return
       const t = Date.now()
-      toques.current = [...toques.current.filter((x) => t - x < BRAVO_JANELA_MS), t]
-      if (toques.current.length >= BRAVO_CLIQUES) {
-        toques.current = []
-        reage(agenteId, 'bravo', { prioridade: 'evento', so: caixa.current })
+      touches.current = [...touches.current.filter((x) => t - x < BRAVO_WINDOW_MS), t]
+      if (touches.current.length >= BRAVO_CLICKS) {
+        touches.current = []
+        react(agenteId, 'bravo', { prioridade: 'evento', so: inbox.current })
       }
     },
     { ligado: Boolean(agenteId && interativo) },
   )
-  useDepois(
+  useAfter(
     () => {
-      if (chegou || !agenteId) return
-      chegou = true
-      reage(agenteId, 'varre-sala', { prioridade: 'ocioso', so: caixa.current })
+      if (reached || !agenteId) return
+      reached = true
+      react(agenteId, 'varre-sala', { prioridade: 'ocioso', so: inbox.current })
     },
-    agenteId && interativo && tamanho >= 40 && !chegou ? 900 : null,
+    agenteId && interativo && tamanho >= 40 && !reached ? 900 : null,
     [agenteId, interativo, tamanho],
   )
-  useReacaoPedida(
+  useRequestedReaction(
     reacao,
     (r) => {
-      setReagindo(Date.now())
-      if (!dados.current.congela) return true
-      pendente.current = r
+      setReacting(Date.now())
+      if (!data.current.congela) return true
+      pending.current = r
       return false
     },
     (r) => ref.current?.reage?.(r),
   )
   return (
     <span
-      ref={caixa}
+      ref={inbox}
       className={`broto ${interativo ? 'broto-interativo' : ''}`}
       style={{ width: tamanho, height: tamanho }}
       aria-hidden="true"
     >
       <broto-pet
-        key={congela ? 'congelado' : 'vivo'}
+        key={freeze ? 'congelado' : 'vivo'}
         ref={ref}
-        frozen={congela ? 0 : undefined}
+        frozen={freeze ? 0 : undefined}
         color={cor}
-        state={BROTO_STATE[estado] ?? 'idle'}
+        state={BROTO_STATE[state] ?? 'idle'}
         size={tamanho}
         follow={seguir || undefined}
-        {...(acessorio !== 'nenhum' ? { acessorio } : {})}
+        {...(accessory !== 'nenhum' ? { acessorio: accessory } : {})}
         interactive={interativo || undefined}
-        {...(expressaoFinal ? { expression: expressaoFinal } : {})}
+        {...(finalExpression ? { expression: finalExpression } : {})}
         {...(olhar ? { look: olhar } : {})}
         {...(agenteId ? { semente: agenteId } : {})}
       />

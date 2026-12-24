@@ -31,8 +31,10 @@ draws the notch. Everything else stays in the app and on the server (ADR 0020 an
 - *Open* (mouse over the notch or shortcut): ok requests with Allow and Refuse, runs in
   progress with the current step and the last delivery. A click takes you to the app.
 
-**Content.** Broto runs in a `WKWebView` with `broto-pet.js` (and the 3D hat) packaged inside
-the helper, **with no network**: no page or server is loaded.
+**Content.** Broto runs in a `WKWebView` with `broto-pet.js` and the hats packaged inside
+the helper, **with no network**: no page or server is loaded. The folder is served on a scheme of
+its own, since `fetch` does not read `file:` in WKWebView. Hats use the mascot's flat views: WebKit
+puts the 3D canvas out of place.
 
 **Library.** DynamicNotchKit (MIT license) may be used, citing the license. Apps with GPL or
 non-commercial use serve only as experience references: none of their code ("our own code"

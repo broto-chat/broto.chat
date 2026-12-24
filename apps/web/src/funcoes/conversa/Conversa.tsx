@@ -368,7 +368,7 @@ export function Conversa({
               #
             </span>
           )}
-          <h1>{agente && !canal ? agente.nome : conversa.nome}</h1>
+          <h1 aria-label={nomeConversa}>{agente && !canal ? agente.nome : conversa.nome}</h1>
           {(agente?.funcao || (canal && conversa.descricao)) && (
             <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
           )}

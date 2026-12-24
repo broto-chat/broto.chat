@@ -171,7 +171,7 @@ export function ListaLateral({
         <button
           type="button"
           className={`lat-item ${a ? 'agente' : 'canal'} ${sel ? 'sel' : ''} ${pedido ? 'pede' : ''} ${nao ? 'nao-lida' : ''} ${dorme ? 'dorme' : ''}`}
-          aria-label={compacta ? nome : undefined}
+          aria-label={a ? (compacta ? nome : undefined) : `#${nome}`}
           title={compacta ? nome : resumo || undefined}
           onClick={() => abre(i)}
           onContextMenu={(e) => {

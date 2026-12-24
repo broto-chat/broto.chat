@@ -2080,7 +2080,7 @@
     "aberta": "openItem",
     "abertas": "openItems",
     "descreve": "explain",
-    "Banco": "DbHandle",
+    "Banco": "Db",
     "claro": "lightMode",
     "PULO": "HOP",
     "pulo": "hop",
@@ -2118,7 +2118,10 @@
     "no_ar": "on_air",
     "MaquinaNoAr": "MachineOnAir",
     "packages/tipos/src/tarefa.ts#ItemPlano": "TaskPlanItem",
-    "packages/tipos/src/time.ts#ItemDoPlano": "TeamPlanItem"
+    "packages/tipos/src/time.ts#ItemDoPlano": "TeamPlanItem",
+    "BancoMontado": "BuiltDb",
+    "quantos": "count",
+    "ConstrutorDoBanco": "DbConstructor"
   },
   "arquivos": {},
   "pastasFixas": ["pt-BR", "en", "es", "node_modules"],

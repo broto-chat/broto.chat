@@ -156,6 +156,15 @@ const SINGULARES: [RegExp, string][] = [
 type Traducao = { texto: string; classe: Classe; singular?: string }
 
 export const traduzToken = (token: string, g: Glossario): Traducao | undefined => {
+  const digitos = token.match(/^([A-Za-z]+)([0-9]+)$/)
+  if (digitos) {
+    const base = traduzTokenSimples(digitos[1] as string, g)
+    return base ? { ...base, texto: `${base.texto}${digitos[2]}`, singular: undefined } : undefined
+  }
+  return traduzTokenSimples(token, g)
+}
+
+const traduzTokenSimples = (token: string, g: Glossario): Traducao | undefined => {
   const minusculo = token.toLowerCase()
   if (g.manter.includes(minusculo)) return undefined
   const direto = g.palavras[minusculo]
@@ -368,6 +377,8 @@ export const traduzNome = (
   const pascal = /^[A-Z]/.test(corpo) && !constante
   const tokens = separaTokens(corpo, g.unidades)
   const palavras: Palavra[] = tokens.map((t, i) => {
+    if (i === 0 && t.toLowerCase() === 'para' && tokens.length > 1)
+      return { texto: 'to', classe: 'v', traduzida: true }
     if (t === 'E' && i > 0 && i < tokens.length - 1) return { texto: 'and', classe: 'p', traduzida: true }
     const en = traduzToken(t, g)
     if (!en) {
@@ -913,6 +924,37 @@ const atualizaTextos = (pacotes: string[]) => {
   console.log(`textos atualizados em ${n} arquivos (${unico.size} nomes)`)
 }
 
+const caractereDeNome = (c: string | undefined) => c !== undefined && /[A-Za-z0-9_-]/.test(c)
+
+const trocaTrecho = (texto: string, de: string, para: string): string => {
+  let saida = ''
+  let i = 0
+  for (;;) {
+    const k = texto.indexOf(de, i)
+    if (k < 0) break
+    const fim = k + de.length
+    if (caractereDeNome(texto[fim])) {
+      saida += texto.slice(i, fim)
+      i = fim
+      continue
+    }
+    saida += texto.slice(i, k) + para
+    i = fim
+  }
+  return saida + texto.slice(i)
+}
+
+const contemPalavra = (texto: string, palavra: string): boolean => {
+  let i = 0
+  for (;;) {
+    const k = texto.indexOf(palavra, i)
+    if (k < 0) return false
+    const fim = k + palavra.length
+    if (!/[A-Za-z0-9_$]/.test(texto[k - 1] ?? '') && !/[A-Za-z0-9_$]/.test(texto[fim] ?? '')) return true
+    i = fim
+  }
+}
+
 const kebabParaCamel = (s: string) => s.replace(/-([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase())
 const camelParaKebab = (s: string, g: Glossario) =>
   separaTokens(s, g.unidades)
@@ -1077,8 +1119,6 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
     ...[...mapaArquivos].map(([a, b]) => [a, b] as [string, string]),
     ...[...mapaDirs].map(([a, b]) => [a, b] as [string, string]),
   ].sort((x, y) => y[0].length - x[0].length)
-  const escapa = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const padroes = substituicoes.map(([a, b]) => ({ re: new RegExp(`${escapa(a)}(?![A-Za-z0-9_-])`, 'g'), b }))
   const alterados: string[] = []
   const atuais = git(['ls-files'])
     .split('\n')
@@ -1088,7 +1128,7 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
     if (!existsSync(abs)) continue
     const texto = readFileSync(abs, 'utf8')
     let novo = texto
-    for (const { re, b } of padroes) novo = novo.replace(re, b)
+    for (const [a, b] of substituicoes) novo = trocaTrecho(novo, a, b)
     if (novo !== texto) {
       writeFileSync(abs, novo)
       alterados.push(rel)
@@ -1096,17 +1136,14 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
   }
   console.log(`caminhos citados atualizados em ${alterados.length} arquivos`)
   const subcaminhos = atualizaExports(pacote, g, mapaArquivos)
-  const subpadroes = subcaminhos.map(([a, b]) => ({
-    re: new RegExp(`(@broto/${pacote})/${escapa(a)}(?![A-Za-z0-9_-])`, 'g'),
-    b,
-  }))
   let n = 0
   for (const rel of atuais) {
     const abs = join(RAIZ, rel)
     if (!existsSync(abs)) continue
     const texto = readFileSync(abs, 'utf8')
     let novo = texto
-    for (const { re, b } of subpadroes) novo = novo.replace(re, `$1/${b}`)
+    for (const [a, b] of subcaminhos)
+      novo = trocaTrecho(novo, `@broto/${pacote}/${a}`, `@broto/${pacote}/${b}`)
     if (novo !== texto) {
       writeFileSync(abs, novo)
       n++
@@ -1191,7 +1228,7 @@ if (import.meta.main) {
     for (const linha of saida.split('\n')) {
       if (!linha) continue
       for (const n of nomes) {
-        if (new RegExp(`\\b${n}\\b`).test(linha)) {
+        if (contemPalavra(linha, n)) {
           const l = porNome.get(n) ?? []
           l.push(linha.slice(0, 200))
           porNome.set(n, l)

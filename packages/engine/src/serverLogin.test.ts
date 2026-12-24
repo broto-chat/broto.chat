@@ -102,4 +102,40 @@ describe.skipIf(process.platform === 'win32')('local AI login of the server', ()
       }
     })
   }
+  for (const provider of ['claude-code', 'codex'] as const) {
+    test(`${provider}: cloud, address and login renewal settings follow the server owner`, async () => {
+      const x = prepare(() => ({ tipo: 'conta', id: 'c1', apelido: 'c1', chave: '', pasta: '/tmp' }))
+      const names = [
+        'ANTHROPIC_BASE_URL',
+        'ANTHROPIC_BEDROCK_BASE_URL',
+        'ANTHROPIC_CUSTOM_HEADERS',
+        'ANTHROPIC_FOUNDRY_API_KEY',
+        'CLAUDE_CODE_USE_BEDROCK',
+        'CLAUDE_CODE_USE_VERTEX',
+        'CLAUDE_CODE_SKIP_BEDROCK_AUTH',
+        'CLAUDE_CODE_OAUTH_REFRESH_TOKEN',
+        'CLAUDE_CODE_CLIENT_KEY',
+        'AWS_ACCESS_KEY_ID',
+        'AWS_SECRET_ACCESS_KEY',
+        'GOOGLE_APPLICATION_CREDENTIALS',
+        'AZURE_OPENAI_API_KEY',
+        'CLOUD_ML_REGION',
+        'OPENAI_BASE_URL',
+        'BROTO_SECRET',
+      ]
+      const before = names.map((n) => [n, process.env[n]] as const)
+      for (const n of names) process.env[n] = `from-server-${n}`
+      try {
+        await x.ask(x.outside, provider)
+        expect(x.env().match(/^\w+(?==from-server)/gm) ?? []).toEqual([])
+        await x.ask(x.own, provider)
+        for (const n of ['CLAUDE_CODE_USE_BEDROCK', 'AWS_ACCESS_KEY_ID', 'OPENAI_BASE_URL'])
+          expect(x.env()).toContain(`${n}=from-server-${n}`)
+      } finally {
+        for (const [n, v] of before)
+          if (v === undefined) delete process.env[n]
+          else process.env[n] = v
+      }
+    })
+  }
 })

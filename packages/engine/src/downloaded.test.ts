@@ -39,6 +39,7 @@ function prepare(calls: Call[], machineName = 'Relatório 07-12.xlsx') {
   const central: EngineMachines = {
     ligada: () => true,
     assumidaPor: () => null,
+    wait: async () => {},
     async pede<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'baixados')

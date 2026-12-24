@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { temporaryFolder } from '@broto/types/temporary'
 import { lancaNavegador } from '../src/pagina'
 
 function fakeBrowser(filterFails = true) {
-  const folder = mkdtempSync(join(tmpdir(), 'broto-browser-'))
+  const folder = temporaryFolder('broto-browser-')
   const log = join(folder, 'calls.log')
   const bin = join(folder, 'browser')
   writeFileSync(

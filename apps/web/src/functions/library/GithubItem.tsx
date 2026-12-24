@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useT } from '../../common/i18n'
 import { Button } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
-import { SkillRequestList, SkillText } from './SkillReading'
+import { SkillReading } from './SkillReading'
 
 export function GithubItem({
   skill,
@@ -53,11 +53,10 @@ export function GithubItem({
           {marked ? t('library.github.chosen') : t('library.github.choose')}
         </Button>
       </div>
-      <SkillRequestList pede={skill.pede} linhas={skill.linhas} />
+      <SkillReading {...skill} open={open} show={() => setOpen(true)} />
       {!skill.existe && asksToRun(skill.pede) && (
         <p className="discreto">{t('library.github.needsReview')}</p>
       )}
-      {open && <SkillText {...skill} />}
     </li>
   )
 }

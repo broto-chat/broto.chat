@@ -4,6 +4,7 @@ import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { useEvent } from '../../hooks/event'
 import { Broto } from '../../primitives/Broto'
 import { Button, Field } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
@@ -264,6 +265,10 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
   const [marcadas, setMarked] = useState<Set<string>>(new Set())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useEvent('janela', 'keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.fundo-modal, .balao')) return
+    fecha('')
+  })
   const lookup = async (ev: FormEvent) => {
     ev.preventDefault()
     setError('')
@@ -315,7 +320,12 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
     })
   return (
     <section className="cartao margem-baixo catalogo-habilidades">
-      <h2>{t('library.skills.fromGithub')}</h2>
+      <div className="linha">
+        <h2 className="espaco">{t('library.skills.fromGithub')}</h2>
+        <Button tipo="fantasma" pequeno onClick={() => fecha('')}>
+          {t('library.skills.closeText')}
+        </Button>
+      </div>
       <form className="linha" onSubmit={lookup}>
         <input
           className="espaco"
@@ -368,9 +378,9 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
                 disabled={busy || marcadas.size === 0}
                 onClick={importing}
               >
-                {marcadas.size === 1
-                  ? t('library.github.import.one')
-                  : t('library.github.import.other', { n: marcadas.size })}
+                {marcadas.size === 0 && t('library.github.import.none')}
+                {marcadas.size === 1 && t('library.github.import.one')}
+                {marcadas.size > 1 && t('library.github.import.other', { n: marcadas.size })}
               </Button>
             </div>
           )}

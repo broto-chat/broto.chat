@@ -75,7 +75,7 @@ To download, the workspace owner uses the Error report button in Settings, or op
 curl -b "<session cookie>" -o relatorio.json http://localhost:3000/api/w/<workspace>/errors/report
 ```
 
-The file carries the version, system (`so`, `arquitetura`), the server health (`saude`, the same as the Server screen), the workspace's errors, from newest to oldest, and, only for the server owner (whoever owns its first workspace), the configuration (`configuracao`). In each error, `ts` is the last time it happened, `primeiraVez` the first and `onde` the route (the pattern) or the screen. The person decides whether to send it to anyone. The errors reset when the server restarts.
+The file carries the version, system (`so`, `arquitetura`), the server health (`saude`, the same as the Server screen), the workspace's errors, from newest to oldest, and, only for the server owner (the first account created on it), the configuration (`configuracao`). In each error, `ts` is the last time it happened, `primeiraVez` the first and `onde` the route (the pattern) or the screen. The person decides whether to send it to anyone. The errors reset when the server restarts.
 
 In the configuration, only the settings listed in `apps/server/src/reportConfig.ts` show their value. Any other, including a new one, shows only as `[definido]` (or `null` when missing). Addresses show only the protocol and the host, and folders go without the person's name.
 

@@ -225,3 +225,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0223](0223-internal-network-is-opened-only-by-the-server-owner.md) | The internal network is opened only by the server owner: the agent's site list only restricts, metadata is never allowed, and the computer's browser checks every request |
 | [0224](0224-ad-hoc-app-keeps-its-secrets-in-owner-only-files.md) | The ad-hoc Mac app keeps the server secret and computer tokens in owner-only files, and never replaces a secret it cannot read (accepted) |
 | [0225](0225-audit-summaries-are-translated-on-read.md) | Audit summaries stay stored in English and are translated when a screen reads them; export and webhook keep English (accepted) |
+| [0226](0226-server-owner-is-recorded.md) | The server owner is recorded in the database at the first account and does not follow team membership (accepted) |

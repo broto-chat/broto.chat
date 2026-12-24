@@ -1,5 +1,5 @@
 import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { api, type Provedores } from '../../../cliente/api'
 import type { ProvedoresComCodex } from '../../../cliente/codex'
 import { vai } from '../../../cliente/rota'
@@ -7,6 +7,7 @@ import { recarrega, useEstado } from '../../../cliente/store'
 import { type Chave, useT } from '../../../comum/i18n'
 import { nomeDoModelo } from '../../../comum/Modelo'
 import { useCarrega } from '../../../ganchos/carga'
+import { useFoco } from '../../../ganchos/dom'
 import { avisa } from '../../../primitivas/Avisos'
 import { Broto } from '../../../primitivas/Broto'
 import { Botao, BotaoIcone, Etiqueta, quando } from '../../../primitivas/base'
@@ -216,8 +217,7 @@ function ContasDeIa({
     .map((p) => ({ p, contas: visiveis.filter((c) => c.provedor === p) }))
     .filter((g) => g.contas.length > 1)
 
-  // mover troca a linha de lugar e pode desligar a seta usada: sem isto o foco cai no corpo da página
-  useEffect(() => {
+  useFoco(() => {
     const m = movida.current
     if (!m) return
     const ativas = (contas ?? []).filter((c) => !c.removidaEm)
@@ -226,7 +226,7 @@ function ContasDeIa({
     if (!conta || grupo.indexOf(conta) !== m.posicao) return
     movida.current = null
     const setas = ordem.current?.querySelectorAll<HTMLButtonElement>(`[data-conta="${m.id}"] button`)
-    setas?.[setaParaFocar(m.posicao, grupo.length, m.passo) === -1 ? 0 : 1]?.focus()
+    return setas?.[setaParaFocar(m.posicao, grupo.length, m.passo) === -1 ? 0 : 1]
   }, [contas])
 
   if (aba === 'agentes') return <QuemPensa contas={visiveis} provedores={prov} />

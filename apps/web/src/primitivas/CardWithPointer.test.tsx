@@ -27,10 +27,10 @@ describe('agent card with pointer', () => {
     expect(read('../funcoes/equipe/Lista.tsx')).toMatch(
       /<CardWithPointer\s+agente=\{a\}\s+rapido=\{false\}\s+className=\{`te-linha/,
     )
-    expect(read('../funcoes/conversa/PainelAgente.tsx')).toContain(
-      '<CardWithPointer agente={agente} className="painel-quem">',
+    expect(read('../funcoes/conversation/AgentPanel.tsx')).toContain(
+      '<CardWithPointer agente={agent} className="painel-quem">',
     )
-    expect(read('../funcoes/conversa/VazioConversa.tsx')).toContain(
+    expect(read('../funcoes/conversation/EmptyConversation.tsx')).toContain(
       '<CardWithPointer agente={agente} className="vazio-agente">',
     )
   })

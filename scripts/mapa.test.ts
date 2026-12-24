@@ -40,7 +40,7 @@ test('every settings section and every agent tab is in the map', () => {
   const bloco = ajustes.slice(0, ajustes.indexOf('export type Tema'))
   for (const [, k] of bloco.matchAll(/\['([a-z]+)', '[^']+', '[a-z]+'\]/g))
     expect(rotas).toContain(`/ajustes/${k}`)
-  const agente = le('apps/web/src/funcoes/agente/Agente.tsx')
+  const agente = le('apps/web/src/funcoes/agent/Agent.tsx')
   const abas = agente.slice(
     agente.indexOf('const ABAS'),
     agente.indexOf(']\n\n', agente.indexOf('const ABAS')),

@@ -1,9 +1,9 @@
 import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, quando } from '../../primitivas/base'
@@ -71,7 +71,7 @@ export function ResumoDoMes() {
       ) : (
         <span className="espaco" />
       )}
-      <button type="button" className="tm-link" onClick={() => vai(`/w/${ws.id}/ajustes/ia/uso`)}>
+      <button type="button" className="tm-link" onClick={() => go(`/w/${ws.id}/ajustes/ia/uso`)}>
         {t('settings.cap.seeUsage')}
       </button>
     </div>
@@ -110,7 +110,7 @@ export function TetoDoMes() {
             e.preventDefault()
             if (!valido) return
             await api.ajusta(ws.id, { ajustes: { tetoMensal: valor === '' ? null : n } })
-            await recarrega()
+            await reload()
           }}
         >
           <span className="prefixo-campo">US$</span>
@@ -175,7 +175,7 @@ export function PrecosProprios() {
                 await api.ajusta(ws.id, {
                   ajustes: { precos: { ...precos, [m]: { entrada: num(e.entrada), saida: num(e.saida) } } },
                 })
-                await recarrega()
+                await reload()
                 setEdita(({ [m]: _, ...resto }) => resto)
               }}
             >
@@ -230,7 +230,7 @@ export const rotuloDia = (d?: string) => {
     .replace('.', '')
 }
 
-const GRUPOS_AUDITORIA: { chave: string; rotulo: Chave; icone: string; prefixos: string[] }[] = [
+const GRUPOS_AUDITORIA: { chave: string; rotulo: Key; icone: string; prefixos: string[] }[] = [
   { chave: 'tudo', rotulo: 'settings.audit.group.all', icone: 'historico', prefixos: [] },
   {
     chave: 'aprovacoes',

@@ -1,12 +1,12 @@
 import { themeAccent, workspaceColors } from '@broto/tokens'
 import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/types'
 import { type CSSProperties, useMemo, useState } from 'react'
-import { api, type UsoDia } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type DayUsage } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { PERMISSAO_DA_SECAO } from '../../comum/permissoesDasSecoes'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
+import { SECTION_PERMISSION } from '../../comum/sectionPermissions'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Segmentado } from '../../primitivas/base'
@@ -37,7 +37,7 @@ import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from
 import { VersaoNoRodape } from './VersaoNoRodape'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
+const GRUPOS: { titulo: Key; itens: [string, Key, string][] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
@@ -70,7 +70,7 @@ const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
   },
 ]
 
-const PRECISA = PERMISSAO_DA_SECAO
+const PRECISA = SECTION_PERMISSION
 
 const ANTIGAS: Record<string, [string, string?]> = {
   geral: ['workspace'],
@@ -131,7 +131,7 @@ export function Ajustes({
     <PaginaComNav
       titulo={t('settings.page.title')}
       antes={
-        <button type="button" className="ajustes-volta" onClick={() => vai(`/w/${ws}`)}>
+        <button type="button" className="ajustes-volta" onClick={() => go(`/w/${ws}`)}>
           <Icone nome="esquerda" tamanho={15} />
           {t('settings.page.backToTeam')}
         </button>
@@ -148,7 +148,7 @@ export function Ajustes({
             onKeyDown={(e) => {
               if (e.key === 'Escape') setTermo('')
               if (e.key === 'Enter' && achados[0]) {
-                vai(`/w/${ws}/ajustes/${achados[0].caminho}`)
+                go(`/w/${ws}/ajustes/${achados[0].caminho}`)
                 setTermo('')
               }
             }}
@@ -161,19 +161,19 @@ export function Ajustes({
       raiz={raiz}
       ir={(k) => {
         setTermo('')
-        vai(`/w/${ws}/ajustes/${k}`)
+        go(`/w/${ws}/ajustes/${k}`)
       }}
-      voltar={() => vai(`/w/${ws}/ajustes`)}
+      voltar={() => go(`/w/${ws}/ajustes`)}
       grupos={[
         ...GRUPOS,
         {
-          titulo: 'settings.nav.advanced' as Chave,
+          titulo: 'settings.nav.advanced' as Key,
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
             ...(comServidor ? [['servidor', 'settings.nav.server', 'servidor']] : []),
             ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
-          ] as [string, Chave, string][],
+          ] as [string, Key, string][],
         },
       ]
         .map((g) => ({
@@ -230,7 +230,7 @@ export function Ajustes({
   )
 }
 
-const NOME_FUSO: Record<string, Chave> = {
+const NOME_FUSO: Record<string, Key> = {
   'America/Sao_Paulo': 'settings.tz.saoPaulo',
   'America/Maceio': 'settings.tz.maceio',
   'America/Manaus': 'settings.tz.manaus',
@@ -454,7 +454,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   const precos = painel?.workspace.ajustes.precos ?? {}
   const [dias, setDias] = useState(7)
   const [uso, setUso] = useState<Awaited<ReturnType<typeof api.uso>>>([])
-  const [diario, setDiario] = useState<UsoDia[]>([])
+  const [diario, setDiario] = useState<DayUsage[]>([])
   useCarrega(() => {
     api
       .uso(ws, dias)
@@ -626,7 +626,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                   )}
                   <span className="item-textos">
                     <span className="item-nome">{a?.nome ?? t('settings.usage.archived')}</span>
-                    <span className="item-sub">{a ? nomeDoModelo(a.provedor, a.modelo) : ''}</span>
+                    <span className="item-sub">{a ? modelName(a.provedor, a.modelo) : ''}</span>
                   </span>
                 </div>
                 <div className="barra-uso" aria-hidden="true">

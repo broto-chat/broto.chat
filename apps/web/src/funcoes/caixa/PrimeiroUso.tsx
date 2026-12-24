@@ -1,6 +1,6 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { Icone } from '../../primitivas/Icone'
 import { Petalas } from './Petalas'
@@ -12,13 +12,13 @@ export interface ProntoDoTime {
 
 export const passoAtual = (p: ProntoDoTime) => (!p.ia ? 2 : !p.agente ? 3 : 4)
 
-const CONTAS: [string, Chave, Chave][] = [
+const CONTAS: [string, Key, Key][] = [
   ['claude', 'inbox.first.claude', 'inbox.first.claudeHint'],
   ['chave', 'inbox.first.key', 'inbox.first.keyHint'],
   ['local', 'inbox.first.local', 'inbox.first.localHint'],
 ]
 
-const PASSOS: { n: number; titulo: Chave; texto: Chave; botao: Chave }[] = [
+const PASSOS: { n: number; titulo: Key; texto: Key; botao: Key }[] = [
   { n: 1, titulo: 'inbox.first.workspace', texto: 'inbox.first.workspace', botao: 'inbox.first.later' },
   { n: 2, titulo: 'inbox.first.ai', texto: 'inbox.first.aiHint', botao: 'inbox.first.connect' },
   { n: 3, titulo: 'inbox.first.agent', texto: 'inbox.first.agentHint', botao: 'inbox.first.createAgent' },

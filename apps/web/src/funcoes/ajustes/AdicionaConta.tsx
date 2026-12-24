@@ -1,7 +1,7 @@
 import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCancelaEntradaAoSair } from '../../ganchos/contas'
 import { Botao, Campo, Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -13,7 +13,7 @@ type Tipo = 'claude' | 'codex' | 'anthropic' | 'openai' | 'compativel' | 'local'
 
 const VERDE_OPENAI = '#10a37f'
 
-const TIPOS: { id: Tipo; nome: Chave; texto: Chave; logo: string; letra: string; cor: string }[] = [
+const TIPOS: { id: Tipo; nome: Key; texto: Key; logo: string; letra: string; cor: string }[] = [
   {
     id: 'claude',
     nome: 'settings.addAccount.claude.name',

@@ -1,9 +1,9 @@
 import type { Agent } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { fala } from '../../../cliente/fala'
-import { abreMicrofone, preparaDitado } from '../../../comum/ditadoAoVivo'
+import { speech } from '../../../cliente/speech'
 import { t, useT } from '../../../comum/i18n'
+import { openMicrophone, prepareDictation } from '../../../comum/liveDictation'
 import { useAvisos } from '../../../ganchos/avisos'
 import { useEvento } from '../../../ganchos/evento'
 import { useSoltaMicrofoneAoSair } from '../../../ganchos/microfone'
@@ -68,7 +68,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
   const comeca = async () => {
     if (sessao.current) return
     setEstado('preparando')
-    const { motivo } = await preparaDitado(ws)
+    const { motivo } = await prepareDictation(ws)
     if (motivo) {
       setEstado(null)
       return avisa(motivo, { erro: true })
@@ -78,14 +78,14 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     if (!falaPronta) avisa(t('chat.voice.downloadVoice'))
     const s = new SessaoDeVoz(
       {
-        abreMicrofone,
+        abreMicrofone: openMicrophone,
         dita: (wav) => api.dita(ws, wav),
         envia: async (texto) => {
           await api.envia(ws, conversaId, texto)
         },
         fala: falaPronta
           ? (texto, rapido) =>
-              fala.audio(ws, { texto, voz: pref.voz, velocidade: Number(pref.velocidade), rapido })
+              speech.audio(ws, { texto, voz: pref.voz, velocidade: Number(pref.velocidade), rapido })
           : null,
         toca: tocaAudio,
         aoMudar: (e) => setEstado(e === 'parada' ? null : e),

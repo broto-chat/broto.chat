@@ -1,12 +1,12 @@
 import { type Conversation as Conv, effectiveAccess, type Participant, type Run } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { api, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RoutineDetail } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { DetalheExecucao } from '../../comum/DetalheExecucao'
 import { useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { maquinaDoAgente } from '../../comum/maquinas'
+import { modelName } from '../../comum/Model'
+import { agentMachine } from '../../comum/machines'
+import { RunDetail } from '../../comum/RunDetail'
 import { useCarrega } from '../../ganchos/carga'
 import { useDepois } from '../../ganchos/tempo'
 import { Broto, reage } from '../../primitivas/Broto'
@@ -84,7 +84,7 @@ export function PainelAgente({
   const agente = painel?.agentes.find((a) => a.id === agenteId)
   const [sub, setSub] = useState<Sub>('raiz')
   useDepois(() => reage(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
-  const [rotinas, setRotinas] = useState<RotinaD[]>([])
+  const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [recentes, setRecentes] = useState<Run[]>([])
   const [memorias, setMemorias] = useState(0)
   const [detalhe, setDetalhe] = useState<string | null>(null)
@@ -113,11 +113,11 @@ export function PainelAgente({
   )
 
   if (!agente || !painel) return null
-  const perfil = (aba = '') => vai(`/w/${ws}/a/${agente.id}${aba ? `/${aba}` : ''}`)
+  const perfil = (aba = '') => go(`/w/${ws}/a/${agente.id}${aba ? `/${aba}` : ''}`)
   const liberados = painel.grupos.filter(
     (g) => effectiveAccess(agente, g.id, painel.workspace.ajustes.principalId) !== 'nenhum',
   ).length
-  const maquina = painel.maquinas.find((m) => m.id === maquinaDoAgente(agente, painel.workspace))
+  const maquina = painel.maquinas.find((m) => m.id === agentMachine(agente, painel.workspace))
 
   return (
     <aside className="painel-direito" aria-label={agente.nome}>
@@ -161,7 +161,7 @@ export function PainelAgente({
 
             <MiniaturaTela agente={agente} abre={() => setSub('computador')} />
 
-            {detalhe && <DetalheExecucao id={detalhe} fecha={() => setDetalhe(null)} />}
+            {detalhe && <RunDetail id={detalhe} fecha={() => setDetalhe(null)} />}
             {recentes.length > 0 && (
               <section className="painel-secao">
                 <header>
@@ -203,7 +203,7 @@ export function PainelAgente({
                 <Linha
                   icone="chip"
                   rotulo={t('chat.panel.brain')}
-                  valor={nomeDoModelo(agente.provedor, agente.modelo)}
+                  valor={modelName(agente.provedor, agente.modelo)}
                   onClick={() => perfil('cerebro')}
                 />
                 <Linha

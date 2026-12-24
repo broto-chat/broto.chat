@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Conta } from '../cliente/api'
+import type { Account } from '../cliente/api'
 import { COMANDO_HTTPS, CorpoFaixaSemHttps, mostraFaixaSemHttps } from './FaixaSemHttps'
 
 const conta = (cargo: 'owner' | 'member', semHttps?: boolean) =>
-  ({ pessoa: null, workspaces: [{ id: 'w', cargo }], semHttps }) as unknown as Conta
+  ({ pessoa: null, workspaces: [{ id: 'w', cargo }], semHttps }) as unknown as Account
 
 describe('no-HTTPS banner (#460)', () => {
   test('shows to the owner when the server warns', () => {

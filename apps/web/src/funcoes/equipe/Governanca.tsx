@@ -1,9 +1,9 @@
 import { DEFAULT_LIMITS, limitOf, type PersonLimits, screenLocale } from '@broto/types'
 import { useCallback, useMemo, useState } from 'react'
-import { api, type UsoEquipe } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { api, type TeamUsage } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -30,7 +30,7 @@ export function Governanca() {
         <p className="discreto">
           {t('team.gov.intro')}{' '}
           {painel.permissoes.includes('custos.ver') && (
-            <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/ia/uso`)}>
+            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia/uso`)}>
               {t('team.gov.usageLink')} <Icone nome="direita" tamanho={12} />
             </button>
           )}
@@ -63,7 +63,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
   const [cargo, setCargo] = useState('')
   const [agente, setAgente] = useState('')
   const [faixa, setFaixa] = useState<Faixa | null>(null)
-  const [uso, setUso] = useState<UsoEquipe | null>(null)
+  const [uso, setUso] = useState<TeamUsage | null>(null)
   const [ordem, setOrdem] = useState<'gasto' | 'pedidos' | 'nome'>('gasto')
 
   const carrega = useCallback(() => api.usoEquipe(ws, Number(dias)).then(setUso).catch(avisaErro), [ws, dias])
@@ -214,7 +214,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
                 ['perto', 'team.usage.nearLimit'],
                 ['no', 'team.usage.atLimit'],
                 ['sem', 'team.usage.noUsage'],
-              ] as [Faixa, Chave][]
+              ] as [Faixa, Key][]
             ).map(([f, rotulo]) => (
               <button
                 key={f}
@@ -250,7 +250,7 @@ function UsoPorPessoa({ irLimites }: { irLimites: () => void }) {
                 <li key={x.id}>
                   <button
                     type="button"
-                    onClick={() => x.conversaId && vai(`/w/${ws}/c/${x.conversaId}`)}
+                    onClick={() => x.conversaId && go(`/w/${ws}/c/${x.conversaId}`)}
                     disabled={!x.conversaId}
                   >
                     {a && (
@@ -423,11 +423,11 @@ function Limites() {
     const antes = salvo
     try {
       await api.ajusta(ws, { ajustes: { limites: l } })
-      await recarrega()
+      await reload()
       avisa(t('team.limits.saved'), {
         desfazer: async () => {
           await api.ajusta(ws, { ajustes: { limites: antes } })
-          await recarrega()
+          await reload()
         },
       })
     } catch (e) {

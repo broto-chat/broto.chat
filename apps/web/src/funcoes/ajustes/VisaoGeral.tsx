@@ -1,9 +1,9 @@
 import type { AiAccount, InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, hora } from '../../primitivas/base'
 import { dinheiro } from '../../primitivas/Gente'
@@ -18,7 +18,7 @@ interface Passo {
   onde: string
 }
 
-const PROBLEMA_CONTA: Record<AiAccount['estado'], Chave | null> = {
+const PROBLEMA_CONTA: Record<AiAccount['estado'], Key | null> = {
   active: null,
   limit: 'settings.overview.problem.limit',
   invalid: 'settings.overview.problem.invalid',
@@ -43,7 +43,7 @@ export function VisaoGeral() {
     api.saudeServidor(ws).then(setSaude, () => setSaude(null))
   }, [ws, donoDoServidor])
   if (!painel || !ws) return null
-  const ir = (c: string) => vai(`/w/${ws}/ajustes/${c}`)
+  const ir = (c: string) => go(`/w/${ws}/ajustes/${c}`)
   const a = painel.workspace.ajustes
 
   const passos: Passo[] = [
@@ -155,7 +155,7 @@ export function VisaoGeral() {
                 {contasComProblema
                   .slice(0, 2)
                   .map((c) => {
-                    const problema = t(PROBLEMA_CONTA[c.estado] as Chave)
+                    const problema = t(PROBLEMA_CONTA[c.estado] as Key)
                     return c.estado === 'limit' && c.limiteAte
                       ? t('settings.overview.accounts.lineUntil', {
                           apelido: c.apelido,

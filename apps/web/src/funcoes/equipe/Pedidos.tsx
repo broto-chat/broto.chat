@@ -2,7 +2,7 @@ import { type Delegation, OPEN_DELEGATION } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { CartaoDelegacao } from '../../comum/Delegacao'
+import { DelegationCard } from '../../comum/Delegation'
 import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
@@ -147,7 +147,7 @@ export function Pedidos() {
         <ul className="pedidos-lista">
           {visiveis.map((d) => (
             <li key={d.id}>
-              <CartaoDelegacao delegacaoId={d.id} />
+              <DelegationCard delegacaoId={d.id} />
               {d.estado === 'completed' && d.resultado && (
                 <details className="pedidos-resposta">
                   <summary>{t('team.requests.reply', { when: quando(d.atualizadoEm) })}</summary>

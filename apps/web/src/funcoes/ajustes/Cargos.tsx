@@ -1,7 +1,7 @@
 import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
@@ -128,11 +128,11 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         const antes = base
         const nova = liga ? [...base, p] : base.filter((x) => x !== p)
         await api.ajusta(ws, { ajustes: { permissoesTodos: nova } })
-        await recarrega()
+        await reload()
         avisa(liga ? t('settings.roles.gainedAll') : t('settings.roles.lostAll'), {
           desfazer: async () => {
             await api.ajusta(ws, { ajustes: { permissoesTodos: antes } })
-            await recarrega()
+            await reload()
           },
         })
       } else if (proprio) {

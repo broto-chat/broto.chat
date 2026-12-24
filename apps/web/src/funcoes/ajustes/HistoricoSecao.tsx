@@ -2,8 +2,8 @@ import { FIELD_NAME, type ManagementChange, readableValue, screenLocale } from '
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { resumoDaMudanca } from '../../comum/Gestao'
 import { useT } from '../../comum/i18n'
+import { changeSummary } from '../../comum/Management'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Etiqueta, iniciais, Vazio } from '../../primitivas/base'
@@ -131,7 +131,7 @@ export function HistoricoSecao() {
                       >
                         <span>
                           <strong>{ag?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
-                          {resumoDaMudanca(m).replace(/^./, (x) => x.toLowerCase())}
+                          {changeSummary(m).replace(/^./, (x) => x.toLowerCase())}
                           {m.desfeitaEm && <Etiqueta papel="neutro">{t('settings.history.undone')}</Etiqueta>}
                         </span>
                         <span className="discreto pequeno">

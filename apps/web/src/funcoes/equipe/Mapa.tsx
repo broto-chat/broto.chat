@@ -1,10 +1,10 @@
 import type { Agent } from '@broto/types'
 import { type DragEvent, useCallback, useRef, useState } from 'react'
-import { api, type MapaEquipe, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RoutineDetail, type TeamMap } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { estaTrabalhando, gerencio } from '../../comum/time'
+import { isWorking, manage } from '../../comum/team'
 import { useCarrega } from '../../ganchos/carga'
 import { useAoRedimensionar } from '../../ganchos/dom'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
@@ -19,8 +19,8 @@ export function Mapa() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [mapa, setMapa] = useState<MapaEquipe | null>(null)
-  const [rotinas, setRotinas] = useState<RotinaD[]>([])
+  const [mapa, setMapa] = useState<TeamMap | null>(null)
+  const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [destaque, setDestaque] = useState<string | null>(null)
   const [outros, setOutros] = useState(false)
   const area = useRef<HTMLDivElement>(null)
@@ -103,7 +103,7 @@ export function Mapa() {
       avisa(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
       return
     }
-    if (!gerencio(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
+    if (!manage(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
       return avisa(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
     try {
       await api.moveNoMapa(ws, { agenteId: a.id, de, para })
@@ -197,7 +197,7 @@ export function Mapa() {
             destaque={destaque}
             move={move}
             rotinas={rotinas}
-            abre={() => vai(`/w/${ws}/c/${c.id}`)}
+            abre={() => go(`/w/${ws}/c/${c.id}`)}
           />
         ))}
         {semCanal.length > 0 && (
@@ -293,7 +293,7 @@ function ColunaCanal({
   id: string | null
   nome: string
   agentes: Agent[]
-  rotinas: RotinaD[]
+  rotinas: RoutineDetail[]
   destaque: string | null
   move: (a: string, de: string | null, para: string | null) => void
   abre?: () => void
@@ -336,7 +336,7 @@ function ColunaCanal({
                 e.dataTransfer.effectAllowed = 'copyMove'
               }}
             >
-              <button type="button" className="mapa-cartao-abre" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
+              <button type="button" className="mapa-cartao-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
                 <Broto
                   cor={a.cor}
                   agenteId={a.id}
@@ -349,7 +349,7 @@ function ColunaCanal({
                   <span className="discreto pequeno">{a.funcao || t('team.common.defaultRole')}</span>
                 </span>
                 <span
-                  className={`ponto-estado ${a.pausado ? 'ponto-neutro' : esperando ? 'ponto-atencao' : estaTrabalhando(a) ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
+                  className={`ponto-estado ${a.pausado ? 'ponto-neutro' : esperando ? 'ponto-atencao' : isWorking(a) ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
                 />
               </button>
               {(() => {

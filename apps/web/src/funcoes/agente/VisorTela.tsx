@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { TelaAoVivo } from '../../comum/TelaAoVivo'
+import { LiveScreen } from '../../comum/LiveScreen'
 import { useEvento } from '../../ganchos/evento'
 import { Broto } from '../../primitivas/Broto'
 import { hora } from '../../primitivas/base'
@@ -92,7 +92,7 @@ export function VisorTela({
       <div className="vt-corpo">
         <div className="vt-principal">
           <div className="vt-tela" ref={quadro}>
-            <TelaAoVivo key={String(assumir)} maquinaId={maquina.id} agenteId={agente.id} assumir={assumir} />
+            <LiveScreen key={String(assumir)} maquinaId={maquina.id} agenteId={agente.id} assumir={assumir} />
           </div>
           <p>
             {assumir ? t('agent.computer.controlNote', { name: agente.nome }) : t('agent.computer.watchNote')}

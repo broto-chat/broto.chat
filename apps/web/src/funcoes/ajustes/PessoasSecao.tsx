@@ -1,9 +1,9 @@
 import { type Invite, type Role, SCOPES, type Scope } from '@broto/types'
 import { useState } from 'react'
-import { api, type Membro } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { fechaWorkspace, recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { api, type Member } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { closeWorkspace, reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa } from '../../primitivas/Avisos'
 import { Botao, Etiqueta, quando, Segmentado } from '../../primitivas/base'
@@ -15,7 +15,7 @@ import { AbasDePessoas } from './AbasDePessoas'
 import { AvatarPessoa } from './Conta'
 import { TopoAjustes } from './TopoAjustes'
 
-export const CARGOS: Record<Role, Chave> = {
+export const CARGOS: Record<Role, Key> = {
   owner: 'settings.roles.owner.name',
   admin: 'settings.roles.admin.name',
   member: 'settings.people.role.member',
@@ -26,7 +26,7 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa)
-  const [dados, setDados] = useState<{ membros: Membro[]; convites: Invite[]; email: boolean } | null>(null)
+  const [dados, setDados] = useState<{ membros: Member[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
   const [cargo, setCargo] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
@@ -34,7 +34,7 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
   const [tirar, setTirar] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [busca, setBusca] = useState('')
-  const [visao, setVisao] = useState<Membro | null>(null)
+  const [visao, setVisao] = useState<Member | null>(null)
   const carrega = () =>
     api
       .pessoas(ws)
@@ -73,7 +73,7 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
     <>
       <TopoAjustes titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
         {pode && aba === 'pessoas' && (
-          <Botao tipo="principal" onClick={() => vai(`/w/${ws}/ajustes/pessoas/convites`)}>
+          <Botao tipo="principal" onClick={() => go(`/w/${ws}/ajustes/pessoas/convites`)}>
             {t('settings.people.invite.button')}
           </Botao>
         )}
@@ -195,7 +195,7 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
                         rotulo={t('settings.people.roleOf', { nome: m.nome })}
                         tamanho="p"
                         valor={m.cargo}
-                        opcoes={(Object.entries(CARGOS) as [Role, Chave][]).map(([k, v]) => ({
+                        opcoes={(Object.entries(CARGOS) as [Role, Key][]).map(([k, v]) => ({
                           valor: k,
                           rotulo: t(v),
                         }))}
@@ -243,7 +243,7 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
                   setErro('')
                   try {
                     await api.ajusta(ws, { ajustes: { visibilidade: v } })
-                    await recarrega()
+                    await reload()
                   } catch (x) {
                     setErro((x as Error).message)
                   }
@@ -334,8 +334,8 @@ export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites'
                   await api.tiraDoTime(ws, m.id)
                   setTirar(null)
                   if (souEu) {
-                    fechaWorkspace()
-                    vai('/', true)
+                    closeWorkspace()
+                    go('/', true)
                   } else {
                     avisa(t('settings.people.left', { nome: m.nome }))
                     carrega()
@@ -356,7 +356,7 @@ const nomeEscopo = (e: Scope) => SCOPES.find((x) => x.id === e)?.nome ?? e
 
 function textoVisao(
   t: ReturnType<typeof useT>['t'],
-  m: Membro,
+  m: Member,
   padrao: Scope,
   setores: { id: string; nome: string }[],
 ) {
@@ -367,7 +367,7 @@ function textoVisao(
   return m.escopo ? nomeEscopo(e) : t('settings.people.view.default', { escopo: nomeEscopo(e) })
 }
 
-function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }) {
+function VisaoPessoa({ membro: m, fecha }: { membro: Member; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)

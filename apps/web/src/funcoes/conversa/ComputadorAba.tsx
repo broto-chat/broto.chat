@@ -1,6 +1,6 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
-import { type Arquivo, api } from '../../cliente/api'
+import { api, type FileEntry } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
@@ -11,7 +11,7 @@ export function ComputadorAba({ agente }: { agente: Ag }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [pasta, setPasta] = useState('.')
-  const [itens, setItens] = useState<Arquivo[] | null>(null)
+  const [itens, setItens] = useState<FileEntry[] | null>(null)
   useCarrega(() => {
     setItens(null)
     api

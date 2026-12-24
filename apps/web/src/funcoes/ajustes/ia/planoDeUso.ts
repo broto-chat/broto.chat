@@ -1,17 +1,17 @@
-import type { ConexaoDoPlano, UsoDoPeriodo, UsoDoPlano } from '../../../cliente/usoDoPlano'
+import type { PeriodUsage, PlanConnection, PlanUsage } from '../../../cliente/planUsage'
 
-export type { ConexaoDoPlano, UsoDoPeriodo, UsoDoPlano }
+export type { PeriodUsage as UsoDoPeriodo, PlanConnection as ConexaoDoPlano, PlanUsage as UsoDoPlano }
 
 export type VisaoDoPlano = 'vazio' | 'conectado' | 'limite' | 'erro'
 
-export const visaoDoPlano = (c: ConexaoDoPlano): VisaoDoPlano =>
+export const visaoDoPlano = (c: PlanConnection): VisaoDoPlano =>
   c.estado === 'sem_plano'
     ? 'vazio'
     : c.estado === 'precisa_entrar' || c.estado === 'desativado'
       ? 'erro'
       : c.estado
 
-export const totalDeTokens = (p: UsoDoPeriodo) => p.entrada + p.saida
+export const totalDeTokens = (p: PeriodUsage) => p.entrada + p.saida
 
 export function horaDeVolta(limiteAte: number | null, agora = Date.now()): string | null {
   if (limiteAte === null || limiteAte <= agora) return null
@@ -21,6 +21,6 @@ export function horaDeVolta(limiteAte: number | null, agora = Date.now()): strin
   return `${hh}:${mm}`
 }
 
-export function maiorPeriodo(u: UsoDoPlano): number {
+export function maiorPeriodo(u: PlanUsage): number {
   return Math.max(1, totalDeTokens(u.hoje), totalDeTokens(u.seteDias), totalDeTokens(u.mes))
 }

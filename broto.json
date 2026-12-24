@@ -482,7 +482,7 @@
         ":!apps/web/src/demo/*",
         ":!*.test.tsx"
       ],
-      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/comum/i18n/catalogos/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
+      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/comum/i18n/catalogs/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
       "exemplos": {
         "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
         "naoCasa": [

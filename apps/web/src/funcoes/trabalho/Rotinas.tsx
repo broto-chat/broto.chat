@@ -1,10 +1,10 @@
 import type { Run } from '@broto/types'
 import { useState } from 'react'
-import { api, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RoutineDetail } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { idiomaAtual, useT } from '../../comum/i18n'
-import { EditorHorario, NovaRotina, UrlUmaVez } from '../../comum/NovaRotina'
+import { currentLanguage, useT } from '../../comum/i18n'
+import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../comum/NewRoutine'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Botao, Campo, hora, Interruptor, quando, Segmentado, Vazio } from '../../primitivas/base'
@@ -20,12 +20,12 @@ export function Rotinas() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [rotinas, setRotinas] = useState<RotinaD[]>([])
+  const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [nova, setNova] = useState(false)
   const [vista, setVista] = useState<'lista' | 'semana'>('lista')
   const [aberta, setAberta] = useState<string | null>(null)
-  const [apagar, setApagar] = useState<RotinaD | null>(null)
-  const [novaUrl, setNovaUrl] = useState<RotinaD | null>(null)
+  const [apagar, setApagar] = useState<RoutineDetail | null>(null)
+  const [novaUrl, setNovaUrl] = useState<RoutineDetail | null>(null)
   const [url, setUrl] = useState<{ id: string; url: string } | null>(null)
   const [erro, setErro] = useState('')
   const fuso = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
@@ -40,7 +40,7 @@ export function Rotinas() {
   )
   const ativas = rotinas.filter((r) => r.ativa)
   const paradas = rotinas.filter((r) => !r.ativa)
-  const geraUrl = async (r: RotinaD) => {
+  const geraUrl = async (r: RoutineDetail) => {
     setErro('')
     setNovaUrl(null)
     try {
@@ -49,7 +49,7 @@ export function Rotinas() {
       setErro(t('work.routines.urlKept', { message: (x as Error).message }))
     }
   }
-  const linha = (r: RotinaD) => {
+  const linha = (r: RoutineDetail) => {
     const a = agentes.find((x) => x.id === r.agenteId)
     const falhou = r.ultimoEstado === 'failed'
     const webhook = r.gatilho === 'webhook'
@@ -127,14 +127,14 @@ export function Rotinas() {
         />
         {url?.id === r.id && (
           <div className="rotina-extra">
-            <UrlUmaVez url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
+            <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
           </div>
         )}
         {aberta === r.id && <DetalheRotina rotina={r} fecha={() => setAberta(null)} />}
       </li>
     )
   }
-  const grupo = (titulo: string, lista: RotinaD[], colunas: boolean) =>
+  const grupo = (titulo: string, lista: RoutineDetail[], colunas: boolean) =>
     lista.length > 0 && (
       <section className="rotinas-grupo" aria-label={titulo}>
         <header>
@@ -173,7 +173,7 @@ export function Rotinas() {
       <div className={vista === 'semana' && !vazio ? 'rotinas-semana-area' : 'secoes-coluna rotinas'}>
         {nova && (
           <section className="cartao">
-            <NovaRotina fecha={() => setNova(false)} />
+            <NewRoutine fecha={() => setNova(false)} />
           </section>
         )}
         {erro && <p className="erro-texto">{erro}</p>}
@@ -238,7 +238,7 @@ export function Rotinas() {
   )
 }
 
-function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => void }) {
+function DetalheRotina({ rotina: r, fecha }: { rotina: RoutineDetail; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(r.nome)
@@ -274,7 +274,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
         <Campo rotulo={t('work.routines.name')}>
           <input value={nome} onChange={(e) => setNome(e.target.value)} required />
         </Campo>
-        {quandoR && <EditorHorario valor={quandoR} muda={setQuandoR} />}
+        {quandoR && <ScheduleEditor valor={quandoR} muda={setQuandoR} />}
         <Campo rotulo={t('work.routines.whatToDo')}>
           <textarea value={instrucao} onChange={(e) => setInstrucao(e.target.value)} rows={3} required />
         </Campo>
@@ -318,7 +318,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                             : 'work.routines.runSummary.other',
                           {
                             n: e.passos.length,
-                            tokens: (e.tokensEntrada + e.tokensSaida).toLocaleString(idiomaAtual()),
+                            tokens: (e.tokensEntrada + e.tokensSaida).toLocaleString(currentLanguage()),
                           },
                         )
                       : e.estado)}
@@ -328,7 +328,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RotinaD; fecha: () => voi
                 <button
                   type="button"
                   className="link-botao pequeno"
-                  onClick={() => vai(`/w/${ws}/c/${e.conversaId}`)}
+                  onClick={() => go(`/w/${ws}/c/${e.conversaId}`)}
                 >
                   {t('work.routines.see')}
                 </button>

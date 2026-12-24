@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useState } from 'react'
-import { api, type Nuvens } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
-import { idiomaAtual, useT } from '../../../comum/i18n'
+import { api, type Clouds } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
+import { currentLanguage, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { Botao } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
@@ -9,7 +9,7 @@ import { Icone } from '../../../primitivas/Icone'
 
 export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) {
   const { t } = useT()
-  const [nuvens, setNuvens] = useState<Nuvens | null>(null)
+  const [nuvens, setNuvens] = useState<Clouds | null>(null)
   const [prov, setProv] = useState('')
   const [regiao, setRegiao] = useState('')
   const [tamanho, setTamanho] = useState('')
@@ -110,7 +110,7 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
           {'brotoApp' in window ? (
             <>
               {t('settings.machines.cloud.inAppBefore')}{' '}
-              <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/computador`)}>
+              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/computador`)}>
                 {t('settings.machines.cloud.inAppLink')}
               </button>{' '}
               {t('settings.machines.cloud.inAppAfter')}
@@ -169,7 +169,7 @@ export function NovaNaNuvem({ ws, pronto }: { ws: string; pronto: () => void }) 
             ...(precos[tam.id] !== undefined
               ? {
                   sub: t('settings.machines.cloud.perMonth', {
-                    preco: (precos[tam.id] ?? 0).toLocaleString(idiomaAtual(), {
+                    preco: (precos[tam.id] ?? 0).toLocaleString(currentLanguage(), {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     }),

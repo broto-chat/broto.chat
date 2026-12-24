@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ItemResumo, ResumoDeVolta } from '../../cliente/api'
+import type { RollbackSummary, SummaryItem } from '../../cliente/api'
 import {
   anuncio,
   destinoDe,
@@ -12,7 +12,7 @@ import {
 } from './ResumoDeVoltaVista'
 import { cacheDeResumo } from './resumoCache'
 
-const item = (n: number, p: Partial<ItemResumo> = {}): ItemResumo => ({
+const item = (n: number, p: Partial<SummaryItem> = {}): SummaryItem => ({
   chave: `k${n}`,
   tipo: 'entrega',
   titulo: `Item ${n}`,
@@ -20,14 +20,14 @@ const item = (n: number, p: Partial<ItemResumo> = {}): ItemResumo => ({
   em: Date.now() - 60_000,
   ...p,
 })
-const resumo = (p: Partial<ResumoDeVolta> = {}): ResumoDeVolta => ({
+const resumo = (p: Partial<RollbackSummary> = {}): RollbackSummary => ({
   mostrar: true,
   fora: 3 * 3_600_000,
   grupos: { esperando: [], falhou: [], feito: [] },
   total: 0,
   ...p,
 })
-const vista = (r: ResumoDeVolta) =>
+const vista = (r: RollbackSummary) =>
   renderToStaticMarkup(
     <ResumoDeVoltaVista resumo={r} aoAbrir={() => {}} aoVerCaixa={() => {}} aoDispensar={() => {}} />,
   )
@@ -66,7 +66,7 @@ describe('welcome-back summary (#292)', () => {
   })
 
   test('Inbox link counts only what is left of the visible groups', () => {
-    const cinco = (tipo?: Partial<ItemResumo>) => Array.from({ length: 5 }, (_, i) => item(i, tipo))
+    const cinco = (tipo?: Partial<SummaryItem>) => Array.from({ length: 5 }, (_, i) => item(i, tipo))
     const falhou = cinco({ tipo: 'falha' })
     expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, false)).toBe('See all in the Inbox')
     expect(rotuloCaixa({ esperando: [], falhou, feito: cinco() }, true)).toBe('4 more in the Inbox')
@@ -166,10 +166,10 @@ describe('summary request per workspace', () => {
     const c = cacheDeResumo()
     let buscas = 0
     let marcas = 0
-    let solta: (v: ResumoDeVolta) => void = () => {}
+    let solta: (v: RollbackSummary) => void = () => {}
     const busca = () => {
       buscas++
-      return new Promise<ResumoDeVolta>((ok) => {
+      return new Promise<RollbackSummary>((ok) => {
         solta = ok
       })
     }

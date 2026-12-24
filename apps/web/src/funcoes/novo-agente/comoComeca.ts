@@ -1,7 +1,7 @@
 import type { Access } from '@broto/types'
-import { type Chave, t } from '../../comum/i18n'
+import { type Key, t } from '../../comum/i18n'
 
-const FRASES: Record<string, { ler?: Chave; escrever: Chave }> = {
+const FRASES: Record<string, { ler?: Key; escrever: Key }> = {
   arquivos: { ler: 'newAgent.can.files.read', escrever: 'newAgent.can.files.write' },
   comandos: { ler: 'newAgent.can.commands.read', escrever: 'newAgent.can.commands.write' },
   web: { ler: 'newAgent.can.web.read', escrever: 'newAgent.can.web.write' },

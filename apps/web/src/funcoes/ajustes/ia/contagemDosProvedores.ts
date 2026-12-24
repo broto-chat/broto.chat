@@ -1,9 +1,9 @@
 import type { Agent, AiAccount, Provider } from '@broto/types'
-import { type Chave, t } from '../../../comum/i18n'
+import { type Key, t } from '../../../comum/i18n'
 
 export type ProvedorDaLista = Exclude<Provider, 'demo'>
 
-export const ORDEM_DOS_PROVEDORES: { id: ProvedorDaLista; nome: string | Chave }[] = [
+export const ORDEM_DOS_PROVEDORES: { id: ProvedorDaLista; nome: string | Key }[] = [
   { id: 'claude-code', nome: 'Claude' },
   { id: 'codex', nome: 'Codex' },
   { id: 'anthropic', nome: 'settings.ai.provider.anthropic' },
@@ -21,7 +21,7 @@ export interface ResumoDoProvedor {
   texto: string
 }
 
-const quantos = (n: number, um: Chave, varios: Chave) => t(n === 1 ? um : varios, { n })
+const quantos = (n: number, um: Key, varios: Key) => t(n === 1 ? um : varios, { n })
 
 export function resumoDosProvedores(
   contas: AiAccount[],
@@ -29,7 +29,7 @@ export function resumoDosProvedores(
   extra: { claudeDetectado: boolean; chaves: ProvedorDaLista[] },
 ): ResumoDoProvedor[] {
   return ORDEM_DOS_PROVEDORES.map(({ id, nome: chaveDoNome }) => {
-    const nome = chaveDoNome.startsWith('settings.') ? t(chaveDoNome as Chave) : chaveDoNome
+    const nome = chaveDoNome.startsWith('settings.') ? t(chaveDoNome as Key) : chaveDoNome
     const deste = contas.filter((c) => c.provedor === id && !c.removidaEm)
     const ativas = deste.filter((c) => c.estado === 'active' || c.estado === 'limit')
     const usam = agentes.filter((a) => a.provedor === id).length

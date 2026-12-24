@@ -1,9 +1,9 @@
 import type { InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
-import { api, type OcupacaoServidor } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { api, type ServerOccupancy } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
-import { idiomaAtual, useT } from '../../../comum/i18n'
+import { currentLanguage, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { avisa } from '../../../primitivas/Avisos'
 import { Botao } from '../../../primitivas/base'
@@ -12,7 +12,7 @@ import { CartaoSaude, LinhaSaude } from '../../../primitivas/Saude'
 
 const tamanho = (b: number) =>
   b >= 1024 ** 3
-    ? `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
+    ? `${(b / 1024 ** 3).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
     : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`
 
 const rolaPara = (id: string) =>
@@ -23,7 +23,7 @@ export function SaudeDoServidor() {
   const ws = useEstado((e) => e.ws)
   const [saude, setSaude] = useState<InboxHealthServer | null>(null)
   const [copiando, setCopiando] = useState(false)
-  const [disco, setDisco] = useState<OcupacaoServidor | null>(null)
+  const [disco, setDisco] = useState<ServerOccupancy | null>(null)
   const [vez, setVez] = useState(0)
   useCarrega(
     (vivo) => {
@@ -55,7 +55,7 @@ export function SaudeDoServidor() {
   const acaoDe = (id: string | undefined, rotulo: string) => {
     switch (id) {
       case 'ver-maquina':
-        return { rotulo, aoClicar: () => vai(`/w/${ws}/ajustes/maquinas`) }
+        return { rotulo, aoClicar: () => go(`/w/${ws}/ajustes/maquinas`) }
       case 'copiar':
         return {
           rotulo: copiando ? t('settings.server.health.backingUp') : rotulo,

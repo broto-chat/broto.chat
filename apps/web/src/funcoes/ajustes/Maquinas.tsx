@@ -1,9 +1,9 @@
 import type { Machine } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { Comando, EstadoMaquina, maquinaDoAgente, NOME_TIPO, TIPOS } from '../../comum/maquinas'
+import { agentMachine, Command, MachineState, TYPE_NAME, TYPES } from '../../comum/machines'
 import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
@@ -34,7 +34,7 @@ export function MaquinasSecao() {
     setOcupado(true)
     try {
       const r = await api.criaMaquina(ws, {
-        nome: nome || TIPOS.find((x) => x.tipo === nova)?.titulo || t('settings.machines.defaultName'),
+        nome: nome || TYPES.find((x) => x.tipo === nova)?.titulo || t('settings.machines.defaultName'),
         tipo: nova,
       })
       if (r.comando) setComando({ maquinaId: r.maquina.id, comando: r.comando })
@@ -71,7 +71,7 @@ export function MaquinasSecao() {
                 <Icone nome="baixo" tamanho={14} />
               </>
             }
-            itens={TIPOS.filter((tp) => !tp.emBreve).map((tp) => ({
+            itens={TYPES.filter((tp) => !tp.emBreve).map((tp) => ({
               rotulo: tp.titulo,
               icone: tp.icone,
               faz: () => escolheTipo(tp.tipo),
@@ -90,7 +90,7 @@ export function MaquinasSecao() {
             <code>--servico</code>
             {t('settings.machines.run.after')}
           </p>
-          <Comando comando={comando.comando} />
+          <Command comando={comando.comando} />
           <Botao pequeno tipo="fantasma" onClick={() => setComando(null)}>
             {t('settings.machines.done')}
           </Botao>
@@ -126,7 +126,7 @@ export function MaquinasSecao() {
                   setErroPadrao('')
                   try {
                     await api.ajusta(ws, { ajustes: { maquinaPadraoId: v === 'nenhuma' ? null : v } })
-                    await recarrega()
+                    await reload()
                   } catch (x) {
                     setErroPadrao((x as Error).message)
                   }
@@ -149,7 +149,7 @@ export function MaquinasSecao() {
         ) : (
           <div className="lista-ajustes">
             {painel.maquinas.map((m) => {
-              const usam = painel.agentes.filter((a) => maquinaDoAgente(a, painel.workspace) === m.id)
+              const usam = painel.agentes.filter((a) => agentMachine(a, painel.workspace) === m.id)
               return (
                 <div key={m.id} className={`linha-ajuste maquina-linha ${aberta === m.id ? 'aberta' : ''}`}>
                   <span className="maquina-icone">
@@ -168,10 +168,10 @@ export function MaquinasSecao() {
                   </span>
                   <div className="item-textos">
                     <span className="item-nome">
-                      {m.nome} <span className="discreto pequeno">· {NOME_TIPO[m.tipo]}</span>
+                      {m.nome} <span className="discreto pequeno">· {TYPE_NAME[m.tipo]}</span>
                     </span>
                     <span className="item-sub">
-                      <EstadoMaquina m={m} />
+                      <MachineState m={m} />
                       {m.nuvem && (
                         <>
                           {' '}
@@ -244,7 +244,7 @@ export function MaquinasSecao() {
         <section className="grupo-ajustes">
           <h3>{t('settings.machines.add')}</h3>
           <div className="tipos-maquina">
-            {TIPOS.map((tp) => (
+            {TYPES.map((tp) => (
               <button
                 key={tp.tipo}
                 type="button"

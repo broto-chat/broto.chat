@@ -1,4 +1,4 @@
-import { idiomaAtual, t } from '../../comum/i18n'
+import { currentLanguage, t } from '../../comum/i18n'
 import { hora, quando } from '../../primitivas/base'
 
 const DIA = 86_400_000
@@ -10,8 +10,8 @@ function nomeDoDia(ts: number) {
   if (dias === 1) return t('work.task.tomorrow')
   if (dias === -1) return t('work.routines.yesterday')
   const data = new Date(ts)
-  if (Math.abs(dias) < 7) return data.toLocaleDateString(idiomaAtual(), { weekday: 'long' }).split('-')[0]
-  return data.toLocaleDateString(idiomaAtual(), { day: 'numeric', month: 'short' }).replace('.', '')
+  if (Math.abs(dias) < 7) return data.toLocaleDateString(currentLanguage(), { weekday: 'long' }).split('-')[0]
+  return data.toLocaleDateString(currentLanguage(), { day: 'numeric', month: 'short' }).replace('.', '')
 }
 
 export const proximaVez = (ts: number) =>

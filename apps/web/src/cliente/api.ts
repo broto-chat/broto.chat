@@ -28,12 +28,12 @@ import type {
   Workspace,
 } from '@broto/types'
 import { translate } from '@broto/types'
-import { apiAdministracao } from './pedidos/administracao'
-import { apiConta } from './pedidos/conta'
-import { apiConversas } from './pedidos/conversas'
-import { apiTrabalho } from './pedidos/trabalho'
+import { apiAccount } from './requests/account'
+import { apiAdministration } from './requests/administration'
+import { apiConversations } from './requests/conversations'
+import { apiWork } from './requests/work'
 
-export class ErroApi extends Error {
+export class ApiError extends Error {
   constructor(
     readonly status: number,
     msg: string,
@@ -44,25 +44,25 @@ export class ErroApi extends Error {
   }
 }
 
-export interface SenhaTrocada {
+export interface PasswordChanged {
   ok: true
   tokensApagados?: number
   tokensMantidos?: number
 }
 
-export function erroDaDecisao(
+export function decisionError(
   e: unknown,
-  recarregar: () => unknown,
-  padrao = translate('client.decisionFailed'),
+  reload: () => unknown,
+  defaultValue = translate('client.decisionFailed'),
 ) {
-  if (e instanceof ErroApi && e.status === 409) {
-    recarregar()
+  if (e instanceof ApiError && e.status === 409) {
+    reload()
     return e.message
   }
-  return padrao
+  return defaultValue
 }
 
-export type EstadoGithubApp = {
+export type GithubAppState = {
   estado: 'nao_criado' | 'criado' | 'instalado' | 'erro'
   podeConectar: boolean
   motivo: string | null
@@ -71,14 +71,14 @@ export type EstadoGithubApp = {
   erro: string | null
 }
 
-export const EVENTO_DISCO_CHEIO = 'broto:disco-cheio'
+export const FULL_DISK_EVENT = 'broto:disco-cheio'
 
-export type EstadoDisco = { travado: boolean; livre: number | null; destravaCom?: number }
+export type DiskState = { travado: boolean; livre: number | null; destravaCom?: number }
 
-export function avisaDiscoCheio(disco: unknown) {
-  const d = (disco ?? {}) as Partial<EstadoDisco>
+export function notifyFullDisk(disk: unknown) {
+  const d = (disk ?? {}) as Partial<DiskState>
   window.dispatchEvent(
-    new CustomEvent<EstadoDisco>(EVENTO_DISCO_CHEIO, {
+    new CustomEvent<DiskState>(FULL_DISK_EVENT, {
       detail: {
         travado: true,
         livre: typeof d.livre === 'number' ? d.livre : null,
@@ -88,35 +88,35 @@ export function avisaDiscoCheio(disco: unknown) {
   )
 }
 
-export async function pede<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
-  const r = await fetch(`/api${caminho}`, {
-    method: metodo,
-    headers: corpo === undefined ? {} : { 'content-type': 'application/json' },
-    ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+export async function pede<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`/api${path}`, {
+    method: method,
+    headers: body === undefined ? {} : { 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     credentials: 'same-origin',
   })
-  const dados = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text()
+  const data = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text()
   if (!r.ok) {
-    if (r.status === 507) avisaDiscoCheio((dados as { disco?: unknown })?.disco)
-    const espera = Number(r.headers.get('retry-after'))
-    throw new ErroApi(
+    if (r.status === 507) notifyFullDisk((data as { disco?: unknown })?.disco)
+    const wait = Number(r.headers.get('retry-after'))
+    throw new ApiError(
       r.status,
-      (dados as { erro?: string })?.erro ?? translate('client.requestFailed'),
-      typeof dados === 'object' && dados ? (dados as Record<string, unknown>) : undefined,
-      Number.isFinite(espera) && espera > 0 ? espera : undefined,
+      (data as { erro?: string })?.erro ?? translate('client.requestFailed'),
+      typeof data === 'object' && data ? (data as Record<string, unknown>) : undefined,
+      Number.isFinite(wait) && wait > 0 ? wait : undefined,
     )
   }
-  return dados as T
+  return data as T
 }
 
-export type WsComCargo = Workspace & { cargo: Role }
-export interface Conta {
+export type WsWithRole = Workspace & { cargo: Role }
+export interface Account {
   pessoa: Person | null
-  workspaces?: WsComCargo[]
+  workspaces?: WsWithRole[]
   primeiroAcesso?: boolean
   semHttps?: boolean
 }
-export interface Membro {
+export interface Member {
   id: string
   nome: string
   email: string
@@ -125,28 +125,28 @@ export interface Membro {
   setores: string[]
   escopo: Scope | null
 }
-export interface MeuUso {
+export interface MyUsage {
   gasto: number
   pedidos: number
   limite: number | null
   origem: 'pessoa' | 'cargo' | 'padrao' | 'dono'
   noLimite: 'parar' | 'avisar'
 }
-export interface UsoDaPessoa {
+export interface PersonUsage {
   pessoaId: string
   pedidos: number
   gasto: number
   gastoMes: number
   agentes: { agenteId: string; pedidos: number }[]
   limite: number | null
-  origem: MeuUso['origem']
+  origem: MyUsage['origem']
   cuidaDe: string[]
   criou: number
 }
-export interface UsoEquipe {
+export interface TeamUsage {
   desde: number
   todos: boolean
-  pessoas: UsoDaPessoa[]
+  pessoas: PersonUsage[]
   agora: {
     id: string
     agenteId: string
@@ -157,39 +157,39 @@ export interface UsoEquipe {
     desde: number
   }[]
 }
-export interface MapaEquipe {
+export interface TeamMap {
   canais: { id: string; nome: string; agentes: string[] }[]
   ajudas: { de: string; para: string; vezes: number }[]
 }
-export type MudancaLote = { id: string } & Partial<
+export type BatchChange = { id: string } & Partial<
   Pick<Agent, 'setorId' | 'responsavelId' | 'respondeA' | 'provedor' | 'modelo' | 'pausado'>
 >
-export interface Caixa {
+export interface Inbox {
   itens: InboxItem[]
   vistaEm: number
 }
-export interface ItemResumo {
+export interface SummaryItem {
   chave: string
   tipo: InboxItem['tipo']
   titulo: string
   autor: string
   em: number
 }
-export interface ResumoDeVolta {
+export interface RollbackSummary {
   mostrar: boolean
   fora: number
-  grupos: { esperando: ItemResumo[]; falhou: ItemResumo[]; feito: ItemResumo[] }
+  grupos: { esperando: SummaryItem[]; falhou: SummaryItem[]; feito: SummaryItem[] }
   total: number
 }
-export interface Painel {
+export interface Panel {
   workspace: Workspace
   cargo: Role
-  membros: Membro[]
+  membros: Member[]
   permissoes: Permission[]
   escopo: Scope
   setores: Department[]
   cargosTime: TeamRole[]
-  meuUso: MeuUso
+  meuUso: MyUsage
   agentes: Agent[]
   conversas: Conversation[]
   aprovacoes: Approval[]
@@ -201,9 +201,9 @@ export interface Painel {
   provedores: typeof PROVIDERS
   grupos: typeof TOOL_GROUPS
 }
-export type Agendada = ScheduledMessage & { onde: string }
-export type RotinaD = Routine & { descricao: string; aviso?: string }
-export interface PreviaTime {
+export type Scheduled = ScheduledMessage & { onde: string }
+export type RoutineDetail = Routine & { descricao: string; aviso?: string }
+export interface TeamPreview {
   de: 'broto' | 'bundle'
   origem: { app: string; ref: string; nome: string }
   pacote: TeamPackage
@@ -211,18 +211,18 @@ export interface PreviaTime {
   deFora: OutsideItem[]
   cerebro: { provedor: Provider; modelo: string }
 }
-export interface Inicio {
+export interface Start {
   aprovacoes: Approval[]
   ativas: Run[]
   entregas: Delivery[]
-  rotinas: RotinaD[]
+  rotinas: RoutineDetail[]
 }
-export interface Provedores {
+export interface Providers {
   segredos: { nome: string; guardado: boolean; noAmbiente: boolean }[]
   ollama: { url: string; ligado: boolean; modelos: string[] }
   claudeCode: { instalado: boolean }
 }
-export interface NovaConexao {
+export interface NewConnection {
   app: string
   nome?: string
   transporte?: Connection['transporte']
@@ -237,33 +237,33 @@ export interface NovaConexao {
   clienteSegredo?: string
   agentes?: string[]
 }
-export interface OcupacaoServidor {
+export interface ServerOccupancy {
   partes: { id: string; nome: string; bytes: number }[]
   copiasAntigas: number
   completo: boolean
   disco: { livre: number; total: number } | null
 }
-export interface Ligacao {
+export interface Call {
   conexao: Connection
   entrar: string | null
 }
-export interface UsoDia {
+export interface DayUsage {
   dia: string
   agenteId: string
   execucoes: number
   entrada: number
   saida: number
 }
-export type DadosHabilidade = Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>
-export interface Arquivo {
+export type SkillData = Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>
+export interface FileEntry {
   nome: string
   pasta: boolean
   tamanho: number
 }
 
-export const w = (ws: string, resto = '') => `/w/${ws}${resto}`
+export const w = (ws: string, rest = '') => `/w/${ws}${rest}`
 
-export interface Nuvens {
+export interface Clouds {
   publico: boolean
   provedores: {
     id: string
@@ -275,7 +275,7 @@ export interface Nuvens {
   }[]
 }
 
-export interface AchadoMensagem {
+export interface MessageFinding {
   id: string
   conversaId: string
   threadId: string | null
@@ -285,7 +285,7 @@ export interface AchadoMensagem {
   trecho: string
 }
 
-export interface PreviaLink {
+export interface LinkPreview {
   url: string
   site: string
   titulo: string
@@ -293,23 +293,23 @@ export interface PreviaLink {
 }
 
 export const api = {
-  ...apiConta,
-  ...apiConversas,
-  ...apiTrabalho,
-  ...apiAdministracao,
+  ...apiAccount,
+  ...apiConversations,
+  ...apiWork,
+  ...apiAdministration,
 }
 
-export type UsoDeTela = {
+export type ScreenUsageSummary = {
   conversaId: string | null
   conversaTitulo?: string
   agenteId: string
   em: number
   acoes: number
 }
-export type UsoTela = {
+export type ScreenUsage = {
   agora: number
   janelaMs: number
-  atual: UsoDeTela | null
-  ultimo: UsoDeTela | null
-  recentes: UsoDeTela[]
+  atual: ScreenUsageSummary | null
+  ultimo: ScreenUsageSummary | null
+  recentes: ScreenUsageSummary[]
 }

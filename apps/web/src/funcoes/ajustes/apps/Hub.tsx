@@ -9,10 +9,10 @@ import {
   type UsageSummary,
 } from '@broto/types'
 import { useState } from 'react'
-import { api, type EstadoGithubApp } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { api, type GithubAppState } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
-import { type Chave, t as tg, useT } from '../../../comum/i18n'
+import { type Key, t as tg, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { useVoltaNoEndereco } from '../../../ganchos/endereco'
 import { avisa } from '../../../primitivas/Avisos'
@@ -79,7 +79,7 @@ function Brotos({ agentes, max = 3 }: { agentes: Agent[]; max?: number }) {
 export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const ir = (resto = '') => vai(`/w/${ws}/ajustes/apps${resto}`)
+  const ir = (resto = '') => go(`/w/${ws}/ajustes/apps${resto}`)
   if (sub === 'loja') return <Loja voltar={() => ir()} />
   if (sub === 'github') return <GithubAppDetalhe voltar={() => ir()} />
   if (sub === 'c' && id) return <DetalheConexao id={id} voltar={() => ir()} />
@@ -116,7 +116,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   const ws = useEstado((e) => e.ws) as string
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [github, setGithub] = useState<EstadoGithubApp | null>(null)
+  const [github, setGithub] = useState<GithubAppState | null>(null)
   const [proprio, setProprio] = useState(false)
   const [usos, setUsos] = useState<Record<string, UsageSummary>>({})
   const qtas = conexoes.length
@@ -377,7 +377,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   )
 }
 
-export const OPCOES_ACESSO: { valor: Access; chave: Chave }[] = [
+export const OPCOES_ACESSO: { valor: Access; chave: Key }[] = [
   { valor: 'nenhum', chave: 'settings.apps.access.none' },
   { valor: 'ler', chave: 'settings.apps.access.read' },
   { valor: 'escrever', chave: 'settings.apps.access.write' },
@@ -483,7 +483,7 @@ function Loja({ voltar }: { voltar: () => void }) {
     : []
   const abre = (app: string) => {
     const ja = conexoes.find((c) => c.app === app)
-    if (ja) vai(`/w/${ws}/ajustes/apps/c/${ja.id}`)
+    if (ja) go(`/w/${ws}/ajustes/apps/c/${ja.id}`)
     else setConectar(app)
   }
   const destaques = catalogo.filter((a) => a.destaque)

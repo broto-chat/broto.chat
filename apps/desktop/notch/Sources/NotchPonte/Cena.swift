@@ -30,6 +30,7 @@ public func cenaJSON(_ a: Ajudante, vista: Vista? = nil) -> String {
     "time": a.time.map { x -> [String: Any] in
       var o: [String: Any] = ["id": x.id, "nome": x.nome, "estado": x.estado.rawValue]
       if let c = x.cor { o["cor"] = c }
+      if let h = x.chapeu { o["chapeu"] = h }
       return o
     },
     "pedidos": a.pedidos.map { p -> [String: Any] in
@@ -40,6 +41,7 @@ public func cenaJSON(_ a: Ajudante, vista: Vista? = nil) -> String {
       ]
       if !p.opcoes.isEmpty { o["opcoes"] = p.opcoes }
       if let c = p.cor { o["cor"] = c }
+      if let h = p.chapeu { o["chapeu"] = h }
       return o
     },
     "aba": a.aba.rawValue,
@@ -53,6 +55,7 @@ public func cenaJSON(_ a: Ajudante, vista: Vista? = nil) -> String {
   if let b = a.braco {
     var x: [String: Any] = ["nome": b.nome, "trabalhando": b.trabalhando]
     if let c = b.cor { x["cor"] = c }
+    if let h = b.chapeu { x["chapeu"] = h }
     o["braco"] = x
   }
   if let r = a.reuniao {

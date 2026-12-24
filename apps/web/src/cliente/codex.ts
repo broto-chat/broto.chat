@@ -1,8 +1,8 @@
 import type { AiAccount } from '@broto/types'
 import type { ClaudeCodeVersion } from '@broto/types/versions'
-import { type Provedores, pede } from './api'
+import { type Providers, pede } from './api'
 
-export interface EntradaCodex {
+export interface CodexLogin {
   id: string
   url: string
   codigo: string
@@ -10,18 +10,26 @@ export interface EntradaCodex {
   erro?: string | null
 }
 
-export type ProvedoresComCodex = Provedores & { codex?: { instalado: boolean } }
+export type ProvidersWithCodex = Providers & { codex?: { instalado: boolean } }
 
 export const codex = {
-  entra: (ws: string, contaId?: string) =>
-    pede<EntradaCodex>('POST', `/w/${ws}/ai-accounts/codex/sign-in`, contaId ? { contaId } : {}),
-  entrada: (ws: string, id: string) => pede<EntradaCodex>('GET', `/w/${ws}/ai-accounts/codex/logins/${id}`),
+  entra: (ws: string, accountId?: string) =>
+    pede<CodexLogin>('POST', `/w/${ws}/ai-accounts/codex/sign-in`, accountId ? { contaId: accountId } : {}),
+  entrada: (ws: string, id: string) => pede<CodexLogin>('GET', `/w/${ws}/ai-accounts/codex/logins/${id}`),
   cancela: (ws: string, id: string) =>
     pede<{ ok: boolean }>('DELETE', `/w/${ws}/ai-accounts/codex/logins/${id}`),
-  conclui: (ws: string, id: string, apelido?: string) =>
-    pede<AiAccount>('POST', `/w/${ws}/ai-accounts/codex/logins/${id}/complete`, apelido ? { apelido } : {}),
-  criaPorChave: (ws: string, apelido: string, credencial: string) =>
-    pede<AiAccount>('POST', `/w/${ws}/ai-accounts`, { provedor: 'codex', apelido, credencial }),
+  conclui: (ws: string, id: string, nickname?: string) =>
+    pede<AiAccount>(
+      'POST',
+      `/w/${ws}/ai-accounts/codex/logins/${id}/complete`,
+      nickname ? { apelido: nickname } : {},
+    ),
+  criaPorChave: (ws: string, nickname: string, credential: string) =>
+    pede<AiAccount>('POST', `/w/${ws}/ai-accounts`, {
+      provedor: 'codex',
+      apelido: nickname,
+      credencial: credential,
+    }),
   instala: (ws: string) =>
     pede<{ instalado: boolean; instalando: boolean; tamanhoMb: number }>('POST', `/w/${ws}/codex/install`),
   versao: (ws: string) => pede<ClaudeCodeVersion>('GET', `/w/${ws}/codex/version`),

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import type { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
@@ -38,42 +39,64 @@ export const DO_NOT_CLICK =
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+type Pipes = { input: NodeJS.WritableStream; output: NodeJS.ReadableStream }
+
 export class Cdp {
   private seq = 0
+  private session: string | undefined
+  private closed: Error | undefined
   private readonly pendentes = new Map<number, { ok: (v: unknown) => void; falha: (e: Error) => void }>()
   private readonly ouvintes = new Map<string, ((p: Record<string, unknown>) => void)[]>()
-  private constructor(private readonly ws: WebSocket) {
-    ws.addEventListener('message', (ev) => {
-      const m = JSON.parse(String(ev.data)) as {
-        id?: number
-        result?: unknown
-        error?: { message: string }
-        method?: string
-        params?: Record<string, unknown>
-      }
-      if (m.id !== undefined) {
-        const p = this.pendentes.get(m.id)
-        this.pendentes.delete(m.id)
-        if (m.error) p?.falha(new Error(m.error.message))
-        else p?.ok(m.result)
-      } else if (m.method) for (const f of this.ouvintes.get(m.method) ?? []) f(m.params ?? {})
+  constructor(private readonly pipes: Pipes) {
+    let rest = ''
+    pipes.output.setEncoding('utf8')
+    pipes.output.on('data', (d: string) => {
+      const parts = `${rest}${d}`.split('\0')
+      rest = parts.pop() ?? ''
+      for (const part of parts) this.receive(part)
     })
+    pipes.input.on('error', (e: Error) => this.fail(e))
   }
 
-  static doOpen(url: string): Promise<Cdp> {
-    return new Promise((ok, failure) => {
-      const ws = new WebSocket(url)
-      ws.addEventListener('open', () => ok(new Cdp(ws)))
-      ws.addEventListener('error', () => failure(new Error(`did not open ${url}`)))
+  private receive(raw: string) {
+    const m = JSON.parse(raw) as {
+      id?: number
+      result?: unknown
+      error?: { message: string }
+      method?: string
+      params?: Record<string, unknown>
+    }
+    if (m.id !== undefined) {
+      const p = this.pendentes.get(m.id)
+      this.pendentes.delete(m.id)
+      if (m.error) p?.falha(new Error(m.error.message))
+      else p?.ok(m.result)
+    } else if (m.method) for (const f of this.ouvintes.get(m.method) ?? []) f(m.params ?? {})
+  }
+
+  async openTab() {
+    const { targetId } = await this.send<{ targetId: string }>('Target.createTarget', { url: 'about:blank' })
+    const { sessionId } = await this.send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId,
+      flatten: true,
     })
+    this.session = sessionId
+  }
+
+  fail(error: Error) {
+    this.closed ??= error
+    for (const p of this.pendentes.values()) p.falha(this.closed)
+    this.pendentes.clear()
   }
 
   send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+    if (this.closed) return Promise.reject(this.closed)
     const id = ++this.seq
-    this.ws.send(JSON.stringify({ id, method: method, params }))
-    return new Promise((ok, failure) =>
-      this.pendentes.set(id, { ok: ok as (v: unknown) => void, falha: failure }),
-    )
+    return new Promise((ok, failure) => {
+      this.pendentes.set(id, { ok: ok as (v: unknown) => void, falha: failure })
+      const session = this.session ? { sessionId: this.session } : {}
+      this.pipes.input.write(`${JSON.stringify({ id, method, params, ...session })}\0`)
+    })
   }
 
   inIn(event: string, f: (p: Record<string, unknown>) => void) {
@@ -96,7 +119,8 @@ export class Cdp {
   }
 
   close() {
-    this.ws.close()
+    this.fail(new Error('Chrome closed'))
+    this.pipes.input.end()
   }
 }
 
@@ -120,7 +144,7 @@ export async function openChrome(binary: string, withoutSandbox: boolean) {
     binary,
     [
       '--headless=new',
-      '--remote-debugging-port=0',
+      '--remote-debugging-pipe',
       `--user-data-dir=${data}`,
       '--no-first-run',
       '--no-default-browser-check',
@@ -131,38 +155,43 @@ export async function openChrome(binary: string, withoutSandbox: boolean) {
       ...(withoutSandbox || process.getuid?.() === 0 ? ['--no-sandbox'] : []),
       'about:blank',
     ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
+    { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] },
   )
+  const events = proc as unknown as EventEmitter
+  const [, , , input, output] = proc.stdio
+  if (!input || !output) {
+    const reason = await new Promise<Error>((ok) => events.once('error', ok))
+    rmSync(data, { recursive: true, force: true })
+    throw new Error(`Chrome did not open: ${reason.message}`)
+  }
+  const cdp = new Cdp({ input: input as NodeJS.WritableStream, output: output as NodeJS.ReadableStream })
   let chromeError = ''
   proc.stderr?.on('data', (d) => {
     chromeError = `${chromeError}${d}`.slice(-800)
   })
-  const running = () => proc.exitCode === null && proc.signalCode === null
-  const encerra = async () => {
-    if (running()) proc.kill()
-    for (let i = 0; i < 50 && running(); i++) await wait(100)
+  const exited = new Promise<void>((ok) => {
+    const done = () => {
+      cdp.fail(new Error(`Chrome closed: ${chromeError}`))
+      ok()
+    }
+    events.once('close', done)
+    events.once('error', done)
+  })
+  const close = async () => {
+    cdp.close()
+    proc.kill()
+    await Promise.race([exited, wait(5_000)])
     rmSync(data, { recursive: true, force: true })
   }
+  const deadline = setTimeout(() => cdp.fail(new Error('Chrome did not answer in time')), 60_000)
   try {
-    const portFile = join(data, 'DevToolsActivePort')
-    for (let i = 0; i < 300 && !existsSync(portFile) && proc.exitCode === null; i++) await wait(100)
-    if (!existsSync(portFile)) throw new Error(`Chrome did not open: ${chromeError}`)
-    const [port] = readFileSync(portFile, 'utf8').split('\n')
-    const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as {
-      type: string
-      webSocketDebuggerUrl: string
-    }[]
-    const page = targets.find((a) => a.type === 'page')
-    if (!page) throw new Error('Chrome opened without a page')
-    const cdp = await Cdp.doOpen(page.webSocketDebuggerUrl)
-    const close = async () => {
-      cdp.close()
-      await encerra()
-    }
+    await cdp.openTab()
     return { cdp, fecha: close }
   } catch (e) {
-    await encerra()
-    throw e
+    await close()
+    throw new Error(`Chrome did not open (${(e as Error).message}): ${chromeError}`)
+  } finally {
+    clearTimeout(deadline)
   }
 }
 

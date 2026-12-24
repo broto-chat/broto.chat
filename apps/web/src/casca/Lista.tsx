@@ -1,10 +1,10 @@
 import type { Agent, Conversation } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../cliente/api'
-import { useRascunhosDaLista } from '../cliente/rascunhoNoAparelho'
-import { alternaConversa, recarrega, useEstado } from '../cliente/store'
-import { emPausa, quandoVolta } from '../comum/emPausa'
-import { type Chave, useT } from '../comum/i18n'
+import { useListDrafts } from '../cliente/deviceDraft'
+import { reload, toggleConversation, useEstado } from '../cliente/store'
+import { type Key, useT } from '../comum/i18n'
+import { paused, rollbackWhen } from '../comum/paused'
 import { FUNCOES } from '../funcoes/indice'
 import { usePreferencia } from '../ganchos/preferencia'
 import { Broto } from '../primitivas/Broto'
@@ -26,7 +26,7 @@ interface Item {
 
 const ocupadoAgente = (e?: string) => e === 'thinking' || e === 'working'
 
-const FRASE_DO_PEDIDO: Record<Pedido, Chave> = {
+const FRASE_DO_PEDIDO: Record<Pedido, Key> = {
   aprovacao: 'shell.list.needsOk',
   pergunta: 'shell.list.askedQuestion',
   proposta: 'shell.list.hasProposal',
@@ -74,7 +74,7 @@ export function ListaLateral({
   const execucoes = useEstado((e) => e.execucoes)
   const caixa = useEstado((e) => e.caixa)
   const prefs = useEstado((e) => e.prefs)
-  const rascunhosDaLista = useRascunhosDaLista(conta?.pessoa?.id, painel?.workspace.id)
+  const rascunhosDaLista = useListDrafts(conta?.pessoa?.id, painel?.workspace.id)
   const [arquivo, setArquivo] = useState(false)
   const [menuConta, setMenuConta] = useState(false)
   const [menuItem, setMenuItem] = useState<string | null>(null)
@@ -143,14 +143,14 @@ export function ListaLateral({
     const nao = mudo ? 0 : (c?.naoLidas ?? 0)
     const pedido = a ? pedidos.get(a.id) : undefined
     const trabalho = a ? trabalhoDe(a) : undefined
-    const pausa = trabalho && emPausa(trabalho)
+    const pausa = trabalho && paused(trabalho)
     const rascunho = !pedido && c && !sel ? rascunhosDaLista.get(c.id) : undefined
     const nome = a?.nome ?? c?.nome ?? ''
     const dorme = a?.estado === 'sleeping' || a?.pausado
     const legenda = pedido
       ? t(FRASE_DO_PEDIDO[pedido])
       : trabalho && pausa
-        ? t('shell.list.paused', { when: quandoVolta(trabalho, painel.workspace.ajustes.fuso) })
+        ? t('shell.list.paused', { when: rollbackWhen(trabalho, painel.workspace.ajustes.fuso) })
         : trabalho
           ? trabalho.passos.at(-1)?.texto.replace(/`/g, '') || t('shell.list.working')
           : a?.pausado
@@ -216,12 +216,12 @@ export function ListaLateral({
             {
               rotulo: fixadas.has(i.chave) ? t('shell.list.unpin') : t('shell.list.pin'),
               icone: 'fixar',
-              faz: () => alternaConversa('fixadas', i.chave),
+              faz: () => toggleConversation('fixadas', i.chave),
             },
             {
               rotulo: mudo ? t('shell.list.unmute') : t('shell.list.mute'),
               icone: 'mudo',
-              faz: () => alternaConversa('silenciadas', i.chave),
+              faz: () => toggleConversation('silenciadas', i.chave),
             },
             ...(c && nao > 0
               ? [
@@ -230,7 +230,7 @@ export function ListaLateral({
                     icone: 'ok',
                     faz: async () => {
                       await api.lida(ws, c.id).catch(() => {})
-                      recarrega()
+                      reload()
                     },
                   },
                 ]
@@ -238,7 +238,7 @@ export function ListaLateral({
             {
               rotulo: arquivadas.has(i.chave) ? t('shell.list.unarchive') : t('shell.list.archive'),
               icone: 'arquivo',
-              faz: () => alternaConversa('arquivadas', i.chave),
+              faz: () => toggleConversation('arquivadas', i.chave),
             },
             ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
             ...(c?.tipo === 'channel' && painel.cargo !== 'member'
@@ -266,7 +266,7 @@ export function ListaLateral({
               if (!renomeia?.nome.trim()) return
               await api.mudaConversa(ws, c.id, { nome: renomeia.nome.trim().replace(/^#/, '') })
               setRenomeia(null)
-              recarrega()
+              reload()
             }}
           >
             <input
@@ -301,7 +301,7 @@ export function ListaLateral({
                   await api.apagaConversa(ws, c.id)
                   setApagar(null)
                   if (conversaAberta === c.id) ir('')
-                  recarrega()
+                  reload()
                 }}
               >
                 {t('shell.list.delete')}

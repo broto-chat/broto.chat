@@ -1,7 +1,7 @@
-import { vai } from '../cliente/rota'
+import { go } from '../cliente/route'
 import { useEstado } from '../cliente/store'
+import { exitFromAccount } from '../comum/exit'
 import { useT } from '../comum/i18n'
-import { saiDaConta } from '../comum/sair'
 import { useEvento } from '../ganchos/evento'
 import { Icone } from '../primitivas/Icone'
 
@@ -50,7 +50,7 @@ export function MenuConta({
         <hr />
         {item('pessoas', t('shell.account.yours'), () => ir('/ajustes/conta'))}
         {item('ajuda', t('shell.account.help'), atalhos)}
-        {item('sair', t('shell.account.signOut'), () => saiDaConta(conta.pessoa?.id), 'perigo')}
+        {item('sair', t('shell.account.signOut'), () => exitFromAccount(conta.pessoa?.id), 'perigo')}
       </div>
     </>
   )

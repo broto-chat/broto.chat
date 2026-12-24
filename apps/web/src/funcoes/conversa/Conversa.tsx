@@ -9,17 +9,18 @@ import {
 } from '@broto/types'
 import { ruleRequest } from '@broto/types/contract'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import { rascunhos } from '../../cliente/rascunhoNoAparelho'
-import { vai } from '../../cliente/rota'
-import { muda, ouveAvisos, pega, useEstado } from '../../cliente/store'
-import { emPausa, vaiComecar } from '../../comum/emPausa'
-import { fundoDe, useFundos } from '../../comum/fundoConversa'
+import { ApiError, api } from '../../cliente/api'
+import { drafts } from '../../cliente/deviceDraft'
+import { go } from '../../cliente/route'
+import { change, current, listenNotices, useEstado } from '../../cliente/store'
+import { AgentScreen, useMachineWithScreen } from '../../comum/AgentScreen'
+import { backgroundOf, useBackgrounds } from '../../comum/conversationBackground'
 import { useT } from '../../comum/i18n'
-import { ModeloAgente } from '../../comum/Modelo'
-import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
-import { nomeDoAutor } from '../../comum/pecas'
-import { meuContexto } from '../../comum/time'
+import { ModelAgent } from '../../comum/Model'
+import { OtherPlaceQuestions } from '../../comum/OtherPlaceQuestions'
+import { paused, willStart } from '../../comum/paused'
+import { authorName } from '../../comum/pieces'
+import { myContext } from '../../comum/team'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useAoAbrirConversa, useRolagemDaConversa } from '../../ganchos/conversa'
@@ -53,10 +54,10 @@ const junta = (m: Msg, ant: Msg | undefined) =>
   )
 
 const nomeDe = (m: Msg) => {
-  const p = pega().painel
-  return p ? nomeDoAutor(m, p.agentes, p.membros, p.integracoes) : ''
+  const p = current().painel
+  return p ? authorName(m, p.agentes, p.membros, p.integracoes) : ''
 }
-const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
+const nomePessoa = () => current().conta?.pessoa?.nome ?? ''
 
 import { EstadoNoTopo } from './EstadoNoTopo'
 import { FaixaPausado } from './FaixaPausado'
@@ -85,6 +86,7 @@ export function Conversa({
   const [aprovacoes, setAprovacoes] = useState<Approval[]>([])
   const [digitando, setDigitando] = useState(false)
   const [verTela, setVerTela] = useState(false)
+  const [fullScreen, setFullScreen] = useState(false)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
@@ -113,10 +115,10 @@ export function Conversa({
   }>({ n: 0, quem: null, ultimo: 0, timer: null })
 
   useAoAbrirConversa(ws, id, () => {
-    muda(() => ({ aberta: id }))
+    change(() => ({ aberta: id }))
     let vivo = true
-    const euAgora = pega().conta?.pessoa?.id ?? ''
-    const naoLidas = pega().painel?.conversas.find((c) => c.id === id)?.naoLidas ?? 0
+    const euAgora = current().conta?.pessoa?.id ?? ''
+    const naoLidas = current().painel?.conversas.find((c) => c.id === id)?.naoLidas ?? 0
     abriu.current = false
     abertaNoInicio.current = null
     colado.current = true
@@ -150,12 +152,12 @@ export function Conversa({
         setAprovacoes(aps)
       })
       .catch((e) => {
-        const semAcesso = e instanceof ErroApi && (e.status === 403 || e.status === 404)
-        if (semAcesso) rascunhos.apagaDaConversa(ws, id)
+        const semAcesso = e instanceof ApiError && (e.status === 403 || e.status === 404)
+        if (semAcesso) drafts.apagaDaConversa(ws, id)
         setErro(e.message)
       })
     api.lida(ws, id).catch(() => {})
-    muda((e) =>
+    change((e) =>
       e.painel
         ? {
             painel: {
@@ -165,7 +167,7 @@ export function Conversa({
           }
         : {},
     )
-    const para = ouveAvisos((a) => {
+    const para = listenNotices((a) => {
       if (a.tipo === 'mensagem' && a.conversaId === id) {
         if (a.mensagem.threadId) {
           setMensagens(
@@ -210,7 +212,7 @@ export function Conversa({
       f.timer = null
       f.n = 0
       f.quem = null
-      muda(() => ({ aberta: null }))
+      change(() => ({ aberta: null }))
     }
   })
 
@@ -288,6 +290,7 @@ export function Conversa({
     () => (conversa?.agenteId ? (painel?.agentes.find((a) => a.id === conversa.agenteId) ?? null) : null),
     [conversa, painel],
   )
+  const machineWithScreen = useMachineWithScreen(agente)
 
   useEvento('janela', 'keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
@@ -320,14 +323,14 @@ export function Conversa({
     [atual],
     { block: 'center' },
   )
-  const [fundos] = useFundos(ws)
+  const [fundos] = useBackgrounds(ws)
   if (erro) return <p className="pagina erro-texto">{erro}</p>
   if (!conversa || !mensagens || !painel) return <div className="carregando" aria-busy="true" />
 
   const canal = conversa.tipo === 'channel'
   const variasVozes =
     canal || new Set(mensagens.filter((x) => x.autorTipo === 'agent').map((x) => x.autorId)).size > 1
-  const ctx = meuContexto(painel, eu)
+  const ctx = myContext(painel, eu)
   const podeCanal = (acao: 'enviar' | 'chamar') =>
     !canal || canInChannel(acao, eu, ctx, conversa.permissoes ?? []).pode
   const podeEnviar = podeCanal('enviar')
@@ -337,7 +340,7 @@ export function Conversa({
   const corDoFundo = !canal && agente ? (agentColor[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
   const semPedido = !mensagens.some((m) => m.autorTipo === 'person')
-  const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => vaiComecar(e)))
+  const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => willStart(e)))
   const ultimaDoAgente = ativas.length
     ? undefined
     : [...mensagens].reverse().find((m) => m.autorTipo === 'agent')
@@ -393,6 +396,7 @@ export function Conversa({
               type="button"
               className="conversa-topo-detalhes"
               onClick={() => {
+                if (machineWithScreen) return setFullScreen(true)
                 setVerTela(true)
                 if (!painelAberto) alternaPainel()
               }}
@@ -434,6 +438,7 @@ export function Conversa({
           </button>
         </header>
         {agente?.pausado && <FaixaPausado agente={agente} />}
+        {fullScreen && agente && <AgentScreen agent={agente} close={() => setFullScreen(false)} />}
         {busca !== null && (
           <form
             className="busca-conversa"
@@ -497,7 +502,7 @@ export function Conversa({
         )}
         <div
           className="lugar-area fundo-conversa"
-          data-fundo={fundoDe(fundos, id)}
+          data-fundo={backgroundOf(fundos, id)}
           style={{ '--fundo-cor': corDoFundo } as CSSProperties}
         >
           <section
@@ -559,7 +564,7 @@ export function Conversa({
                     canal={variasVozes}
                     agrupada={!sep && junta(m, ant)}
                     comoFizAberto={comoFiz}
-                    abreThread={(t) => vai(`/w/${ws}/c/${id}/t/${t}`)}
+                    abreThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
                     aoEditar={agente ? () => reage(agente.id, 'inclina-curioso') : undefined}
                     refaz={m.id === ultimaDoAgente?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
@@ -611,7 +616,7 @@ export function Conversa({
           <ResumoDeVolta />
           <PrecisaDeVoce aprovacoes={pendentes} />
           {conversa.tipo === 'direct' && conversa.agenteId && (
-            <PerguntasDeOutroLugar agenteId={conversa.agenteId} conversaId={id} />
+            <OtherPlaceQuestions agenteId={conversa.agenteId} conversaId={id} />
           )}
           <AguardandoRespostas
             ativas={pendentes.length ? ativas.filter((e) => e.estado !== 'waiting') : ativas}
@@ -637,9 +642,9 @@ export function Conversa({
                 para={nomeConversa}
                 agente={agente}
                 onDigitando={setDigitando}
-                trabalhando={ativas.some((e) => e.estado !== 'waiting' && !emPausa(e))}
+                trabalhando={ativas.some((e) => e.estado !== 'waiting' && !paused(e))}
                 parar={() => {
-                  for (const e of ativas) if (e.estado !== 'waiting' && !emPausa(e)) api.para(ws, e.id)
+                  for (const e of ativas) if (e.estado !== 'waiting' && !paused(e)) api.para(ws, e.id)
                 }}
                 anexa={(f) => api.anexa(ws, id, f)}
                 envia={async (texto, anexos, voz) => {
@@ -659,7 +664,7 @@ export function Conversa({
               />
             </>
           )}
-          {agente && <ModeloAgente agente={agente} />}
+          {agente && <ModelAgent agente={agente} />}
         </div>
       </section>
 
@@ -670,7 +675,7 @@ export function Conversa({
           anuncia={avisa}
           aprovacoes={aprovacoes}
           canal={variasVozes}
-          fecha={() => vai(`/w/${ws}/c/${id}`)}
+          fecha={() => go(`/w/${ws}/c/${id}`)}
         />
       ) : painelAberto ? (
         agente ? (

@@ -1,6 +1,6 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { alternaConversa, useEstado } from '../../cliente/store'
+import { toggleConversation, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
 import { Icone } from '../../primitivas/Icone'
@@ -74,14 +74,14 @@ export function MenuConversa({
         <button
           type="button"
           className="conversa-menu-linha"
-          onClick={faz(() => alternaConversa('silenciadas', chave))}
+          onClick={faz(() => toggleConversation('silenciadas', chave))}
         >
           <span>{mudo ? t('shell.list.unmute') : t('shell.list.mute')}</span>
         </button>
         <button
           type="button"
           className="conversa-menu-linha"
-          onClick={faz(() => alternaConversa('arquivadas', chave))}
+          onClick={faz(() => toggleConversation('arquivadas', chave))}
         >
           <span>{arquivada ? t('shell.list.unarchive') : t('shell.list.archive')}</span>
         </button>

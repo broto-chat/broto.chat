@@ -1,7 +1,7 @@
 import type { Agent, Conversation, Department } from '@broto/types'
 import { t } from '../comum/i18n'
 
-export { type Pedido, pedidosPorAgente } from '../comum/pedidos'
+export { type RequestsRequestRecord as Pedido, requestsByAgent as pedidosPorAgente } from '../comum/requests'
 
 export interface ItemDaLista {
   chave: string

@@ -157,6 +157,8 @@ export const apiAdministracao = {
     pede<LoopResponse>('GET', w(ws, `/operation/loop?repo=${encodeURIComponent(repo)}`)),
   caixaVista: (ws: string) => pede<Caixa>('POST', w(ws, '/inbox/viewed')),
   caixaArquiva: (ws: string, chaves: string[]) => pede<Caixa>('POST', w(ws, '/inbox/archive'), { chaves }),
+  caixaDesarquiva: (ws: string, chaves: string[]) =>
+    pede<Caixa>('POST', w(ws, '/inbox/unarchive'), { chaves }),
   resumo: (ws: string, dispositivo: string) =>
     pede<ResumoDeVolta>('GET', w(ws, `/summary?dispositivo=${encodeURIComponent(dispositivo)}`)),
   resumoVisita: (ws: string, dispositivo: string) => pede('POST', w(ws, '/summary/visit'), { dispositivo }),

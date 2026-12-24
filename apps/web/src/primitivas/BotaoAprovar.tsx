@@ -47,6 +47,7 @@ export function BotaoAprovar({
   tipo = 'principal',
   className = '',
   children,
+  atalho,
 }: {
   irreversivel?: boolean | undefined
   onAprova: (como: ComoAprovou) => void
@@ -57,6 +58,7 @@ export function BotaoAprovar({
   tipo?: 'principal' | 'claro'
   className?: string
   children?: string
+  atalho?: string | undefined
 }) {
   const rotuloBase = children ?? translate('ui.approve.label')
   const idAjuda = useId()
@@ -153,7 +155,13 @@ export function BotaoAprovar({
           onAprova({ metodo: 'tap' })
         }}
       >
-        <Icone nome="ok" tamanho={tamanho} />
+        {atalho ? (
+          <span className="tecla" aria-hidden="true">
+            {atalho}
+          </span>
+        ) : (
+          <Icone nome="ok" tamanho={tamanho} />
+        )}
         {rotulos(enviando ? rotuloEnviando : rotuloBase, [rotuloBase, rotuloEnviando])}
       </button>
     )

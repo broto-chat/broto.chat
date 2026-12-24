@@ -3,8 +3,10 @@ import { expect, test } from 'bun:test'
 import mapa from '../english-names.json'
 import { Db } from './index'
 import { PORTUGUESE_NAME_MIGRATION } from './inverseNameMigration'
-import { MIGRATIONS } from './migrations'
+import { migrationsForTest } from './migrationsForTest'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
+
+const MIGRATIONS = migrationsForTest()
 
 const INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION)
 const tables = mapa.tables as Record<string, string>

@@ -1,7 +1,9 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { MIGRATIONS } from './migrations'
+import { migrationsForTest } from './migrationsForTest'
 import { BRAIN_FINDING_KEY_MIGRATION } from './recentMigrations'
+
+const MIGRATIONS = migrationsForTest()
 
 test('the old brain finding is converted without leaving two open ones', () => {
   const sql = new Database(':memory:')

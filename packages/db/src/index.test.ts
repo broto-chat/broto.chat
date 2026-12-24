@@ -2,7 +2,9 @@ import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Db, hashDoGatilho, novoId } from './index'
-import { MIGRATIONS } from './migrations'
+import { migrationsForTest } from './migrationsForTest'
+
+const MIGRATIONS = migrationsForTest()
 
 const prepare = () => {
   const b = new Db()

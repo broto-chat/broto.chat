@@ -3,10 +3,12 @@ import { expect, test } from 'bun:test'
 import { RENAMED_VALUES } from '@broto/types'
 import mapa from '../english-values.json'
 import { Db } from './index'
-import { MIGRATIONS } from './migrations'
+import { migrationsForTest } from './migrationsForTest'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 import { MIGRATED_GROUPS } from './recentMigrations'
 import { columnValues, VALUE_GROUPS, valueMigration } from './valueMigration'
+
+const MIGRATIONS = migrationsForTest()
 
 const INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION) + 1
 

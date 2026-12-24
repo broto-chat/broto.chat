@@ -156,5 +156,6 @@
   "texto-solto": {
     "apps/web/src/functions/settings/SecuritySection.tsx": 2,
     "apps/web/src/functions/settings/SsoSection.tsx": 2
-  }
+  },
+  "migracao-em-teste-com-folga": {}
 }

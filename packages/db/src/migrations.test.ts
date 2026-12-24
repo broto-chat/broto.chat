@@ -1,16 +1,15 @@
 import { Database } from 'bun:sqlite'
-import { expect, setDefaultTimeout, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { copyFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { englishValue, type ValueField } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import mapa from '../english-names.json'
 import { Db } from './index'
-import { MIGRATIONS } from './migrations'
+import { migrationsForTest } from './migrationsForTest'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 
-// these run every migration, several on a file: past the 5 s default on a loaded runner
-setDefaultTimeout(30_000)
+const MIGRATIONS = migrationsForTest()
 
 const NAME_INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION)
 const newTable = (t: string) => (mapa.tables as Record<string, string>)[t] as string

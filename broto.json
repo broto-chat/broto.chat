@@ -494,6 +494,24 @@
           "const f = (a: number) => a < 3"
         ]
       }
+    },
+    {
+      "id": "migracao-em-teste-com-folga",
+      "padrao": "from ['\"]([.][.]?/)+migrations['\"]|import .*[{ ,]MIGRATIONS[ ,}].* from ",
+      "arquivos": ["*.test.ts", "*.test.tsx"],
+      "mensagem": "A test that walks the migrations takes them from migrationsForTest() in packages/db/src/migrationsForTest.ts: const MIGRATIONS = migrationsForTest(). It gives the file 30 s per test; with the default 5 s a loaded CI turns main red.",
+      "exemplos": {
+        "casa": [
+          "import { MIGRATIONS } from './migrations'",
+          "import { MIGRATIONS } from '../migrations'",
+          "import { Db, MIGRATIONS } from '@broto/db'"
+        ],
+        "naoCasa": [
+          "import { migrationsForTest } from './migrationsForTest'",
+          "const MIGRATIONS = migrationsForTest()",
+          "import order from '../migration-order.json'"
+        ]
+      }
     }
   ],
   "mapa": "docs/mapa-de-funcoes.json",

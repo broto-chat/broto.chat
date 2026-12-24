@@ -5,7 +5,9 @@ import { Botao } from '../primitivas/base'
 import { CartaoEntrada } from '../primitivas/CartaoEntrada'
 import { PainelServidor } from './PainelServidor'
 
-export function ErroConexaoVista({ aoTentar, painel }: { aoTentar: () => void; painel?: ReactNode }) {
+type Props = { aoTentar: () => void; tentando?: boolean }
+
+export function ErroConexaoVista({ aoTentar, tentando, painel }: Props & { painel?: ReactNode }) {
   const { t } = useT()
   return (
     <CartaoEntrada
@@ -22,8 +24,8 @@ export function ErroConexaoVista({ aoTentar, painel }: { aoTentar: () => void; p
         <p className="entrada-suave" role="alert">
           {t('shell.app.serverDownHint')}
         </p>
-        <Botao tipo="secundario" onClick={aoTentar}>
-          {t('shell.app.retry')}
+        <Botao tipo="secundario" onClick={aoTentar} disabled={tentando}>
+          {t(tentando ? 'shell.app.retrying' : 'shell.app.retry')}
         </Botao>
         {painel}
       </div>
@@ -31,6 +33,6 @@ export function ErroConexaoVista({ aoTentar, painel }: { aoTentar: () => void; p
   )
 }
 
-export function ErroConexao({ aoTentar }: { aoTentar: () => void }) {
-  return <ErroConexaoVista aoTentar={aoTentar} painel={<PainelServidor />} />
+export function ErroConexao(props: Props) {
+  return <ErroConexaoVista {...props} painel={<PainelServidor />} />
 }

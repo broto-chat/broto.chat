@@ -4,6 +4,7 @@ export const casca = {
   'shell.app.serverDownHint': 'Check that it is running.',
   'shell.offline.body': 'No connection to the server. What you type is kept here.',
   'shell.app.retry': 'Try again',
+  'shell.app.retrying': 'Trying…',
   'shell.app.inviteUsed':
     'This invite was already used or was canceled. Ask whoever invited you for a new one.',
   'shell.app.goHome': 'Go to broto.chat',

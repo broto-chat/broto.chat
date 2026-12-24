@@ -3076,7 +3076,7 @@ button.painel-linha {
   margin-left: auto;
 }
 .prefixo-campo {
-  color: color-mix(in srgb, var(--texto) 55%, transparent);
+  color: var(--texto-suave);
   font-size: 13px;
 }
 .importar-agente {

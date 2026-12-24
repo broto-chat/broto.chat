@@ -1,5 +1,5 @@
 import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { api, type Providers } from '../../../cliente/api'
 import type { ProvidersWithCodex } from '../../../cliente/codex'
 import { go } from '../../../cliente/route'
@@ -7,6 +7,7 @@ import { reload, useEstado } from '../../../cliente/store'
 import { type Key, useT } from '../../../comum/i18n'
 import { modelName } from '../../../comum/Model'
 import { useCarrega } from '../../../ganchos/carga'
+import { useFoco } from '../../../ganchos/dom'
 import { avisa } from '../../../primitivas/Avisos'
 import { Broto } from '../../../primitivas/Broto'
 import { Botao, BotaoIcone, Etiqueta, quando } from '../../../primitivas/base'
@@ -24,6 +25,7 @@ import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
 import { ResumoDoMes } from '../UsoSecao'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
+import { setaParaFocar } from './focoDaOrdem'
 import { InstalaCodex } from './InstalaCodex'
 import { MedidorDoPlano } from './MedidorDoPlano'
 import { ResumoDosProvedores } from './ResumoDosProvedores'
@@ -164,6 +166,8 @@ function ContasDeIa({
   const [falhou, setFalhou] = useState(false)
   const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null)
   const [filtro, setFiltro] = useState<ProvedorDaLista | null>(null)
+  const ordem = useRef<HTMLElement>(null)
+  const movida = useRef<{ id: string; posicao: number; passo: -1 | 1 } | null>(null)
 
   const carrega = useCallback(() => {
     setFalhou(false)
@@ -201,6 +205,7 @@ function ContasDeIa({
       const mesmas = visiveis.filter((x) => x.provedor === c.provedor)
       const outra = mesmas[mesmas.findIndex((x) => x.id === c.id) + passo]
       if (!outra) return Promise.resolve()
+      movida.current = { id: c.id, posicao: mesmas.indexOf(outra), passo }
       const a = ids.indexOf(c.id)
       const b = ids.indexOf(outra.id)
       ;[ids[a], ids[b]] = [ids[b] as string, ids[a] as string]
@@ -213,6 +218,18 @@ function ContasDeIa({
   const grupos = (['claude-code', 'codex', 'anthropic', 'openai'] as Provider[])
     .map((p) => ({ p, contas: visiveis.filter((c) => c.provedor === p) }))
     .filter((g) => g.contas.length > 1)
+
+  useFoco(() => {
+    const m = movida.current
+    if (!m) return
+    const ativas = (contas ?? []).filter((c) => !c.removidaEm)
+    const conta = ativas.find((c) => c.id === m.id)
+    const grupo = ativas.filter((c) => c.provedor === conta?.provedor)
+    if (!conta || grupo.indexOf(conta) !== m.posicao) return
+    movida.current = null
+    const setas = ordem.current?.querySelectorAll<HTMLButtonElement>(`[data-conta="${m.id}"] button`)
+    return setas?.[setaParaFocar(m.posicao, grupo.length, m.passo) === -1 ? 0 : 1]
+  }, [contas])
 
   if (aba === 'agentes') return <QuemPensa contas={visiveis} provedores={prov} />
 
@@ -425,7 +442,7 @@ function ContasDeIa({
       )}
 
       {grupos.length > 0 && (
-        <section className="grupo-apps">
+        <section className="grupo-apps" ref={ordem}>
           <h3>{t('settings.ai.order.title')}</h3>
           <p className="discreto pequeno">{t('settings.ai.order.hint')}</p>
           {grupos.map((g) => (
@@ -433,7 +450,7 @@ function ContasDeIa({
               <p className="campo-rotulo">{nomeDaIa(t, g.p)}</p>
               <ol className="ordem-contas">
                 {g.contas.map((c, i) => (
-                  <li key={c.id}>
+                  <li key={c.id} data-conta={c.id}>
                     <span className="ordem-numero">{i + 1}</span>
                     <span className="item-textos">
                       <span className="item-nome">{c.apelido}</span>

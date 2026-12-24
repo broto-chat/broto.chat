@@ -10,6 +10,14 @@ export const ajustesAutonomia = {
   'settings.autonomy.rules.title': 'Rules for the whole workspace',
   'settings.autonomy.rules.hint':
     'They apply in any mode. No sector or agent undoes “Asks ok” and “Never” from here; “On its own” can be tightened by them.',
+  'settings.autonomy.always.title': 'Always goes through you',
+  'settings.autonomy.more': '{n} more categories follow the mode',
+  'settings.autonomy.strays.title': 'Who strays from the default',
+  'settings.autonomy.strays.none': 'Nobody: every department and agent follows the workspace.',
+  'settings.autonomy.strays.rules': 'own rules',
+  'settings.autonomy.strays.department': 'department',
+  'settings.autonomy.advanced': 'Advanced',
+  'settings.autonomy.advanced.hint': 'Starting point, ceiling, checker, each agent',
   'settings.autonomy.governance': 'Governance',
   'settings.autonomy.ceiling.title': 'Autonomy ceiling',
   'settings.autonomy.ceiling.hint':

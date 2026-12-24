@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { API_CAP, CUT_NOTICE, PAGE_CAP, readBoundedBody } from '../boundedBody'
 import { htmlForText } from '../outsideContent'
 import { safeSearch } from '../safeDestination'
 import { downloadImage, webSearch } from '../webSearch'
@@ -42,10 +43,11 @@ export const webTools: Tool[] = [
         },
         network(ctx),
       )
-      const body = await r.text()
+      const read = await readBoundedBody(r, PAGE_CAP)
+      const body = read.text
       const html = (r.headers.get('content-type') ?? '').includes('html')
       const clean = html ? htmlForText(body) : body
-      return `HTTP ${r.status}\n${clean.slice(0, LIMIT)}${html ? emptyPageHint(clean, Boolean(ctx.maquina)) : ''}`
+      return `HTTP ${r.status}\n${clean.slice(0, LIMIT)}${read.cut ? CUT_NOTICE : ''}${html ? emptyPageHint(clean, Boolean(ctx.maquina)) : ''}`
     },
   },
   {
@@ -182,7 +184,8 @@ export const webTools: Tool[] = [
         },
         network(ctx),
       )
-      return `HTTP ${r.status}\n${(await r.text()).slice(0, 4000)}`
+      const read = await readBoundedBody(r, API_CAP)
+      return `HTTP ${r.status}\n${read.text.slice(0, 4000)}${read.cut ? CUT_NOTICE : ''}`
     },
   },
 ]

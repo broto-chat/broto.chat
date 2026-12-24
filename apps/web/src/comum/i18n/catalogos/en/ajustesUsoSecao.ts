@@ -1,5 +1,7 @@
 export const ajustesUsoSecao = {
   'settings.cap.title': 'Monthly cap',
+  'settings.cap.seeUsage': 'See usage',
+  'settings.ai.providers.summary': 'Providers',
   'settings.cap.spent': '{valor} spent this month',
   'settings.cap.of': ' of {teto}',
   'settings.cap.none': ' · no cap',

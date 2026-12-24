@@ -154,9 +154,11 @@ export function Regras({
   muda,
   herdadas,
   desativado,
+  categorias,
 }: {
   politica: AutonomyPolicy
   muda: (p: AutonomyPolicy) => void
+  categorias?: readonly ActionCategory[]
   herdadas?: { alvo: string; decisao: ActionDecision; de: string }[]
   desativado?: boolean
 }) {
@@ -173,7 +175,7 @@ export function Regras({
   return (
     <div className="regras-auto">
       <ul>
-        {CATEGORIES.map((c) => {
+        {CATEGORIES.filter((c) => !categorias || categorias.includes(c.id)).map((c) => {
           const v = valor(c.id)
           const cima = herdadas?.find((h) => h.alvo === `cat:${c.id}`)
           return (
@@ -221,7 +223,7 @@ export function Regras({
           )
         })}
       </ul>
-      {ferramentas.length > 0 && (
+      {!categorias && ferramentas.length > 0 && (
         <div className="regras-ferramentas">
           <p className="secao-titulo">{translate('ui.autonomy.specificTools')}</p>
           {ferramentas.map((r) => (

@@ -68,6 +68,16 @@
       }
     },
     {
+      "id": "depuracao-sem-porta",
+      "padrao": "--remote-debugging-(port|address)=",
+      "arquivos": ["apps/*.ts", "packages/*.ts", "scripts/*.ts", ":!*.test.ts"],
+      "mensagem": "Chrome debugging never opens a network port: another user of the computer connects without a password and reads the page. Use --remote-debugging-pipe and talk over file descriptors 3 and 4.",
+      "exemplos": {
+        "casa": ["'--remote-debugging-port=0',", "--remote-debugging-address=0.0.0.0"],
+        "naoCasa": ["'--remote-debugging-pipe',", "a.startsWith('--remote-debugging-port')"]
+      }
+    },
+    {
       "id": "hora-no-fuso",
       "padrao": "toLocale(Time|Date)?String\\(",
       "arquivos": ["packages/engine/*.ts", "apps/server/*.ts", ":!*.test.ts"],

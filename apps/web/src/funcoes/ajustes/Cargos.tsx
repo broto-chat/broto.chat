@@ -187,7 +187,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
           </>
         )}
       </header>
-      <nav className="abas-lista" aria-label={t('settings.roles.sectionsOf', { nome })}>
+      <nav className="abas-pagina" aria-label={t('settings.roles.sectionsOf', { nome })}>
         {(
           [
             ['permissoes', t('settings.roles.tab.permissions')],

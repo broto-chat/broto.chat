@@ -25,7 +25,7 @@ No secrets in the log:
 
 ### Agent runs
 
-Each agent run produces a line when it starts and another when it ends, with `execucao`, `agente` and `workspace`. The end line also carries `estado` and `ms`. A failure of a run, of a step (`etapa`: `verificador`, `resumo`, `evaluation`) or of the provider (`codigo`) comes out as `error` with the same fields.
+Each agent run produces a line when it starts and another when it ends, with `execucao`, `agente` and `workspace`. The end line also carries `estado` and `ms`. A failure of a run, of a step (`etapa`: `verificador`, `juiz de acordar`, `resumo`, `evaluation`) or of the provider (`codigo`) comes out as `error` with the same fields.
 
 ```json
 {"ts":"2026-12-21T21:00:00.000Z","nivel":"info","msg":"run finished","execucao":"0mx…","agente":"0mx…","workspace":"0mx…","estado":"ready","ms":8421}

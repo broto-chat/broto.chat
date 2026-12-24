@@ -37,7 +37,7 @@ export const lightMode = {
   sobrePrincipal: '#ffffff',
   acento: '#1f6fe5',
   sobreAcento: '#ffffff',
-  atencao: '#906000',
+  atencao: '#805500',
   aoVivo: '#1f6fe5',
   pronto: '#1d7a50',
   risco: '#b5560f',

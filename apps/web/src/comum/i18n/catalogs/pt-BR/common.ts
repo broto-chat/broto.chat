@@ -244,6 +244,8 @@ export const common: Record<keyof typeof en, string> = {
     'O agente recebe o PR, a issue ou o comentário como dado. Com o GitHub conectado, o broto confere a cada minuto.',
   'common.routine.webhookNote':
     'A rotina ganha um endereço secreto. Um POST nele (de um formulário, de outro sistema, do Zapier) faz o agente rodar com o corpo do pedido como dado.',
+  'common.routine.outsideNote':
+    'Quando vier de fora, o agente pede seu ok antes de agir. Dá para mudar em Editar.',
   'common.routine.whatToDo': 'O que fazer',
   'common.routine.instructionPlaceholder': 'Leia os e-mails da manhã e me mande um resumo em 5 linhas.',
   'common.routine.create': 'Criar rotina',

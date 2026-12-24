@@ -7,12 +7,13 @@ import { currentLanguage, useT } from '../../comum/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../comum/NewRoutine'
 import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Button, baseHour, Empty, Field, Interruptor, Segmented, when } from '../../primitivas/base'
+import { Button, baseHour, Empty, Field, Interruptor, Label, Segmented, when } from '../../primitivas/base'
 import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
 import { PageActions } from '../../primitivas/Page'
 import { proximaVez, ultimaVez } from './momento'
+import { RoutineTrust } from './RoutineTrust'
 import { fraseDoAviso } from './rotinaAviso'
 import { SemanaRotinas } from './SemanaRotinas'
 
@@ -64,6 +65,13 @@ export function Rotinas() {
           <span>
             {a?.nome} · {r.descricao}
           </span>
+          {r.trustedSource && (
+            <div>
+              <Label papel="neutro" icone="escudo">
+                {t('work.routines.trust.badge')}
+              </Label>
+            </div>
+          )}
           {(falhou || r.aviso) && (
             <div className="rotina-alerta">
               {falhou && (
@@ -130,7 +138,19 @@ export function Rotinas() {
             <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
           </div>
         )}
-        {aberta === r.id && <DetalheRotina rotina={r} fecha={() => setAberta(null)} />}
+        {aberta === r.id && (
+          <DetalheRotina
+            rotina={r}
+            fecha={() => setAberta(null)}
+            changed={(fresh) =>
+              setRotinas((l) =>
+                l.map((x) =>
+                  x.id === fresh.id ? { ...x, ...fresh, trustedSource: !!fresh.trustedSource } : x,
+                ),
+              )
+            }
+          />
+        )}
       </li>
     )
   }
@@ -238,7 +258,15 @@ export function Rotinas() {
   )
 }
 
-function DetalheRotina({ rotina: r, fecha }: { rotina: RoutineDetail; fecha: () => void }) {
+function DetalheRotina({
+  rotina: r,
+  fecha,
+  changed,
+}: {
+  rotina: RoutineDetail
+  fecha: () => void
+  changed: (fresh: RoutineDetail) => void
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(r.nome)
@@ -278,6 +306,11 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RoutineDetail; fecha: () 
         <Field rotulo={t('work.routines.whatToDo')}>
           <textarea value={instrucao} onChange={(e) => setInstrucao(e.target.value)} rows={3} required />
         </Field>
+        {r.trustedSource && instrucao.trim() !== r.instrucao && (
+          <p className="discreto pequeno" role="status">
+            {t('work.routines.trust.willAsk')}
+          </p>
+        )}
         {erro && <p className="erro-texto">{erro}</p>}
         <div className="linha">
           <span className="espaco" />
@@ -291,6 +324,7 @@ function DetalheRotina({ rotina: r, fecha }: { rotina: RoutineDetail; fecha: () 
           )}
         </div>
       </form>
+      {r.gatilho !== 'schedule' && <RoutineTrust routine={r} changed={changed} />}
       <p className="campo-rotulo">{t('work.routines.lastRuns')}</p>
       {vezes === null ? (
         <p className="discreto pequeno">{t('work.routines.loading')}</p>

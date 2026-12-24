@@ -73,6 +73,11 @@ export function routinesRoutes(p: RequestRecord): ResponseRecord | undefined {
           { ...withDescription(withoutSecret(r)), url: `http://localhost:3000/api/trigger/${token}` },
         ]
       }
+      if (r4 === 'trust') {
+        r.trustedSource = !!b.trusted
+        notify({ tipo: 'rotina', rotina: withoutSecret(r) })
+        return [200, withDescription(withoutSecret(r))]
+      }
       if (r4 === 'rodar') {
         fireRoutine(r, true)
         return [200, { ok: true }]
@@ -84,6 +89,7 @@ export function routinesRoutes(p: RequestRecord): ResponseRecord | undefined {
       if (m === 'PATCH') {
         if (b.quando !== undefined && validate(String(b.quando)) !== null)
           throw new RequestError(400, 'invalid cron expression')
+        if (b.instrucao !== undefined && b.instrucao !== r.instrucao) r.trustedSource = false
         Object.assign(r, b)
         if ((b.quando || b.ativa) && r.quando !== 'once' && r.gatilho === 'schedule')
           r.proximaEm = next(r.quando, now(), ws.ajustes.fuso)

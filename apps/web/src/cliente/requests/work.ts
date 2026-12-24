@@ -76,6 +76,8 @@ export const apiWork = {
     pede<RoutineDetail & { url: string }>('POST', w(ws, `/routines/${id}/new-url`)),
   mudaRotina: (ws: string, id: string, d: Partial<Routine>) =>
     pede<RoutineDetail>('PATCH', w(ws, `/routines/${id}`), d),
+  trustRoutine: (ws: string, id: string, trusted: boolean) =>
+    pede<RoutineDetail>('POST', w(ws, `/routines/${id}/trust`), { trusted }),
   rodaRotina: (ws: string, id: string) => pede('POST', w(ws, `/routines/${id}/run`)),
   execucoesDaRotina: (ws: string, id: string) => pede<Run[]>('GET', w(ws, `/routines/${id}/runs`)),
   apagaRotina: (ws: string, id: string) => pede('DELETE', w(ws, `/routines/${id}`)),

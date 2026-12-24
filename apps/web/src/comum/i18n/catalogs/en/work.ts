@@ -72,6 +72,22 @@ export const work = {
   'work.routines.newUrl': 'Generate new URL',
   'work.routines.newUrlTitle': 'Generate a new URL?',
   'work.routines.newUrlText': 'The current URL stops working right away. Whoever uses it has to switch.',
+  'work.routines.trust.title': 'Approval',
+  'work.routines.trust.option': 'This source is my own system',
+  'work.routines.trust.helpOff':
+    'Commands, sending, deleting, money and writing to apps ask for your approval, even when the agent is Autonomous.',
+  'work.routines.trust.helpOn':
+    "This routine follows {agent}'s autonomy. Changing what to do turns this off.",
+  'work.routines.trust.failed': "Couldn't save. Try again.",
+  'work.routines.trust.noPermission': 'Only people who approve for {agent} can change this.',
+  'work.routines.trust.question': 'Is the source of “{routine}” your own system?',
+  'work.routines.trust.confirmText':
+    '{agent} will act on what arrives without asking for approval, within its autonomy. If anyone else can write to this source, leave it off.',
+  'work.routines.trust.githubWarning':
+    'On GitHub, anyone who opens a PR, issue or comment in {repo} writes to this source.',
+  'work.routines.trust.confirm': 'Trust the source',
+  'work.routines.trust.willAsk': 'Saving will make this routine ask for approval again.',
+  'work.routines.trust.badge': 'Your source',
   'work.routines.cancel': 'Cancel',
   'work.operation.capacityLabel': '{n}% of capacity in use',
   'work.operation.failed': '{n} failed',

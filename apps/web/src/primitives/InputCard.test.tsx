@@ -5,8 +5,8 @@ import { drawGarden, Garden, TOTAL_GARDEN } from './Garden'
 import { INPUT_MEASURES, InputCard, TrioInput } from './InputCard'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
-const cssStart = read('../../../desktop/recursos/inicio/inicio.css')
-const jsStart = read('../../../desktop/recursos/inicio/inicio.js')
+const cssStart = read('../../../desktop/resources/start/start.css')
+const jsStart = read('../../../desktop/resources/start/start.js')
 const cssInput = read('../entry.css')
 
 describe('entry screens garden', () => {

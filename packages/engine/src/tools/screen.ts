@@ -4,6 +4,8 @@ import {
   conversation,
   describePage,
   freeMachine,
+  inPage,
+  machineNetwork,
   network,
   obj,
   photo,
@@ -157,7 +159,13 @@ export const screenTools: Tool[] = [
       if (!d.ok) throw new Error(d.motivo)
       await m.central.pede(
         m.id,
-        { tipo: 'navegador', agente: ctx.agente.id, ...conversation(ctx), url },
+        {
+          tipo: 'navegador',
+          agente: ctx.agente.id,
+          ...conversation(ctx),
+          url,
+          network: machineNetwork(ctx),
+        },
         60_000,
       )
       return photo(ctx, `Opened ${url}.`)

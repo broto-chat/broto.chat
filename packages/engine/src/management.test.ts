@@ -691,6 +691,15 @@ describe('right hand: channels', () => {
 })
 
 describe('agent created by the right hand', () => {
+  test('with no AI chosen, it thinks with the same AI as the main agent', () => {
+    const { db, w, dona, seiva } = scene(script([]))
+    db.updateAgent(seiva.id, { provedor: 'claude-code', modelo: 'default' })
+    const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+    const author = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
+    applyItem(db, ws, { tipo: 'criar_agente', dados: { nome: 'Max' } }, author, () => {})
+    expect(db.agentByName(w.id, 'Max')).toMatchObject({ provedor: 'claude-code', modelo: 'default' })
+  })
+
   test('each one gets their own Broto: different colors, hat and face drawn at random (not all the same)', () => {
     const db = new Db()
     const owner = db.createPerson('ana@a.com', 'Ana', 'x')

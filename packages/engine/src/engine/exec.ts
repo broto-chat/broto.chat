@@ -45,7 +45,7 @@ import {
 import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
-import { languageWhen, now, requestText, summaryOf } from './common'
+import { languageWhen, now, requestText, runFields, summaryOf } from './common'
 import { RoutineEngine } from './routines'
 
 export function enableShared(common: string, folder: string) {
@@ -717,7 +717,7 @@ export abstract class EngineRun extends RoutineEngine {
       const rawMsg = (error as Error).message
       const msg = readableError(rawMsg)
       if (error instanceof AccountError) {
-        logRaw(error)
+        logRaw(this.log, error, runFields(e))
         this.o.registraErro?.(
           ws.id,
           {

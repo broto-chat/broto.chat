@@ -12,6 +12,7 @@ import {
   type Notice,
   type Participant,
   type Permission,
+  raisesManagement,
   type TeamMember,
   type TeamRole,
   type Workspace,
@@ -50,6 +51,10 @@ export function checkUndo(db: Db, ws: Workspace, m: ManagementChange, personId: 
       | undefined
     if (p) giveOnly(p)
   }
+  const agent = m.alvoTipo === 'agente' ? db.agent(m.alvoId) : null
+  const accesses = before.acessos as Agent['acessos'] | undefined
+  if (agent && accesses && raisesManagement(agent, accesses, ws.ajustes.principalId ?? null))
+    giveOnly(['workspace.ajustes'])
   if (m.alvoTipo === 'pessoa') {
     if (typeof before.cargo === 'string' && db.role(ws.id, personId) !== 'owner')
       throw new Error("only an owner changes people's roles")

@@ -582,6 +582,9 @@ export const toSkill = (l: Line): Skill => ({
   instrucao: s(l.instruction),
   estado: s(l.state) === 'proposed' ? 'proposed' : 'active',
   versao: n(l.version) || 1,
+  ...(l.source_repo
+    ? { origem: { repositorio: s(l.source_repo), caminho: s(l.source_path), commit: s(l.source_commit) } }
+    : {}),
   usos: n(l.uses),
   criadoEm: n(l.created_at),
   atualizadoEm: n(l.updated_at),

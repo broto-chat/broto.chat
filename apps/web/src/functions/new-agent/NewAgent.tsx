@@ -94,28 +94,13 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
   const [imported, setImported] = useState<Partial<Agent> | null>(null)
   const [departmentId, setDepartmentId] = useState('')
   const [instructions, setInstructions] = useState(textOf(initial?.instrucoes ?? null))
-  const [auto, setAuto] = useState<{ provedor: Provider; modelo: string }>({
-    provedor: 'demo',
-    modelo: 'demo',
-  })
   const [escolhida, setEscolhida] = useState<{ provedor: Provider; modelo: string } | null>(null)
-  const { provedor, modelo: aiModel } = escolhida ?? auto
   const [provider, setProvider] = useState<Providers | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const defaultValue = panel?.workspace.ajustes.cerebroPadrao
   useLoad(() => {
-    api.provedores(ws).then((p) => {
-      setProvider(p)
-      const hasAnthropic = p.segredos.some(
-        (s) => s.nome === 'ANTHROPIC_API_KEY' && (s.guardado || s.noAmbiente),
-      )
-      if (defaultValue) setAuto({ provedor: defaultValue.provedor, modelo: defaultValue.modelo })
-      else if (hasAnthropic) setAuto({ provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
-      else if (p.ollama.ligado && p.ollama.modelos[0])
-        setAuto({ provedor: 'ollama', modelo: p.ollama.modelos[0] })
-    })
+    api.provedores(ws).then(setProvider)
   }, [ws])
 
   const choose = (id: string) => {
@@ -161,8 +146,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
         chapeu: hat,
         expressao: expression,
         instrucoes: instructions,
-        provedor,
-        modelo: aiModel,
+        ...(escolhida ?? {}),
         ...(departmentId ? { setorId: departmentId } : {}),
         ...(m?.acessos && panel
           ? { acessos: { ...Object.fromEntries(panel.grupos.map((g) => [g.id, g.padrao])), ...m.acessos } }

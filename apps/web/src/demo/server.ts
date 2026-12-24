@@ -215,7 +215,9 @@ export function panel() {
       .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)),
     aprovacoes: approvals.filter((a) => a.estado === 'pending'),
     propostas: demoProposals.filter((x) => x.estado === 'open'),
-    habilidades: [...skills].sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
+    habilidades: skills
+      .filter((h) => h.estado !== 'proposed')
+      .sort((a, b) => b.usos - a.usos || a.titulo.localeCompare(b.titulo)),
     conexoes: connections,
     provedores: PROVIDERS,
     grupos: TOOL_GROUPS,

@@ -786,6 +786,24 @@ describe('storage, brain and archived folders', () => {
     expect(x.tab.byKey(x.w.id, 'brain')?.motivo).toBe('o cérebro do time tem 1 nota vazia')
   })
 
+  test('fixing the notes resolves the brain finding', async () => {
+    const x = scene()
+    const page = x.db.createPage({
+      workspaceId: x.w.id,
+      slug: 'vazia',
+      titulo: 'Vazia',
+      corpo: '',
+      autorTipo: 'person',
+      autorId: x.rita.id,
+    })
+    await x.z.housekeep(x.w.id)
+    expect(x.tab.byKey(x.w.id, 'brain')?.estado).not.toBe('resolved')
+    x.db.deletePage(page.id)
+    x.avanca(HOUR)
+    await x.z.housekeep(x.w.id)
+    expect(x.tab.byKey(x.w.id, 'brain')?.estado).toBe('resolved')
+  })
+
   test('a brain with an empty note gets one notice a week', async () => {
     const x = scene()
     x.db.createPage({

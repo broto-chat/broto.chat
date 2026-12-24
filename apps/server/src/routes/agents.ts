@@ -1,7 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { dentro, pastaDoAgente } from '@broto/engine'
-import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/types'
+import {
+  type Access,
+  type Agent,
+  automaticAppearance,
+  automaticExpression,
+  raisesManagement,
+  type Workspace,
+} from '@broto/types'
 import { z } from 'zod'
+import { bestBrain } from '../bestBrain'
 import type { RouteContext } from '../http/context'
 import { fileHeaders } from '../http/file'
 import { body, ofWs, RequestError } from '../http/request'
@@ -11,6 +19,9 @@ export function agentsRoutes({
   w,
   cfg,
   db,
+  chaves,
+  ambiente,
+  loginsClaude,
   avisa,
   motor,
   validaOrganizacao,
@@ -40,10 +51,19 @@ export function agentsRoutes({
     }
   }
 
+  const grantsManagement = (level: Access | undefined) => !!level && level !== 'nenhum'
+
   w.post('/agents', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await body(c, agentSchema)
+    if (grantsManagement(b.acessos?.gestao)) exige(c, 'workspace.ajustes')
+    const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    if (!('provedor' in sent)) {
+      const sources = { db, cfg, chaves, ambiente, loginsClaude }
+      const chosen = b.somenteLocal ? null : ws.ajustes.cerebroPadrao
+      Object.assign(b, chosen ?? (await bestBrain(sources, ws.id, b.somenteLocal)))
+    }
     if (db.agentByName(ws.id, b.nome))
       throw new RequestError(409, 'An agent named {name} already exists.', { name: b.nome })
     if (b.setorId) ofWs(db.department(b.setorId), ws)
@@ -51,7 +71,6 @@ export function agentsRoutes({
     validateReserveModel(b.modeloReserva)
     validateReserveAccounts(ws, b.modeloReserva)
     const { somenteLocal, modeloReserva, politicaTroca, ...resto } = b
-    const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const auto =
       b.chapeu === undefined && !('cor' in sent)
         ? automaticAppearance(db.agents(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
@@ -113,6 +132,8 @@ export function agentsRoutes({
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent)) as Partial<Agent>
     if (changes.autonomia) exige(c, 'autonomia.gerenciar')
+    if (changes.acessos && raisesManagement(before, changes.acessos, ws.ajustes.principalId))
+      exige(c, 'workspace.ajustes')
     if (
       changes.nome &&
       changes.nome.toLowerCase() !== before.nome.toLowerCase() &&
@@ -173,6 +194,7 @@ export function agentsRoutes({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const a = ofWs(db.agent(c.req.param('id')), ws)
+    if (grantsManagement(a.acessos.gestao)) exige(c, 'workspace.ajustes')
     let n = `${a.nome} 2`
     for (let i = 3; db.agentByName(ws.id, n); i++) n = `${a.nome} ${i}`
     const fresh = db.createAgent(ws.id, {

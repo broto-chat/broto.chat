@@ -275,7 +275,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
   },
   {
     id: 'principal-nao-importa-preload',
-    de: 'apps/desktop/src/principal/',
+    de: 'apps/desktop/src/main/',
     naoImporta: ['apps/desktop/src/preload/'],
     mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/types.',
   },

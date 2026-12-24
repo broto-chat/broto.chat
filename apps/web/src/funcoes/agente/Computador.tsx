@@ -2,22 +2,19 @@ import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type FileEntry } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
+import { AgentScreen } from '../../comum/AgentScreen'
 import { useT } from '../../comum/i18n'
 import { LiveScreen } from '../../comum/LiveScreen'
 import { agentMachine } from '../../comum/machines'
-import { approve } from '../../comum/team'
 import { useCarrega } from '../../ganchos/carga'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
 import { Esqueleto } from './Visao'
-import { VisorTela } from './VisorTela'
 
 export function Computador({ agente }: { agente: Ag }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const [aberta, setAberta] = useState(false)
-  const [assumir, setAssumir] = useState(false)
   const [aviso, setAviso] = useState('')
   if (!painel) return null
   const ws = painel.workspace.id
@@ -26,7 +23,6 @@ export function Computador({ agente }: { agente: Ag }) {
   const ligada = maquina?.estado === 'connected'
   const temTela = ligada && Boolean(maquina?.sistema?.tela)
   const trabalhando = agente.estado === 'working' || agente.estado === 'thinking'
-  const possoAssumir = painel.permissoes.includes('maquinas.gerenciar') || approve(painel, eu, agente)
   const situacao = !maquina
     ? t('agent.computer.none', { name: agente.nome })
     : !ligada
@@ -94,19 +90,7 @@ export function Computador({ agente }: { agente: Ag }) {
         </div>
       </div>
       <Pasta agente={agente} />
-      {aberta && maquina && (
-        <VisorTela
-          agente={agente}
-          maquina={maquina}
-          assumir={assumir}
-          possoAssumir={possoAssumir}
-          alterna={setAssumir}
-          fecha={() => {
-            setAberta(false)
-            setAssumir(false)
-          }}
-        />
-      )}
+      {aberta && <AgentScreen agent={agente} close={() => setAberta(false)} />}
     </div>
   )
 }

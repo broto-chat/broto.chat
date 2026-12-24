@@ -13,6 +13,7 @@ import { ApiError, api } from '../../cliente/api'
 import { drafts } from '../../cliente/deviceDraft'
 import { go } from '../../cliente/route'
 import { change, current, listenNotices, useEstado } from '../../cliente/store'
+import { AgentScreen, useMachineWithScreen } from '../../comum/AgentScreen'
 import { backgroundOf, useBackgrounds } from '../../comum/conversationBackground'
 import { useT } from '../../comum/i18n'
 import { ModelAgent } from '../../comum/Model'
@@ -85,6 +86,7 @@ export function Conversa({
   const [aprovacoes, setAprovacoes] = useState<Approval[]>([])
   const [digitando, setDigitando] = useState(false)
   const [verTela, setVerTela] = useState(false)
+  const [fullScreen, setFullScreen] = useState(false)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
@@ -288,6 +290,7 @@ export function Conversa({
     () => (conversa?.agenteId ? (painel?.agentes.find((a) => a.id === conversa.agenteId) ?? null) : null),
     [conversa, painel],
   )
+  const machineWithScreen = useMachineWithScreen(agente)
 
   useEvento('janela', 'keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
@@ -393,6 +396,7 @@ export function Conversa({
               type="button"
               className="conversa-topo-detalhes"
               onClick={() => {
+                if (machineWithScreen) return setFullScreen(true)
                 setVerTela(true)
                 if (!painelAberto) alternaPainel()
               }}
@@ -434,6 +438,7 @@ export function Conversa({
           </button>
         </header>
         {agente?.pausado && <FaixaPausado agente={agente} />}
+        {fullScreen && agente && <AgentScreen agent={agente} close={() => setFullScreen(false)} />}
         {busca !== null && (
           <form
             className="busca-conversa"

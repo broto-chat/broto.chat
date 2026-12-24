@@ -1,113 +1,87 @@
-import type { InboxItem, Run } from '@broto/types'
+import type { Delivery, InboxItem, Run } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
-import { api, erroDaDecisao } from '../../cliente/api'
+import { api, type Inicio as DadosDoInicio, erroDaDecisao, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
-import { muda, recarrega, useEstado } from '../../cliente/store'
+import { recarrega, useEstado } from '../../cliente/store'
 import { BotaoDitar } from '../../comum/BotaoDitar'
-import { CartaoAprovacao, FormSegredo } from '../../comum/Cartoes'
+import { FormSegredo } from '../../comum/Cartoes'
 import { DA_CAIXA } from '../../comum/contagemDaCaixa'
-import { type Chave, idiomaAtual, useT } from '../../comum/i18n'
-import { AcaoNaCaixa } from '../../comum/PerguntasDeOutroLugar'
+import { idiomaAtual, useT } from '../../comum/i18n'
+import { useCarrega } from '../../ganchos/carga'
 import { useEvento } from '../../ganchos/evento'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
-import { useDepois } from '../../ganchos/tempo'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, duracao, iniciais, quando, Vazio } from '../../primitivas/base'
+import { duracao, hora, iniciais } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
+import { Menu } from '../../primitivas/Menu'
 import { opcoesAgentes } from '../../primitivas/opcoes'
-import { Texto } from '../../primitivas/Texto'
 import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
+import { aprovacaoDe, digitando, frase, useCaixa } from './itens'
+import { Petalas } from './Petalas'
+import { curto, ha } from './tempo'
 
-const FILTROS: [string, Chave, (i: InboxItem) => boolean][] = [
-  ['tudo', 'inbox.filter.all', () => true],
-  ['voce', 'inbox.filter.asks', (i) => i.pendente],
-  ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
-  [
-    'problemas',
-    'inbox.filter.problems',
-    (i) => i.tipo === 'falha' || i.tipo === 'servidor' || i.tipo === 'verificacao',
-  ],
-]
-
-export const ICONE: Record<InboxItem['tipo'], string> = {
-  aprovacao: 'cadeado',
-  proposta: 'regras',
-  pergunta: 'conversa',
-  enquete: 'grafico',
-  direta: 'envelope',
-  thread: 'pilha',
-  revisao: 'trabalho',
-  mencao: 'conversa',
-  falha: 'aviso',
-  entrega: 'arquivo',
-  wiki: 'biblioteca',
-  servidor: 'aviso',
-  verificacao: 'regras',
-}
+const DIA = 86_400_000
 
 export function Inicio() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const caixa = useEstado((e) => e.caixa)
+  const { ws, caixa, aprovacoes, abre } = useCaixa()
   const conta = useEstado((e) => e.conta)
+  const painel = useEstado((e) => e.painel)
   const execucoes = useEstado((e) => e.execucoes)
-  const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const aprovacoes = useEstado((e) => e.painel?.aprovacoes) ?? []
-  const [filtro, setFiltro] = useState('tudo')
-  const [sel, setSel] = useState<string | null>(null)
-  const largo = typeof matchMedia === 'function' && matchMedia('(min-width: 64rem)').matches
-  const vistaAoAbrir = useRef<number | null>(null)
-  if (caixa && vistaAoAbrir.current === null) vistaAoAbrir.current = caixa.vistaEm
+  const [dados, setDados] = useState<DadosDoInicio | null>(null)
+  const [fora, setFora] = useState(0)
 
-  const carregada = caixa !== null
-  useDepois(
-    () =>
+  useCarrega(
+    (vivo) =>
       api
-        .caixaVista(ws)
-        .then((c) => muda(() => ({ caixa: c })))
+        .inicio(ws)
+        .then((d) => vivo() && setDados(d))
         .catch(() => {}),
-    carregada ? 1500 : null,
+    [ws, caixa],
+  )
+  useCarrega(
+    (vivo) => {
+      let aparelho = ''
+      try {
+        aparelho = localStorage.getItem('broto:dispositivo') ?? ''
+      } catch {}
+      if (!aparelho) return
+      return api
+        .resumo(ws, aparelho)
+        .then((r) => vivo() && r.mostrar && setFora(r.fora))
+        .catch(() => {})
+    },
     [ws],
   )
 
-  const itens = useMemo(() => {
-    const f = FILTROS.find(([k]) => k === filtro)?.[2] ?? (() => true)
-    return agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA).filter(f))
-  }, [caixa, filtro])
-
+  const itens = useMemo(() => agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA)), [caixa])
   if (!caixa) return <div className="pagina carregando" />
 
-  const vista = vistaAoAbrir.current ?? 0
   const pede = itens.filter((i) => i.pendente)
-  const novos = itens.filter((i) => !i.pendente && i.em > vista)
-  const antes = itens.filter((i) => !i.pendente && i.em <= vista)
-  const arquiva = async (chaves: string[]) => {
-    if (!chaves.length) return
-    muda((e) =>
-      e.caixa ? { caixa: { ...e.caixa, itens: e.caixa.itens.filter((i) => !chaves.includes(i.chave)) } } : {},
-    )
-    const c = await api.caixaArquiva(ws, chaves).catch(() => null)
-    if (c) muda(() => ({ caixa: c }))
-  }
-  const abre = (i: InboxItem | ItemAgrupado) => {
-    if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
-    const a = i.alvo
-    if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
-    else if (a.tela === 'aprovar') {
-      const ap = aprovacoes.find((x) => x.id === a.aprovacaoId)
-      vai(`/w/${ws}${ap?.conversaId ? `/c/${ap.conversaId}` : ''}`)
-    } else if (a.tela === 'tarefa') vai(`/w/${ws}/trabalho`)
-    else if (a.tela === 'entrega') vai(`/w/${ws}/biblioteca/arquivos`)
-    else if (a.tela === 'servidor') vai(`/w/${ws}/ajustes/servidor`)
-    else if (a.tela === 'operacao') vai(`/w/${ws}/trabalho/operacao`)
-    else vai(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
-  }
-
-  const ordem = [...pede, ...novos, ...antes]
-  const ativas = Object.values(execucoes).filter((e) => e.estado === 'running' || e.estado === 'queued')
+  const semConta = itens.find((i) => i.semConta)
+  const hoje = new Date().setHours(0, 0, 0, 0)
+  const desde = fora >= 3_600_000 ? Date.now() - fora : hoje
+  const rotinasFalhas = (dados?.rotinas ?? []).filter(
+    (r) => r.ultimoEstado === 'failed' && (r.ultimaEm ?? 0) >= desde,
+  ).length
+  const prontas = (dados?.entregas ?? []).filter((e) => e.criadoEm >= desde).length
+  const partes = [
+    pede.length ? plural('inbox.home.waiting', pede.length) : '',
+    rotinasFalhas ? plural('inbox.home.routinesFailed', rotinasFalhas) : '',
+    prontas ? plural('inbox.home.ready', prontas) : '',
+  ].filter(Boolean)
+  const horas = Math.floor(fora / 3_600_000)
+  const resumo = [
+    horas >= 1 ? t('inbox.home.away', { n: horas }) : '',
+    partes.length
+      ? `${new Intl.ListFormat(screenLocale(), { type: 'conjunction' }).format(partes)}.`
+      : t('inbox.allCaughtUp'),
+  ]
+    .filter(Boolean)
+    .join(' ')
   const primeiro = conta?.pessoa?.nome.split(' ')[0]
   const h = new Date().getHours()
   const saudacao =
@@ -116,353 +90,203 @@ export function Inicio() {
       : h < 18
         ? t('inbox.greeting.afternoon')
         : t('inbox.greeting.evening')
-  const resumo = [
-    pede.length ? plural('inbox.home.summary.waiting', pede.length) : '',
-    ativas.length ? t('inbox.home.summary.working', { n: ativas.length }) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const aberto = ordem.find((i) => i.chave === sel) ?? null
-  const escolhe = (i: ItemAgrupado) => (largo ? setSel(i.chave) : abre(i))
-
-  const linha = (i: ItemAgrupado) => {
-    const ag = agentes.find((a) => a.id === i.agenteId)
-    const novo = !i.pendente && i.em > vista
-    return (
-      <li
-        key={i.chave}
-        className={`caixa-item caixa-${i.tipo} ${novo ? 'novo' : ''} ${sel === i.chave ? 'sel' : ''}`}
-      >
-        <span className="caixa-quem">
-          {ag ? (
-            <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={40} />
-          ) : (
-            <span className="avatar-pessoa">{iniciais(i.autor)}</span>
-          )}
-          <span className="caixa-tipo">
-            <Icone nome={ICONE[i.tipo]} tamanho={11} />
-          </span>
-        </span>
-        <div className="caixa-miolo">
-          <button type="button" className="caixa-textos" onClick={() => escolhe(i)}>
-            <span className="caixa-titulo">
-              {i.titulo}
-              {i.vezes > 1 && <span className="discreto"> ×{i.vezes}</span>}
-            </span>
-            <span className="caixa-texto">{i.texto}</span>
-          </button>
-          {i.acao && <AcaoNaCaixa acao={i.acao} />}
-        </div>
-        <span className="discreto pequeno caixa-quando">{quando(i.em)}</span>
-        <span className="caixa-lado">
-          {i.alvo.tela === 'aprovar' ? (
-            <Aprovar id={i.alvo.aprovacaoId} />
-          ) : i.semConta ? (
-            <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              {t('inbox.connectAi')}
-            </Botao>
-          ) : i.acao ? null : i.pendente ? (
-            <Botao pequeno tipo="secundario" onClick={() => abre(i)}>
-              {t('inbox.review')}
-            </Botao>
-          ) : (
-            <button
-              type="button"
-              className="botao-icone caixa-arquivar"
-              aria-label={t('inbox.archive')}
-              title={t('inbox.archive')}
-              onClick={() => arquiva(i.chaves)}
-            >
-              <Icone nome="ok" tamanho={15} />
-            </button>
-          )}
-        </span>
-      </li>
-    )
-  }
+  const principal =
+    painel?.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel?.agentes[0]
+  const ativas = Object.values(execucoes).filter((e) => e.estado === 'running' || e.estado === 'queued')
 
   return (
-    <div className={`pagina caixa ${aberto ? 'com-previa' : ''}`}>
-      <TeclasCaixa
-        ordem={ordem}
-        sel={sel}
-        setSel={setSel}
-        abre={abre}
-        arquiva={(i) => !i.pendente && arquiva(i.chaves)}
-      />
-      <header className="pagina-topo">
-        <div>
-          <h1>
-            {saudacao}
-            {primeiro ? `, ${primeiro}` : ''}
-          </h1>
-          <p className="discreto">{resumo || t('inbox.allCaughtUp')}</p>
+    <div className="pagina ini">
+      <div className="ini-coluna">
+        <div className="ini-cabeca">
+          <Petalas passo={56} />
+          <header className="ini-saudacao">
+            {principal && (
+              <span className="ini-mascote">
+                <Broto cor={principal.cor} estado="idle" agenteId={principal.id} tamanho={76} seguir />
+              </span>
+            )}
+            <div>
+              <h1>
+                {saudacao}
+                {primeiro ? `, ${primeiro}` : ''}
+              </h1>
+              <p>{resumo}</p>
+            </div>
+          </header>
+          <PedidoRapido />
         </div>
-        {antes.length + novos.length > 0 && (
-          <Botao
-            pequeno
-            tipo="fantasma"
-            icone="ok"
-            onClick={() => arquiva([...novos, ...antes].flatMap((i) => i.chaves))}
-          >
-            {t('inbox.home.archiveAll')}
-          </Botao>
-        )}
-      </header>
-      <AvisoDoLimite />
-      <PedidoRapido />
-      {ativas.length > 0 && <TrabalhandoAgora ativas={ativas} />}
-      <div className="filtros margem-baixo">
-        {FILTROS.map(([k, rotuloFiltro, f]) => {
-          const n = caixa.itens.filter(DA_CAIXA).filter(f).length
-          return (
-            <button
-              key={k}
-              type="button"
-              className={`pilula ${filtro === k ? 'sel' : ''}`}
-              aria-pressed={filtro === k}
-              onClick={() => setFiltro(k)}
-            >
-              {t(rotuloFiltro)}
-              {n > 0 && <span className="discreto"> {n}</span>}
+        <AvisoDoLimite />
+        {semConta && (
+          <output className="aviso-limite perto">
+            <Icone nome="aviso" tamanho={16} />
+            <span>
+              <strong>{semConta.titulo}</strong> {semConta.texto}
+            </span>
+            <button type="button" className="link-botao" onClick={() => abre(semConta)}>
+              {t('inbox.connectAi')}
             </button>
-          )
-        })}
-      </div>
-      {itens.length === 0 ? (
-        <Vazio
-          titulo={t('inbox.allCaughtUp')}
-          texto={filtro === 'tudo' ? t('inbox.home.empty') : t('inbox.empty.filtered')}
-          estado="idle"
-        />
-      ) : (
-        <div className="caixa-corpo">
-          <div className="caixa-colunas">
-            {pede.length > 0 && (
-              <>
-                <p className="secao-titulo papel-texto-atencao">{t('inbox.home.asks', { n: pede.length })}</p>
-                <ul className="caixa-lista">{pede.map(linha)}</ul>
-              </>
-            )}
-            {novos.length > 0 && (
-              <>
-                <p className="secao-titulo">{t('inbox.home.new', { n: novos.length })}</p>
-                <ul className="caixa-lista">{novos.map(linha)}</ul>
-              </>
-            )}
-            {antes.length > 0 && (
-              <>
-                <p className="secao-titulo">{t('inbox.home.before')}</p>
-                <ul className="caixa-lista">{antes.map(linha)}</ul>
-              </>
-            )}
-          </div>
-          {aberto && (
-            <PreviaCaixa
-              item={aberto}
-              fecha={() => setSel(null)}
-              abre={() => abre(aberto)}
-              arquiva={() => {
-                const i = ordem.indexOf(aberto)
-                setSel(ordem[i + 1]?.chave ?? ordem[i - 1]?.chave ?? null)
-                arquiva(aberto.chaves)
-              }}
-            />
-          )}
+          </output>
+        )}
+        {pede.length > 0 && <PrecisaDeVoce itens={pede} aprovacoes={aprovacoes} abre={abre} />}
+        <div className="ini-dupla">
+          <TrabalhandoAgora ativas={ativas} />
+          <Hoje rotinas={dados?.rotinas ?? []} />
         </div>
-      )}
+        {(dados?.entregas.length ?? 0) > 0 && <Entregas entregas={(dados as DadosDoInicio).entregas} />}
+      </div>
     </div>
   )
 }
 
-export function TeclasCaixa({
-  ordem,
-  sel,
-  setSel,
+function PrecisaDeVoce({
+  itens,
+  aprovacoes,
   abre,
-  arquiva,
 }: {
-  ordem: ItemAgrupado[]
-  sel: string | null
-  setSel: (c: string | null) => void
-  abre: (i: ItemAgrupado) => void
-  arquiva: (i: ItemAgrupado) => void
-}) {
-  useEvento('janela', 'keydown', (e) => {
-    const alvo = e.target as HTMLElement | null
-    if (alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName)) return
-    if (e.metaKey || e.ctrlKey || e.altKey) return
-    const i = ordem.findIndex((x) => x.chave === sel)
-    const atual = ordem[i]
-    if (['j', 'k', 'ArrowDown', 'ArrowUp'].includes(e.key))
-      (document.activeElement as HTMLElement | null)?.blur()
-    if (e.key === 'j' || e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSel(ordem[Math.min(ordem.length - 1, i + 1)]?.chave ?? null)
-    } else if (e.key === 'k' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSel(ordem[Math.max(0, i - 1)]?.chave ?? null)
-    } else if (e.key === 'Enter' && atual) abre(atual)
-    else if (e.key === 'e' && atual) arquiva(atual)
-    else if (e.key === 'Escape') setSel(null)
-  })
-  return null
-}
-
-export function PreviaCaixa({
-  item,
-  fecha,
-  abre,
-  arquiva,
-}: {
-  item: InboxItem
-  fecha: () => void
-  abre: () => void
-  arquiva: () => void
+  itens: ItemAgrupado[]
+  aprovacoes: ReturnType<typeof useCaixa>['aprovacoes']
+  abre: (i: InboxItem) => void
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const aprovacoes = useEstado((e) => e.painel?.aprovacoes) ?? []
-  const [resposta, setResposta] = useState('')
-  const campoResposta = useRef<HTMLTextAreaElement>(null)
-  const [enviado, setEnviado] = useState(false)
-  useQuandoMuda([item.chave], () => {
-    setResposta('')
-    setEnviado(false)
-  })
-  const ag = agentes.find((a) => a.id === item.agenteId)
-  const a = item.alvo
-  const ap = a.tela === 'aprovar' ? aprovacoes.find((x) => x.id === a.aprovacaoId) : undefined
-  const responde = async () => {
-    if (a.tela !== 'conversa' || !resposta.trim()) return
-    await api.envia(ws, a.conversaId, resposta.trim(), a.threadId ?? null).catch(() => {})
-    setResposta('')
-    setEnviado(true)
-  }
-  const rotuloAbrir =
-    a.tela === 'conversa' || a.tela === 'aprovar'
-      ? t('inbox.preview.openConversation')
-      : a.tela === 'tarefa'
-        ? t('inbox.preview.openTask')
-        : a.tela === 'entrega'
-          ? t('inbox.preview.openFile')
-          : t('inbox.preview.openPage')
+  const primeira = itens.find((i) => aprovacaoDe(i, aprovacoes))
   return (
-    <aside className="caixa-previa" aria-label={t('inbox.preview.label')}>
-      <header className="caixa-previa-topo">
-        {ag ? (
-          <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={52} />
-        ) : (
-          <span className="avatar-pessoa">{iniciais(item.autor)}</span>
-        )}
-        <span className="item-textos">
-          <strong>{item.autor}</strong>
-          <span className="discreto pequeno">{quando(item.em)}</span>
-        </span>
-        <span className="espaco" />
-        <button
-          type="button"
-          className="botao-icone"
-          aria-label={t('inbox.preview.close')}
-          title={t('inbox.preview.close')}
-          onClick={fecha}
-        >
-          <Icone nome="x" tamanho={15} />
+    <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
+      <div className="ini-titulo pede">
+        <h2>{t('inbox.home.needs', { n: itens.length })}</h2>
+        <button type="button" className="ini-link" onClick={() => vai(`/w/${ws}/caixa`)}>
+          {t('inbox.home.openInbox')}
         </button>
-      </header>
-      <h2 className="caixa-previa-titulo">{item.titulo}</h2>
-      <div className="caixa-previa-texto">
-        <Texto texto={item.texto} />
       </div>
-      {ap && ap.estado === 'pending' && <CartaoAprovacao aprovacao={ap} />}
-      {a.tela === 'entrega' && (
-        <a
-          className="botao botao-secundario"
-          href={api.urlEntrega(ws, a.entregaId)}
-          target="_blank"
-          rel="noreferrer"
-        >
-          <Icone nome="arquivo" tamanho={15} /> {t('inbox.preview.viewFile')}
-        </a>
-      )}
-      {a.tela === 'conversa' && (
-        <form
-          className="caixa-previa-resposta"
-          onSubmit={(e) => {
-            e.preventDefault()
-            responde()
-          }}
-        >
-          <textarea
-            ref={campoResposta}
-            value={resposta}
-            onChange={(e) => setResposta(e.target.value)}
-            placeholder={a.threadId ? t('inbox.preview.replyThread') : t('inbox.preview.replyConversation')}
-            rows={3}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                responde()
-              }
-            }}
-          />
-          <div className="linha">
-            {enviado && <span className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</span>}
-            <span className="espaco" />
-            <BotaoDitar ws={ws} campo={campoResposta} texto={resposta} muda={setResposta} />
-            <Botao pequeno tipo="principal" icone="enviar" type="submit" disabled={!resposta.trim()}>
-              {t('inbox.preview.reply')}
-            </Botao>
-          </div>
-        </form>
-      )}
-      <footer className="caixa-previa-acoes">
-        <Botao pequeno tipo="secundario" icone="externo" onClick={abre}>
-          {rotuloAbrir} <kbd>↵</kbd>
-        </Botao>
-        {!item.pendente && (
-          <Botao pequeno tipo="fantasma" icone="ok" onClick={arquiva}>
-            {t('inbox.archive')} <kbd>E</kbd>
-          </Botao>
-        )}
-      </footer>
-      <p className="discreto pequeno caixa-previa-dica">
-        <kbd>J</kbd> <kbd>K</kbd> {t('inbox.preview.keysHint')}
-      </p>
-    </aside>
+      <ul className="ini-pede">
+        {itens.map((i) => {
+          const ag = agentes.find((a) => a.id === i.agenteId)
+          const ap = aprovacaoDe(i, aprovacoes)
+          const detalhe = i.tipo === 'pergunta' || i.tipo === 'enquete' ? i.onde : i.texto
+          return (
+            <li key={i.chave}>
+              <span className="ini-quem">
+                {ag ? (
+                  <Broto
+                    cor={ag.cor}
+                    estado={ag.estado}
+                    expressao={ag.expressao}
+                    agenteId={ag.id}
+                    tamanho={40}
+                  />
+                ) : (
+                  <span className="avatar-pessoa">{iniciais(i.autor)}</span>
+                )}
+              </span>
+              <button type="button" className="ini-textos" onClick={() => abre(i)}>
+                <span className="ini-item-titulo">{i.titulo}</span>
+                <span className="ini-item-sub">
+                  {[`${i.autor} ${frase(i, ap)}`, detalhe, ha(i.em)].filter(Boolean).join(' · ')}
+                </span>
+              </button>
+              <span className="ini-acoes">
+                {ap && ap.ferramenta !== 'perguntar' && ap.ferramenta !== 'pedir_ajuda_na_tela' ? (
+                  <Aprovar id={ap.id} teclado={i === primeira} />
+                ) : (
+                  <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>
+                    {i.tipo === 'proposta'
+                      ? t('inbox.seeProposal')
+                      : i.tipo === 'pergunta' || i.tipo === 'enquete' || ap
+                        ? t('inbox.reply')
+                        : t('inbox.review')}
+                  </button>
+                )}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
-export function Aprovar({ id }: { id: string }) {
+export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean; sempre?: boolean }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const ap = useEstado((e) => e.painel?.aprovacoes.find((a) => a.id === id))
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const decide = async (d: 'approved' | 'declined', como?: ComoAprovou) => {
+  const decide = async (
+    d: 'approved' | 'declined',
+    como?: ComoAprovou,
+    paraSempre = false,
+    resto = false,
+  ) => {
     setOcupado(true)
     setErro('')
     try {
-      await api.decide(ws, id, d, false, como, ap?.versao)
+      await api.decide(ws, id, d, paraSempre, como, ap?.versao, resto)
     } catch (e) {
       setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
     } finally {
       setOcupado(false)
     }
   }
-  if (ap?.ferramenta === 'cofre_pedir') return <FormSegredo aprovacao={ap} compacto />
+  const cofre = ap?.ferramenta === 'cofre_pedir'
+  useEvento(
+    'janela',
+    'keydown',
+    (e) => {
+      if (digitando(e) || ocupado || !ap) return
+      const tecla = e.key.toLowerCase()
+      if (tecla === 'a' && !ap.irreversivel) decide('approved', { metodo: 'tap' })
+      else if (tecla === 'r') decide('declined')
+    },
+    { ligado: Boolean(teclado) && !cofre },
+  )
+  if (ap && cofre) return <FormSegredo aprovacao={ap} compacto />
+  const recusar = (
+    <button type="button" className="cxa-botao recusar" disabled={ocupado} onClick={() => decide('declined')}>
+      {teclado && (
+        <span className="tecla" aria-hidden="true">
+          R
+        </span>
+      )}
+      {t('inbox.decline')}
+    </button>
+  )
+  const aprovar = (
+    <BotaoAprovar
+      pequeno
+      className="cxa-aprovar"
+      atalho={teclado ? 'A' : undefined}
+      irreversivel={ap?.irreversivel}
+      disabled={ocupado}
+      onAprova={(como) => decide('approved', como)}
+    />
+  )
   return (
-    <span className="linha">
-      <BotaoAprovar
-        pequeno
-        irreversivel={ap?.irreversivel}
-        disabled={ocupado}
-        onAprova={(como) => decide('approved', como)}
-      />
-      <Botao pequeno tipo="fantasma" disabled={ocupado} onClick={() => decide('declined')}>
-        {t('inbox.decline')}
-      </Botao>
+    <span className="cxa-decisao">
+      {sempre ? aprovar : recusar}
+      {sempre ? recusar : aprovar}
+      {sempre && ap?.liberavel && !ap.irreversivel && (
+        <span className="cxa-sempre">
+          <button
+            type="button"
+            className="cxa-botao fantasma"
+            disabled={ocupado}
+            title={t('inbox.preview.approveRestHint')}
+            onClick={() => decide('approved', undefined, false, true)}
+          >
+            {t('inbox.preview.approveRest')}
+          </button>
+          <button
+            type="button"
+            className="cxa-botao fantasma"
+            disabled={ocupado}
+            title={t('inbox.preview.alwaysHint')}
+            onClick={() => decide('approved', undefined, true)}
+          >
+            {t('inbox.preview.always')}
+          </button>
+        </span>
+      )}
       {erro && (
         <span className="erro-texto pequeno" role="alert">
           {erro}
@@ -477,33 +301,84 @@ function PedidoRapido() {
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const [pedido, setPedido] = useState('')
+  const [arquivos, setArquivos] = useState<File[]>([])
+  const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
   const campoPedido = useRef<HTMLInputElement>(null)
+  const campoArquivo = useRef<HTMLInputElement>(null)
   const [para, setPara] = useState<string | null>(null)
   if (!painel) return null
   const agentes = painel.agentes.filter((a) => !a.pausado)
   const principal = agentes.find((a) => a.id === painel.workspace.ajustes.principalId)
   const alvo = agentes.find((a) => a.id === para) ?? principal ?? agentes[0]
   if (!alvo) return null
-  const atalhos = painel.habilidades.filter((x) => !x.agenteId).slice(0, 3)
+  const habilidades = painel.habilidades.filter((x) => !x.agenteId)
+  const podeEnviar = Boolean(pedido.trim() || arquivos.length) && !enviando
   const envia = async (texto = pedido) => {
-    if (!texto.trim()) return
-    const c =
-      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === alvo.id) ??
-      (await api.conversaCom(ws, alvo.id))
-    await api.envia(ws, c.id, texto.trim())
-    setPedido('')
-    vai(`/w/${ws}/c/${c.id}`)
+    if (!texto.trim() && !arquivos.length) return
+    setEnviando(true)
+    setErro('')
+    try {
+      const c =
+        painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === alvo.id) ??
+        (await api.conversaCom(ws, alvo.id))
+      const anexos = await Promise.all(arquivos.map(async (f) => (await api.anexa(ws, c.id, f)).id))
+      await api.envia(ws, c.id, texto.trim(), null, anexos)
+      setPedido('')
+      setArquivos([])
+      vai(`/w/${ws}/c/${c.id}`)
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setEnviando(false)
+    }
   }
   return (
-    <>
+    <div className="ini-pedir">
       <form
-        className="pedido"
+        className="ini-campo"
         onSubmit={(e) => {
           e.preventDefault()
           envia()
         }}
       >
-        <span className="pedido-agente">
+        <Menu
+          rotulo={t('inbox.ask.add')}
+          gatilho={<Icone nome="mais" tamanho={18} />}
+          classeBase="ini-mais"
+          itens={[
+            {
+              rotulo: t('inbox.ask.attach'),
+              icone: 'arquivo',
+              faz: () => campoArquivo.current?.click(),
+            },
+            ...habilidades.map((x) => ({
+              rotulo: x.titulo,
+              icone: 'raio',
+              faz: () => envia(`/${x.nome}`),
+            })),
+          ]}
+        />
+        <input
+          ref={campoArquivo}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            const novos = [...(e.target.files ?? [])]
+            setArquivos((a) => [...a, ...novos])
+            e.target.value = ''
+          }}
+        />
+        <input
+          ref={campoPedido}
+          className="ini-texto"
+          value={pedido}
+          onChange={(e) => setPedido(e.target.value)}
+          placeholder={t('inbox.ask.placeholder', { nome: alvo.nome })}
+          aria-label={t('inbox.ask.label')}
+        />
+        <span className="ini-agente">
           <Escolha
             rotulo={t('inbox.ask.toWhich')}
             variante="fantasma"
@@ -512,25 +387,29 @@ function PedidoRapido() {
             muda={setPara}
           />
         </span>
-        <input
-          ref={campoPedido}
-          value={pedido}
-          onChange={(e) => setPedido(e.target.value)}
-          placeholder={t('inbox.ask.placeholder', { nome: alvo.nome })}
-          aria-label={t('inbox.ask.label')}
-        />
         <BotaoDitar ws={ws} campo={campoPedido} texto={pedido} muda={setPedido} />
-        <button type="submit" className="enviar" aria-label={t('inbox.send')} disabled={!pedido.trim()}>
-          <Icone nome="enviar" tamanho={17} />
+        <button type="submit" className="ini-enviar" aria-label={t('inbox.send')} disabled={!podeEnviar}>
+          <Icone nome="enviar" tamanho={18} />
         </button>
       </form>
-      {atalhos.length > 0 && (
-        <div className="filtros pedido-atalhos">
-          {atalhos.map((x) => (
+      {(arquivos.length > 0 || habilidades.length > 0) && (
+        <div className="ini-atalhos">
+          {arquivos.map((f, n) => (
+            <button
+              key={`${f.name}-${f.size}-${f.lastModified}`}
+              type="button"
+              className="ini-atalho"
+              aria-label={t('inbox.ask.remove', { nome: f.name })}
+              onClick={() => setArquivos((a) => a.filter((_, i) => i !== n))}
+            >
+              <Icone nome="arquivo" tamanho={12} /> {f.name} <Icone nome="x" tamanho={11} />
+            </button>
+          ))}
+          {habilidades.slice(0, 3).map((x) => (
             <button
               key={x.id}
               type="button"
-              className="pilula"
+              className="ini-atalho"
               onClick={() => envia(`/${x.nome}`)}
               title={x.descricao}
             >
@@ -539,7 +418,12 @@ function PedidoRapido() {
           ))}
         </div>
       )}
-    </>
+      {erro && (
+        <p className="erro-texto pequeno" role="alert">
+          {erro}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -550,56 +434,160 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
   const conversas = useEstado((e) => e.painel?.conversas) ?? []
   const [tudo, setTudo] = useState(false)
   const { lista, escondidas, naFila } = agoraAVista(ativas, tudo)
+  const livres = agentes.filter((a) => !a.pausado && !ativas.some((e) => e.agenteId === a.id)).length
   return (
-    <section className="agora-faixa" aria-label={t('inbox.now.label')}>
-      {lista.map((e) => {
-        const a = agentes.find((x) => x.id === e.agenteId)
-        if (!a) return null
-        const feitos = e.passos.filter((p) => p.estado === 'feito').length
-        const c = e.conversaId ?? conversas.find((x) => x.agenteId === a.id)?.id
-        return (
-          <div key={e.id} className="agora-item">
-            <button
-              type="button"
-              className="agora-abre"
-              onClick={() => c && vai(`/w/${ws}/c/${c}${e.threadId ? `/t/${e.threadId}` : ''}`)}
-            >
-              <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={34} />
-              <span className="item-textos">
-                <span className="item-nome">{e.titulo}</span>
-                <span className="item-sub papel-texto-ao-vivo">
-                  {a.nome} ·{' '}
-                  {e.estado === 'queued'
-                    ? t('inbox.now.queued')
-                    : t('inbox.now.since', { tempo: duracao(e.criadoEm) })}
-                  {e.passos.length ? ` · ${t('inbox.now.steps', { feitos, n: e.passos.length })}` : ''}
+    <section className="ini-secao" aria-label={t('inbox.now.label')}>
+      <div className="ini-titulo">
+        <h2>{t('inbox.now.label')}</h2>
+      </div>
+      <div className="ini-agora">
+        {lista.map((e) => {
+          const a = agentes.find((x) => x.id === e.agenteId)
+          if (!a) return null
+          const feitos = e.passos.filter((p) => p.estado === 'feito').length
+          const passo = Math.min(e.passos.length, feitos + 1)
+          const c = e.conversaId ?? conversas.find((x) => x.agenteId === a.id)?.id
+          return (
+            <div key={e.id} className="ini-agora-item">
+              <button
+                type="button"
+                className="ini-agora-abre"
+                onClick={() => c && vai(`/w/${ws}/c/${c}${e.threadId ? `/t/${e.threadId}` : ''}`)}
+              >
+                <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={40} />
+                <span className="ini-textos">
+                  <span className="ini-item-titulo">{e.titulo}</span>
+                  <span className="ini-item-sub">
+                    {a.nome} ·{' '}
+                    {e.estado === 'queued'
+                      ? t('inbox.now.queued')
+                      : t('inbox.now.since', { tempo: duracao(e.criadoEm) })}
+                    {e.passos.length ? ` · ${t('inbox.now.step', { passo, n: e.passos.length })}` : ''}
+                  </span>
+                  {e.passos.length > 0 && (
+                    <span className="ini-barra" aria-hidden="true">
+                      <span style={{ width: `${(feitos / e.passos.length) * 100}%` }} />
+                    </span>
+                  )}
                 </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="botao-icone"
-              aria-label={t('inbox.now.stopNamed', { titulo: e.titulo })}
-              title={t('inbox.now.stop')}
-              onClick={() => api.para(ws, e.id)}
-            >
-              <Icone nome="parar" tamanho={14} />
-            </button>
-          </div>
-        )
-      })}
-      {(escondidas > 0 || tudo) && ativas.length > AGORA_A_VISTA && (
-        <button
-          type="button"
-          className="link-botao agora-mais"
-          aria-expanded={tudo}
-          onClick={() => setTudo(!tudo)}
-        >
-          {tudo
-            ? t('inbox.now.less')
-            : `${t('inbox.now.more', { n: escondidas })}${naFila ? t('inbox.now.moreQueued', { n: naFila }) : ''}`}
+              </button>
+              <button
+                type="button"
+                className="cxa-botao fantasma"
+                aria-label={t('inbox.now.stopNamed', { titulo: e.titulo })}
+                onClick={() => api.para(ws, e.id)}
+              >
+                {t('inbox.now.stop')}
+              </button>
+            </div>
+          )
+        })}
+        {!ativas.length && <p className="ini-vazio">{t('inbox.now.nobody')}</p>}
+        {(escondidas > 0 || tudo) && ativas.length > AGORA_A_VISTA && (
+          <button
+            type="button"
+            className="ini-agora-rodape"
+            aria-expanded={tudo}
+            onClick={() => setTudo(!tudo)}
+          >
+            {tudo
+              ? t('inbox.now.less')
+              : `${t('inbox.now.more', { n: escondidas })}${naFila ? t('inbox.now.moreQueued', { n: naFila }) : ''}`}
+          </button>
+        )}
+        <button type="button" className="ini-agora-rodape" onClick={() => vai(`/w/${ws}/trabalho/operacao`)}>
+          <span className="ini-estica">
+            {[naFila ? t('inbox.now.inQueue', { n: naFila }) : '', t('inbox.now.free', { n: livres })]
+              .filter(Boolean)
+              .join(', ')}
+          </span>
+          {t('inbox.now.operation')}
+          <Icone nome="direita" tamanho={14} />
         </button>
-      )}
+      </div>
+    </section>
+  )
+}
+
+function Hoje({ rotinas }: { rotinas: RotinaD[] }) {
+  const { t } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const agentes = useEstado((e) => e.painel?.agentes) ?? []
+  const hoje = new Date().setHours(0, 0, 0, 0)
+  const linhas = rotinas
+    .map((r) => {
+      const rodou = (r.ultimaEm ?? 0) >= hoje
+      const em = (rodou ? r.ultimaEm : r.proximaEm) ?? 0
+      const estado = rodou
+        ? r.ultimoEstado === 'failed'
+          ? 'failed'
+          : r.ultimoEstado === 'running'
+            ? 'running'
+            : 'done'
+        : em >= hoje + DIA
+          ? 'tomorrow'
+          : 'routine'
+      return { r, em, estado } as const
+    })
+    .filter((x) => x.em)
+    .sort((a, b) => a.em - b.em)
+    .slice(0, 5)
+  return (
+    <section className="ini-secao" aria-label={t('inbox.today.label')}>
+      <div className="ini-titulo leve">
+        <h2>{t('inbox.today.label')}</h2>
+      </div>
+      <ul className="ini-hoje">
+        {linhas.map(({ r, em, estado }) => {
+          const a = agentes.find((x) => x.id === r.agenteId)
+          return (
+            <li key={r.id}>
+              <button type="button" onClick={() => vai(`/w/${ws}/trabalho/rotinas`)}>
+                <span className="ini-hora">{hora(em)}</span>
+                <span className={`ini-nome ${estado === 'done' ? 'feito' : ''}`}>{r.nome}</span>
+                {a && (
+                  <span role="img" aria-label={a.nome} className="ini-mini">
+                    <Broto cor={a.cor} estado="idle" agenteId={a.id} tamanho={18} />
+                  </span>
+                )}
+                <span className={`ini-estado ${estado}`}>{t(`inbox.today.${estado}`)}</span>
+              </button>
+            </li>
+          )
+        })}
+        {!linhas.length && <li className="ini-vazio">{t('inbox.today.empty')}</li>}
+      </ul>
+    </section>
+  )
+}
+
+function Entregas({ entregas }: { entregas: Delivery[] }) {
+  const { t } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const agentes = useEstado((e) => e.painel?.agentes) ?? []
+  return (
+    <section className="ini-secao" aria-label={t('inbox.files.label')}>
+      <div className="ini-titulo leve">
+        <h2>{t('inbox.files.label')}</h2>
+        <button type="button" className="ini-link" onClick={() => vai(`/w/${ws}/biblioteca/arquivos`)}>
+          {t('inbox.files.all')}
+        </button>
+      </div>
+      <div className="ini-entregas">
+        {entregas.slice(0, 3).map((e) => (
+          <a key={e.id} href={api.urlEntrega(ws, e.id)} target="_blank" rel="noreferrer">
+            <span className="ini-formato">{e.formato.toUpperCase()}</span>
+            <span className="ini-textos">
+              <span className="ini-item-titulo">{e.titulo}</span>
+              <span className="ini-item-sub">
+                {[agentes.find((a) => a.id === e.agenteId)?.nome, curto(e.criadoEm)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </span>
+          </a>
+        ))}
+      </div>
     </section>
   )
 }

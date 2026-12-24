@@ -29,6 +29,7 @@ const ofWorkspace: RoutePair[] = [
   ['/audit/export/webhook', '/auditoria/exportar/webhook'],
   ['/inbox', '/caixa'],
   ['/inbox/archive', '/caixa/arquiva'],
+  ['/inbox/unarchive', '/caixa/desarquiva'],
   ['/inbox/viewed', '/caixa/vista'],
   ['/roles', '/cargos'],
   ['/roles/:id', '/cargos/:id'],

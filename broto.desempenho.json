@@ -4,8 +4,7 @@
   "abertura": {
     "rota": "/",
     "pronta": {
-      "papel": "button",
-      "nome": "Needs you"
+      "texto": "Needs you"
     }
   },
   "conversaLonga": {
@@ -33,11 +32,11 @@
       "folga": 0.15
     },
     "bundle-bytes": {
-      "referencia": 2159600,
+      "referencia": 2210545,
       "folga": 0.02
     },
     "bundle-gzip-bytes": {
-      "referencia": 594088,
+      "referencia": 607891,
       "folga": 0.02
     }
   },

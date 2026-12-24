@@ -2012,7 +2012,6 @@ span.mapa-canal {
   .tipo-maquina.sel,
   .modo.sel,
   .preset.sel,
-  .caixa-item.sel,
   .bolinha-cor.sel,
   .semana-dia.hoje,
   .calendario-dia.hoje,
@@ -2022,13 +2021,11 @@ span.mapa-canal {
     outline-offset: -2px;
   }
   .campo-busca:focus-within,
-  .pedido-rapido:focus-within,
   .busca-conversa:focus-within,
   .campo-pilula:focus-within,
   .escolha.aberta,
   .escolha:focus-visible,
   .calendario-grade:focus-visible,
-  .caixa-item.sel .caixa-textos:focus-visible,
   .menu-item:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 1px;
@@ -2039,7 +2036,6 @@ span.mapa-canal {
   }
   .campo-busca input:focus,
   .campo-pilula textarea:focus,
-  .pedido-rapido input:focus,
   .busca-conversa input:focus,
   .busca-campo input:focus {
     outline: none;

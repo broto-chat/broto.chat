@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { Rodar } from './contratoProjeto'
-import { gateCandidates, gatesText, proposeGates } from './projectGates'
+import type { ProjectContractRun } from './projectContract'
+import { gateCandidates, proposeGates, textGates } from './projectGates'
 
 const files = (o: Record<string, string>) => new Map(Object.entries(o))
 
@@ -61,19 +61,19 @@ describe('gate candidates from the project itself', () => {
 describe('only what passes today becomes a gate', () => {
   const fake = (results: Record<string, { codigo: number; saida?: string; estouro?: 'tempo' }>) => {
     const ran: { comando: string; segundos?: number }[] = []
-    const rodar: Rodar = async (comando, segundos) => {
-      ran.push({ comando, segundos })
-      if (comando.includes('@@broto-file'))
+    const execute: ProjectContractRun = async (command, seconds) => {
+      ran.push({ comando: command, segundos: seconds })
+      if (command.includes('@@broto-file'))
         return {
           codigo: 0,
           saida: `@@broto-file package.json\n${scripts({ lint: 'x', test: 'y', typecheck: 'z' })}\n@@broto-file bun.lock\n@@broto-file go.mod\n`,
           estouro: null,
         }
-      const hit = Object.entries(results).find(([k]) => comando.endsWith(k))
+      const hit = Object.entries(results).find(([k]) => command.endsWith(k))
       const r = hit?.[1] ?? { codigo: 0 }
       return { codigo: r.codigo, saida: r.saida ?? '', estouro: r.estouro ?? null }
     }
-    return { rodar, ran }
+    return { rodar: execute, ran }
   }
 
   test('runs each candidate in the copy, with its time limit, and keeps the passing ones', async () => {
@@ -88,7 +88,7 @@ describe('only what passes today becomes a gate', () => {
       ['go-test', 'took longer than 900 s'],
     ])
     expect(ran.find((r) => r.comando === "cd '/repo' && bun run test")?.segundos).toBe(900)
-    const t = gatesText(p)
+    const t = textGates(p)
     expect(t).toContain('passing today: lint (bun run lint), test (bun run test), go-vet (go vet ./...)')
     expect(t).toContain('Left out because they do not pass today: typecheck (bun run typecheck, exit 2')
   })
@@ -104,6 +104,6 @@ describe('only what passes today becomes a gate', () => {
   })
 
   test('a project without check scripts gets no gate', () => {
-    expect(gatesText({ passing: [], failing: [] })).toContain('no gate')
+    expect(textGates({ passing: [], failing: [] })).toContain('no gate')
   })
 })

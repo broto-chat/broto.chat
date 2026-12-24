@@ -307,9 +307,9 @@ describe('AI accounts', () => {
       )
     }) as unknown as typeof fetch)
     try {
-      const agente = { provedor: 'ollama', workspaceId: wsOutra } as Parameters<typeof app.motor.provedor>[0]
+      const agente = { provedor: 'ollama', workspaceId: wsOutra } as Parameters<typeof app.motor.provider>[0]
       await app.motor
-        .provedor(agente)
+        .provider(agente)
         .responde({ modelo: 'm', sistema: 's', turnos: [], ferramentas: [] } as never)
     } finally {
       f.mockRestore()

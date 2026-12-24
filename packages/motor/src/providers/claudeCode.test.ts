@@ -1,0 +1,177 @@
+import { afterAll, describe, expect, test } from 'bun:test'
+import { chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { temporaryFolder } from '@broto/tipos/temporary'
+import { claudeCode } from './claudeCode'
+
+const dir = temporaryFolder('broto-cc-')
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+/** Um "claude" de mentira: grava os argumentos e o ambiente que recebeu e responde em JSON. */
+function fake(usage = '{"input_tokens":3,"output_tokens":4}') {
+  const output = join(dir, 'args.json')
+  const bin = join(dir, 'claude')
+  writeFileSync(
+    bin,
+    `#!/bin/sh\nprintf '%s\\n' "$@" > "${output}"\nprintf '%s' "$MCP_TOOL_TIMEOUT" > "${output}.env"\nprintf '%s' "$CLAUDE_CODE_AUTO_COMPACT_WINDOW" > "${output}.teto"\necho '{"result":" oi ","usage":${usage}}'\n`,
+  )
+  chmodSync(bin, 0o755)
+  return {
+    bin,
+    args: () => readFileSync(output, 'utf8').split('\n'),
+    env: () => readFileSync(`${output}.env`, 'utf8'),
+    teto: () => readFileSync(`${output}.teto`, 'utf8'),
+  }
+}
+
+const base = {
+  sistema: 'sistema',
+  turnos: [{ papel: 'usuario' as const, texto: 'olá' }],
+  ferramentas: [],
+  modelo: 'default',
+  esforco: 'medium' as const,
+  pasta: dir,
+}
+
+describe('provedor Claude Code', () => {
+  test("with a bridge: only broto's tools are released, without skipping permissions", async () => {
+    const f = fake()
+    const r = await claudeCode(f.bin).responde({
+      ...base,
+      ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash', 'BashOutput'] },
+    })
+    expect(r.texto).toBe('oi')
+    expect(r.uso).toEqual({ entrada: 3, saida: 4 })
+    const a = f.args()
+    expect(a[a.indexOf('--allowedTools') + 1]).toBe('mcp__broto')
+    // o terminal próprio fica desligado: os comandos vão pelo broto (ADR 0085)
+    expect(a[a.indexOf('--disallowedTools') + 1]).toBe('Bash,BashOutput')
+    expect(a).toContain('--strict-mcp-config')
+    expect(a).not.toContain('--dangerously-skip-permissions')
+    expect(a[a.indexOf('--permission-mode') + 1]).toBe('acceptEdits')
+    expect(a).not.toContain('--model')
+    const mcp = JSON.parse(a[a.indexOf('--mcp-config') + 1] ?? '')
+    expect(mcp.mcpServers.broto.headers.Authorization).toBe('Bearer brt_abc')
+    expect(f.env()).toBe(String(30 * 60_000 + 30_000))
+  })
+
+  test("the account's connectors, plugins and skills stay out, with or without a bridge", async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde(base)
+    expect(f.args()).toContain('--strict-mcp-config')
+    expect(f.args()).toContain('--disable-slash-commands')
+    await claudeCode(f.bin).responde({ ...base, ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } })
+    expect(f.args()).toContain('--strict-mcp-config')
+    expect(f.args()).toContain('--disable-slash-commands')
+  })
+
+  test('the system text goes in the system prompt and the turn alone in the message, so runs share the cache', async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde(base)
+    const a = f.args()
+    expect(a[a.indexOf('--append-system-prompt') + 1]).toBe('sistema')
+    expect(a[a.indexOf('-p') + 1]).toBe('olá')
+  })
+
+  test('a light request runs with its own system prompt, no tools, no settings and a smaller model', async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde({ ...base, leve: true, modelo: 'opus' })
+    const a = f.args()
+    expect(a[a.indexOf('--system-prompt') + 1]).toBe('sistema')
+    expect(a).not.toContain('--append-system-prompt')
+    expect(a[a.indexOf('--tools') + 1]).toBe('')
+    expect(a[a.indexOf('--setting-sources') + 1]).toBe('')
+    expect(a).toContain('--no-session-persistence')
+    expect(a).not.toContain('--mcp-config')
+    expect(a[a.indexOf('--model') + 1]).toBe('sonnet')
+    await claudeCode(f.bin).responde({ ...base, leve: true, modelo: 'claude-haiku-5-5' })
+    expect(f.args()[f.args().indexOf('--model') + 1]).toBe('claude-haiku-5-5')
+  })
+
+  test('200K context cap and the cache counts toward the input', async () => {
+    const f = fake(
+      '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',
+    )
+    const r = await claudeCode(f.bin).responde(base)
+    expect(f.teto()).toBe('200000')
+    // 10 + 1000 × 1,25 + 90000 × 0,1
+    expect(r.uso).toEqual({ entrada: 10_260, saida: 5 })
+    process.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW = '400k'
+    try {
+      await claudeCode(f.bin).responde(base)
+      expect(f.teto()).toBe('400k')
+    } finally {
+      delete process.env.CLAUDE_CODE_AUTO_COMPACT_WINDOW
+    }
+  })
+
+  test('without a bridge no MCP passes nor any tool is released; an explicit model goes along', async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde({ ...base, modelo: 'sonnet' })
+    const a = f.args()
+    expect(a).not.toContain('--mcp-config')
+    expect(a).not.toContain('--allowedTools')
+    expect(a).not.toContain('--disallowedTools')
+    expect(a).toContain('--strict-mcp-config')
+    expect(a[a.indexOf('--model') + 1]).toBe('sonnet')
+  })
+
+  test('output that is not JSON becomes the text; a nonzero exit code becomes an error', async () => {
+    const bin = join(dir, 'ruim')
+    writeFileSync(bin, '#!/bin/sh\necho "texto solto"\n')
+    chmodSync(bin, 0o755)
+    expect((await claudeCode(bin).responde(base)).texto).toBe('texto solto')
+    const stop = join(dir, 'quebra')
+    writeFileSync(stop, '#!/bin/sh\necho "falhou" >&2\nexit 3\n')
+    chmodSync(stop, 0o755)
+    await expect(claudeCode(stop).responde(base)).rejects.toThrow('could not finish')
+  })
+
+  test('with the account folder, the outside login does not pass and only the folder counts', async () => {
+    const bin = join(dir, 'ambiente')
+    const output = join(dir, 'ambiente.txt')
+    writeFileSync(
+      bin,
+      `#!/bin/sh\nprintf '%s|%s|%s|%s|%s' "$ANTHROPIC_API_KEY" "$ANTHROPIC_AUTH_TOKEN" "$CLAUDE_CODE_OAUTH_TOKEN" "$CLAUDE_CONFIG_DIR" "$ENABLE_TOOL_SEARCH" > "${output}"\necho '{"result":"ok"}'\n`,
+    )
+    chmodSync(bin, 0o755)
+    const before = { ...process.env }
+    process.env.ANTHROPIC_API_KEY = 'chave-de-fora'
+    process.env.ANTHROPIC_AUTH_TOKEN = 'token-de-fora'
+    process.env.CLAUDE_CODE_OAUTH_TOKEN = 'oauth-de-fora'
+    process.env.CLAUDE_CONFIG_DIR = '/outra/pasta'
+    try {
+      await claudeCode(bin, { pasta: '/dados/contas-ia/x' }).responde(base)
+      expect(readFileSync(output, 'utf8')).toBe('|||/dados/contas-ia/x|false')
+      await claudeCode(bin).responde(base)
+      expect(readFileSync(output, 'utf8')).toBe(
+        'chave-de-fora|token-de-fora|oauth-de-fora|/outra/pasta|false',
+      )
+    } finally {
+      for (const k of [
+        'ANTHROPIC_API_KEY',
+        'ANTHROPIC_AUTH_TOKEN',
+        'CLAUDE_CODE_OAUTH_TOKEN',
+        'CLAUDE_CONFIG_DIR',
+      ])
+        if (before[k] === undefined) delete process.env[k]
+        else process.env[k] = before[k]
+    }
+  })
+})
+
+describe('Claude Code with an account error', () => {
+  test("credit exhausted: typed error, without the CLI's JSON in the message", async () => {
+    const bin = join(dir, 'semcredito')
+    writeFileSync(
+      bin,
+      `#!/bin/sh\necho '{"duration_api_ms":0,"stop_reason":"stop_sequence","session_id":"x","is_error":true,"result":"Credit balance is too low","usage":{}}'\nexit 1\n`,
+    )
+    chmodSync(bin, 0o755)
+    const error = await claudeCode(bin)
+      .responde(base)
+      .catch((e) => e)
+    expect(error.codigo).toBe('credito_esgotado')
+    expect(error.message).not.toMatch(/duration_api_ms|session_id|usage/)
+  })
+})

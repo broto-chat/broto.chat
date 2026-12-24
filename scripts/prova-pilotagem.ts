@@ -1,6 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pilota, type ResultadoPilotagem } from '../packages/motor/src/piloto'
+import { drive, type PilotingResult } from '../packages/motor/src/pilot'
 import type { ContractProofs, MapFunction } from '../packages/tipos/src/contract'
 
 export async function provaDePilotagem(o: {
@@ -16,9 +16,9 @@ export async function provaDePilotagem(o: {
     console.error(`No piloting in the map: ${sem.map((f) => f.id).join(', ')}`)
     return 2
   }
-  const resultados: ResultadoPilotagem[] = []
+  const resultados: PilotingResult[] = []
   for (const funcao of o.funcoes) {
-    const r = await pilota({
+    const r = await drive({
       endereco: o.provas.endereco,
       raiz: o.raiz,
       funcao,

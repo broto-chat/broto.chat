@@ -41,7 +41,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
   }
   const depsImporta = {
     db,
-    direta: (wsId: string, pessoaId: string, a: Agent) => motor.direta(wsId, pessoaId, a),
+    direta: (wsId: string, pessoaId: string, a: Agent) => motor.direct(wsId, pessoaId, a),
     avisa: avisa as never,
   }
 

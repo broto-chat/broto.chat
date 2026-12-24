@@ -16,7 +16,7 @@ export function rotas({ app, db, motor }: Contexto) {
       c.req.header('x-event-id') ??
       c.req.header('webhook-id') ??
       null
-    if (!motor.chamaGancho(v, corpo.slice(0, 16_000), entrega ? entrega.slice(0, 200) : null))
+    if (!motor.callHook(v, corpo.slice(0, 16_000), entrega ? entrega.slice(0, 200) : null))
       throw new ErroPedido(404, 'Link not found or expired.')
     db.register({
       workspaceId: v.workspaceId,

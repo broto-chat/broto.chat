@@ -72,7 +72,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
       }
     }
     for (const a of alvos.values())
-      motor.recebe({
+      motor.receive({
         workspaceId: i.workspaceId,
         agenteId: a.id,
         tipo: 'message',

@@ -5,7 +5,7 @@ import { runWithLimits } from './command'
 const options = { cwd: tmpdir(), env: { PATH: process.env.PATH } }
 const limits = { segundos: 1, maxSaidaKb: 16 }
 
-describe.skipIf(process.platform === 'win32')('rodaComLimites', () => {
+describe.skipIf(process.platform === 'win32')('runWithLimits', () => {
   test('cancel kills the whole group, even with a child holding the pipe', async () => {
     const control = new AbortController()
     setTimeout(() => control.abort(), 200)

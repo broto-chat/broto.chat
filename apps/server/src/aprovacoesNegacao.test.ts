@@ -52,7 +52,7 @@ const geraPedido = async (texto: string) => {
   const w = await dona('GET', `/api/w/${ws}`)
   const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
   await dona('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto })
-  await app.motor.ocioso()
+  await app.motor.idle()
   const pend = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados
   return pend.at(-1)
 }
@@ -272,7 +272,7 @@ describe('approvals: denial cases', () => {
     const w = await dona('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await dona('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave CHAVE_NEG' })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ap = (await dona('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
       (a: { ferramenta: string }) => a.ferramenta === 'cofre_pedir',
     )

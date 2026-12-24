@@ -13,7 +13,7 @@ import { criaCifra } from './cifra'
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
 
-const servidorStdio = join(import.meta.dir, '../../../packages/motor/src/teste/servidor-stdio.ts')
+const servidorStdio = join(import.meta.dir, '../../../packages/motor/src/test/stdio-server.ts')
 const pastas: string[] = []
 
 const sobe = async (env: Record<string, string>) => {

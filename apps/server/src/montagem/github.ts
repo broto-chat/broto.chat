@@ -30,7 +30,7 @@ export interface DepsGithub {
 export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, liga, busca }: DepsGithub) {
   const agenteLeGithub = (r: Routine) => {
     const a = db.agent(r.agenteId)
-    return !!a && !a.arquivado && apps.agenteLeGithub(a)
+    return !!a && !a.arquivado && apps.agentReadGithub(a)
   }
   const limiteGithub = new LimiteHora()
   const entregaGithub = (ws: Id, e: GithubEvent) => {
@@ -39,7 +39,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
       const f = readGithubWhen(r.quando)
       if (!f || !matchWithRoutine(f, e)) continue
       if (!limiteGithub.tenta(r.id, Date.now())) continue
-      motor.disparaRotina(r, e.resumo, e.chave, true, `${r.nome} · ${e.chave}`)
+      motor.fireRoutine(r, e.resumo, e.chave, true, `${r.nome} · ${e.chave}`)
     }
   }
   const vigiaGithub = new VigiaGithub({
@@ -53,7 +53,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
       }
       return m
     },
-    token: (ws) => apps.tokenGithubDoTime(ws),
+    token: (ws) => apps.teamTokenGithub(ws),
     entrega: entregaGithub,
   })
   relogios.aCada(() => {

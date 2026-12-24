@@ -79,7 +79,7 @@ describe('channels: archive and reply mode (#196)', () => {
     const seiva = w.dados.agentes[0]
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
     const execucoes = async () =>
-      (await app.motor.ocioso(), await pede('GET', `/api/w/${ws}/runs`)).dados.length
+      (await app.motor.idle(), await pede('GET', `/api/w/${ws}/runs`)).dados.length
     const antes = await execucoes()
     await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'without calling anyone' })
     expect(await execucoes()).toBe(antes)
@@ -89,7 +89,7 @@ describe('channels: archive and reply mode (#196)', () => {
     expect(s.dados.respostas[seiva.id]).toBe('sempre')
     await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: 'agora sem @' })
     expect(await execucoes()).toBe(antes + 1)
-    await app.motor.ocioso()
+    await app.motor.idle()
     await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, { respostas: { [seiva.id]: 'nunca' } })
     const meio = await execucoes()
     await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, { texto: '@Seiva oi' })
@@ -124,9 +124,9 @@ describe('channels: archive and reply mode (#196)', () => {
     await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre', [lia.id]: 'sempre', [tico.id]: 'sempre' },
     })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const quem = async () => {
-      await app.motor.ocioso()
+      await app.motor.idle()
       return (await pede('GET', `/api/w/${ws}/runs`)).dados.map((e: { agenteId: string }) => e.agenteId)
     }
     const antes = (await quem()).length
@@ -191,7 +191,7 @@ describe('channels: who replies without @', () => {
     const db = banco
     db.addParticipant(c.id, { tipo: 'agent', id: seiva.id })
     const execucoes = async () => {
-      await app.motor.ocioso()
+      await app.motor.idle()
       return (await pede('GET', `/api/w/${w}/runs`)).dados.length
     }
     const antes = await execucoes()

@@ -184,7 +184,7 @@ export function rotas({
     const chave = `${ws.id}:${repo}`
     const guardado = cacheLaco.get(chave)
     if (guardado && agora - guardado.em < 5 * 60_000) return c.json(guardado.r)
-    const token = await apps.tokenGithubDoTime(ws.id).catch(() => null)
+    const token = await apps.teamTokenGithub(ws.id).catch(() => null)
     let r: LoopResponse
     if (!token) r = { ok: false, motivo: tr(c, 'connect the team GitHub to see this project deliveries') }
     else {

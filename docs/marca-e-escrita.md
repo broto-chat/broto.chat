@@ -58,7 +58,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 ## How broto.chat writes
 
 It applies to the interface text, the documents and the agents' replies. For the agents, the
-rule is in the system prompt of every run (`COMO_ESCREVER` in `packages/motor/src/motor.ts`).
+rule is in the system prompt of every run (`AS_WRITE` in `packages/motor/src/engine.ts`).
 
 - The language is English. The interface is translated with i18n (English is the source, `pt-BR`
   and others are catalogs), and agents answer in the language of the person (`pessoa.idioma`).

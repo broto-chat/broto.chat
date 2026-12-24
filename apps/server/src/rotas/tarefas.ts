@@ -77,7 +77,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     const t = doWs(db.task(c.req.param('id')), ws)
     if (!t.agenteId) throw new ErroPedido(400, 'Pick an agent for the task.')
     const a = doWs(db.agent(t.agenteId), ws)
-    const conv = t.conversaId ? db.conversation(t.conversaId) : motor.direta(ws.id, c.get('pessoa').id, a)
+    const conv = t.conversaId ? db.conversation(t.conversaId) : motor.direct(ws.id, c.get('pessoa').id, a)
     const e = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,
@@ -89,7 +89,7 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
     })
     const nova = db.updateTask(t.id, { estado: 'doing', voltas: 0 })
     if (nova) avisa(ws.id, { tipo: 'tarefa', tarefa: nova })
-    motor.enfileira(e)
+    motor.enqueue(e)
     return c.json(e, 201)
   })
 }

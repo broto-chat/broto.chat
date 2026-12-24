@@ -2155,7 +2155,7 @@
     "processa": "processNext",
     "encerra": "encerra",
     "naoTravam": "noHangs",
-    "packages/motor/src/ferramentas/contractTools.ts#ferramentas": "contractTools"
+    "packages/motor/src/tools/contractTools.ts#ferramentas": "contractTools"
   },
   "arquivos": {
     "comumGestao": "commonManagement",

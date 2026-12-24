@@ -231,7 +231,7 @@ export function rotas({
       if (oauth) ligacao = await liga(oauth)
     }
     if (semNome && ligacao.conexao.estado === 'connected') {
-      const doServidor = await apps.nomeDoServidor(ligacao.conexao)
+      const doServidor = await apps.serverName(ligacao.conexao)
       const renomeada = doServidor ? db.updateConnection(conexao.id, { nome: doServidor }) : null
       if (renomeada) {
         ligacao = { ...ligacao, conexao: renomeada }
@@ -269,7 +269,7 @@ export function rotas({
         throw new ErroPedido(400, 'Headers only apply to apps connected by address (https).')
       confereCabecalhos(b.cabecalhos)
     }
-    await apps.fecha(conexao.id)
+    await apps.close(conexao.id)
     await guardaCredenciais(conexao, { token, clienteId: b.clienteId, clienteSegredo: b.clienteSegredo })
     if (b.cabecalhos) conexao = await guardaCabecalhos(conexao, b.cabecalhos)
     if (conexao.autenticacao === 'oauth') {
@@ -325,7 +325,7 @@ export function rotas({
         db.deleteSecret(conexao.workspaceId, nome(conexao.id))
     }
     await guardaCredenciais(conexao, b)
-    await apps.fecha(conexao.id)
+    await apps.close(conexao.id)
     const semCredencial =
       destinoNovo && conexao.autenticacao !== 'none' && !(b.token && conexao.autenticacao === 'token')
     let nova = db.updateConnection(conexao.id, {
@@ -348,7 +348,7 @@ export function rotas({
       !semCredencial &&
       (b.ligada === true || ((b.token || b.url || b.args) && nova.autenticacao !== 'oauth'))
     )
-      nova = await apps.testa(nova)
+      nova = await apps.test(nova)
     const mudouUrl = b.url !== undefined && b.url !== conexao.url
     const mudouArgs = b.args !== undefined && JSON.stringify(b.args) !== JSON.stringify(conexao.args)
     const muda = {
@@ -388,7 +388,7 @@ export function rotas({
     if (!atual?.impressao) throw new ErroPedido(404, 'Tool not found in this app.')
     if (atual.impressao !== b.impressao)
       throw new ErroPedido(409, 'The app changed that tool. Check again before marking it.')
-    const feita = apps.marcaLeitura(conexao, nome, b.soLeitura)
+    const feita = apps.readingMark(conexao, nome, b.soLeitura)
     if (!feita) throw new ErroPedido(404, 'Tool not found in this app.')
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',
@@ -413,7 +413,7 @@ export function rotas({
     exige(c, 'apps.conectar')
     const ws = c.get('workspace')
     const conexao = doWs(db.connection(c.req.param('id')), ws)
-    await apps.fecha(conexao.id)
+    await apps.close(conexao.id)
     db.deleteConnection(conexao.id)
     registraMudancaDaTela(c, {
       alvoTipo: 'conexao',

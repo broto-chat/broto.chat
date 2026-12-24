@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { explora } from '../packages/motor/src/explorador'
+import { explore } from '../packages/motor/src/explorer'
 import { type MapFunction, validateMap } from '../packages/tipos/src/contract'
 import { provaDeDesempenho, provaDoBundle } from './prova-desempenho'
 import { provaDePilotagem } from './prova-pilotagem'
@@ -18,7 +18,7 @@ export async function tiraProvas(
 ) {
   const chromeLocalSemProxy = ['127.0.0.1', process.env.NO_PROXY]
   process.env.NO_PROXY = chromeLocalSemProxy.filter(Boolean).join(',')
-  return explora({
+  return explore({
     endereco,
     funcoes,
     saida,

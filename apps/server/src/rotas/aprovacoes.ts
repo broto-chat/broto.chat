@@ -22,7 +22,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     const d = doWs(db.delegation(c.req.param('id')), ws)
     exige(c, 'agentes.editar')
     if (!OPEN_DELEGATION.includes(d.estado)) throw new ErroPedido(409, 'That request has already finished.')
-    if (d.execucaoId) motor.para(d.execucaoId)
+    if (d.execucaoId) motor.target(d.execucaoId)
     const x = db.delegation(d.id)
     if (x && OPEN_DELEGATION.includes(x.estado)) {
       const cancelada = db.updateDelegation(d.id, { estado: 'canceled', erro: 'canceled by a person' })
@@ -173,8 +173,8 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     }
     if (b.sempre && b.decisao === 'approved' && ap.liberavel) {
       const a = db.agent(ap.agenteId)
-      const doPedido = motor.impressaoDaAprovacao(ap.id)
-      const agora = a ? apps.impressaoDe(a, ap.ferramenta) : undefined
+      const doPedido = motor.approvalPrint(ap.id)
+      const agora = a ? apps.printOf(a, ap.ferramenta) : undefined
       const ehApp = Boolean(agora || doPedido)
       const confere = !ehApp || (doPedido !== undefined && doPedido === agora)
       const chave = ehApp && doPedido ? `${ap.ferramenta}@${doPedido}` : ap.ferramenta
@@ -186,7 +186,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         for (const x of db.approvals(ws.id, 'pending')) {
           if (x.id === ap.id || x.agenteId !== ap.agenteId || x.ferramenta !== ap.ferramenta) continue
           if (!x.liberavel || x.irreversivel) continue
-          if (ehApp && motor.impressaoDaAprovacao(x.id) !== doPedido) continue
+          if (ehApp && motor.approvalPrint(x.id) !== doPedido) continue
           try {
             motor.decide(x.id, 'approved', c.get('pessoa').id, b.onde, { metodo: 'tap' })
           } catch {}

@@ -1,108 +1,108 @@
 import { createHash, type Hash } from 'node:crypto'
 
-const ESPACOS = new Set([0x20, 0x09, 0x0a, 0x0b, 0x0c, 0x0d])
+const SPACES = new Set([0x20, 0x09, 0x0a, 0x0b, 0x0c, 0x0d])
 
-const semEspacos = (linha: Buffer) => Buffer.from(linha.filter((b) => !ESPACOS.has(b)))
+const withoutSpaces = (line: Buffer) => Buffer.from(line.filter((b) => !SPACES.has(b)))
 
-const comeca = (linha: Buffer, prefixo: string) =>
-  linha.length >= prefixo.length && linha.subarray(0, prefixo.length).toString('latin1') === prefixo
+const start = (line: Buffer, prefix: string) =>
+  line.length >= prefix.length && line.subarray(0, prefix.length).toString('latin1') === prefix
 
-const ehLetra = (b: number | undefined) =>
+const isLetter = (b: number | undefined) =>
   b !== undefined && ((b >= 0x41 && b <= 0x5a) || (b >= 0x61 && b <= 0x7a))
 
-function linhasDe(diff: Buffer): Buffer[] {
-  const linhas: Buffer[] = []
-  let inicio = 0
+function linesOf(diff: Buffer): Buffer[] {
+  const lines: Buffer[] = []
+  let startOffset = 0
   for (let i = 0; i < diff.length; i++)
     if (diff[i] === 0x0a) {
-      linhas.push(diff.subarray(inicio, i + 1))
-      inicio = i + 1
+      lines.push(diff.subarray(startOffset, i + 1))
+      startOffset = i + 1
     }
-  if (inicio < diff.length) linhas.push(diff.subarray(inicio))
-  return linhas
+  if (startOffset < diff.length) lines.push(diff.subarray(startOffset))
+  return lines
 }
 
-function cabecalhoDoTrecho(linha: string): { antes: number; depois: number } {
-  const m = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))?/.exec(linha)
+function snippetHeader(line: string): { antes: number; depois: number } {
+  const m = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))?/.exec(line)
   if (!m) return { antes: 0, depois: 0 }
   return { antes: m[1] === undefined ? 1 : Number(m[1]), depois: m[2] === undefined ? 1 : Number(m[2]) }
 }
 
 export function patchId(diff: string | Buffer): string | null {
-  const entrada = typeof diff === 'string' ? Buffer.from(diff) : diff
-  const soma = new Uint8Array(20)
+  const input = typeof diff === 'string' ? Buffer.from(diff) : diff
+  const sum = new Uint8Array(20)
   let hash: Hash = createHash('sha1')
-  const fecha = () => {
+  const close = () => {
     const h = hash.digest()
     hash = createHash('sha1')
-    let vai = 0
+    let goes = 0
     for (let i = 0; i < 20; i++) {
-      vai += (soma[i] ?? 0) + (h[i] ?? 0)
-      soma[i] = vai & 0xff
-      vai >>= 8
+      goes += (sum[i] ?? 0) + (h[i] ?? 0)
+      sum[i] = goes & 0xff
+      goes >>= 8
     }
   }
-  let tamanho = 0
-  let antes = -1
-  let depois = -1
-  let binario = false
-  let objAntes = ''
-  let objDepois = ''
-  for (const linha of linhasDe(entrada)) {
-    if (comeca(linha, '\\ ') && linha.length > 12) continue
-    if (!tamanho && !comeca(linha, 'diff ')) continue
-    if (antes === -1) {
-      if (comeca(linha, 'GIT binary patch') || comeca(linha, 'Binary files')) {
-        binario = true
-        antes = 0
-        hash.update(objAntes)
-        hash.update(objDepois)
-        fecha()
+  let size = 0
+  let before = -1
+  let after = -1
+  let binary = false
+  let objBefore = ''
+  let objAfter = ''
+  for (const line of linesOf(input)) {
+    if (start(line, '\\ ') && line.length > 12) continue
+    if (!size && !start(line, 'diff ')) continue
+    if (before === -1) {
+      if (start(line, 'GIT binary patch') || start(line, 'Binary files')) {
+        binary = true
+        before = 0
+        hash.update(objBefore)
+        hash.update(objAfter)
+        close()
         continue
       }
-      if (comeca(linha, 'index ')) {
-        const texto = linha.toString('latin1')
-        const ponto = texto.indexOf('..')
-        if (ponto >= 0) {
-          const espaco = texto.indexOf(' ', ponto)
-          const fim = espaco >= 0 ? espaco : texto.length - 1
-          objAntes = texto.slice(6, ponto)
-          objDepois = texto.slice(ponto + 2, fim)
+      if (start(line, 'index ')) {
+        const text = line.toString('latin1')
+        const point = text.indexOf('..')
+        if (point >= 0) {
+          const space = text.indexOf(' ', point)
+          const end = space >= 0 ? space : text.length - 1
+          objBefore = text.slice(6, point)
+          objAfter = text.slice(point + 2, end)
         }
         continue
       }
-      if (comeca(linha, '--- ')) {
-        antes = 1
-        depois = 1
-      } else if (!ehLetra(linha[0])) break
+      if (start(line, '--- ')) {
+        before = 1
+        after = 1
+      } else if (!isLetter(line[0])) break
     }
-    if (binario) {
-      if (comeca(linha, 'diff ')) {
-        binario = false
-        antes = -1
+    if (binary) {
+      if (start(line, 'diff ')) {
+        binary = false
+        before = -1
       }
       continue
     }
-    if (antes === 0 && depois === 0) {
-      if (comeca(linha, '@@ -')) {
-        const t = cabecalhoDoTrecho(linha.toString('latin1'))
-        antes = t.antes
-        depois = t.depois
+    if (before === 0 && after === 0) {
+      if (start(line, '@@ -')) {
+        const t = snippetHeader(line.toString('latin1'))
+        before = t.antes
+        after = t.depois
         continue
       }
-      if (!comeca(linha, 'diff ')) break
-      fecha()
-      antes = -1
-      depois = -1
+      if (!start(line, 'diff ')) break
+      close()
+      before = -1
+      after = -1
     }
-    const primeiro = linha[0]
-    if (primeiro === 0x2d || primeiro === 0x20) antes--
-    if (primeiro === 0x2b || primeiro === 0x20) depois--
-    const limpa = semEspacos(linha)
-    tamanho += limpa.length
-    hash.update(limpa)
+    const first = line[0]
+    if (first === 0x2d || first === 0x20) before--
+    if (first === 0x2b || first === 0x20) after--
+    const clear = withoutSpaces(line)
+    size += clear.length
+    hash.update(clear)
   }
-  if (!tamanho) return null
-  fecha()
-  return Buffer.from(soma).toString('hex')
+  if (!size) return null
+  close()
+  return Buffer.from(sum).toString('hex')
 }

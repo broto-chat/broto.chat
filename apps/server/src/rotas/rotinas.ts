@@ -124,7 +124,7 @@ export function rotas({
   w.post('/routines/:id/run', (c) => {
     const ws = c.get('workspace')
     const r = doWs(db.routine(c.req.param('id')), ws)
-    const d = motor.disparaRotina(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
+    const d = motor.fireRoutine(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
     if (!d) throw new ErroPedido(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })

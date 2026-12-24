@@ -14,7 +14,7 @@ export function rotas({ app, db, apps }: Contexto) {
       return destino(antes.workspaceId, `erro=${encodeURIComponent(msg)}`)
     }
     try {
-      const ligada = await apps.terminaEntrada(estado, codigo)
+      const ligada = await apps.finishInput(estado, codigo)
       db.register({
         workspaceId: ligada.workspaceId,
         tipo: 'conexao.ligada',

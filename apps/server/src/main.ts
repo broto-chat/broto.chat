@@ -116,18 +116,18 @@ process.on('unhandledRejection', (e) => {
   erros.registra('servidor', e, 'promessa')
   console.error('unhandled promise rejection:', describeError(e))
 })
-motor.inicia(c.AGENDADOR_MS)
+motor.start(c.AGENDADOR_MS)
 const zeladoria = new Zeladoria({
   db,
-  recebe: (d) => motor.recebe(d),
-  direta: (workspaceId, pessoaId, agente) => motor.direta(workspaceId, pessoaId, agente),
+  recebe: (d) => motor.receive(d),
+  direta: (workspaceId, pessoaId, agente) => motor.direct(workspaceId, pessoaId, agente),
   roda: rodaNaPastaDoAgente({ db, dataDir: c.DATA_DIR, maquinas }),
   posta: (conversaId, agente, texto) => {
     const mensagem = db.createMessage({ conversaId, autorTipo: 'agent', autorId: agente.id, texto })
     avisa(agente.workspaceId, { tipo: 'mensagem', conversaId, mensagem })
   },
   julga: async (agente, sistema, texto) => {
-    const r = await motor.provedor(agente).responde({
+    const r = await motor.provider(agente).responde({
       sistema,
       leve: true,
       turnos: [{ papel: 'usuario', texto }],
@@ -140,7 +140,7 @@ const zeladoria = new Zeladoria({
   },
 })
 const relogioDaZeladoria = setInterval(
-  () => zeladoria.volta().catch((e) => console.error('zeladoria:', describeError(e))),
+  () => zeladoria.rollback().catch((e) => console.error('zeladoria:', describeError(e))),
   c.AGENDADOR_MS,
 )
 

@@ -76,7 +76,11 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
       )}
       {conta && (
         <p className="discreto">
-          {t('settings.plan.account', { apelido: conta.conta.apelido, plano: conta.conta.plano })}
+          {conta.conta.id === null
+            ? t(conta.conta.plano ? 'settings.plan.server.plan' : 'settings.plan.server', {
+                plano: conta.conta.plano,
+              })
+            : t('settings.plan.account', { apelido: conta.conta.apelido, plano: conta.conta.plano })}
         </p>
       )}
       {visao === 'limite' && (

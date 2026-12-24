@@ -6,6 +6,7 @@ export const casca: Record<keyof typeof en, string> = {
   'shell.app.serverDownHint': 'Confira se ele está rodando.',
   'shell.offline.body': 'Sem conexão com o servidor. O que você escreve fica guardado aqui.',
   'shell.app.retry': 'Tentar de novo',
+  'shell.app.retrying': 'Tentando…',
   'shell.app.inviteUsed': 'Este convite já foi usado ou foi cancelado. Peça um novo a quem convidou você.',
   'shell.app.goHome': 'Ir para o broto.chat',
   'shell.shortcuts.title': 'Atalhos de teclado',

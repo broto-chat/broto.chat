@@ -180,6 +180,8 @@ export const ajustesIa = {
   'settings.plan.days7': '7 days',
   'settings.plan.month': 'This month',
   'settings.plan.account': 'Account {apelido}, plan {plano}',
+  'settings.plan.server': "This server's Claude Code sign-in",
+  'settings.plan.server.plan': "This server's Claude Code sign-in, {plano} plan",
   'settings.plan.state.conectado': 'Connected',
   'settings.plan.state.limite': 'At the limit',
   'settings.plan.state.precisa_entrar': 'Needs sign-in',

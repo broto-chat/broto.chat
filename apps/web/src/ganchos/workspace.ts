@@ -8,12 +8,12 @@ export function useWorkspaceDaRota(
   conta: Conta | null,
   ws: string | null,
   token: string | null,
-  convite: ConviteAberto | null | 'invalido',
+  convite: ConviteAberto | undefined,
 ) {
   useSincroniza(() => {
     if (!conta?.pessoa) return
     if (token) {
-      if (!convite || convite === 'invalido') return
+      if (!convite) return
       api
         .aceitaConvite(token)
         .then((r) => {

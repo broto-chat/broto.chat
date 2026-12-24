@@ -50,6 +50,7 @@ const P: Record<string, string> = {
   mudo: 'M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6',
   som: 'M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13',
   menos: 'M5 12h14',
+  ampliar: 'M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5',
   sino: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0',
   pausa: 'M8 5v14M16 5v14',
   duplicar: 'M8 8h12v12H8zM4 16V4h12',

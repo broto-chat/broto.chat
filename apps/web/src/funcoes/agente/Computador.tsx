@@ -9,8 +9,8 @@ import { aprovo } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
-import { Modal } from '../../primitivas/Modal'
 import { Esqueleto } from './Visao'
+import { VisorTela } from './VisorTela'
 
 export function Computador({ agente }: { agente: Ag }) {
   const { t } = useT()
@@ -95,28 +95,17 @@ export function Computador({ agente }: { agente: Ag }) {
       </div>
       <Pasta agente={agente} />
       {aberta && maquina && (
-        <Modal
-          titulo={t('agent.computer.screenOf', { name: agente.nome })}
-          largura="largo"
+        <VisorTela
+          agente={agente}
+          maquina={maquina}
+          assumir={assumir}
+          possoAssumir={possoAssumir}
+          alterna={setAssumir}
           fecha={() => {
             setAberta(false)
             setAssumir(false)
           }}
-        >
-          <div className="pf-tela-grande">
-            <TelaAoVivo key={String(assumir)} maquinaId={maquina.id} agenteId={agente.id} assumir={assumir} />
-          </div>
-          <div className="pf-botoes">
-            <button
-              type="button"
-              className="tm-btn"
-              disabled={!possoAssumir}
-              onClick={() => setAssumir((v) => !v)}
-            >
-              {assumir ? t('agent.computer.handBack') : t('agent.overview.takeOver')}
-            </button>
-          </div>
-        </Modal>
+        />
       )}
     </div>
   )

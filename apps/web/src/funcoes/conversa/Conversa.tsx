@@ -59,6 +59,7 @@ const nomeDe = (m: Msg) => {
 }
 const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
 
+import { EstadoNoTopo } from './EstadoNoTopo'
 import { FaixaPausado } from './FaixaPausado'
 import { MenuConversa } from './MenuConversa'
 import { VazioConversa } from './VazioConversa'
@@ -371,10 +372,13 @@ export function Conversa({
               #
             </span>
           )}
-          <h1 aria-label={nomeConversa}>{agente && !canal ? agente.nome : conversa.nome}</h1>
-          {(agente?.funcao || (canal && conversa.descricao)) && (
-            <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
-          )}
+          <div className="conversa-topo-nome">
+            <h1 aria-label={nomeConversa}>{agente && !canal ? agente.nome : conversa.nome}</h1>
+            {(agente?.funcao || (canal && conversa.descricao)) && (
+              <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
+            )}
+            {agente && !canal && <EstadoNoTopo agente={agente} />}
+          </div>
           <span className="espaco" />
           {canal && participantes.length > 0 && (
             <span className="conversa-topo-gente">

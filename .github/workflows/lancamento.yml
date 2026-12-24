@@ -134,7 +134,6 @@ jobs:
   # job is pinned by SHA, and no third-party action sees a secret.
   mac:
     runs-on: macos-latest
-    continue-on-error: true
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'lancamento-mac' || '' }}
     permissions:
       contents: read
@@ -281,7 +280,7 @@ jobs:
             apps/desktop/build/*.zip
             apps/desktop/build/*.dmg
 
-  # Server, Linux and Windows ship even if the Mac job fails.
+  # The draft gets the server, Linux and Windows files first, whatever happens to the Mac job.
   publica:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [servidor-e-pc]
@@ -329,7 +328,7 @@ jobs:
       - env:
           BUNDLE: ${{ steps.proveniencia.outputs.bundle-path }}
         run: cp "$BUNDLE" arquivos/broto-chat.intoto.jsonl
-      # draft: only the finaliza job publishes, after the Mac is in or left out.
+      # draft: only the finaliza job publishes, after the Mac files are in.
       # liberacao.json: how much of the version the app picks up on its own (ADR 0194). It stays outside arquivos/, and
       # so outside SHA256SUMS and the provenance, because it changes later (docs/verificar-lancamento.md).
       # Default 100, or the repository variable LIBERACAO_INICIAL.
@@ -391,17 +390,27 @@ jobs:
           [ -f SHA256SUMS.minisig ] && EXTRA="SHA256SUMS.minisig"
           gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --clobber *.zip *.dmg SHA256SUMS broto-chat-mac.intoto.jsonl $EXTRA
 
-  # Publishes the draft when it is complete: with the Mac, or without it if the Mac job failed.
-  # If publica-mac fails midway, the release stays a draft for someone to look at.
+  # Publishes the draft only with the Mac files in it. Otherwise (Mac job failed, cancelled, skipped or
+  # without a runner, or publica-mac failed) the run ends red, the release stays a draft and the
+  # previous version stays latest. "Re-run failed jobs" completes the draft.
   finaliza:
-    if: >-
-      always() && startsWith(github.ref, 'refs/tags/v') && needs.publica.result == 'success' &&
-      (needs.publica-mac.result == 'success' || needs.publica-mac.result == 'skipped')
-    needs: [publica, publica-mac]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.publica.result == 'success'
+    needs: [mac, publica, publica-mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - env:
+      - name: publish the draft, only with the Mac files
+        env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false
+          MAC: ${{ needs.mac.result }}
+          PUBLICA_MAC: ${{ needs.publica-mac.result }}
+        run: |
+          if [ "$PUBLICA_MAC" != "success" ]; then
+            REASON="The Mac files are not in the release (mac: $MAC, publica-mac: $PUBLICA_MAC). ${GITHUB_REF_NAME} stays a draft and the previous version is still the latest."
+            NEXT="Next step: 'Re-run failed jobs' on this run. To publish without the Mac on purpose: gh release edit ${GITHUB_REF_NAME} --repo ${GITHUB_REPOSITORY} --draft=false"
+            echo "::error title=Release not published::$REASON $NEXT"
+            printf '## Release not published\n\n%s\n\n%s\n' "$REASON" "$NEXT" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --draft=false

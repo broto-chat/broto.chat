@@ -80,6 +80,7 @@ beforeAll(async () => {
       open: (ws) => app.maquinas.websocket.open(ws as never),
       message: (ws, m) => app.maquinas.websocket.message(ws as never, m),
       close: (ws) => app.maquinas.websocket.close(ws as never),
+      pong: (ws) => app.maquinas.websocket.pong(ws as never),
     },
   })
   base = `http://localhost:${srv.port}`
@@ -166,7 +167,7 @@ describe('screen handed back, end to end', () => {
       pessoaId: account.pessoa.id,
     })
     engine.enqueue(run)
-    await engine.idle()
+    await engine.idle(30_000)
 
     expect(clicks).toEqual([{ target: 'Keep the subscription', on: 'Cancel the subscription' }])
     expect(seen).toContain('Ana Lima used the screen until')

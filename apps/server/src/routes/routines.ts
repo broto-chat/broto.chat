@@ -106,6 +106,31 @@ export function routinesRoutes({
     return c.json(fresh && withDescription(fresh))
   })
 
+  w.post('/routines/:id/trust', async (c) => {
+    const ws = c.get('workspace')
+    exige(c, 'rotinas.criar')
+    const r = ofWs(db.routine(c.req.param('id')), ws)
+    if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
+    if (!leitor(c).decide(r.agenteId))
+      throw new RequestError(403, 'Only who can approve for this agent can do this.')
+    if (r.gatilho === 'schedule') throw new RequestError(400, 'A scheduled routine gets no outside text.')
+    const { trusted } = await body(c, z.object({ trusted: z.boolean() }))
+    const fresh = db.updateRoutine(r.id, { trustedSource: trusted })
+    if (!fresh) throw new RequestError(404, 'Not found.')
+    db.register({
+      workspaceId: ws.id,
+      tipo: trusted ? 'rotina.liberada' : 'rotina.travada',
+      atorTipo: 'person',
+      atorId: c.get('pessoa').id,
+      resumo: trusted
+        ? `Marked the source of the routine ${r.nome} as their own system`
+        : `Removed the own system mark from the routine ${r.nome}`,
+      dados: { rotinaId: r.id, agenteId: r.agenteId },
+    })
+    avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
+    return c.json(withDescription(withoutSecret(fresh)))
+  })
+
   w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
     const r = ofWs(db.routine(c.req.param('id')), ws)

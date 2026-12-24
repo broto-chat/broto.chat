@@ -276,15 +276,24 @@ export class Approvals extends BaseDatabase {
     d: Partial<
       Pick<
         Routine,
-        'nome' | 'quando' | 'instrucao' | 'ativa' | 'proximaEm' | 'ultimaEm' | 'ultimoEstado' | 'conversaId'
+        | 'nome'
+        | 'quando'
+        | 'instrucao'
+        | 'ativa'
+        | 'proximaEm'
+        | 'ultimaEm'
+        | 'ultimoEstado'
+        | 'conversaId'
+        | 'trustedSource'
       >
     >,
   ) {
     const r = this.routine(id)
     if (!r) return null
     const x = { ...r, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
+    if (x.instrucao !== r.instrucao) x.trustedSource = false
     this.exec(
-      `UPDATE routines SET name = ?, schedule = ?, instruction = ?, active = ?, next_at = ?, last_at = ?, last_state = ?, conversation_id = ?
+      `UPDATE routines SET name = ?, schedule = ?, instruction = ?, active = ?, next_at = ?, last_at = ?, last_state = ?, conversation_id = ?, trusted_source = ?
        WHERE id = ?`,
       x.nome,
       x.quando,
@@ -294,6 +303,7 @@ export class Approvals extends BaseDatabase {
       x.ultimaEm,
       x.ultimoEstado,
       x.conversaId,
+      Number(x.trustedSource ?? false),
       id,
     )
     return this.routine(id)

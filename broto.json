@@ -293,8 +293,8 @@
     {
       "id": "rota-fora-da-pasta",
       "padrao": "(^|[^A-Za-z0-9_])(app|w)\\.(get|post|put|patch|delete|all|on)\\(([^']|'[^'*]*'|$)",
-      "arquivos": ["apps/server/src/*.ts", ":!apps/server/src/rotas/*", ":!*.test.ts"],
-      "mensagem": "A new server route goes in its own file at apps/server/src/rotas/<area>.ts, which exports rotas(ctx), and then bun run rotas. Do not edit app.ts for this.",
+      "arquivos": ["apps/server/src/*.ts", ":!apps/server/src/routes/*", ":!*.test.ts"],
+      "mensagem": "A new server route goes in its own file at apps/server/src/routes/<area>.ts, which exports <area>Routes(ctx), and then bun run rotas. Do not edit app.ts for this.",
       "exemplos": {
         "casa": [
           "app.get('/x', (c) => c.json({ ok: true }))",

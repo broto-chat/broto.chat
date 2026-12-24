@@ -151,7 +151,7 @@ collide the most:
 With 50 agents in parallel (ADR 0093), each of these is a merge conflict and wasted context. The
 path:
 
-- **Routes per folder.** `apps/server/src/rotas/<area>/*.ts`, each file exports its routes, and a
+- **Routes per folder.** `apps/server/src/routes/<area>/*.ts`, each file exports its routes, and a
   registry discovers the files by name convention. `app.ts` only assembles. A new function does not touch
   `app.ts`.
 - **Engine tools per file**, with the same registry by convention.

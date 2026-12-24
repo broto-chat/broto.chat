@@ -1,4 +1,4 @@
-import { AREAS } from '../rotas/indice'
+import { AREAS } from '../routes/index'
 import type { RouteContext } from './context'
 
 type Devolvido<A> = A extends (ctx: RouteContext) => infer R ? (R extends object ? R : never) : never

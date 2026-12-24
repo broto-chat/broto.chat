@@ -1,22 +1,22 @@
 import {
-  type PaginaWiki,
-  type RegrasCerebro,
-  regrasSempre,
-  type SaudeCerebro,
-  TIPO_SOLTO,
-  tipoDe,
-  tokensDe,
-} from '@broto/tipos'
+  alwaysRules,
+  type BrainHealth,
+  type BrainRules,
+  LOOSE_TYPE,
+  tokensOf,
+  typeOf,
+  type WikiPage,
+} from '@broto/types'
 import { useState } from 'react'
 import { useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 import { fmt, tokens, type Vista, Voltar } from './comum'
 
-export function custoDoIndice(notas: PaginaWiki[], regras: RegrasCerebro) {
+export function custoDoIndice(notas: WikiPage[], regras: BrainRules) {
   const ativas = notas.filter((n) => n.estado === 'active')
   let texto = ''
-  for (const t of [...regras.tipos, TIPO_SOLTO]) {
-    const ns = ativas.filter((n) => tipoDe(regras, n.tipo).id === t.id)
+  for (const t of [...regras.tipos, LOOSE_TYPE]) {
+    const ns = ativas.filter((n) => typeOf(regras, n.tipo).id === t.id)
     if (ns.length)
       texto += `${t.nome} (${ns.length}): ${ns
         .slice(0, 6)
@@ -24,8 +24,8 @@ export function custoDoIndice(notas: PaginaWiki[], regras: RegrasCerebro) {
         .join(', ')}\n`
   }
   for (const n of ativas.filter((x) => x.fixada)) texto += `${n.slug}: ${n.resumo}\n`
-  for (const n of regrasSempre(notas).entram) texto += `${n.titulo}\n${n.corpo}\n`
-  return tokensDe(texto) + 80
+  for (const n of alwaysRules(notas).entram) texto += `${n.titulo}\n${n.corpo}\n`
+  return tokensOf(texto) + 80
 }
 
 export function Saude({
@@ -34,18 +34,18 @@ export function Saude({
   regras,
   abre,
 }: {
-  notas: PaginaWiki[]
-  saude: SaudeCerebro
-  regras: RegrasCerebro
-  abre: (p: PaginaWiki | Vista | null) => void
+  notas: WikiPage[]
+  saude: BrainHealth
+  regras: BrainRules
+  abre: (p: WikiPage | Vista | null) => void
 }) {
   const { t } = useT()
   const [aberto, setAberto] = useState<string | null>(null)
   const ativas = notas.filter((n) => n.estado === 'active')
-  const total = ativas.reduce((s, n) => s + tokensDe(n.corpo), 0)
+  const total = ativas.reduce((s, n) => s + tokensOf(n.corpo), 0)
   const indice = custoDoIndice(notas, regras)
   const lista = (ids: string[]) => notas.filter((n) => ids.includes(n.id))
-  const blocos: { chave: string; titulo: string; dica: string; notas: PaginaWiki[]; papel: string }[] = [
+  const blocos: { chave: string; titulo: string; dica: string; notas: WikiPage[]; papel: string }[] = [
     {
       chave: 'quebrados',
       titulo: t('library.health.broken.title'),

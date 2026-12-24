@@ -1,10 +1,10 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { MarcaSetor } from './Gente'
 
 const CORES = ['violet', 'bleu', 'turquoise', 'vert', 'ouro', 'ambre', 'orange', 'rose']
 export function EscolheCor({ cor, muda }: { cor: string; muda: (c: string) => void }) {
   return (
-    <div className="escolhe-cor" role="radiogroup" aria-label={traduz('ui.color.label')}>
+    <div className="escolhe-cor" role="radiogroup" aria-label={translate('ui.color.label')}>
       {CORES.map((c) => (
         // biome-ignore lint/a11y/useSemanticElements: color dots with radio keyboard
         <button
@@ -12,7 +12,7 @@ export function EscolheCor({ cor, muda }: { cor: string; muda: (c: string) => vo
           type="button"
           role="radio"
           aria-checked={cor === c}
-          aria-label={traduz(`ui.color.${c}`)}
+          aria-label={translate(`ui.color.${c}`)}
           className={`bolinha-cor ${cor === c ? 'sel' : ''}`}
           onClick={() => muda(c)}
         >

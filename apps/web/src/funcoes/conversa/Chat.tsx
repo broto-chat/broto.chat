@@ -1,13 +1,13 @@
+import { brotoColor } from '@broto/tokens'
 import {
-  type Aprovacao,
-  EMOJIS_DE_REACAO,
-  type Mensagem as Msg,
-  type Parte,
-  type Passo,
-  resumoEstragado,
-  tamanhoLegivel,
-} from '@broto/tipos'
-import { corBroto } from '@broto/tokens'
+  type Approval,
+  brokenSummary,
+  type Message as Msg,
+  type Part,
+  REACTION_EMOJIS,
+  readableSize,
+  type Step,
+} from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -27,14 +27,14 @@ import { ErroConta } from '../../comum/ErroConta'
 import { CartaoProposta } from '../../comum/Gestao'
 import { idiomaAtual, t, useT } from '../../comum/i18n'
 import { nomeDoAutor } from '../../comum/pecas'
+import { Texto } from '../../comum/Texto'
 import { aprovo, cuidaDe } from '../../comum/time'
 import { useLembraPendentes } from '../../ganchos/aprovacoes'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
-import { hora, iniciais } from '../../primitivas/base'
+import { hora, iniciais, quando } from '../../primitivas/base'
 import { relogio } from '../../primitivas/gravador'
 import { Icone } from '../../primitivas/Icone'
-import { Texto } from '../../primitivas/Texto'
 import { CartaoAprovacao, lembraPendente } from './CartaoAprovacao'
 import { PreviaDeLink } from './PreviaLink'
 import { primeiroLink } from './primeiroLink'
@@ -64,7 +64,7 @@ export function Separador({ em }: { em: number }) {
   )
 }
 
-export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+export function CartaoPassos({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const feitos = itens.filter((p) => p.estado === 'feito').length
@@ -119,11 +119,11 @@ export function CartaoPassos({ itens, aberto: inicial }: { itens: Passo[]; abert
   )
 }
 
-export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entrega' }> }) {
+export function CartaoArquivo({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
-  const resumo = resumoEstragado(parte.resumo) ? '' : parte.resumo
+  const resumo = brokenSummary(parte.resumo) ? '' : parte.resumo
   if (['webm', 'mp4', 'm4v', 'mov'].includes(parte.formato))
     return (
       <figure className="imagem-entregue video-entregue">
@@ -148,34 +148,27 @@ export function CartaoArquivo({ parte }: { parte: Extract<Parte, { tipo: 'entreg
     )
   return (
     <div className="cartao-arquivo">
-      <span className="arquivo-icone">
-        <Icone nome="arquivo" tamanho={18} />
-      </span>
+      <span className="arquivo-icone">{parte.formato.toUpperCase()}</span>
       <span className="arquivo-textos">
         <span className="arquivo-nome">{parte.titulo}</span>
-        <span className="arquivo-sub">
-          {parte.formato.toUpperCase()}
-          {resumo ? ` · ${resumo}` : ''}
-        </span>
+        <span className="arquivo-sub">{resumo || t('chat.file.delivered')}</span>
       </span>
       <a
-        className="botao-icone"
+        className="link-botao"
         href={url}
         download
         aria-label={t('chat.file.downloadNamed', { titulo: parte.titulo })}
-        title={t('chat.file.download')}
       >
-        <Icone nome="download" tamanho={16} />
+        {t('chat.file.download')}
       </a>
       <a
-        className="botao-icone"
+        className="botao botao-secundario botao-p"
         href={url}
         target="_blank"
         rel="noreferrer"
         aria-label={t('chat.file.openNamed', { titulo: parte.titulo })}
-        title={t('chat.file.open')}
       >
-        <Icone nome="externo" tamanho={16} />
+        {t('chat.file.open')}
       </a>
     </div>
   )
@@ -190,11 +183,9 @@ export function AvatarAutor({
   id: string | null
   tamanho?: number
 }) {
-  const agente = useEstado((e) =>
-    tipo === 'agente' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
-  )
+  const agente = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
   const pessoa = useEstado((e) =>
-    tipo === 'pessoa' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agente)
     return (
@@ -208,9 +199,9 @@ export function AvatarAutor({
     )
   return (
     <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho, fontSize: tamanho * 0.36 }}>
-      {tipo === 'sistema' ? (
+      {tipo === 'system' ? (
         <Icone nome="ia" tamanho={tamanho * 0.5} />
-      ) : tipo === 'integracao' ? (
+      ) : tipo === 'integration' ? (
         <Icone nome="tomada" tamanho={tamanho * 0.5} />
       ) : (
         iniciais(pessoa?.nome ?? '?')
@@ -233,7 +224,7 @@ export function Bolha({
   link,
 }: {
   m: Msg
-  aprovacoes: Aprovacao[]
+  aprovacoes: Approval[]
   canal: boolean
   agrupada: boolean
   comoFizAberto: boolean
@@ -258,41 +249,41 @@ export function Bolha({
     setPaleta(false)
     if (ws) api.reage(ws, m.id, emoji).catch(() => {})
   }
-  const nomeDe = (q: { tipo: 'pessoa' | 'agente'; id: string }) =>
-    q.tipo === 'pessoa' && q.id === eu
+  const nomeDe = (q: { tipo: 'person' | 'agent'; id: string }) =>
+    q.tipo === 'person' && q.id === eu
       ? t('chat.msg.you')
-      : q.tipo === 'agente'
+      : q.tipo === 'agent'
         ? (painel.agentes.find((a) => a.id === q.id)?.nome ?? t('chat.msg.anAgent'))
         : (painel.membros.find((p) => p.id === q.id)?.nome ?? t('chat.msg.someone'))
-  const minha = m.autorTipo === 'pessoa' && m.autorId === eu
-  const sistema = m.autorTipo === 'sistema'
-  const agente = m.autorTipo === 'agente' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
+  const minha = m.autorTipo === 'person' && m.autorId === eu
+  const sistema = m.autorTipo === 'system'
+  const agente = m.autorTipo === 'agent' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
   const nome = nomeDoAutor(m, painel.agentes, painel.membros, painel.integracoes)
   const primeiro = conta?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   const mostraAutor = canal && !minha && !agrupada
-  const corNome = agente && agente.cor in corBroto ? `var(--nome-${agente.cor})` : undefined
+  const corNome = agente && agente.cor in brotoColor ? `var(--nome-${agente.cor})` : undefined
 
-  const passos = m.partes.filter((p) => p.tipo === 'passos')
+  const passos = m.partes.filter((p) => p.tipo === 'steps')
   const dentro: ReactNode[] = []
   const fora: ReactNode[] = []
   m.partes.forEach((p, i) => {
-    if (p.tipo === 'entrega') dentro.push(<CartaoArquivo key={i} parte={p} />)
-    else if (p.tipo === 'memoria') dentro.push(<CartaoMemoria key={i} parte={p} />)
-    else if (p.tipo === 'pagina') dentro.push(<CartaoPagina key={i} parte={p} />)
-    else if (p.tipo === 'delegacao') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
-    else if (p.tipo === 'fala') dentro.push(<CartaoFala key={i} parte={p} />)
-    else if (p.tipo === 'mudanca') dentro.push(<CartaoMudanca key={i} parte={p} />)
-    else if (p.tipo === 'proposta') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
-    else if (p.tipo === 'erro') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
-    else if (p.tipo === 'escolhas') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'enquete') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'anexo') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
-    else if (p.tipo === 'aprovacao') {
+    if (p.tipo === 'delivery') dentro.push(<CartaoArquivo key={i} parte={p} />)
+    else if (p.tipo === 'memory') dentro.push(<CartaoMemoria key={i} parte={p} />)
+    else if (p.tipo === 'page') dentro.push(<CartaoPagina key={i} parte={p} />)
+    else if (p.tipo === 'delegation') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
+    else if (p.tipo === 'speech') dentro.push(<CartaoFala key={i} parte={p} />)
+    else if (p.tipo === 'change') dentro.push(<CartaoMudanca key={i} parte={p} />)
+    else if (p.tipo === 'proposal') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
+    else if (p.tipo === 'error') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'choices') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'poll') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'attachment') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
+    else if (p.tipo === 'approval') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
       if (ap && ap.estado !== 'pending') fora.push(<CartaoAprovacao key={i} ap={ap} />)
     }
   })
-  const linkDaPrevia = m.autorTipo !== 'sistema' ? primeiroLink(m.texto, origemPropria) : null
+  const linkDaPrevia = m.autorTipo !== 'system' ? primeiroLink(m.texto, origemPropria) : null
   if (linkDaPrevia) dentro.push(<PreviaDeLink key="previa" url={linkDaPrevia} />)
   const temBolha = Boolean(m.texto.trim()) || dentro.length > 0
 
@@ -307,19 +298,22 @@ export function Bolha({
     <article
       className={`msg ${minha ? 'msg-minha' : 'msg-outra'} ${agrupada ? 'agrupada' : ''} ${canal ? 'no-canal' : ''}`}
     >
-      {canal && !minha && (
+      {!minha && (canal || agente) && (
         <span className="msg-avatar">
-          {!agrupada && <AvatarAutor tipo={m.autorTipo} id={m.autorId} tamanho={36} />}
+          {!agrupada && <AvatarAutor tipo={m.autorTipo} id={m.autorId} tamanho={28} />}
         </span>
       )}
       <div className="msg-coluna">
         {mostraAutor && (
           <span className="msg-nome" style={corNome ? { color: corNome } : undefined}>
             {nome}
-            {m.autorTipo === 'integracao' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
+            {m.autorTipo === 'integration' && <span className="chip-mcp">{t('chat.msg.app')}</span>}
           </span>
         )}
         {canal && minha && !agrupada && null}
+        {passos.map((p, i) =>
+          p.tipo === 'steps' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
+        )}
         {editando !== null ? (
           <form
             className="bolha bolha-editando"
@@ -366,13 +360,10 @@ export function Bolha({
           )
         )}
         {fora}
-        {passos.map((p, i) =>
-          p.tipo === 'passos' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
-        )}
         {m.reacoes?.length ? (
           <div className="msg-reacoes">
             {m.reacoes.map((r) => {
-              const minhaReacao = r.quem.some((q) => q.tipo === 'pessoa' && q.id === eu)
+              const minhaReacao = r.quem.some((q) => q.tipo === 'person' && q.id === eu)
               return (
                 <button
                   key={r.emoji}
@@ -394,7 +385,7 @@ export function Bolha({
         {paleta && (
           <fieldset className="msg-paleta">
             <legend className="so-leitor">{t('chat.msg.react')}</legend>
-            {EMOJIS_DE_REACAO.map((e) => (
+            {REACTION_EMOJIS.map((e) => (
               <button
                 key={e}
                 type="button"
@@ -498,29 +489,26 @@ export function Bolha({
   )
 }
 
-export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
+export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [aberto, setAberto] = useState(true)
   const [ocupado, setOcupado] = useState('')
   const [erro, setErro] = useState('')
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   useLembraPendentes(aprovacoes, lembraPendente)
   if (!aprovacoes.length) return null
-  const primeira = aprovacoes[0] as Aprovacao
-  const decido = (ap: Aprovacao) => {
+  const decido = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     return !painel || !ag || aprovo(painel, eu, ag)
   }
-  const quemDecide = (ap: Aprovacao) => {
+  const quemDecide = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     const id = ag && painel ? cuidaDe(painel, ag) : null
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
-  const a = agentes.find((x) => x.id === primeira.agenteId)
-  const decide = async (ap: Aprovacao, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
+  const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
     setOcupado(ap.id)
     setErro('')
     try {
@@ -532,93 +520,80 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Aprovacao[] }) {
     }
   }
   return (
-    <section className="pilha-cartao precisa" aria-label={t('chat.needs.label')}>
-      <button
-        type="button"
-        className="pilha-topo"
-        aria-expanded={aberto}
-        onClick={() => setAberto((v) => !v)}
-      >
-        <span className="ponto-atencao" />
-        <strong>
-          {t('chat.needs.title', { nome: a?.nome ?? t('chat.needs.anAgent') })}
-          {aprovacoes.length > 1 ? ` · ${t('chat.needs.requests', { n: aprovacoes.length })}` : ''}
-        </strong>
-        <span className="espaco" />
-        <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
-      </button>
-      {aberto &&
-        aprovacoes.map((ap) => (
-          <div key={ap.id} className="pedido-aberto">
-            <div className="linha">
-              <strong className="pedido-aberto-titulo">{ap.titulo}</strong>
-              <span className="espaco" />
-              <span className={`selo-espera ${ap.risco === 'alto' ? 'risco' : ''}`}>
-                <span className="girando pequeno" />{' '}
-                {ap.risco === 'alto' ? t('chat.needs.risky') : t('chat.needs.waiting')}
+    <div className="precisa-lista">
+      {aprovacoes.map((ap, n) => (
+        <section key={ap.id} className="cartao-precisa" aria-label={t('chat.needs.label')}>
+          <header className="precisa-topo">
+            <span className="precisa-ponto" aria-hidden="true" />
+            <strong>{t('chat.needs.label')}</strong>
+            {aprovacoes.length > 1 && (
+              <span>{t('chat.needs.position', { i: n + 1, n: aprovacoes.length })}</span>
+            )}
+            {(ap.irreversivel || ap.risco === 'high') && (
+              <span className="precisa-risco">
+                {ap.irreversivel ? t('chat.needs.irreversible') : t('chat.needs.risky')}
               </span>
-            </div>
-            {!decido(ap) ? (
-              <p className="discreto pequeno pedido-de-outro">
-                <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
-              </p>
-            ) : ap.ferramenta === 'cofre_pedir' ? (
-              <FormSegredo aprovacao={ap} />
-            ) : ap.ferramenta === 'perguntar' ? (
-              <FormPergunta aprovacao={ap} />
-            ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
-              <FormAjudaTela aprovacao={ap} />
-            ) : (
-              <>
-                {ap.resumo && <pre className="pedido-aberto-resumo">{ap.resumo}</pre>}
-                {ap.motivo && (
-                  <p className="pedido-motivo">
-                    <Icone nome="escudo" tamanho={12} /> {ap.motivo}
-                  </p>
-                )}
-                <div className="linha pedido-aberto-acoes">
-                  <BotaoAprovar
-                    tipo="claro"
-                    pequeno
-                    irreversivel={ap.irreversivel}
-                    disabled={ocupado === ap.id}
-                    onAprova={(como) => decide(ap, 'approved', false, como)}
-                  />
+            )}
+            <span className="espaco" />
+            <span>{quando(ap.criadoEm)}</span>
+          </header>
+          <h2 className="precisa-titulo">{ap.titulo}</h2>
+          {!decido(ap) ? (
+            <p className="discreto pequeno pedido-de-outro">
+              <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
+            </p>
+          ) : ap.ferramenta === 'cofre_pedir' ? (
+            <FormSegredo aprovacao={ap} />
+          ) : ap.ferramenta === 'perguntar' ? (
+            <FormPergunta aprovacao={ap} />
+          ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
+            <FormAjudaTela aprovacao={ap} />
+          ) : (
+            <>
+              {ap.resumo && <pre className="precisa-comando">{ap.resumo}</pre>}
+              {ap.motivo && <p className="precisa-motivo">{t('chat.needs.why', { motivo: ap.motivo })}</p>}
+              <div className="precisa-acoes">
+                <BotaoAprovar
+                  tipo="claro"
+                  irreversivel={ap.irreversivel}
+                  disabled={ocupado === ap.id}
+                  onAprova={(como) => decide(ap, 'approved', false, como)}
+                />
+                <button
+                  type="button"
+                  className="botao botao-secundario"
+                  disabled={ocupado === ap.id}
+                  onClick={() => decide(ap, 'declined')}
+                >
+                  {t('chat.needs.decline')}
+                </button>
+                <span className="espaco" />
+                {ap.liberavel && !ap.irreversivel && (
                   <button
                     type="button"
-                    className="botao botao-fantasma botao-p"
+                    className="link-botao pequeno discreto"
                     disabled={ocupado === ap.id}
-                    onClick={() => decide(ap, 'declined')}
+                    title={t('chat.needs.alwaysAllowHint')}
+                    onClick={() => decide(ap, 'approved', true)}
                   >
-                    {t('chat.needs.decline')}
+                    {t('chat.needs.alwaysAllow')}
                   </button>
-                  <span className="espaco" />
-                  {ap.liberavel && !ap.irreversivel && (
-                    <button
-                      type="button"
-                      className="link-botao pequeno discreto"
-                      disabled={ocupado === ap.id}
-                      title={t('chat.needs.alwaysAllowHint')}
-                      onClick={() => decide(ap, 'approved', true)}
-                    >
-                      {t('chat.needs.alwaysAllow')}
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        ))}
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      ))}
       {erro && (
-        <p className="erro-texto pequeno pedido-erro" role="alert">
+        <p className="erro-texto pequeno precisa-erro" role="alert">
           <Icone nome="falhou" tamanho={13} /> {erro}
         </p>
       )}
-    </section>
+    </div>
   )
 }
 
-function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }) {
+function AnexoNaMensagem({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' }> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
@@ -646,7 +621,7 @@ function AnexoNaMensagem({ anexo }: { anexo: Extract<Parte, { tipo: 'anexo' }> }
     <a className="anexo-arquivo" href={url} download={anexo.nome}>
       <Icone nome="arquivo" tamanho={18} />
       <span className="anexo-nome">{anexo.nome}</span>
-      <span className="discreto">{tamanhoLegivel(anexo.tamanho)}</span>
+      <span className="discreto">{readableSize(anexo.tamanho)}</span>
     </a>
   )
 }

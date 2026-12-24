@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { type Aprovacao, escreveNotch, leEntradaNotch } from '@broto/tipos'
+import { type Approval, readNotchInput, writeNotch } from '@broto/types'
 import { type Busca, pedidoDoNotch, ServidorDoNotch, soNoApp } from './notchServidor'
 
 /** The card, or the test fails: no `!` in the middle. */
-function cartao(a: Aprovacao, nome = 'Lia') {
+function cartao(a: Approval, nome = 'Lia') {
   const p = pedidoDoNotch(a, nome)
   if (!p) throw new Error('no card')
   return p
 }
 
-const ap = (x: Partial<Aprovacao> = {}): Aprovacao => ({
+const ap = (x: Partial<Approval> = {}): Approval => ({
   id: 'ap_1',
   versao: 'abcdef0123456789',
   workspaceId: 'ws_1',
@@ -20,7 +20,7 @@ const ap = (x: Partial<Aprovacao> = {}): Aprovacao => ({
   argumentos: { para: 'ana@example.com', senha: 'never-in-notch' },
   titulo: 'Send the email to Ana',
   resumo: 'detail that only the app shows',
-  risco: 'baixo',
+  risco: 'low',
   motivo: 'regra',
   liberavel: true,
   estado: 'pending',
@@ -41,36 +41,36 @@ describe('notch card from the request (#504)', () => {
       risco: 'baixo',
       tipo: 'aprovacao',
     })
-    const linha = escreveNotch({ v: 1, tipo: 'pedidos', lista: [p] })
+    const linha = writeNotch({ v: 1, tipo: 'pedidos', lista: [p] })
     expect(linha).not.toContain('never-in-notch')
     expect(linha).not.toContain('ana@example.com')
-    expect(leEntradaNotch(linha.trim()).ok).toBe(true)
+    expect(readNotchInput(linha.trim()).ok).toBe(true)
   })
 
   test.each([
-    ['high risk', { risco: 'alto' as const }],
+    ['high risk', { risco: 'high' as const }],
     ['action that cannot be undone', { irreversivel: true }],
     ['vault', { ferramenta: 'cofre_digitar' }],
     ['ask for a secret', { ferramenta: 'cofre_pedir' }],
-    ['terminal command', { ferramenta: 'rodar_comando', risco: 'medio' as const }],
+    ['terminal command', { ferramenta: 'rodar_comando', risco: 'medium' as const }],
     ['no version', { versao: undefined }],
   ])('%s: only opens the app', (_, x) => {
     expect(soNoApp(ap(x))).toBe(true)
     const p = cartao(ap(x))
     expect(p.risco).toBe('alto')
-    expect(leEntradaNotch(escreveNotch({ v: 1, tipo: 'pedidos', lista: [p] }).trim()).ok).toBe(true)
+    expect(readNotchInput(writeNotch({ v: 1, tipo: 'pedidos', lista: [p] }).trim()).ok).toBe(true)
   })
 
   test('ordinary low and medium risk keep Allow', () => {
     expect(soNoApp(ap())).toBe(false)
-    expect(pedidoDoNotch(ap({ risco: 'medio' }), 'Lia')?.risco).toBe('medio')
+    expect(pedidoDoNotch(ap({ risco: 'medium' }), 'Lia')?.risco).toBe('medio')
   })
 
   test('a multi-line title becomes one line, cut at the limit', () => {
     const p = cartao(ap({ titulo: `Line 1\nLine\t2 ${'x'.repeat(400)}` }))
     expect(p.texto.startsWith('Line 1 Line 2 ')).toBe(true)
     expect(p.texto.length).toBe(280)
-    expect(leEntradaNotch(escreveNotch({ v: 1, tipo: 'pedidos', lista: [p] }).trim()).ok).toBe(true)
+    expect(readNotchInput(writeNotch({ v: 1, tipo: 'pedidos', lista: [p] }).trim()).ok).toBe(true)
   })
 
   test('a request already decided or with an id outside the format does not go to the notch', () => {
@@ -88,7 +88,7 @@ describe('notch server (#504)', () => {
       const caminho = url.replace('http://local:4310/api', '')
       const corpo: Record<string, unknown> = {
         '/account': { pessoa: { id: 'p_1' }, workspaces: [{ id: 'ws_1' }, { id: 'ws_2' }] },
-        '/w/ws_1/approvals?estado=pending': [ap(), ap({ id: 'ap_2', risco: 'alto' })],
+        '/w/ws_1/approvals?estado=pending': [ap(), ap({ id: 'ap_2', risco: 'high' })],
         '/w/ws_1/agents': [{ id: 'ag_1', nome: 'Lia' }],
         '/w/ws_2/approvals?estado=pending': [ap({ id: 'ap_3', workspaceId: 'ws_2', agenteId: 'ag_9' })],
         '/w/ws_2/agents': [{ id: 'ag_9', nome: 'Max' }],

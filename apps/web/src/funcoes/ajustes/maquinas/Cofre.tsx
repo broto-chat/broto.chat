@@ -1,4 +1,4 @@
-import type { Agente, Evento, ItemCofre } from '@broto/tipos'
+import type { Agent, BrotoEvent, VaultItem } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -9,13 +9,14 @@ import { Broto } from '../../../primitivas/Broto'
 import { Botao, Etiqueta, quando } from '../../../primitivas/base'
 import { DataEscolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
+import { Menu } from '../../../primitivas/Menu'
 import { TopoAjustes } from '../TopoAjustes'
 
 export function CofreSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
-  const [itens, setItens] = useState<ItemCofre[] | null>(null)
-  const [tipo, setTipo] = useState<ItemCofre['tipo'] | null>(null)
+  const [itens, setItens] = useState<VaultItem[] | null>(null)
+  const [tipo, setTipo] = useState<VaultItem['tipo'] | null>(null)
   const [nome, setNome] = useState('')
   const [site, setSite] = useState('')
   const [usuario, setUsuario] = useState('')
@@ -81,7 +82,24 @@ export function CofreSecao() {
 
   return (
     <>
-      <TopoAjustes titulo={t('settings.vault.title')} texto={t('settings.vault.intro')} />
+      <TopoAjustes titulo={t('settings.vault.title')} texto={t('settings.vault.intro')}>
+        {pode && (
+          <Menu
+            rotulo={t('settings.vault.save')}
+            classeBase="botao botao-principal botao-p"
+            gatilho={
+              <>
+                {t('settings.vault.save')}
+                <Icone nome="baixo" tamanho={14} />
+              </>
+            }
+            itens={[
+              { rotulo: t('settings.vault.saveLogin'), icone: 'cadeado', faz: () => setTipo('login') },
+              { rotulo: t('settings.vault.saveKey'), icone: 'chave', faz: () => setTipo('chave') },
+            ]}
+          />
+        )}
+      </TopoAjustes>
       <section className="grupo-ajustes">
         {itens === null ? (
           <p className="discreto">{t('settings.vault.opening')}</p>
@@ -137,152 +155,139 @@ export function CofreSecao() {
           </div>
         )}
       </section>
-      {pode && (
+      {pode && tipo !== null && (
         <section className="grupo-ajustes">
-          {tipo === null ? (
+          <form className="cartao form-cofre" onSubmit={salva}>
+            <strong>{tipo === 'login' ? t('settings.vault.newLogin') : t('settings.vault.newKey')}</strong>
+            <div className="grade-2">
+              <label className="campo-painel">
+                <span>{tipo === 'login' ? t('settings.vault.name') : t('settings.vault.variableName')}</span>
+                <input
+                  value={nome}
+                  onChange={(e) =>
+                    setNome(
+                      tipo === 'chave'
+                        ? e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
+                        : e.target.value,
+                    )
+                  }
+                  placeholder={tipo === 'login' ? t('settings.vault.namePlaceholder') : 'GITHUB_TOKEN'}
+                  required
+                />
+              </label>
+              {tipo === 'login' ? (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.site')}</span>
+                  <input
+                    value={site}
+                    onChange={(e) => setSite(e.target.value)}
+                    placeholder={'https://github.com'}
+                    required
+                  />
+                </label>
+              ) : (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.purpose')}</span>
+                  <input
+                    value={descricao}
+                    onChange={(e) => setDescricao(e.target.value)}
+                    placeholder={t('settings.vault.purposePlaceholder')}
+                  />
+                </label>
+              )}
+              {tipo === 'login' && (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.user')}</span>
+                  <input
+                    value={usuario}
+                    onChange={(e) => setUsuario(e.target.value)}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+              )}
+              <label className="campo-painel">
+                <span>{tipo === 'login' ? t('settings.vault.password') : t('settings.vault.value')}</span>
+                <input
+                  type="password"
+                  value={valor}
+                  onChange={(e) => setValor(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+              </label>
+            </div>
+            {tipo === 'chave' && /^postgres(ql)?:\/\//i.test(valor.trim()) && (
+              <p className="discreto pequeno">{t('settings.vault.hintPostgres')}</p>
+            )}
+            {tipo === 'chave' && /aws_access_key_id\s*=/i.test(valor) && (
+              <p className="discreto pequeno">{t('settings.vault.hintAws')}</p>
+            )}
+            {tipo === 'chave' && /^ssh:\/\//i.test(valor.trim()) && (
+              <p className="discreto pequeno">{t('settings.vault.hintSsh')}</p>
+            )}
+            <div className="campo-painel campo-vence">
+              <span>{t('settings.vault.expiresOptional')}</span>
+              <DataEscolha
+                rotulo={t('settings.vault.expiresOn')}
+                vazio={t('settings.vault.neverExpires')}
+                valor={vence}
+                muda={setVence}
+              />
+            </div>
+            <div className="quem-usa">
+              <span className="discreto pequeno">{t('settings.vault.whoCanUse')}</span>
+              <button
+                type="button"
+                className={`pilula ${quem === null ? 'sel' : ''}`}
+                onClick={() => setQuem(null)}
+              >
+                {t('settings.vault.everyone')}
+              </button>
+              {painel.agentes.map((a: Agent) => {
+                const sel = quem?.includes(a.id) ?? false
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    className={`pilula ${sel ? 'sel' : ''}`}
+                    onClick={() =>
+                      setQuem((q) => {
+                        const atual = q ?? []
+                        return sel ? atual.filter((x) => x !== a.id) : [...atual, a.id]
+                      })
+                    }
+                  >
+                    <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
+                  </button>
+                )
+              })}
+            </div>
+            {quem?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobody')}</p>}
+            {erro && <p className="erro-texto">{erro}</p>}
             <div className="linha">
-              <Botao icone="cadeado" onClick={() => setTipo('login')}>
-                {t('settings.vault.saveLogin')}
+              <span className="espaco" />
+              <Botao tipo="fantasma" onClick={limpa}>
+                {t('settings.vault.cancel')}
               </Botao>
-              <Botao icone="chave" onClick={() => setTipo('chave')}>
-                {t('settings.vault.saveKey')}
+              <Botao tipo="principal" type="submit">
+                {t('settings.vault.save')}
               </Botao>
             </div>
-          ) : (
-            <form className="cartao form-cofre" onSubmit={salva}>
-              <strong>{tipo === 'login' ? t('settings.vault.newLogin') : t('settings.vault.newKey')}</strong>
-              <div className="grade-2">
-                <label className="campo-painel">
-                  <span>
-                    {tipo === 'login' ? t('settings.vault.name') : t('settings.vault.variableName')}
-                  </span>
-                  <input
-                    value={nome}
-                    onChange={(e) =>
-                      setNome(
-                        tipo === 'chave'
-                          ? e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
-                          : e.target.value,
-                      )
-                    }
-                    placeholder={tipo === 'login' ? t('settings.vault.namePlaceholder') : 'GITHUB_TOKEN'}
-                    required
-                  />
-                </label>
-                {tipo === 'login' ? (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.site')}</span>
-                    <input
-                      value={site}
-                      onChange={(e) => setSite(e.target.value)}
-                      placeholder={'https://github.com'}
-                      required
-                    />
-                  </label>
-                ) : (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.purpose')}</span>
-                    <input
-                      value={descricao}
-                      onChange={(e) => setDescricao(e.target.value)}
-                      placeholder={t('settings.vault.purposePlaceholder')}
-                    />
-                  </label>
-                )}
-                {tipo === 'login' && (
-                  <label className="campo-painel">
-                    <span>{t('settings.vault.user')}</span>
-                    <input
-                      value={usuario}
-                      onChange={(e) => setUsuario(e.target.value)}
-                      autoComplete="off"
-                      required
-                    />
-                  </label>
-                )}
-                <label className="campo-painel">
-                  <span>{tipo === 'login' ? t('settings.vault.password') : t('settings.vault.value')}</span>
-                  <input
-                    type="password"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                    autoComplete="new-password"
-                    required
-                  />
-                </label>
-              </div>
-              {tipo === 'chave' && /^postgres(ql)?:\/\//i.test(valor.trim()) && (
-                <p className="discreto pequeno">{t('settings.vault.hintPostgres')}</p>
-              )}
-              {tipo === 'chave' && /aws_access_key_id\s*=/i.test(valor) && (
-                <p className="discreto pequeno">{t('settings.vault.hintAws')}</p>
-              )}
-              {tipo === 'chave' && /^ssh:\/\//i.test(valor.trim()) && (
-                <p className="discreto pequeno">{t('settings.vault.hintSsh')}</p>
-              )}
-              <div className="campo-painel campo-vence">
-                <span>{t('settings.vault.expiresOptional')}</span>
-                <DataEscolha
-                  rotulo={t('settings.vault.expiresOn')}
-                  vazio={t('settings.vault.neverExpires')}
-                  valor={vence}
-                  muda={setVence}
-                />
-              </div>
-              <div className="quem-usa">
-                <span className="discreto pequeno">{t('settings.vault.whoCanUse')}</span>
-                <button
-                  type="button"
-                  className={`pilula ${quem === null ? 'sel' : ''}`}
-                  onClick={() => setQuem(null)}
-                >
-                  {t('settings.vault.everyone')}
-                </button>
-                {painel.agentes.map((a: Agente) => {
-                  const sel = quem?.includes(a.id) ?? false
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      className={`pilula ${sel ? 'sel' : ''}`}
-                      onClick={() =>
-                        setQuem((q) => {
-                          const atual = q ?? []
-                          return sel ? atual.filter((x) => x !== a.id) : [...atual, a.id]
-                        })
-                      }
-                    >
-                      <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={16} /> {a.nome}
-                    </button>
-                  )
-                })}
-              </div>
-              {quem?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobody')}</p>}
-              {erro && <p className="erro-texto">{erro}</p>}
-              <div className="linha">
-                <span className="espaco" />
-                <Botao tipo="fantasma" onClick={limpa}>
-                  {t('settings.vault.cancel')}
-                </Botao>
-                <Botao tipo="principal" type="submit">
-                  {t('settings.vault.save')}
-                </Botao>
-              </div>
-            </form>
-          )}
+          </form>
         </section>
       )}
     </>
   )
 }
 
-function DetalheCofre({ item: it, pode }: { item: ItemCofre; pode: boolean }) {
+function DetalheCofre({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const membros = useEstado((e) => e.painel?.membros) ?? []
   const [novo, setNovo] = useState('')
-  const [historico, setHistorico] = useState<Evento[] | null>(null)
+  const [historico, setHistorico] = useState<BrotoEvent[] | null>(null)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
   useCarrega(() => {
@@ -299,8 +304,8 @@ function DetalheCofre({ item: it, pode }: { item: ItemCofre; pode: boolean }) {
       setErro((x as Error).message)
     }
   }
-  const quem = (e: Evento) =>
-    e.atorTipo === 'agente'
+  const quem = (e: BrotoEvent) =>
+    e.atorTipo === 'agent'
       ? (agentes.find((a) => a.id === e.atorId)?.nome ?? t('settings.vault.agent'))
       : (membros.find((m) => m.id === e.atorId)?.nome ?? t('settings.vault.someone'))
   const dia = (ms: number | null) => {

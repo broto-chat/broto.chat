@@ -1,13 +1,9 @@
-import { type CSSProperties, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { FUNDOS, type Fundo, fundoDe, mudaFundo, temProprio, useFundos } from '../../comum/fundoConversa'
 import { type Chave, useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
-import { FUNDOS, type Fundo, fundoDe, lePrefs, mudaFundo, type PrefsFundo, temProprio } from './fundoConversa'
-
-const chave = (ws: string) => `broto:fundo:${ws}`
-const EVENTO = 'broto-fundo'
 
 const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   nenhum: 'chat.background.none',
@@ -17,30 +13,7 @@ const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   cor: 'chat.background.color',
 }
 
-function le(ws: string): PrefsFundo {
-  try {
-    return lePrefs(localStorage.getItem(chave(ws)))
-  } catch {
-    return lePrefs(null)
-  }
-}
-
-export function useFundos(ws: string): [PrefsFundo, (p: PrefsFundo) => void] {
-  const [p, setP] = useState(() => le(ws))
-  useQuandoMuda([ws], () => setP(le(ws)))
-  useEvento('janela', 'storage', () => setP(le(ws)))
-  useEvento('janela', EVENTO, () => setP(le(ws)))
-  const guarda = (novo: PrefsFundo) => {
-    setP(novo)
-    try {
-      localStorage.setItem(chave(ws), JSON.stringify(novo))
-    } catch {}
-    window.dispatchEvent(new Event(EVENTO))
-  }
-  return [p, guarda]
-}
-
-export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: string; cor: string }) {
+export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: string }) {
   const { t } = useT()
   const [prefs, guarda] = useFundos(ws)
   const [aberto, setAberto] = useState(false)
@@ -62,37 +35,35 @@ export function SeletorFundo({ ws, conversaId, cor }: { ws: string; conversaId: 
     <div className="seletor-fundo" ref={caixa}>
       <button
         type="button"
-        className="busca-conversa-abre fundo-abre"
+        className="conversa-menu-linha"
         aria-label={t('chat.background.title')}
         title={t('chat.background.title')}
         aria-expanded={aberto}
         onClick={() => setAberto((v) => !v)}
       >
-        <Icone nome="paleta" tamanho={15} />
+        <span>{t('chat.background.heading')}</span>
+        <small>{t(NOME_DO_FUNDO[atual])}</small>
+        <Icone nome="direita" tamanho={13} />
       </button>
       {aberto && (
         <div className="painel-fundo" role="dialog" aria-label={t('chat.background.title')}>
-          <p className="painel-fundo-titulo">{t('chat.background.heading')}</p>
-          <div className="amostras-fundo" role="radiogroup" aria-label={t('chat.background.heading')}>
+          <div role="radiogroup" aria-label={t('chat.background.heading')}>
             {FUNDOS.map((f) => (
-              // biome-ignore lint/a11y/useSemanticElements: our own swatch; the native radio does not show the background
+              // biome-ignore lint/a11y/useSemanticElements: our own menu row with a check
               <button
                 key={f.id}
                 type="button"
                 role="radio"
                 aria-checked={atual === f.id}
-                className={`amostra-fundo ${atual === f.id ? 'marcada' : ''}`}
+                className="conversa-menu-linha"
                 onClick={() => guarda(mudaFundo(prefs, escopo, conversaId, f.id as Fundo))}
               >
-                <span
-                  className="fundo-conversa amostra"
-                  data-fundo={f.id}
-                  style={{ '--fundo-cor': cor } as CSSProperties}
-                />
                 <span>{t(NOME_DO_FUNDO[f.id])}</span>
+                {atual === f.id && <Icone nome="ok" tamanho={14} />}
               </button>
             ))}
           </div>
+          <hr />
           <Segmentado<'todas' | 'esta'>
             rotulo={t('chat.background.appliesTo')}
             valor={escopo}

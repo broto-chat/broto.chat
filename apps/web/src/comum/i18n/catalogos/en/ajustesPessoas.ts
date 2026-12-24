@@ -6,6 +6,7 @@ export const ajustesPessoas = {
   'settings.people.invite.title': 'Invite',
   'settings.people.invite.placeholder': 'email@of-the-person.com, another@of-the-person.com',
   'settings.people.invite.emailsLabel': 'Emails of who to invite, separated by commas',
+  'settings.people.invite.email': 'Email',
   'settings.people.invite.role': 'Role',
   'settings.people.invite.memberHint': 'Talks and uses the agents',
   'settings.people.invite.adminHint': 'Also changes settings, vault and machines',
@@ -54,4 +55,6 @@ export const ajustesPessoas = {
   'settings.people.view.workspaceDefault': 'Workspace default ({escopo})',
   'settings.people.view.sectors': 'SECTORS THEY BELONG TO',
   'settings.people.view.noSectors': 'No sector created yet.',
+  'settings.people.intro': 'Who is on the team and what each one sees.',
+  'settings.people.tab.invites': 'Invites',
 } as const

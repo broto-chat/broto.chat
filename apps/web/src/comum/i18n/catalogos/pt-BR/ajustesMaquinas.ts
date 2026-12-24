@@ -35,4 +35,5 @@ export const ajustesMaquinas: Record<keyof typeof en, string> = {
   'settings.machines.nameLabel': 'Nome da máquina',
   'settings.machines.generate': 'Gerar comando',
   'settings.machines.connect': 'Ligar',
+  'settings.machines.addOne': 'Adicionar máquina',
 }

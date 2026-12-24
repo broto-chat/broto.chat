@@ -1,22 +1,22 @@
-import type { Banco } from '@broto/db'
-import type { Pessoa } from '@broto/tipos'
+import type { Db } from '@broto/db'
+import type { Person } from '@broto/types'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 export const COOKIE = 'broto_sessao'
-const DURACAO = 30 * 24 * 3600_000
+const DURATION = 30 * 24 * 3600_000
 
 export const hash = (token: string) => new Bun.CryptoHasher('sha256').update(token).digest('hex')
 
-export async function hashSenha(senha: string) {
-  return Bun.password.hash(senha)
+export async function hashPassword(password: string) {
+  return Bun.password.hash(password)
 }
 
-export async function confereSenha(senha: string, h: string) {
-  return Bun.password.verify(senha, h).catch(() => false)
+export async function checkPassword(password: string, h: string) {
+  return Bun.password.verify(password, h).catch(() => false)
 }
 
-export function nomeDoNavegador(ua: string) {
+export function browserName(ua: string) {
   const nav = /Edg\//.test(ua)
     ? 'Edge'
     : /Firefox\//.test(ua)
@@ -26,7 +26,7 @@ export function nomeDoNavegador(ua: string) {
         : /Safari\//.test(ua)
           ? 'Safari'
           : 'Navegador'
-  const so = /iPhone|iPad/.test(ua)
+  const only = /iPhone|iPad/.test(ua)
     ? 'iOS'
     : /Android/.test(ua)
       ? 'Android'
@@ -37,72 +37,72 @@ export function nomeDoNavegador(ua: string) {
           : /Linux/.test(ua)
             ? 'Linux'
             : ''
-  return so ? `${nav} no ${so}` : nav
+  return only ? `${nav} no ${only}` : nav
 }
 
-export function abreSessao(
+export function openSession(
   c: Context,
-  db: Banco,
-  pessoa: Pessoa,
-  seguro: boolean,
-  opcoes: { duracaoMs?: number; nome?: string } = {},
+  db: Db,
+  person: Person,
+  safe: boolean,
+  options: { duracaoMs?: number; nome?: string } = {},
 ) {
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
-  db.criaSessao(
+  db.createSession(
     hash(token),
-    pessoa.id,
-    opcoes.duracaoMs ?? DURACAO,
+    person.id,
+    options.duracaoMs ?? DURATION,
     'browser',
-    opcoes.nome ?? nomeDoNavegador(c.req.header('user-agent') ?? ''),
+    options.nome ?? browserName(c.req.header('user-agent') ?? ''),
   )
   setCookie(c, COOKIE, token, {
     httpOnly: true,
     sameSite: 'Lax',
-    secure: seguro,
+    secure: safe,
     path: '/',
-    maxAge: (opcoes.duracaoMs ?? DURACAO) / 1000,
+    maxAge: (options.duracaoMs ?? DURATION) / 1000,
   })
 }
 
-export function abreSessaoDoApp(db: Banco, pessoa: Pessoa, duracaoMs: number, nome: string) {
+export function openAppSession(db: Db, person: Person, durationMs: number, name: string) {
   const token = `brs_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
-  db.criaSessao(hash(token), pessoa.id, duracaoMs, 'browser', nome)
+  db.createSession(hash(token), person.id, durationMs, 'browser', name)
   return token
 }
 
-const sessaoDoApp = (c: Context) => c.req.header('authorization')?.match(/^Bearer (brs_[\w-]+)$/)?.[1]
+const appSession = (c: Context) => c.req.header('authorization')?.match(/^Bearer (brs_[\w-]+)$/)?.[1]
 
-export function pessoaDoPedido(c: Context, db: Banco): Pessoa | null {
+export function requestPerson(c: Context, db: Db): Person | null {
   const portador = c.req.header('authorization')?.match(/^Bearer (brt_[\w-]+)$/)?.[1]
-  if (portador) return db.pessoaDaSessao(hash(portador), 'token')
-  const doApp = sessaoDoApp(c)
-  if (doApp) return db.pessoaDaSessao(hash(doApp))
+  if (portador) return db.sessionPerson(hash(portador), 'token')
+  const fromApp = appSession(c)
+  if (fromApp) return db.sessionPerson(hash(fromApp))
   const token = getCookie(c, COOKIE)
-  return token ? db.pessoaDaSessao(hash(token)) : null
+  return token ? db.sessionPerson(hash(token)) : null
 }
 
-export function fechaSessao(c: Context, db: Banco) {
-  const doApp = sessaoDoApp(c)
-  if (doApp) db.apagaSessao(hash(doApp))
+export function closeSession(c: Context, db: Db) {
+  const fromApp = appSession(c)
+  if (fromApp) db.deleteSession(hash(fromApp))
   const token = getCookie(c, COOKIE)
-  if (token) db.apagaSessao(hash(token))
+  if (token) db.deleteSession(hash(token))
   deleteCookie(c, COOKIE, { path: '/' })
 }
 
-export function novoTokenPessoal() {
+export function newPersonalToken() {
   return `brt_${Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')}`
 }
 
-export const hashDoToken = hash
+export const hashOfToken = hash
 
-export function hashDaSessao(c: Context) {
-  const token = sessaoDoApp(c) ?? getCookie(c, COOKIE)
+export function sessionHash(c: Context) {
+  const token = appSession(c) ?? getCookie(c, COOKIE)
   return token ? hash(token) : null
 }
 
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
-export function novoSegredoTotp() {
+export function newTotpSecret() {
   const bytes = crypto.getRandomValues(new Uint8Array(20))
   let bits = ''
   for (const b of bytes) bits += b.toString(2).padStart(8, '0')
@@ -123,31 +123,31 @@ function base32(s: string) {
   return out
 }
 
-export function codigoTotp(segredo: string, t = Date.now()) {
-  const passo = Math.floor(t / 30_000)
+export function totpCode(secret: string, t = Date.now()) {
+  const step = Math.floor(t / 30_000)
   const msg = new Uint8Array(8)
-  new DataView(msg.buffer).setBigUint64(0, BigInt(passo))
-  const h = new Bun.CryptoHasher('sha1', base32(segredo)).update(msg).digest()
+  new DataView(msg.buffer).setBigUint64(0, BigInt(step))
+  const h = new Bun.CryptoHasher('sha1', base32(secret)).update(msg).digest()
   const o = (h[h.length - 1] ?? 0) & 0xf
   const n = (((h[o] ?? 0) & 0x7f) << 24) | ((h[o + 1] ?? 0) << 16) | ((h[o + 2] ?? 0) << 8) | (h[o + 3] ?? 0)
   return String(n % 1_000_000).padStart(6, '0')
 }
 
-export function passoTotp(segredo: string, codigo: string, t = Date.now(), ultimo: number | null = null) {
-  const c = codigo.replace(/\s/g, '')
+export function totpStep(secret: string, code: string, t = Date.now(), last: number | null = null) {
+  const c = code.replace(/\s/g, '')
   if (!/^\d{6}$/.test(c)) return null
-  const agora = Math.floor(t / 30_000)
-  for (const passo of [agora - 1, agora, agora + 1]) {
-    if (ultimo !== null && passo <= ultimo) continue
-    if (codigoTotp(segredo, passo * 30_000) === c) return passo
+  const now = Math.floor(t / 30_000)
+  for (const step of [now - 1, now, now + 1]) {
+    if (last !== null && step <= last) continue
+    if (totpCode(secret, step * 30_000) === c) return step
   }
   return null
 }
 
-export function confereTotp(segredo: string, codigo: string, t = Date.now()) {
-  return passoTotp(segredo, codigo, t) !== null
+export function checkTotp(secret: string, code: string, t = Date.now()) {
+  return totpStep(secret, code, t) !== null
 }
 
-export function linkTotp(segredo: string, email: string) {
-  return `otpauth://totp/broto.chat:${encodeURIComponent(email)}?secret=${segredo}&issuer=broto.chat`
+export function linkTotp(secret: string, email: string) {
+  return `otpauth://totp/broto.chat:${encodeURIComponent(email)}?secret=${secret}&issuer=broto.chat`
 }

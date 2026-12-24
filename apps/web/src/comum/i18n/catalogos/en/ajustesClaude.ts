@@ -1,7 +1,5 @@
 export const ajustesClaude = {
   'settings.claude.title': 'Connect to Claude',
-  'settings.claude.hint':
-    'Claude joins broto.chat as you: it talks to your agents, reads the conversations and decides approvals and proposals. It can only do what you can.',
   'settings.claude.address.title': 'Connector address',
   'settings.claude.address.hint': 'An address only yours, with a key inside. Treat it like a password.',
   'settings.claude.address.generate': 'Generate the address',
@@ -25,4 +23,5 @@ export const ajustesClaude = {
   'settings.claude.where.askExample': '"see how my team is doing on broto.chat and test Seiva"',
   'settings.claude.revoke':
     'To cut off access, delete the "Claude" token under Your account › Tokens for the CLI and scripts. The conversations it sends appear as yours.',
+  'settings.claude.intro': 'Claude enters broto.chat as you and can only do what you can.',
 } as const

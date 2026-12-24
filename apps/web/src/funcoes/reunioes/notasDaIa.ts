@@ -1,4 +1,4 @@
-import type { TrechoReuniao } from '@broto/tipos'
+import type { MeetingSnippet } from '@broto/types'
 
 export type Origem = 'pessoa' | 'ia'
 
@@ -11,7 +11,7 @@ export type BlocoDasNotas =
       nivel: number
       tarefa: boolean | null
       origem: Origem
-      fonte: TrechoReuniao | null
+      fonte: MeetingSnippet | null
       citada: boolean
     }
 
@@ -37,7 +37,7 @@ const comuns = (a: Set<string>, b: Set<string>) => {
   return n
 }
 
-export function blocosDasNotas(resumo: string, notas: string, trechos: TrechoReuniao[]): BlocoDasNotas[] {
+export function blocosDasNotas(resumo: string, notas: string, trechos: MeetingSnippet[]): BlocoDasNotas[] {
   const anotadas = notas
     .split('\n')
     .map((l) => palavrasQueContam(l))
@@ -66,7 +66,7 @@ export function blocosDasNotas(resumo: string, notas: string, trechos: TrechoReu
       const c = comuns(n, p)
       return c / n.size >= 0.6 && c / Math.max(1, p.size) >= 0.25
     })
-    let fonte: TrechoReuniao | null = citado === null ? null : falaDoMomento(trechos, citado)
+    let fonte: MeetingSnippet | null = citado === null ? null : falaDoMomento(trechos, citado)
     let melhor = fonte ? 1 : 0
     for (const f of fonte ? [] : falas) {
       const c = comuns(p, f.p)
@@ -90,10 +90,10 @@ export function blocosDasNotas(resumo: string, notas: string, trechos: TrechoReu
   return blocos
 }
 
-export function falaDoMomento(trechos: TrechoReuniao[], ms: number): TrechoReuniao | null {
+export function falaDoMomento(trechos: MeetingSnippet[], ms: number): MeetingSnippet | null {
   const dentro = trechos.find((t) => t.inicioMs - 1000 <= ms && ms <= t.fimMs + 1000)
   if (dentro) return dentro
-  let melhor: TrechoReuniao | null = null
+  let melhor: MeetingSnippet | null = null
   for (const t of trechos)
     if (
       Math.abs(t.inicioMs - ms) <= 30_000 &&

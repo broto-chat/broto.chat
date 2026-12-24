@@ -31,7 +31,7 @@ Secrets never go through the model: memories that look like secrets (key, passwo
 
 ## Proposed steps (separate issues, after Paula accepts)
 1. `memorias_vetor` table + migration (`@dev1`) and the `Indice` interface with brute search + tests (`@dev4`).
-2. Embeddings provider (Ollama/OpenAI-compatible) in `packages/motor/provedores` and an option in `packages/config` (`@dev4`).
+2. Embeddings provider (Ollama/OpenAI-compatible) in `packages/engine/provedores` and an option in `packages/config` (`@dev4`).
 3. Hybrid search + relevance cutoff in the prompt + search tool (`@dev4`).
 4. Adjustment to the memory screen to show "indexed / no index" (`@dev2`, after the design).
 5. ADR 0026 with the decision (needs Enrick's approval: cost/direction, because it changes where the memory text goes).

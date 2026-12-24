@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { StyleSheet, View } from 'react-native'
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated'
 import { BrotoDoAgente } from './Broto'
@@ -11,14 +11,14 @@ export function RostoComSelo({
   naoLidas = 0,
   fundo,
 }: {
-  agente?: Pick<Agente, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  agente?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
   tamanho: number
   naoLidas?: number
   fundo?: string
 }) {
   const cores = useCores()
   const anel = fundo ?? cores.fundo
-  const esperando = agente?.estado === 'esperando'
+  const esperando = agente?.estado === 'waiting'
   const selo = Math.min(22, Math.round(tamanho * 0.36))
   return (
     <View style={{ width: tamanho, height: tamanho }}>

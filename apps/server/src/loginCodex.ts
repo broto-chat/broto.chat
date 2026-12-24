@@ -1,31 +1,31 @@
 import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { ambienteDoProcesso } from '@broto/config'
-import type { Id } from '@broto/tipos'
-import { Falha } from './falha'
-import { type Executa, executaDeVerdade, pastaDaConta } from './loginClaude'
+import { processEnvironment } from '@broto/config'
+import type { Id } from '@broto/types'
+import { Failure } from './failure'
+import { accountFolder, type Run, runForReal } from './loginClaude'
 
-const ENTRADA_VALE_MS = 15 * 60_000
-const ESPERA_CODIGO_MS = 20_000
-const ESPERA_STATUS_MS = 10_000
-const ENTRADAS_AO_MESMO_TEMPO = 4
-const LOGIN_DE_FORA = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
-const ENDERECO = /https:\/\/auth\.openai\.com\/\S*/
-const CODIGO = /\b[A-Z0-9]{4}-[A-Z0-9]{4,6}\b/
+const LOGIN_VALID_MS = 15 * 60_000
+const WAIT_CODE_MS = 20_000
+const WAIT_STATUS_MS = 10_000
+const CONCURRENT_INPUTS = 4
+const OUTSIDE_LOGIN = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
+const ADDRESS = /https:\/\/auth\.openai\.com\/\S*/
+const CODE = /\b[A-Z0-9]{4}-[A-Z0-9]{4,6}\b/
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'g')
-const tiraAnsi = (t: string) => t.replace(ANSI, '')
-const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const stripAnsi = (t: string) => t.replace(ANSI, '')
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export function ambienteDoCodex(pasta: string): Record<string, string> {
-  const e = ambienteDoProcesso(LOGIN_DE_FORA, { CODEX_HOME: pasta, NO_COLOR: '1', BROWSER: 'none' })
+export function codexEnvironment(folder: string): Record<string, string> {
+  const e = processEnvironment(OUTSIDE_LOGIN, { CODEX_HOME: folder, NO_COLOR: '1', BROWSER: 'none' })
   return Object.fromEntries(Object.entries(e).filter((x): x is [string, string] => x[1] !== undefined))
 }
 
-export function leEnderecoECodigo(saida: string): { url: string; codigo: string } | null {
-  const t = tiraAnsi(saida)
-  const url = ENDERECO.exec(t)?.[0]
-  const codigo = CODIGO.exec(t.slice(url ? t.indexOf(url) + url.length : 0))?.[0]
-  return url && codigo ? { url, codigo } : null
+export function readAddressAndCode(output: string): { url: string; codigo: string } | null {
+  const t = stripAnsi(output)
+  const url = ADDRESS.exec(t)?.[0]
+  const code = CODE.exec(t.slice(url ? t.indexOf(url) + url.length : 0))?.[0]
+  return url && code ? { url, codigo: code } : null
 }
 
 export interface StatusCodex {
@@ -34,16 +34,16 @@ export interface StatusCodex {
   comChave: boolean
 }
 
-export function leStatusCodex(codigo: number | null, saida: string): StatusCodex {
-  const t = tiraAnsi(saida).toLowerCase()
-  if (codigo === null) return { logado: false, incerto: true, comChave: false }
-  const logado = codigo === 0 && t.includes('logged in') && !t.includes('not logged in')
+export function readStatusCodex(code: number | null, output: string): StatusCodex {
+  const t = stripAnsi(output).toLowerCase()
+  if (code === null) return { logado: false, incerto: true, comChave: false }
+  const logado = code === 0 && t.includes('logged in') && !t.includes('not logged in')
   return { logado, incerto: false, comChave: logado && t.includes('api key') }
 }
 
-type EstadoEntradaCodex = 'esperando' | 'pronta' | 'falhou' | 'expirou'
+type CodexLoginAttemptState = 'esperando' | 'pronta' | 'falhou' | 'expirou'
 
-export interface EntradaCodex {
+export interface CodexLoginAttempt {
   id: string
   workspaceId: Id
   pessoaId: Id
@@ -51,7 +51,7 @@ export interface EntradaCodex {
   pasta: string
   url: string
   codigo: string
-  estado: EstadoEntradaCodex
+  estado: CodexLoginAttemptState
   erro?: string
   criadaEm: number
 }
@@ -59,81 +59,83 @@ export interface EntradaCodex {
 export class LoginsCodex {
   private entradas = new Map<
     string,
-    EntradaCodex & { mata: (() => void) | null; vence: ReturnType<typeof setTimeout> }
+    CodexLoginAttempt & { mata: (() => void) | null; vence: ReturnType<typeof setTimeout> }
   >()
-  private readonly executa: Executa
+  private readonly executa: Run
 
-  constructor(private readonly o: { bin: string; dataDir: string; novoId: () => string; executa?: Executa }) {
-    this.executa = o.executa ?? executaDeVerdade
+  constructor(private readonly o: { bin: string; dataDir: string; novoId: () => string; executa?: Run }) {
+    this.executa = o.executa ?? runForReal
   }
 
-  async status(pasta: string): Promise<StatusCodex> {
-    const p = this.executa([this.o.bin, 'login', 'status'], ambienteDoCodex(pasta))
-    let venceu = false
+  async status(folder: string): Promise<StatusCodex> {
+    const p = this.executa([this.o.bin, 'login', 'status'], codexEnvironment(folder))
+    let expired = false
     const t = setTimeout(() => {
-      venceu = true
+      expired = true
       p.mata()
-    }, ESPERA_STATUS_MS)
-    const codigo = await p.fim
+    }, WAIT_STATUS_MS)
+    const code = await p.fim
     clearTimeout(t)
-    return leStatusCodex(venceu ? null : codigo, p.saida())
+    return readStatusCodex(expired ? null : code, p.saida())
   }
 
-  async remove(pasta: string) {
-    const p = this.executa([this.o.bin, 'logout'], ambienteDoCodex(pasta))
-    await Promise.race([p.fim, dorme(ESPERA_STATUS_MS)])
-    rmSync(pasta, { recursive: true, force: true })
+  async remove(folder: string) {
+    const p = this.executa([this.o.bin, 'logout'], codexEnvironment(folder))
+    await Promise.race([p.fim, sleep(WAIT_STATUS_MS)])
+    rmSync(folder, { recursive: true, force: true })
   }
 
-  async comeca(workspaceId: Id, pessoaId: Id, contaId: Id | null): Promise<EntradaCodex> {
-    const ativas = [...this.entradas.values()].filter((e) => e.estado === 'esperando')
-    if (ativas.length >= ENTRADAS_AO_MESMO_TEMPO)
-      throw new Falha('Too many sign-ins in progress. Finish one or wait a few minutes.')
-    for (const e of ativas) if (contaId && e.contaId === contaId) this.cancela(e.id)
+  async start(workspaceId: Id, personId: Id, accountId: Id | null): Promise<CodexLoginAttempt> {
+    const active = [...this.entradas.values()].filter((e) => e.estado === 'esperando')
+    if (active.length >= CONCURRENT_INPUTS)
+      throw new Failure('Too many sign-ins in progress. Finish one or wait a few minutes.')
+    for (const e of active) if (accountId && e.contaId === accountId) this.cancel(e.id)
     const id = this.o.novoId()
-    const pasta = pastaDaConta(this.o.dataDir, contaId ?? `entrando-${id}`)
-    mkdirSync(pasta, { recursive: true, mode: 0o700 })
-    chmodSync(pasta, 0o700)
-    const proc = this.executa([this.o.bin, 'login', '--device-auth'], ambienteDoCodex(pasta))
-    let achado: { url: string; codigo: string } | null = null
-    const ate = Date.now() + ESPERA_CODIGO_MS
-    while (!achado && Date.now() < ate) {
-      achado = leEnderecoECodigo(proc.saida())
-      if (!achado) await dorme(150)
+    const folder = accountFolder(this.o.dataDir, accountId ?? `entrando-${id}`)
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    chmodSync(folder, 0o700)
+    const proc = this.executa([this.o.bin, 'login', '--device-auth'], codexEnvironment(folder))
+    let finding: { url: string; codigo: string } | null = null
+    const until = Date.now() + WAIT_CODE_MS
+    while (!finding && Date.now() < until) {
+      finding = readAddressAndCode(proc.saida())
+      if (!finding) await sleep(150)
     }
-    if (!achado) {
+    if (!finding) {
       proc.mata()
-      if (!contaId) rmSync(pasta, { recursive: true, force: true })
-      throw new Falha('Codex did not show the sign-in code. Check that `codex` is installed on this server.')
+      if (!accountId) rmSync(folder, { recursive: true, force: true })
+      throw new Failure(
+        'Codex did not show the sign-in code. Check that `codex` is installed on this server.',
+      )
     }
-    const entrada = {
+    const input = {
       id,
       workspaceId,
-      pessoaId,
-      contaId,
-      pasta,
-      url: achado.url,
-      codigo: achado.codigo,
-      estado: 'esperando' as EstadoEntradaCodex,
+      pessoaId: personId,
+      contaId: accountId,
+      pasta: folder,
+      url: finding.url,
+      codigo: finding.codigo,
+      estado: 'esperando' as CodexLoginAttemptState,
       criadaEm: Date.now(),
       mata: () => proc.mata(),
-      vence: setTimeout(() => this.expira(id), ENTRADA_VALE_MS),
+      vence: setTimeout(() => this.expire(id), LOGIN_VALID_MS),
     }
-    this.entradas.set(id, entrada)
-    void proc.fim.then(async (codigo) => {
+    this.entradas.set(id, input)
+    void proc.fim.then(async (code) => {
       const e = this.entradas.get(id)
       if (!e || e.estado !== 'esperando') return
       e.mata = null
-      if (codigo !== 0) return this.falha(id, 'The ChatGPT sign-in did not finish. Start again.')
-      const st = await this.status(pasta)
-      if (!st.logado) return this.falha(id, 'Codex did not confirm the sign-in. Start again.')
+      if (code !== 0) return this.failure(id, 'The ChatGPT sign-in did not finish. Start again.')
+      const st = await this.status(folder)
+      if (!st.logado) return this.failure(id, 'Codex did not confirm the sign-in. Start again.')
       clearTimeout(e.vence)
       e.estado = 'pronta'
     })
-    return this.publica(entrada)
+    return this.open(input)
   }
 
-  private publica(e: EntradaCodex): EntradaCodex {
+  private open(e: CodexLoginAttempt): CodexLoginAttempt {
     const { id, workspaceId, pessoaId, contaId, pasta, url, codigo, estado, erro, criadaEm } = e
     return {
       id,
@@ -149,31 +151,31 @@ export class LoginsCodex {
     }
   }
 
-  entrada(id: string): EntradaCodex | null {
+  input(id: string): CodexLoginAttempt | null {
     const e = this.entradas.get(id)
-    return e ? this.publica(e) : null
+    return e ? this.open(e) : null
   }
 
-  fixaPasta(id: string, contaId: Id): string {
+  pinFolder(id: string, accountId: Id): string {
     const e = this.entradas.get(id)
     if (!e) throw new Error('sign-in disappeared')
     if (e.contaId) return e.pasta
-    const destino = pastaDaConta(this.o.dataDir, contaId)
-    rmSync(destino, { recursive: true, force: true })
-    renameSync(e.pasta, destino)
-    e.pasta = destino
-    e.contaId = contaId
-    return destino
+    const destination = accountFolder(this.o.dataDir, accountId)
+    rmSync(destination, { recursive: true, force: true })
+    renameSync(e.pasta, destination)
+    e.pasta = destination
+    e.contaId = accountId
+    return destination
   }
 
-  fecha(id: string) {
+  close(id: string) {
     const e = this.entradas.get(id)
     if (!e) return
     clearTimeout(e.vence)
     this.entradas.delete(id)
   }
 
-  cancela(id: string) {
+  cancel(id: string) {
     const e = this.entradas.get(id)
     if (!e) return
     e.mata?.()
@@ -182,7 +184,7 @@ export class LoginsCodex {
     this.entradas.delete(id)
   }
 
-  private falha(id: string, erro: string) {
+  private failure(id: string, error: string) {
     const e = this.entradas.get(id)
     if (!e) return
     e.mata?.()
@@ -190,26 +192,26 @@ export class LoginsCodex {
     clearTimeout(e.vence)
     if (!e.contaId) rmSync(e.pasta, { recursive: true, force: true })
     e.estado = 'falhou'
-    e.erro = erro
+    e.erro = error
     setTimeout(() => this.entradas.delete(id), 5 * 60_000).unref?.()
   }
 
-  private expira(id: string) {
+  private expire(id: string) {
     const e = this.entradas.get(id)
     if (!e || e.estado !== 'esperando') return
-    this.falha(id, 'The sign-in expired. Start again.')
+    this.failure(id, 'The sign-in expired. Start again.')
     e.estado = 'expirou'
   }
 }
 
-const porPasta = new Map<string, LoginsCodex>()
+const byFolder = new Map<string, LoginsCodex>()
 
-export function loginsCodexDe(o: { bin: string; dataDir: string }): LoginsCodex {
-  const chave = `${o.bin}|${o.dataDir}`
-  let l = porPasta.get(chave)
+export function loginsCodexOf(o: { bin: string; dataDir: string }): LoginsCodex {
+  const key = `${o.bin}|${o.dataDir}`
+  let l = byFolder.get(key)
   if (!l) {
     l = new LoginsCodex({ ...o, novoId: () => crypto.randomUUID() })
-    porPasta.set(chave, l)
+    byFolder.set(key, l)
   }
   return l
 }

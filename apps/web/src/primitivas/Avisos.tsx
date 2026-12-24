@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { useEvento } from '../ganchos/evento'
 import { Icone } from './Icone'
@@ -31,7 +31,7 @@ export function avisa(texto: string, o: { desfazer?: Aviso['desfazer']; erro?: b
 }
 
 export const avisaErro = (e: unknown) =>
-  avisa((e as Error).message || traduz('ui.toast.failed'), { erro: true })
+  avisa((e as Error).message || translate('ui.toast.failed'), { erro: true })
 
 function fecha(id: number) {
   lista = lista.map((a) => (a.id === id ? { ...a, saindo: true } : a))
@@ -79,19 +79,19 @@ export function Avisos() {
                 fecha(a.id)
                 try {
                   await a.desfazer?.()
-                  avisa(traduz('ui.toast.undone'))
+                  avisa(translate('ui.toast.undone'))
                 } catch (e) {
                   avisaErro(e)
                 }
               }}
             >
-              {traduz('ui.toast.undo')}
+              {translate('ui.toast.undo')}
             </button>
           )}
           <button
             type="button"
             className="aviso-fecha"
-            aria-label={traduz('ui.toast.close')}
+            aria-label={translate('ui.toast.close')}
             onClick={() => fecha(a.id)}
           >
             <Icone nome="x" tamanho={13} />

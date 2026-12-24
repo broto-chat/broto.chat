@@ -10,8 +10,8 @@
     "demo": "vite build -c vite.demo.config.ts"
   },
   "dependencies": {
-    "@broto/mascote": "workspace:*",
-    "@broto/tipos": "workspace:*",
+    "@broto/mascot": "workspace:*",
+    "@broto/types": "workspace:*",
     "@broto/tokens": "workspace:*",
     "@novnc/novnc": "1.7.0",
     "react": "19.3.1",

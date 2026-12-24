@@ -1,7 +1,7 @@
 import type { ajustesHistorico as en } from '../en/ajustesHistorico'
 
 export const ajustesHistorico: Record<keyof typeof en, string> = {
-  'settings.history.title': 'Histórico de mudanças',
+  'settings.history.title': 'Histórico',
   'settings.history.hint':
     'Toda mudança feita por uma pessoa ou pelo braço direito. Desfazer volta o valor de antes. O que foi apagado do cofre, dos apps ou das máquinas não volta.',
   'settings.history.filter': 'Filtrar',
@@ -17,4 +17,7 @@ export const ajustesHistorico: Record<keyof typeof en, string> = {
   'settings.history.onBehalf': ' · a pedido de {nome}',
   'settings.history.byProposal': ' · por proposta',
   'settings.history.undo': 'Desfazer',
+  'settings.history.tab.changes': 'Mudanças',
+  'settings.history.today': 'Hoje',
+  'settings.history.yesterday': 'Ontem',
 }

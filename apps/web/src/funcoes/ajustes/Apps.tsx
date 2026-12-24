@@ -1,4 +1,4 @@
-import { appOficial, CATALOGO_APPS, type Conexao, valeLeitura } from '@broto/tipos'
+import { APPS_CATALOG, type Connection, officialApp, validReading } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Ligacao, type NovaConexao } from '../../cliente/api'
@@ -21,7 +21,7 @@ import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
 import { IconeApp } from '../../primitivas/IconeApp'
 
-export const ESTADO: Record<Conexao['estado'], { papel: Papel; texto: string }> = {
+export const ESTADO: Record<Connection['estado'], { papel: Papel; texto: string }> = {
   new: {
     papel: 'neutro',
     get texto() {
@@ -70,18 +70,18 @@ export function ConectarApp({
 }: {
   app: string
   fecha: () => void
-  base?: Conexao
-  reconectar?: Conexao
+  base?: Connection
+  reconectar?: Connection
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const origem = reconectar ?? base
-  const modelo = CATALOGO_APPS.find((a) => a.id === (origem?.app ?? app))
+  const modelo = APPS_CATALOG.find((a) => a.id === (origem?.app ?? app))
   const proprio = !modelo
   const stdio = (origem?.transporte ?? modelo?.transporte) === 'stdio'
   const [nome, setNome] = useState(reconectar ? reconectar.nome : base ? '' : (modelo?.nome ?? ''))
-  const [transporte, setTransporte] = useState<Conexao['transporte']>(
+  const [transporte, setTransporte] = useState<Connection['transporte']>(
     origem?.transporte ?? modelo?.transporte ?? 'http',
   )
   const [url, setUrl] = useState(
@@ -594,7 +594,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
       <div className="modal-corpo resultado-conexao">
         {c.estado === 'connected' ? (
           <>
-            <Broto cor="vert" estado="respondeu" tamanho={104} interativo />
+            <Broto cor="vert" estado="replied" tamanho={104} interativo />
             <h3>{t('settings.apps.result.on', { nome: c.nome })}</h3>
             <p className="discreto">
               {plural('settings.apps.result.tools', c.ferramentas.length, { nome: c.nome })}
@@ -603,7 +603,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
           </>
         ) : ligacao.entrar && c.estado !== 'error' ? (
           <>
-            <Broto cor="ouro" estado="esperando" tamanho={104} interativo />
+            <Broto cor="ouro" estado="waiting" tamanho={104} interativo />
             <h3>{t('settings.apps.result.signIn')}</h3>
             <p className="discreto">{t('settings.apps.result.signInHint', { nome: c.nome })}</p>
             <a className="botao botao-principal" href={ligacao.entrar} target="_blank" rel="noreferrer">
@@ -612,7 +612,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
           </>
         ) : (
           <>
-            <Broto cor="rose" estado="falhou" tamanho={104} interativo />
+            <Broto cor="rose" estado="failed" tamanho={104} interativo />
             <h3>{t('settings.apps.result.failed')}</h3>
             <p className="erro-texto">{c.erro ?? t('settings.apps.result.unknown')}</p>
             <p className="discreto pequeno">{t('settings.apps.result.saved')}</p>
@@ -629,7 +629,7 @@ function Resultado({ ligacao, fecha }: { ligacao: Ligacao; fecha: () => void }) 
   )
 }
 
-export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
+export function ListaFerramentas({ conexao }: { conexao: Connection }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pode = useEstado((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
@@ -638,9 +638,9 @@ export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
   const [marcando, setMarcando] = useState<string | null>(null)
   useQuandoMuda([conexao], () => setC(conexao))
   if (!c.ferramentas.length) return null
-  const oficial = appOficial(c)
+  const oficial = officialApp(c)
   const mudaram = c.ferramentas.filter((f) => f.alterada).length
-  const marca = async (f: Conexao['ferramentas'][number], soLeitura: boolean) => {
+  const marca = async (f: Connection['ferramentas'][number], soLeitura: boolean) => {
     if (!f.impressao) return
     setMarcando(f.nome)
     try {
@@ -665,7 +665,7 @@ export function ListaFerramentas({ conexao }: { conexao: Conexao }) {
       {mudaram > 0 && <p className="aviso-linha atencao">{plural('settings.apps.tools.changed', mudaram)}</p>}
       <ul className="lista-ferramentas-app">
         {vistas.map((f) => {
-          const leitura = valeLeitura(c, f)
+          const leitura = validReading(c, f)
           return (
             <li key={f.nome}>
               <code>{f.nome}</code>

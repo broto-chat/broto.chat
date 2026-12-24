@@ -1,5 +1,5 @@
-import type { AlcanceApp, EstadoComputador, PonteApp } from '@broto/tipos'
-import { localeDaTela } from '@broto/tipos'
+import type { AppBridge, AppScope, ComputerState } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado, usePode } from '../../cliente/store'
@@ -15,14 +15,14 @@ import { partesDoBuild, textoParaCopiar } from './linhaDoBuild'
 import { TamanhoDoNotch, TelasDoNotch } from './NotchAjustes'
 import { Atividade, OApp } from './ServidorLocal'
 
-export const ponteDoApp = () => (window as unknown as { brotoApp?: PonteApp }).brotoApp?.computador
+export const ponteDoApp = () => (window as unknown as { brotoApp?: AppBridge }).brotoApp?.computador
 
 type Aba = 'geral' | 'pastas' | 'servidor' | 'atividade' | 'app'
 
 export function ComputadorSecao() {
   const { t, plural } = useT()
   const pc = ponteDoApp()
-  const [e, setE] = useState<EstadoComputador | null>(null)
+  const [e, setE] = useState<ComputerState | null>(null)
   const [aba, setAba] = useState<Aba>('geral')
   const [erro, setErro] = useState('')
   const recarrega = useCallback(() => {
@@ -61,7 +61,7 @@ export function ComputadorSecao() {
       <header className="ajustes-topo computador-topo">
         <span className="computador-icone">
           <Icone nome="computador" tamanho={30} />
-          <Broto cor="ouro" tamanho={18} estado={e.emUso.length ? 'trabalhando' : 'parado'} />
+          <Broto cor="ouro" tamanho={18} estado={e.emUso.length ? 'working' : 'idle'} />
         </span>
         <div>
           <h2>{e.nome}</h2>
@@ -85,7 +85,7 @@ export function ComputadorSecao() {
   )
 }
 
-export function VersaoInstalada({ e }: { e: EstadoComputador }) {
+export function VersaoInstalada({ e }: { e: ComputerState }) {
   const { t } = useT()
   const p = partesDoBuild(e)
   const [copiado, setCopiado] = useState(false)
@@ -149,14 +149,14 @@ const PAPEL: Record<string, { papel: 'pronto' | 'erro' | 'atencao'; texto: Chave
   talvez: { papel: 'atencao', texto: 'settings.computer.perm.maybe' },
 }
 
-const ALCANCE_ROTULO: Record<AlcanceApp['tipo'], Chave> = {
+const ALCANCE_ROTULO: Record<AppScope['tipo'], Chave> = {
   local: 'settings.computer.reach.tag.local',
   tailscale: 'settings.computer.reach.tag.tailscale',
   funnel: 'settings.computer.reach.tag.funnel',
   endereco: 'settings.computer.reach.tag.address',
 }
 
-function Geral({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
   const mac = e.plataforma === 'darwin'
   const rotuloDaPermissao = (estado: string) => {
@@ -324,7 +324,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
   )
 }
 
-function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+function QuemUsa({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
   const painel = useEstado((s) => s.painel)
   const podeMaquinas = usePode('maquinas.gerenciar')
@@ -403,7 +403,7 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
       {erro && <p className="erro-texto pequeno">{erro}</p>}
       {e.emUso.length > 0 && (
         <div className="em-uso">
-          <Broto cor="ouro" tamanho={22} estado="trabalhando" />
+          <Broto cor="ouro" tamanho={22} estado="working" />
           <span>
             {e.emUso
               .map(
@@ -421,7 +421,7 @@ function QuemUsa({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
   )
 }
 
-function Pastas({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+function Pastas({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
   const pastas: [string, string | null][] = [
     [t('settings.computer.folders.data'), e.pastas.dados],
@@ -462,9 +462,9 @@ function Pastas({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
   )
 }
 
-function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
+function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
-  const [tipo, setTipo] = useState<AlcanceApp['tipo']>(e.alcance.tipo)
+  const [tipo, setTipo] = useState<AppScope['tipo']>(e.alcance.tipo)
   const [endereco, setEndereco] = useState(e.alcance.tipo === 'endereco' ? e.alcance.endereco : '')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
@@ -671,7 +671,7 @@ function Servidor({ e, pc }: { e: EstadoComputador; pc: Ponte }) {
           {e.copias.lista.slice(0, 7).map((c) => (
             <Linha
               key={c.caminho}
-              titulo={new Date(c.em).toLocaleString(localeDaTela())}
+              titulo={new Date(c.em).toLocaleString(screenLocale())}
               texto={`${(c.bytes / 1024 / 1024).toFixed(1)} MB`}
             >
               <Botao

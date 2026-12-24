@@ -45,22 +45,32 @@ each new rule is a repeated correction nobody has to make again. (ADR 0091)
 ### 6. Strong from the first rule
 
 A client project's contract is born with the rules that hold in any codebase (no `any`, no disabled
-checks, no zero timers, no loose TODO or `console.log`, no new comments), adapted to the project's
-language and with today's cases adopted by the ratchet. (ADR 0196)
+checks, no zero timers, no loose TODO or `console.log`, no new comments, no file over 800 lines),
+adapted to the project's language and with today's cases adopted by the ratchet. Its gates come from
+the project's own check scripts (`package.json` scripts with the right package manager, `pytest` and
+`ruff`, `go test` and `go vet`, `cargo test` and `clippy`, `make test`), and only the ones that pass
+today: nothing goes red on day one. React projects are offered one more rule, effects only in named
+hooks, for the person to turn on. (ADR 0196, ADR 0208, ADR 0212)
 
-### 7. A second agent checks the work
+### 7. No repository left without a contract
+
+The first time an agent works in a repository with no contract, it opens a separate pull request
+that creates one, apart from the task. The person merges it or closes it, and broto remembers the
+answer: it does not ask again. (ADR 0209)
+
+### 8. A second agent checks the work
 
 At confidence levels 2 and 3, a pull request only merges with the verdict of another agent: one that did
 not write the code prepares a copy of the branch, runs the gates again, proves the behavior and reads
 the diff without trusting the description. Pushing the code counts as authorship, so nobody verifies
 their own work. (ADR 0092)
 
-### 8. Agents say what they understood before working
+### 9. Agents say what they understood before working
 
 Before long work, the agent restates the goal in its own words, in one sentence, so a
 misunderstanding shows up before the run is spent on it. (ADR 0089)
 
-### 9. Prompts are tested, not guessed
+### 10. Prompts are tested, not guessed
 
 Changes to how agents are instructed go through a blind evaluation: two versions do the same task
 with mock tools, a judge compares them in both orders without knowing which is new, and adherence is
@@ -68,13 +78,13 @@ read from what the agent actually did, not from what it says it did. It runs on 
 subscription. The first real run changed a decision: it showed the "restate the goal" sentence makes
 agents stop instead of opening a pull request they had not checked. (ADR 0200, ADR 0089)
 
-### 10. Built for many agents at once
+### 11. Built for many agents at once
 
 Agents reserve ADR numbers instead of guessing the next one, share a list of known test failures so
 nobody investigates the same failure twice, and name each screen by the project's function map.
 (ADR 0089)
 
-### 11. You stay in control
+### 12. You stay in control
 
 Risky actions stop and ask for approval, access is by tool group, and every action that writes is
 recorded. (ADR 0014, ADR 0021)

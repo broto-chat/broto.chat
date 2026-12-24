@@ -1,11 +1,11 @@
 import {
-  type AcaoDeReuniao,
-  MODELOS_REUNIAO,
-  type ResumoAntes,
-  type ResumoDeReuniao,
-  type Reuniao,
-  type TrechoReuniao,
-} from '@broto/tipos'
+  MEETING_MODELS,
+  type Meeting,
+  type MeetingAction,
+  type MeetingSnippet,
+  type MeetingSummary,
+  type SummaryBefore,
+} from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -24,8 +24,8 @@ export function AcaoNaLinha({
   parte,
 }: {
   ws: string
-  a: AcaoDeReuniao
-  aoMudar: (a: AcaoDeReuniao) => void
+  a: MeetingAction
+  aoMudar: (a: MeetingAction) => void
   parte: 'caixa' | 'depois'
 }) {
   const { t } = useT()
@@ -54,8 +54,8 @@ function VirarTarefa({
   aoMudar,
 }: {
   ws: string
-  a: AcaoDeReuniao
-  aoMudar: (a: AcaoDeReuniao) => void
+  a: MeetingAction
+  aoMudar: (a: MeetingAction) => void
 }) {
   const { t } = useT()
   const [virando, setVirando] = useState(false)
@@ -94,8 +94,8 @@ function LinhaDaAcao({
   daReuniao,
 }: {
   ws: string
-  a: AcaoDeReuniao
-  aoMudar: (a: AcaoDeReuniao) => void
+  a: MeetingAction
+  aoMudar: (a: MeetingAction) => void
   daReuniao?: string
 }) {
   const { t } = useT()
@@ -130,7 +130,7 @@ function LinhaDaAcao({
 
 export function AcoesAbertas({ ws }: { ws: string }) {
   const { t } = useT()
-  const [acoes, setAcoes] = useState<(AcaoDeReuniao & { titulo: string })[] | null>(null)
+  const [acoes, setAcoes] = useState<(MeetingAction & { titulo: string })[] | null>(null)
   useCarrega(() => api.acoesReunioes(ws).then(setAcoes, () => setAcoes(null)), [ws])
   const abertas = (acoes ?? []).filter((a) => !a.feita)
   if (!abertas.length) return null
@@ -170,7 +170,7 @@ export function MudarNotas({
   aoAplicar,
 }: {
   ws: string
-  r: Reuniao
+  r: Meeting
   aoAplicar: (texto: string) => void
 }) {
   const { t } = useT()
@@ -261,9 +261,9 @@ export function CorrigirNome({
   aoCorrigir,
 }: {
   ws: string
-  r: Reuniao
+  r: Meeting
   fecha: () => void
-  aoCorrigir: (d: { reuniao: Reuniao; trechos: TrechoReuniao[]; trocas: number }) => void
+  aoCorrigir: (d: { reuniao: Meeting; trechos: MeetingSnippet[]; trocas: number }) => void
 }) {
   const { t, plural } = useT()
   const [de, setDe] = useState('')
@@ -337,9 +337,9 @@ export function VersoesDasNotas({
   r,
   aoUsar,
 }: {
-  resumos: ResumoDeReuniao[]
-  r: Reuniao
-  aoUsar: (v: ResumoDeReuniao) => void
+  resumos: MeetingSummary[]
+  r: Meeting
+  aoUsar: (v: MeetingSummary) => void
 }) {
   const { t } = useT()
   const outras = resumos.filter((v) => v.texto !== r.resumo)
@@ -351,7 +351,7 @@ export function VersoesDasNotas({
         <span key={v.id}>
           {i > 0 && ' · '}
           <button type="button" className="link-botao" onClick={() => aoUsar(v)}>
-            {MODELOS_REUNIAO.find((m) => m.id === v.modelo)?.nome ?? v.modelo}
+            {MEETING_MODELS.find((m) => m.id === v.modelo)?.nome ?? v.modelo}
           </button>
         </span>
       ))}
@@ -362,7 +362,7 @@ export function VersoesDasNotas({
 export function AntesDaReuniao({ ws, eventoId }: { ws: string; eventoId: string }) {
   const { t, plural } = useT()
   const [aberto, setAberto] = useState(false)
-  const [r, setR] = useState<ResumoAntes | null | undefined>(undefined)
+  const [r, setR] = useState<SummaryBefore | null | undefined>(undefined)
   const abre = () => {
     setAberto((x) => !x)
     if (r === undefined) api.resumoAntes(ws, eventoId).then(setR, () => setR(null))

@@ -108,13 +108,13 @@ blocked.
   `apps/`, `packages/` and `scripts/`, outside tests. Line comment, block, JSDoc, end of
   line and JSX. What was relevant has its own place: business rule in `docs/`, decision in an ADR,
   what must not break in a test or a `broto.json` rule. When cleaning the legacy, comments
-  that hold a security reason (for example `apps/server/src/limite.ts` and `apps/server/src/scim.ts`)
+  that hold a security reason (for example `apps/server/src/limit.ts` and `apps/server/src/scim.ts`)
   become a test before they go.
 - **Extend `timer-zero`** to `requestAnimationFrame` and `requestIdleCallback`, the other ordering
   patches she cites. We have 9 `requestAnimationFrame` on the web: some are legitimate animation (the
-  mascot), so the rule excludes `packages/mascote` and `ui/Broto.tsx`.
+  mascot), so the rule excludes `packages/mascot` and `ui/Broto.tsx`.
 - **`arquivo-grande`**: a size rule (for example 800 lines) with a ratchet. The contract engine
-  today counts pattern occurrences; counting lines needs a new `tipo` in `packages/tipos/src/contrato.ts`.
+  today counts pattern occurrences; counting lines needs a new `tipo` in `packages/types/src/contract.ts`.
 
 ### 2. Rule proof and exceptions with a deadline (low cost, in the contract engine)
 
@@ -130,7 +130,7 @@ blocked.
 
 `apps/desktop/src` mixes main process, preloads and windows in the same folder. Today the preloads only
 import `electron`, which is right, but nothing guarantees it. In `scripts/fronteiras.ts`, a boundary per
-file: `preload*.ts` only imports `electron` and `@broto/tipos`. Better still, separate into
+file: `preload*.ts` only imports `electron` and `@broto/types`. Better still, separate into
 `apps/desktop/src/principal/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
 import the desktop.
 
@@ -142,20 +142,20 @@ collide the most:
 | File | Lines | Commits among the last 200 |
 | --- | --- | --- |
 | `apps/server/src/app.ts` | 8,205 | 58 |
-| `packages/tipos/src/index.ts` | 2,371 | 44 |
-| `packages/motor/src/ferramentas.ts` | 3,509 | 37 |
+| `packages/types/src/index.ts` | 2,371 | 44 |
+| `packages/engine/src/tools.ts` | 3,509 | 37 |
 | `apps/web/src/api.ts` | 978 | 35 |
 | `packages/db/src/index.ts` | 4,631 | 28 |
-| `apps/web/src/demo/servidor.ts` | 5,772 | 25 |
+| `apps/web/src/demo/server.ts` | 5,772 | 25 |
 
 With 50 agents in parallel (ADR 0093), each of these is a merge conflict and wasted context. The
 path:
 
-- **Routes per folder.** `apps/server/src/rotas/<area>/*.ts`, each file exports its routes, and a
+- **Routes per folder.** `apps/server/src/routes/<area>/*.ts`, each file exports its routes, and a
   registry discovers the files by name convention. `app.ts` only assembles. A new function does not touch
   `app.ts`.
 - **Engine tools per file**, with the same registry by convention.
-- **Types per domain** in `packages/tipos/src/<dominio>.ts`. It has begun: `voz.ts`, `icone.ts` and
+- **Types per domain** in `packages/types/src/<dominio>.ts`. It has begun: `voz.ts`, `icone.ts` and
   `computador.ts` are separate.
 - **Migration as she did it:** one domain per PR, callers migrated and the old path deleted in the same
   PR, with no re-export for compatibility. Afterwards, `arquivo-grande` with a ratchet keeps it from growing

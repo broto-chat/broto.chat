@@ -1,4 +1,4 @@
-import { enderecoDaRota } from '../packages/tipos/src/contrato'
+import { routeAddress } from '../packages/types/src/contract'
 
 export async function esperaOServidor(o: {
   endereco: string
@@ -7,7 +7,7 @@ export async function esperaOServidor(o: {
   intervaloMs?: number
 }): Promise<void> {
   if (!/^https?:/i.test(o.endereco)) return
-  const url = enderecoDaRota(o.endereco, '/')
+  const url = routeAddress(o.endereco, '/')
   const limiteMs = o.limiteMs ?? 60_000
   const ate = Date.now() + limiteMs
   const estado: { saiu: number | null } = { saiu: null }

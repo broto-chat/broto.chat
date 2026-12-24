@@ -32,7 +32,7 @@ function Tela() {
   const fotos = useFotosDoChapeu('coroa', async () => ['foto'])
   useAoAbrirConversa('c1', solta)
   const d = useDigitacao(() => ({ para: conta }), ['a'])
-  useConfiguracaoDoMascote(conta, { estado: 'parado' })
+  useConfiguracaoDoMascote(conta, { estado: 'idle' })
   useReacoesDoMascote(
     () => conta,
     'ag',

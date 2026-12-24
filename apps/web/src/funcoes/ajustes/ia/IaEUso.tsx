@@ -1,4 +1,4 @@
-import { type Agente, type ContaIa, type Esforco, PROVEDORES, type Provedor } from '@broto/tipos'
+import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api, type Provedores } from '../../../cliente/api'
 import type { ProvedoresComCodex } from '../../../cliente/codex'
@@ -19,7 +19,7 @@ import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
 import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
-import { TopoAjustes } from '../TopoAjustes'
+import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
 import { InstalaCodex } from './InstalaCodex'
@@ -58,9 +58,10 @@ function LogoIa({ provedor, tamanho = 34 }: { provedor: string; tamanho?: number
   )
 }
 
-const entraPorLogin = (c: ContaIa) => c.provedor === 'claude-code' || (c.provedor === 'codex' && !c.ultimos4)
+const entraPorLogin = (c: AiAccount) =>
+  c.provedor === 'claude-code' || (c.provedor === 'codex' && !c.ultimos4)
 
-function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente[] {
+function quemPensa(conta: AiAccount, contas: AiAccount[], agentes: Agent[]): Agent[] {
   const primeira = contas.find(
     (x) => x.provedor === conta.provedor && !x.removidaEm && (x.estado === 'active' || x.estado === 'limit'),
   )
@@ -74,7 +75,7 @@ function quemPensa(conta: ContaIa, contas: ContaIa[], agentes: Agente[]): Agente
   )
 }
 
-const nomes = (t: ReturnType<typeof useT>['t'], as: Agente[]) =>
+const nomes = (t: ReturnType<typeof useT>['t'], as: Agent[]) =>
   as.length === 0
     ? t('settings.ai.accounts.nobody')
     : t(as.length === 1 ? 'settings.ai.accounts.thinks.one' : 'settings.ai.accounts.thinks.other', {
@@ -89,37 +90,47 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
+  const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
+  const [adicionando, setAdicionando] = useState<{ reentra?: AiAccount } | null>(null)
+  const aba =
+    sub === 'uso' || sub === 'voz' || sub === 'claude' || sub === 'agentes' ? sub : ('contas' as const)
+  if (aba === 'claude')
+    return (
+      <>
+        <TopoAjustes titulo={t('settings.claude.title')} texto={t('settings.claude.intro')} />
+        <ClaudeSecao />
+      </>
+    )
   return (
     <>
-      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
-      <nav className="abas-pagina" aria-label={t('settings.ai.title')}>
-        {(
-          [
-            ['contas', t('settings.ai.tab.accounts'), ''],
-            ['claude', t('settings.claude.title'), '/claude'],
-            ['voz', t('settings.ai.tab.voice'), '/voz'],
-            ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
-          ] as [string, string, string][]
-        ).map(([k, nome, r]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => vai(`/w/${ws}/ajustes/ia${r}`)}
+      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')}>
+        {podeContas && (
+          <Botao
+            tipo="principal"
+            onClick={() => {
+              if (aba !== 'contas') vai(`/w/${ws}/ajustes/ia`)
+              setAdicionando({})
+            }}
           >
-            {nome}
-          </button>
-        ))}
-      </nav>
+            {t('settings.ai.accounts.add')}
+          </Botao>
+        )}
+      </TopoAjustes>
+      <AbasAjustes
+        rotulo={t('settings.ai.title')}
+        atual={aba}
+        abas={[
+          { chave: 'contas', nome: t('settings.ai.tab.accounts'), rota: 'ia' },
+          { chave: 'agentes', nome: t('settings.ai.tab.agents'), rota: 'ia/agentes' },
+          { chave: 'voz', nome: t('settings.ai.tab.voice'), rota: 'ia/voz' },
+          ...(podeUso ? [{ chave: 'uso', nome: t('settings.ai.tab.usage'), rota: 'ia/uso' }] : []),
+        ]}
+      />
       {aba === 'uso' ? (
         <>
           <MedidorDoPlano />
           <Uso semTopo />
         </>
-      ) : aba === 'claude' ? (
-        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -127,21 +138,28 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
           <DicionarioDaVoz />
         </>
       ) : (
-        <ContasDeIa />
+        <ContasDeIa aba={aba} adicionando={adicionando} setAdicionando={setAdicionando} />
       )}
     </>
   )
 }
 
-function ContasDeIa() {
+function ContasDeIa({
+  aba,
+  adicionando,
+  setAdicionando,
+}: {
+  aba: 'contas' | 'agentes'
+  adicionando: { reentra?: AiAccount } | null
+  setAdicionando: (v: { reentra?: AiAccount } | null) => void
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
-  const [contas, setContas] = useState<ContaIa[] | null>(null)
+  const [contas, setContas] = useState<AiAccount[] | null>(null)
   const [prov, setProv] = useState<Provedores | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const [adicionando, setAdicionando] = useState<{ reentra?: ContaIa } | null>(null)
   const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null)
   const [filtro, setFiltro] = useState<ProvedorDaLista | null>(null)
 
@@ -168,14 +186,14 @@ function ContasDeIa() {
     }
   }
   const visiveis = (contas ?? []).filter((c) => !c.removidaEm)
-  const remove = (c: ContaIa) =>
+  const remove = (c: AiAccount) =>
     tenta(async () => {
       await api.removeContaIa(ws, c.id)
       avisa(t('settings.ai.accounts.removed', { apelido: c.apelido }), {
         desfazer: () => tenta(() => api.restauraContaIa(ws, c.id)),
       })
     })
-  const move = (c: ContaIa, passo: -1 | 1) =>
+  const move = (c: AiAccount, passo: -1 | 1) =>
     tenta(() => {
       const ids = (contas ?? []).map((x) => x.id)
       const mesmas = visiveis.filter((x) => x.provedor === c.provedor)
@@ -190,9 +208,11 @@ function ContasDeIa() {
   const doCofre = (prov?.segredos ?? []).filter(
     (s) => ['ANTHROPIC_API_KEY', 'OPENAI_API_KEY'].includes(s.nome) && (s.guardado || s.noAmbiente),
   )
-  const grupos = (['claude-code', 'codex', 'anthropic', 'openai'] as Provedor[])
+  const grupos = (['claude-code', 'codex', 'anthropic', 'openai'] as Provider[])
     .map((p) => ({ p, contas: visiveis.filter((c) => c.provedor === p) }))
     .filter((g) => g.contas.length > 1)
+
+  if (aba === 'agentes') return <QuemPensa contas={visiveis} provedores={prov} />
 
   return (
     <>
@@ -439,7 +459,6 @@ function ContasDeIa() {
         </section>
       )}
 
-      <QuemPensa contas={visiveis} provedores={prov} />
       <ModelosLocais />
 
       {adicionando && (
@@ -461,19 +480,19 @@ function ContasDeIa() {
   )
 }
 
-function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: Provedores | null }) {
+function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores: Provedores | null }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
   if (!painel) return null
-  const pode = painel.cargo !== 'membro'
+  const pode = painel.cargo !== 'member'
   const modelosDe = (id: string) =>
     id === 'ollama'
       ? p?.ollama.modelos.length
         ? p.ollama.modelos
         : ['llama3.2']
-      : (PROVEDORES.find((x) => x.id === id)?.modelos ?? [])
-  const tipos = PROVEDORES.filter((x) => x.id !== 'demo')
+      : (PROVIDERS.find((x) => x.id === id)?.modelos ?? [])
+  const tipos = PROVIDERS.filter((x) => x.id !== 'demo')
   const comConta = contas.filter((c) => ['claude-code', 'codex', 'anthropic', 'openai'].includes(c.provedor))
   const opcoesAgente: Opcao[] = [
     ...comConta.map((c) => ({
@@ -489,12 +508,12 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
       grupo: t('settings.ai.who.byOrder'),
     })),
   ]
-  const valorDe = (a: Agente) => (a.contaIaId ? `conta:${a.contaIaId}` : `auto:${a.provedor}`)
-  const escolhe = async (a: Agente, v: string) => {
+  const valorDe = (a: Agent) => (a.contaIaId ? `conta:${a.contaIaId}` : `auto:${a.provedor}`)
+  const escolhe = async (a: Agent, v: string) => {
     setErro('')
     const [tipo, id] = v.split(':') as [string, string]
     const conta = tipo === 'conta' ? contas.find((c) => c.id === id) : undefined
-    const provedor = (conta?.provedor ?? id) as Provedor
+    const provedor = (conta?.provedor ?? id) as Provider
     const modelo = provedor === a.provedor ? a.modelo : (modelosDe(provedor)[0] ?? '')
     try {
       await api.mudaAgente(painel.workspace.id, a.id, { provedor, modelo, contaIaId: conta?.id ?? null })
@@ -507,7 +526,7 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
     setErro('')
     try {
       await api.ajusta(painel.workspace.id, {
-        ajustes: { cerebroPadrao: provedor ? { provedor: provedor as Provedor, modelo } : null },
+        ajustes: { cerebroPadrao: provedor ? { provedor: provedor as Provider, modelo } : null },
       })
       await recarrega()
     } catch (e) {
@@ -539,10 +558,10 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
       />
     )
   }
-  const ESFORCOS: Opcao<Esforco>[] = [
-    { valor: 'baixo', rotulo: t('settings.ai.who.effortLow') },
-    { valor: 'medio', rotulo: t('settings.ai.who.effortMedium') },
-    { valor: 'alto', rotulo: t('settings.ai.who.effortHigh') },
+  const ESFORCOS: Opcao<Effort>[] = [
+    { valor: 'low', rotulo: t('settings.ai.who.effortLow') },
+    { valor: 'medium', rotulo: t('settings.ai.who.effortMedium') },
+    { valor: 'high', rotulo: t('settings.ai.who.effortHigh') },
   ]
   return (
     <section className="grupo-apps">
@@ -582,6 +601,12 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
             />
           )}
         </li>
+        <li className="quem-pensa-colunas" aria-hidden="true">
+          <span>{t('settings.ai.who.colAgent')}</span>
+          <span>{t('settings.ai.who.colAccount')}</span>
+          <span>{t('settings.ai.who.colModel')}</span>
+          <span>{t('settings.ai.who.colEffort')}</span>
+        </li>
         {painel.agentes.map((a) => (
           <li key={a.id} className="linha-conta">
             <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={30} />
@@ -605,7 +630,7 @@ function QuemPensa({ contas, provedores: p }: { contas: ContaIa[]; provedores: P
                 api.mudaAgente(painel.workspace.id, a.id, { modelo: m }).catch((e) => setErro(e.message))
               }
             />
-            <Escolha<Esforco>
+            <Escolha<Effort>
               rotulo={t('settings.ai.who.effortOf', { nome: a.nome })}
               tamanho="p"
               variante="fantasma"

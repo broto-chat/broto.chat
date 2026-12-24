@@ -1,4 +1,4 @@
-import { nomeModo } from '@broto/tipos'
+import { modeName } from '@broto/types'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
@@ -62,7 +62,7 @@ export function PadroesDosAgentes() {
               onClick={() => vai(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
             >
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
-                modo: nomeModo(ws.ajustes.autonomia.modo),
+                modo: modeName(ws.ajustes.autonomia.modo),
               })}
               <Icone nome="direita" tamanho={13} />
             </button>

@@ -1,4 +1,4 @@
-import type { Integracao } from '@broto/tipos'
+import type { Integration } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -22,11 +22,11 @@ export function Integracoes() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const conversas = useEstado((e) => e.painel?.conversas)
-  const canais = (conversas ?? []).filter((c) => c.tipo === 'canal' && !c.arquivada)
-  const [lista, setLista] = useState<Integracao[] | null>(null)
+  const canais = (conversas ?? []).filter((c) => c.tipo === 'channel' && !c.arquivada)
+  const [lista, setLista] = useState<Integration[] | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [nova, setNova] = useState(false)
-  const [editando, setEditando] = useState<Integracao | null>(null)
+  const [editando, setEditando] = useState<Integration | null>(null)
   const [publico, setPublico] = useState(location.origin)
   const carrega = useCallback(() => {
     setFalhou(false)
@@ -68,7 +68,7 @@ export function Integracoes() {
         <Esqueleto rotulo={t('settings.apps.integrations.loading')} linhas={2} alturaMinima={100} />
       ) : lista.length === 0 ? (
         <div className="vazio-integracoes">
-          <Broto cor="bleu" tamanho={72} estado="parado" />
+          <Broto cor="bleu" tamanho={72} estado="idle" />
           <h3>{t('settings.apps.integrations.emptyTitle')}</h3>
           <p className="discreto">{t('settings.apps.integrations.emptyHint')}</p>
           <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>
@@ -177,7 +177,7 @@ function JanelaIntegracao({
   ws: string
   canais: { id: string; nome: string }[]
   endereco: string
-  editando?: Integracao
+  editando?: Integration
   fecha: () => void
 }) {
   const { t } = useT()

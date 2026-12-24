@@ -1,8 +1,8 @@
 import { statfs } from 'node:fs/promises'
 import { cpus, freemem, hostname, loadavg, platform, release, totalmem, uptime } from 'node:os'
-import { type DaMaquina, type DoServidor, type Ordem, VERSAO_PROTOCOLO } from '@broto/tipos'
-import { rodaComLimites } from '@broto/tipos/comando'
-import { GerenteDeProcessos } from '@broto/tipos/processos'
+import { type OfMachine, type OfServer, type Order, PROTOCOL_VERSION } from '@broto/types'
+import { runWithLimits } from '@broto/types/command'
+import { ProcessManager } from '@broto/types/processes'
 import { ambienteDoAgente, programasInstalados } from './ambiente'
 import { arquivo } from './arquivos'
 import { atualizaPrograma } from './atualiza'
@@ -32,7 +32,7 @@ const CODIGO_TOKEN_RECUSADO = 4001
 const ws = (http: string) => http.replace(/^http/, 'ws').replace(/\/$/, '')
 
 async function rodaComandoNaPasta(
-  o: Extract<Ordem, { tipo: 'exec' }>,
+  o: Extract<Order, { tipo: 'exec' }>,
   pasta: string,
   display: number | null,
   computador: boolean,
@@ -41,7 +41,7 @@ async function rodaComandoNaPasta(
     process.platform === 'win32'
       ? ['powershell', '-NoProfile', '-NonInteractive', '-Command', o.comando]
       : ['bash', '-lc', `set -o pipefail\n${o.comando}`]
-  const r = await rodaComLimites(
+  const r = await runWithLimits(
     cmd,
     {
       cwd: pasta,
@@ -65,7 +65,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
   const computador = Boolean(op.computador)
   const telas = computador ? new Computador(op.raiz, op.usa) : new Telas(op.raiz)
   const usos = new RegistroDeUso()
-  const processos = new GerenteDeProcessos()
+  const processos = new ProcessManager()
   const retratos = new Retratos(op.raiz)
   const ultimoRetrato = new Map<string, number>()
   const semRetrato = new Map<string, string>()
@@ -77,9 +77,9 @@ export function conectaMaquina(op: OpcoesMaquina) {
   let espera = 500
   let tentativa: ReturnType<typeof setTimeout> | undefined
 
-  const manda = (m: DaMaquina) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(m))
+  const manda = (m: OfMachine) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(m))
 
-  const obedece = async (o: Ordem): Promise<unknown> => {
+  const obedece = async (o: Order): Promise<unknown> => {
     if (
       o.tipo === 'tela' ||
       o.tipo === 'mouse' ||
@@ -137,12 +137,12 @@ export function conectaMaquina(op: OpcoesMaquina) {
       }
       case 'processo': {
         const pasta = telas.pasta(o.agente)
-        if (o.acao === 'listar') return { processos: processos.lista(o.agente, pasta) }
-        if (o.acao === 'ver') return processos.ve(o.agente, pasta, o.id, o.linhas)
-        if (o.acao === 'parar') return processos.para(o.agente, pasta, o.id)
+        if (o.acao === 'listar') return { processos: processos.list(o.agente, pasta) }
+        if (o.acao === 'ver') return processos.sees(o.agente, pasta, o.id, o.linhas)
+        if (o.acao === 'parar') return processos.target(o.agente, pasta, o.id)
         op.usa?.(o.agente, `processo: ${o.comando.slice(0, 80)}`)
         const display = telas.display(o.agente)
-        return processos.inicia({
+        return processos.start({
           agente: o.agente,
           pasta,
           comando: o.comando,
@@ -266,7 +266,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
       const r = computador ? recursosDoComputador() : recursos()
       manda({
         t: 'ola',
-        versao: VERSAO_PROTOCOLO,
+        versao: PROTOCOL_VERSION,
         sistema: {
           so: `${platform()} ${release()}`,
           host: hostname(),
@@ -283,16 +283,16 @@ export function conectaMaquina(op: OpcoesMaquina) {
       if (at) void atualizaPrograma({ servidor: op.servidor, ...at, log })
     }
     s.onmessage = async (e) => {
-      let m: DoServidor
+      let m: OfServer
       try {
-        m = JSON.parse(String(e.data)) as DoServidor
+        m = JSON.parse(String(e.data)) as OfServer
       } catch {
         return
       }
       if (m.t === 'pede') {
         if (m.nomeAgente && 'agente' in m.ordem) telas.nomeia(m.ordem.agente, m.nomeAgente)
         andamento.comeca(conexao, m.id, m.ordem.tipo)
-        let resposta: DaMaquina
+        let resposta: OfMachine
         try {
           resposta = { t: 'resposta', id: m.id, ok: true, dados: await obedece(m.ordem) }
         } catch (erro) {

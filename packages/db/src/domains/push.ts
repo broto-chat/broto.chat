@@ -1,0 +1,152 @@
+import { createHash } from 'node:crypto'
+import type { Id, Role, RunState } from '@broto/types'
+import { BaseDatabase } from '../base'
+import { n, or, s } from '../lines'
+
+const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 16)
+
+export class Push extends BaseDatabase {
+  savePush(personId: Id, i: { endpoint: string; p256dh: string; auth: string; nome?: string }) {
+    this.exec(
+      `INSERT INTO push_subscriptions (endpoint, person_id, p256dh, auth, name, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (endpoint) DO UPDATE SET person_id = excluded.person_id, p256dh = excluded.p256dh, auth = excluded.auth,
+         name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE push_subscriptions.name END`,
+      i.endpoint,
+      personId,
+      i.p256dh,
+      i.auth,
+      i.nome ?? '',
+      Date.now(),
+    )
+  }
+
+  pushDevices(personId: Id): { id: string; nome: string; app: boolean; criadoEm: number }[] {
+    return this.all(
+      'SELECT endpoint, name, created_at FROM push_subscriptions WHERE person_id = ? ORDER BY created_at',
+      personId,
+    ).map((l) => ({
+      id: deviceId(s(l.endpoint)),
+      nome: s(l.name),
+      app: s(l.endpoint).startsWith('expo:'),
+      criadoEm: n(l.created_at),
+    }))
+  }
+
+  deletePushById(id: string, personId: Id): boolean {
+    const l = this.all('SELECT endpoint FROM push_subscriptions WHERE person_id = ?', personId).find(
+      (x) => deviceId(s(x.endpoint)) === id,
+    )
+    if (!l) return false
+    this.exec('DELETE FROM push_subscriptions WHERE endpoint = ? AND person_id = ?', s(l.endpoint), personId)
+    return true
+  }
+
+  pushOf(personId: Id): { endpoint: string; p256dh: string; auth: string }[] {
+    return this.all(
+      'SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE person_id = ?',
+      personId,
+    ).map((l) => ({
+      endpoint: s(l.endpoint),
+      p256dh: s(l.p256dh),
+      auth: s(l.auth),
+    }))
+  }
+
+  deletePush(endpoint: string, personId?: Id) {
+    if (personId)
+      this.exec('DELETE FROM push_subscriptions WHERE endpoint = ? AND person_id = ?', endpoint, personId)
+    else this.exec('DELETE FROM push_subscriptions WHERE endpoint = ?', endpoint)
+  }
+
+  seenNotes(personId: Id): string[] {
+    return this.all('SELECT version FROM seen_release_notes WHERE person_id = ?', personId).map((r) =>
+      s(r.version),
+    )
+  }
+
+  seenNoteMark(personId: Id, version: string, inIn = Date.now()) {
+    this.exec(
+      'INSERT INTO seen_release_notes (person_id, version, seen_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+      personId,
+      version,
+      inIn,
+    )
+  }
+
+  working(): number {
+    return n(this.um("SELECT count(*) AS n FROM runs WHERE state IN ('running', 'queued')")?.n)
+  }
+
+  runsSince(workspaceId: Id, since: number) {
+    return this.all(
+      'SELECT agent_id, person_id, state, input_tokens, output_tokens FROM runs WHERE workspace_id = ? AND created_at >= ?',
+      workspaceId,
+      since,
+    ).map((l) => ({
+      agenteId: s(l.agent_id),
+      pessoaId: or<Id>(l.person_id),
+      estado: s(l.state) as RunState,
+      tokensEntrada: n(l.input_tokens),
+      tokensSaida: n(l.output_tokens),
+    }))
+  }
+
+  addMember(workspaceId: Id, personId: Id, role: Role) {
+    this.exec(
+      'INSERT OR IGNORE INTO members (workspace_id, person_id, role, created_at) VALUES (?, ?, ?, ?)',
+      workspaceId,
+      personId,
+      role,
+      Date.now(),
+    )
+  }
+
+  changeRole(workspaceId: Id, personId: Id, role: Role) {
+    this.exec(
+      'UPDATE members SET role = ? WHERE workspace_id = ? AND person_id = ?',
+      role,
+      workspaceId,
+      personId,
+    )
+  }
+
+  removeMember(workspaceId: Id, personId: Id) {
+    this.exec('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, personId)
+  }
+
+  setTokenScim(workspaceId: Id, hash: string | null) {
+    if (!hash) {
+      this.exec('DELETE FROM scim_tokens WHERE workspace_id = ?', workspaceId)
+      return
+    }
+    this.exec(
+      'INSERT OR REPLACE INTO scim_tokens (workspace_id, hash, created_at) VALUES (?, ?, ?)',
+      workspaceId,
+      hash,
+      Date.now(),
+    )
+  }
+
+  tokenScim(workspaceId: Id): { hash: string; criadoEm: number; usadoEm: number | null } | null {
+    const l = this.um('SELECT * FROM scim_tokens WHERE workspace_id = ?', workspaceId)
+    return l ? { hash: s(l.hash), criadoEm: n(l.created_at), usadoEm: or<number>(l.used_at) } : null
+  }
+
+  usedTokenScim(workspaceId: Id) {
+    this.exec('UPDATE scim_tokens SET used_at = ? WHERE workspace_id = ?', Date.now(), workspaceId)
+  }
+
+  deletePerson(id: Id) {
+    this.sql.transaction(() => {
+      this.exec('DELETE FROM card_actions WHERE person_id = ?', id)
+      this.exec('DELETE FROM cards WHERE person_id = ?', id)
+      this.exec('DELETE FROM recordings WHERE person_id = ?', id)
+      this.exec('UPDATE conversation_scope SET person_id = NULL WHERE person_id = ?', id)
+      this.exec('DELETE FROM people WHERE id = ?', id)
+    })()
+  }
+
+  deleteWorkspace(id: Id) {
+    this.exec('DELETE FROM workspaces WHERE id = ?', id)
+  }
+}

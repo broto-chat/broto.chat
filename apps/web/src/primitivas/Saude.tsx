@@ -1,4 +1,4 @@
-import { traduz, traduzPlural } from '@broto/tipos'
+import { translate, translatePlural } from '@broto/types'
 import type { ReactNode } from 'react'
 import { Botao } from './base'
 import { Icone } from './Icone'
@@ -8,19 +8,19 @@ export type EstadoSaude = 'ok' | 'atencao' | 'problema'
 export const ESTADO_SAUDE: Record<EstadoSaude, { texto: string; icone: string }> = {
   ok: {
     get texto() {
-      return traduz('ui.health.ok')
+      return translate('ui.health.ok')
     },
     icone: 'ok',
   },
   atencao: {
     get texto() {
-      return traduz('ui.health.attention')
+      return translate('ui.health.attention')
     },
     icone: 'aviso',
   },
   problema: {
     get texto() {
-      return traduz('ui.health.problem')
+      return translate('ui.health.problem')
     },
     icone: 'x',
   },
@@ -79,7 +79,7 @@ export function CartaoSaude({
 }) {
   const pior = piorEstado(estados)
   const problemas = estados.filter((e) => e !== 'ok').length
-  const resumo = problemas === 0 ? ESTADO_SAUDE.ok.texto : traduzPlural('ui.health.points', problemas)
+  const resumo = problemas === 0 ? ESTADO_SAUDE.ok.texto : translatePlural('ui.health.points', problemas)
   return (
     <section className={`saude-cartao saude-${pior}`} aria-label={titulo}>
       <header className="saude-cabeca">

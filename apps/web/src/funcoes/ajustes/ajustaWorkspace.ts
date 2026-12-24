@@ -1,9 +1,9 @@
-import type { AjustesWorkspace } from '@broto/tipos'
+import type { WorkspaceSettings } from '@broto/types'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
 import { avisa } from '../../primitivas/Avisos'
 
-type Mudanca = { nome?: string; ajustes?: Partial<AjustesWorkspace> }
+type Mudanca = { nome?: string; ajustes?: Partial<WorkspaceSettings> }
 
 export function useAjustaWorkspace(aoErro: (m: string) => void) {
   const ws = useEstado((e) => e.ws) as string

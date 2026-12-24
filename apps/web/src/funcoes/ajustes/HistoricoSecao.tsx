@@ -1,4 +1,4 @@
-import { type Mudanca, NOME_CAMPO, valorLegivel } from '@broto/tipos'
+import { FIELD_NAME, type ManagementChange, readableValue, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -6,16 +6,38 @@ import { resumoDaMudanca } from '../../comum/Gestao'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Etiqueta, iniciais, quando, Vazio } from '../../primitivas/base'
+import { Botao, Etiqueta, iniciais, Vazio } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
+import { AbasDoHistorico } from './AbasDoHistorico'
 import { TopoAjustes } from './TopoAjustes'
+
+const hora = (ms: number) =>
+  new Date(ms).toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })
+
+function porDia(lista: ManagementChange[]) {
+  const grupos: { dia: string; em: number; itens: ManagementChange[] }[] = []
+  for (const m of lista) {
+    const dia = new Date(m.criadoEm).toDateString()
+    const atual = grupos.at(-1)
+    if (atual?.dia === dia) atual.itens.push(m)
+    else grupos.push({ dia, em: m.criadoEm, itens: [m] })
+  }
+  return grupos
+}
+
+function nomeDoDia(t: ReturnType<typeof useT>['t'], ms: number) {
+  const dia = new Date(ms).toDateString()
+  if (dia === new Date().toDateString()) return t('settings.history.today')
+  if (dia === new Date(Date.now() - 86_400_000).toDateString()) return t('settings.history.yesterday')
+  return new Date(ms).toLocaleDateString(screenLocale(), { day: 'numeric', month: 'long' })
+}
 
 export function HistoricoSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = painel?.workspace.id ?? ''
-  const [lista, setLista] = useState<Mudanca[] | null>(null)
+  const [lista, setLista] = useState<ManagementChange[] | null>(null)
   const [filtro, setFiltro] = useState('')
   const [aberta, setAberta] = useState<string | null>(null)
   const [erro, setErro] = useState<{ id: string; texto: string } | null>(null)
@@ -33,7 +55,7 @@ export function HistoricoSecao() {
   if (!painel) return null
   const agente = (id: string | null) => painel.agentes.find((a) => a.id === id)
   const pessoa = (id: string | null) => painel.membros.find((m) => m.id === id)
-  const desfaz = async (m: Mudanca) => {
+  const desfaz = async (m: ManagementChange) => {
     setErro(null)
     try {
       await api.desfazMudanca(ws, m.id)
@@ -42,7 +64,7 @@ export function HistoricoSecao() {
     }
   }
   return (
-    <section className="grupo-ajustes">
+    <>
       <TopoAjustes titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
         <Escolha
           rotulo={t('settings.history.filter')}
@@ -65,85 +87,91 @@ export function HistoricoSecao() {
           ]}
         />
       </TopoAjustes>
+      <AbasDoHistorico atual="historico" />
       {!lista ? (
         <p className="discreto">{t('settings.history.loading')}</p>
       ) : lista.length === 0 ? (
         <Vazio
           titulo={t('settings.history.empty.title')}
           texto={t('settings.history.empty.hint')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
-        <ul className="historico-lista">
-          {lista.map((m) => {
-            const ag = m.autorTipo === 'agente' ? agente(m.autorId) : undefined
-            const p = m.autorTipo === 'pessoa' ? pessoa(m.autorId) : undefined
-            const emNome = m.autorTipo === 'agente' ? pessoa(m.emNomeDe) : undefined
-            const abre = aberta === m.id
-            const campos =
-              m.acao === 'apagar'
-                ? Object.entries(m.antes ?? {})
-                    .filter(([, v]) => v === null || typeof v !== 'object')
-                    .map(([k]) => k)
-                : Object.keys(m.depois)
-            const semVolta = m.acao === 'apagar' && ['cofre', 'conexao', 'maquina'].includes(m.alvoTipo)
-            return (
-              <li key={m.id} className={m.desfeitaEm ? 'desfeita' : ''}>
-                <div className="historico-linha">
-                  <span className="historico-autor" title={ag?.nome ?? p?.nome ?? ''}>
-                    {ag ? (
-                      <Broto cor={ag.cor} agenteId={ag.id} expressao={ag.expressao} tamanho={22} />
-                    ) : (
-                      <span className="avatar-pessoa pequeno">{iniciais(p?.nome ?? '?')}</span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    className="historico-texto"
-                    aria-expanded={abre}
-                    onClick={() => setAberta(abre ? null : m.id)}
-                  >
-                    <span>
-                      <strong>{ag?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
-                      {resumoDaMudanca(m).replace(/^./, (x) => x.toLowerCase())}
-                      {m.desfeitaEm && <Etiqueta papel="neutro">{t('settings.history.undone')}</Etiqueta>}
-                    </span>
-                    <span className="discreto pequeno">
-                      {quando(m.criadoEm)}
-                      {emNome ? t('settings.history.onBehalf', { nome: emNome.nome }) : ''}
-                      {m.propostaId ? t('settings.history.byProposal') : ''}
-                      {m.motivo ? ` · ${m.motivo}` : ''}
-                    </span>
-                  </button>
-                  {!m.desfeitaEm && m.acao !== 'desfazer' && !semVolta && (
-                    <Botao pequeno tipo="fantasma" icone="desfazer" onClick={() => desfaz(m)}>
-                      {t('settings.history.undo')}
-                    </Botao>
-                  )}
-                </div>
-                {erro?.id === m.id && <p className="erro-texto pequeno">{erro.texto}</p>}
-                {abre && (
-                  <dl className="historico-diff">
-                    {campos.map((k) => (
-                      <div key={k}>
-                        <dt>{NOME_CAMPO[k] ?? k}</dt>
-                        {m.antes && (
-                          <dd className="antes">
-                            <Icone nome="menos" tamanho={11} /> <code>{valorLegivel(m.antes[k])}</code>
-                          </dd>
+        porDia(lista).map((grupo) => (
+          <section key={grupo.dia} className="grupo-ajustes">
+            <h3>{nomeDoDia(t, grupo.em)}</h3>
+            <ul className="historico-lista">
+              {grupo.itens.map((m) => {
+                const ag = m.autorTipo === 'agent' ? agente(m.autorId) : undefined
+                const p = m.autorTipo === 'person' ? pessoa(m.autorId) : undefined
+                const emNome = m.autorTipo === 'agent' ? pessoa(m.emNomeDe) : undefined
+                const abre = aberta === m.id
+                const campos =
+                  m.acao === 'apagar'
+                    ? Object.entries(m.antes ?? {})
+                        .filter(([, v]) => v === null || typeof v !== 'object')
+                        .map(([k]) => k)
+                    : Object.keys(m.depois)
+                const semVolta = m.acao === 'apagar' && ['cofre', 'conexao', 'maquina'].includes(m.alvoTipo)
+                return (
+                  <li key={m.id} className={m.desfeitaEm ? 'desfeita' : ''}>
+                    <div className="historico-linha">
+                      <span className="historico-autor" title={ag?.nome ?? p?.nome ?? ''}>
+                        {ag ? (
+                          <Broto cor={ag.cor} agenteId={ag.id} expressao={ag.expressao} tamanho={22} />
+                        ) : (
+                          <span className="avatar-pessoa pequeno">{iniciais(p?.nome ?? '?')}</span>
                         )}
-                        <dd className="depois">
-                          <Icone nome="mais" tamanho={11} /> <code>{valorLegivel(m.depois[k])}</code>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+                      </span>
+                      <button
+                        type="button"
+                        className="historico-texto"
+                        aria-expanded={abre}
+                        onClick={() => setAberta(abre ? null : m.id)}
+                      >
+                        <span>
+                          <strong>{ag?.nome ?? p?.nome ?? t('settings.history.someone')}</strong>{' '}
+                          {resumoDaMudanca(m).replace(/^./, (x) => x.toLowerCase())}
+                          {m.desfeitaEm && <Etiqueta papel="neutro">{t('settings.history.undone')}</Etiqueta>}
+                        </span>
+                        <span className="discreto pequeno">
+                          {hora(m.criadoEm)}
+                          {emNome ? t('settings.history.onBehalf', { nome: emNome.nome }) : ''}
+                          {m.propostaId ? t('settings.history.byProposal') : ''}
+                          {m.motivo ? ` · ${m.motivo}` : ''}
+                        </span>
+                      </button>
+                      {!m.desfeitaEm && m.acao !== 'desfazer' && !semVolta && (
+                        <Botao pequeno tipo="fantasma" icone="desfazer" onClick={() => desfaz(m)}>
+                          {t('settings.history.undo')}
+                        </Botao>
+                      )}
+                    </div>
+                    {erro?.id === m.id && <p className="erro-texto pequeno">{erro.texto}</p>}
+                    {abre && (
+                      <dl className="historico-diff">
+                        {campos.map((k) => (
+                          <div key={k}>
+                            <dt>{FIELD_NAME[k] ?? k}</dt>
+                            {m.antes && (
+                              <dd className="antes">
+                                <Icone nome="menos" tamanho={11} /> <code>{readableValue(m.antes[k])}</code>
+                              </dd>
+                            )}
+                            <dd className="depois">
+                              <Icone nome="mais" tamanho={11} /> <code>{readableValue(m.depois[k])}</code>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))
       )}
-    </section>
+    </>
   )
 }

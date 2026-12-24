@@ -1,5 +1,5 @@
-import type { AjustesSso } from '@broto/tipos'
-import { localeDaTela } from '@broto/tipos'
+import type { SsoSettings } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -16,7 +16,7 @@ export function SsoSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [info, setInfo] = useState<{ segredoGuardado: boolean; volta: string; entrar: string } | null>(null)
-  const [rascunho, setRascunho] = useState<AjustesSso | null>(null)
+  const [rascunho, setRascunho] = useState<SsoSettings | null>(null)
   const [segredo, setSegredo] = useState('')
   const [dominio, setDominio] = useState('')
   const [teste, setTeste] = useState<{ ok: boolean; texto: string } | null>(null)
@@ -53,7 +53,7 @@ export function SsoSecao() {
       </>
     )
   const s = rascunho
-  const poe = (d: Partial<AjustesSso>) => {
+  const poe = (d: Partial<SsoSettings>) => {
     setSalvo(false)
     setRascunho({ ...s, ...d })
   }
@@ -99,11 +99,9 @@ export function SsoSecao() {
 
   return (
     <>
-      <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')} />
-      <section className="grupo-ajustes">
-        <div className="linha">
-          <h3>{t('settings.sso.domains.title')}</h3>
-          <span className="espaco" />
+      <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')}>
+        <span className="sso-ligado">
+          {t('settings.sso.toggle')}
           <Interruptor
             rotulo={t('settings.sso.toggle')}
             ligado={s.ativo}
@@ -113,7 +111,19 @@ export function SsoSecao() {
                 : poe({ ativo: v })
             }
           />
-        </div>
+        </span>
+        <Botao tipo="principal" onClick={salva} disabled={s.grupos.some((g) => !g.grupo.trim())}>
+          {t('settings.sso.save')}
+        </Botao>
+      </TopoAjustes>
+      {erro && (
+        <p className="erro-texto" role="alert">
+          {erro}
+        </p>
+      )}
+      {salvo && <p className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</p>}
+      <section className="grupo-ajustes">
+        <h3>{t('settings.sso.domains.title')}</h3>
         <div className="lista-ajustes">
           <Linha titulo={t('settings.sso.protocol')} texto={t('settings.sso.protocol.hint')}>
             <Escolha<'oidc' | 'saml'>
@@ -283,12 +293,12 @@ export function SsoSecao() {
             />
           </Linha>
           <Linha titulo={t('settings.sso.role.title')} texto={t('settings.sso.role.hint')}>
-            <Escolha<'admin' | 'membro'>
+            <Escolha<'admin' | 'member'>
               rotulo={t('settings.sso.role.title')}
               valor={s.cargoPadrao}
               muda={(v) => poe({ cargoPadrao: v })}
               opcoes={[
-                { valor: 'membro', rotulo: t('settings.sso.role.member') },
+                { valor: 'member', rotulo: t('settings.sso.role.member') },
                 { valor: 'admin', rotulo: t('settings.sso.role.admin') },
               ]}
             />
@@ -362,15 +372,6 @@ export function SsoSecao() {
       </section>
 
       <ScimSecao ws={ws} ligado={s.scim} muda={(v) => poe({ scim: v })} />
-
-      <div className="linha sso-rodape">
-        {erro && <span className="erro-texto">{erro}</span>}
-        {salvo && <span className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</span>}
-        <span className="espaco" />
-        <Botao tipo="principal" onClick={salva} disabled={s.grupos.some((g) => !g.grupo.trim())}>
-          {t('settings.sso.save')}
-        </Botao>
-      </div>
     </>
   )
 }
@@ -388,7 +389,7 @@ function ScimSecao({ ws, ligado, muda }: { ws: string; ligado: boolean; muda: (v
       .catch(() => {})
   useCarrega(carrega, [ws])
   const quando = (ms: number) =>
-    new Date(ms).toLocaleString(localeDaTela(), { dateStyle: 'short', timeStyle: 'short' })
+    new Date(ms).toLocaleString(screenLocale(), { dateStyle: 'short', timeStyle: 'short' })
   return (
     <section className="grupo-ajustes">
       <div className="linha">

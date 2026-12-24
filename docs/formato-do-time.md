@@ -2,7 +2,7 @@
 
 broto.chat exports a workspace's team as an open JSON, and imports the same file back
 (into this or another workspace). Any app can read and write this format. The types are in
-`packages/tipos/src/time.ts`.
+`packages/types/src/time.ts`.
 
 ```json
 {
@@ -46,8 +46,8 @@ broto.chat exports a workspace's team as an open JSON, and imports the same file
 
 - **chave**: the item's id at the origin. It links items together (the routine points to the agent and the channel
   by key) and tells a new import of the same file what it already brought.
-- **agentes**: `cor`, `expressao` and `chapeu` use the Broto values (`CORES_BROTO`,
-  `EXPRESSOES_BROTO`, `CHAPEUS_BROTO`); an unknown value falls back to a random pick. `principal` marks the
+- **agentes**: `cor`, `expressao` and `chapeu` use the Broto values (`BROTO_COLORS`,
+  `BROTO_EXPRESSIONS`, `BROTO_HATS`); an unknown value falls back to a random pick. `principal` marks the
   agent that coordinates the team. The AI model is not in the file.
 - **canais**: `sempre: true` means the agent answers every message in the channel; otherwise, only
   when called.

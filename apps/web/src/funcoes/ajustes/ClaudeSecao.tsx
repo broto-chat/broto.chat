@@ -1,4 +1,4 @@
-import { localeDaTela } from '@broto/tipos'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
@@ -26,7 +26,7 @@ export function ClaudeSecao() {
   const gera = async () => {
     setErro('')
     try {
-      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(localeDaTela())}`)
+      const { token } = await api.criaToken(`Claude ${new Date().toLocaleDateString(screenLocale())}`)
       setEndereco(`${publico}/api/mcp/person/${token}`)
     } catch (e) {
       setErro((e as Error).message)
@@ -41,7 +41,6 @@ export function ClaudeSecao() {
   const comando = `claude mcp add --transport http broto ${endereco}`
   return (
     <>
-      <p className="discreto">{t('settings.claude.hint')}</p>
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!endereco ? (

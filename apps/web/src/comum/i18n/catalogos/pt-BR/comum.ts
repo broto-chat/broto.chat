@@ -1,6 +1,9 @@
 import type { comum as en } from '../en/comum'
 
 export const comum: Record<keyof typeof en, string> = {
+  'common.code.label': 'código',
+  'common.code.copy': 'Copiar',
+  'common.code.copied': 'Copiado',
   'common.cards.login': 'Login',
   'common.cards.key': 'Chave',
   'common.cards.userPlaceholder': 'usuário',

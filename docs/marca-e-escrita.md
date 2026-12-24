@@ -14,7 +14,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 1. The mascot went through a felt plush, a voxel cat and a blue glass icon.
 2. In December 2026 it became the six-petal glass flower. It is the final shape. Clothes
    were left out; hats came in as 3D models that follow each gesture and gaze without covering
-   the eyes. In broto.chat, today, the Christmas beanie and the witch hat (`CHAPEUS_BROTO`).
+   the eyes. In broto.chat, today, the Christmas beanie and the witch hat (`BROTO_HATS`).
 3. Gold won because the yellow Broto looks like a little star. There was an idea to rename it with an astronomy
    theme; the name Broto stayed.
 4. The brand was born from an identity study for an "AI employee with its own computer" product
@@ -38,7 +38,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
   Component `<broto-pet>`, including in the desktop app's welcome.
 - **Engine rules:** no Vue, no DOM, no clock; the eye never grows when turning; saccades are
   jumps; blinks and saccades with a fixed seed (two Brotos make the same gestures).
-- **In broto.chat:** each agent picks a color (`coresDoBroto` in `packages/tokens`) and a resting
+- **In broto.chat:** each agent picks a color (`brotoColors` in `packages/tokens`) and a resting
   expression. Reactions, states and drawing cost are in [produto.md](produto.md#the-living-broto).
 - **Gold belongs to the Broto and to what needs you.** Never on a regular button, never as a text color
   on a light background.
@@ -58,7 +58,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 ## How broto.chat writes
 
 It applies to the interface text, the documents and the agents' replies. For the agents, the
-rule is in the system prompt of every run (`COMO_ESCREVER` in `packages/motor/src/motor.ts`).
+rule is in the system prompt of every run (`AS_WRITE` in `packages/engine/src/engine.ts`).
 
 - The language is English. The interface is translated with i18n (English is the source, `pt-BR`
   and others are catalogs), and agents answer in the language of the person (`pessoa.idioma`).
@@ -76,9 +76,9 @@ rule is in the system prompt of every run (`COMO_ESCREVER` in `packages/motor/sr
 An agent has a **person's name**, short and subtle: Lia, Tutu, Max. What it does goes in "role", not in the
 name ("Dev SIM 1" is a role disguised as a name).
 
-- The suggestion list is `NOMES_DE_AGENTE` and `sugereNomes` returns the ones the team does not use yet
-  (`packages/tipos/src/gestao.ts`). The app shows the suggestions when creating an agent.
-- `problemaDoNome` rejects a name with a number, with more than two words, with more than 14 letters or that
+- The suggestion list is `AGENT_NAMES` and `suggestNames` returns the ones the team does not use yet
+  (`packages/types/src/management.ts`). The app shows the suggestions when creating an agent.
+- `nameProblem` rejects a name with a number, with more than two words, with more than 14 letters or that
   is a role (dev, agent, bot and the like). The right-hand agent gets the rejection with suggestions.
 
 The rule came from a real conversation in which the main agent wanted to create "Dev SIM 1" and "Dev SIM 2".

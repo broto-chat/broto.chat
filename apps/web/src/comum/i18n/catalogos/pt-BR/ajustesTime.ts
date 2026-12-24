@@ -35,7 +35,7 @@ export const ajustesTime: Record<keyof typeof en, string> = {
   'settings.team.detail.memoryOf': 'de {nome}',
   'settings.team.detail.anAgent': 'um agente',
   'settings.team.detail.teamBrain': 'vai para o cérebro do time',
-  'settings.team.title': 'Importar e exportar',
+  'settings.team.title': 'Trazer e levar o time',
   'settings.team.hint':
     'Traga os agentes que você já tem em outro app, com as instruções, habilidades, canais, rotinas e memórias. Ou leve o time daqui num arquivo aberto.',
   'settings.team.bring': 'Trazer de outro app',

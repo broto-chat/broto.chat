@@ -49,7 +49,7 @@ Screens use only the kit in `src/ui` (ADR 0114 and 0115): `Texto` with the syste
 
 ## Broto
 
-The drawing is the same engine as the mascot repository, copied into `packages/mascote` (ADR 0116). If the mascot changed, bring the copy and check it:
+The drawing is the same engine as the mascot repository, copied into `packages/mascot` (ADR 0116). If the mascot changed, bring the copy and check it:
 
 ```bash
 bun scripts/traz-mascote.ts ../broto-chat-mascot
@@ -58,7 +58,7 @@ bun scripts/confere-mascote.ts ../broto-chat-mascot --sem-build
 
 Without the folder, both use `MASCOT_DIR`; `confere-mascote` with neither a folder nor `MASCOT_DIR` clones the mascot repository (needs network). `traz-mascote` replaces the whole folder with the mascot's non-test `src/motor/*.ts`. `--sem-build` skips the `broto-pet.js` check, which needs pnpm.
 
-`ui/Broto.tsx` draws the frames with react-native-svg; `BrotoDoAgente` carries the agent's look. Reactions come from `lib/brotoVivo.ts`, with the same behavior as the web (`@broto/mascote/comportamento`).
+`ui/Broto.tsx` draws the frames with react-native-svg; `BrotoDoAgente` carries the agent's look. Reactions come from `lib/brotoVivo.ts`, with the same behavior as the web (`@broto/mascot/comportamento`).
 
 - Three taps within 1 s on an agent's Broto and it gets angry (humorously), as on the web.
 - The first large (40 or more) interactive Broto of the session looks around the room when opened.

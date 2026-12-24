@@ -1,4 +1,4 @@
-import { catalogosDoTipos } from '@broto/tipos'
+import { typeCatalogs } from '@broto/types'
 import type { en } from './en'
 import { agente } from './pt-BR/agente'
 import { ajustes } from './pt-BR/ajustes'
@@ -88,5 +88,5 @@ export const ptBR: Record<keyof typeof en, string> = {
   ...ajustesServidor,
   ...agente,
   ...equipe,
-  ...catalogosDoTipos['pt-BR'],
+  ...typeCatalogs['pt-BR'],
 }

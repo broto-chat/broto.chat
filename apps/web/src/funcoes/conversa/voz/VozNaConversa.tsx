@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'
@@ -50,15 +50,7 @@ function tocaAudio(audio: Blob): Toque {
 const ehCampo = (t: EventTarget | null) =>
   (t as HTMLElement | null)?.closest?.('textarea, input, select, [contenteditable="true"]') != null
 
-export function VozNaConversa({
-  ws,
-  conversaId,
-  agente,
-}: {
-  ws: string
-  conversaId: string
-  agente: Agente
-}) {
+export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversaId: string; agente: Agent }) {
   const { t } = useT()
   const [estado, setEstado] = useState<EstadoDaVoz | null>(null)
   const [modo, setModo] = usePreferencia<ModoDaVoz>('voz-modo', 'maos-livres')
@@ -109,7 +101,7 @@ export function VozNaConversa({
   useAvisos((a) => {
     if (a.tipo !== 'mensagem' || a.conversaId !== conversaId) return
     const m = a.mensagem
-    if (m.threadId || m.autorTipo !== 'agente' || !m.texto) return
+    if (m.threadId || m.autorTipo !== 'agent' || !m.texto) return
     sessao.current?.recebeResposta(m.id, m.texto, m.criadoEm)
   }, estado !== null)
 
@@ -145,12 +137,11 @@ export function VozNaConversa({
     return (
       <button
         type="button"
-        className="busca-conversa-abre voz-conversa-abre"
+        className="conversa-menu-linha"
         aria-label={t('chat.voice.talkTo', { nome: agente.nome })}
-        title={t('chat.voice.talkTo', { nome: agente.nome })}
         onClick={comeca}
       >
-        <Icone nome="som" tamanho={15} />
+        <span>{t('chat.voice.talkTo', { nome: agente.nome })}</span>
       </button>
     )
 
@@ -161,7 +152,7 @@ export function VozNaConversa({
           cor={agente.cor}
           agenteId={agente.id}
           tamanho={26}
-          estado={estado === 'pensando' ? 'pensando' : 'parado'}
+          estado={estado === 'pensando' ? 'thinking' : 'idle'}
         />
       </span>
       <span className="barra-voz-nivel" ref={nivel} aria-hidden="true" />

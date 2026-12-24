@@ -1,4 +1,4 @@
-import { localeDaTela, traduz } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/types'
 import { type KeyboardEvent, type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePosicaoDoBalao } from '../ganchos/balao'
@@ -260,7 +260,7 @@ const deIso = (s: string) => {
 }
 const semana = () =>
   Array.from({ length: 7 }, (_, i) =>
-    new Date(2024, 0, 7 + i).toLocaleDateString(localeDaTela(), { weekday: 'narrow' }),
+    new Date(2024, 0, 7 + i).toLocaleDateString(screenLocale(), { weekday: 'narrow' }),
   )
 
 export function DataEscolha({
@@ -347,7 +347,7 @@ export function DataEscolha({
   }
   const texto = escolhido
     ? escolhido
-        .toLocaleDateString(localeDaTela(), {
+        .toLocaleDateString(screenLocale(), {
           day: 'numeric',
           month: 'short',
           ...(escolhido.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
@@ -383,21 +383,21 @@ export function DataEscolha({
           <button
             type="button"
             className="botao-icone"
-            aria-label={traduz('ui.calendar.previous')}
+            aria-label={translate('ui.calendar.previous')}
             onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1))}
           >
             <Icone nome="esquerda" tamanho={15} />
           </button>
           <strong>
             {(() => {
-              const titulo = mes.toLocaleDateString(localeDaTela(), { month: 'long', year: 'numeric' })
+              const titulo = mes.toLocaleDateString(screenLocale(), { month: 'long', year: 'numeric' })
               return titulo.charAt(0).toUpperCase() + titulo.slice(1)
             })()}
           </strong>
           <button
             type="button"
             className="botao-icone"
-            aria-label={traduz('ui.calendar.next')}
+            aria-label={translate('ui.calendar.next')}
             onClick={() => setMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1))}
           >
             <Icone nome="direita" tamanho={15} />
@@ -420,7 +420,7 @@ export function DataEscolha({
                 data-dia={s}
                 tabIndex={s === foco ? 0 : -1}
                 aria-pressed={s === valor}
-                aria-label={d.toLocaleDateString(localeDaTela(), {
+                aria-label={d.toLocaleDateString(screenLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
@@ -435,11 +435,11 @@ export function DataEscolha({
         </div>
         <div className="calendario-rodape">
           <button type="button" className="link-botao pequeno" onClick={() => escolhe(hoje)}>
-            {traduz('ui.calendar.today')}
+            {translate('ui.calendar.today')}
           </button>
           {limpar && valor && (
             <button type="button" className="link-botao pequeno" onClick={() => escolhe('')}>
-              {traduz('ui.calendar.clear')}
+              {translate('ui.calendar.clear')}
             </button>
           )}
         </div>
@@ -548,7 +548,7 @@ export function Numero({
     <span className="numero" role="group" aria-label={rotulo}>
       <button
         type="button"
-        aria-label={traduz('ui.number.less')}
+        aria-label={translate('ui.number.less')}
         disabled={valor <= min}
         onClick={() => poe(valor - passo)}
       >
@@ -569,7 +569,7 @@ export function Numero({
       />
       <button
         type="button"
-        aria-label={traduz('ui.number.more')}
+        aria-label={translate('ui.number.more')}
         disabled={valor >= max}
         onClick={() => poe(valor + passo)}
       >

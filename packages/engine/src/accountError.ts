@@ -1,6 +1,6 @@
 import { describeError, redact, type WorkspaceLanguage } from '@broto/types'
 import { rootTranslator } from './catalogs/root'
-import { languageWhen } from './engine/common'
+import { type EngineLog, languageWhen } from './engine/common'
 
 export type AccountErrorCode =
   | 'sem_conta'
@@ -212,7 +212,12 @@ export function classifyHttp(provider: string, status: number, body: string): Ac
   return e.codigo === 'falha_do_provedor' || e.codigo === 'limite_esgotado' ? null : e
 }
 
-export function logRaw(error: unknown): void {
-  if (error instanceof AccountError) console.error('[motor] provedor', error.codigo, redact(error.bruto))
-  else console.error('[motor] erro', describeError(error))
+export function logRaw(
+  log: Pick<EngineLog, 'error'>,
+  error: unknown,
+  fields: Record<string, unknown> = {},
+): void {
+  if (error instanceof AccountError)
+    log.error('provider refused', { ...fields, codigo: error.codigo, erro: redact(error.bruto) })
+  else log.error('error', { ...fields, erro: describeError(error) })
 }

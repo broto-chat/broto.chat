@@ -74,5 +74,8 @@ test('save run as a skill: enters as a proposal, without arguments or secret (#9
   // proposta não vale para agente nenhum até ativar
   expect(database.skillByName(ws, 'resumo')).toBeNull()
   expect((await request('POST', route, { nome: 'resumo' })).status).toBe(409)
-  expect((await request('POST', `/api/w/${ws}/skills/${r.dados.habilidade.id}/activate`)).status).toBe(200)
+  const activate = `/api/w/${ws}/skills/${r.dados.habilidade.id}/activate`
+  expect((await request('POST', activate, {})).status).toBe(400)
+  const { lida } = (await request('GET', activate.replace('/activate', '/review'))).dados
+  expect((await request('POST', activate, { confirmo: true, lida })).status).toBe(200)
 })

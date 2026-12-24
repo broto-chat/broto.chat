@@ -221,7 +221,7 @@ describe('bringing a team from another manager', () => {
     const { pede, ws } = await cadastra('modo@ex.com')
     await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle, escolha: ['agente:a2'] })
     const quirino = database.agentByName(ws, 'Quirino')?.id as string
-    const general = database.channels(ws).find((c) => c.nome === 'geral')?.id as string
+    const general = database.channels(ws).find((c) => c.nome === 'general')?.id as string
     database.addParticipant(general, { tipo: 'agent', id: quirino })
     database.updateConversation(general, { respostas: { [quirino]: 'chamado' } })
     const both = structuredClone(bundle)

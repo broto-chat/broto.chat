@@ -14,18 +14,29 @@ import {
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, type Line, n, newId, or, s, toWorkspace } from '../lines'
+import { SERVER_OWNER_KEY } from '../serverOwnerMigration'
 
 export class People extends BaseDatabase {
   createPerson(email: string, name: string, hashPassword: string): Person {
     const p = { id: newId(), email: email.trim().toLowerCase(), nome: name.trim(), criadoEm: Date.now() }
-    this.exec(
-      'INSERT INTO people (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
-      p.id,
-      p.email,
-      p.nome,
-      hashPassword,
-      p.criadoEm,
-    )
+    this.sql.transaction(() => {
+      const emptyServer = this.countPeople() === 0
+      this.exec(
+        'INSERT INTO people (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
+        p.id,
+        p.email,
+        p.nome,
+        hashPassword,
+        p.criadoEm,
+      )
+      if (emptyServer)
+        this.exec(
+          'INSERT OR REPLACE INTO server_state (key, value, updated_at) VALUES (?, ?, ?)',
+          SERVER_OWNER_KEY,
+          JSON.stringify(p.id),
+          p.criadoEm,
+        )
+    })()
     return this.toPerson({
       id: p.id,
       email: p.email,
@@ -45,6 +56,23 @@ export class People extends BaseDatabase {
           totpUltimoPasso: or<number>(l.totp_last_step),
         }
       : null
+  }
+
+  serverOwnerId(): Id | null {
+    const l = this.um('SELECT value FROM server_state WHERE key = ?', SERVER_OWNER_KEY)
+    return l ? json<Id | null>(l.value, null) : null
+  }
+
+  hasServerOwner(workspaceId: Id): boolean {
+    const owner = this.serverOwnerId()
+    if (!owner) return false
+    return Boolean(
+      this.um(
+        "SELECT 1 FROM members WHERE workspace_id = ? AND person_id = ? AND role = 'owner'",
+        workspaceId,
+        owner,
+      ),
+    )
   }
 
   oldestPerson(): Person | null {

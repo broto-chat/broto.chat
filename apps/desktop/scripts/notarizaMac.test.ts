@@ -2,10 +2,10 @@ import { afterAll, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { appsDoMac, resultadoDaNotarizacao } from './notarizaMac'
+import { macApps, notarizationResult } from './notarizaMac'
 
-const raiz = temporaryFolder('notariza-mac-')
-afterAll(() => rmSync(raiz, { recursive: true, force: true }))
+const root = temporaryFolder('notariza-mac-')
+afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 /** A build with the requested apps and zips, as empacota.ts leaves it. */
 function build(apps: string[], zips: string[]) {
@@ -13,7 +13,7 @@ function build(apps: string[], zips: string[]) {
   for (const arch of apps)
     mkdirSync(join(b, 'pacote', `broto.chat-darwin-${arch}`, 'broto.chat.app'), { recursive: true })
   mkdirSync(join(b, 'pacote', 'broto.chat-win32-x64'), { recursive: true })
-  for (const nome of zips) writeFileSync(join(b, nome), 'zip')
+  for (const name of zips) writeFileSync(join(b, name), 'zip')
   return b
 }
 
@@ -21,7 +21,7 @@ const ZIPS = ['broto.chat-0.3.0-mac-arm64.zip', 'broto.chat-0.3.0-mac-x64.zip']
 
 test('finds both Mac apps and the zip of each, named as empacota.ts names them', () => {
   const b = build(['x64', 'arm64'], [...ZIPS, 'broto.chat-0.3.0-windows-x64.zip'])
-  expect(appsDoMac(b, '0.3.0')).toEqual([
+  expect(macApps(b, '0.3.0')).toEqual([
     {
       arch: 'arm64',
       app: join(b, 'pacote', 'broto.chat-darwin-arm64', 'broto.chat.app'),
@@ -36,29 +36,29 @@ test('finds both Mac apps and the zip of each, named as empacota.ts names them',
 })
 
 test('fails when the arm64 app is gone and only the zip is left (never publishes without notarizing)', () => {
-  expect(() => appsDoMac(build(['x64'], ZIPS), '0.3.0')).toThrow('arm64')
+  expect(() => macApps(build(['x64'], ZIPS), '0.3.0')).toThrow('arm64')
 })
 
 test('fails when the zip of one architecture is missing', () => {
-  expect(() => appsDoMac(build(['arm64', 'x64'], [ZIPS[0] as string]), '0.3.0')).toThrow('x64')
+  expect(() => macApps(build(['arm64', 'x64'], [ZIPS[0] as string]), '0.3.0')).toThrow('x64')
 })
 
 test('fails with a Mac zip that belongs to no app in the build', () => {
   const b = build(['arm64', 'x64'], [...ZIPS, 'broto.chat-0.2.9-mac-arm64.zip'])
-  expect(() => appsDoMac(b, '0.3.0')).toThrow('no app')
+  expect(() => macApps(b, '0.3.0')).toThrow('no app')
 })
 
 test('fails without a build', () => {
-  expect(() => appsDoMac(join(raiz, 'nada'), '0.3.0')).toThrow('missing')
+  expect(() => macApps(join(root, 'nada'), '0.3.0')).toThrow('missing')
 })
 
 test('reads the notarytool response', () => {
-  expect(resultadoDaNotarizacao('{"id":"abc-1","status":"Accepted","message":"ok"}')).toEqual({
+  expect(notarizationResult('{"id":"abc-1","status":"Accepted","message":"ok"}')).toEqual({
     id: 'abc-1',
     aceito: true,
     status: 'Accepted',
   })
-  expect(resultadoDaNotarizacao('{"id":"abc-2","status":"Invalid"}').aceito).toBe(false)
-  expect(resultadoDaNotarizacao('{}')).toEqual({ id: '', aceito: false, status: 'unknown' })
-  expect(() => resultadoDaNotarizacao('Error: HTTP 401')).toThrow('JSON')
+  expect(notarizationResult('{"id":"abc-2","status":"Invalid"}').aceito).toBe(false)
+  expect(notarizationResult('{}')).toEqual({ id: '', aceito: false, status: 'unknown' })
+  expect(() => notarizationResult('Error: HTTP 401')).toThrow('JSON')
 })

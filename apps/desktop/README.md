@@ -38,7 +38,9 @@ and passwords lives in the system vault (Keychain, DPAPI, libsecret) when the ap
 signature. In today's ad-hoc app (no Team ID), the Keychain would ask for approval on every rebuild
 and the server would hang waiting; so the secret lives in the `segredo` file (0600) in the data
 folder. On the first launch after the change, the old Keychain secret is migrated (one last
-approval prompt) and the `segredo.keychain` file becomes `segredo.keychain.migrado`.
+approval prompt) and the `segredo.keychain` file becomes `segredo.keychain.migrado`. If that read fails, the server does not start and no new
+secret is created. The tokens of this computer's connections follow the same rule and stay in
+`app.json` (0600).
 
 ## Notch
 

@@ -1686,6 +1686,9 @@ button.painel-linha {
   .trilho-rotulo {
     display: block;
   }
+  .trilho-mais svg {
+    stroke-width: 3;
+  }
   .trilho-item .contador {
     right: 8px;
   }
@@ -2313,6 +2316,9 @@ button.painel-linha {
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
+}
+.abas-pagina button:focus-visible {
+  outline-offset: -2px;
 }
 .abas-pagina button.sel {
   background: var(--superficie);

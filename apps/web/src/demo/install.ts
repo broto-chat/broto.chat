@@ -1,5 +1,5 @@
-import { api } from '../cliente/api'
-import { go } from '../cliente/route'
+import { api } from '../client/api'
+import { go } from '../client/route'
 import { agentFile, DemoSource, deliveryFile } from './criadores'
 import { isBrotoHat, withoutHat } from './hats'
 import { reply } from './server'

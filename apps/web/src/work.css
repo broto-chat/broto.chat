@@ -648,6 +648,16 @@
 .rotina-linha .rotina-detalhe {
   grid-column: 1 / -1;
 }
+.rotina-confianca {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--linha);
+}
+.rotina-confianca p {
+  margin: 0;
+}
 .rotinas-semana-area {
   padding: 24px;
   display: flex;

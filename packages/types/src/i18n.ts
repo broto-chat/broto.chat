@@ -41,7 +41,7 @@ export function createTranslator<K extends string>(
   const plural = (key: string, n: number, parameters?: Parameters) => {
     const all = catalog as Record<string, string | undefined>
     const base = catalogs.en as Record<string, string | undefined>
-    const shape = `${key}.${rules.select(n)}`
+    const shape = `${key}.${n === 0 ? 'other' : rules.select(n)}`
     const finding = all[shape] ?? all[`${key}.other`] ?? base[shape] ?? base[`${key}.other`] ?? key
     return fill(finding, { n, ...parameters })
   }
@@ -67,5 +67,15 @@ export const translate = (key: string, parameters?: Parameters) =>
 
 export const translatePlural = (key: string, n: number, parameters?: Parameters) =>
   active ? active.plural(key, n, parameters) : defaultValue.plural(key, n, parameters)
+
+export function inLanguage<T>(language: WorkspaceLanguage, build: () => T): T {
+  const before = active
+  active = { ...createTranslator<string>(typeCatalogs, language), idioma: () => language }
+  try {
+    return build()
+  } finally {
+    active = before
+  }
+}
 
 export const screenLocale = (): WorkspaceLanguage => active?.idioma() ?? 'en'

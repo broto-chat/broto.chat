@@ -84,7 +84,7 @@ Child process with stdin/stdout, one JSON per line, with the version first: `{"v
 - High risk is not approved in the notch: allow becomes open the app (on both sides). For the
   notch, high is what the server marked as high, an action that does not come back, everything in
   the vault, a terminal command and a request without a version
-  (`apps/desktop/src/principal/notch/notchServidor.ts`). The card carries only the title, never the
+  (`apps/desktop/src/main/notch/notchServer.ts`). The card carries only the title, never the
   arguments.
 
 ## Approve in the notch (step 4, #504)
@@ -113,7 +113,7 @@ the version.
 ```sh
 swift build          # .build/debug/broto-notch
 swift test           # protocol, helper state and position on each screen
-bun test apps/desktop/src/principal/notch/notch.test.ts   # from the root: the bridge, and with the binary if it exists
+bun test apps/desktop/src/main/notch/notch.test.ts   # from the root: the bridge, and with the binary if it exists
 ```
 
 ## The Broto in the panel (step 3)

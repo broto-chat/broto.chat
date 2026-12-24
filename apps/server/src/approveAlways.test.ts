@@ -91,3 +91,18 @@ test('approve always resolves the equal pending requests; those of another tool 
   expect(database.approval(c1.id)?.estado).toBe('pending')
   expect(database.agent(agentEntry)?.sempreAprovado).toContain('rodar_comando')
 })
+
+test('an action that cannot be undone never becomes "always" or releases the work', async () => {
+  const [seiva] = database.agents(ws)
+  const agentEntry = seiva?.id ?? ''
+  const sent = request(agentEntry, 'enviar_email', 'c6', { irreversivel: true })
+  const r = await send('POST', `/api/w/${ws}/approvals/${sent.id}`, {
+    decisao: 'approved',
+    metodo: 'two_step',
+    sempre: true,
+    trabalho: true,
+  })
+  expect(r.status).toBe(200)
+  expect(database.agent(agentEntry)?.sempreAprovado).not.toContain('enviar_email')
+  expect(app.motor.trabalhoLiberado.has(sent.execucaoId)).toBe(false)
+})

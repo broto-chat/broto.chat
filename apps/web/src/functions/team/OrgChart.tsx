@@ -1,0 +1,421 @@
+import { agentColor } from '@broto/tokens'
+import { type Agent, createCycle, type Department, modeName, modeOf } from '@broto/types'
+import { type DragEvent, type ReactNode, useState } from 'react'
+import { api } from '../../client/api'
+import { go } from '../../client/route'
+import { useEstado } from '../../client/store'
+import { useT } from '../../common/i18n'
+import { changeInBatch, manage, type Node, tree } from '../../common/team'
+import { WithWho } from '../../common/WithWho'
+import { Broto } from '../../primitives/Broto'
+import { Segmented } from '../../primitives/base'
+import { Icon } from '../../primitives/Icon'
+import { Modal } from '../../primitives/Modal'
+import { noticesNotify, notifyError } from '../../primitives/Notices'
+import { AvatarPerson, ROLE_NAME } from '../../primitives/People'
+import { useSituations } from './Agents'
+import { agentToChange, type Drag, getDrag, hasDrag, isAgent, setDrag } from './drag'
+
+function useTarget(accept: (a: Drag) => boolean, drop: (a: Drag) => void) {
+  const [about, setAbout] = useState(false)
+  return {
+    sobre: about,
+    props: {
+      onDragOver: (e: DragEvent) => {
+        if (!hasDrag(e.dataTransfer)) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        setAbout(true)
+      },
+      onDragLeave: () => setAbout(false),
+      onDrop: (e: DragEvent) => {
+        setAbout(false)
+        const a = getDrag(e.dataTransfer)
+        if (!a || !accept(a)) return
+        e.preventDefault()
+        e.stopPropagation()
+        drop(a)
+      },
+    },
+  }
+}
+
+export function OrgChart() {
+  const { t } = useT()
+  const panel = useEstado((e) => e.painel)
+  const [mode, setMode] = useState<'pessoa' | 'setor'>('setor')
+  const [organize, setOrganize] = useState<Agent | null>(null)
+  if (!panel) return null
+  const main = panel.agentes.find((a) => a.id === panel.workspace.ajustes.principalId)
+  return (
+    <div className="tm-rolagem">
+      <section className="tm-coluna tm-org">
+        <div className="tm-barra">
+          <Segmented
+            rotulo={t('team.org.modeLabel')}
+            valor={mode}
+            muda={setMode}
+            opcoes={[
+              { valor: 'pessoa', texto: t('team.org.byPerson') },
+              { valor: 'setor', texto: t('team.org.byDepartment') },
+            ]}
+          />
+          <span className="tm-folga" />
+          <span
+            className="tm-dica"
+            title={mode === 'pessoa' ? t('team.org.tipPerson') : t('team.org.tipDepartment')}
+          >
+            {t('team.org.dragTip')}
+          </span>
+        </div>
+        <div className="tm-org-raiz">
+          <div className="tm-no">
+            <span className="tm-logo">
+              <Icon nome="broto" tamanho={16} />
+            </span>
+            <span className="tm-no-textos">
+              <strong>{panel.workspace.nome}</strong>
+              <small>{t('team.org.workspace')}</small>
+            </span>
+          </div>
+          {main && (
+            <>
+              <span className="tm-fio" />
+              <button type="button" className="tm-no" onClick={() => setOrganize(main)}>
+                <Broto
+                  cor={main.cor}
+                  agenteId={main.id}
+                  expressao={main.expressao}
+                  estado={main.estado}
+                  tamanho={32}
+                />
+                <span>{t('team.org.withYou', { name: main.nome })}</span>
+              </button>
+            </>
+          )}
+        </div>
+        {mode === 'pessoa' ? <ByPerson organiza={setOrganize} /> : <ByDepartment organiza={setOrganize} />}
+      </section>
+      {organize && (
+        <Modal
+          titulo={t('team.org.organize', { name: organize.nome })}
+          texto={organize.funcao || undefined}
+          fecha={() => setOrganize(null)}
+        >
+          <WithWho agente={organize} compacto />
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+function ByPerson({ organiza }: { organiza: (a: Agent) => void }) {
+  const { t } = useT()
+  const panel = useEstado((e) => e.painel)
+  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  if (!panel) return null
+  const ofDepartment = (a: Agent) => panel.setores.find((s) => s.id === a.setorId)
+  const columns = panel.membros
+    .map((m) => ({
+      membro: m,
+      agentes: panel.agentes.filter(
+        (a) => a.responsavelId === m.id || (!a.responsavelId && ofDepartment(a)?.responsavelId === m.id),
+      ),
+    }))
+    .filter(
+      (c) =>
+        c.agentes.length ||
+        c.membro.cargo === 'owner' ||
+        panel.setores.some((s) => s.responsavelId === c.membro.id),
+    )
+  const withoutNobody = panel.agentes.filter((a) => !a.responsavelId && !ofDepartment(a)?.responsavelId)
+  return (
+    <div className="org-colunas">
+      {columns.map(({ membro: m, agentes }) => (
+        <PersonColumn
+          key={m.id}
+          id={m.id}
+          titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
+          nome={m.nome}
+          sub={ROLE_NAME[m.cargo]}
+          marca={<AvatarPerson nome={m.nome} tamanho={26} voce={m.id === eu} />}
+        >
+          <Tree agentes={agentes} organiza={organiza} />
+        </PersonColumn>
+      ))}
+      {(withoutNobody.length > 0 || panel.agentes.length === 0) && (
+        <PersonColumn
+          id={null}
+          titulo={t('team.org.admins')}
+          sub={t('team.org.adminsSub')}
+          marca={
+            <span className="org-icone">
+              <Icon nome="escudo" tamanho={14} />
+            </span>
+          }
+        >
+          {withoutNobody.length ? (
+            <Tree agentes={withoutNobody} organiza={organiza} />
+          ) : (
+            <p className="discreto pequeno org-vazio">{t('team.org.nobody')}</p>
+          )}
+        </PersonColumn>
+      )}
+    </div>
+  )
+}
+
+function PersonColumn({
+  id,
+  titulo,
+  nome,
+  sub,
+  marca,
+  children,
+}: {
+  id: string | null
+  titulo: string
+  nome?: string
+  sub: string
+  marca: ReactNode
+  children: ReactNode
+}) {
+  const { t } = useT()
+  const panel = useEstado((e) => e.painel)
+  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const target = useTarget(isAgent, (a) => {
+    const change = { responsavelId: id }
+    const agentEntry = panel && agentToChange(a, change, panel.agentes)
+    if (!agentEntry) return
+    if (!manage(panel, eu, agentEntry))
+      return noticesNotify(t('team.org.onlyOwner', { name: agentEntry.nome }), { erro: true })
+    changeInBatch([agentEntry], change, (n) =>
+      id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
+    )
+  })
+  return (
+    <div className="org-coluna">
+      <div className={`org-no org-pessoa ${target.sobre ? 'alvo-drop' : ''}`} {...target.props}>
+        {marca}
+        <span className="org-textos">
+          <strong>{titulo}</strong>
+          <span className="discreto pequeno">{sub}</span>
+        </span>
+      </div>
+      <div className="org-galhos">{children}</div>
+    </div>
+  )
+}
+
+function Tree({ agentes, organiza }: { agentes: Agent[]; organiza: (a: Agent) => void }) {
+  const inIn = tree(agentes)
+  if (!inIn.length) return null
+  return (
+    <ul className="org-arvore">
+      {inIn.map((n) => (
+        <Branch key={n.agente.id} no={n} organiza={organiza} raiz />
+      ))}
+    </ul>
+  )
+}
+
+function Branch({ no, organiza, raiz = false }: { no: Node; organiza: (a: Agent) => void; raiz?: boolean }) {
+  return (
+    <li>
+      <AgentCard agente={no.agente} organiza={organiza} mostraChefe={raiz} />
+      {no.filhos.length > 0 && (
+        <ul className="org-arvore">
+          {no.filhos.map((f) => (
+            <Branch key={f.agente.id} no={f} organiza={organiza} />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+function AgentCard({
+  agente: a,
+  organiza,
+  mostraChefe,
+}: {
+  agente: Agent
+  organiza: (a: Agent) => void
+  mostraChefe: boolean
+}) {
+  const { t } = useT()
+  const panel = useEstado((e) => e.painel)
+  const ws = useEstado((e) => e.ws) as string
+  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const situations = useSituations()
+  const target = useTarget(
+    (x) => x.id !== a.id,
+    (x) => {
+      if (!panel) return
+      if (x.tipo === 'setor') {
+        const s = panel.setores.find((y) => y.id === x.id)
+        if (s) supervisor(ws, s, a, t)
+        return
+      }
+      const agentEntry = panel.agentes.find((y) => y.id === x.id)
+      if (!agentEntry || agentEntry.respondeA === a.id) return
+      if (!manage(panel, eu, agentEntry))
+        return noticesNotify(t('team.org.onlyOwner', { name: agentEntry.nome }), { erro: true })
+      if (createCycle(agentEntry.id, a.id, panel.agentes))
+        return noticesNotify(t('team.org.cycle', { a: a.nome, b: agentEntry.nome }), { erro: true })
+      changeInBatch([agentEntry], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
+    },
+  )
+  if (!panel) return null
+  const boss = panel.agentes.find((x) => x.id === a.respondeA)
+  const situation = situations.de(a)
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; by keyboard, the Organize button does the same
+    <div
+      className={`org-no org-agente ${target.sobre ? 'alvo-drop' : ''} ${a.pausado ? 'pausado' : ''}`}
+      draggable
+      onDragStart={(e) => {
+        setDrag(e.dataTransfer, { tipo: 'agent', id: a.id })
+        e.dataTransfer.effectAllowed = 'move'
+      }}
+      {...target.props}
+    >
+      <button type="button" className="org-agente-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
+        <Broto
+          cor={a.cor}
+          agenteId={a.id}
+          expressao={a.expressao}
+          estado={a.pausado ? 'sleeping' : a.estado}
+          tamanho={28}
+        />
+        <span className="org-textos">
+          <strong>{a.nome}</strong>
+          <span>
+            {a.funcao || t('team.common.defaultRole')}
+            {a.estado === 'sleeping' || a.pausado
+              ? `, ${t(a.pausado ? 'team.status.paused' : 'team.status.sleeping').toLowerCase()}`
+              : ''}
+          </span>
+          {boss && mostraChefe && (
+            <span className="org-responde">{t('team.org.answersTo', { name: boss.nome })}</span>
+          )}
+        </span>
+      </button>
+      {situation.tom !== 'quieto' && (
+        <span
+          role="img"
+          aria-label={t(situation.chave, { title: situation.titulo ?? '' })}
+          className={`tm-ponto ${situation.tom}`}
+        />
+      )}
+      <button
+        type="button"
+        className="botao-icone org-organiza"
+        aria-label={t('team.org.handleLabel', { name: a.nome })}
+        data-dica={t('team.org.handleTip')}
+        onClick={() => organiza(a)}
+      >
+        <Icon nome="alca" tamanho={14} />
+      </button>
+    </div>
+  )
+}
+
+async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typeof useT>['t']) {
+  const before = s.supervisorId
+  try {
+    await api.mudaSetor(ws, s.id, { supervisorId: a.id })
+    noticesNotify(t('team.org.supervised', { department: s.nome, name: a.nome }), {
+      desfazer: () => api.mudaSetor(ws, s.id, { supervisorId: before }).then(() => {}),
+    })
+  } catch (e) {
+    notifyError(e)
+  }
+}
+
+function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
+  const panel = useEstado((e) => e.painel)
+  if (!panel) return null
+  const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
+  return (
+    <div className="org-colunas">
+      {panel.setores.map((s) => (
+        <DepartmentColumn
+          key={s.id}
+          setor={s}
+          agentes={panel.agentes.filter((a) => a.setorId === s.id)}
+          organiza={organiza}
+        />
+      ))}
+      <DepartmentColumn setor={null} agentes={without} organiza={organiza} />
+    </div>
+  )
+}
+
+function DepartmentColumn({
+  setor: s,
+  agentes,
+  organiza,
+}: {
+  setor: Department | null
+  agentes: Agent[]
+  organiza: (a: Agent) => void
+}) {
+  const { t, plural } = useT()
+  const panel = useEstado((e) => e.painel)
+  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const target = useTarget(isAgent, (a) => {
+    const change = { setorId: s?.id ?? null }
+    const agentEntry = panel && agentToChange(a, change, panel.agentes)
+    if (!agentEntry) return
+    if (!manage(panel, eu, agentEntry))
+      return noticesNotify(t('team.org.onlyOwnerDepartment', { name: agentEntry.nome }), { erro: true })
+    changeInBatch([agentEntry], change, (n) =>
+      s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
+    )
+  })
+  if (!panel) return null
+  const nome = (id: string | null) => panel.membros.find((m) => m.id === id)?.nome
+  const response = [nome(s?.responsavelId ?? null), nome(s?.substitutoId ?? null)].filter(Boolean)
+  const sup = panel.agentes.find((a) => a.id === s?.supervisorId)
+  const mode = s ? modeOf(s.autonomia) : null
+  const line = [
+    response.length
+      ? t('team.org.ownerLine', { name: response.join(', ') })
+      : s
+        ? t('team.org.noOwner').replace(' · ', '')
+        : '',
+    sup ? t('team.org.supervisor', { name: sup.nome }) : '',
+    mode ? t('team.org.autonomyLine', { mode: modeName(mode).toLowerCase() }) : '',
+  ].filter(Boolean)
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; by keyboard, the Sectors page does the same
+    <div
+      className={`org-coluna org-setor ${target.sobre ? 'alvo-drop' : ''}`}
+      draggable={!!s}
+      onDragStart={(e) => {
+        if (!s || e.target !== e.currentTarget) return
+        setDrag(e.dataTransfer, { tipo: 'setor', id: s.id })
+      }}
+      {...target.props}
+    >
+      <div className="org-setor-topo">
+        <span className="org-setor-nome">
+          <i
+            style={s ? ({ background: agentColor[s.cor as keyof typeof agentColor] } as never) : undefined}
+          />
+          <strong>{s?.nome ?? t('team.org.noDepartmentName')}</strong>
+          <small>{plural('team.count.agents', agentes.length)}</small>
+        </span>
+        <small>{s ? line.join(' · ') : t('team.org.dragToDepartment')}</small>
+      </div>
+      <div className="org-galhos">
+        {agentes.length ? (
+          <Tree agentes={agentes} organiza={organiza} />
+        ) : (
+          <p className="org-vazio">{s ? t('team.org.dragHere') : t('team.org.allHaveDepartment')}</p>
+        )}
+      </div>
+    </div>
+  )
+}

@@ -56,7 +56,7 @@ export interface DefReaction {
   duracao: number
   /** the gaze follows the pointer during the reaction (whoever draws must send the aim) */
   segue?: boolean
-  pose(t: number): PoseReaction
+  pose(t: number, wearingHat?: boolean): PoseReaction
 }
 
 const { suave, saida, arco } = curves
@@ -574,14 +574,14 @@ export const REACTIONS: DefReaction[] = [
     grupo: 'plataforma',
     quando: 'new message for the agent, before opening',
     duracao: 1.8,
-    pose: (t) => {
+    pose: (t, wearingHat) => {
       const glance = window(t, 0.15, 0.3, 1.2, 1.6)
       const q = clamp((t - 0.12) / 0.4)
-      const angle = (-42 * Math.PI) / 180
+      const [px, py] = wearingHat ? [1.23 * R, -0.33 * R] : [Math.cos((-42 * Math.PI) / 180) * R, Math.sin((-42 * Math.PI) / 180) * R]
       return {
         corpo: hop(t, 0, 0.38, 0.07),
         olhar: look(0.32 * glance, -0.24 * glance),
-        frente: [{ k: 'ponto', cx: Math.cos(angle) * R, cy: Math.sin(angle) * R, r: 0.11 * R * saida(clamp(q * 3)), a: 1 - rise(t, 1.3, 1.7), cor: 'aviso', borda: true }]
+        frente: [{ k: 'ponto', cx: px, cy: py, r: 0.11 * R * saida(clamp(q * 3)), a: 1 - rise(t, 1.3, 1.7), cor: 'aviso', borda: true }]
       }
     }
   },
@@ -667,14 +667,14 @@ export const REACTIONS: DefReaction[] = [
     grupo: 'plataforma',
     quando: 'short question; the agent will answer soon',
     duracao: 2,
-    pose: (t) => {
+    pose: (t, wearingHat) => {
       const j = window(t, 0, 0.25, 1.5, 1.95)
       const bubble = arco(clamp((t - 0.25) / 1.4))
       return {
         corpo: { rot: 4 * j },
         olhar: look(0.28 * j, -0.28 * j),
         olhos: both({ palpebra: 0.1 * j, palpebraAng: -6 * j }),
-        frente: [{ k: 'ponto', cx: 0.82 * R, cy: -1.12 * R, r: 0.07 * R * bubble, a: bubble, cor: 'corpo' }]
+        frente: [{ k: 'ponto', cx: (wearingHat ? 1.2 : 0.82) * R, cy: (wearingHat ? -1.41 : -1.12) * R, r: 0.07 * R * bubble, a: bubble, cor: 'corpo' }]
       }
     }
   },
@@ -758,14 +758,14 @@ export const REACTIONS: DefReaction[] = [
     grupo: 'plataforma',
     quando: 'a warning appeared on screen; something needs attention',
     duracao: 1.8,
-    pose: (t) => {
+    pose: (t, wearingHat) => {
       const s = saida(clamp((t - 0.05) / 0.2))
       const some = 1 - rise(t, 1.3, 1.75)
       return {
         corpo: { y: -0.04 * arco(clamp(t / 0.25)), x: Math.sin(t * 40) * 0.012 * Math.exp(-t * 3) },
         olhar: look(0.2 * some, -0.1 * some),
         olhos: both({ w: 0.3 + 0.04 * some, h: 0.62 + 0.08 * some, tamanho: 1 + 0.1 * some }),
-        frente: exclamation(0.9 * R, -1.02 * R, 0.28 * R * s, some, 8)
+        frente: exclamation((wearingHat ? 1.38 : 0.9) * R, (wearingHat ? -0.99 : -1.02) * R, 0.28 * R * s, some, 8)
       }
     }
   },

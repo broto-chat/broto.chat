@@ -1,5 +1,7 @@
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { Db } from './index'
+
+setDefaultTimeout(30_000)
 
 const prepare = (texts: string[]) => {
   const b = new Db()

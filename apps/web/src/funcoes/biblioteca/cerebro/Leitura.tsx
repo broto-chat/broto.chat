@@ -16,7 +16,7 @@ import { Broto } from '../../../primitivas/Broto'
 import { Botao, quando } from '../../../primitivas/base'
 import { Icone } from '../../../primitivas/Icone'
 import { Menu } from '../../../primitivas/Menu'
-import { Texto } from '../../../primitivas/Texto'
+import { Texto } from '../../../comum/Texto'
 import { type Autor, Aviso, fmt, Ponto, tokens, type Vista, Voltar } from './comum'
 import { Proposta } from './Editor'
 

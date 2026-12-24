@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useT } from '../comum/i18n'
+import { useT } from './i18n'
 
 export function BlocoCodigo({ linguagem, codigo }: { linguagem: string; codigo: string }) {
   const { t } = useT()

@@ -16,7 +16,7 @@ import { useT } from '../../../comum/i18n'
 import { Botao, Campo, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
-import { Texto } from '../../../primitivas/Texto'
+import { Texto } from '../../../comum/Texto'
 import { type Autor, ESCRITA, Ponto, tokens } from './comum'
 
 export function Proposta({

@@ -7,6 +7,7 @@ import type {
   ConnectionUsage,
   Delivery,
   Department,
+  GithubSkillChoice,
   GithubSkillsPreview,
   HealthResponse,
   LoopResponse,
@@ -19,6 +20,7 @@ import type {
   RegisteredOrder,
   ScreenState,
   Skill,
+  SkillReview,
   TeamRole,
   UsageSummary,
   VaultItem,
@@ -95,12 +97,15 @@ export const apiAdministration = {
   importaSkill: (ws: string, text: string) => pede<Skill>('POST', w(ws, '/skills/import'), { texto: text }),
   previaSkillsGithub: (ws: string, url: string) =>
     pede<GithubSkillsPreview>('POST', w(ws, '/skills/github/preview'), { url }),
-  importaSkillsGithub: (ws: string, url: string, sha: string, paths: string[]) =>
+  importaSkillsGithub: (ws: string, url: string, sha: string, skills: GithubSkillChoice[]) =>
     pede<{ criadas: Skill[]; puladas: { nome: string; motivo: string }[] }>(
       'POST',
       w(ws, '/skills/github/import'),
-      { url, sha, caminhos: paths },
+      { url, sha, skills },
     ),
+  revisaoHabilidade: (ws: string, id: string) => pede<SkillReview>('GET', w(ws, `/skills/${id}/review`)),
+  ativaHabilidade: (ws: string, id: string) =>
+    pede<Skill>('POST', w(ws, `/skills/${id}/activate`), { confirmo: true }),
   maquinas: (ws: string) => pede<Machine[]>('GET', w(ws, '/machines')),
   nuvens: (ws: string) => pede<Clouds>('GET', w(ws, '/clouds')),
   precosNuvem: (ws: string, provider: string) =>

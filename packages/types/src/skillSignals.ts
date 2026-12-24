@@ -1,12 +1,28 @@
+import type { SkillAttachment } from './skillAttachments'
+
 export type SkillSignal = 'download_and_run' | 'install' | 'network' | 'secrets'
+
+export interface SkillSignalLine {
+  sinal: SkillSignal
+  caminho: string
+  linha: number
+  ate: number
+}
+
+export interface SkillRequests {
+  pede: SkillSignal[]
+  linhas: SkillSignalLine[]
+}
+
+export const SKILL_FILE = 'SKILL.md'
 
 const DOWNLOAD_COMMAND = /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i
 const RUNS_OR_SAVES =
-  /\|\s*(\w+\s+)?((ba|z|da)?sh|python3?|node|iex)\b|\s(-o|-O|--output|--remote-name|-outfile)\b/i
+  /\|\s*(\w+\s+)?((ba|z|da)?sh|python3?|node|perl|ruby|iex)\b|\s(-o|-O|--output|--remote-name|-outfile)\b|\s>{1,2}\s*[\w./~$"']/i
 const RUNS_WHAT_IT_FETCHES =
   /\b(ba|z)?sh\s+(-c\s+)?["']?(\$\(|<\()\s*(curl|wget)|\bchmod\s+(\+x|[0-7]*7[0-7]{2})\b/i
+const EXECUTABLE_FILE = /\.(exe|msi|dmg|pkg|sh|bash|ps1|bat|cmd|appimage|deb|rpm|jar|run|bin)\b/i
 
-/** Looks only after the first download command of each line, so a hostile long line stays linear. */
 function downloadsAndRuns(text: string) {
   return text.split('\n').some((line) => {
     const command = DOWNLOAD_COMMAND.exec(line)
@@ -14,8 +30,17 @@ function downloadsAndRuns(text: string) {
   })
 }
 
+function linksToExecutable(text: string) {
+  return text.split(/\s/).some((word) => {
+    const scheme = word.indexOf('://')
+    if (scheme < 0) return false
+    const path = word.indexOf('/', scheme + 3)
+    return path > 0 && EXECUTABLE_FILE.test(word.slice(path))
+  })
+}
+
 const PATTERNS: [SkillSignal, (text: string) => boolean][] = [
-  ['download_and_run', (t) => RUNS_WHAT_IT_FETCHES.test(t) || downloadsAndRuns(t)],
+  ['download_and_run', (t) => RUNS_WHAT_IT_FETCHES.test(t) || downloadsAndRuns(t) || linksToExecutable(t)],
   [
     'install',
     (t) =>
@@ -30,7 +55,53 @@ const PATTERNS: [SkillSignal, (text: string) => boolean][] = [
   ],
 ]
 
+interface Command {
+  texto: string
+  linha: number
+  ate: number
+}
+
+function commandsOf(text: string): Command[] {
+  const commands: Command[] = []
+  let parts: string[] = []
+  let start = 1
+  const lines = text.split(/\r?\n/)
+  for (const [i, line] of lines.entries()) {
+    if (!parts.length) start = i + 1
+    const escaped = line.endsWith('\\')
+    const piped = line.trimEnd().endsWith('|') && !line.trimStart().startsWith('|')
+    const own = escaped ? line.slice(0, -1) : line
+    parts.push(parts.length ? own.trimStart() : own)
+    if ((escaped || piped) && i < lines.length - 1) continue
+    commands.push({ texto: parts.join(' '), linha: start, ate: i + 1 })
+    parts = []
+  }
+  return commands
+}
+
 export function skillSignals(texts: string[]): SkillSignal[] {
-  const joined = texts.join('\n').replace(/\\\r?\n\s*/g, ' ')
+  const joined = texts
+    .flatMap((t) => commandsOf(t))
+    .map((c) => c.texto)
+    .join('\n')
   return PATTERNS.filter(([, asks]) => asks(joined)).map(([signal]) => signal)
 }
+
+export function skillRequests(files: SkillAttachment[], alsoRead: string[] = []): SkillRequests {
+  return {
+    pede: skillSignals([...alsoRead, ...files.map((f) => f.conteudo)]),
+    linhas: files.flatMap((f) =>
+      commandsOf(f.conteudo).flatMap((c) =>
+        PATTERNS.filter(([, asks]) => asks(`${c.texto}\n`)).map(([sinal]) => ({
+          sinal,
+          caminho: f.caminho,
+          linha: c.linha,
+          ate: c.ate,
+        })),
+      ),
+    ),
+  }
+}
+
+export const asksToRun = (signals: SkillSignal[]) =>
+  signals.includes('install') || signals.includes('download_and_run')

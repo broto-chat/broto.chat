@@ -68,7 +68,7 @@ describe('gravar tarefa (ADR 0031)', () => {
     // proposta não vale para agente nenhum
     expect(s.db.skillByName(s.ws, 'relatorio-gravado')).toBeNull()
     expect(s.db.skills(s.ws).some((h) => h.nome === 'relatorio-gravado')).toBe(false)
-    const at = await s.pede('POST', `/skills/${a.dados.id}/activate`)
+    const at = await s.pede('POST', `/skills/${a.dados.id}/activate`, { confirmo: true })
     expect(at.dados.estado).toBe('active')
     expect(s.db.skillByName(s.ws, 'relatorio-gravado')).not.toBeNull()
     const types = s.db.events(s.ws, 50).map((e) => e.tipo)

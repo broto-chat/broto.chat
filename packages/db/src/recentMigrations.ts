@@ -102,4 +102,5 @@ export const RECENT_MIGRATIONS = [
   valueMigration('conversations', 'ida'),
   valueMigration('roles', 'ida'),
   valueMigration('models', 'ida'),
+  'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
 ]

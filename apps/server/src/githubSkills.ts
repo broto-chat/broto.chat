@@ -56,10 +56,14 @@ export function readGithubLink(text: string): GithubLink | null {
 
 export interface FoundSkill extends ReadSkill {
   caminho: string
+  texto: string
   anexos: SkillAttachment[]
 }
 
+export type ChosenFiles = ReadonlyMap<string, ReadonlySet<string>>
+
 export interface Findings {
+  repositorio: string
   fonte: string
   skills: FoundSkill[]
   falhas: { caminho: string; motivo: string }[]
@@ -192,7 +196,7 @@ export async function findSkills(
   link: GithubLink,
   search: Search = fetch,
   token: string | null = null,
-  only?: ReadonlySet<string>,
+  only?: ChosenFiles,
 ): Promise<Findings> {
   const base = `${link.dono}/${link.repo}`
   let ref = link.ref
@@ -226,7 +230,8 @@ export async function findSkills(
     : []
   const listed = paths.slice(0, MAX_SKILLS_PER_LINK)
   const wanted = only ? listed.filter((p) => only.has(p)) : listed
-  if (wanted.length === 0) return { fonte: source, skills: [], falhas: failures, cortadas: 0, sha }
+  if (wanted.length === 0)
+    return { repositorio: base, fonte: source, skills: [], falhas: failures, cortadas: 0, sha }
   const cut = only ? 0 : Math.max(0, paths.length - MAX_SKILLS_PER_LINK)
   const folders = blobs.filter((b) => /(^|\/)SKILL\.md$/i.test(b.caminho)).map((b) => folderOf(b.caminho))
   const skills: FoundSkill[] = []
@@ -235,10 +240,13 @@ export async function findSkills(
   const allowed = attachmentsWithinLimits(listed, blobs, folders)
   for (const path of wanted) {
     try {
-      const parsed = ofSkillMd(await rawText(path))
+      const text = await rawText(path)
+      const parsed = ofSkillMd(text)
       const folder = folderOf(path)
+      const chosen = only?.get(path)
       const loaded: SkillAttachment[] = []
       for (const { blob, read } of allowed.get(path) ?? []) {
+        if (chosen && !chosen.has(blob.slice(folder.length))) continue
         if (!read) {
           failures.push({ caminho: blob, motivo: 'left out: too large or past the link limit' })
           continue
@@ -254,20 +262,16 @@ export async function findSkills(
       }
       const { aceitos, fora } = filterAttachments(loaded)
       for (const f of fora) failures.push({ caminho: folder + f.caminho, motivo: f.motivo })
-      skills.push({ ...parsed, caminho: path, anexos: aceitos })
+      skills.push({ ...parsed, caminho: path, texto: text, anexos: aceitos })
     } catch (error) {
       failures.push({ caminho: path, motivo: (error as Error).message })
     }
   }
-  return { fonte: source, skills, falhas: failures, cortadas: cut, sha }
+  return { repositorio: base, fonte: source, skills, falhas: failures, cortadas: cut, sha }
 }
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
 
-/**
- * The link limit is shared, so it is spent over every listed skill, chosen or not: otherwise an
- * import of a few would reach files the preview never showed.
- */
 function attachmentsWithinLimits(
   listed: string[],
   blobs: { caminho: string; tamanho: number }[],

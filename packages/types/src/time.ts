@@ -6,7 +6,7 @@ import { withTexts } from './lazyTexts'
 import { englishValue } from './renamedValues'
 import { redact } from './safeLog'
 import type { SkillAttachment } from './skillAttachments'
-import type { SkillSignal } from './skillSignals'
+import type { SkillRequests } from './skillSignals'
 
 export const TEAM_FORMAT = 'broto.time'
 
@@ -83,16 +83,24 @@ export interface GithubSkillsPreview {
   cortadas: number
   comAppDoGithub: boolean
   falhas: GithubFailure[]
-  skills: {
-    caminho: string
-    nome: string
-    titulo: string
-    descricao: string
-    anexos: number
-    existe: boolean
-    instrucao: string
-    pede: SkillSignal[]
-  }[]
+  skills: PreviewedSkill[]
+}
+
+export interface SkillReview extends SkillRequests {
+  arquivos: SkillAttachment[]
+}
+
+export interface PreviewedSkill extends SkillReview {
+  caminho: string
+  nome: string
+  titulo: string
+  descricao: string
+  existe: boolean
+}
+
+export interface GithubSkillChoice {
+  caminho: string
+  anexos: string[]
 }
 
 export interface TeamPackage {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PASTA_DAS_FUNCOES = join(import.meta.dir, '..', 'apps', 'web', 'src', 'funcoes')
+export const PASTA_DAS_FUNCOES = join(import.meta.dir, '..', 'apps', 'web', 'src', 'functions')
 export const INDICE_DAS_FUNCOES = join(PASTA_DAS_FUNCOES, 'index.ts')
 
 export const nomeDoImport = (pasta: string) => pasta.replace(/-([a-z])/g, (_, l: string) => l.toUpperCase())
@@ -43,5 +43,5 @@ export const indiceGravado = () => readFileSync(INDICE_DAS_FUNCOES, 'utf8')
 
 if (import.meta.main) {
   writeFileSync(INDICE_DAS_FUNCOES, indiceEsperado())
-  console.log(`funcoes/index.ts: ${pastasDasFuncoes().length} function(s)`)
+  console.log(`functions/index.ts: ${pastasDasFuncoes().length} function(s)`)
 }

@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
@@ -20,12 +20,12 @@ export function lightModel(model: string) {
   return /haiku|sonnet/i.test(model) ? model : 'sonnet'
 }
 
-function lightArguments(bin: string, p: RequestRecord, turn: string) {
+function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
   return [
     bin,
     '-p',
-    '--system-prompt',
-    p.sistema,
+    '--system-prompt-file',
+    systemFile,
     '--tools',
     '',
     '--setting-sources',
@@ -37,24 +37,32 @@ function lightArguments(bin: string, p: RequestRecord, turn: string) {
     '--disable-slash-commands',
     '--model',
     lightModel(p.modelo),
-    '--',
-    turn,
   ]
 }
 
-function writeBridgeConfig({ url, token }: NonNullable<RequestRecord['ponte']>) {
-  const file = join(mkdtempSync(join(tmpdir(), 'broto-mcp-')), 'mcp.json')
-  const mcpServers = { broto: { type: 'http', url, headers: { Authorization: `Bearer ${token}` } } }
-  writeFileSync(file, JSON.stringify({ mcpServers }), { mode: 0o600 })
-  return file
+function writeRunFiles(p: RequestRecord) {
+  const folder = mkdtempSync(join(tmpdir(), 'broto-claude-'))
+  try {
+    const systemFile = join(folder, 'system.txt')
+    writeFileSync(systemFile, p.sistema, { mode: 0o600 })
+    if (p.leve || !p.ponte) return { folder, systemFile }
+    const bridgeConfig = join(folder, 'mcp.json')
+    const { url, token } = p.ponte
+    const mcpServers = { broto: { type: 'http', url, headers: { Authorization: `Bearer ${token}` } } }
+    writeFileSync(bridgeConfig, JSON.stringify({ mcpServers }), { mode: 0o600 })
+    return { folder, systemFile, bridgeConfig }
+  } catch (e) {
+    rmSync(folder, { recursive: true, force: true })
+    throw e
+  }
 }
 
-function completeArguments(bin: string, p: RequestRecord, turn: string, bridgeConfig?: string) {
+function completeArguments(bin: string, p: RequestRecord, systemFile: string, bridgeConfig?: string) {
   const args = [
     bin,
     '-p',
-    '--append-system-prompt',
-    p.sistema,
+    '--append-system-prompt-file',
+    systemFile,
     '--output-format',
     'json',
     '--permission-mode',
@@ -71,7 +79,6 @@ function completeArguments(bin: string, p: RequestRecord, turn: string, bridgeCo
     args.push('--mcp-config', bridgeConfig, '--allowedTools', 'mcp__broto')
     if (p.ponte?.semNativas?.length) args.push('--disallowedTools', p.ponte.semNativas.join(','))
   }
-  args.push('--', turn)
   return args
 }
 
@@ -80,11 +87,14 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provider {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
       const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
       const turn = last && last.papel === 'usuario' ? last.texto : ''
-      const bridgeConfig = !p.leve && p.ponte ? writeBridgeConfig(p.ponte) : undefined
-      const args = p.leve ? lightArguments(bin, p, turn) : completeArguments(bin, p, turn, bridgeConfig)
+      const { folder, systemFile, bridgeConfig } = writeRunFiles(p)
+      const args = p.leve
+        ? lightArguments(bin, p, systemFile)
+        : completeArguments(bin, p, systemFile, bridgeConfig)
       const run = async () => {
         const proc = Bun.spawn(args, {
           cwd: p.pasta,
+          stdin: new TextEncoder().encode(turn),
           stdout: 'pipe',
           stderr: 'pipe',
           env: {
@@ -107,7 +117,7 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provider {
         return { output, error, code }
       }
       const { output, error, code } = await run().finally(() => {
-        if (bridgeConfig) rmSync(dirname(bridgeConfig), { recursive: true, force: true })
+        rmSync(folder, { recursive: true, force: true })
       })
       if (code !== 0) throw classifyCliOutput('Claude Code', code, output, error)
       try {

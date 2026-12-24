@@ -566,7 +566,7 @@ export abstract class EngineRun extends RoutineEngine {
         }
         if (signal?.aborted) return
         modelReceivedScreen(e.id)
-        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
+        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
         if (!r.chamadas.length) {

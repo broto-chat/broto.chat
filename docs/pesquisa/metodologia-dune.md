@@ -100,7 +100,7 @@ All come in with `bun run verificar --adotar <id>`: the legacy stays in the ratc
 blocked.
 
 - **`sem-useEffect`** in `apps/web/src` and `apps/mobile/src`, outside a folder of sanctioned hooks
-  (for example `apps/web/src/ganchos/`). Before the rule, create the hooks that cover today's uses:
+  (for example `apps/web/src/hooks/`). Before the rule, create the hooks that cover today's uses:
   subscribe to an event, load data, focus and scroll. Who concentrates the most uses: `ui/Broto.tsx` (11),
   `telas/Conversa.tsx` (7), `Casca.tsx` (6). Message: "useEffect only inside ganchos/. Use
   useEstado, useLoad or useAssina; a hook missing? It goes in ganchos/."

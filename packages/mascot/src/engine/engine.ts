@@ -265,7 +265,7 @@ export class Engine {
 
   private resolveAction(id: StateId, local: number, e: Expression): Resolved {
     const def = STATE_BY_ID.get(id)!
-    const p: PoseAction = def.pose(Math.max(0, local), e)
+    const p: PoseAction = def.pose(Math.max(0, local), e, this.chapeu !== 'nenhum')
     return {
       corpo: { ...REST_BODY, ...p.corpo },
       olhar: p.olhar ?? e.olhar,

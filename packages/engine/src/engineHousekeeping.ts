@@ -12,10 +12,12 @@ import {
   type Id,
   lowDisk,
   readableSpace,
+  screenLanguage,
   suggestNames,
   type Task,
   type Workspace,
 } from '@broto/types'
+import { coreTranslator } from './catalogs/core'
 import {
   AGENT_DEADLINE_MS,
   ARCHIVED_AGO_MS,
@@ -83,10 +85,6 @@ export interface HousekeepingSummary {
 type Question = string | (() => Promise<string>)
 
 const HOUSEKEEPER_NAME = 'Zeca'
-
-const HOUSEKEEPER_INSTRUCTIONS =
-  'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. ' +
-  'Ask exactly as the request says, with perguntar, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.'
 
 export class Housekeeping {
   private ultima = new Map<Id, number>()
@@ -197,11 +195,12 @@ export class Housekeeping {
       ? (suggestNames(used, 1)[0] ?? null)
       : HOUSEKEEPER_NAME
     if (!name) return null
+    const { t } = this.textsFor(responsible)
     const housekeeper = this.d.db.createAgent(ws.id, {
       nome: name,
-      funcao: 'Housekeeping',
+      funcao: t('housekeeping.role'),
       cor: 'turquoise',
-      instrucoes: HOUSEKEEPER_INSTRUCTIONS,
+      instrucoes: t('housekeeping.instructions'),
       provedor: main.provedor,
       modelo: main.modelo,
       esforco: 'low',
@@ -224,7 +223,7 @@ export class Housekeeping {
       tipo: 'zeladoria.zelador',
       atorTipo: 'system',
       atorId: null,
-      resumo: `${name} joined the team to look after the organization`,
+      resumo: t('housekeeping.joined', { nome: name }),
       dados: { agenteId: housekeeper.id, em: this.agora },
     })
     return housekeeper
@@ -456,6 +455,11 @@ export class Housekeeping {
     r.medidas++
   }
 
+  private textsFor(personId: Id | null) {
+    const person = personId ? this.d.db.person(personId) : null
+    return coreTranslator(screenLanguage(person?.idioma))
+  }
+
   private recipient(ws: Workspace, housekeeper: Agent | null, preferred: Id | null = null) {
     if (!housekeeper) return null
     const members = new Set(this.d.db.members(ws.id).map((m) => m.id))
@@ -510,14 +514,18 @@ export class Housekeeping {
         this.resolve(ws, key, r)
         continue
       }
-      const name = disk === 'servidor' ? 'this server' : (this.d.db.machine(disk)?.nome ?? 'a machine')
+      const machine = disk === 'servidor' ? null : (this.d.db.machine(disk)?.nome ?? null)
+      const name = disk === 'servidor' ? 'this server' : (machine ?? 'a machine')
+      const { t } = this.textsFor(this.recipient(ws, housekeeper))
       const larger = [...measures]
         .sort((x, y) => y.pastaKb - x.pastaKb)
         .slice(0, 3)
         .map(
           (m) =>
-            `${agents.get(m.agenteId)?.nome ?? 'an agent'}, ${readableSpace(m.pastaKb)}${
-              m.trabalhosKb ? ` (${readableSpace(m.trabalhosKb)} in work copies)` : ''
+            `${agents.get(m.agenteId)?.nome ?? t('housekeeping.disk.anAgent')}, ${readableSpace(m.pastaKb)}${
+              m.trabalhosKb
+                ? ` (${t('housekeeping.disk.inCopies', { tamanho: readableSpace(m.trabalhosKb) })})`
+                : ''
             }`,
         )
       const shared = Math.max(...measures.map((m) => m.compartilhadaKb))
@@ -529,9 +537,21 @@ export class Housekeeping {
         housekeeper,
         a,
         [
-          `The disk of ${name} has ${readableSpace(recent.livreKb)} free (${pct}%).`,
-          `What takes the most space: ${larger.join('; ')}${shared ? `; the shared folder, ${readableSpace(shared)}` : ''}.`,
-          'The copies that lose nothing I already clean on my own. The rest is in Work › Organization.',
+          t(
+            disk === 'servidor'
+              ? 'housekeeping.disk.freeServer'
+              : machine
+                ? 'housekeeping.disk.free'
+                : 'housekeeping.disk.freeUnnamed',
+            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct },
+          ),
+          t('housekeeping.disk.larger', {
+            lista: [
+              ...larger,
+              ...(shared ? [t('housekeeping.disk.shared', { tamanho: readableSpace(shared) })] : []),
+            ].join('; '),
+          }),
+          t('housekeeping.disk.rest'),
         ].join('\n'),
         DISK_NOTICE_MS,
         r,
@@ -541,19 +561,20 @@ export class Housekeeping {
 
   private housekeepBrain(ws: Workspace, housekeeper: Agent | null, r: HousekeepingSummary) {
     const health = healthOf(this.d.db.pages(ws.id), ws.ajustes.cerebro, this.agora)
+    const { t, plural } = this.textsFor(this.recipient(ws, housekeeper))
     const parts = [
-      health.vencidas.length ? `${health.vencidas.length} expired note(s)` : '',
-      health.quebrados.length ? `${health.quebrados.length} broken link(s)` : '',
-      health.vazias.length ? `${health.vazias.length} empty note(s)` : '',
+      health.vencidas.length ? plural('housekeeping.brain.expired', health.vencidas.length) : '',
+      health.quebrados.length ? plural('housekeeping.brain.broken', health.quebrados.length) : '',
+      health.vazias.length ? plural('housekeeping.brain.empty', health.vazias.length) : '',
     ].filter(Boolean)
     if (!parts.length) return this.resolve(ws, 'cerebro', r)
-    const reason = `the team brain has ${parts.join(', ')}`
+    const reason = t('housekeeping.brain.reason', { lista: parts.join(', ') })
     const a = this.openOrFollow(ws, 'brain', { tipo: 'brain', agenteId: null, motivo: reason })
     this.notice(
       ws,
       housekeeper,
       a,
-      `The team brain needs a review: ${parts.join(', ')}. In Library › Team brain, the health view shows which ones; "still valid" renews a note without rewriting it.`,
+      t('housekeeping.brain.notice', { lista: parts.join(', ') }),
       BRAIN_NOTICE_MS,
       r,
     )
@@ -650,7 +671,7 @@ export class Housekeeping {
       conversaId: conversation.id,
       pessoaId: person,
       texto: requestOnHousekeeper(a.id, text, HOUSEKEEPING_OPTIONS),
-      titulo: 'Housekeeping',
+      titulo: this.textsFor(person).t('housekeeping.role'),
     })
     this.achados.change(a.id, { estado: 'asked', motivo: reason, pergunta: text, ate: null })
     r.perguntados++

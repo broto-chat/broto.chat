@@ -183,6 +183,7 @@ test('the card answer becomes a decision only when it is one of the options', ()
 function scene(op: { julga?: (system: string, text: string) => Promise<string> } = {}) {
   const db = new Db()
   const rita = db.createPerson('rita@a.com', 'Rita', 'x')
+  db.updatePerson(rita.id, { idioma: 'en' })
   const w = db.createWorkspace('Time', rita.id)
   const fresh = (name: string, extra: Partial<Agent> = {}) =>
     db.createAgent(w.id, {
@@ -257,6 +258,15 @@ describe('Zeladoria', () => {
     expect(housekeepers.map((a) => a.nome)).toEqual(['Zeca'])
     expect(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId).toBe(housekeepers[0]?.id)
     expect(housekeepers[0]?.provedor).toBe(x.seiva.provedor)
+  })
+
+  test('a Portuguese speaking owner gets the janitor in Portuguese', async () => {
+    const x = scene()
+    x.db.updatePerson(x.rita.id, { idioma: 'pt-BR' })
+    await x.z.housekeep(x.w.id)
+    const id = x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string
+    expect(x.db.agent(id)?.funcao).toBe('Zeladoria')
+    expect(x.db.agent(id)?.instrucoes).toContain('organização do time')
   })
 
   test('a janitor archived by a person turns off the housekeeping', async () => {
@@ -752,6 +762,30 @@ describe('storage, brain and archived folders', () => {
     expect(x.tab.byKey(x.w.id, 'disco:servidor')?.estado).toBe('resolved')
   })
 
+  test('a Portuguese team reads the disk notice whole in Portuguese', async () => {
+    const x = scene()
+    x.db.updatePerson(x.rita.id, { idioma: 'pt-BR' })
+    x.espaco(x.teo.id, { pasta: 8 * GB, livre: 2 * GB, total: 100 * GB })
+    await x.z.housekeep(x.w.id)
+    expect(x.postadas[0]?.texto).toContain('O disco deste servidor tem 2,0 GB livres (2%)')
+    expect(x.postadas[0]?.texto).not.toContain('this server')
+  })
+
+  test('a Portuguese team gets the brain reason whole in Portuguese', async () => {
+    const x = scene()
+    x.db.updatePerson(x.rita.id, { idioma: 'pt-BR' })
+    x.db.createPage({
+      workspaceId: x.w.id,
+      slug: 'vazia',
+      titulo: 'Vazia',
+      corpo: '',
+      autorTipo: 'person',
+      autorId: x.rita.id,
+    })
+    await x.z.housekeep(x.w.id)
+    expect(x.tab.byKey(x.w.id, 'brain')?.motivo).toBe('o cérebro do time tem 1 nota vazia')
+  })
+
   test('a brain with an empty note gets one notice a week', async () => {
     const x = scene()
     x.db.createPage({
@@ -763,7 +797,7 @@ describe('storage, brain and archived folders', () => {
       autorId: x.rita.id,
     })
     await x.z.housekeep(x.w.id)
-    expect(x.postadas.at(-1)?.texto).toContain('1 empty note(s)')
+    expect(x.postadas.at(-1)?.texto).toContain('1 empty note.')
     x.avanca(2 * DAY)
     await x.z.housekeep(x.w.id)
     expect(x.postadas.filter((p) => p.texto.includes('team brain'))).toHaveLength(1)

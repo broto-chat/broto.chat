@@ -3,9 +3,9 @@ import { dirname, join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
 import { t } from './i18n'
 
-export const tem = (prog: string) => spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
+export const workAreaHas = (prog: string) => spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
 
-export const PACOTES_TELA = [
+export const SCREEN_PACKAGES = [
   'tigervnc-standalone-server',
   'openbox',
   'xdotool',
@@ -15,7 +15,7 @@ export const PACOTES_TELA = [
   'fonts-noto-color-emoji',
 ]
 
-export const PACOTES_AREA = [
+export const AREA_PACKAGES = [
   'xfwm4',
   'xfce4-panel',
   'xfdesktop4',
@@ -28,11 +28,11 @@ export const PACOTES_AREA = [
   'elementary-xfce-icon-theme',
 ]
 
-export const PECAS = ['xfwm4', 'xfce4-panel', 'xfdesktop', 'xfsettingsd', 'dbus-launch'] as const
+export const PIECES = ['xfwm4', 'xfce4-panel', 'xfdesktop', 'xfsettingsd', 'dbus-launch'] as const
 
-export const temAreaCompleta = () => PECAS.every(tem)
+export const hasCompleteArea = () => PIECES.every(workAreaHas)
 
-const VERSAO_VISUAL = '1'
+const VISUAL_VERSION = '1'
 
 interface Visual {
   home: string
@@ -46,18 +46,18 @@ interface Visual {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
-const escreve = (arq: string, txt: string) => {
-  mkdirSync(dirname(arq), { recursive: true })
-  writeFileSync(arq, txt)
+const write = (file: string, txt: string) => {
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, txt)
 }
 
-const xml = (canal: string, corpo: string) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<channel name="${canal}" version="1.0">\n${corpo}\n</channel>\n`
+const xml = (channel: string, body: string) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<channel name="${channel}" version="1.0">\n${body}\n</channel>\n`
 
 const rgba = (r: number, g: number, b: number, a = 1) =>
   `<value type="double" value="${r}"/><value type="double" value="${g}"/><value type="double" value="${b}"/><value type="double" value="${a}"/>`
 
-export function atalho(o: { nome: string; exec: string; icone: string; comentario?: string }) {
+export function shortcut(o: { nome: string; exec: string; icone: string; comentario?: string }) {
   return [
     '[Desktop Entry]',
     'Version=1.0',
@@ -72,9 +72,9 @@ export function atalho(o: { nome: string; exec: string; icone: string; comentari
   ].join('\n')
 }
 
-const entreAspasNaLinhaExec = (s: string) => `"${s.replace(/(["`$\\])/g, '\\$1')}"`
+const quotedInExecLine = (s: string) => `"${s.replace(/(["`$\\])/g, '\\$1')}"`
 
-export function paginaInicial(nome: string) {
+export function initialPage(name: string) {
   return `<!doctype html>
 <html lang="${t('home.lang')}"><head><meta charset="utf-8"><title>${t('home.title')}</title>
 <style>
@@ -91,7 +91,7 @@ export function paginaInicial(nome: string) {
   <div class="marca"><svg class="flor" viewBox="0 0 40 40" aria-hidden="true">
     <circle cx="20" cy="13" r="8" fill="#7fd6c2" opacity=".85"/><circle cx="12" cy="22" r="8" fill="#8fb8ff" opacity=".8"/>
     <circle cx="28" cy="22" r="8" fill="#c7a7ff" opacity=".8"/><circle cx="20" cy="21" r="4" fill="#fff4d6"/></svg>
-    ${esc(t('home.computerOf', { nome }))}</div>
+    ${esc(t('home.computerOf', { nome: name }))}</div>
   <form onsubmit="var v=this.q.value.trim();if(!v)return false;location.href=/^[a-z]+:\\/\\//i.test(v)||/^[^\\s]+\\.[^\\s]+$/.test(v)?(/^[a-z]+:/i.test(v)?v:'https://'+v):'https://duckduckgo.com/?q='+encodeURIComponent(v);return false">
     <input name="q" placeholder="${t('home.placeholder')}" autofocus>
   </form>
@@ -100,17 +100,17 @@ export function paginaInicial(nome: string) {
 `
 }
 
-export function preparaVisual(v: Visual) {
-  const marca = join(v.home, '.config', 'broto-area', 'versao')
-  if (existsSync(marca) && readFileSync(marca, 'utf8').trim() === VERSAO_VISUAL) return
+export function prepareVisual(v: Visual) {
+  const mark = join(v.home, '.config', 'broto-area', 'versao')
+  if (existsSync(mark) && readFileSync(mark, 'utf8').trim() === VISUAL_VERSION) return
   const cfg = join(v.home, '.config')
   const xf = join(cfg, 'xfce4', 'xfconf', 'xfce-perchannel-xml')
-  const inicio = join(v.home, '.config', 'broto-area', 'inicio.html')
-  escreve(inicio, paginaInicial(v.nome))
-  const papel = join(v.home, '.config', 'broto-area', 'papel.png')
-  const temPapel = desenhaPapel(papel, v.largura, v.altura)
+  const start = join(v.home, '.config', 'broto-area', 'inicio.html')
+  write(start, initialPage(v.nome))
+  const role = join(v.home, '.config', 'broto-area', 'papel.png')
+  const hasRole = drawRole(role, v.largura, v.altura)
 
-  escreve(
+  write(
     join(xf, 'xfwm4.xml'),
     xml(
       'xfwm4',
@@ -127,13 +127,13 @@ export function preparaVisual(v: Visual) {
   </property>`,
     ),
   )
-  escreve(
+  write(
     join(xf, 'xsettings.xml'),
     xml(
       'xsettings',
       `  <property name="Net" type="empty">
     <property name="ThemeName" type="string" value="${existsSync('/usr/share/themes/Adwaita-dark') ? 'Adwaita-dark' : 'Adwaita'}"/>
-    <property name="IconThemeName" type="string" value="${tem('thunar') && existsSync('/usr/share/icons/elementary-xfce-dark') ? 'elementary-xfce-dark' : 'Adwaita'}"/>
+    <property name="IconThemeName" type="string" value="${workAreaHas('thunar') && existsSync('/usr/share/icons/elementary-xfce-dark') ? 'elementary-xfce-dark' : 'Adwaita'}"/>
     <property name="EnableEventSounds" type="bool" value="false"/>
   </property>
   <property name="Gtk" type="empty">
@@ -148,22 +148,22 @@ export function preparaVisual(v: Visual) {
   </property>`,
     ),
   )
-  const fundo = (monitor: string) => `      <property name="${monitor}" type="empty">
+  const merged = (monitor: string) => `      <property name="${monitor}" type="empty">
         <property name="workspace0" type="empty">
-          <property name="color-style" type="int" value="${temPapel ? 0 : 2}"/>
+          <property name="color-style" type="int" value="${hasRole ? 0 : 2}"/>
           <property name="rgba1" type="array">${rgba(0.11, 0.15, 0.2)}</property>
           <property name="rgba2" type="array">${rgba(0.05, 0.06, 0.07)}</property>
-          <property name="image-style" type="int" value="${temPapel ? 5 : 0}"/>
-          ${temPapel ? `<property name="last-image" type="string" value="${esc(papel)}"/>` : ''}
+          <property name="image-style" type="int" value="${hasRole ? 5 : 0}"/>
+          ${hasRole ? `<property name="last-image" type="string" value="${esc(role)}"/>` : ''}
         </property>
       </property>`
-  escreve(
+  write(
     join(xf, 'xfce4-desktop.xml'),
     xml(
       'xfce4-desktop',
       `  <property name="backdrop" type="empty">
     <property name="screen0" type="empty">
-${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
+${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(merged).join('\n')}
     </property>
   </property>
   <property name="desktop-icons" type="empty">
@@ -187,38 +187,38 @@ ${['monitorVNC-0', 'monitor0', 'monitorscreen'].map(fundo).join('\n')}
       id: 11,
       arq: 'navegador.desktop',
       txt: v.navegador
-        ? atalho({
+        ? shortcut({
             nome: 'Navegador',
-            exec: `${v.navegador} ${entreAspasNaLinhaExec(`--user-data-dir=${v.perfil}`)} --no-first-run --no-default-browser-check --password-store=basic --test-type ${process.getuid?.() === 0 ? '--no-sandbox ' : ''}${entreAspasNaLinhaExec(`file://${inicio}`)}`,
-            icone: iconeDoNavegador(v.navegador),
+            exec: `${v.navegador} ${quotedInExecLine(`--user-data-dir=${v.perfil}`)} --no-first-run --no-default-browser-check --password-store=basic --test-type ${process.getuid?.() === 0 ? '--no-sandbox ' : ''}${quotedInExecLine(`file://${start}`)}`,
+            icone: browserIcon(v.navegador),
           })
         : null,
     },
     {
       id: 12,
       arq: 'arquivos.desktop',
-      txt: atalho({
+      txt: shortcut({
         nome: 'Arquivos',
-        exec: `thunar ${entreAspasNaLinhaExec(v.home)}`,
+        exec: `thunar ${quotedInExecLine(v.home)}`,
         icone: 'org.xfce.thunar',
       }),
     },
     {
       id: 13,
       arq: 'terminal.desktop',
-      txt: tem('xfce4-terminal')
-        ? atalho({
+      txt: workAreaHas('xfce4-terminal')
+        ? shortcut({
             nome: 'Terminal',
-            exec: `xfce4-terminal ${entreAspasNaLinhaExec(`--working-directory=${v.home}`)}`,
+            exec: `xfce4-terminal ${quotedInExecLine(`--working-directory=${v.home}`)}`,
             icone: 'org.xfce.terminal',
           })
         : null,
     },
   ].filter((l): l is { id: number; arq: string; txt: string } => Boolean(l.txt))
-  for (const l of lancadores) escreve(join(cfg, 'xfce4', 'panel', `launcher-${l.id}`, l.arq), l.txt)
-  const plugin = (id: number, tipo: string, extra = '') =>
-    `    <property name="plugin-${id}" type="string" value="${tipo}">${extra}</property>`
-  escreve(
+  for (const l of lancadores) write(join(cfg, 'xfce4', 'panel', `launcher-${l.id}`, l.arq), l.txt)
+  const plugin = (id: number, type: string, extra = '') =>
+    `    <property name="plugin-${id}" type="string" value="${type}">${extra}</property>`
+  write(
     join(xf, 'xfce4-panel.xml'),
     xml(
       'xfce4-panel',
@@ -262,54 +262,54 @@ ${lancadores.map((l) => plugin(l.id, 'launcher', `<property name="items" type="a
   </property>`,
     ),
   )
-  escreve(
+  write(
     join(cfg, 'gtk-3.0', 'settings.ini'),
     '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-font-name=Noto Sans 10\n',
   )
-  escreve(marca, VERSAO_VISUAL)
+  write(mark, VISUAL_VERSION)
 }
 
-function iconeDoNavegador(bin: string) {
-  for (const arq of [
+function browserIcon(bin: string) {
+  for (const file of [
     '/opt/google/chrome/product_logo_128.png',
     '/opt/google/chrome/product_logo_64.png',
     '/usr/share/icons/hicolor/128x128/apps/chromium.png',
   ])
-    if (existsSync(arq)) return arq
+    if (existsSync(file)) return file
   return bin.includes('chromium') ? 'chromium' : 'web-browser'
 }
 
-function desenhaPapel(arq: string, largura: number, altura: number) {
-  if (existsSync(arq)) return true
-  const magick = tem('magick') ? ['magick'] : tem('convert') ? ['convert'] : null
+function drawRole(file: string, width: number, height: number) {
+  if (existsSync(file)) return true
+  const magick = workAreaHas('magick') ? ['magick'] : workAreaHas('convert') ? ['convert'] : null
   if (!magick) return false
-  mkdirSync(dirname(arq), { recursive: true })
-  const cx = Math.round(largura * 0.72)
-  const cy = Math.round(altura * 0.42)
-  const r = Math.round(Math.min(largura, altura) * 0.16)
-  const petala = (dx: number, dy: number, cor: string) => [
+  mkdirSync(dirname(file), { recursive: true })
+  const cx = Math.round(width * 0.72)
+  const cy = Math.round(height * 0.42)
+  const r = Math.round(Math.min(width, height) * 0.16)
+  const petal = (dx: number, dy: number, color: string) => [
     '-fill',
-    cor,
+    color,
     '-draw',
     `circle ${cx + dx},${cy + dy} ${cx + dx + r},${cy + dy}`,
   ]
   const p = spawnSync([
     ...magick,
     '-size',
-    `${largura}x${altura}`,
+    `${width}x${height}`,
     'radial-gradient:#1d2a38-#0c0e11',
-    ...petala(0, -Math.round(r * 0.75), '#7fd6c214'),
-    ...petala(-Math.round(r * 0.72), Math.round(r * 0.35), '#8fb8ff14'),
-    ...petala(Math.round(r * 0.72), Math.round(r * 0.35), '#c7a7ff14'),
+    ...petal(0, -Math.round(r * 0.75), '#7fd6c214'),
+    ...petal(-Math.round(r * 0.72), Math.round(r * 0.35), '#8fb8ff14'),
+    ...petal(Math.round(r * 0.72), Math.round(r * 0.35), '#c7a7ff14'),
     '-fill',
     '#fff4d61c',
     '-draw',
     `circle ${cx},${cy} ${cx + Math.round(r * 0.32)},${cy}`,
     '-blur',
     '0x18',
-    `png:${arq}`,
+    `png:${file}`,
   ])
-  return p.exitCode === 0 && existsSync(arq)
+  return p.exitCode === 0 && existsSync(file)
 }
 
 interface Peca {
@@ -319,7 +319,7 @@ interface Peca {
   quedas: number[]
 }
 
-export class Sessao {
+export class Session {
   private pecas: Peca[] = []
   private dbusPid: number | null = null
   private fim = false
@@ -329,27 +329,27 @@ export class Sessao {
     this.env = { ...env, XDG_CURRENT_DESKTOP: 'XFCE', XDG_SESSION_DESKTOP: 'xfce', NO_AT_BRIDGE: '1' }
   }
 
-  async liga() {
+  async enable() {
     const db = spawnSync(['dbus-launch', '--sh-syntax'], { env: this.env })
-    const saida = db.stdout.toString()
-    const end = saida.match(/DBUS_SESSION_BUS_ADDRESS='([^']+)'/)?.[1]
-    const pid = Number(saida.match(/DBUS_SESSION_BUS_PID=(\d+)/)?.[1] ?? 0)
+    const output = db.stdout.toString()
+    const end = output.match(/DBUS_SESSION_BUS_ADDRESS='([^']+)'/)?.[1]
+    const pid = Number(output.match(/DBUS_SESSION_BUS_PID=(\d+)/)?.[1] ?? 0)
     if (end) this.env.DBUS_SESSION_BUS_ADDRESS = end
     if (pid) this.dbusPid = pid
-    for (const [nome, cmd] of [
+    for (const [name, cmd] of [
       ['xfsettingsd', ['xfsettingsd', '--no-daemon', '--replace']],
       ['xfwm4', ['xfwm4', '--replace']],
       ['xfdesktop', ['xfdesktop']],
       ['xfce4-panel', ['xfce4-panel']],
     ] as const) {
-      const p: Peca = { nome, cmd: [...cmd], proc: null, quedas: [] }
+      const p: Peca = { nome: name, cmd: [...cmd], proc: null, quedas: [] }
       this.pecas.push(p)
-      this.sobe(p)
-      if (nome === 'xfsettingsd') await Bun.sleep(600)
+      this.boot(p)
+      if (name === 'xfsettingsd') await Bun.sleep(600)
     }
   }
 
-  private sobe(p: Peca) {
+  private boot(p: Peca) {
     if (this.fim) return
     const proc = spawn(p.cmd, { env: this.env, stdout: 'ignore', stderr: 'ignore' })
     p.proc = proc
@@ -357,15 +357,15 @@ export class Sessao {
       if (this.fim || p.proc !== proc) return
       const t = Date.now()
       p.quedas = [...p.quedas.filter((x) => t - x < 10 * 60_000), t]
-      if (p.quedas.length <= 3) setTimeout(() => this.sobe(p), 1000)
+      if (p.quedas.length <= 3) setTimeout(() => this.boot(p), 1000)
     })
   }
 
-  vivas() {
+  alive() {
     return this.pecas.filter((p) => p.proc && p.proc.exitCode === null).map((p) => p.nome)
   }
 
-  desliga() {
+  disable() {
     this.fim = true
     for (const p of this.pecas) p.proc?.kill()
     if (this.dbusPid) {

@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { conectaMaquina } from '../../maquina/src/conecta'
-import { filtroSomenteVer, recursos } from '../../maquina/src/tela'
+import { connectMachine } from '../../maquina/src/connect'
+import { resources, viewOnlyFilter } from '../../maquina/src/screen'
 import { createApp } from './app'
 import { hashPassword } from './auth'
 import { createCipher } from './cipher'
@@ -17,7 +17,7 @@ let srv: ReturnType<typeof Bun.serve>
 let base = ''
 let cookie = ''
 let ws = ''
-let machine: ReturnType<typeof conectaMaquina> | null = null
+let machine: ReturnType<typeof connectMachine> | null = null
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
@@ -79,7 +79,7 @@ describe('machines', () => {
     expect(r.status).toBe(201)
     expect(r.dados.comando).toContain(r.dados.token)
     const id = r.dados.maquina.id
-    machine = conectaMaquina({ servidor: base, token: r.dados.token, raiz: join(dir, 'm') })
+    machine = connectMachine({ servidor: base, token: r.dados.token, raiz: join(dir, 'm') })
     expect(await until(() => app.maquinas.ligada(id))).toBe(true)
     expect(await until(() => database.machine(id)?.estado === 'connected')).toBe(true)
     expect(database.machine(id)?.sistema?.cpus).toBeGreaterThan(0)
@@ -128,7 +128,7 @@ describe('machines', () => {
   })
 
   test('wrong token is refused', async () => {
-    const m = conectaMaquina({ servidor: base, token: 'nada', raiz: join(dir, 'x') })
+    const m = connectMachine({ servidor: base, token: 'nada', raiz: join(dir, 'x') })
     await Bun.sleep(400)
     expect(app.maquinas.ligada('nada')).toBe(false)
     m.para()
@@ -281,7 +281,7 @@ describe('machines', () => {
   })
 
   test('the view-only filter lets screen requests through and drops keyboard and mouse', () => {
-    const f = filtroSomenteVer()
+    const f = viewOnlyFilter()
     const start = Buffer.concat([Buffer.from('RFB 003.008\n'), Buffer.from([1]), Buffer.from([1])])
     const requestScreen = Buffer.from([3, 0, 0, 0, 0, 0, 5, 0, 3, 32])
     const key = Buffer.from([4, 1, 0, 0, 0, 0, 0, 0x61])
@@ -296,7 +296,7 @@ describe('machines', () => {
     expect(output).toEqual(Buffer.concat([start, requestScreen, cerca, continuo, requestScreen]))
   })
 
-  test.skipIf(!recursos().tela)(
+  test.skipIf(!resources().tela)(
     'tela: foto, teclado e quem assiste pela central',
     async () => {
       const id = (await request('GET', `/api/w/${ws}/machines`)).dados[0].id
@@ -328,7 +328,7 @@ describe('machines', () => {
     30_000,
   )
 
-  test.skipIf(!recursos().tela || !recursos().navegador)(
+  test.skipIf(!resources().tela || !resources().navegador)(
     'navegador por dentro: lê a página, preenche e clica pelo nome',
     async () => {
       const site = Bun.serve({
@@ -486,7 +486,7 @@ describe('machines', () => {
     const r = await request('POST', `/api/w/${ws}/machines`, { nome: 'Vai e volta', tipo: 'conectada' })
     const id = r.dados.maquina.id
     const connect = () =>
-      conectaMaquina({ servidor: base, token: r.dados.token, raiz: join(dir, 'vai-e-volta') })
+      connectMachine({ servidor: base, token: r.dados.token, raiz: join(dir, 'vai-e-volta') })
     const before = connect()
     expect(await until(() => database.machine(id)?.estado === 'connected')).toBe(true)
     before.para()

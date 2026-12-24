@@ -63,10 +63,9 @@ export const ajustesIa = {
   'settings.ai.accounts.thinks.one': '{nomes}{mais} thinks with it',
   'settings.ai.accounts.thinks.other': '{nomes}{mais} think with it',
   'settings.ai.accounts.andMore': 'and {n} more',
-  'settings.ai.title': 'AI',
-  'settings.ai.intro':
-    'Providers, accounts and models of this computer. Voice, usage and the link to Claude too.',
-  'settings.ai.tab.accounts': 'AI accounts',
+  'settings.ai.title': 'AI and usage',
+  'settings.ai.intro': 'What the agents think with and how much they have used.',
+  'settings.ai.tab.accounts': 'Accounts',
   'settings.ai.tab.voice': 'Voice',
   'settings.ai.tab.usage': 'Usage',
   'settings.ai.accounts.removed': 'Account {apelido} removed',
@@ -109,7 +108,11 @@ export const ajustesIa = {
   'settings.ai.who.effortLow': 'Low effort',
   'settings.ai.who.effortMedium': 'Medium effort',
   'settings.ai.who.effortHigh': 'High effort',
-  'settings.ai.who.title': 'Who thinks',
+  'settings.ai.who.title': 'Who thinks with what',
+  'settings.ai.who.colAgent': 'Agent',
+  'settings.ai.who.colAccount': 'Account',
+  'settings.ai.who.colModel': 'Model',
+  'settings.ai.who.colEffort': 'Effort',
   'settings.ai.who.hint':
     "Each agent's AI. By order, it moves to the next account when one runs out of limit.",
   'settings.ai.who.newAgents': 'New agents',
@@ -197,4 +200,5 @@ export const ajustesIa = {
   'settings.plan.noPrice': 'no price',
   'settings.plan.footnote':
     'In dollars, what it would cost through the API. Adds up every Claude account in the workspace.',
+  'settings.ai.tab.agents': 'Agents',
 } as const

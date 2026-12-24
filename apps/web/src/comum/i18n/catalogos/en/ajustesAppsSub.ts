@@ -1,7 +1,6 @@
 export const ajustesAppsSub = {
   'settings.apps.title': 'Apps',
-  'settings.apps.intro':
-    "Each app's tools become tools for your agents. Read-only tools run right away. Anything that changes something asks for your OK.",
+  'settings.apps.intro': 'What only reads runs right away. What changes something asks for your OK.',
   'settings.apps.tab.integrations': 'Integrations',
   'settings.apps.tab.access': 'Agents and access',
   'settings.apps.onYourComputer': 'on your computer',
@@ -9,8 +8,6 @@ export const ajustesAppsSub = {
   'settings.apps.signinFailed': "Sign-in didn't work: {erro}",
   'settings.apps.backWorking': '{nome} is working again.',
   'settings.apps.stillDown': "{nome} still isn't responding.",
-  'settings.apps.store.count': '{n} apps to connect',
-  'settings.apps.store.open': 'Open the app store',
   'settings.apps.setup.title': 'To set up',
   'settings.apps.setup.failed': "Couldn't connect. Try again.",
   'settings.apps.setup.needsSignin': 'Sign in to your account to finish',
@@ -199,4 +196,8 @@ export const ajustesAppsSub = {
   'settings.apps.integrations.modal.namePlaceholder': 'Support bot',
   'settings.apps.integrations.modal.channelsLabel': 'Channels it can write to',
   'settings.apps.integrations.modal.createChannel': 'Create a channel first.',
+  'settings.apps.connectOne': 'Connect an app',
+  'settings.apps.suggestions': 'To connect',
+  'settings.apps.seeAll': 'See all {n} apps',
+  'settings.apps.connect': 'Connect',
 } as const

@@ -7,11 +7,11 @@ import { BotaoAprovar, type ComoAprovou } from '../primitivas/BotaoAprovar'
 import { Botao, Etiqueta, hora } from '../primitivas/base'
 import { faltaPara } from '../primitivas/faltaPara'
 import { Icone } from '../primitivas/Icone'
-import { Texto } from '../primitivas/Texto'
 import { FormAjudaTela } from './AjudaNaTela'
 import { DesfazerMudanca } from './Gestao'
 import { useT } from './i18n'
 import { atualiza, RISCO } from './pecas'
+import { Texto } from './Texto'
 
 export function FormSegredo({ aprovacao, compacto }: { aprovacao: Approval; compacto?: boolean }) {
   const { t } = useT()

@@ -28,8 +28,9 @@ export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; v
 
   return (
     <CartaoEntrada
+      simples
       passo="esqueci"
-      cabecalho={<TrioEntrada expressao="heureux" ocupado={ocupado} />}
+      cabecalho={<TrioEntrada grande expressao="heureux" ocupado={ocupado} />}
       fora={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={envia}>

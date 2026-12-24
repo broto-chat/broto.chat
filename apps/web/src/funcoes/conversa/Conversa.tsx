@@ -14,6 +14,7 @@ import { rascunhos } from '../../cliente/rascunhoNoAparelho'
 import { vai } from '../../cliente/rota'
 import { muda, ouveAvisos, pega, useEstado } from '../../cliente/store'
 import { emPausa, vaiComecar } from '../../comum/emPausa'
+import { fundoDe, useFundos } from '../../comum/fundoConversa'
 import { useT } from '../../comum/i18n'
 import { ModeloAgente } from '../../comum/Modelo'
 import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
@@ -34,13 +35,11 @@ import { AguardandoRespostas } from './AguardandoRespostas'
 import { BaixarConversa } from './BaixarConversa'
 import { CampoRascunho } from './CampoRascunho'
 import { AvatarAutor, Bolha, PrecisaDeVoce, precisaSeparador, Separador } from './Chat'
-import { fundoDe } from './fundoConversa'
 import { LinhaNovas } from './LinhaNovas'
 import { linkDaMensagem, mensagemDoLink, semMensagem } from './linkMensagem'
 import { anuncio, decideRolagem, marcou, minha, primeiraNova, resumoChegadas, rotuloBotao } from './lugar'
 import { PainelAgente, PainelCanal } from './PainelAgente'
 import { ResumoDeVolta } from './ResumoDeVolta'
-import { SeletorFundo, useFundos } from './SeletorFundo'
 import { VozNaConversa } from './voz/VozNaConversa'
 
 const memoriaDeRota = import.meta.env.VITE_ROTA === 'memoria'
@@ -60,6 +59,8 @@ const nomeDe = (m: Msg) => {
 }
 const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
 
+import { FaixaPausado } from './FaixaPausado'
+import { MenuConversa } from './MenuConversa'
 import { VazioConversa } from './VazioConversa'
 
 export function Conversa({
@@ -88,8 +89,6 @@ export function Conversa({
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
-  const [mais, setMais] = useState(false)
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setMais(false), { ligado: mais })
   const rolagem = useRef<HTMLElement>(null)
   const [ligada, setLigada] = useState<string | null>(null)
   const [abertaEm] = useState(() => Date.now())
@@ -410,40 +409,14 @@ export function Conversa({
           >
             <Icone nome="busca" tamanho={17} />
           </button>
-          <div className="conversa-topo-mais">
-            <button
-              type="button"
-              className="conversa-topo-botao"
-              aria-label={t('chat.header.more')}
-              title={t('chat.header.more')}
-              aria-expanded={mais}
-              onClick={() => setMais((v) => !v)}
-            >
-              <Icone nome="pontos" tamanho={17} />
-            </button>
-            {mais && (
-              <button
-                type="button"
-                className="fundo-transparente"
-                aria-label={t('chat.search.close')}
-                tabIndex={-1}
-                onClick={() => setMais(false)}
-              />
-            )}
-            <div className="menu conversa-menu" hidden={!mais}>
-              <BaixarConversa
-                ws={ws}
-                conversaId={id}
-                threadId={null}
-                vazia={mensagens.length === 0}
-                className="busca-conversa-abre exporta-conversa"
-                rotulo={t('chat.download.conversation')}
-                tamanho={15}
-              />
-              <SeletorFundo ws={ws} conversaId={id} cor={corDoFundo} />
-              {agente && <VozNaConversa ws={ws} conversaId={id} agente={agente} />}
-            </div>
-          </div>
+          <MenuConversa
+            ws={ws}
+            conversaId={id}
+            chave={conversa.agenteId ?? id}
+            agente={agente ?? undefined}
+            vazia={mensagens.length === 0}
+            busca={() => setBusca((v) => v ?? '')}
+          />
           <button
             type="button"
             className="conversa-topo-detalhes"
@@ -458,6 +431,7 @@ export function Conversa({
             <span>{t('chat.header.details')}</span>
           </button>
         </header>
+        {agente?.pausado && <FaixaPausado agente={agente} />}
         {busca !== null && (
           <form
             className="busca-conversa"

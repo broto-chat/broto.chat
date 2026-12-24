@@ -1,19 +1,22 @@
+import { agentColor } from '@broto/tokens'
 import type { Run } from '@broto/types'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
-import { ComputadorAba } from '../../comum/ComputadorAba'
 import { type Chave, useT } from '../../comum/i18n'
+import { pedidosPorAgente } from '../../comum/pedidos'
+import { situacaoDoAgente } from '../../comum/situacaoDoAgente'
 import { gerencio } from '../../comum/time'
 import { useCarrega } from '../../ganchos/carga'
 import { useDepois } from '../../ganchos/tempo'
 import { Broto, reage } from '../../primitivas/Broto'
-import { Botao, duracao, ESTADO_INFO, Vazio } from '../../primitivas/base'
+import { duracao, Vazio } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { AcessoAba } from './Acesso'
 import { Aparencia } from './Aparencia'
 import { CerebroAba } from './CerebroAba'
+import { Computador } from './Computador'
 import { exportaAgente } from './exporta'
 import { Instrucoes } from './Instrucoes'
 import { MemoriaAba } from './Memoria'
@@ -41,6 +44,8 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   const [rotinas, setRotinas] = useState<RotinaD[]>([])
   const [uso, setUso] = useState({ execucoes: 0, entrada: 0, saida: 0 })
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const caixa = useEstado((e) => e.caixa)
+  const vivas = useEstado((e) => e.execucoes)
   const [menu, setMenu] = useState(false)
   const [confirmaArquivo, setConfirmaArquivo] = useState(false)
 
@@ -74,143 +79,161 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
     const c = painel.conversas.find((x) => x.agenteId === agente.id) ?? (await api.conversaCom(ws, agente.id))
     vai(`/w/${ws}/c/${c.id}`)
   }
-  const info = ESTADO_INFO[agente.estado]
+  const emCurso = Object.values(vivas).find((e) => e.agenteId === id && e.estado === 'running')
+  const situacao = situacaoDoAgente(
+    agente,
+    pedidosPorAgente(caixa?.itens, painel.aprovacoes).get(agente.id),
+    emCurso?.titulo,
+  )
 
   return (
-    <div className="pagina perfil">
-      <header className="perfil-topo">
-        <Broto
-          cor={agente.cor}
-          estado={agente.estado}
-          expressao={agente.expressao}
-          agenteId={agente.id}
-          tamanho={112}
-          seguir
-          interativo
-        />
-        <div className="perfil-textos">
-          <h1>{agente.nome}</h1>
-          <p>
-            {agente.funcao || t('agent.profile.defaultRole')} ·{' '}
-            {agente.pausado ? (
-              <span className="discreto">{t('agent.profile.paused')}</span>
-            ) : (
-              <span className={`papel-texto-${info.papel}`}>{info.texto}</span>
-            )}
-            {!agente.pausado && agente.estado !== 'idle' && agente.estado !== 'sleeping' && (
-              <span className="discreto">
-                {' '}
-                {t('agent.profile.since', { time: duracao(agente.estadoDesde) })}
+    <div
+      className="tm-pagina pf"
+      style={{ '--cor-agente': agentColor[agente.cor as keyof typeof agentColor] } as never}
+    >
+      <header className="pf-topo">
+        <span className="pf-broto">
+          <Broto
+            cor={agente.cor}
+            estado={agente.estado}
+            expressao={agente.expressao}
+            agenteId={agente.id}
+            tamanho={124}
+            seguir
+            interativo
+          />
+        </span>
+        <div className="pf-linha-nome">
+          <div className="pf-textos">
+            <button type="button" className="pf-volta" onClick={() => vai(`/w/${ws}/equipe`)}>
+              <Icone nome="esquerda" tamanho={12} />
+              {t('agent.profile.back')}
+            </button>
+            <h1>{agente.nome}</h1>
+            <p>
+              <span>{agente.funcao || t('agent.profile.defaultRole')}</span>
+              <span aria-hidden="true">·</span>
+              <span className={`pf-situacao ${situacao.tom}`}>
+                {situacao.tom !== 'quieto' && <i />}
+                {situacao.tom === 'ao-vivo'
+                  ? t('agent.profile.workingFor', { time: duracao(agente.estadoDesde) })
+                  : t(situacao.chave, { title: situacao.titulo ?? '' })}
               </span>
-            )}
-          </p>
-        </div>
-        <span className="espaco" />
-        <Botao icone="conversa" pequeno onClick={conversar}>
-          {t('agent.profile.chat')}
-        </Botao>
-        <div className="menu-ancora">
-          <button
-            type="button"
-            className="botao-icone botao-icone-borda"
-            aria-label={t('agent.profile.moreActions')}
-            onClick={() => {
-              setMenu((v) => !v)
-              setConfirmaArquivo(false)
-            }}
-          >
-            <Icone nome="pontos" tamanho={17} />
+            </p>
+          </div>
+          <button type="button" className="tm-btn claro" onClick={conversar}>
+            <Icone nome="conversa" tamanho={15} />
+            {t('agent.profile.chat')}
           </button>
-          {menu && (
-            <div className="menu">
-              <button
-                type="button"
-                onClick={async () => {
-                  setMenu(false)
-                  await api.mudaAgente(ws, agente.id, { pausado: !agente.pausado })
-                }}
-              >
-                <Icone nome={agente.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
-                {agente.pausado
-                  ? t('agent.profile.resume', { name: agente.nome })
-                  : t('agent.profile.pause', { name: agente.nome })}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  setMenu(false)
-                  const d = await api.duplica(ws, agente.id)
-                  vai(`/w/${ws}/a/${d.agente.id}`)
-                }}
-              >
-                <Icone nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMenu(false)
-                  exportaAgente(agente)
-                }}
-              >
-                <Icone nome="download" tamanho={15} /> {t('agent.profile.export')}
-              </button>
-              {gerencio(painel, eu, agente) && (
+          <div className="menu-ancora">
+            <button
+              type="button"
+              className="tm-btn pf-mais"
+              aria-label={t('agent.profile.moreActions')}
+              onClick={() => {
+                setMenu((v) => !v)
+                setConfirmaArquivo(false)
+              }}
+            >
+              <Icone nome="pontos" tamanho={17} />
+            </button>
+            {menu && (
+              <div className="menu">
                 <button
                   type="button"
-                  className="perigo"
                   onClick={async () => {
-                    if (!confirmaArquivo) {
-                      setConfirmaArquivo(true)
-                      return
-                    }
                     setMenu(false)
-                    await api.arquiva(ws, agente.id)
-                    vai(`/w/${ws}`)
+                    await api.mudaAgente(ws, agente.id, { pausado: !agente.pausado })
                   }}
                 >
-                  <Icone nome="lixo" tamanho={15} />{' '}
-                  {confirmaArquivo
-                    ? t('agent.profile.archiveConfirm')
-                    : t('agent.profile.archive', { name: agente.nome })}
+                  <Icone nome={agente.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
+                  {agente.pausado
+                    ? t('agent.profile.resume', { name: agente.nome })
+                    : t('agent.profile.pause', { name: agente.nome })}
                 </button>
-              )}
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setMenu(false)
+                    const d = await api.duplica(ws, agente.id)
+                    vai(`/w/${ws}/a/${d.agente.id}`)
+                  }}
+                >
+                  <Icone nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(false)
+                    exportaAgente(agente)
+                  }}
+                >
+                  <Icone nome="download" tamanho={15} /> {t('agent.profile.export')}
+                </button>
+                {gerencio(painel, eu, agente) && (
+                  <button
+                    type="button"
+                    className="perigo"
+                    onClick={async () => {
+                      if (!confirmaArquivo) {
+                        setConfirmaArquivo(true)
+                        return
+                      }
+                      setMenu(false)
+                      await api.arquiva(ws, agente.id)
+                      vai(`/w/${ws}`)
+                    }}
+                  >
+                    <Icone nome="lixo" tamanho={15} />{' '}
+                    {confirmaArquivo
+                      ? t('agent.profile.archiveConfirm')
+                      : t('agent.profile.archive', { name: agente.nome })}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
+        <nav className="pf-abas" aria-label={t('agent.tabs.label')}>
+          {ABAS.map(([k, chave]) => (
+            <button
+              key={k}
+              type="button"
+              className={aba === k ? 'sel' : ''}
+              aria-current={aba === k ? 'page' : undefined}
+              onClick={() => vai(`/w/${ws}/a/${id}/${k}`)}
+            >
+              {t(chave)}
+            </button>
+          ))}
+        </nav>
       </header>
-      <nav className="abas-pagina" aria-label={t('agent.tabs.label')}>
-        {ABAS.map(([k, chave]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => vai(`/w/${ws}/a/${id}/${k}`)}
-          >
-            {t(chave)}
-          </button>
-        ))}
-      </nav>
-      {agente.pausado && (
-        <p className="aviso-faixa">
-          <Icone nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agente.nome })}
-          <button
-            type="button"
-            className="link-botao"
-            onClick={() => api.mudaAgente(ws, agente.id, { pausado: false })}
-          >
-            {t('agent.profile.resumeShort')}
-          </button>
-        </p>
-      )}
-      {aba === 'visao' && <Visao agente={agente} execucoes={execucoes} uso={uso} />}
-      {aba === 'instrucoes' && <Instrucoes agente={agente} />}
-      {aba === 'aparencia' && <Aparencia agente={agente} />}
-      {aba === 'memoria' && <MemoriaAba agente={agente} />}
-      {aba === 'acesso' && <AcessoAba agente={agente} />}
-      {aba === 'cerebro' && <CerebroAba agente={agente} />}
-      {aba === 'computador' && <ComputadorAba agente={agente} />}
-      {aba === 'rotinas' && <RotinasDoAgente agente={agente} rotinas={rotinas} />}
+      <div className="tm-rolagem">
+        <div className="pf-corpo">
+          {agente.pausado && (
+            <p className="aviso-faixa pf-largo">
+              <Icone nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agente.nome })}
+              <button
+                type="button"
+                className="link-botao"
+                onClick={() => api.mudaAgente(ws, agente.id, { pausado: false })}
+              >
+                {t('agent.profile.resumeShort')}
+              </button>
+            </p>
+          )}
+          {aba === 'visao' && (
+            <Visao agente={agente} execucoes={execucoes} rotinas={rotinas.length} uso={uso} />
+          )}
+          {aba === 'instrucoes' && <Instrucoes agente={agente} />}
+          {aba === 'aparencia' && <Aparencia agente={agente} />}
+          {aba === 'memoria' && <MemoriaAba agente={agente} />}
+          {aba === 'acesso' && <AcessoAba agente={agente} />}
+          {aba === 'cerebro' && <CerebroAba agente={agente} />}
+          {aba === 'computador' && <Computador agente={agente} />}
+          {aba === 'rotinas' && <RotinasDoAgente agente={agente} rotinas={rotinas} />}
+        </div>
+      </div>
     </div>
   )
 }

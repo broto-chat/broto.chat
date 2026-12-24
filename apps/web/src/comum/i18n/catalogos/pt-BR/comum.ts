@@ -1,6 +1,9 @@
 import type { comum as en } from '../en/comum'
 
 export const comum: Record<keyof typeof en, string> = {
+  'common.code.label': 'código',
+  'common.code.copy': 'Copiar',
+  'common.code.copied': 'Copiado',
   'common.cards.login': 'Login',
   'common.cards.key': 'Chave',
   'common.cards.userPlaceholder': 'usuário',
@@ -289,4 +292,17 @@ export const comum: Record<keyof typeof en, string> = {
   'common.trace.loadedTools.one': '{n} ferramenta carregada',
   'common.trace.loadedTools.other': '{n} ferramentas carregadas',
   'common.trace.toolsLoaded': '{tools}, {onDemand} sob demanda',
+  'common.color.ouro': 'ouro',
+  'common.color.bleu': 'azul',
+  'common.color.vert': 'verde',
+  'common.color.violet': 'violeta',
+  'common.color.orange': 'laranja',
+  'common.color.ambre': 'âmbar',
+  'common.color.rose': 'rosa',
+  'common.color.turquoise': 'turquesa',
+  'common.color.rouge': 'vermelho',
+  'common.color.brun': 'marrom',
+  'common.color.gris': 'cinza',
+  'common.color.creme': 'creme',
+  'common.color.encre': 'tinta',
 }

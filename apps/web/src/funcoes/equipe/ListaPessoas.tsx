@@ -1,4 +1,3 @@
-import { agentColor } from '@broto/tokens'
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
@@ -166,110 +165,117 @@ export function ListaPessoas() {
   if (!painel) return null
   const gerencia = painel.permissoes.includes('pessoas.gerenciar')
   return (
-    <>
-      <div className="tabela-equipe tabela-pessoas">
-        <div className="te-cabeca">
-          <span>{t('team.people.col.person')}</span>
-          <span>{t('team.people.col.roles')}</span>
-          <span className="te-so-largo">{t('team.people.col.leads')}</span>
-          <span>{t('team.people.col.looksAfter')}</span>
-          <span>{t('team.people.col.usage')}</span>
-          <span className="te-acoes" />
+    <div className="tm-rolagem">
+      <div className="tm-coluna tm-pessoas-coluna">
+        <div className="tm-resumo">
+          <span>
+            {t('team.people.summary', {
+              people: plural('team.count.people', painel.membros.length),
+              agents: plural('team.count.agents', painel.agentes.length),
+            })}
+          </span>
+          <span className="tm-folga" />
+          <button type="button" className="tm-link" onClick={() => vai(`/w/${ws}/ajustes/pessoas`)}>
+            {t('team.people.settings')}
+          </button>
         </div>
-        {painel.membros.map((m) => {
-          const u = uso?.pessoas.find((x) => x.pessoaId === m.id)
-          const cuida = painel.agentes.filter((a) => a.responsavelId === m.id)
-          const lidera = painel.setores.filter((s) => s.responsavelId === m.id || s.substitutoId === m.id)
-          return (
-            <div key={m.id} className="te-linha">
-              <span className="te-agente">
-                <AvatarPessoa nome={m.nome} tamanho={30} voce={m.id === eu} />
-                <span className="te-nomes">
-                  <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
-                  <span className="discreto pequeno">{m.email}</span>
-                </span>
-              </span>
-              <span className="te-cargos">
-                <span className={`chip-cargo cargo-${m.cargo}`}>{NOME_CARGO[m.cargo]}</span>
-                {m.cargos.map((id) => {
-                  const c = painel.cargosTime.find((x) => x.id === id)
-                  return c ? (
-                    <span
-                      key={id}
-                      className="chip-cargo"
-                      style={{ '--cor-chip': agentColor[c.cor] } as never}
-                    >
-                      <MarcaSetor setor={c} tamanho={7} /> {c.nome}
-                    </span>
-                  ) : null
-                })}
-              </span>
-              <span className="te-so-largo">
-                {lidera.length ? (
-                  lidera.map((s) => (
-                    <span key={s.id} className="chip-setor">
-                      <MarcaSetor setor={s} tamanho={8} /> {s.nome}
-                      {s.substitutoId === m.id && s.responsavelId !== m.id && (
-                        <span className="discreto"> · {t('team.people.substitute')}</span>
-                      )}
-                    </span>
-                  ))
-                ) : (
-                  <span className="discreto">—</span>
-                )}
-              </span>
-              <span className="te-brotos">
-                {cuida.length ? (
-                  <span className="pilha-brotos" data-dica={cuida.map((a) => a.nome).join(', ')}>
-                    {cuida.slice(0, 5).map((a) => (
-                      <Broto
-                        key={a.id}
-                        cor={a.cor}
-                        agenteId={a.id}
-                        expressao={a.expressao}
-                        estado={a.estado}
-                        tamanho={22}
-                      />
-                    ))}
-                    {cuida.length > 5 && <span className="chip-mais">+{cuida.length - 5}</span>}
+        <div className="tm-pessoas">
+          <div className="tm-pessoa tm-cabeca">
+            <span>{t('team.people.col.person')}</span>
+            <span>{t('team.people.col.roles')}</span>
+            <span>{t('team.people.col.looksAfter')}</span>
+            <span>{t('team.people.col.usage')}</span>
+            <span />
+          </div>
+          {painel.membros.map((m) => {
+            const u = uso?.pessoas.find((x) => x.pessoaId === m.id)
+            const cuida = painel.agentes.filter((a) => a.responsavelId === m.id)
+            const lidera = painel.setores.filter((s) => s.responsavelId === m.id || s.substitutoId === m.id)
+            return (
+              <div key={m.id} className="tm-pessoa">
+                <span className="tm-pessoa-quem">
+                  <AvatarPessoa nome={m.nome} tamanho={32} voce={m.id === eu} />
+                  <span>
+                    <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
+                    <small>{m.email}</small>
                   </span>
-                ) : (
-                  <span className="discreto">—</span>
-                )}
-              </span>
-              <span>
-                {u ? <BarraUso gasto={u.gastoMes} limite={u.limite} /> : <span className="discreto">—</span>}
-              </span>
-              <span className="te-acoes">
-                <Menu
-                  rotulo={t('team.list.options', { name: m.nome })}
-                  itens={[
-                    ...(gerencia
-                      ? [{ rotulo: t('team.people.changeRoles'), icone: 'escudo', faz: () => setEditando(m) }]
-                      : []),
-                    {
-                      rotulo: t('team.people.seeUsage'),
-                      icone: 'grafico',
-                      faz: () => vai(`/w/${ws}/equipe/governanca`),
-                    },
-                    ...(cuida.length
-                      ? [
-                          {
-                            rotulo: t('team.people.orgChartOf', { name: m.nome.split(' ')[0] ?? m.nome }),
-                            icone: 'grade',
-                            faz: () => vai(`/w/${ws}/equipe/organograma`),
-                          },
-                        ]
-                      : []),
-                  ]}
-                />
-              </span>
-            </div>
-          )
-        })}
+                </span>
+                <span className="tm-cargos">
+                  <span className="tm-chip">{NOME_CARGO[m.cargo]}</span>
+                  {m.cargos.map((id) => {
+                    const c = painel.cargosTime.find((x) => x.id === id)
+                    return c ? (
+                      <span key={id} className="tm-chip">
+                        {c.nome}
+                      </span>
+                    ) : null
+                  })}
+                  {lidera.map((s) => (
+                    <span key={s.id} className="tm-chip">
+                      {t('team.people.leadsChip', { name: s.nome })}
+                    </span>
+                  ))}
+                </span>
+                <span className="tm-cuida">
+                  {cuida.length > 0 && (
+                    <>
+                      <span className="tm-pilha">
+                        {cuida.slice(0, 5).map((a) => (
+                          <Broto
+                            key={a.id}
+                            cor={a.cor}
+                            agenteId={a.id}
+                            expressao={a.expressao}
+                            tamanho={20}
+                          />
+                        ))}
+                      </span>
+                      <small>
+                        {cuida.length === 1 ? cuida[0]?.nome : plural('team.count.agents', cuida.length)}
+                      </small>
+                    </>
+                  )}
+                </span>
+                <span>{u ? <BarraUso gasto={u.gastoMes} limite={u.limite} /> : null}</span>
+                <span className="tm-acoes">
+                  <Menu
+                    rotulo={t('team.list.options', { name: m.nome })}
+                    itens={[
+                      ...(gerencia
+                        ? [
+                            {
+                              rotulo: t('team.people.changeRoles'),
+                              icone: 'escudo',
+                              faz: () => setEditando(m),
+                            },
+                          ]
+                        : []),
+                      {
+                        rotulo: t('team.people.seeUsage'),
+                        icone: 'grafico',
+                        faz: () => vai(`/w/${ws}/equipe/governanca`),
+                      },
+                      ...(cuida.length
+                        ? [
+                            {
+                              rotulo: t('team.people.orgChartOf', {
+                                name: m.nome.split(' ')[0] ?? m.nome,
+                              }),
+                              icone: 'grade',
+                              faz: () => vai(`/w/${ws}/equipe/organograma`),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                </span>
+              </div>
+            )
+          })}
+        </div>
       </div>
       {editando && <CargosDaPessoa membro={editando} fecha={() => setEditando(null)} />}
-    </>
+    </div>
   )
 }
 

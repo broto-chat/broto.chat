@@ -29,6 +29,8 @@ export function PaginaComNav({
   raiz = false,
   voltar,
   topo,
+  antes,
+  rodape,
 }: {
   titulo: string
   grupos: { titulo?: string; itens: ItemNav[] }[]
@@ -39,11 +41,14 @@ export function PaginaComNav({
   raiz?: boolean
   voltar?: () => void
   topo?: ReactNode
+  antes?: ReactNode
+  rodape?: ReactNode
 }) {
   const rotulo = grupos.flatMap((g) => g.itens).find((i) => i.chave === atual)?.rotulo
   return (
     <div className={`pagina-nav ${raiz ? 'na-raiz' : 'na-secao'}`}>
       <nav className="pagina-nav-lado" aria-label={titulo}>
+        {antes}
         <p className="pagina-nav-titulo">{titulo}</p>
         {topo}
         {grupos.map((g, i) => (
@@ -65,6 +70,7 @@ export function PaginaComNav({
             ))}
           </div>
         ))}
+        {rodape}
       </nav>
       <div className="pagina-nav-conteudo">
         <div className={`pagina-nav-coluna ${largura}`}>

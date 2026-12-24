@@ -137,12 +137,11 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     return (
       <button
         type="button"
-        className="busca-conversa-abre voz-conversa-abre"
+        className="conversa-menu-linha"
         aria-label={t('chat.voice.talkTo', { nome: agente.nome })}
-        title={t('chat.voice.talkTo', { nome: agente.nome })}
         onClick={comeca}
       >
-        <Icone nome="som" tamanho={15} />
+        <span>{t('chat.voice.talkTo', { nome: agente.nome })}</span>
       </button>
     )
 

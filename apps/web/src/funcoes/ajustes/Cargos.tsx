@@ -10,6 +10,7 @@ import { EscolheCor } from '../../primitivas/EscolheCor'
 import { AvatarPessoa, MarcaSetor } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
+import { AbasDePessoas } from './AbasDePessoas'
 import { TopoAjustes } from './TopoAjustes'
 
 type Sel = 'todos' | 'owner' | 'admin' | string
@@ -54,13 +55,14 @@ export function CargosSecao() {
   const atual = itens.find((i) => i.id === sel) ?? itens[0]
   return (
     <>
-      <TopoAjustes titulo={t('settings.roles.title')} texto={t('settings.roles.hint')}>
+      <TopoAjustes titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
         {gerencia && (
-          <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
+          <Botao tipo="principal" onClick={() => setNovo(true)}>
             {t('settings.roles.new')}
           </Botao>
         )}
       </TopoAjustes>
+      <AbasDePessoas atual="cargos" />
       <p className="nota-cargos discreto pequeno">
         <Icone nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
       </p>

@@ -43,6 +43,7 @@ export function Casca({ caminho }: { caminho: string }) {
   useEvento('janela', 'broto:ir', (e) => vai(`/w/${ws0}/${(e as CustomEvent<string>).detail}`), {
     ligado: Boolean(ws0),
   })
+  useEvento('janela', 'broto:atalhos', () => setAtalhos(true))
   useRotaPelaHash(ws0, Boolean(ws0 && rotaPeloHash), vai)
   const [atalhos, setAtalhos] = useState(false)
   const [busca, setBusca] = useState(false)

@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
+import { Texto } from '../../comum/Texto'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
-import { Texto } from '../../primitivas/Texto'
 
 const LIMITE = 20_000
 const DE_TEXTO = ['md', 'txt', 'csv', 'tsv', 'ts', 'tsx', 'js', 'py', 'json', 'sh', 'sql', 'css', 'html']

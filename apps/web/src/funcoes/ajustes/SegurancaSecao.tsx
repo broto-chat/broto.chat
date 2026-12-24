@@ -1,14 +1,16 @@
 import type { Session } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
+import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
+import { saiDaConta } from '../../comum/sair'
 import { useCarrega } from '../../ganchos/carga'
 import { useIntervalo } from '../../ganchos/tempo'
 import { Botao, Etiqueta, Interruptor, quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 import { Linha } from '../../primitivas/Linha'
-import { atualizaPessoa, IrParaOCelular } from './Conta'
+import { atualizaPessoa } from './Conta'
 import {
   avisoTokens,
   esperaDoErro,
@@ -77,7 +79,7 @@ function FimDaEspera({ livre }: { livre: boolean }) {
   )
 }
 
-export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
+export function Senha({ aoTrocar, children }: { aoTrocar: () => void; children?: React.ReactNode }) {
   const { t } = useT()
   const doisFatores = useEstado((e) => Boolean(e.conta?.pessoa?.doisFatores))
   const [aberta, setAberta] = useState(false)
@@ -191,6 +193,7 @@ export function Senha({ aoTrocar }: { aoTrocar: () => void }) {
             <FimDaEspera livre={espera.livre} />
           </form>
         )}
+        {children}
       </div>
       {msg && (
         <p className={`papel-texto-${msg.papel} pequeno`} role={msg.papel === 'erro' ? 'alert' : 'status'}>
@@ -222,127 +225,127 @@ export function DoisFatores() {
     setErro('')
   }
   return (
-    <section className="grupo-ajustes">
-      <div className="lista-ajustes">
-        <Linha
-          titulo={t('settings.security.twoStep.title')}
-          texto={ligado ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
+    <>
+      <Linha
+        titulo={t('settings.security.twoStep.title')}
+        texto={ligado ? t('settings.security.twoStep.on') : t('settings.security.twoStep.off')}
+      >
+        {ligado
+          ? !desligando && (
+              <Botao pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
+                {t('settings.security.turnOff')}
+              </Botao>
+            )
+          : !novo && (
+              <Botao
+                pequeno
+                tipo="secundario"
+                icone="escudo"
+                onClick={async () => {
+                  setErro('')
+                  setNovo(await api.iniciaDoisFatores())
+                }}
+              >
+                {t('settings.security.turnOn')}
+              </Botao>
+            )}
+      </Linha>
+      {novo && !ligado && (
+        <form
+          className="linha-ajuste dois-fatores"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setErro('')
+            try {
+              atualizaPessoa(await api.ligaDoisFatores(novo.segredo, codigo))
+              setNovo(null)
+              setCodigo('')
+            } catch (x) {
+              setErro(mensagemDeErro(x))
+            }
+          }}
         >
-          {ligado
-            ? !desligando && (
-                <Botao pequeno tipo="fantasma" onClick={() => setDesligando(true)}>
-                  {t('settings.security.turnOff')}
-                </Botao>
-              )
-            : !novo && (
-                <Botao
-                  pequeno
-                  tipo="secundario"
-                  icone="escudo"
-                  onClick={async () => {
-                    setErro('')
-                    setNovo(await api.iniciaDoisFatores())
-                  }}
-                >
-                  {t('settings.security.turnOn')}
-                </Botao>
-              )}
-        </Linha>
-        {novo && !ligado && (
-          <form
-            className="linha-ajuste dois-fatores"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setErro('')
-              try {
-                atualizaPessoa(await api.ligaDoisFatores(novo.segredo, codigo))
-                setNovo(null)
-                setCodigo('')
-              } catch (x) {
-                setErro(mensagemDeErro(x))
-              }
-            }}
-          >
-            <ol>
-              <li>
-                {t('settings.security.twoStep.add')}{' '}
-                <code className="segredo-totp">{novo.segredo.replace(/(.{4})/g, '$1 ').trim()}</code>{' '}
-                <a href={novo.link} className="link-botao pequeno">
-                  {t('settings.security.twoStep.open')}
-                </a>
-              </li>
-              <li>{t('settings.security.twoStep.type')}</li>
-            </ol>
-            <span className="linha">
-              <CampoCodigo valor={codigo} muda={setCodigo} />
-              <Botao pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
-                {t('settings.security.confirm')}
-              </Botao>
-              <Botao pequeno tipo="fantasma" onClick={() => setNovo(null)}>
-                {t('settings.security.cancel')}
-              </Botao>
-            </span>
-          </form>
-        )}
-        {desligando && ligado && (
-          <form
-            className="linha-ajuste form-senha"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              setErro('')
-              setEnviando(true)
-              try {
-                atualizaPessoa(await api.desligaDoisFatores(senha, codigoOff))
-                fechaDesligar()
-              } catch (x) {
-                setErro(mensagemDeErro(x))
-                espera.comeca(x)
-                if (pedeCodigo(x)) {
-                  setCodigoOff('')
-                  refCodigo.current?.focus()
-                }
-              } finally {
-                setEnviando(false)
-              }
-            }}
-          >
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              placeholder={t('settings.security.password.confirm')}
-              aria-label={t('settings.security.password.yours')}
-            />
-            <CampoCodigo ref={refCodigo} valor={codigoOff} muda={setCodigoOff} />
-            <Botao
-              pequeno
-              tipo="perigo"
-              type="submit"
-              disabled={!senha || codigoOff.length !== 6 || enviando || espera.resta > 0}
-            >
-              {espera.resta > 0
-                ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
-                : t('settings.security.turnOff')}
+          <ol>
+            <li>
+              {t('settings.security.twoStep.add')}{' '}
+              <code className="segredo-totp">{novo.segredo.replace(/(.{4})/g, '$1 ').trim()}</code>{' '}
+              <a href={novo.link} className="link-botao pequeno">
+                {t('settings.security.twoStep.open')}
+              </a>
+            </li>
+            <li>{t('settings.security.twoStep.type')}</li>
+          </ol>
+          <span className="linha">
+            <CampoCodigo valor={codigo} muda={setCodigo} />
+            <Botao pequeno tipo="principal" type="submit" disabled={codigo.length !== 6}>
+              {t('settings.security.confirm')}
             </Botao>
-            <Botao pequeno tipo="fantasma" onClick={fechaDesligar}>
+            <Botao pequeno tipo="fantasma" onClick={() => setNovo(null)}>
               {t('settings.security.cancel')}
             </Botao>
-            <FimDaEspera livre={espera.livre} />
-          </form>
-        )}
-      </div>
+          </span>
+        </form>
+      )}
+      {desligando && ligado && (
+        <form
+          className="linha-ajuste form-senha"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setErro('')
+            setEnviando(true)
+            try {
+              atualizaPessoa(await api.desligaDoisFatores(senha, codigoOff))
+              fechaDesligar()
+            } catch (x) {
+              setErro(mensagemDeErro(x))
+              espera.comeca(x)
+              if (pedeCodigo(x)) {
+                setCodigoOff('')
+                refCodigo.current?.focus()
+              }
+            } finally {
+              setEnviando(false)
+            }
+          }}
+        >
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            placeholder={t('settings.security.password.confirm')}
+            aria-label={t('settings.security.password.yours')}
+          />
+          <CampoCodigo ref={refCodigo} valor={codigoOff} muda={setCodigoOff} />
+          <Botao
+            pequeno
+            tipo="perigo"
+            type="submit"
+            disabled={!senha || codigoOff.length !== 6 || enviando || espera.resta > 0}
+          >
+            {espera.resta > 0
+              ? t('settings.security.tryIn', { tempo: relogio(espera.resta) })
+              : t('settings.security.turnOff')}
+          </Botao>
+          <Botao pequeno tipo="fantasma" onClick={fechaDesligar}>
+            {t('settings.security.cancel')}
+          </Botao>
+          <FimDaEspera livre={espera.livre} />
+        </form>
+      )}
       {erro && (
         <p className="erro-texto pequeno" role="alert">
           {erro}
         </p>
       )}
-    </section>
+    </>
   )
 }
 
 export function Sessoes() {
   const { t } = useT()
+  const ws = useEstado((e) => e.ws)
+  const pessoaId = useEstado((e) => e.conta?.pessoa?.id)
   const [lista, setLista] = useState<Session[] | null>(null)
   const [nomeToken, setNomeToken] = useState('')
   const [token, setToken] = useState<string | null>(null)
@@ -393,10 +396,28 @@ export function Sessoes() {
   )
   return (
     <>
-      <IrParaOCelular />
       <section className="grupo-ajustes">
         <h3>{t('settings.security.open')}</h3>
-        <div className="lista-ajustes">{navegadores.map(linha)}</div>
+        <div className="lista-ajustes">
+          {navegadores.map(linha)}
+          <div className="linha-ajuste">
+            <Icone nome="grade" tamanho={18} />
+            <div className="item-textos">
+              <span className="item-nome">{t('settings.pairPhone.title')}</span>
+              <span className="item-sub">{t('settings.account.pairHint')}</span>
+            </div>
+            <Botao pequeno onClick={() => vai(`/w/${ws}/ajustes/onde`)}>
+              {t('settings.pairPhone.show')}
+            </Botao>
+          </div>
+          <button
+            type="button"
+            className="linha-ajuste linha-acao sair-navegador"
+            onClick={() => saiDaConta(pessoaId)}
+          >
+            {t('settings.account.signOutHere')}
+          </button>
+        </div>
       </section>
       <section className="grupo-ajustes">
         <h3>{t('settings.security.tokens.title')}</h3>

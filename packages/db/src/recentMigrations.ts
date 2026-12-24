@@ -87,4 +87,7 @@ export const RECENT_MIGRATIONS = [
   ENGLISH_NAME_MIGRATION,
   ...MIGRATED_GROUPS.map((g) => valueMigration(g, 'ida')),
   'ALTER TABLE machines ADD COLUMN left_without_notice INTEGER NOT NULL DEFAULT 0;',
+  `ALTER TABLE runs ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE inbound_events ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
 ]

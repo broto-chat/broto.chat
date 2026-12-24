@@ -195,7 +195,13 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
             ['agentes', t('settings.roles.tab.agents')],
           ] as const
         ).map(([k, rotulo]) => (
-          <button key={k} type="button" className={aba === k ? 'sel' : ''} onClick={() => setAba(k)}>
+          <button
+            key={k}
+            type="button"
+            className={aba === k ? 'sel' : ''}
+            aria-current={aba === k ? 'true' : undefined}
+            onClick={() => setAba(k)}
+          >
             {rotulo}
           </button>
         ))}

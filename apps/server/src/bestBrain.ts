@@ -26,11 +26,7 @@ export async function bestBrain(
     if (hasKey || usable(accountsOf('anthropic')))
       return { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' }
     const claude = accountsOf('claude-code')
-    if (
-      claude.length
-        ? usable(claude)
-        : db.serverOwnersWorkspace(ws) && (await loginsClaude.serverStatus()).logado
-    )
+    if (claude.length ? usable(claude) : db.hasServerOwner(ws) && (await loginsClaude.serverStatus()).logado)
       return { provedor: 'claude-code', modelo: 'default' }
   }
   const model = await firstOllamaModel(chaves.get(`${ws}:OLLAMA_URL`) || cfg.OLLAMA_URL)

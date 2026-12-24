@@ -47,7 +47,7 @@ export function usageRoutes({ w, db, exige, loginsClaude }: RouteContext) {
     const ws = c.get('workspace')
     const accounts = db.aiAccounts(ws.id)
     const account = planAccount(accounts)
-    const server = db.serverOwnersWorkspace(ws.id) ? await loginsClaude.serverStatus() : undefined
+    const server = db.hasServerOwner(ws.id) ? await loginsClaude.serverStatus() : undefined
     const ids = new Set(accounts.filter((x) => x.provedor === 'claude-code').map((x) => x.id))
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()

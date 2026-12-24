@@ -153,11 +153,6 @@ export class Sso extends BaseDatabase {
     }))
   }
 
-  serverOwnersWorkspace(this: Db, workspaceId: Id): boolean {
-    const owner = this.serverOwnerId()
-    return owner !== null && this.role(workspaceId, owner) === 'owner'
-  }
-
   member(workspaceId: Id, personId: Id): TeamMember | null {
     return this.members(workspaceId).find((m) => m.id === personId) ?? null
   }

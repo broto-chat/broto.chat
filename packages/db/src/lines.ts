@@ -159,7 +159,7 @@ export const toAgent = (l: Line): Agent => ({
   instrucoes: s(l.instructions),
   provedor: s(l.provider) as Agent['provedor'],
   modelo: englishText('agents.model', s(l.model)),
-  esforco: s(l.effort) as Agent['esforco'],
+  esforco: englishText('agents.effort', s(l.effort)) as Agent['esforco'],
   reserva: (() => {
     const r = json<Agent['reserva']>(l.fallback, null)
     return r ? { ...r, modelo: englishText('agents.model', r.modelo) } : r

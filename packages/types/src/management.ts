@@ -3,8 +3,8 @@ import { BROTO_COLORS } from './appearance'
 import type { AutonomyMode, AutonomyPolicy } from './autonomy'
 import { translate } from './i18n'
 import type { Id } from './id'
-import type { Provider } from './providers'
-import { englishRole } from './renamedValues'
+import type { Effort, Provider } from './providers'
+import { englishRole, englishValue } from './renamedValues'
 import { ALL_PERMISSIONS, type Permission } from './team'
 import { translatedRecord } from './translatedRecord'
 import type { Scope } from './visibilidade'
@@ -211,6 +211,7 @@ export function itemPermissions(item: ManagementItem): Permission[] {
 }
 
 const VALID_PROVIDERS: Provider[] = ['demo', 'anthropic', 'openai', 'ollama', 'claude-code', 'codex']
+const EFFORTS: Effort[] = ['low', 'medium', 'high']
 const MODES: AutonomyMode[] = ['tudo', 'escrita', 'arriscado', 'automatico', 'autonomo']
 const ACCESSES = ['nenhum', 'ler', 'escrever']
 
@@ -246,8 +247,9 @@ export function clearAgentData(d: Record<string, unknown>): AgentData {
         throw new Error(`provedor: one of ${VALID_PROVIDERS.join(', ')}`)
       r.provedor = v
     } else if (k === 'esforco') {
-      if (!['baixo', 'medio', 'alto'].includes(String(v))) throw new Error('esforco: baixo, medio or alto')
-      r.esforco = v
+      const effort = englishValue('agents.effort', v)
+      if (!EFFORTS.includes(effort as Effort)) throw new Error(`esforco: one of ${EFFORTS.join(', ')}`)
+      r.esforco = effort
     } else if (k === 'setorId' || k === 'responsavelId') r[k] = v === null || v === '' ? null : text(v, 60, k)
     else if (k === 'pausado') r.pausado = Boolean(v)
     else if (k === 'limiteMensal') {

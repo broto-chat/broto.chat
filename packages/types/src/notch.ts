@@ -1,3 +1,4 @@
+import type { Risk } from './run'
 import type { WorkspaceLanguage } from './workspace'
 
 export const NOTCH_LANGUAGES: readonly WorkspaceLanguage[] = ['en', 'pt-BR', 'es']
@@ -450,7 +451,7 @@ export function writeNotch(m: NotchInput | NotchOutput): string {
 const APP_NOTCH_ONLY = /^(cofre_|rodar_comando$)/
 
 export function approveOnlyInApp(app: {
-  risco: string
+  risco: Risk
   irreversivel?: boolean
   ferramenta: string
 }): boolean {

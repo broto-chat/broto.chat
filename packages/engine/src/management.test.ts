@@ -607,4 +607,17 @@ describe('agent created by the right hand', () => {
     expect(db.agentByName(w.id, 'Rui')?.cor).toBe('rose')
     expect(db.agentByName(w.id, 'Zé')?.cor).not.toBe('xadrez')
   })
+
+  test('a proposal saved with the old effort value applies as the new one', () => {
+    const { db, w, dona: owner, teo } = scene(script([speech('ok')]))
+    const author = { tipo: 'person' as const, id: owner.id, emNomeDe: owner.id }
+    applyItem(
+      db,
+      w,
+      { tipo: 'alterar_agente', agenteId: teo.id, dados: { esforco: 'alto' } } as never,
+      author,
+      () => {},
+    )
+    expect(db.agent(teo.id)?.esforco).toBe('high')
+  })
 })

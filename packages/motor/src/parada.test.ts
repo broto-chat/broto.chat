@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Pedido, Provedor } from './historico'
 import { Motor } from './motor'
@@ -23,9 +23,9 @@ const trava: Provedor = {
 function cena() {
   const dataDir = temporaryFolder('broto-parada-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const dona = db.criaPessoa('rita@a.com', 'Rita', 'x')
-  const w = db.criaWorkspace('Time', dona.id)
+  const db = new Db()
+  const dona = db.createPerson('rita@a.com', 'Rita', 'x')
+  const w = db.createWorkspace('Time', dona.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -37,7 +37,7 @@ function cena() {
     juntaMs: 0,
   })
   motores.push(motor)
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Seiva',
     funcao: '',
     cor: 'ouro',
@@ -48,7 +48,7 @@ function cena() {
   })
   const conversa = motor.direta(w.id, dona.id, agente)
   const pede = () => {
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -75,7 +75,7 @@ describe('parar tudo', () => {
     expect(r.confirmou).toBe(false)
     expect(r.situacao.estado).toBe('trabalhando')
     expect(r.situacao.abertas).toBe(1)
-    expect(db.execucao(e.id)?.estado).not.toBe('stopped')
+    expect(db.getRun(e.id)?.estado).not.toBe('stopped')
     motor.paraTudo(w.id, dona.id, true)
   })
 
@@ -86,10 +86,10 @@ describe('parar tudo', () => {
     const r = motor.paraTudo(w.id, dona.id, true)
     expect(r.confirmou).toBe(true)
     if (r.confirmou) expect(r.paradas).toEqual([a.id])
-    expect(db.execucao(a.id)?.estado).toBe('stopped')
+    expect(db.getRun(a.id)?.estado).toBe('stopped')
     await motor.ocioso()
     expect(motor.situacaoDoTime(w.id).estado).toBe('ocioso')
-    const rastro = db.eventos(w.id, 100, { tipo: 'time.parou' })
+    const rastro = db.events(w.id, 100, { tipo: 'time.parou' })
     expect(JSON.stringify(rastro)).toContain('time.parou')
   })
 
@@ -101,7 +101,7 @@ describe('parar tudo', () => {
     await motor.ocioso()
     const r = motor.paraTudo(w.id, dona.id, true)
     expect(r.confirmou && r.paradas).toEqual([])
-    const n = (JSON.stringify(db.eventos(w.id, 100, { tipo: 'time.parou' })).match(/time\.parou/g) ?? [])
+    const n = (JSON.stringify(db.events(w.id, 100, { tipo: 'time.parou' })).match(/time\.parou/g) ?? [])
       .length
     expect(n).toBe(1)
   })

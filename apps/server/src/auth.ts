@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Person } from '@broto/tipos'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -42,13 +42,13 @@ export function nomeDoNavegador(ua: string) {
 
 export function abreSessao(
   c: Context,
-  db: Banco,
+  db: Db,
   pessoa: Person,
   seguro: boolean,
   opcoes: { duracaoMs?: number; nome?: string } = {},
 ) {
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
-  db.criaSessao(
+  db.createSession(
     hash(token),
     pessoa.id,
     opcoes.duracaoMs ?? DURACAO,
@@ -64,28 +64,28 @@ export function abreSessao(
   })
 }
 
-export function abreSessaoDoApp(db: Banco, pessoa: Person, duracaoMs: number, nome: string) {
+export function abreSessaoDoApp(db: Db, pessoa: Person, duracaoMs: number, nome: string) {
   const token = `brs_${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')}`
-  db.criaSessao(hash(token), pessoa.id, duracaoMs, 'browser', nome)
+  db.createSession(hash(token), pessoa.id, duracaoMs, 'browser', nome)
   return token
 }
 
 const sessaoDoApp = (c: Context) => c.req.header('authorization')?.match(/^Bearer (brs_[\w-]+)$/)?.[1]
 
-export function pessoaDoPedido(c: Context, db: Banco): Person | null {
+export function pessoaDoPedido(c: Context, db: Db): Person | null {
   const portador = c.req.header('authorization')?.match(/^Bearer (brt_[\w-]+)$/)?.[1]
-  if (portador) return db.pessoaDaSessao(hash(portador), 'token')
+  if (portador) return db.sessionPerson(hash(portador), 'token')
   const doApp = sessaoDoApp(c)
-  if (doApp) return db.pessoaDaSessao(hash(doApp))
+  if (doApp) return db.sessionPerson(hash(doApp))
   const token = getCookie(c, COOKIE)
-  return token ? db.pessoaDaSessao(hash(token)) : null
+  return token ? db.sessionPerson(hash(token)) : null
 }
 
-export function fechaSessao(c: Context, db: Banco) {
+export function fechaSessao(c: Context, db: Db) {
   const doApp = sessaoDoApp(c)
-  if (doApp) db.apagaSessao(hash(doApp))
+  if (doApp) db.deleteSession(hash(doApp))
   const token = getCookie(c, COOKIE)
-  if (token) db.apagaSessao(hash(token))
+  if (token) db.deleteSession(hash(token))
   deleteCookie(c, COOKIE, { path: '/' })
 }
 

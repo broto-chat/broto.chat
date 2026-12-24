@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Agent } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Pedido, Provedor, Resposta } from './historico'
@@ -22,9 +22,9 @@ function prepara(
 ) {
   const dataDir = temporaryFolder('broto-fluxos-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Enrick', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Enrick', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const vez = new Map<string, number>()
   const pedidos: Record<string, Pedido[]> = {}
   const provedor = (a: Agent): Provedor => ({
@@ -52,7 +52,7 @@ function prepara(
     juntaMs: 0,
   })
   const ag = (nome: string) =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'Dev',
       cor: 'turquoise',
@@ -63,10 +63,10 @@ function prepara(
       responsavelId: p.id,
     })
   const [max, rui, lia] = [ag('Max'), ag('Rui'), ag('Lia')]
-  const canal = db.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
-  for (const a of [max, rui, lia]) db.adicionaParticipante(canal.id, { tipo: 'agent', id: a.id })
+  const canal = db.createConversation(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
+  for (const a of [max, rui, lia]) db.addParticipant(canal.id, { tipo: 'agent', id: a.id })
   const pessoaFala = (para: Agent, texto: string) => {
-    const m = db.criaMensagem({ conversaId: canal.id, autorTipo: 'person', autorId: p.id, texto })
+    const m = db.createMessage({ conversaId: canal.id, autorTipo: 'person', autorId: p.id, texto })
     motor.recebe({
       workspaceId: w.id,
       agenteId: para.id,
@@ -81,8 +81,8 @@ function prepara(
   }
   const doCanal = () =>
     db
-      .mensagens(canal.id, { limite: 100 })
-      .map((m) => `${db.agente(m.autorId ?? '')?.nome ?? 'Enrick'}: ${m.texto}`)
+      .messages(canal.id, { limite: 100 })
+      .map((m) => `${db.agent(m.autorId ?? '')?.nome ?? 'Enrick'}: ${m.texto}`)
   return { db, w, motor, max, rui, lia, canal, pessoaFala, doCanal, pedidos }
 }
 
@@ -129,9 +129,9 @@ describe('fluxos entre agentes', () => {
       'Enrick: @Max start #1',
       'Max: Started #1. When the PR opens I will call @Rui.',
     ])
-    expect(f.db.eventos(f.w.id, 5, { tipo: 'agente.nao_acordou' })).toHaveLength(1)
+    expect(f.db.events(f.w.id, 5, { tipo: 'agente.nao_acordou' })).toHaveLength(1)
     expect(vistos[0]).toContain('Teammate: Rui')
-    const daMax = f.db.execucoes(f.w.id, { limite: 5 }).find((x) => x.agenteId === f.max.id)
+    const daMax = f.db.runs(f.w.id, { limite: 5 }).find((x) => x.agenteId === f.max.id)
     expect(daMax?.tokensEntrada).toBe(8)
     f.pessoaFala(f.max, '@Max open the PR')
     await f.motor.ocioso(10_000)
@@ -159,7 +159,7 @@ describe('fluxos entre agentes', () => {
     await f.motor.ocioso(15_000)
     const doAgente = f.doCanal().filter((l) => !l.startsWith('Enrick'))
     expect(doAgente.length).toBeLessThanOrEqual(7)
-    expect(f.db.eventos(f.w.id, 20, { tipo: 'agente.cadeia_longa' })).toHaveLength(1)
+    expect(f.db.events(f.w.id, 20, { tipo: 'agente.cadeia_longa' })).toHaveLength(1)
   }, 30_000)
 
   test('woken by a colleague, the agent does not repeat the same status', async () => {
@@ -179,7 +179,7 @@ describe('fluxos entre agentes', () => {
       await f.motor.ocioso(5000)
     }
     expect(f.doCanal()).toEqual([`Max: ${status}`])
-    expect(f.db.eventos(f.w.id, 5, { tipo: 'agente.calou' })).toHaveLength(1)
+    expect(f.db.events(f.w.id, 5, { tipo: 'agente.calou' })).toHaveLength(1)
     expect(JSON.stringify(f.pedidos.Max?.[0]?.turnos)).toContain('not a person')
   })
 
@@ -187,7 +187,7 @@ describe('fluxos entre agentes', () => {
     const f = prepara({ Max: ['Pedi ao Rui. Volto a olhar daqui a duas horas.'] })
     f.pessoaFala(f.max, '@Max como está a #1?')
     await f.motor.ocioso(5000)
-    const r = f.db.rotinas(f.w.id).find((x) => x.nome.startsWith('Retorno:'))
+    const r = f.db.routines(f.w.id).find((x) => x.nome.startsWith('Retorno:'))
     expect(r?.conversaId).toBe(f.canal.id)
     expect((r?.proximaEm ?? 0) - Date.now()).toBeGreaterThan(110 * 60_000)
   })

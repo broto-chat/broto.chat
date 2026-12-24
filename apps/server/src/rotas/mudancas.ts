@@ -15,7 +15,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.get('/changes', (c) => {
     const ws = c.get('workspace')
     const alvo = c.req.query('alvo')
-    const lista = db.mudancas(ws.id, {
+    const lista = db.changes(ws.id, {
       ...(alvo ? { alvoId: alvo } : {}),
       limite: Number(c.req.query('limite')) || 150,
     })
@@ -34,10 +34,10 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
 
   w.post('/changes/:id/undo', (c) => {
     const ws = c.get('workspace')
-    const m = db.mudanca(c.req.param('id'))
+    const m = db.change(c.req.param('id'))
     if (!m || m.workspaceId !== ws.id) throw new ErroPedido(404, 'Change not found.')
     const precisa = permissaoParaDesfazer(m)
-    const cuida = m.alvoTipo === 'agente' && db.agente(m.alvoId)?.responsavelId === c.get('pessoa').id
+    const cuida = m.alvoTipo === 'agente' && db.agent(m.alvoId)?.responsavelId === c.get('pessoa').id
     if (!permissoes(c).has(precisa) && !cuida) exige(c, precisa)
     if (m.antes && 'autonomia' in m.antes) exige(c, 'autonomia.gerenciar')
     try {
@@ -55,12 +55,12 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
   w.get('/proposals', (c) => {
     const ws = c.get('workspace')
     const estado = c.req.query('estado') as Proposal['estado'] | undefined
-    return c.json(doEscopo(c, db.propostas(ws.id, estado), (p) => p.agenteId))
+    return c.json(doEscopo(c, db.proposals(ws.id, estado), (p) => p.agenteId))
   })
 
   w.post('/proposals/:id/apply', (c) => {
     const ws = c.get('workspace')
-    const p = db.proposta(c.req.param('id'))
+    const p = db.proposal(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
     if (p.estado !== 'open') throw new ErroPedido(409, 'This proposal has already been decided.')
     const pessoa = c.get('pessoa')
@@ -78,8 +78,8 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
       maquinaApagada: (...x) => depois.push(() => ganchosGestao.maquinaApagada?.(...x)),
     }
     try {
-      db.transacao(() => {
-        if (!db.decideProposta(p.id, 'applied', pessoa.id))
+      db.transaction(() => {
+        if (!db.decideProposal(p.id, 'applied', pessoa.id))
           throw new Falha('this proposal has already been decided')
         for (const item of p.itens) {
           const atual = db.workspace(ws.id) as Workspace
@@ -99,18 +99,18 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     }
     for (const f of depois) f()
     for (const a of avisos) avisa(ws.id, a)
-    const x = db.proposta(p.id) as Proposal
+    const x = db.proposal(p.id) as Proposal
     avisa(ws.id, { tipo: 'proposta', proposta: x })
     return c.json(x)
   })
 
   w.post('/proposals/:id/reject', (c) => {
     const ws = c.get('workspace')
-    const p = db.proposta(c.req.param('id'))
+    const p = db.proposal(c.req.param('id'))
     if (!p || p.workspaceId !== ws.id) throw new ErroPedido(404, 'Proposal not found.')
-    if (!db.decideProposta(p.id, 'declined', c.get('pessoa').id))
+    if (!db.decideProposal(p.id, 'declined', c.get('pessoa').id))
       throw new ErroPedido(409, 'This proposal has already been decided.')
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'gestao.proposta_recusada',
       atorTipo: 'person',
@@ -118,7 +118,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
       resumo: `Declined the proposal: ${p.titulo}`,
       dados: { propostaId: p.id },
     })
-    const x = db.proposta(p.id) as Proposal
+    const x = db.proposal(p.id) as Proposal
     avisa(ws.id, { tipo: 'proposta', proposta: x })
     return c.json(x)
   })

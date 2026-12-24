@@ -2121,7 +2121,15 @@
     "packages/tipos/src/time.ts#ItemDoPlano": "TeamPlanItem",
     "BancoMontado": "BuiltDb",
     "quantos": "count",
-    "ConstrutorDoBanco": "DbConstructor"
+    "ConstrutorDoBanco": "DbConstructor",
+    "roda": "exec",
+    "execucao": "getRun",
+    "SEGURA": "HOLD",
+    "PARA_DIGITACAO_MS": "STOP_TYPING_MS",
+    "fontes": "fonts",
+    "OpcoesReage": "ReactOptions",
+    "deHsl": "fromHsl",
+    "pulinho": "smallHop"
   },
   "arquivos": {},
   "pastasFixas": ["pt-BR", "en", "es", "node_modules"],

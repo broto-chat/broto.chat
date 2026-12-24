@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { Hono } from 'hono'
 import { criaApp } from './app'
@@ -105,7 +105,7 @@ describe('login with TOTP and IP behind a proxy', () => {
   })
   let app: ReturnType<typeof criaApp>
   beforeAll(async () => {
-    app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('w'.repeat(32)) })
+    app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('w'.repeat(32)) })
   })
   afterAll(() => {
     app.encerra()

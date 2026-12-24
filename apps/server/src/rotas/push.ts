@@ -27,7 +27,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
     } catch {
       return c.json({ erro: tr(c, 'The device keys are not valid.') }, 400)
     }
-    db.guardaPush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth, nome: b.nome })
+    db.savePush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth, nome: b.nome })
     return c.json({ ok: true })
   })
   app.post('/api/push/app', async (c) => {
@@ -38,25 +38,25 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
     )
     if (!tokenDoAppValido(b.token))
       return c.json({ erro: tr(c, 'That is not an app notification token.') }, 400)
-    db.guardaPush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '', nome: b.nome })
+    db.savePush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '', nome: b.nome })
     return c.json({ ok: true })
   })
   app.delete('/api/push/app', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ token: z.string().trim().max(300) }))
-    db.apagaPush(`${PREFIXO_APP}${b.token}`, p.id)
+    db.deletePush(`${PREFIXO_APP}${b.token}`, p.id)
     return c.json({ ok: true })
   })
-  app.get('/api/push/subscriptions', (c) => c.json({ aparelhos: db.aparelhosPush(eu(c).id) }))
+  app.get('/api/push/subscriptions', (c) => c.json({ aparelhos: db.pushDevices(eu(c).id) }))
   app.delete('/api/push/subscriptions/:id', (c) => {
-    if (!db.apagaPushPorId(c.req.param('id'), eu(c).id))
+    if (!db.deletePushById(c.req.param('id'), eu(c).id))
       return c.json({ erro: tr(c, 'That device is not on your list.') }, 404)
     return c.json({ ok: true })
   })
   const ultimoTestePush = new Map<string, number>()
   app.post('/api/push/test', async (c) => {
     const p = eu(c)
-    const aparelhos = db.pushDe(p.id)
+    const aparelhos = db.pushOf(p.id)
     if (!aparelhos.length) return c.json({ erro: tr(c, 'No device receives notifications yet.') }, 409)
     const agora = Date.now()
     const antes = ultimoTestePush.get(p.id) ?? 0
@@ -76,7 +76,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   app.delete('/api/push/subscriptions', async (c) => {
     const p = eu(c)
     const b = await corpo(c, z.object({ endpoint: z.string().max(2048) }))
-    db.apagaPush(b.endpoint, p.id)
+    db.deletePush(b.endpoint, p.id)
     return c.json({ ok: true })
   })
 }

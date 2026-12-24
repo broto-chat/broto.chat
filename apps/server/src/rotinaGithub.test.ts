@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { type GithubEvent, leEventoGithub } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -83,7 +83,7 @@ describe('event reader', () => {
 
 describe('routes and trigger', () => {
   const dir = temporaryFolder('broto-rotina-github-')
-  const banco = new Banco()
+  const banco = new Db()
   let app: ReturnType<typeof criaApp>
   let cookie = ''
   let ws = ''
@@ -114,7 +114,7 @@ describe('routes and trigger', () => {
     })
 
   test('creates the routine with the filter, refuses what is invalid and fires once per fact', async () => {
-    const [agente] = banco.agentes(ws)
+    const [agente] = banco.agents(ws)
     if (!agente) throw new Error('sem agente')
     const base = { agenteId: agente.id, nome: 'Revisar PR', gatilho: 'github', instrucao: 'Revise o PR.' }
     expect(
@@ -140,12 +140,12 @@ describe('routes and trigger', () => {
     eventos = [pr('200', 10)]
     etag = 'x1'
     await app.vigiaGithub.passo()
-    const antes = banco.execucoes(ws, { rotinaId: r.id, limite: 10 }).length
+    const antes = banco.runs(ws, { rotinaId: r.id, limite: 10 }).length
     const ev = await import('@broto/tipos').then((t) =>
       t.leEventoGithub('PullRequestEvent', pr('201', 11).payload, 'time/app'),
     )
     if (!ev) throw new Error('sem evento')
-    const rotina = banco.rotina(r.id)
+    const rotina = banco.routine(r.id)
     if (!rotina) throw new Error('sem rotina')
     const um = app.motor.disparaRotina(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
     const dois = app.motor.disparaRotina(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
@@ -155,7 +155,7 @@ describe('routes and trigger', () => {
   })
 
   test('only the agent with GitHub access gets what the server reads; the list says why', async () => {
-    const [agente] = banco.agentes(ws)
+    const [agente] = banco.agents(ws)
     if (!agente) throw new Error('sem agente')
     const r = (await (
       await pede('POST', '/routines', {
@@ -178,7 +178,7 @@ describe('routes and trigger', () => {
     }
     const rodou = async () => {
       await app.motor.ocioso()
-      return banco.execucoes(ws, { rotinaId: r.id, limite: 100 }).length
+      return banco.runs(ws, { rotinaId: r.id, limite: 100 }).length
     }
 
     // sem acesso: o webhook não dispara e o leitor nem busca o repositório
@@ -190,7 +190,7 @@ describe('routes and trigger', () => {
     expect(await aviso()).toBe('the agent has no access to GitHub')
 
     // com leitura numa conexão oficial do GitHub: dispara, e o repositório público leva aviso
-    const c = banco.criaConexao({
+    const c = banco.createConnection({
       workspaceId: ws,
       app: 'github',
       nome: 'GitHub',
@@ -200,8 +200,8 @@ describe('routes and trigger', () => {
       args: [],
       autenticacao: 'token',
     })
-    banco.atualizaConexao(c.id, { estado: 'connected' })
-    banco.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [`app:${c.id}`]: 'ler' } })
+    banco.updateConnection(c.id, { estado: 'connected' })
+    banco.updateAgent(agente.id, { acessos: { ...agente.acessos, [`app:${c.id}`]: 'ler' } })
     app.entregaGithub(ws, fato(51))
     expect(await rodou()).toBe(1)
     await app.vigiaGithub.passo()

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { currentPath, legacyPath, RENAMED_ROUTES } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -32,7 +32,7 @@ let ws = ''
 beforeAll(async () => {
   app = criaApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', CADASTRO_ABERTO: 'true' }),
-    db: new Banco(),
+    db: new Db(),
     cifra: await criaCifra('a'.repeat(32)),
   })
   const r = await app.app.request('/api/account/signup', {

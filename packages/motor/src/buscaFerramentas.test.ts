@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Apps } from './apps'
 import {
@@ -199,9 +199,9 @@ function prepara(
   const dataDir = temporaryFolder('broto-busca-')
   pastas.push(dataDir)
   const estado = { conector: conectorFalso() }
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const pedidos: Pedido[] = []
   const roteiro: Provedor = {
     async responde(pd) {
@@ -233,7 +233,7 @@ function prepara(
     apps: { ferramentasPara: () => estado.conector } as unknown as Apps,
     limiteFerramentas: limite,
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -244,7 +244,7 @@ function prepara(
     responsavelId: p.id,
   })
   const conversa = motor.direta(w.id, p.id, agente)
-  const e = db.criaExecucao({
+  const e = db.createRun({
     workspaceId: w.id,
     agenteId: agente.id,
     conversaId: conversa.id,
@@ -267,7 +267,7 @@ describe('on-demand tools in the engine', () => {
     const { db, motor, e, pedidos } = prepara('demo')
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const nomes = pedidos.map((p) => p.ferramentas.map((f) => f.nome))
     expect(nomes[0]).toContain(BUSCAR_FERRAMENTAS)
     expect(nomes[0]?.some((n) => n.startsWith('git__'))).toBe(false)
@@ -280,7 +280,7 @@ describe('on-demand tools in the engine', () => {
     const { db, motor, e, pedidos } = prepara('anthropic')
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const [primeiro] = pedidos
     expect(primeiro?.ferramentas.filter((f) => f.adiada)).toHaveLength(60)
     expect(primeiro?.ferramentas.filter((f) => f.adiada).every((f) => f.nome.startsWith('git__'))).toBe(true)
@@ -295,8 +295,8 @@ describe('on-demand tools in the engine', () => {
       const { db, motor, e, w } = prepara(provedor, 60, 'fechar issue', 'git__fechar_issue')
       motor.enfileira(e)
       await motor.ocioso()
-      expect(db.execucao(e.id)?.estado).toBe('waiting')
-      const [ap] = db.aprovacoes(w.id, 'pending')
+      expect(db.getRun(e.id)?.estado).toBe('waiting')
+      const [ap] = db.approvals(w.id, 'pending')
       expect(ap?.ferramenta).toBe('git__fechar_issue')
       expect(ap?.risco).toBe('high')
     }
@@ -321,11 +321,11 @@ describe('on-demand tools in the engine', () => {
     )
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('waiting')
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
     const antes = pedidos.length
     // a ferramenta achada sai da lista antes da retomada
     estado.conector = estado.conector.filter((f) => f.nome !== 'git__fechar_issue')
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    const [ap] = db.approvals(w.id, 'pending')
     motor.decide(ap?.id ?? '', 'approved', p.id, 'conversation')
     await motor.ocioso()
     const depois = pedidos.slice(antes)

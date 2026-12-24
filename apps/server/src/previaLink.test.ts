@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -139,7 +139,7 @@ describe('rota /previa', () => {
       resolver,
       fetch: async () => new Response(PAGINA, { headers: { 'content-type': 'text/html' } }),
     })
-    app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('s'.repeat(32)), previas })
+    app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('s'.repeat(32)), previas })
     const r = await app.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

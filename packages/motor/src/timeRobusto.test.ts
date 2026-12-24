@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { ErroDeConta } from './erroDeConta'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
@@ -40,9 +40,9 @@ const desconectada = () => {
 function cena(provedor: Provedor) {
   const dataDir = temporaryFolder('broto-robusto-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -54,7 +54,7 @@ function cena(provedor: Provedor) {
     juntaMs: 0,
   })
   const novo = (nome: string, tarefas: 'ler' | 'escrever' = 'escrever') =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'PM',
       cor: 'turquoise',
@@ -69,9 +69,9 @@ function cena(provedor: Provedor) {
   return { db, p, w, motor, agente, conversa, novo }
 }
 
-const textos = (db: Banco, conversaId: string) =>
+const textos = (db: Db, conversaId: string) =>
   db
-    .mensagens(conversaId)
+    .messages(conversaId)
     .filter((m) => m.autorTipo === 'agent')
     .map((m) => m.texto)
 
@@ -86,28 +86,28 @@ describe('a PM move o quadro', () => {
     ])
     const { db, w, motor, agente, conversa, novo } = cena(prov)
     const bruno = novo('Bruno')
-    const t1 = db.criaTarefa({ workspaceId: w.id, titulo: 'Ler o quadro', descricao: '' })
-    const t2 = db.criaTarefa({
+    const t1 = db.createTask({ workspaceId: w.id, titulo: 'Ler o quadro', descricao: '' })
+    const t2 = db.createTask({
       workspaceId: w.id,
       titulo: 'Erro de conta',
       descricao: '',
       agenteId: agente.id,
     })
-    const t3 = db.criaTarefa({ workspaceId: w.id, titulo: 'Erro de conta (cópia)', descricao: '' })
+    const t3 = db.createTask({ workspaceId: w.id, titulo: 'Erro de conta (cópia)', descricao: '' })
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
     )
     await motor.ocioso()
-    expect(db.tarefa(t1.id)?.estado).toBe('done')
-    expect(db.tarefa(t1.id)?.comentarios.at(-1)?.texto).toBe(
+    expect(db.task(t1.id)?.estado).toBe('done')
+    expect(db.task(t1.id)?.comentarios.at(-1)?.texto).toBe(
       'state: to do → done. Reason: entrou na main pelo PR #701',
     )
-    expect(db.tarefa(t2.id)?.agenteId).toBe(bruno.id)
-    expect(db.tarefa(t2.id)?.prioridade).toBe('high')
-    expect(db.tarefa(t2.id)?.comentarios.at(-1)?.texto).toContain(
+    expect(db.task(t2.id)?.agenteId).toBe(bruno.id)
+    expect(db.task(t2.id)?.prioridade).toBe('high')
+    expect(db.task(t2.id)?.comentarios.at(-1)?.texto).toContain(
       'owner: Paula → Bruno; priority: normal → high',
     )
-    expect(db.tarefa(t3.id)?.arquivada).toBe(true)
+    expect(db.task(t3.id)?.arquivada).toBe(true)
     expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
   })
 
@@ -116,9 +116,7 @@ describe('a PM move o quadro', () => {
     const { db, w, p, motor, novo } = cena(prov)
     const leitor = novo('Lodi', 'ler')
     const c = motor.direta(w.id, p.id, leitor)
-    motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: leitor.id, conversaId: c.id, pedido: 'oi' }),
-    )
+    motor.enfileira(db.createRun({ workspaceId: w.id, agenteId: leitor.id, conversaId: c.id, pedido: 'oi' }))
     await motor.ocioso()
     const nomes = (prov.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
     expect(nomes).toContain('ver_quadro')
@@ -130,7 +128,7 @@ describe('conta de IA reconectando', () => {
   test('the run waits in the queue and resumes when the account returns, with a single notice for whoever asked', async () => {
     const prov = roteiro([desconectada, desconectada, fala('feito')])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -138,25 +136,25 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('queued')
-    expect(db.execucao(e.id)?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 60_000)
+    expect(db.getRun(e.id)?.estado).toBe('queued')
+    expect(db.getRun(e.id)?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 60_000)
     for (let i = 0; i < 2; i++) {
-      db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
+      db.updateRun(e.id, { tentarEm: Date.now() - 1 })
       motor.enfileira()
       await motor.ocioso()
     }
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     const ditos = textos(db, conversa.id)
     expect(ditos.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(ditos.at(-1)).toBe('feito')
     // nenhuma bolha de erro na conversa
-    expect(db.mensagens(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
+    expect(db.messages(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
   })
 
   test('retorno marcado espera calado', async () => {
     const prov = roteiro([desconectada, fala('feito')])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const r = db.criaRotina({
+    const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
@@ -165,7 +163,7 @@ describe('conta de IA reconectando', () => {
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
     })
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -174,7 +172,7 @@ describe('conta de IA reconectando', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('queued')
+    expect(db.getRun(e.id)?.estado).toBe('queued')
     expect(textos(db, conversa.id)).toEqual([])
   })
 })
@@ -188,7 +186,7 @@ describe('engine crash', () => {
         }),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const r = db.criaRotina({
+    const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
@@ -197,13 +195,13 @@ describe('engine crash', () => {
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
     })
-    const daPessoa = db.criaExecucao({
+    const daPessoa = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
       pedido: 'oi',
     })
-    const doRetorno = db.criaExecucao({
+    const doRetorno = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -212,7 +210,7 @@ describe('engine crash', () => {
     })
     // as duas "caíram": rodando, sem dono e sem lease
     const cai = () => {
-      for (const e of [daPessoa, doRetorno]) db.atualizaExecucao(e.id, { estado: 'running' })
+      for (const e of [daPessoa, doRetorno]) db.updateRun(e.id, { estado: 'running' })
       motor.bate()
     }
     cai()
@@ -220,7 +218,7 @@ describe('engine crash', () => {
     const ditos = textos(db, conversa.id).filter((t) => t.includes('motor foi reiniciado'))
     expect(ditos).toHaveLength(1)
     for (const e of [daPessoa, doRetorno])
-      expect(db.execucao(e.id)?.passos.filter((p) => p.texto.includes('motor foi reiniciado')).length).toBe(2)
+      expect(db.getRun(e.id)?.passos.filter((p) => p.texto.includes('motor foi reiniciado')).length).toBe(2)
     motor.encerra()
   })
 })

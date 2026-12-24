@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import { englishVocabulary, type Id, type TaskProof } from '@broto/tipos'
 import { quotes } from '@broto/tipos/contract'
 import { type PrParaVerificar, voltaAoAutor } from './acionaVerificador'
@@ -37,7 +37,7 @@ export function naoConferido(
 }
 
 export interface PedidoDeJuntar {
-  db: Banco
+  db: Db
   workspaceId: Id
   repositorio: string
   ramo: string
@@ -167,7 +167,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         veredito === 'approve' && !v.ok
           ? `the contract did not pass${falhos.length ? ` (${falhos.join(', ')})` : ''}. ${motivo}`
           : motivo
-      ctx.db.anotaVereditoPr({
+      ctx.db.notePrVerdict({
         workspaceId: ctx.agente.workspaceId,
         repositorio,
         numero,
@@ -188,7 +188,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         aprovado,
         motivo: motivoFinal.slice(0, 500),
       })
-      ctx.db.registra({
+      ctx.db.register({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'contrato.verificado',
         atorTipo: 'agent',
@@ -212,7 +212,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
           portoesFalhos: falhos,
         },
       })
-      if (ctx.execucao.tarefaId && ctx.db.tarefa(ctx.execucao.tarefaId))
+      if (ctx.execucao.tarefaId && ctx.db.task(ctx.execucao.tarefaId))
         d.guardaProva(ctx, {
           tipo: 'saida',
           titulo: PROVA_DO_VERIFICADOR,

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
 import type { Notice } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
@@ -13,7 +13,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-entrega-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -53,7 +53,7 @@ const entrega = (ws: string, agenteId: string, execucaoId: string | null, titulo
   mkdirSync(pasta, { recursive: true })
   const caminho = `${titulo}.txt`
   writeFileSync(join(pasta, caminho), `conteudo de ${titulo}`)
-  return banco.criaEntrega({
+  return banco.createDelivery({
     workspaceId: ws,
     agenteId,
     execucaoId,
@@ -93,13 +93,13 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
   })
 
   test('file, pin and lists: Ana DM delivery does not reach Bia', async () => {
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
+    const e = banco.createRun({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
     const doc = entrega(ws, agenteId, e.id, 'RELATORIO-DA-ANA')
     const solta = entrega(ws, agenteId, null, 'ENTREGA-DE-ROTINA')
 
     expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
     expect((await bia('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(404)
-    expect(banco.entrega(doc.id)?.fixada).toBe(false)
+    expect(banco.delivery(doc.id)?.fixada).toBe(false)
     const listasBia = JSON.stringify([
       (await bia('GET', `/api/w/${ws}/deliveries`)).dados,
       (await bia('GET', `/api/w/${ws}/home`)).dados.entregas,
@@ -119,11 +119,11 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
 
   test('whoever decides the agent requests downloads the delivery of someone else DM', async () => {
     // DM da Bia com o agente; a Ana não participa, mas é dona e decide os pedidos
-    const dmBia = banco.criaConversa(ws, 'direct', 'bia', [
+    const dmBia = banco.createConversation(ws, 'direct', 'bia', [
       { tipo: 'person', id: biaId },
       { tipo: 'agent', id: agenteId },
     ])
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'p' })
+    const e = banco.createRun({ workspaceId: ws, agenteId, conversaId: dmBia.id, pedido: 'p' })
     const doc = entrega(ws, agenteId, e.id, 'DA-BIA')
     expect((await ana('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
     expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(200)
@@ -144,9 +144,9 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
   })
 
   test('stopping the run of someone else DM gives 404; whoever takes part stops it', async () => {
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
+    const e = banco.createRun({ workspaceId: ws, agenteId, conversaId: dmAnaId, pedido: 'p' })
     expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBe(404)
-    expect(banco.execucao(e.id)?.estado).not.toBe('cancelada')
+    expect(banco.getRun(e.id)?.estado).not.toBe('cancelada')
     expect((await ana('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBeLessThan(300)
   })
 
@@ -162,7 +162,7 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
       (await ana('PATCH', `/api/w/${ws}/members/${biaId}`, { escopo: 'setores', setores: [] })).status,
     ).toBeLessThan(300)
     const doc = entrega(ws, fausto, null, 'CONTAS-DO-MES')
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId: fausto, conversaId: null, pedido: 'p' })
+    const e = banco.createRun({ workspaceId: ws, agenteId: fausto, conversaId: null, pedido: 'p' })
     expect((await bia('GET', `/api/w/${ws}/deliveries/${doc.id}/file`)).status).toBe(404)
     expect((await bia('POST', `/api/w/${ws}/deliveries/${doc.id}/pin`, { fixada: true })).status).toBe(404)
     expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBe(404)

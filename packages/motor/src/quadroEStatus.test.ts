@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { tarefaVisivel } from './ferramentas/tarefas'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
@@ -36,9 +36,9 @@ const chama = (nome: string, argumentos: Record<string, unknown>) => (): Respost
 function cena(provedor: Provedor) {
   const dataDir = temporaryFolder('broto-quadro-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -50,7 +50,7 @@ function cena(provedor: Provedor) {
     juntaMs: 0,
   })
   const novo = (nome: string, tarefas: 'ler' | 'escrever' = 'ler') =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'PM',
       cor: 'turquoise',
@@ -91,7 +91,7 @@ describe('ler o quadro de tarefas', () => {
     ])
     const { db, w, p, motor, agente, conversa, novo } = cena(prov)
     const bruno = novo('Bruno', 'escrever')
-    const t1 = db.criaTarefa({
+    const t1 = db.createTask({
       workspaceId: w.id,
       titulo: 'Agente lê o quadro',
       descricao: 'listar e ler pelo número, só leitura',
@@ -99,19 +99,19 @@ describe('ler o quadro de tarefas', () => {
       criadaPor: p.id,
       prioridade: 'high',
     })
-    db.atualizaTarefa(t1.id, {
+    db.updateTask(t1.id, {
       estado: 'doing',
       plano: [
         { id: '1', texto: 'ferramenta de listar', feito: true, verificacao: 'teste passa' },
         { id: '2', texto: 'ferramenta de ler', feito: false, verificacao: '' },
       ],
     })
-    db.comentaTarefa(t1.id, { autorTipo: 'person', autorId: p.id, texto: 'revisão passa pelo Téo' })
-    db.criaTarefa({ workspaceId: w.id, titulo: 'Lista de espera', descricao: '' })
-    const velha = db.criaTarefa({ workspaceId: w.id, titulo: 'Coisa antiga', descricao: '' })
-    db.atualizaTarefa(velha.id, { arquivada: true })
+    db.commentTask(t1.id, { autorTipo: 'person', autorId: p.id, texto: 'revisão passa pelo Téo' })
+    db.createTask({ workspaceId: w.id, titulo: 'Lista de espera', descricao: '' })
+    const velha = db.createTask({ workspaceId: w.id, titulo: 'Coisa antiga', descricao: '' })
+    db.updateTask(velha.id, { arquivada: true })
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
     )
     await motor.ocioso()
     const lista = JSON.stringify(prov.pedidos[1]?.turnos)
@@ -137,27 +137,27 @@ describe('ler o quadro de tarefas', () => {
       fala('ok'),
     ])
     const { db, w, motor, agente, conversa, novo } = cena(prov)
-    const eng = db.criaSetor(w.id, { nome: 'Engenharia', cor: 'blue' })
-    const prod = db.criaSetor(w.id, { nome: 'Produto', cor: 'green' })
+    const eng = db.createDepartment(w.id, { nome: 'Engenharia', cor: 'blue' })
+    const prod = db.createDepartment(w.id, { nome: 'Produto', cor: 'green' })
     const bruno = novo('Bruno')
-    db.atualizaAgente(bruno.id, { setorId: eng.id })
-    db.atualizaAgente(agente.id, { setorId: prod.id, acessos: { tarefas: 'escrever' } })
-    db.criaTarefa({ workspaceId: w.id, titulo: 'Cofre', descricao: 'segredo do setor', agenteId: bruno.id })
+    db.updateAgent(bruno.id, { setorId: eng.id })
+    db.updateAgent(agente.id, { setorId: prod.id, acessos: { tarefas: 'escrever' } })
+    db.createTask({ workspaceId: w.id, titulo: 'Cofre', descricao: 'segredo do setor', agenteId: bruno.id })
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'ler' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'ler' }),
     )
     await motor.ocioso()
     const r = resultados(prov)
     expect(r).toContain('there is no task #1 that you can see')
     expect(r).not.toContain('segredo do setor')
-    expect(db.tarefas(w.id)[0]?.comentarios).toHaveLength(0)
+    expect(db.tasks(w.id)[0]?.comentarios).toHaveLength(0)
   })
 
   test('with read-only tasks, the agent has the board read tools and none that change', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov)
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
     )
     await motor.ocioso()
     const nomes = (prov.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
@@ -197,7 +197,7 @@ describe('speak only when something changes', () => {
       fala('O computador do Davi voltou. Sigo com a #594.'),
     ])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const rotina = db.criaRotina({
+    const rotina = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno',
@@ -208,7 +208,7 @@ describe('speak only when something changes', () => {
     })
     for (let i = 0; i < 3; i++) {
       motor.enfileira(
-        db.criaExecucao({
+        db.createRun({
           workspaceId: w.id,
           agenteId: agente.id,
           conversaId: conversa.id,
@@ -219,21 +219,21 @@ describe('speak only when something changes', () => {
       await motor.ocioso()
     }
     const textos = db
-      .mensagens(conversa.id)
+      .messages(conversa.id)
       .filter((m) => m.autorTipo === 'agent')
       .map((m) => m.texto)
     expect(textos).toEqual([
       'Continua parado: o computador do Davi não responde.',
       'O computador do Davi voltou. Sigo com a #594.',
     ])
-    expect(db.eventos(w.id).some((ev) => ev.tipo === 'agente.calou')).toBe(true)
+    expect(db.events(w.id).some((ev) => ev.tipo === 'agente.calou')).toBe(true)
   })
 
   test('whoever was called by a person always answers, even with nothing new', async () => {
     const prov = roteiro([fala('Continua parado.'), fala('Continua parado, sem resposta do GitHub.')])
     const { db, w, p, motor, agente, conversa } = cena(prov)
     for (const texto of ['como está?', 'e agora?']) {
-      const m = db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
+      const m = db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
       motor.recebe({
         workspaceId: w.id,
         agenteId: agente.id,
@@ -245,7 +245,7 @@ describe('speak only when something changes', () => {
       })
       await motor.ocioso()
     }
-    const textos = db.mensagens(conversa.id).filter((m) => m.autorTipo === 'agent')
+    const textos = db.messages(conversa.id).filter((m) => m.autorTipo === 'agent')
     expect(textos).toHaveLength(2)
   })
 })

@@ -22,7 +22,7 @@ export function rotas({ app, db, motor }: Contexto) {
   })
 
   const conectorDaPessoa = (c: Context, token: string) => {
-    const pessoa = /^brt_[\w-]+$/.test(token) ? db.pessoaDaSessao(hashDoToken(token), 'token') : null
+    const pessoa = /^brt_[\w-]+$/.test(token) ? db.sessionPerson(hashDoToken(token), 'token') : null
     const api = async (metodo: string, caminho: string, dados?: unknown) => {
       const r = await app.request(caminho, {
         method: metodo,

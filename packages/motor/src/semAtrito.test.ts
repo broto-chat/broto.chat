@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { OpcoesContas } from './contas'
 import { numerosDeAdr } from './ferramentas/comandos'
@@ -39,9 +39,9 @@ const chama = (nome: string, argumentos: Record<string, unknown>) => (): Respost
 function cena(provedor: Provedor, extra: Partial<ConstructorParameters<typeof Motor>[0]> = {}) {
   const dataDir = temporaryFolder('broto-sematrito-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -53,7 +53,7 @@ function cena(provedor: Provedor, extra: Partial<ConstructorParameters<typeof Mo
     juntaMs: 0,
     ...extra,
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Caio',
     funcao: 'Dev full stack',
     cor: 'turquoise',
@@ -217,12 +217,12 @@ describe('ADR number', () => {
     git('add', '.')
     git('-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'adr')
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'adr' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'adr' }),
     )
     await motor.ocioso()
-    const [ap] = db.aprovacoes(w.id, 'pending')
+    const [ap] = db.approvals(w.id, 'pending')
     if (ap) {
-      motor.decide(ap.id, 'approved', db.agente(agente.id)?.responsavelId ?? '')
+      motor.decide(ap.id, 'approved', db.agent(agente.id)?.responsavelId ?? '')
       await motor.ocioso()
     }
     const resultados = JSON.stringify(prov.pedidos.at(-1)?.turnos)
@@ -240,8 +240,8 @@ describe('esperar em vez de falhar', () => {
     const prov = roteiro([fala('voltei')])
     const volta = Date.now() + 3 * 3_600_000
     const { db, w, p, motor, agente, conversa } = cena(prov, { contas: contaNoLimite(volta) })
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -251,14 +251,14 @@ describe('esperar em vez de falhar', () => {
     motor.enfileira(e)
     await motor.ocioso()
     // a vez chega de novo e a conta continua no limite: espera de novo, sem outro aviso
-    db.atualizaExecucao(e.id, { tentarEm: Date.now() - 1 })
+    db.updateRun(e.id, { tentarEm: Date.now() - 1 })
     motor.enfileira()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucao(e.id)?.estado).toBe('queued')
-    expect(db.execucao(e.id)?.tentarEm).toBeGreaterThanOrEqual(volta)
+    expect(db.getRun(e.id)?.estado).toBe('queued')
+    expect(db.getRun(e.id)?.tentarEm).toBeGreaterThanOrEqual(volta)
     const avisos = db
-      .mensagens(conversa.id)
+      .messages(conversa.id)
       .filter((m) => m.texto.startsWith('O limite de uso da conta de IA'))
     expect(avisos).toHaveLength(1)
   })
@@ -266,7 +266,7 @@ describe('esperar em vez de falhar', () => {
   test('a return flagged with the account at the limit waits quietly', async () => {
     const prov = roteiro([fala('voltei')])
     const { db, w, motor, agente, conversa } = cena(prov, { contas: contaNoLimite(Date.now() + 3_600_000) })
-    const r = db.criaRotina({
+    const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno: conferir',
@@ -278,8 +278,8 @@ describe('esperar em vez de falhar', () => {
     motor.verificaRotinas()
     await motor.ocioso()
     expect(prov.pedidos).toHaveLength(0)
-    expect(db.execucoes(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('queued')
-    expect(db.mensagens(conversa.id)).toHaveLength(0)
+    expect(db.runs(w.id).find((x) => x.rotinaId === r.id)?.estado).toBe('queued')
+    expect(db.messages(conversa.id)).toHaveLength(0)
   })
 
   test('machine down: the return waits for it to come back, quietly; the person asking gets an answer', async () => {
@@ -291,9 +291,9 @@ describe('esperar em vez de falhar', () => {
       assumidaPor: () => null,
     }
     const { db, w, p, motor, agente, conversa } = cena(prov, { maquinas })
-    const mac = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
-    db.atualizaAgente(agente.id, { maquinaId: mac.id })
-    const r = db.criaRotina({
+    const mac = db.createMachine({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
+    db.updateAgent(agente.id, { maquinaId: mac.id })
+    const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
       nome: 'Retorno: ver a máquina',
@@ -304,12 +304,12 @@ describe('esperar em vez de falhar', () => {
     })
     motor.verificaRotinas()
     await motor.ocioso()
-    const retorno = db.execucoes(w.id).find((x) => x.rotinaId === r.id)
+    const retorno = db.runs(w.id).find((x) => x.rotinaId === r.id)
     expect(retorno?.estado).toBe('queued')
     expect(prov.pedidos).toHaveLength(0)
     // uma pessoa perguntando é respondida mesmo com a máquina fora
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'status?' })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'status?' })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -318,19 +318,19 @@ describe('esperar em vez de falhar', () => {
     })
     motor.enfileira(e)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
     // a máquina voltou: o retorno roda na próxima vez da fila
     ligada = true
-    db.atualizaExecucao(retorno?.id ?? '', { tentarEm: Date.now() - 1 })
+    db.updateRun(retorno?.id ?? '', { tentarEm: Date.now() - 1 })
     motor.enfileira()
     await motor.ocioso()
-    expect(db.execucao(retorno?.id ?? '')?.estado).toBe('ready')
+    expect(db.getRun(retorno?.id ?? '')?.estado).toBe('ready')
   })
 
   test('too much background work in the workspace: the next one waits its turn', () => {
     const { db, w, motor, agente, conversa } = cena(roteiro([]))
     const nova = () =>
-      db.criaExecucao({
+      db.createRun({
         workspaceId: w.id,
         agenteId: agente.id,
         conversaId: conversa.id,
@@ -343,8 +343,8 @@ describe('esperar em vez de falhar', () => {
     const terceira = nova()
     const adia = (motor as unknown as Record<string, (...a: unknown[]) => boolean>).adiaSePreciso?.bind(motor)
     const ws = db.workspace(w.id)
-    expect(adia?.(terceira, db.agente(agente.id), ws)).toBe(true)
-    expect(db.execucao(terceira.id)?.estado).toBe('queued')
+    expect(adia?.(terceira, db.agent(agente.id), ws)).toBe(true)
+    expect(db.getRun(terceira.id)?.estado).toBe('queued')
     em.clear()
   })
 })
@@ -353,7 +353,7 @@ describe('team incident', () => {
   test('whoever is not the lead notifies the lead once; the lead talks to the person', async () => {
     const prov = roteiro([fala('ok')])
     const { db, w, motor, agente, conversa } = cena(prov)
-    const lodi = db.criaAgente(w.id, {
+    const lodi = db.createAgent(w.id, {
       nome: 'Lodi',
       funcao: 'Braço direito',
       cor: 'ouro',
@@ -364,9 +364,9 @@ describe('team incident', () => {
       responsavelId: null,
     })
     const ws = db.workspace(w.id)
-    if (ws) db.atualizaWorkspace(w.id, { ajustes: { ...ws.ajustes, principalId: lodi.id } })
+    if (ws) db.updateWorkspace(w.id, { ajustes: { ...ws.ajustes, principalId: lodi.id } })
     motor.enfileira(
-      db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
     )
     await motor.ocioso()
     const sistema = prov.pedidos[0]?.sistema ?? ''

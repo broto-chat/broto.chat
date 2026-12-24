@@ -21,7 +21,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
         throw new ErroPedido(400, 'Invalid starter.')
       iniciadores = lista as EventLauncher[]
     }
-    const lidos = db.eventos(c.get('workspace').id, visao(c).escopo === 'tudo' ? limite : limite * 4, {
+    const lidos = db.events(c.get('workspace').id, visao(c).escopo === 'tudo' ? limite : limite * 4, {
       ...(num('desde') ? { desde: num('desde') } : {}),
       ...(num('ate') ? { ate: num('ate') } : {}),
       ...(q('ator') ? { atorId: q('ator') } : {}),
@@ -36,7 +36,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     const f = periodoDaAuditoria(c.req.query('desde'), c.req.query('ate'))
     if (typeof f === 'string') throw new ErroPedido(400, f)
     const noEscopo = eventoNoEscopo(c)
-    const lidos = db.eventos(c.get('workspace').id, LIMITE_EXPORTACAO, f)
+    const lidos = db.events(c.get('workspace').id, LIMITE_EXPORTACAO, f)
     return {
       lista: lidos.filter(noEscopo).reverse().map(eventoExportado),
       cortado: lidos.length >= LIMITE_EXPORTACAO,
@@ -48,7 +48,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     destino: 'download' | 'webhook',
     total: number,
   ) =>
-    db.registra({
+    db.register({
       workspaceId: c.get('workspace').id,
       tipo: 'auditoria.exportada',
       atorTipo: 'person',

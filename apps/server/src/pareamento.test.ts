@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { BilhetesDePareamento, enderecoDoPareamento } from './pareamento'
@@ -15,7 +15,7 @@ afterEach(() => {
 
 async function monta(extra: Record<string, string> = {}) {
   const cfg = config({ DATA_DIR: '/tmp/broto-pareamento', OLLAMA_URL: 'http://127.0.0.1:1', ...extra })
-  const db = new Banco()
+  const db = new Db()
   const { app, encerra } = criaApp({ config: cfg, db, cifra: await criaCifra('e'.repeat(32)) })
   montados.push(encerra)
   const r = await app.request('/api/account/signup', {

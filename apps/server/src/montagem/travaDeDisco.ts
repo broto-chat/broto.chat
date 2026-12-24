@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Motor } from '@broto/motor'
 import { describeError } from '@broto/tipos'
 import type { Central } from '../eventos'
@@ -10,7 +10,7 @@ import type { lerDisco } from '../saude'
 import { emGb, TravaDeDisco, textoDaTrava } from '../travaDeDisco'
 
 export interface DepsTravaDeDisco {
-  db: Banco
+  db: Db
   cfg: Config
   central: Central
   log: Log
@@ -32,10 +32,10 @@ export function criaTravaDeDisco({
 }: DepsTravaDeDisco) {
   const paraProcessosNoDisco = async () => {
     motor.processos.end()
-    for (const w of db.todosWorkspaces())
-      for (const m of db.maquinas(w.id)) {
+    for (const w of db.allWorkspaces())
+      for (const m of db.machines(w.id)) {
         if (m.tipo !== 'server' || !maquinas.ligada(m.id)) continue
-        for (const a of db.agentes(w.id)) {
+        for (const a of db.agents(w.id)) {
           const r = await maquinas
             .pede<{ processos?: { id: string; estado: string }[] }>(
               m.id,
@@ -56,8 +56,8 @@ export function criaTravaDeDisco({
     aoTravar: (livre) => {
       const paradas = motor.travar(textoDaTrava(livre))
       log.warn('disco quase cheio: agentes parados', { livre, paradas: paradas.length })
-      for (const w of db.todosWorkspaces()) {
-        db.registra({
+      for (const w of db.allWorkspaces()) {
+        db.register({
           workspaceId: w.id,
           tipo: 'servidor.disco_travado',
           atorTipo: 'system',
@@ -73,8 +73,8 @@ export function criaTravaDeDisco({
     },
     aoDestravar: (livre) => {
       log.info('disk has space again: agents resume', { livre })
-      for (const w of db.todosWorkspaces()) {
-        db.registra({
+      for (const w of db.allWorkspaces()) {
+        db.register({
           workspaceId: w.id,
           tipo: 'servidor.disco_destravado',
           atorTipo: 'system',

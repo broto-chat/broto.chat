@@ -21,8 +21,8 @@ import { MotorDesfecho } from './desfecho'
 export abstract class MotorPreparo extends MotorDesfecho {
   protected async trazAnexos(e: Run, pasta: string, maquinaId: Id | null) {
     if (!e.conversaId) return
-    const msgs = this.db.mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 300 })
-    const ws = this.db.conversa(e.conversaId)?.workspaceId
+    const msgs = this.db.messages(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 300 })
+    const ws = this.db.conversation(e.conversaId)?.workspaceId
     if (!ws) return
     for (const m of msgs)
       for (const p of m.partes) {
@@ -54,7 +54,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     maquinaId: Id | null,
     agenteId: Id,
   ) {
-    const ent = this.db.entrega(p.entregaId)
+    const ent = this.db.delivery(p.entregaId)
     if (!ent) return
     const raiz = resolve(pastaDoAgente(this.o.dataDir, ent.agenteId))
     const origem = resolve(raiz, ent.caminho)
@@ -106,7 +106,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
         ? `${agoraTexto}\n${this.novidades(ws, agente)}\n\n`
         : `${agoraTexto}\n\n`
     if (e.conversaId) {
-      const resumo = this.db.resumoConversa(e.conversaId, e.threadId)
+      const resumo = this.db.conversationSummary(e.conversaId, e.threadId)
       const linhas = depoisDo(this.linhasDa(e.conversaId, e.threadId), resumo)
       const { recentes, deFora } = janela(linhas, orcamento)
       const partes = [
@@ -131,7 +131,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
   }
 
   protected rotinaDaTarefa(e: Run) {
-    const t = e.tarefaId ? this.db.tarefa(e.tarefaId) : null
+    const t = e.tarefaId ? this.db.task(e.tarefaId) : null
     if (!t) return ''
     const plano = t.plano.length
       ? `Plan (${t.plano.filter((i) => i.feito).length}/${t.plano.length} done):\n${t.plano
@@ -164,7 +164,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     if (!this.o.maquinaPadrao) return null
     try {
       const id = await this.o.maquinaPadrao(ws)
-      return id && this.db.maquina(id)?.workspaceId === ws.id ? id : null
+      return id && this.db.machine(id)?.workspaceId === ws.id ? id : null
     } catch {
       return null
     }
@@ -175,7 +175,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
     const idioma = this.idiomaDaVez(e.pessoaId, agente)
     const { t: tr } = tradutorNucleo(idioma)
     const adia = (ate: number, porque: string) => {
-      const x = this.db.atualizaExecucao(e.id, { estado: 'queued', tentarEm: ate, erro: porque })
+      const x = this.db.updateRun(e.id, { estado: 'queued', tentarEm: ate, erro: porque })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       this.estado(ws.id, agente.id, 'waiting', porque)
       return true
@@ -192,7 +192,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
       const inicios = (['en', 'pt-BR'] as const).map((i) => tradutorNucleo(i).t('adia.limiteConta.inicio'))
       if (e.conversaId && !this.semPessoa(e)) {
         const ultima = this.db
-          .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
+          .messages(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
           .at(-1)
         if (!inicios.some((p) => ultima?.texto.startsWith(p))) this.posta(e, agente, aviso, [])
       }
@@ -206,7 +206,7 @@ export abstract class MotorPreparo extends MotorDesfecho {
       let automaticas = 0
       for (const id of this.emCurso.keys()) {
         if (id === e.id) break
-        const x = this.db.execucao(id)
+        const x = this.db.getRun(id)
         if (!x || x.workspaceId !== ws.id) continue
         if (x.segundoPlano) fundo++
         if (this.automatica(x)) automaticas++

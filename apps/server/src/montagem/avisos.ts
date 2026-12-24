@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   describeError,
   type Id,
@@ -23,7 +23,7 @@ import { type AvisoPush, chavesVapid, enviaPush, type Inscricao } from '../webpu
 type Traduz = (texto: string, campos?: Campos) => string
 
 export interface DepsAvisos {
-  db: Banco
+  db: Db
   cfg: Config
   cifra: Cifra
   enviador: Enviador | null
@@ -51,24 +51,24 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     let para: Id[] | null = null
     let caminho = `/w/${wsId}`
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
-      const ag = db.agente(a.aprovacao.agenteId)
-      if (ag) para = requestDestination(ag, db.setores(wsId))
+      const ag = db.agent(a.aprovacao.agenteId)
+      if (ag) para = requestDestination(ag, db.departments(wsId))
       tipo = 'aprovacoes'
       caminho = `/w/${wsId}/caixa`
       assunto = (t) => t('{agent} is asking for your ok', { agent: ag?.nome ?? t('An agent') })
       texto = (t) =>
         `${a.aprovacao.titulo}\n\n${t('Open broto.chat to approve or decline:')}\n${cfg.PUBLIC_URL}/w/${wsId}`
     } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed') {
-      const ag = db.agente(a.execucao.agenteId)
+      const ag = db.agent(a.execucao.agenteId)
       tipo = 'falhas'
       assunto = (t) =>
         t('{agent} could not finish: {title}', { agent: ag?.nome ?? t('An agent'), title: a.execucao.titulo })
       texto = (t) => `${a.execucao.erro ?? t('Something went wrong.')}\n\n${cfg.PUBLIC_URL}/w/${wsId}`
     } else if (a.tipo === 'entrega') {
-      const conversaId = a.entrega.execucaoId ? (db.execucao(a.entrega.execucaoId)?.conversaId ?? null) : null
+      const conversaId = a.entrega.execucaoId ? (db.getRun(a.entrega.execucaoId)?.conversaId ?? null) : null
       if (conversaId)
         para = db
-          .participantes(conversaId)
+          .participants(conversaId)
           .filter((x) => x.tipo === 'person')
           .map((x) => x.id)
       tipo = 'entregas'
@@ -77,9 +77,9 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       texto = (t) =>
         `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
     } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent') {
-      const ag = db.agente(a.mensagem.autorId ?? '')
+      const ag = db.agent(a.mensagem.autorId ?? '')
       const citado = db
-        .membros(wsId)
+        .members(wsId)
         .find((m) => new RegExp(`@${m.nome.split(' ')[0]}\\b`, 'iu').test(a.mensagem.texto))
       if (citado) {
         tipo = 'mencoes'
@@ -90,11 +90,11 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       }
     }
     if (!tipo) return
-    for (const m of db.membros(wsId)) {
-      const pref = db.preferencias(wsId, m.id)
+    for (const m of db.members(wsId)) {
+      const pref = db.preferences(wsId, m.id)
       if (!pref.notificacoes.tipos[tipo]) continue
       const porMail = !!enviador && pref.notificacoes.email
-      const aparelhos = db.pushDe(m.id)
+      const aparelhos = db.pushOf(m.id)
       if (!porMail && aparelhos.length === 0) continue
       if (so && m.id !== so) continue
       if (para && !para.includes(m.id)) continue
@@ -104,7 +104,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       } catch {}
       if (!pode) continue
       if (emSilencio(pref, ws.ajustes.fuso)) continue
-      const t: Traduz = (chave, campos) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(m.id)), chave, campos)
+      const t: Traduz = (chave, campos) => traduzNoIdioma(idiomaDaPessoa(db.person(m.id)), chave, campos)
       const assuntoDe = assunto(t)
       const textoDe = texto(t)
       if (porMail && enviador)
@@ -125,7 +125,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     let enviados = 0
     if (doApp.length) {
       const mortos = await enviaPushApp(doApp, aviso, buscaPush)
-      for (const morto of mortos) db.apagaPush(morto)
+      for (const morto of mortos) db.deletePush(morto)
       enviados += doApp.length - mortos.length
     }
     const navegadores = aparelhos.filter((i) => !ehDoApp(i.endpoint))
@@ -134,7 +134,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     const contato = cfg.PUBLIC_URL.startsWith('https://') ? cfg.PUBLIC_URL : 'https://broto.chat'
     for (const i of navegadores) {
       const r = await enviaPush(i, aviso, k, contato, buscaPush)
-      if (r === 'expirada') db.apagaPush(i.endpoint)
+      if (r === 'expirada') db.deletePush(i.endpoint)
       if (r === 'enviado') enviados++
     }
     return enviados

@@ -6,7 +6,7 @@ import {
   createSign,
   randomBytes,
 } from 'node:crypto'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Cifra } from './cifra'
 
 export interface ChavesVapid {
@@ -34,8 +34,8 @@ const CHAVE_ESTADO = 'vapid'
 const DELIMITADOR_DO_ULTIMO_REGISTRO = 2
 const VALIDADE_DO_VAPID_S = 12 * 3600
 
-export async function chavesVapid(db: Banco, cifra: Cifra): Promise<ChavesVapid> {
-  const guardada = db.estadoServidor<{ publica: string; privada: string }>(CHAVE_ESTADO)?.valor
+export async function chavesVapid(db: Db, cifra: Cifra): Promise<ChavesVapid> {
+  const guardada = db.serverState<{ publica: string; privada: string }>(CHAVE_ESTADO)?.valor
   if (guardada) {
     try {
       return { publica: guardada.publica, privada: await cifra.decifra(guardada.privada) }
@@ -44,7 +44,7 @@ export async function chavesVapid(db: Banco, cifra: Cifra): Promise<ChavesVapid>
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
   const novas = { publica: b64(ecdh.getPublicKey()), privada: b64(ecdh.getPrivateKey()) }
-  db.defineEstadoServidor(CHAVE_ESTADO, { publica: novas.publica, privada: await cifra.cifra(novas.privada) })
+  db.setServerState(CHAVE_ESTADO, { publica: novas.publica, privada: await cifra.cifra(novas.privada) })
   return novas
 }
 

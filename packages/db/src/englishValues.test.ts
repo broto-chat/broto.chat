@@ -1,0 +1,228 @@
+import { Database } from 'bun:sqlite'
+import { expect, test } from 'bun:test'
+import { RENAMED_VALUES } from '@broto/tipos'
+import mapa from '../english-values.json'
+import { Db } from './index'
+import { MIGRATIONS } from './migrations'
+import { ENGLISH_NAME_MIGRATION } from './nameMigration'
+import { MIGRATED_GROUPS } from './recentMigrations'
+import { columnValues, VALUE_GROUPS, valueMigration } from './valueMigration'
+
+const INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION) + 1
+
+const UNTIL = (version: number) => {
+  const sql = new Database(':memory:', { strict: true })
+  sql.exec('PRAGMA foreign_keys = ON')
+  for (let i = 0; i < version; i++) sql.exec(MIGRATIONS[i] as string)
+  return sql
+}
+
+type Info = { name: string; type: string; notnull: number; dflt_value: unknown; pk: number }
+
+const columns = (sql: Database, table: string) =>
+  (sql.query(`PRAGMA table_info(${table})`).all() as Info[])
+    .map((c) => `${c.name} ${c.type} ${c.notnull} ${c.dflt_value} ${c.pk}`)
+    .sort()
+
+const indexes = (sql: Database) =>
+  (
+    sql.query("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").all() as {
+      name: string
+      sql: string
+    }[]
+  )
+    .map((i) => `${i.name} ${i.sql}`)
+    .sort()
+
+const seed = (sql: Database) => {
+  sql.exec(`
+    INSERT INTO workspaces (id, name, created_at) VALUES ('w1', 'Estudio', 1);
+    INSERT INTO tasks (id, workspace_id, number, title, state, priority, created_at, updated_at) VALUES
+      ('t1', 'w1', 1, 'a', 'fazendo', 'alta', 1, 1),
+      ('t2', 'w1', 2, 'b', 'revisao', 'baixa', 1, 1),
+      ('t3', 'w1', 3, 'c', 'feita', 'normal', 1, 1);
+    INSERT INTO tasks (id, workspace_id, number, title, created_at, updated_at) VALUES ('t4', 'w1', 4, 'd', 1, 1);
+    INSERT INTO agents (id, workspace_id, name, provider, model, state_since, created_at) VALUES ('a1', 'w1', 'Lia', 'demo', 'demo', 1, 1);
+    INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, created_at, trigger_type) VALUES
+      ('r1', 'w1', 'a1', 'um', 'uma vez', 'x', 1, 'agenda'),
+      ('r2', 'w1', 'a1', 'dois', '0 9 * * *', 'x', 1, 'agenda'),
+      ('r3', 'w1', 'a1', 'tres', 'webhook', 'x', 1, 'webhook'),
+      ('r4', 'w1', 'a1', 'quatro', 'github:pr', 'x', 1, 'github');
+    INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, created_at) VALUES ('r5', 'w1', 'a1', 'cinco', '0 8 * * *', 'x', 1);
+  `)
+}
+
+const values = (sql: Database) => ({
+  tarefas: sql.query('SELECT id, state, priority FROM tasks ORDER BY id').all(),
+  rotinas: sql.query('SELECT id, trigger_type, schedule FROM routines ORDER BY id').all(),
+})
+
+const ida = () => MIGRATED_GROUPS.map((g) => valueMigration(g, 'ida'))
+const rollback = () => [...MIGRATED_GROUPS].reverse().map((g) => valueMigration(g, 'volta'))
+
+test('the migrations are exactly the groups marked as migrated in the map', () => {
+  const marked = Object.entries(VALUE_GROUPS)
+    .filter(([, g]) => g.status === 'migrated')
+    .map(([name]) => name)
+  expect([...MIGRATED_GROUPS].map(String).sort()).toEqual(marked.sort())
+  expect(MIGRATIONS.slice(INDEX, INDEX + MIGRATED_GROUPS.length)).toEqual(ida())
+})
+
+test('every mapped column is a real text column and the map is a bijection', () => {
+  const sql = UNTIL(MIGRATIONS.length)
+  for (const [name, group] of Object.entries(VALUE_GROUPS)) {
+    for (const [key, column] of Object.entries(group.columns)) {
+      const [table, columnName] = key.split('.') as [string, string]
+      const info = (sql.query(`PRAGMA table_info(${table})`).all() as Info[]).find(
+        (c) => c.name === columnName,
+      )
+      expect(info, `${name}: ${key}`).toBeDefined()
+      expect(info?.type, key).toBe('TEXT')
+      const fresh = Object.values(column.values)
+      expect(new Set(fresh).size, key).toBe(fresh.length)
+      for (const old of Object.keys(column.values)) expect(fresh, key).not.toContain(old)
+      expect(Object.keys(columnValues(column, 'volta')).sort()).toEqual([...fresh].sort())
+    }
+  }
+})
+
+test('the runtime table of renamed values equals the migrated groups of the map', () => {
+  const ofMap: Record<string, Record<string, string>> = {}
+  for (const g of MIGRATED_GROUPS)
+    for (const [key, column] of Object.entries(VALUE_GROUPS[g]?.columns ?? {})) ofMap[key] = column.values
+  expect(RENAMED_VALUES).toEqual(ofMap as typeof RENAMED_VALUES)
+  expect(mapa.groups).toBe(VALUE_GROUPS as typeof mapa.groups)
+})
+
+test('the up migration rewrites stored values and the defaults, and the down migration restores both', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  const structureBefore = {
+    tasks: columns(sql, 'tasks'),
+    routines: columns(sql, 'routines'),
+    i: indexes(sql),
+  }
+  const before = values(sql)
+  expect(before.tarefas).toEqual([
+    { id: 't1', state: 'fazendo', priority: 'alta' },
+    { id: 't2', state: 'revisao', priority: 'baixa' },
+    { id: 't3', state: 'feita', priority: 'normal' },
+    { id: 't4', state: 'a_fazer', priority: 'normal' },
+  ])
+
+  for (const m of ida()) sql.exec(m)
+  expect(values(sql)).toEqual({
+    tarefas: [
+      { id: 't1', state: 'doing', priority: 'high' },
+      { id: 't2', state: 'review', priority: 'low' },
+      { id: 't3', state: 'done', priority: 'normal' },
+      { id: 't4', state: 'todo', priority: 'normal' },
+    ],
+    rotinas: [
+      { id: 'r1', trigger_type: 'schedule', schedule: 'once' },
+      { id: 'r2', trigger_type: 'schedule', schedule: '0 9 * * *' },
+      { id: 'r3', trigger_type: 'webhook', schedule: 'webhook' },
+      { id: 'r4', trigger_type: 'github', schedule: 'github:pr' },
+      { id: 'r5', trigger_type: 'schedule', schedule: '0 8 * * *' },
+    ],
+  })
+  const defaults = Object.fromEntries(
+    (sql.query('PRAGMA table_info(tasks)').all() as Info[]).map((c) => [c.name, c.dflt_value]),
+  )
+  expect(defaults.state).toBe("'todo'")
+  expect(defaults.priority).toBe("'normal'")
+  sql.exec(
+    "INSERT INTO tasks (id, workspace_id, number, title, created_at, updated_at) VALUES ('t5', 'w1', 5, 'e', 1, 1)",
+  )
+  expect(sql.query("SELECT state FROM tasks WHERE id = 't5'").get()).toEqual({ state: 'todo' })
+  sql.exec("DELETE FROM tasks WHERE id = 't5'")
+  const after = values(sql)
+
+  for (const m of rollback()) sql.exec(m)
+  expect(values(sql)).toEqual(before)
+  expect({ tasks: columns(sql, 'tasks'), routines: columns(sql, 'routines'), i: indexes(sql) }).toEqual(
+    structureBefore,
+  )
+
+  for (const m of ida()) sql.exec(m)
+  expect(values(sql)).toEqual(after)
+})
+
+const everythingStructure = (sql: Database) =>
+  Object.fromEntries(
+    (
+      sql
+        .query(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        )
+        .all() as { name: string }[]
+    )
+      .filter((t) => !/_search/.test(t.name))
+      .map((t) => [t.name, columns(sql, t.name)]),
+  )
+
+test('all the migrated groups go up and come back on the full schema with the same structure and indexes', () => {
+  const sql = UNTIL(INDEX)
+  const before = { tabelas: everythingStructure(sql), indices: indexes(sql) }
+  for (const m of ida()) sql.exec(m)
+  const rose = { tabelas: everythingStructure(sql), indices: indexes(sql) }
+  expect(rose).not.toEqual(before)
+  for (const m of rollback()) sql.exec(m)
+  expect({ tabelas: everythingStructure(sql), indices: indexes(sql) }).toEqual(before)
+  for (const m of ida()) sql.exec(m)
+  expect({ tabelas: everythingStructure(sql), indices: indexes(sql) }).toEqual(rose)
+  for (const [key, column] of Object.entries(
+    Object.assign({}, ...MIGRATED_GROUPS.map((g) => VALUE_GROUPS[g]?.columns)) as Record<
+      string,
+      { default?: string; values: Record<string, string> }
+    >,
+  )) {
+    const [table, name] = key.split('.') as [string, string]
+    const info = (sql.query(`PRAGMA table_info(${table})`).all() as Info[]).find((c) => c.name === name)
+    if (column.default !== undefined)
+      expect(info?.dflt_value, key).toBe(`'${column.values[column.default] ?? column.default}'`)
+  }
+})
+
+test('rows keep their other columns and the foreign keys keep working after the up migration', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  sql.exec("UPDATE tasks SET agent_id = 'a1', comments = '[1]' WHERE id = 't1'")
+  for (const m of ida()) sql.exec(m)
+  expect(sql.query("SELECT agent_id, comments, title FROM tasks WHERE id = 't1'").get()).toEqual({
+    agent_id: 'a1',
+    comments: '[1]',
+    title: 'a',
+  })
+  expect(sql.query('PRAGMA foreign_key_check').all()).toEqual([])
+  sql.exec("DELETE FROM agents WHERE id = 'a1'")
+  expect(sql.query("SELECT agent_id FROM tasks WHERE id = 't1'").get()).toEqual({ agent_id: null })
+})
+
+test('a new database starts with the English defaults', () => {
+  const fresh = new Db(':memory:')
+  const info = (fresh.sql.query('PRAGMA table_info(routines)').all() as Info[]).find(
+    (c) => c.name === 'trigger_type',
+  )
+  expect(info?.dflt_value).toBe("'schedule'")
+  fresh.close()
+})
+
+test('message parts stored with the old Portuguese type are read in English, and the queries still find them', () => {
+  const b = new Db(':memory:')
+  const p = b.createPerson('ana@exemplo.com', 'Ana', 'h')
+  const w = b.createWorkspace('Estudio', p.id)
+  const c = b.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+  const m = b.createMessage({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'q', partes: [] })
+  b.sql.query('UPDATE messages SET parts = ? WHERE id = ?').run(
+    JSON.stringify([
+      { tipo: 'escolhas', pergunta: 'Qual?', opcoes: ['A'] },
+      { tipo: 'passos', itens: [] },
+      { tipo: 'steps', itens: [] },
+    ]),
+    m.id,
+  )
+  const read = b.messages(c.id).find((x) => x.id === m.id)
+  expect(read?.partes.map((x) => x.tipo)).toEqual(['choices', 'steps', 'steps'])
+  b.close()
+})

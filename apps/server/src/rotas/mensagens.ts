@@ -43,13 +43,13 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const anexos = [...new Set(b.anexos)].map((id) => {
-      const a = db.anexo(id)
+      const a = db.attachment(id)
       if (!a || a.conversaId !== conv.id || a.pessoaId !== p.id || a.mensagemId)
         throw new ErroPedido(400, 'Attachment invalid or already sent.')
       return a
     })
     if (!b.texto && !anexos.length) throw new ErroPedido(400, 'Write something or attach a file.')
-    if (b.threadId && db.mensagem(b.threadId)?.conversaId !== conv.id)
+    if (b.threadId && db.message(b.threadId)?.conversaId !== conv.id)
       throw new ErroPedido(400, 'Thread from another conversation.')
     if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
@@ -72,15 +72,15 @@ export function rotas({
       voz = { anexo: audio.id, duracaoMs: b.voz.duracaoMs, transcrita: Boolean(dito) }
     }
     const chamados = [...texto.matchAll(/@([\p{L}\d_-]+)/gu)]
-      .map(([, n]) => (n ? db.agentePorNome(ws.id, n) : null))
+      .map(([, n]) => (n ? db.agentByName(ws.id, n) : null))
       .filter((a): a is Agent => !!a && !a.arquivado)
     if (chamados.length) exigeNoCanal(c, conv, 'chamar')
     if (conv.tipo === 'direct' && conv.agenteId) {
-      const a = db.agente(conv.agenteId)
+      const a = db.agent(conv.agenteId)
       if (a) exigeFalar(c, a)
     }
     for (const a of chamados) exigeFalar(c, a)
-    const m = db.criaMensagem({
+    const m = db.createMessage({
       conversaId: conv.id,
       threadId: b.threadId,
       autorTipo: 'person',
@@ -102,15 +102,15 @@ export function rotas({
         : {}),
     })
     if (anexos.length)
-      db.usaAnexos(
+      db.useAttachments(
         anexos.map((a) => a.id),
         m.id,
       )
     b.aoGravar?.(m.id)
-    db.marcaLida(conv.id, p.id)
+    db.readMark(conv.id, p.id)
     avisa(ws.id, { tipo: 'mensagem', conversaId: conv.id, mensagem: m })
     if (b.onde === 'notch')
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'conversa.mensagem_do_notch',
         atorTipo: 'person',
@@ -122,31 +122,31 @@ export function rotas({
     let pedido = [texto, linhaDeAnexos(m.partes)].filter(Boolean).join('\n\n')
     const barra = texto.match(/^\/([a-z0-9-]+)\b\s*([\s\S]*)$/)
     if (barra) {
-      const h = db.habilidadePorNome(ws.id, barra[1] ?? '')
+      const h = db.skillByName(ws.id, barra[1] ?? '')
       if (h) {
-        db.usaHabilidade(h.id)
+        db.useSkill(h.id)
         pedido = `Siga a habilidade /${h.nome} (${h.titulo}):\n${h.instrucao}${barra[2] ? `\n\nDetalhes: ${barra[2]}` : ''}`
       }
     }
 
     const alvos = new Map<Id, Agent>()
     if (conv.tipo === 'direct' && conv.agenteId) {
-      const a = db.agente(conv.agenteId)
+      const a = db.agent(conv.agenteId)
       if (a && !a.arquivado) alvos.set(a.id, a)
     }
     for (const [, n] of texto.matchAll(/@([\p{L}\d_-]+)/gu)) {
-      const a = n ? db.agentePorNome(ws.id, n) : null
+      const a = n ? db.agentByName(ws.id, n) : null
       if (a) {
         alvos.set(a.id, a)
-        db.adicionaParticipante(conv.id, { tipo: 'agent', id: a.id })
+        db.addParticipant(conv.id, { tipo: 'agent', id: a.id })
       }
     }
     if (conv.tipo === 'channel') {
       const modos = conv.respostas ?? {}
       const doCanal = db
-        .participantes(conv.id)
+        .participants(conv.id)
         .filter((x) => x.tipo === 'agent')
-        .map((x) => db.agente(x.id))
+        .map((x) => db.agent(x.id))
         .filter((a): a is Agent => !!a && !a.arquivado && a.workspaceId === ws.id && modos[a.id] !== 'nunca')
       for (const id of textMarked(texto, doCanal)) {
         const a = doCanal.find((x) => x.id === id)
@@ -156,7 +156,7 @@ export function rotas({
       for (const [id, modo] of Object.entries(modos)) {
         if (modo === 'nunca') alvos.delete(id)
         else if (modo === 'sempre' && !chamouAlguem && !alvos.has(id)) {
-          const a = db.agente(id)
+          const a = db.agent(id)
           if (a && !a.arquivado && a.workspaceId === ws.id) alvos.set(a.id, a)
         }
       }
@@ -165,9 +165,9 @@ export function rotas({
           agora: Date.now(),
           agentesDoCanal: doCanal.map((a) => a.id),
           thread: b.threadId
-            ? db.mensagens(conv.id, { threadId: b.threadId }).filter((x) => x.id !== m.id)
+            ? db.messages(conv.id, { threadId: b.threadId }).filter((x) => x.id !== m.id)
             : [],
-          canal: db.mensagens(conv.id, { limite: 40 }).filter((x) => x.id !== m.id),
+          canal: db.messages(conv.id, { limite: 40 }).filter((x) => x.id !== m.id),
         })
         const a = quem ? doCanal.find((x) => x.id === quem) : null
         if (a) alvos.set(a.id, a)
@@ -212,8 +212,8 @@ export function rotas({
 
   const MAX_AGENDADAS = 100
   const comConversa = (a: ScheduledMessage) => {
-    const conv = db.conversa(a.conversaId)
-    const agente = conv?.agenteId ? db.agente(conv.agenteId) : null
+    const conv = db.conversation(a.conversaId)
+    const agente = conv?.agenteId ? db.agent(conv.agenteId) : null
     return {
       ...a,
       onde: !conv
@@ -241,15 +241,15 @@ export function rotas({
     const agora = Date.now()
     if (b.quando < agora + 60_000) throw new ErroPedido(400, 'Pick a time at least 1 minute from now.')
     if (b.quando > agora + 365 * 86_400_000) throw new ErroPedido(400, 'The time is more than a year away.')
-    if (b.threadId && db.mensagem(b.threadId)?.conversaId !== conv.id)
+    if (b.threadId && db.message(b.threadId)?.conversaId !== conv.id)
       throw new ErroPedido(400, 'Thread from another conversation.')
     if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
-    if (db.agendadasDa(ws.id, p.id).filter((x) => x.estado === 'scheduled').length >= MAX_AGENDADAS)
+    if (db.scheduledOf(ws.id, p.id).filter((x) => x.estado === 'scheduled').length >= MAX_AGENDADAS)
       throw new ErroPedido(409, 'You already have {max} scheduled messages. Cancel one first.', {
         max: MAX_AGENDADAS,
       })
-    const a = db.criaAgendada({
+    const a = db.createScheduled({
       workspaceId: ws.id,
       conversaId: conv.id,
       threadId: b.threadId,
@@ -262,50 +262,52 @@ export function rotas({
   })
 
   w.get('/scheduled', (c) =>
-    c.json(db.agendadasDa(c.get('workspace').id, c.get('pessoa').id).map(comConversa)),
+    c.json(db.scheduledOf(c.get('workspace').id, c.get('pessoa').id).map(comConversa)),
   )
 
   w.delete('/scheduled/:id', (c) => {
     const ws = c.get('workspace')
-    const a = db.agendada(c.req.param('id'))
+    const a = db.scheduled(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
       throw new ErroPedido(404, 'Scheduled message not found.')
     if (
-      !db.mudaAgendada(a.id, 'scheduled', { estado: 'canceled' }) &&
-      !db.mudaAgendada(a.id, 'failed', { estado: 'canceled' })
+      !db.changeScheduled(a.id, 'scheduled', { estado: 'canceled' }) &&
+      !db.changeScheduled(a.id, 'failed', { estado: 'canceled' })
     )
       throw new ErroPedido(409, 'That message has already been sent or canceled.')
-    const nova = db.agendada(a.id) as ScheduledMessage
+    const nova = db.scheduled(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
   })
 
   w.post('/scheduled/:id/retry', (c) => {
     const ws = c.get('workspace')
-    const a = db.agendada(c.req.param('id'))
+    const a = db.scheduled(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
       throw new ErroPedido(404, 'Scheduled message not found.')
-    if (!db.mudaAgendada(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 }))
+    if (
+      !db.changeScheduled(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 })
+    )
       throw new ErroPedido(409, 'Only a message that was not sent can be retried.')
-    const nova = db.agendada(a.id) as ScheduledMessage
+    const nova = db.scheduled(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
   })
 
   const enviaAgendadas = async () => {
     if (travaDeDisco.travado) return
-    for (const a of db.agendadasVencidas(Date.now())) {
-      if (!db.mudaAgendada(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
+    for (const a of db.scheduledExpired(Date.now())) {
+      if (!db.changeScheduled(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
       const falha = (chave: string, parametros?: Campos) => {
-        const motivo = traduzNoIdioma(idiomaDaPessoa(db.pessoa(a.pessoaId)), chave, parametros)
-        if (!db.agendada(a.id)?.mensagemId)
-          db.mudaAgendada(a.id, 'sent', { estado: 'failed', motivo: motivo.slice(0, 300) })
-        const atual = db.agendada(a.id)
+        const motivo = traduzNoIdioma(idiomaDaPessoa(db.person(a.pessoaId)), chave, parametros)
+        if (!db.scheduled(a.id)?.mensagemId)
+          db.changeScheduled(a.id, 'sent', { estado: 'failed', motivo: motivo.slice(0, 300) })
+        const atual = db.scheduled(a.id)
         if (atual) avisa(a.workspaceId, { tipo: 'agendada', agendada: atual })
       }
       const ws = db.workspace(a.workspaceId)
-      const pessoa = db.pessoa(a.pessoaId)
-      const cargo = ws && pessoa ? db.cargo(ws.id, pessoa.id) : null
+      const pessoa = db.person(a.pessoaId)
+      const cargo = ws && pessoa ? db.role(ws.id, pessoa.id) : null
       if (!ws || !pessoa || !cargo) {
         falha('You are no longer in this workspace.')
         continue
@@ -320,9 +322,9 @@ export function rotas({
           texto: a.texto,
           threadId: a.threadId,
           anexos: [],
-          aoGravar: (mensagemId) => db.mudaAgendada(a.id, 'sent', { mensagemId }),
+          aoGravar: (mensagemId) => db.changeScheduled(a.id, 'sent', { mensagemId }),
         })
-        const atual = db.agendada(a.id)
+        const atual = db.scheduled(a.id)
         if (atual) avisa(ws.id, { tipo: 'agendada', agendada: atual })
       } catch (erro) {
         if (erro instanceof ErroPedido) falha(erro.chave, erro.parametros)

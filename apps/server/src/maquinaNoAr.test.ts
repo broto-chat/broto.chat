@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { ServerWebSocket } from 'bun'
 import { CentralMaquinas } from './maquinas'
 
@@ -14,10 +14,10 @@ const sistema = {
 }
 
 function monta(esperaMs: number) {
-  const db = new Banco()
-  const dono = db.criaPessoa('dono@exemplo.com', 'Dono', 'x')
-  const w = db.criaWorkspace('Time', dono.id)
-  const m = db.criaMaquina({ workspaceId: w.id, nome: 'Mesa', tipo: 'connected' }, 'h')
+  const db = new Db()
+  const dono = db.createPerson('dono@exemplo.com', 'Dono', 'x')
+  const w = db.createWorkspace('Time', dono.id)
+  const m = db.createMachine({ workspaceId: w.id, nome: 'Mesa', tipo: 'connected' }, 'h')
   const central = new CentralMaquinas({
     db,
     avisa: () => {},
@@ -52,7 +52,7 @@ test('ligada ao dar olá; caiu sem fechar, fica dormindo com a hora da última v
   expect(central.situacao(m.id).situacao).toBe('ligada')
   const vista = central.situacao(m.id).vistaEm
   cai(c, 1006)
-  const guardada = db.maquina(m.id)
+  const guardada = db.machine(m.id)
   expect(guardada?.estado).toBe('disconnected')
   expect(guardada?.saiuSemAviso).toBe(true)
   expect(guardada?.ultimoSinal).toBe(vista)
@@ -62,10 +62,10 @@ test('ligada ao dar olá; caiu sem fechar, fica dormindo com a hora da última v
 test('desligada de propósito está fora; voltar limpa a queda sem aviso', () => {
   const { db, m, central, liga, cai } = monta(50)
   cai(liga(), 1000)
-  expect(db.maquina(m.id)?.saiuSemAviso).toBe(false)
+  expect(db.machine(m.id)?.saiuSemAviso).toBe(false)
   expect(central.situacao(m.id).situacao).toBe('fora')
   liga()
-  expect(db.maquina(m.id)?.saiuSemAviso).toBe(false)
+  expect(db.machine(m.id)?.saiuSemAviso).toBe(false)
   expect(central.situacao(m.id).situacao).toBe('ligada')
 })
 

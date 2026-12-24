@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Motor } from '@broto/motor'
 import { canApprove, describeError, type Id, type Notice, permissionsOf, type Workspace } from '@broto/tipos'
 import type { Cifra } from '../cifra'
@@ -9,20 +9,21 @@ import type { Permissoes } from '../http/contexto'
 import { CentralMaquinas, hashToken, novoToken } from '../maquinas'
 import type { Log } from '../observabilidade'
 
-export function criaQuemDecideAgente(db: Banco, contextoDe: Permissoes['contextoDe']) {
+export function criaQuemDecideAgente(db: Db, contextoDe: Permissoes['contextoDe']) {
   return (wsId: Id, pessoaId: Id, agenteId: Id, maquinasVale: boolean) => {
     const ws = db.workspace(wsId)
-    const a = db.agente(agenteId)
-    if (!ws || !a || a.workspaceId !== wsId || !db.cargo(wsId, pessoaId)) return false
+    const a = db.agent(agenteId)
+    if (!ws || !a || a.workspaceId !== wsId || !db.role(wsId, pessoaId)) return false
     const perms = permissionsOf(contextoDe(ws, pessoaId))
     return (
-      (maquinasVale && perms.has('maquinas.gerenciar')) || canApprove(pessoaId, a, db.setores(wsId), perms)
+      (maquinasVale && perms.has('maquinas.gerenciar')) ||
+      canApprove(pessoaId, a, db.departments(wsId), perms)
     )
   }
 }
 
 export interface DepsMaquinas {
-  db: Banco
+  db: Db
   cfg: Config
   central: Central
   log: Log
@@ -41,9 +42,9 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
     podeAssumir: (wsId, pessoaId, agenteId) => quemDecideAgente(wsId, pessoaId, agenteId, true),
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
-      for (const ap of db.aprovacoes(workspaceId, 'pending')) {
+      for (const ap of db.approvals(workspaceId, 'pending')) {
         if (ap.agenteId !== agenteId || ap.ferramenta !== 'pedir_ajuda_na_tela') continue
-        db.respondeAprovacao(ap.id, 'feito')
+        db.replyApproval(ap.id, 'feito')
         try {
           motor().decide(ap.id, 'approved', pessoaId, 'conversation')
         } catch (e) {
@@ -67,7 +68,7 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
 }
 
 export interface DepsMaquinaDoTime {
-  db: Banco
+  db: Db
   cfg: Config
   cifra: Cifra
   log: Log
@@ -78,22 +79,22 @@ export interface DepsMaquinaDoTime {
 export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: DepsMaquinaDoTime) {
   const criandoMaquina = new Map<Id, Promise<Id | null>>()
   const criaMaquinaDoServidor = async (wsId: Id): Promise<Id | null> => {
-    let m = db.maquinas(wsId).find((x) => x.tipo === 'server')
+    let m = db.machines(wsId).find((x) => x.tipo === 'server')
     if (!m) {
       const token = novoToken()
-      const nova = db.criaMaquina(
+      const nova = db.createMachine(
         { workspaceId: wsId, nome: 'Este servidor', tipo: 'server' },
         hashToken(token),
       )
       try {
-        db.guardaSegredo(wsId, `maquina:${nova.id}`, await cifra.cifra(token))
+        db.saveSecret(wsId, `maquina:${nova.id}`, await cifra.cifra(token))
         maquinas.ligaNoServidor(nova, token)
       } catch (e) {
-        db.apagaMaquina(nova.id)
+        db.deleteMachine(nova.id)
         log.warn('team machine', { erro: describeError(e) })
         return null
       }
-      db.registra({
+      db.register({
         workspaceId: wsId,
         tipo: 'maquina.criada',
         atorTipo: 'system',
@@ -104,7 +105,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
       avisa(wsId, { tipo: 'maquina', maquina: nova })
       m = nova
     }
-    db.atualizaWorkspace(wsId, { ajustes: { maquinaPadraoId: m.id } })
+    db.updateWorkspace(wsId, { ajustes: { maquinaPadraoId: m.id } })
     avisa(wsId, { tipo: 'workspace' })
     for (let i = 0; i < 40 && !maquinas.ligada(m.id); i++) await Bun.sleep(250)
     return m.id
@@ -121,10 +122,10 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
     return p
   }
   const religaMaquinas = async () => {
-    for (const w of db.todosWorkspaces())
-      for (const m of db.maquinas(w.id)) {
+    for (const w of db.allWorkspaces())
+      for (const m of db.machines(w.id)) {
         if (m.tipo !== 'server') continue
-        const t = db.segredo(w.id, `maquina:${m.id}`)
+        const t = db.secret(w.id, `maquina:${m.id}`)
         if (t) maquinas.ligaNoServidor(m, await cifra.decifra(t))
       }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { type Agent, appKey, buildInbox, type Run } from '@broto/tipos'
 import {
   acionaVerificador,
@@ -12,10 +12,10 @@ import type { Contexto } from './ferramentas/comum'
 import { faltaVeredito } from './verificarPr'
 
 function time() {
-  const db = new Banco()
-  const p = db.criaPessoa('av@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const github = db.criaConexao({
+  const db = new Db()
+  const p = db.createPerson('av@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const github = db.createConnection({
     workspaceId: w.id,
     app: 'github',
     nome: 'GitHub',
@@ -25,9 +25,9 @@ function time() {
     args: [],
     autenticacao: 'github-app',
   })
-  db.atualizaConexao(github.id, { estado: 'connected' })
+  db.updateConnection(github.id, { estado: 'connected' })
   const dev = (nome: string, acessos: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'Dev',
       cor: 'turquoise',
@@ -39,7 +39,7 @@ function time() {
     })
   const pode = { comandos: 'escrever' as const, [appKey(github.id)]: 'escrever' as const }
   const caio = dev('Caio', pode)
-  const execucao = db.criaExecucao({ workspaceId: w.id, agenteId: caio.id, pedido: 'juntar', pessoaId: p.id })
+  const execucao = db.createRun({ workspaceId: w.id, agenteId: caio.id, pedido: 'juntar', pessoaId: p.id })
   const enfileiradas: Run[] = []
   const ctxDe = (agente: Agent, e: Run = execucao) =>
     ({
@@ -70,7 +70,7 @@ describe('quem verifica', () => {
     dev('Sem terminal', { [Object.keys(pode)[1] as string]: 'escrever' })
     dev('Sem GitHub', { comandos: 'escrever' })
     const base = {
-      agentes: db.agentes(caio.workspaceId),
+      agentes: db.agents(caio.workspaceId),
       principalId: null,
       github: (a: Agent) => escreveNoGithub(db, a),
     }
@@ -85,11 +85,11 @@ describe('quem verifica', () => {
     const r = acionaVerificador(ctx, pr())
     expect(r).toContain('They were already notified')
     expect(enfileiradas).toHaveLength(0)
-    const pedido = db.pedidoVerificacao(w.id, 'time/app', 'p1')
+    const pedido = db.checkRequest(w.id, 'time/app', 'p1')
     expect(pedido).toMatchObject({ estado: 'no_candidate', verificadorId: null, autorId: caio.id })
     const itens = buildInbox({
       pessoa: p,
-      agentes: db.agentes(w.id),
+      agentes: db.agents(w.id),
       conversas: [],
       pessoas: [],
       aprovacoes: [],
@@ -98,7 +98,7 @@ describe('quem verifica', () => {
       entregas: [],
       tarefas: [],
       paginas: [],
-      verificacoesParadas: db.pedidosRecentes(w.id, 0),
+      verificacoesParadas: db.recentRequests(w.id, 0),
       desde: 0,
     })
     expect(itens).toEqual([
@@ -119,8 +119,8 @@ describe('acionar o verificador', () => {
     expect(x.conversaId).toBeNull()
     expect(x.pedido).toContain('preparar_copia')
     expect(x.pedido).toContain('verificar_pr')
-    expect(db.tarefa(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')).toMatchObject({
+    expect(db.task(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
+    expect(db.checkRequest(w.id, 'time/app', 'p1')).toMatchObject({
       estado: 'requested',
       verificadorId: bia.id,
     })
@@ -133,16 +133,16 @@ describe('acionar o verificador', () => {
     const segunda = acionaVerificador(ctx, pr())
     expect(segunda).toContain('I already asked Bia')
     expect(enfileiradas).toHaveLength(1)
-    expect(db.pedidosDoPr(w.id, 'time/app', 7)).toHaveLength(1)
+    expect(db.prRequests(w.id, 'time/app', 7)).toHaveLength(1)
   })
 
   test('a verifier that finished without a verdict does not get another request: the person is notified', () => {
     const { db, w, dev, pode, ctx, enfileiradas } = time()
     dev('Bia', pode)
     acionaVerificador(ctx, pr())
-    db.atualizaExecucao((enfileiradas[0] as Run).id, { estado: 'ready' })
+    db.updateRun((enfileiradas[0] as Run).id, { estado: 'ready' })
     expect(acionaVerificador(ctx, pr())).toContain('finished without giving a verdict')
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
+    expect(db.checkRequest(w.id, 'time/app', 'p1')?.estado).toBe('no_verdict')
     expect(enfileiradas).toHaveLength(1)
   })
 
@@ -152,7 +152,7 @@ describe('acionar o verificador', () => {
     for (let i = 0; i < MAX_PEDIDOS_POR_PR; i++) acionaVerificador(ctx, pr(`p${i}`))
     expect(acionaVerificador(ctx, pr('outro'))).toContain(`${MAX_PEDIDOS_POR_PR} verification requests`)
     expect(enfileiradas).toHaveLength(MAX_PEDIDOS_POR_PR)
-    expect(db.pedidoVerificacao(w.id, 'time/app', 'outro')?.estado).toBe('exhausted')
+    expect(db.checkRequest(w.id, 'time/app', 'outro')?.estado).toBe('exhausted')
   })
 
   test('respects the level: below 2 it does not trigger', () => {

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { PRICE_VERSION } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -19,7 +19,7 @@ const cfg = config({
   CADASTRO_ABERTO: 'true',
   LIMITE_TENTATIVAS: '1000',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 
 beforeAll(async () => {
@@ -63,7 +63,7 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
       modelo: 'claude-sonnet-5-5',
     })
   ).dados.agente
-  const plano = banco.criaContaIa({
+  const plano = banco.createAiAccount({
     workspaceId: ws,
     provedor: 'claude-code',
     apelido: 'Meu Claude',
@@ -72,7 +72,7 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
     ultimos4: '',
     criadoPor: null,
   })
-  const chave = banco.criaContaIa({
+  const chave = banco.createAiAccount({
     workspaceId: ws,
     provedor: 'anthropic',
     apelido: 'Chave',
@@ -81,10 +81,10 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
     ultimos4: 'ZZ99',
     criadoPor: null,
   })
-  const e1 = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'um' })
-  banco.atualizaExecucao(e1.id, { tokens: { entrada: 1000, saida: 200 }, contaId: plano.id })
-  const e2 = banco.criaExecucao({ workspaceId: ws, agenteId: a.id, pedido: 'dois' })
-  banco.atualizaExecucao(e2.id, { tokens: { entrada: 5000, saida: 500 }, contaId: chave.id })
+  const e1 = banco.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'um' })
+  banco.updateRun(e1.id, { tokens: { entrada: 1000, saida: 200 }, contaId: plano.id })
+  const e2 = banco.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'dois' })
+  banco.updateRun(e2.id, { tokens: { entrada: 5000, saida: 500 }, contaId: chave.id })
 
   const r = await u('GET', `/api/w/${ws}/usage/plan`)
   expect(r.dados.conexao.estado).toBe('conectado')
@@ -95,6 +95,6 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
   expect(r.dados.mes.execucoes).toBe(1)
   expect(r.texto).not.toContain('segredo@exemplo.com')
 
-  banco.atualizaContaIa(plano.id, { estado: 'invalid' })
+  banco.updateAiAccount(plano.id, { estado: 'invalid' })
   expect((await u('GET', `/api/w/${ws}/usage/plan`)).dados.conexao.estado).toBe('precisa_entrar')
 })

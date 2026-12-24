@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-hab-exec-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -37,7 +37,7 @@ test('save run as a skill: enters as a proposal, without arguments or secret (#9
   const ws: string = (
     await pede('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@acme.com', senha: '12345678' })
   ).dados.workspaces[0].id
-  const agente = banco.criaAgente(ws, {
+  const agente = banco.createAgent(ws, {
     nome: 'Max',
     funcao: 'Apoio',
     cor: 'verde',
@@ -45,14 +45,14 @@ test('save run as a skill: enters as a proposal, without arguments or secret (#9
     provedor: 'ollama',
     modelo: 'x',
   })
-  const ex = banco.criaExecucao({ workspaceId: ws, agenteId: agente.id, pedido: 'resumir', titulo: 'Resumo' })
+  const ex = banco.createRun({ workspaceId: ws, agenteId: agente.id, pedido: 'resumir', titulo: 'Resumo' })
   const rota = `/api/w/${ws}/runs/${ex.id}/skill`
 
   // execução que não terminou bem não vira habilidade
-  banco.atualizaExecucao(ex.id, { estado: 'failed', erro: 'x' })
+  banco.updateRun(ex.id, { estado: 'failed', erro: 'x' })
   expect((await pede('POST', rota, { nome: 'resumo' })).status).toBe(400)
 
-  banco.atualizaExecucao(ex.id, {
+  banco.updateRun(ex.id, {
     estado: 'ready',
     historico: [
       { papel: 'usuario', texto: 'resumir' },
@@ -72,7 +72,7 @@ test('save run as a skill: enters as a proposal, without arguments or secret (#9
   expect(r.dados.habilidade.instrucao).toContain('ler_nota')
   expect(JSON.stringify(r.dados)).not.toContain('SEGREDO123456789')
   // proposta não vale para agente nenhum até ativar
-  expect(banco.habilidadePorNome(ws, 'resumo')).toBeNull()
+  expect(banco.skillByName(ws, 'resumo')).toBeNull()
   expect((await pede('POST', rota, { nome: 'resumo' })).status).toBe(409)
   expect((await pede('POST', `/api/w/${ws}/skills/${r.dados.habilidade.id}/activate`)).status).toBe(200)
 })

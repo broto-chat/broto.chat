@@ -5,7 +5,7 @@
 
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { safeEnvironment } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
@@ -44,10 +44,10 @@ describe("git with the team's GitHub", () => {
   })
 
   test('rodar_comando with git receives the token, and the output never shows the value', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const agente = db.criaAgente(w.id, {
+    const db = new Db()
+    const p = db.createPerson('ana@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const agente = db.createAgent(w.id, {
       nome: 'Rui',
       funcao: 'Dev',
       cor: 'bleu',
@@ -55,7 +55,7 @@ describe("git with the team's GitHub", () => {
       provedor: 'demo',
       modelo: 'demo',
     })
-    const execucao = db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, pedido: 'x' })
+    const execucao = db.createRun({ workspaceId: w.id, agenteId: agente.id, pedido: 'x' })
     const ctx = {
       db,
       agente,
@@ -76,8 +76,8 @@ describe("git with the team's GitHub", () => {
     // sem git no comando, o token nem entra
     const semGit = await rodar?.executa(ctx, { comando: 'echo "[$BROTO_GITHUB_TOKEN]"' })
     expect(String(semGit)).toContain('[]')
-    const [ev] = db.eventos(w.id, 10, { tipo: 'comando.' })
-    expect(JSON.stringify(db.eventos(w.id, 10, { tipo: 'comando.' }))).not.toContain('ghs_tokenDeTeste123')
+    const [ev] = db.events(w.id, 10, { tipo: 'comando.' })
+    expect(JSON.stringify(db.events(w.id, 10, { tipo: 'comando.' }))).not.toContain('ghs_tokenDeTeste123')
     expect(ev).toBeTruthy()
   })
 })
@@ -85,9 +85,9 @@ describe("git with the team's GitHub", () => {
 describe('the team knows about GitHub in the terminal', () => {
   test('with the official GitHub on, the instructions say git and gh are already in; without it, nothing', async () => {
     const { Motor } = await import('./motor')
-    const db = new Banco()
-    const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
+    const db = new Db()
+    const p = db.createPerson('ana@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
     const vistos: string[] = []
     const motor = new Motor({
       db,
@@ -103,7 +103,7 @@ describe('the team knows about GitHub in the terminal', () => {
         },
       }),
     })
-    const seiva = db.criaAgente(w.id, {
+    const seiva = db.createAgent(w.id, {
       nome: 'Seiva',
       funcao: 'Braço direito',
       cor: 'ouro',
@@ -112,12 +112,12 @@ describe('the team knows about GitHub in the terminal', () => {
       modelo: 'demo',
     })
     const roda = async () => {
-      motor.enfileira(db.criaExecucao({ workspaceId: w.id, agenteId: seiva.id, pedido: 'oi' }))
+      motor.enfileira(db.createRun({ workspaceId: w.id, agenteId: seiva.id, pedido: 'oi' }))
       await motor.ocioso()
       return vistos.at(-1) ?? ''
     }
     expect(await roda()).not.toContain('sem chave no cofre')
-    const c = db.criaConexao({
+    const c = db.createConnection({
       workspaceId: w.id,
       app: 'github',
       nome: 'GitHub',
@@ -127,7 +127,7 @@ describe('the team knows about GitHub in the terminal', () => {
       args: [],
       autenticacao: 'token',
     })
-    db.atualizaConexao(c.id, { estado: 'connected' })
+    db.updateConnection(c.id, { estado: 'connected' })
     expect(await roda()).toContain('Never ask for a GitHub key for that')
     motor.encerra()
   })

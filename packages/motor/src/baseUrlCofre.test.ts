@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { OpcoesRede } from './destinoSeguro'
 import type { Pedido } from './historico'
@@ -26,9 +26,9 @@ function prepara(
 ) {
   const dataDir = temporaryFolder('broto-base-url-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -40,7 +40,7 @@ function prepara(
     redeContasIa: rede,
     ...(ambiente ? { openaiBase: ambiente } : {}),
   })
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',

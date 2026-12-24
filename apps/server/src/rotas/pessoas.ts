@@ -7,8 +7,8 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
   w.get('/people', (c) => {
     const ws = c.get('workspace')
     return c.json({
-      membros: db.membros(ws.id),
-      convites: permissoes(c).has('pessoas.convidar') ? db.convites(ws.id) : [],
+      membros: db.members(ws.id),
+      convites: permissoes(c).has('pessoas.convidar') ? db.invites(ws.id) : [],
       email: Boolean(enviador),
     })
   })
@@ -26,18 +26,18 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       }),
     )
     const alvo = c.req.param('id')
-    const atual = db.cargo(ws.id, alvo)
+    const atual = db.role(ws.id, alvo)
     if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
     if (b.setores !== undefined || b.escopo !== undefined) {
       exige(c, 'pessoas.gerenciar')
-      const daqui = new Set(db.setores(ws.id).map((s) => s.id))
+      const daqui = new Set(db.departments(ws.id).map((s) => s.id))
       if (b.setores?.some((id) => !daqui.has(id))) throw new ErroPedido(404, 'Department not found.')
-      const antes = db.membro(ws.id, alvo)
+      const antes = db.member(ws.id, alvo)
       const visao = {
         ...(b.setores !== undefined ? { setores: b.setores } : {}),
         ...(b.escopo !== undefined ? { escopo: b.escopo } : {}),
       }
-      db.mudaVisaoDoMembro(ws.id, alvo, visao)
+      db.changeMemberView(ws.id, alvo, visao)
       if (antes)
         registraMudancaDaTela(c, {
           alvoTipo: 'pessoa',
@@ -47,12 +47,12 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
           antes: Object.fromEntries(Object.keys(visao).map((k) => [k, antes[k as keyof typeof visao]])),
           depois: visao,
         })
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'pessoa.visao',
         atorTipo: 'person',
         atorId: p.id,
-        resumo: `Changed what ${db.pessoa(alvo)?.nome ?? 'someone'} sees`,
+        resumo: `Changed what ${db.person(alvo)?.nome ?? 'someone'} sees`,
         dados: { pessoaId: alvo, antes: { setores: antes?.setores, escopo: antes?.escopo } },
       })
       avisa(ws.id, { tipo: 'membros' })
@@ -60,60 +60,60 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     if (b.cargos) {
       exige(c, 'pessoas.gerenciar')
       const meus = permissoes(c)
-      const daqui = db.cargosTime(ws.id)
-      const antes = db.membro(ws.id, alvo)?.cargos ?? []
+      const daqui = db.teamRoles(ws.id)
+      const antes = db.member(ws.id, alvo)?.cargos ?? []
       for (const id of b.cargos) {
         const ct = daqui.find((x) => x.id === id)
         if (!ct) throw new ErroPedido(404, 'Role not found.')
         if (!antes.includes(id) && ct.permissoes.some((x) => !meus.has(x)))
           throw new ErroPedido(403, 'The role {role} grants things you cannot grant.', { role: ct.nome })
       }
-      db.mudaCargosDoMembro(ws.id, alvo, b.cargos)
+      db.changeMemberRoles(ws.id, alvo, b.cargos)
       registraMudancaDaTela(c, {
         alvoTipo: 'pessoa',
         alvoId: alvo,
-        alvoNome: db.pessoa(alvo)?.nome ?? '',
+        alvoNome: db.person(alvo)?.nome ?? '',
         acao: 'alterar',
         antes: { cargos: antes },
         depois: { cargos: b.cargos },
       })
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'pessoa.cargo',
         atorTipo: 'person',
         atorId: p.id,
-        resumo: `Changed the roles of ${db.pessoa(alvo)?.nome ?? 'someone'}`,
+        resumo: `Changed the roles of ${db.person(alvo)?.nome ?? 'someone'}`,
         dados: { pessoaId: alvo, antes },
       })
       avisa(ws.id, { tipo: 'membros' })
     }
-    if (!b.cargo || b.cargo === atual) return c.json(db.membros(ws.id))
+    if (!b.cargo || b.cargo === atual) return c.json(db.members(ws.id))
     if (c.get('cargo') !== 'owner') throw new ErroPedido(403, "Only an owner can change people's roles.")
     if (
       atual === 'owner' &&
       b.cargo !== 'owner' &&
-      db.membros(ws.id).filter((m) => m.cargo === 'owner').length < 2
+      db.members(ws.id).filter((m) => m.cargo === 'owner').length < 2
     )
       throw new ErroPedido(409, 'The team needs at least one owner.')
-    db.mudaCargo(ws.id, alvo, b.cargo)
+    db.changeRole(ws.id, alvo, b.cargo)
     registraMudancaDaTela(c, {
       alvoTipo: 'pessoa',
       alvoId: alvo,
-      alvoNome: db.pessoa(alvo)?.nome ?? '',
+      alvoNome: db.person(alvo)?.nome ?? '',
       acao: 'alterar',
       antes: { cargo: atual },
       depois: { cargo: b.cargo },
     })
     avisa(ws.id, { tipo: 'membros' })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'pessoa.cargo',
       atorTipo: 'person',
       atorId: p.id,
-      resumo: `Changed ${db.pessoa(alvo)?.nome ?? 'someone'} to ${b.cargo}`,
+      resumo: `Changed ${db.person(alvo)?.nome ?? 'someone'} to ${b.cargo}`,
       dados: { pessoaId: alvo, antes: atual },
     })
-    return c.json(db.membros(ws.id))
+    return c.json(db.members(ws.id))
   })
 
   w.delete('/members/:id', (c) => {
@@ -121,14 +121,14 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
     const p = c.get('pessoa')
     const alvo = c.req.param('id')
     if (alvo !== p.id) exige(c, 'pessoas.gerenciar')
-    const atual = db.cargo(ws.id, alvo)
+    const atual = db.role(ws.id, alvo)
     if (!atual) throw new ErroPedido(404, 'That person is not on the team.')
     if (atual === 'owner' && c.get('cargo') !== 'owner' && alvo !== p.id)
       throw new ErroPedido(403, 'Only an owner can remove another owner.')
-    if (atual === 'owner' && db.membros(ws.id).filter((m) => m.cargo === 'owner').length < 2)
+    if (atual === 'owner' && db.members(ws.id).filter((m) => m.cargo === 'owner').length < 2)
       throw new ErroPedido(409, 'The team needs at least one owner. Transfer ownership before leaving.')
-    const saiu = db.membro(ws.id, alvo)
-    db.removeMembro(ws.id, alvo)
+    const saiu = db.member(ws.id, alvo)
+    db.removeMember(ws.id, alvo)
     if (saiu)
       registraMudancaDaTela(c, {
         alvoTipo: 'pessoa',
@@ -138,7 +138,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
         antes: { ...saiu },
         depois: { removida: true },
       })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'pessoa.saiu',
       atorTipo: 'person',
@@ -146,7 +146,7 @@ export function rotas({ w, db, avisa, enviador, permissoes, registraMudancaDaTel
       resumo:
         alvo === p.id
           ? `${p.nome} left the team`
-          : `Removed ${db.pessoa(alvo)?.nome ?? 'someone'} from the team`,
+          : `Removed ${db.person(alvo)?.nome ?? 'someone'} from the team`,
       dados: { pessoaId: alvo },
     })
     return c.json({ ok: true })

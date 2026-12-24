@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import { pastaDoAgente } from './ferramentas/comum'
@@ -23,7 +23,7 @@ afterEach(async () => {
 function cena(cofre?: () => Promise<string | null>) {
   const dir = temporaryFolder('broto-processos-')
   pastas.push(dir)
-  const db = new Banco(join(dir, 'broto.db'))
+  const db = new Db(join(dir, 'broto.db'))
   const motor = new Motor({
     db,
     dataDir: dir,
@@ -35,9 +35,9 @@ function cena(cofre?: () => Promise<string | null>) {
     ...(cofre ? { cofre } : {}),
   })
   motores.push(motor)
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -103,16 +103,16 @@ describe('processos em segundo plano', () => {
       nome: 'dev',
     })
     expect(String(r)).toContain('in the background')
-    const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
+    const [vigia] = c.db.agentWatchers(c.agente.id, true)
     expect(vigia?.tipo).toBe('process')
     expect(vigia?.conversaId).toBe(c.conversa.id)
     const id = String(vigia?.alvo.processo)
 
     // ainda rodando: a vigia só remarca
-    c.db.atualizaVigia(vigia?.id as string, { proximaEm: 0 })
+    c.db.updateWatcher(vigia?.id as string, { proximaEm: 0 })
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(0)
-    c.db.atualizaVigia(vigia?.id as string, { proximaEm: 0 })
+    c.db.updateWatcher(vigia?.id as string, { proximaEm: 0 })
     const lista = String(await ferramenta('processo_ver').executa(ctx, {}))
     expect(lista).toContain(id)
     await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, id).saida.includes('5173'))
@@ -125,7 +125,7 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos[0]?.chave).toBe(`vigia:${vigia?.id}`)
     expect(c.recebidos[0]?.texto).toContain('code 3')
     expect(c.recebidos[0]?.texto).toContain('feito')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('fired')
+    expect(c.db.watcher(vigia?.id as string)?.estado).toBe('fired')
 
     // dispara uma vez só
     await c.motor.verificaVigias()
@@ -137,17 +137,17 @@ describe('processos em segundo plano', () => {
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = ctxDe(c) as any
     await ferramenta('processo_iniciar').executa(ctx, { comando: 'sleep 30' })
-    const [vigia] = c.db.vigiasDoAgente(c.agente.id, true)
+    const [vigia] = c.db.agentWatchers(c.agente.id, true)
     const id = String(vigia?.alvo.processo)
     expect(String(await ferramenta('processo_parar').executa(ctx, { id }))).toContain('stopped')
-    expect(c.db.vigia(vigia?.id as string)?.estado).toBe('canceled')
+    expect(c.db.watcher(vigia?.id as string)?.estado).toBe('canceled')
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(0)
   })
 
   test('an expired watch wakes nobody', async () => {
     const c = cena()
-    const v = c.db.criaVigia({
+    const v = c.db.createWatcher({
       workspaceId: c.w.id,
       agenteId: c.agente.id,
       conversaId: c.conversa.id,
@@ -160,7 +160,7 @@ describe('processos em segundo plano', () => {
       expiraEm: Date.now() - 1,
     })
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('expired')
+    expect(c.db.watcher(v.id)?.estado).toBe('expired')
     expect(c.recebidos).toHaveLength(0)
   })
 
@@ -176,7 +176,7 @@ describe('processos em segundo plano', () => {
   test('output with a vault key reaches the agent masked', async () => {
     const segredo = 'tok-super-secreto-123'
     const c = cena(async () => segredo)
-    c.db.criaItemCofre(
+    c.db.createVaultItem(
       {
         workspaceId: c.w.id,
         tipo: 'chave',
@@ -195,12 +195,12 @@ describe('processos em segundo plano', () => {
       comando: 'echo "token=$API_TOKEN"',
       segredos: ['API_TOKEN'],
     })
-    const [v] = c.db.vigiasDoAgente(c.agente.id, true)
+    const [v] = c.db.agentWatchers(c.agente.id, true)
     const id = String(v?.alvo.processo)
     expect(v?.alvo.segredos).toEqual(['API_TOKEN'])
     await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, id).estado !== 'rodando')
     expect(String(await ferramenta('processo_ver').executa(ctx, { id }))).not.toContain(segredo)
-    c.db.atualizaVigia(v?.id as string, { proximaEm: 0 })
+    c.db.updateWatcher(v?.id as string, { proximaEm: 0 })
     await c.motor.verificaVigias()
     expect(c.recebidos[0]?.texto).toContain('token=••••')
     expect(c.recebidos[0]?.texto).not.toContain(segredo)
@@ -215,7 +215,7 @@ describe('processos em segundo plano', () => {
       nome: 'teste',
       segredos: ['API_TOKEN'],
     })
-    const v = c.db.criaVigia({
+    const v = c.db.createWatcher({
       workspaceId: c.w.id,
       agenteId: c.agente.id,
       conversaId: c.conversa.id,
@@ -229,7 +229,7 @@ describe('processos em segundo plano', () => {
     })
     await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, p.id).estado !== 'rodando')
     await c.motor.verificaVigias()
-    expect(c.db.vigia(v.id)?.estado).toBe('fired')
+    expect(c.db.watcher(v.id)?.estado).toBe('fired')
     expect(c.recebidos[0]?.texto).not.toContain('vazou-isto')
     expect(c.recebidos[0]?.texto).toContain('withheld')
   })

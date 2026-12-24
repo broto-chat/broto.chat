@@ -1,4 +1,4 @@
-import { TabelaZeladoria } from '@broto/db/zeladoria'
+import { HousekeepingTable } from '@broto/db/housekeeping'
 import { HOUSEKEEPING_GROUP, HOUSEKEEPING_OPTIONS, responseDecision } from '@broto/tipos'
 import { aplicaDecisao } from '../zeladoriaMotor'
 import type { Contexto, Ferramenta } from './comum'
@@ -8,7 +8,7 @@ const txt = (v: unknown) => (typeof v === 'string' ? v : '')
 function cartaoDoAchado(ctx: Contexto, pergunta: string) {
   const opcoes = JSON.stringify(HOUSEKEEPING_OPTIONS.map((o) => o.texto))
   return ctx.db
-    .aprovacoesDaExecucao(ctx.execucao.id)
+    .runApprovals(ctx.execucao.id)
     .filter(
       (ap) =>
         ap.ferramenta === 'perguntar' &&
@@ -42,7 +42,7 @@ export const ferramentas: Ferramenta[] = [
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws || ctx.agente.id !== ws.ajustes.zeladoria?.agenteId)
         throw new Error('only the team housekeeper applies housekeeping decisions')
-      const achado = new TabelaZeladoria(ctx.db).achado(txt(a.achado).trim())
+      const achado = new HousekeepingTable(ctx.db).finding(txt(a.achado).trim())
       if (!achado || achado.workspaceId !== ws.id) throw new Error('I did not find that finding')
       if (achado.estado !== 'asked' || achado.decisao || !achado.pergunta)
         return 'That finding is not waiting for a decision now (it was already decided or changed). Nothing changed.'

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -88,7 +88,7 @@ describe('the server with an almost full disk', () => {
     app = criaApp({
       disco: () => ({ livre, total: 100 * GB }),
       config: cfg,
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('d'.repeat(32)),
     })
   })
@@ -137,7 +137,7 @@ describe('the server without the disk reading', () => {
     const dir = temporaryFolder('broto-disco-sem-')
     const app = criaApp({
       config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' }),
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('e'.repeat(32)),
     })
     expect(app.travaDeDisco.confere()).toBe(false)

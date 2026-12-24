@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { hashSenha } from './auth'
@@ -69,7 +69,7 @@ describe('new password links (#710)', () => {
 const dir = temporaryFolder('broto-senha-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 const enviados: Email[] = []
 const linhas: string[] = []
 
@@ -110,7 +110,7 @@ const tokenDo = (e: Email | undefined) => e?.texto.match(/redefinir-senha#t=([\w
 describe('forgot password, for who only signed in through SSO (#710)', () => {
   test('SSO account (random password) creates a password through the link and gets in', async () => {
     // como o SSO criava a conta antes do #688: senha que ninguém sabe
-    banco.criaPessoa('sso@empresa.test', 'Sol', await hashSenha(crypto.randomUUID()))
+    banco.createPerson('sso@empresa.test', 'Sol', await hashSenha(crypto.randomUUID()))
     const r = await pede('/api/account/forgot', { email: ' SSO@empresa.test ' })
     expect(r.status).toBe(202)
     expect(r.dados.email).toBe(true)
@@ -145,7 +145,7 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
   })
 
   test('new password closes the open sessions and the old link dies on a normal change', async () => {
-    banco.criaPessoa('caio@empresa.test', 'Caio', await hashSenha('senha-antiga-1'))
+    banco.createPerson('caio@empresa.test', 'Caio', await hashSenha('senha-antiga-1'))
     const dentro = await pede('/api/account/sign-in', { email: 'caio@empresa.test', senha: 'senha-antiga-1' })
     const cookie = dentro.cookie.split(';')[0] ?? ''
     await pede('/api/account/forgot', { email: 'caio@empresa.test' }, '', '10.0.0.3')
@@ -169,7 +169,7 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
   }, 30_000)
 
   test('limit: requests per email and wrong tokens per IP', async () => {
-    banco.criaPessoa('dani@empresa.test', 'Dani', await hashSenha('qualquer-senha'))
+    banco.createPerson('dani@empresa.test', 'Dani', await hashSenha('qualquer-senha'))
     const ips = ['10.1.0.1', '10.1.0.2', '10.1.0.3', '10.1.0.4']
     const r = []
     for (const ip of ips)

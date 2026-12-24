@@ -7,7 +7,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import type { Pedido, Provedor } from './historico'
@@ -28,9 +28,9 @@ async function pedidoDoAgente(): Promise<Pedido> {
       return { texto: 'ok', chamadas: [], uso: { entrada: 1, saida: 1 } }
     },
   }
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -42,7 +42,7 @@ async function pedidoDoAgente(): Promise<Pedido> {
     juntaMs: 0,
   })
   const grupos = [...new Set(FERRAMENTAS.map((f) => f.grupo))]
-  const agente = db.criaAgente(w.id, {
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -54,7 +54,7 @@ async function pedidoDoAgente(): Promise<Pedido> {
   })
   const conversa = motor.direta(w.id, p.id, agente)
   motor.enfileira(
-    db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
+    db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
   )
   await motor.ocioso()
   motor.encerra()

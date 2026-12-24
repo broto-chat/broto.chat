@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime
 import { createHmac, createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -76,7 +76,7 @@ const falsoGithub = (async (url: string | URL | Request, init?: RequestInit) => 
 }) as typeof fetch
 
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 const logs: string[] = []
 
 beforeAll(async () => {
@@ -229,7 +229,7 @@ describe('fluxo completo', () => {
     expect((await u('GET', `${base}/callback?code=codigo-bom&state=${state}`)).local).toContain('github=erro')
 
     // o cofre guarda cifrado; a chave nunca aparece
-    const cifrado = banco.segredo(ws, SEGREDO_GITHUB_APP) as string
+    const cifrado = banco.secret(ws, SEGREDO_GITHUB_APP) as string
     expect(cifrado).not.toContain('PRIVATE KEY')
     expect(cifrado).not.toContain(SEGREDO_WEBHOOK)
 
@@ -251,7 +251,7 @@ describe('fluxo completo', () => {
     })
 
     // instalado: os agentes ganham as ferramentas do GitHub pelo app, uma conexão só
-    const doApp = banco.conexoes(ws).filter((x) => x.autenticacao === 'github-app')
+    const doApp = banco.connections(ws).filter((x) => x.autenticacao === 'github-app')
     expect(doApp).toHaveLength(1)
     expect(doApp[0]).toMatchObject({ app: 'github', url: 'https://api.githubcopilot.com/mcp/' })
     const cx = doApp[0]?.id as string
@@ -277,7 +277,7 @@ describe('fluxo completo', () => {
     expect(emissao?.auth).toMatch(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/)
 
     // rastro de cada passo, sem valor de segredo
-    const tipos = banco.eventos(ws, 100, { tipo: 'github.' }).map((e) => e.tipo)
+    const tipos = banco.events(ws, 100, { tipo: 'github.' }).map((e) => e.tipo)
     for (const t of [
       'github.manifest_criado',
       'github.app_criado',
@@ -286,7 +286,7 @@ describe('fluxo completo', () => {
       'github.token_emitido',
     ])
       expect(tipos).toContain(t)
-    const tudo = JSON.stringify(banco.eventos(ws, 200)) + logs.join('\n')
+    const tudo = JSON.stringify(banco.events(ws, 200)) + logs.join('\n')
     for (const segredo of ['PRIVATE KEY', SEGREDO_WEBHOOK, CLIENT_SECRET, 'ghs_token'])
       expect(tudo).not.toContain(segredo)
 
@@ -294,7 +294,7 @@ describe('fluxo completo', () => {
     const corpo = JSON.stringify({ action: 'deleted', installation: { id: 555 } })
     const wh = `/api/github-app/${ws}/webhook`
     expect((await u('POST', wh, corpo, { 'x-github-event': 'installation' })).status).toBe(401)
-    expect(banco.eventos(ws, 50, { tipo: 'github.webhook_recusado' })).toHaveLength(1)
+    expect(banco.events(ws, 50, { tipo: 'github.webhook_recusado' })).toHaveLength(1)
     const assin = `sha256=${createHmac('sha256', SEGREDO_WEBHOOK).update(corpo).digest('hex')}`
     expect(
       (await u('POST', wh, corpo, { 'x-github-event': 'installation', 'x-hub-signature-256': assin })).status,
@@ -315,20 +315,20 @@ describe('fluxo completo', () => {
     expect((await u('GET', base)).dados.estado).toBe('criado')
     expect((await u('POST', wh, outra, h(outra, 'd1'))).status).toBe(409)
     // só uma recusa no rastro por minuto
-    expect(banco.eventos(ws, 50, { tipo: 'github.webhook_recusado' })).toHaveLength(1)
+    expect(banco.events(ws, 50, { tipo: 'github.webhook_recusado' })).toHaveLength(1)
 
     // desconectar apaga o cofre
     expect((await u('DELETE', base)).status).toBe(200)
-    expect(banco.segredo(ws, SEGREDO_GITHUB_APP)).toBeNull()
+    expect(banco.secret(ws, SEGREDO_GITHUB_APP)).toBeNull()
     expect((await u('GET', base)).dados.estado).toBe('nao_criado')
-    expect(banco.eventos(ws, 50, { tipo: 'github.desconectado' })).toHaveLength(1)
+    expect(banco.events(ws, 50, { tipo: 'github.desconectado' })).toHaveLength(1)
   })
 
   test('tools through the app only after installed', async () => {
     const { u, ws } = await novo('dono-ferramentas@github-app.test')
     const r = await u('POST', `/api/w/${ws}/connections`, { app: 'github', autenticacao: 'github-app' })
     expect(r.status).toBe(409)
-    expect(banco.conexoes(ws)).toHaveLength(0)
+    expect(banco.connections(ws)).toHaveLength(0)
   })
 
   test('without a session it does not connect', async () => {
@@ -346,7 +346,7 @@ describe('fluxo completo', () => {
     })
     const local = criaApp({
       config: cfg,
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('s'.repeat(32)),
       buscaGithub: falsoGithub,
     })

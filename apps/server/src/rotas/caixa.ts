@@ -38,9 +38,9 @@ export function rotas({
 }: Contexto) {
   const pedidosDe = (ws: Workspace, pessoaId: Id) => {
     const perms = permissionsOf(contextoDe(ws, pessoaId))
-    const setores = db.setores(ws.id)
-    return db.aprovacoes(ws.id, 'pending').filter((ap) => {
-      const a = db.agente(ap.agenteId)
+    const setores = db.departments(ws.id)
+    return db.approvals(ws.id, 'pending').filter((ap) => {
+      const a = db.agent(ap.agenteId)
       if (!a) return perms.has('agentes.aprovar')
       if (!requestDestination(a, setores)) return perms.has('agentes.aprovar')
       return canApprove(pessoaId, a, setores, new Set())
@@ -55,12 +55,12 @@ export function rotas({
       aprovacoes: pedidosDe(ws, c.get('pessoa').id),
       ativas: doEscopo(
         c,
-        db.execucoes(ws.id, { estados: ['running', 'queued', 'waiting'] }),
+        db.runs(ws.id, { estados: ['running', 'queued', 'waiting'] }),
         (e) => e.agenteId,
       ).map(l.execucao),
-      entregas: db.entregas(ws.id, 100).filter(entregasPara(c)).slice(0, 6),
+      entregas: db.deliveries(ws.id, 100).filter(entregasPara(c)).slice(0, 6),
       rotinas: db
-        .rotinas(ws.id)
+        .routines(ws.id)
         .filter(
           (r) =>
             (r.proximaEm && r.proximaEm < inicioDoDia + 86_400_000) ||
@@ -74,8 +74,8 @@ export function rotas({
     const perms = permissionsOf(contextoDe(ws, pessoaId))
     const gere = perms.has('agentes.editar') || perms.has('workspace.ajustes')
     return db
-      .propostas(ws.id, 'open')
-      .filter((x) => gere || (x.execucaoId && db.execucao(x.execucaoId)?.pessoaId === pessoaId))
+      .proposals(ws.id, 'open')
+      .filter((x) => gere || (x.execucaoId && db.getRun(x.execucaoId)?.pessoaId === pessoaId))
   }
 
   const saudeDe = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
@@ -84,10 +84,10 @@ export function rotas({
         versao: VERSAO,
         canal: cfg.CANAL,
         publicUrl: cfg.PUBLIC_URL,
-        versaoRegistrada: db.estadoServidor<EstadoVersao>('versao')?.valor ?? null,
-        copia: db.estadoServidor<UltimaCopia>('copia')?.valor ?? null,
+        versaoRegistrada: db.serverState<EstadoVersao>('versao')?.valor ?? null,
+        copia: db.serverState<UltimaCopia>('copia')?.valor ?? null,
         disco: disco?.(cfg.DATA_DIR) ?? null,
-        maquinas: db.maquinas(ws.id),
+        maquinas: db.machines(ws.id),
         agora: Date.now(),
       },
       idiomaDoPedido(c),
@@ -96,33 +96,33 @@ export function rotas({
   const caixaDe = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const estado = db.estadoCaixa(ws.id, p.id)
+    const estado = db.inboxState(ws.id, p.id)
     const desde = Date.now() - 14 * 86_400_000
-    const conversas = db.conversasDe(ws.id, p.id)
+    const conversas = db.conversationsOf(ws.id, p.id)
     const minhas = new Set(conversas.map((x) => x.id))
     const itens = buildInbox({
       pessoa: p,
-      agentes: db.agentes(ws.id, true),
+      agentes: db.agents(ws.id, true),
       conversas,
-      pessoas: db.membros(ws.id),
+      pessoas: db.members(ws.id),
       aprovacoes: pedidosDe(ws, p.id),
-      mensagens: db.mensagensComMencao(ws.id, desde).filter((m) => minhas.has(m.conversaId)),
-      perguntas: db.mensagensComEscolhaAberta(ws.id, desde).filter((m) => minhas.has(m.conversaId)),
-      enquetes: db.mensagensComEnqueteAberta().filter((m) => minhas.has(m.conversaId)),
-      threads: db.respostasNasThreadsDa(ws.id, p.id, desde).filter((m) => minhas.has(m.conversaId)),
+      mensagens: db.messagesWithMention(ws.id, desde).filter((m) => minhas.has(m.conversaId)),
+      perguntas: db.messagesWithOpenChoice(ws.id, desde).filter((m) => minhas.has(m.conversaId)),
+      enquetes: db.messagesWithOpenPoll().filter((m) => minhas.has(m.conversaId)),
+      threads: db.threadsResponsesOf(ws.id, p.id, desde).filter((m) => minhas.has(m.conversaId)),
       execucoes: doEscopo(
         c,
         db
-          .execucoes(ws.id, { estados: ['failed'], limite: 30 })
+          .runs(ws.id, { estados: ['failed'], limite: 30 })
           .filter((e) => !e.conversaId || minhas.has(e.conversaId)),
         (e) => e.agenteId,
       ),
-      entregas: db.entregas(ws.id, 40).filter(entregasPara(c)),
-      tarefas: doEscopo(c, db.tarefas(ws.id), (t) => t.agenteId),
-      paginas: notasDoEscopo(c, db.paginas(ws.id)),
+      entregas: db.deliveries(ws.id, 40).filter(entregasPara(c)),
+      tarefas: doEscopo(c, db.tasks(ws.id), (t) => t.agenteId),
+      paginas: notasDoEscopo(c, db.pages(ws.id)),
       propostas: propostasDe(ws, p.id),
       verificacoesParadas: db
-        .pedidosRecentes(ws.id, desde)
+        .recentRequests(ws.id, desde)
         .filter((x) => x.pessoaId === p.id || permissionsOf(contextoDe(ws, p.id)).has('workspace.ajustes')),
       avisosServidor: permissionsOf(contextoDe(ws, p.id)).has('workspace.ajustes')
         ? saudeDe(c, ws)
@@ -149,24 +149,24 @@ export function rotas({
   w.get('/operation', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const minhas = new Set(db.conversasDe(ws.id, p.id).map((x) => x.id))
+    const minhas = new Set(db.conversationsOf(ws.id, p.id).map((x) => x.id))
     const agora = Date.now()
     const vista = (e: Run) =>
       e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: "Other people's conversation" } : e
     const painel = buildOperation({
       capacidade: motor.capacidade,
-      agentes: db.agentes(ws.id, true),
-      ativas: db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }).map(vista),
+      agentes: db.agents(ws.id, true),
+      ativas: db.runs(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }).map(vista),
       terminadas: db
-        .execucoes(ws.id, { estados: ['ready', 'failed', 'stopped'], limite: 2000 })
+        .runs(ws.id, { estados: ['ready', 'failed', 'stopped'], limite: 2000 })
         .filter((e) => e.atualizadoEm >= agora - 86_400_000)
         .map(vista),
-      verificacoes: db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),
+      verificacoes: db.events(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),
       prs: buildPanelPrs({
-        vereditos: db.vereditosRecentes(ws.id, agora - 7 * 86_400_000),
-        pedidos: db.pedidosRecentes(ws.id, agora - 7 * 86_400_000),
-        autoria: db.autoriaRecente(ws.id, agora - 7 * 86_400_000),
-        agentes: db.agentes(ws.id, true),
+        vereditos: db.recentVerdicts(ws.id, agora - 7 * 86_400_000),
+        pedidos: db.recentRequests(ws.id, agora - 7 * 86_400_000),
+        autoria: db.recentAuthorship(ws.id, agora - 7 * 86_400_000),
+        agentes: db.agents(ws.id, true),
         agora,
       }),
     })
@@ -178,7 +178,7 @@ export function rotas({
     const ws = c.get('workspace')
     const repo = c.req.query('repo') ?? ''
     const agora = Date.now()
-    const eventos = db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 })
+    const eventos = db.events(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 })
     const doRepo = eventos.filter((e) => e.dados.repositorio === repo)
     if (!doRepo.length) return c.json({ erro: tr(c, 'project without checks on this team') }, 404)
     const chave = `${ws.id}:${repo}`
@@ -223,7 +223,7 @@ export function rotas({
   w.post('/inbox/viewed', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    db.mudaCaixa(ws.id, p.id, { vistaEm: Date.now() })
+    db.changeInbox(ws.id, p.id, { vistaEm: Date.now() })
     return c.json(caixaDe(c))
   })
 
@@ -231,8 +231,8 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
-    const atual = db.estadoCaixa(ws.id, p.id).arquivadas
-    db.mudaCaixa(ws.id, p.id, { arquivadas: [...new Set([...atual, ...b.chaves])] })
+    const atual = db.inboxState(ws.id, p.id).arquivadas
+    db.changeInbox(ws.id, p.id, { arquivadas: [...new Set([...atual, ...b.chaves])] })
     return c.json(caixaDe(c))
   })
 
@@ -243,7 +243,7 @@ export function rotas({
   const resumoDe = (c: Context<{ Variables: Vars }>, dispositivo: string) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const v = db.visita(ws.id, p.id, dispositivo)
+    const v = db.visit(ws.id, p.id, dispositivo)
     const agora = Date.now()
     const vazio = {
       mostrar: false as const,
@@ -280,7 +280,7 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
-    db.marcaVisita(ws.id, p.id, b.dispositivo, { ultimaVisita: Date.now() })
+    db.markVisit(ws.id, p.id, b.dispositivo, { ultimaVisita: Date.now() })
     return c.json({ ok: true })
   })
 
@@ -289,10 +289,10 @@ export function rotas({
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
     const agora = Date.now()
-    const anterior = db.visita(ws.id, p.id, b.dispositivo)?.dispensadoEm ?? 0
-    db.marcaVisita(ws.id, p.id, b.dispositivo, { ultimaVisita: agora, dispensadoEm: agora })
+    const anterior = db.visit(ws.id, p.id, b.dispositivo)?.dispensadoEm ?? 0
+    db.markVisit(ws.id, p.id, b.dispositivo, { ultimaVisita: agora, dispensadoEm: agora })
     if (agora - anterior >= 60_000) {
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'resumo.dispensado',
         atorTipo: 'person',

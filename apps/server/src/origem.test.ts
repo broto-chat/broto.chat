@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { CentralMaquinas } from './maquinas'
 
 const cria = (permitida: boolean) => {
-  const db = new Banco()
+  const db = new Db()
   let consultou = 0
-  const original = db.pessoaDaSessao.bind(db)
-  db.pessoaDaSessao = ((h: string) => {
+  const original = db.sessionPerson.bind(db)
+  db.sessionPerson = ((h: string) => {
     consultou++
     return original(h)
-  }) as typeof db.pessoaDaSessao
+  }) as typeof db.sessionPerson
   const central = new CentralMaquinas({
     db,
     avisa: () => {},

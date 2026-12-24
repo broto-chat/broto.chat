@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/tipos'
 import { hashDoToken, novoTokenPessoal } from './auth'
 import type { Campos } from './falha'
@@ -7,7 +7,7 @@ import { idiomaDaPessoa, traduzNoIdioma } from './http/idioma'
 type Cifra = { cifra(t: string): Promise<string>; decifra(t: string): Promise<string> }
 
 export interface DepsTelegram {
-  db: Banco
+  db: Db
   cifra: Cifra
   chamaApi: (
     metodo: string,
@@ -62,7 +62,7 @@ export class PonteTelegram {
   private bots = new Map<Id, { token: string; usuario: string; para: AbortController }>()
   private t(pessoaId: Id | null, lingua: string | undefined, texto: string, campos?: Campos) {
     const idioma = pessoaId
-      ? idiomaDaPessoa(this.d.db.pessoa(pessoaId))
+      ? idiomaDaPessoa(this.d.db.person(pessoaId))
       : screenFirstLanguage(lingua ? [lingua] : [])
     return traduzNoIdioma(idioma, texto, campos)
   }
@@ -98,7 +98,7 @@ export class PonteTelegram {
 
   async configura(ws: Id, token: string) {
     const eu = await this.chama<{ username: string }>(token, 'getMe')
-    this.d.db.guardaSegredo(ws, SEGREDO, await this.d.cifra.cifra(token))
+    this.d.db.saveSecret(ws, SEGREDO, await this.d.cifra.cifra(token))
     this.para(ws)
     this.comeca(ws, token, eu.username)
     return { usuario: eu.username }
@@ -106,13 +106,13 @@ export class PonteTelegram {
 
   remove(ws: Id) {
     this.para(ws)
-    this.d.db.apagaSegredo(ws, SEGREDO)
-    for (const c of this.d.db.chatsTelegram(ws)) this.desliga(c)
+    this.d.db.deleteSecret(ws, SEGREDO)
+    for (const c of this.d.db.telegramChats(ws)) this.desliga(c)
   }
 
   async religa() {
-    for (const w of this.d.db.todosWorkspaces()) {
-      const cifrado = this.d.db.segredo(w.id, SEGREDO)
+    for (const w of this.d.db.allWorkspaces()) {
+      const cifrado = this.d.db.secret(w.id, SEGREDO)
       if (!cifrado || this.bots.has(w.id)) continue
       const token = await this.d.cifra.decifra(cifrado).catch(() => '')
       if (!token) continue
@@ -141,8 +141,8 @@ export class PonteTelegram {
   }
 
   desliga(c: Pick<ChatTelegram, 'id'> & { tokenHash: string }) {
-    this.d.db.apagaSessao(c.tokenHash)
-    this.d.db.desligaTelegram(c.id)
+    this.d.db.deleteSession(c.tokenHash)
+    this.d.db.disableTelegram(c.id)
   }
 
   private comeca(ws: Id, token: string, usuario: string) {
@@ -187,7 +187,7 @@ export class PonteTelegram {
     const texto = msg.text.trim()
     const inicio = /^\/start(?:@\w+)?\s+([\w-]{8,40})$/.exec(texto)
     if (inicio) return this.liga(ws, token, chatId, msg.chat, inicio[1] as string, msg.from?.language_code)
-    const chat = this.d.db.chatsTelegram(ws).find((c) => c.chatId === chatId)
+    const chat = this.d.db.telegramChats(ws).find((c) => c.chatId === chatId)
     if (!chat) {
       await this.envia(
         token,
@@ -201,7 +201,7 @@ export class PonteTelegram {
       return
     }
     if (/^\/start\b/.test(texto)) {
-      const ag = this.d.db.agente(chat.agenteId)
+      const ag = this.d.db.agent(chat.agenteId)
       await this.envia(
         token,
         chatId,
@@ -256,23 +256,23 @@ export class PonteTelegram {
       )
       return
     }
-    const agente = this.d.db.agente(c.agenteId)
+    const agente = this.d.db.agent(c.agenteId)
     if (!agente || agente.arquivado) {
       await this.envia(token, chatId, t('That agent is no longer available.'))
       return
     }
     const tokenPessoal = novoTokenPessoal()
     const tokenHash = hashDoToken(tokenPessoal)
-    this.d.db.criaSessao(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
+    this.d.db.createSession(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
     const r = await this.d.chamaApi('POST', `/api/w/${ws}/agents/${agente.id}/conversation`, tokenPessoal)
     if (!r.ok) {
-      this.d.db.apagaSessao(tokenHash)
+      this.d.db.deleteSession(tokenHash)
       await this.envia(token, chatId, t('You cannot talk to {agent}.', { agent: agente.nome }))
       return
     }
     const conversa = (await r.json()) as { id: Id }
-    for (const velho of this.d.db.chatsTelegram(ws).filter((x) => x.chatId === chatId)) this.desliga(velho)
-    this.d.db.ligaTelegram({
+    for (const velho of this.d.db.telegramChats(ws).filter((x) => x.chatId === chatId)) this.desliga(velho)
+    this.d.db.enableTelegram({
       workspaceId: ws,
       pessoaId: c.pessoaId,
       agenteId: agente.id,
@@ -295,12 +295,12 @@ export class PonteTelegram {
   private async botao(ws: Id, token: string, q: NonNullable<Atualizacao['callback_query']>) {
     const m = /^ap:([\w-]+):([ar])$/.exec(q.data ?? '')
     const chatId = String(q.message?.chat.id ?? '')
-    const chat = this.d.db.chatsTelegram(ws).find((c) => c.chatId === chatId)
+    const chat = this.d.db.telegramChats(ws).find((c) => c.chatId === chatId)
     if (!m || !chat) {
       await this.chama(token, 'answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
       return
     }
-    const ap = this.d.db.aprovacao(m[1] as string)
+    const ap = this.d.db.approval(m[1] as string)
     const tokenPessoal = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
     let aviso = ''
     const t = (texto: string) => this.t(chat.pessoaId, undefined, texto)
@@ -336,7 +336,7 @@ export class PonteTelegram {
       const m = a.mensagem
       if (m.autorTipo !== 'agent' || m.threadId || !m.texto.trim()) return
       for (const c of this.d.db
-        .chatsTelegram(ws)
+        .telegramChats(ws)
         .filter((x) => x.conversaId === a.conversaId && x.agenteId === m.autorId))
         void (async () => {
           for (const p of pedacos(m.texto)) await this.envia(b.token, c.chatId, p)
@@ -345,9 +345,9 @@ export class PonteTelegram {
     }
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && a.aprovacao.conversaId) {
       const ap = a.aprovacao
-      const ag = this.d.db.agente(ap.agenteId)
+      const ag = this.d.db.agent(ap.agenteId)
       const link = `${this.d.publicUrl.replace(/\/$/, '')}/w/${ws}/c/${ap.conversaId}`
-      for (const c of this.d.db.chatsTelegram(ws).filter((x) => x.conversaId === ap.conversaId)) {
+      for (const c of this.d.db.telegramChats(ws).filter((x) => x.conversaId === ap.conversaId)) {
         const t = (texto: string, campos?: Campos) => this.t(c.pessoaId, undefined, texto, campos)
         const texto = `${t('{agent} is asking for your ok: {title}', { agent: ag?.nome ?? t('The agent'), title: ap.titulo })}${ap.resumo ? `\n${ap.resumo}` : ''}`
         const teclado = decideNoTelegram(ap)

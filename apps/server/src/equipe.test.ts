@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-equipe-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -185,7 +185,7 @@ describe('team and governance', () => {
   test('per-person limit for new work and warns', () => {
     const w = banco.workspace(ws)
     if (!w) throw new Error('sem workspace')
-    const caro = banco.criaAgente(ws, {
+    const caro = banco.createAgent(ws, {
       nome: 'Caro',
       funcao: '',
       cor: 'ouro',
@@ -194,23 +194,23 @@ describe('team and governance', () => {
       modelo: 'claude-opus-5-5',
       responsavelId: caioId,
     })
-    const e = banco.criaExecucao({ workspaceId: ws, agenteId: caro.id, pedido: 'x' })
+    const e = banco.createRun({ workspaceId: ws, agenteId: caro.id, pedido: 'x' })
     expect(e.pessoaId).toBe(caioId)
-    banco.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1_000_000, saida: 0 } })
+    banco.updateRun(e.id, { estado: 'ready', tokens: { entrada: 1_000_000, saida: 0 } })
     expect(app.motor.gastoDaPessoa(w, caioId)).toBeCloseTo(4)
-    banco.atualizaWorkspace(ws, { ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3 } } })
+    banco.updateWorkspace(ws, { ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3 } } })
     const w2 = banco.workspace(ws)
     if (!w2) throw new Error('sem workspace')
     expect(app.motor.bloqueio(caro, w2, caioId)).toContain('limite')
     // dono não tem limite; só avisar não para
     expect(
-      app.motor.bloqueio(caro, w2, banco.membros(ws).find((m) => m.cargo === 'owner')?.id ?? null),
+      app.motor.bloqueio(caro, w2, banco.members(ws).find((m) => m.cargo === 'owner')?.id ?? null),
     ).toBeNull()
-    banco.atualizaWorkspace(ws, {
+    banco.updateWorkspace(ws, {
       ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3, noLimite: 'avisar' } },
     })
     expect(app.motor.bloqueio(caro, banco.workspace(ws) as never, caioId)).toBeNull()
-    expect(banco.eventos(ws, 50, { tipo: 'limite.pessoa' }).length).toBeGreaterThan(0)
+    expect(banco.events(ws, 50, { tipo: 'limite.pessoa' }).length).toBeGreaterThan(0)
   })
 
   test('usage per person: member sees only their own line; owner sees all', async () => {

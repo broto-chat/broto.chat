@@ -1,6 +1,6 @@
 import { totalmem } from 'node:os'
 import { type Config, conexoesStdio, execucoesSimultaneas, provedoresDoMotor } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import { Apps, type GanchosGestao, Motor } from '@broto/motor'
 import { type Connection, describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
 import type { Cifra } from '../cifra'
@@ -14,7 +14,7 @@ import type { Log } from '../observabilidade'
 import type { criaContasIa } from './contasIa'
 
 export interface DepsApps {
-  db: Banco
+  db: Db
   cfg: Config
   cifra: Cifra
   central: Central
@@ -37,16 +37,16 @@ export function criaApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps) 
     tokenGithubApp,
     cofre: {
       le: async (ws, n) => {
-        const v = db.segredo(ws, n)
+        const v = db.secret(ws, n)
         return v ? await cifra.decifra(v).catch(() => undefined) : undefined
       },
-      grava: async (ws, n, v) => db.guardaSegredo(ws, n, await cifra.cifra(v)),
+      grava: async (ws, n, v) => db.saveSecret(ws, n, await cifra.cifra(v)),
     },
   })
 }
 
 export interface DepsMotor {
-  db: Banco
+  db: Db
   cfg: Config
   cifra: Cifra
   apps: Apps
@@ -93,7 +93,7 @@ export function criaMotor(d: DepsMotor) {
     maquinaPadrao: d.maquinaDoTime,
     registraErro: d.registraErro,
     cofre: async (id) => {
-      const v = db.valorCofre(id)
+      const v = db.vaultValue(id)
       return v ? await cifra.decifra(v) : null
     },
     ganchos: d.ganchos,
@@ -104,7 +104,7 @@ export function criaMotor(d: DepsMotor) {
 
 export interface DepsGanchos {
   ganchos: GanchosGestao
-  db: Banco
+  db: Db
   cfg: Config
   enviador: Enviador | null
   log: Log
@@ -125,7 +125,7 @@ export function preencheGanchosGestao({
 }: DepsGanchos) {
   ganchos.convidou = (cv, ws, quem) => {
     if (!enviador) return
-    const convidante = quem ? db.pessoa(quem) : null
+    const convidante = quem ? db.person(quem) : null
     const t = (texto: string, campos?: Campos) => traduzNoIdioma(idiomaDaPessoa(convidante), texto, campos)
     const campos = {
       inviter: convidante?.nome || t('Someone'),
@@ -158,14 +158,14 @@ export function preencheGanchosGestao({
   ganchos.maquinaApagada = (m) => maquinas.remove(m)
 }
 
-export function criaLiga({ db, apps, avisa }: { db: Banco; apps: Apps; avisa: (ws: Id, a: Notice) => void }) {
+export function criaLiga({ db, apps, avisa }: { db: Db; apps: Apps; avisa: (ws: Id, a: Notice) => void }) {
   return async (conexao: Connection) => {
     if (conexao.autenticacao === 'oauth') {
       try {
         const url = await apps.comecaEntrada(conexao)
-        return { conexao: db.conexao(conexao.id) ?? conexao, entrar: url }
+        return { conexao: db.connection(conexao.id) ?? conexao, entrar: url }
       } catch (erro) {
-        const nova = db.atualizaConexao(conexao.id, {
+        const nova = db.updateConnection(conexao.id, {
           estado: 'error',
           erro: (erro as Error).message.slice(0, 300),
         })

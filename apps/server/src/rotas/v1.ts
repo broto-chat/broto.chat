@@ -11,7 +11,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
   const integracaoDe = (c: Context) => {
     const cab = c.req.header('authorization') ?? ''
     const token = /^Bearer\s+(brti_[\w-]{20,80})$/.exec(cab.trim())?.[1]
-    const i = token ? db.integracaoDoToken(hashDoToken(token)) : null
+    const i = token ? db.tokenIntegration(hashDoToken(token)) : null
     if (!i) {
       porTokenIp.falhou(ipDe(c))
       throw new ErroPedido(401, 'Invalid or revoked integration token.')
@@ -19,7 +19,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     return i
   }
   const canaisDa = (i: Integration) =>
-    db.canais(i.workspaceId).filter((x) => i.canais.includes(x.id) && !x.arquivada)
+    db.channels(i.workspaceId).filter((x) => i.canais.includes(x.id) && !x.arquivada)
 
   app.get('/api/v1/channels', (c) => {
     const i = integracaoDe(c)
@@ -43,31 +43,31 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     const canal = canaisDa(i).find((x) => x.id === b.canal || x.nome.toLowerCase() === alvo)
     if (!canal) throw new ErroPedido(403, 'This integration does not write to that channel.')
     if (b.threadId) {
-      const raiz = db.mensagem(b.threadId)
+      const raiz = db.message(b.threadId)
       if (!raiz || raiz.conversaId !== canal.id)
         throw new ErroPedido(400, 'That conversation does not belong to this channel.')
     }
-    const m = db.criaMensagem({
+    const m = db.createMessage({
       conversaId: canal.id,
       threadId: b.threadId ?? null,
       autorTipo: 'integration',
       autorId: i.id,
       texto: b.texto,
     })
-    db.usouIntegracao(i.id)
+    db.usedIntegration(i.id)
     avisa(i.workspaceId, { tipo: 'mensagem', conversaId: canal.id, mensagem: m })
     const alvos = new Map<Id, Agent>()
     for (const [, n] of b.texto.matchAll(/@([\p{L}\d_-]+)/gu)) {
-      const a = n ? db.agentePorNome(i.workspaceId, n) : null
+      const a = n ? db.agentByName(i.workspaceId, n) : null
       if (a && !a.arquivado) {
         alvos.set(a.id, a)
-        db.adicionaParticipante(canal.id, { tipo: 'agent', id: a.id })
+        db.addParticipant(canal.id, { tipo: 'agent', id: a.id })
       }
     }
     for (const [id, modo] of Object.entries(canal.respostas ?? {})) {
       if (modo === 'nunca') alvos.delete(id)
       else if (modo === 'sempre' && !alvos.has(id)) {
-        const a = db.agente(id)
+        const a = db.agent(id)
         if (a && !a.arquivado && a.workspaceId === i.workspaceId) alvos.set(a.id, a)
       }
     }
@@ -82,7 +82,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
         texto: `${i.nome} (outside app, not a person) wrote in #${canal.nome}: ${b.texto}`,
         titulo: b.texto.slice(0, 80),
       })
-    db.registra({
+    db.register({
       workspaceId: i.workspaceId,
       tipo: 'integracao.mensagem',
       atorTipo: 'system',

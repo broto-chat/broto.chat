@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Pedido, Provedor } from './historico'
 import { Motor } from './motor'
@@ -33,9 +33,9 @@ function provedorPreso() {
 function cena(provedor: Provedor) {
   const dataDir = temporaryFolder('broto-trava-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const pessoa = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', pessoa.id)
+  const db = new Db()
+  const pessoa = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', pessoa.id)
   const motor = new Motor({
     db,
     dataDir,
@@ -47,7 +47,7 @@ function cena(provedor: Provedor) {
     juntaMs: 0,
   })
   const novo = (nome: string) =>
-    db.criaAgente(w.id, {
+    db.createAgent(w.id, {
       nome,
       funcao: 'Dev',
       cor: 'turquoise',
@@ -75,13 +75,13 @@ describe('engine lock (disk almost full)', () => {
     const lia = novo('Lia')
     const bruno = novo('Bruno')
     const conv = motor.direta(w.id, pessoa.id, lia)
-    const e = db.criaExecucao({ workspaceId: w.id, agenteId: lia.id, conversaId: conv.id, pedido: 'testa' })
+    const e = db.createRun({ workspaceId: w.id, agenteId: lia.id, conversaId: conv.id, pedido: 'testa' })
     motor.enfileira(e)
-    await ate(() => db.execucao(e.id)?.estado === 'running' && prov.pedidos.length === 1)
+    await ate(() => db.getRun(e.id)?.estado === 'running' && prov.pedidos.length === 1)
 
     const paradas = motor.travar('disco quase cheio')
     expect(paradas.map((x) => x.id)).toEqual([e.id])
-    expect(db.execucao(e.id)?.estado).toBe('queued')
+    expect(db.getRun(e.id)?.estado).toBe('queued')
     // travar de novo não faz nada
     expect(motor.travar('de novo')).toEqual([])
 
@@ -97,16 +97,16 @@ describe('engine lock (disk almost full)', () => {
     })
     await Bun.sleep(60)
     expect(prov.pedidos).toHaveLength(1)
-    expect(db.execucao(e.id)?.estado).toBe('queued')
-    expect(db.execucoes(w.id, {}).filter((x) => x.agenteId === bruno.id)).toHaveLength(0)
+    expect(db.getRun(e.id)?.estado).toBe('queued')
+    expect(db.runs(w.id, {}).filter((x) => x.agenteId === bruno.id)).toHaveLength(0)
     // nada virou falha nem parada
-    expect(db.execucoes(w.id, {}).some((x) => x.estado === 'failed' || x.estado === 'stopped')).toBe(false)
+    expect(db.runs(w.id, {}).some((x) => x.estado === 'failed' || x.estado === 'stopped')).toBe(false)
 
     prov.solta()
     expect(motor.destravar()).toBe(true)
     expect(motor.destravar()).toBe(false)
     await motor.ocioso()
-    expect(db.execucao(e.id)?.estado).toBe('ready')
-    expect(db.execucoes(w.id, {}).find((x) => x.agenteId === bruno.id)?.estado).toBe('ready')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
+    expect(db.runs(w.id, {}).find((x) => x.agenteId === bruno.id)?.estado).toBe('ready')
   })
 })

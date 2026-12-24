@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
@@ -26,10 +26,10 @@ function prepara(
 ) {
   const dataDir = temporaryFolder('broto-cofre-digitar-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const maquina = db.createMachine({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
   const vistos: Pedido[] = []
   let i = 0
   const provedor: Provedor = {
@@ -75,7 +75,7 @@ function prepara(
     maquinaPadrao: () => maquina.id,
     cofre: async () => SENHA,
   })
-  const lia = db.criaAgente(w.id, {
+  const lia = db.createAgent(w.id, {
     nome: 'Lia',
     funcao: 'QA',
     cor: 'turquoise',
@@ -85,7 +85,7 @@ function prepara(
     acessos: { conversas: 'escrever', computador: 'escrever', cofre: acessoCofre },
     responsavelId: p.id,
   })
-  db.criaItemCofre(
+  db.createVaultItem(
     {
       workspaceId: w.id,
       tipo: 'login',
@@ -100,8 +100,8 @@ function prepara(
   )
   const conversa = motor.direta(w.id, p.id, lia)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: lia.id,
       conversaId: conversa.id,
@@ -114,7 +114,7 @@ function prepara(
   // pede o ok da pessoa (risco médio) e segue com ele
   const aprovaTudo = async () => {
     await motor.ocioso()
-    for (const ap of db.aprovacoes(w.id, 'pending')) motor.decide(ap.id, 'approved', p.id)
+    for (const ap of db.approvals(w.id, 'pending')) motor.decide(ap.id, 'approved', p.id)
     await motor.ocioso()
   }
   return { motor, pede, vistos, ordens, aprovaTudo, central }

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-aprov-neg-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('y'.repeat(32)) })
@@ -167,7 +167,7 @@ describe('approvals: denial cases', () => {
     expect(r.dados.estado).toBe('declined')
     expect(r.dados.decididaOnde).toBe('notch')
     const ev = banco
-      .eventos(ws, 200)
+      .events(ws, 200)
       .find(
         (e) =>
           e.tipo === 'aprovacao.recusada' && (e.dados as { aprovacaoId?: string })?.aprovacaoId === ap.id,
@@ -185,7 +185,7 @@ describe('approvals: denial cases', () => {
       { ferramenta: 'rodar_comando', risco: 'low' },
     ]
     for (const c of casos) {
-      const ap = banco.criaAprovacao({
+      const ap = banco.createApproval({
         workspaceId: ws,
         execucaoId: base.execucaoId,
         agenteId: base.agenteId,
@@ -207,15 +207,15 @@ describe('approvals: denial cases', () => {
         segurouMs: 2000,
       })
       expect(r.status).toBe(403)
-      expect(banco.aprovacao(ap.id)?.estado).toBe('pending')
-      expect(banco.aprovacao(ap.id)?.decididaOnde ?? null).toBeNull()
+      expect(banco.approval(ap.id)?.estado).toBe('pending')
+      expect(banco.approval(ap.id)?.decididaOnde ?? null).toBeNull()
     }
     const real = await dona('POST', `/api/w/${ws}/approvals/${base.id}`, {
       decisao: 'approved',
       onde: 'notch',
     })
     expect(real.status).toBe(403)
-    expect(banco.aprovacao(base.id)?.estado).toBe('pending')
+    expect(banco.approval(base.id)?.estado).toBe('pending')
     // recusar pelo notch passa
     const rec = await dona('POST', `/api/w/${ws}/approvals/${base.id}`, {
       decisao: 'declined',
@@ -226,7 +226,7 @@ describe('approvals: denial cases', () => {
 
   test('low request approved by the notch records the notch place and shows in the trail (#655)', async () => {
     const base = await geraPedido('@Seiva rode `echo baixo-notch`')
-    const ap = banco.criaAprovacao({
+    const ap = banco.createApproval({
       workspaceId: ws,
       execucaoId: base.execucaoId,
       agenteId: base.agenteId,
@@ -249,7 +249,7 @@ describe('approvals: denial cases', () => {
     expect(r.dados.estado).toBe('approved')
     expect(r.dados.decididaOnde).toBe('notch')
     const ev = banco
-      .eventos(ws, 200)
+      .events(ws, 200)
       .find(
         (e) =>
           e.tipo === 'aprovacao.aprovada' && (e.dados as { aprovacaoId?: string })?.aprovacaoId === ap.id,
@@ -299,7 +299,7 @@ describe('approvals: denial cases', () => {
   })
 
   test('marking read only requires the current fingerprint of the tool (409 if old)', async () => {
-    const cx = banco.criaConexao({
+    const cx = banco.createConnection({
       workspaceId: ws,
       app: 'mcp',
       nome: 'Ficha',
@@ -309,7 +309,7 @@ describe('approvals: denial cases', () => {
       args: [],
       autenticacao: 'none',
     })
-    banco.atualizaConexao(cx.id, {
+    banco.updateConnection(cx.id, {
       ferramentas: [
         {
           nome: 'ler_nota',
@@ -328,10 +328,10 @@ describe('approvals: denial cases', () => {
     expect(velha.status).toBe(409)
     const sem = await dona('PUT', url, { soLeitura: true })
     expect(sem.status).toBe(400)
-    expect(banco.conexao(cx.id)?.ferramentas[0]?.alterada).toBe(true)
+    expect(banco.connection(cx.id)?.ferramentas[0]?.alterada).toBe(true)
     const ok = await dona('PUT', url, { soLeitura: true, impressao: 'atual' })
     expect(ok.status).toBe(200)
-    const dep = banco.conexao(cx.id)?.ferramentas[0]
+    const dep = banco.connection(cx.id)?.ferramentas[0]
     expect(dep?.leituraDaPessoa).toBe(true)
     expect(dep?.alterada).toBe(false)
   })

@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Apps, GanchosGestao, Motor } from '@broto/motor'
 import type {
   Agent,
@@ -46,7 +46,7 @@ export interface Contexto extends Permissoes {
   app: Roteador
   w: Roteador
   cfg: Config
-  db: Banco
+  db: Db
   cifra: Cifra
   log: Log
   erros: RegistroErros

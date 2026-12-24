@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type {
   ExecResponse,
   Id,
@@ -79,7 +79,7 @@ interface Ligada {
 }
 
 export interface OpcoesMaquinas {
-  db: Banco
+  db: Db
   avisa: (ws: Id, a: Notice) => void
   enderecoInterno: () => string
   dataDir: string
@@ -116,7 +116,7 @@ export class CentralMaquinas {
   }
 
   situacao(maquinaId: Id): { situacao: MachineSituation; vistaEm: number | null } {
-    const m = this.o.db.maquina(maquinaId)
+    const m = this.o.db.machine(maquinaId)
     const vistaEm = this.vistas.get(maquinaId) ?? m?.ultimoSinal ?? null
     const conectada = this.ligadas.has(maquinaId)
     return {
@@ -148,7 +148,7 @@ export class CentralMaquinas {
     if (fim === 'voltou') return
     if (fim === 'parou') throw new Falha('the work was stopped while waiting for the machine')
     const { situacao, vistaEm } = this.situacao(maquinaId)
-    const m = this.o.db.maquina(maquinaId)
+    const m = this.o.db.machine(maquinaId)
     const fuso = (m && this.o.db.workspace(m.workspaceId)?.ajustes.fuso) || 'America/Sao_Paulo'
     const agora = Date.now()
     throw new Falha(outsideMachineReason({ situacao, vistaEm, esperouMs: agora - inicio, agora, fuso }))
@@ -160,7 +160,7 @@ export class CentralMaquinas {
     for (const pronto of [...(this.esperando.get(maquinaId) ?? [])]) pronto()
     if (agora - (this.sinalGravadoEm.get(maquinaId) ?? 0) < GRAVA_SINAL_MS) return
     this.sinalGravadoEm.set(maquinaId, agora)
-    this.o.db.atualizaMaquina(maquinaId, { ultimoSinal: agora })
+    this.o.db.updateMachine(maquinaId, { ultimoSinal: agora })
   }
 
   private registros = new Map<Id, RegisteredOrder[]>()
@@ -211,7 +211,7 @@ export class CentralMaquinas {
         },
         relogio,
       })
-      const nomeAgente = 'agente' in ordem ? this.o.db.agente(ordem.agente)?.nome : undefined
+      const nomeAgente = 'agente' in ordem ? this.o.db.agent(ordem.agente)?.nome : undefined
       const m: OfServer = { t: 'pede', id, ordem, ...(nomeAgente ? { nomeAgente } : {}) }
       l.ws.send(JSON.stringify(m))
     })
@@ -231,7 +231,7 @@ export class CentralMaquinas {
     const ant = this.ultimoUsoAvisadoPorTela.get(chave)
     if (ant && ant.conversa === conversa && agora - ant.em < 120_000) return
     this.ultimoUsoAvisadoPorTela.set(chave, { conversa, em: agora })
-    const m = this.o.db.maquina(maquinaId)
+    const m = this.o.db.machine(maquinaId)
     if (m) this.o.avisa(m.workspaceId, { tipo: 'tela_uso', maquinaId, agenteId: o.agente, em: agora })
   }
 
@@ -255,13 +255,13 @@ export class CentralMaquinas {
     const assistindo = [...this.sessoes.values()].filter(
       (s) => s.maquinaId === maquinaId && s.agenteId === agenteId && s.pessoa,
     ).length
-    const wsId = this.o.db.maquina(maquinaId)?.workspaceId
+    const wsId = this.o.db.machine(maquinaId)?.workspaceId
     return {
       maquinaId,
       agenteId,
       assumidaPor: this.assumidaPor(maquinaId, agenteId),
       assistindo,
-      devolucao: wsId ? this.o.db.devolucaoTela(wsId, maquinaId, agenteId) : null,
+      devolucao: wsId ? this.o.db.screenReturn(wsId, maquinaId, agenteId) : null,
     }
   }
 
@@ -273,7 +273,7 @@ export class CentralMaquinas {
     const url = new URL(req.url)
     const caminho = currentPath(url.pathname) ?? url.pathname
     if (caminho === '/api/machine/channel') {
-      const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
+      const m = this.o.db.machineByToken(hash(url.searchParams.get('token') ?? ''))
       if (!m) {
         return server.upgrade(req, { data: { tipo: 'canal', maquinaId: '' } })
       }
@@ -282,7 +282,7 @@ export class CentralMaquinas {
     if (caminho === '/api/machine/screen') {
       const sessao = url.searchParams.get('sessao') ?? ''
       const s = this.sessoes.get(sessao)
-      const m = this.o.db.maquinaPorToken(hash(url.searchParams.get('token') ?? ''))
+      const m = this.o.db.machineByToken(hash(url.searchParams.get('token') ?? ''))
       if (!s || !m || m.id !== s.maquinaId) return false
       return server.upgrade(req, { data: { tipo: 'tela-maquina', sessao } })
     }
@@ -296,10 +296,10 @@ export class CentralMaquinas {
         .split(/;\s*/)
         .find((c) => c.startsWith(`${COOKIE}=`))
         ?.slice(COOKIE.length + 1)
-      const pessoa = token ? this.o.db.pessoaDaSessao(hash(decodeURIComponent(token))) : null
-      const m = this.o.db.maquina(maquinaId)
-      const agente = this.o.db.agente(agenteId)
-      if (!pessoa || !this.o.db.cargo(ws, pessoa.id) || m?.workspaceId !== ws || agente?.workspaceId !== ws)
+      const pessoa = token ? this.o.db.sessionPerson(hash(decodeURIComponent(token))) : null
+      const m = this.o.db.machine(maquinaId)
+      const agente = this.o.db.agent(agenteId)
+      if (!pessoa || !this.o.db.role(ws, pessoa.id) || m?.workspaceId !== ws || agente?.workspaceId !== ws)
         return false
       const l = this.ligadas.get(maquinaId)
       if (!l) return false
@@ -345,7 +345,7 @@ export class CentralMaquinas {
         s.pessoa = ws
         if (!s.somenteVer) {
           this.assumidas.set(`${s.maquinaId}:${s.agenteId}`, s.pessoaId)
-          this.o.db.registra({
+          this.o.db.register({
             workspaceId: s.workspaceId,
             tipo: 'tela.assumida',
             atorTipo: 'person',
@@ -401,14 +401,14 @@ export class CentralMaquinas {
           clearTimeout(p.relogio)
           p.falha(new Falha('the machine shut down in the middle of the work'))
         }
-        const m = this.o.db.atualizaMaquina(d.maquinaId, {
+        const m = this.o.db.updateMachine(d.maquinaId, {
           estado: 'disconnected',
           ultimoSinal: this.vistas.get(d.maquinaId) ?? Date.now(),
           saiuSemAviso: fellWithoutNotice(codigo),
         })
         if (m) {
           this.o.avisa(m.workspaceId, { tipo: 'maquina', maquina: m })
-          this.o.db.registra({
+          this.o.db.register({
             workspaceId: m.workspaceId,
             tipo: 'maquina.desligou',
             atorTipo: 'system',
@@ -433,14 +433,14 @@ export class CentralMaquinas {
     if (!s.somenteVer && this.assumidas.get(chave) === s.pessoaId) {
       this.assumidas.delete(chave)
       const em = Date.now()
-      this.o.db.registraDevolucaoTela({
+      this.o.db.registerScreenReturn({
         workspaceId: s.workspaceId,
         maquinaId: s.maquinaId,
         agenteId: s.agenteId,
         pessoaId: s.pessoaId,
         em,
       })
-      this.o.db.registra({
+      this.o.db.register({
         workspaceId: s.workspaceId,
         tipo: 'tela.devolvida',
         atorTipo: 'person',
@@ -469,7 +469,7 @@ export class CentralMaquinas {
     }
     if (this.ligadas.has(maquinaId)) this.sinal(maquinaId)
     if (m.t === 'ola') {
-      const mq = this.o.db.atualizaMaquina(maquinaId, {
+      const mq = this.o.db.updateMachine(maquinaId, {
         estado: 'connected',
         sistema: m.sistema,
         ultimoSinal: Date.now(),
@@ -478,7 +478,7 @@ export class CentralMaquinas {
       })
       if (mq) {
         this.o.avisa(mq.workspaceId, { tipo: 'maquina', maquina: mq })
-        this.o.db.registra({
+        this.o.db.register({
           workspaceId: mq.workspaceId,
           tipo: 'maquina.ligou',
           atorTipo: 'system',

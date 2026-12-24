@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { verificaProjeto } from './contratoProjeto'
 import { ferramenta } from './ferramentas'
@@ -31,10 +31,10 @@ function repo(nome: string, arquivos: Record<string, string>, remoto = '') {
   return dir
 }
 
-const db = new Banco()
-const p = db.criaPessoa('c@b.c', 'Ana', 'x')
-const w = db.criaWorkspace('Time', p.id)
-const agente = db.criaAgente(w.id, {
+const db = new Db()
+const p = db.createPerson('c@b.c', 'Ana', 'x')
+const w = db.createWorkspace('Time', p.id)
+const agente = db.createAgent(w.id, {
   nome: 'Lia',
   funcao: 'Dev',
   cor: 'turquoise',
@@ -125,9 +125,9 @@ describe('a repository without a contract gets one proposed, once', () => {
     expect(await usa('propose_contract', { pasta: 'sem-contrato' })).toContain(
       'The project got a broto.json.',
     )
-    expect(
-      db.eventos(w.id, 5, { tipo: 'contract.proposed', dado: ['repositorio', 'time/sem'] }),
-    ).toHaveLength(1)
+    expect(db.events(w.id, 5, { tipo: 'contract.proposed', dado: ['repositorio', 'time/sem'] })).toHaveLength(
+      1,
+    )
   })
 })
 

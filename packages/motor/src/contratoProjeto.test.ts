@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { chmodSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { autoresDoPr } from './autoriaPr'
 import {
@@ -283,10 +283,10 @@ describe('author check by patch-id', () => {
 })
 
 describe('the PR only goes out with the contract passing', () => {
-  const db = new Banco()
-  const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db()
+  const p = db.createPerson('a@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -350,10 +350,10 @@ describe('the PR only goes out with the contract passing', () => {
 })
 
 describe('a fix becomes a rule', () => {
-  const db = new Banco()
-  const p = db.criaPessoa('r@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db()
+  const p = db.createPerson('r@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Lia',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -515,10 +515,10 @@ interface RemotoFalso {
 }
 
 describe('merge on its own only with what GitHub says', () => {
-  const db = new Banco()
-  const p = db.criaPessoa('j@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const agente = db.criaAgente(w.id, {
+  const db = new Db()
+  const p = db.createPerson('j@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const agente = db.createAgent(w.id, {
     nome: 'Caio',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -527,8 +527,8 @@ describe('merge on its own only with what GitHub says', () => {
     modelo: 'demo',
     responsavelId: p.id,
   })
-  const t = db.criaTarefa({ workspaceId: w.id, titulo: 'Juntar', agenteId: agente.id })
-  const e = db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' })
+  const t = db.createTask({ workspaceId: w.id, titulo: 'Juntar', agenteId: agente.id })
+  const e = db.createRun({ workspaceId: w.id, agenteId: agente.id, tarefaId: t.id, pedido: 'x' })
   const remotos = new Map<string, RemotoFalso>()
   const json = (v: unknown, status = 200) =>
     new Response(typeof v === 'string' ? v : JSON.stringify(v), { status })
@@ -609,7 +609,7 @@ describe('merge on its own only with what GitHub says', () => {
     writeFileSync(join(dir, 'broto.json'), JSON.stringify({ ...contrato('true'), confianca: { nivel } }))
     sh('git add -A && git commit -qm "contrato"', dir)
   }
-  const bia = db.criaAgente(w.id, {
+  const bia = db.createAgent(w.id, {
     nome: 'Bia',
     funcao: 'QA',
     cor: 'turquoise',
@@ -621,7 +621,7 @@ describe('merge on its own only with what GitHub says', () => {
   const ctxBia = {
     ...ctx,
     agente: bia,
-    execucao: db.criaExecucao({ workspaceId: w.id, agenteId: bia.id, pedido: 'verificar' }),
+    execucao: db.createRun({ workspaceId: w.id, agenteId: bia.id, pedido: 'verificar' }),
   }
   const verificaPr = (c: typeof ctx, pastaRel: string, veredito = 'aprova') =>
     (ferramenta('verificar_pr') as NonNullable<ReturnType<typeof ferramenta>>).executa(c, {
@@ -650,9 +650,9 @@ describe('merge on its own only with what GitHub says', () => {
     expect(String(await verificaPr(ctxBia, copiaDaBia('nivel3')))).toContain('you approved PR 1')
     expect(await junta('nivel3')).toBeNull()
     expect(await juntaPeloApp('nivel3')).toBeNull()
-    expect(db.tarefa(t.id)?.provas.some((x) => x.titulo === 'O contrato do projeto passou')).toBe(true)
+    expect(db.task(t.id)?.provas.some((x) => x.titulo === 'O contrato do projeto passou')).toBe(true)
     expect(
-      db.eventos(w.id, 10, { tipo: 'contrato.verificado', dado: ['repositorio', 'o/nivel3'] }),
+      db.events(w.id, 10, { tipo: 'contrato.verificado', dado: ['repositorio', 'o/nivel3'] }),
     ).toHaveLength(6)
   })
 
@@ -669,9 +669,9 @@ describe('merge on its own only with what GitHub says', () => {
     const dir = projeto('auto', 2, 12)
     contratoNoClone(dir, 2)
     await verifica('auto', 5)
-    db.atualizaTarefa(t.id, {
+    db.updateTask(t.id, {
       provas: [
-        ...(db.tarefa(t.id)?.provas ?? []),
+        ...(db.task(t.id)?.provas ?? []),
         { id: 'prova-auto', tipo: 'saida', titulo: 'Os testes passaram', texto: 'ok', em: 0 },
       ],
     })
@@ -733,7 +733,7 @@ describe('merge on its own only with what GitHub says', () => {
     contratoNoClone(dir, 3)
     await verifica('evento')
     await verificaPr(ctxBia, copiaDaBia('evento'))
-    const eventos = db.eventos(w.id, 10, { tipo: 'contrato.verificado', dado: ['repositorio', 'o/evento'] })
+    const eventos = db.events(w.id, 10, { tipo: 'contrato.verificado', dado: ['repositorio', 'o/evento'] })
     const dados = eventos.map((e) => e.dados as Record<string, unknown>)
     const doAutor = dados.find((d) => d.papel === 'autor')
     const doVerificador = dados.find((d) => d.papel === 'verificador')

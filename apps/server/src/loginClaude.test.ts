@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -185,7 +185,7 @@ describe('Claude accounts by login', () => {
   beforeAll(async () => {
     app = criaApp({
       config: cfg,
-      db: new Banco(),
+      db: new Db(),
       cifra: await criaCifra('s'.repeat(32)),
       loginsClaude: logins,
     })

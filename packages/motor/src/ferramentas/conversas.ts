@@ -26,11 +26,11 @@ const MAX_FALAS = 5
 function agenteNoLugarDe(ctx: Parameters<Ferramenta['executa']>[0], para: string) {
   const ws = ctx.agente.workspaceId
   const nome = para.replace(/^[#@]/, '').trim().toLowerCase()
-  const agente = ctx.db.agentes(ws).find((a) => !a.arquivado && a.nome.toLowerCase() === nome)
+  const agente = ctx.db.agents(ws).find((a) => !a.arquivado && a.nome.toLowerCase() === nome)
   if (!agente) return null
   const canal =
-    para.startsWith('#') && ctx.db.canais(ws).some((c) => !c.arquivada && c.nome.toLowerCase() === nome)
-  const pessoa = !para.startsWith('#') && ctx.db.membros(ws).some((m) => m.nome.toLowerCase() === nome)
+    para.startsWith('#') && ctx.db.channels(ws).some((c) => !c.arquivada && c.nome.toLowerCase() === nome)
+  const pessoa = !para.startsWith('#') && ctx.db.members(ws).some((m) => m.nome.toLowerCase() === nome)
   return canal || pessoa ? null : agente
 }
 
@@ -49,10 +49,10 @@ export const ferramentas: Ferramenta[] = [
     titulo: (a) => `Search "${texto(a.palavras)}" in the conversation`,
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId) return 'This work is not in a conversation.'
-      const achadas = ctx.db.buscaNaConversa(ctx.execucao.conversaId, texto(a.palavras))
+      const achadas = ctx.db.conversationSearch(ctx.execucao.conversaId, texto(a.palavras))
       if (!achadas.length) return 'No message with these words in this conversation.'
       const nome = (tipo: string, id: Id | null) =>
-        (id && (tipo === 'agent' ? ctx.db.agente(id)?.nome : ctx.db.pessoa(id)?.nome)) || '?'
+        (id && (tipo === 'agent' ? ctx.db.agent(id)?.nome : ctx.db.person(id)?.nome)) || '?'
       return achadas
         .map(
           (m) =>
@@ -143,25 +143,25 @@ export const ferramentas: Ferramenta[] = [
       let onde: string
       if (para.startsWith('#')) {
         const nome = para.slice(1).trim().toLowerCase()
-        const canal = ctx.db.canais(ws).find((c) => c.nome.toLowerCase() === nome && !c.arquivada)
+        const canal = ctx.db.channels(ws).find((c) => c.nome.toLowerCase() === nome && !c.arquivada)
         if (!canal) {
           const nomes = ctx.db
-            .canais(ws)
+            .channels(ws)
             .filter((c) => !c.arquivada)
             .map((c) => `#${c.nome}`)
             .slice(0, 12)
           throw new Error(`there is no channel ${para}. Channels: ${nomes.join(', ') || 'none'}`)
         }
-        if (!ctx.db.participantes(canal.id).some((p) => p.tipo === 'agent' && p.id === ctx.agente.id))
+        if (!ctx.db.participants(canal.id).some((p) => p.tipo === 'agent' && p.id === ctx.agente.id))
           throw new Error(`you are not in ${para}; ask a person to add you`)
         if (canal.id === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         conversaId = canal.id
         onde = `#${canal.nome}`
       } else {
-        const pessoa = ctx.db.membros(ws).find((m) => m.nome.toLowerCase() === para.toLowerCase())
+        const pessoa = ctx.db.members(ws).find((m) => m.nome.toLowerCase() === para.toLowerCase())
         if (!pessoa) {
           const nomes = ctx.db
-            .membros(ws)
+            .members(ws)
             .map((m) => m.nome)
             .slice(0, 12)
           throw new Error(`there is nobody called ${para} on the team. People: ${nomes.join(', ')}`)
@@ -171,21 +171,21 @@ export const ferramentas: Ferramenta[] = [
         if (conversaId === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         onde = pessoa.nome
       }
-      const m = ctx.db.criaMensagem({ conversaId, autorTipo: 'agent', autorId: ctx.agente.id, texto: msg })
+      const m = ctx.db.createMessage({ conversaId, autorTipo: 'agent', autorId: ctx.agente.id, texto: msg })
       ctx.avisa({ tipo: 'mensagem', conversaId, mensagem: m })
       ctx.partes.push({ tipo: 'speech', conversaId, mensagemId: m.id, onde })
-      const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
+      const eventos = ctx.db.runEvents(ctx.execucao.id)
       const daPessoa = eventos.some((ev) => ev.tipo === 'message' && ev.chave?.startsWith('mensagem:'))
       const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => keyDepth(ev.chave)))) + 1
       const marcados: string[] = []
       if (para.startsWith('#') && ctx.recebe && passo <= MAX_CHAIN)
         for (const id of textMarked(
           msg,
-          ctx.db.agentes(ws).filter((x) => !x.arquivado),
+          ctx.db.agents(ws).filter((x) => !x.arquivado),
         )) {
-          const alvo = ctx.db.agente(id)
+          const alvo = ctx.db.agent(id)
           if (!alvo || alvo.id === ctx.agente.id || marcados.includes(alvo.nome)) continue
-          ctx.db.adicionaParticipante(conversaId, { tipo: 'agent', id: alvo.id })
+          ctx.db.addParticipant(conversaId, { tipo: 'agent', id: alvo.id })
           ctx.recebe({
             workspaceId: ws,
             agenteId: alvo.id,
@@ -225,7 +225,7 @@ export const ferramentas: Ferramenta[] = [
         throw new Error('send a short line saying what you are going to do, with no keys or passwords')
       disseAgora.add(e.id)
       if (disseAgora.size > 5000) disseAgora.delete(disseAgora.values().next().value as Id)
-      const m = ctx.db.criaMensagem({
+      const m = ctx.db.createMessage({
         conversaId: e.conversaId,
         threadId: e.threadId,
         autorTipo: 'agent',
@@ -257,7 +257,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'low',
     titulo: (a) => texto(a.pergunta).slice(0, 200),
     async executa(ctx) {
-      const ap = ctx.chamadaId ? ctx.db.aprovacaoDaChamada(ctx.execucao.id, ctx.chamadaId) : null
+      const ap = ctx.chamadaId ? ctx.db.callApproval(ctx.execucao.id, ctx.chamadaId) : null
       if (!ap?.resposta) throw new Error('the person did not answer')
       return `The person answered: ${ap.resposta}`
     },
@@ -288,9 +288,9 @@ export const ferramentas: Ferramenta[] = [
         throw new Error(`emoji not in the list: use ${REACTION_EMOJIS.join(' ')}`)
       const id = texto(a.mensagem).trim()
       const alvo = id
-        ? ctx.db.mensagem(id)
+        ? ctx.db.message(id)
         : ctx.db
-            .mensagens(conversaId, {
+            .messages(conversaId, {
               ...(ctx.execucao.threadId ? { threadId: ctx.execucao.threadId } : {}),
               limite: 30,
             })
@@ -298,8 +298,8 @@ export const ferramentas: Ferramenta[] = [
             .at(-1)
       if (!alvo || alvo.conversaId !== conversaId)
         throw new Error('I did not find that message in this conversation')
-      const pos = ctx.db.alternaReacao(alvo.id, { tipo: 'agent', id: ctx.agente.id }, emoji)
-      const nova = ctx.db.mensagem(alvo.id)
+      const pos = ctx.db.toggleReaction(alvo.id, { tipo: 'agent', id: ctx.agente.id }, emoji)
+      const nova = ctx.db.message(alvo.id)
       if (nova) ctx.avisa({ tipo: 'mensagem-alterada', conversaId, mensagem: nova })
       return pos ? `Reacted ${emoji}.` : `Removed the reaction ${emoji}.`
     },

@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Agent,
   type Approval,
@@ -28,14 +28,14 @@ import type { Context } from 'hono'
 import { aprovacaoPara, entregaVisivel, execucaoPara } from '../avisoVisivel'
 import { type ComQuem, doWs, ErroPedido, type Vars } from './pedido'
 
-export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: Notice) => void }) {
+export function criaPermissoes({ db, avisa }: { db: Db; avisa: (ws: Id, a: Notice) => void }) {
   const contextoDe = (ws: Workspace, pessoaId: Id): PermissionContext => {
-    const m = db.membro(ws.id, pessoaId)
+    const m = db.member(ws.id, pessoaId)
     return {
       cargo: m?.cargo ?? 'member',
       cargos: m?.cargos ?? [],
       todos: ws.ajustes.permissoesTodos,
-      cargosTime: db.cargosTime(ws.id),
+      cargosTime: db.teamRoles(ws.id),
     }
   }
   const contexto = (c: ComQuem) => contextoDe(c.get('workspace'), c.get('pessoa').id)
@@ -44,19 +44,19 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
     const conversas = new Map<Id, boolean | null>()
     const participa = (id: Id) => {
       if (!conversas.has(id)) {
-        const conv = db.conversa(id)
+        const conv = db.conversation(id)
         conversas.set(
           id,
           !conv || conv.workspaceId !== ws.id
             ? null
-            : db.participantes(id).some((x) => x.tipo === 'person' && x.id === pessoaId),
+            : db.participants(id).some((x) => x.tipo === 'person' && x.id === pessoaId),
         )
       }
       return conversas.get(id) ?? null
     }
-    const setores = db.setores(ws.id)
+    const setores = db.departments(ws.id)
     const decide = (agenteId: Id) => {
-      const a = db.agente(agenteId)
+      const a = db.agent(agenteId)
       return a ? canApprove(pessoaId, a, setores, perms) : perms.has('agentes.aprovar')
     }
     return {
@@ -70,7 +70,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
   const leitor = (c: Context<{ Variables: Vars }>) =>
     leitorDe(c.get('workspace'), c.get('pessoa').id, permissoes(c))
   const conversaDaExecucao = (id: Id) => {
-    const ex = db.execucao(id)
+    const ex = db.getRun(id)
     return ex ? (ex.conversaId ?? null) : undefined
   }
   const entregasPara = (c: Context<{ Variables: Vars }>) => {
@@ -82,7 +82,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
   const permissoes = (c: Context<{ Variables: Vars }>) => permissionsOf(contexto(c))
 
   const visaoDe = (ws: Workspace, pessoaId: Id) => {
-    const m = db.membro(ws.id, pessoaId)
+    const m = db.member(ws.id, pessoaId)
     const q = {
       pessoaId,
       escopo: m?.escopo ?? null,
@@ -90,10 +90,10 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
       permissoes: permissionsOf(contextoDe(ws, pessoaId)),
     }
     const escopo = scopeOf(q, ws.ajustes.visibilidade)
-    const setores = db.setores(ws.id)
-    if (escopo === 'tudo') return { escopo, setores, agentes: db.agentes(ws.id), ve: (_id: Id) => true }
-    const nasConversas = db.agentesDasConversasDe(ws.id, pessoaId)
-    const agentes = visibleAgents(q, ws.ajustes.visibilidade, db.agentes(ws.id), setores, {
+    const setores = db.departments(ws.id)
+    if (escopo === 'tudo') return { escopo, setores, agentes: db.agents(ws.id), ve: (_id: Id) => true }
+    const nasConversas = db.conversationAgentsOf(ws.id, pessoaId)
+    const agentes = visibleAgents(q, ws.ajustes.visibilidade, db.agents(ws.id), setores, {
       principalId: ws.ajustes.principalId,
       nasConversas,
     })
@@ -130,11 +130,11 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
       const d = e.dados as Record<string, unknown>
       const ids = [d.agenteId, d.para, d.de].filter((x): x is string => typeof x === 'string')
       if (typeof d.execucaoId === 'string') {
-        const x = db.execucao(d.execucaoId)
+        const x = db.getRun(d.execucaoId)
         if (x) ids.push(x.agenteId)
       }
       if (typeof d.rotinaId === 'string') {
-        const r = db.rotina(d.rotinaId)
+        const r = db.routine(d.rotinaId)
         if (r) ids.push(r.agenteId)
       }
       return ids.some((id) => v.ve(id))
@@ -144,7 +144,7 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
     c: Context<{ Variables: Vars }>,
     d: Pick<ManagementChange, 'alvoTipo' | 'alvoId' | 'alvoNome' | 'acao' | 'antes' | 'depois'>,
   ) => {
-    const m = db.registraMudanca({
+    const m = db.registerChange({
       ...d,
       workspaceId: c.get('workspace').id,
       autorTipo: 'person',
@@ -189,8 +189,8 @@ export function criaPermissoes({ db, avisa }: { db: Banco; avisa: (ws: Id, a: No
   const conversaVisivel = (c: { get: (k: 'workspace' | 'pessoa') => Workspace | Person }, id: Id) => {
     const ws = c.get('workspace') as Workspace
     const p = c.get('pessoa') as Person
-    const conv = doWs(db.conversa(id), ws)
-    if (!db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === p.id)) {
+    const conv = doWs(db.conversation(id), ws)
+    if (!db.participants(conv.id).some((x) => x.tipo === 'person' && x.id === p.id)) {
       throw new ErroPedido(404, 'Conversation not found.')
     }
     return conv

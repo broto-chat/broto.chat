@@ -126,7 +126,7 @@ export const ferramentas: Ferramenta[] = [
           await mkdir(join(ctx.pasta, 'imagens-da-web'), { recursive: true })
           await writeFile(join(ctx.pasta, caminho), dados)
           const site = new URL(url).hostname.replace(/^www\./, '')
-          const e = ctx.db.criaEntrega({
+          const e = ctx.db.createDelivery({
             workspaceId: ctx.agente.workspaceId,
             agenteId: ctx.agente.id,
             execucaoId: ctx.execucao.id,

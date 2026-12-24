@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -11,7 +11,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-exporta-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 const sessao: Record<string, { cookie: string; ws: string }> = {}
 
@@ -48,23 +48,23 @@ afterAll(() => {
 
 test('the conversation and the thread in Markdown; from another workspace, no', async () => {
   const { cookie, ws } = sessao['ana@exp.test'] as { cookie: string; ws: string }
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@exp.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@exp.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
-  const raiz = banco.criaMensagem({
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
+  const raiz = banco.createMessage({
     conversaId: conv.id,
     autorTipo: 'person',
     autorId: ana.id,
     texto: 'Oi, Seiva.',
   })
-  banco.criaMensagem({
+  banco.createMessage({
     conversaId: conv.id,
     autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'Oi! Em que ajudo?',
   })
-  banco.criaMensagem({
+  banco.createMessage({
     conversaId: conv.id,
     threadId: raiz.id,
     autorTipo: 'agent',

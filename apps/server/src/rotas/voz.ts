@@ -61,7 +61,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     )
     const motor = b.motor
     if (motor?.tipo === 'conta') {
-      const conta = doWs(db.contaIa(motor.contaId), antes)
+      const conta = doWs(db.aiAccount(motor.contaId), antes)
       if (conta.removidaEm || conta.provedor !== 'openai')
         throw new ErroPedido(400, 'That account does not transcribe. Use an OpenAI or Groq account.')
     }
@@ -69,11 +69,11 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
       throw new ErroPedido(400, 'The service address is missing.')
     if (motor?.tipo === 'local' && !voz.local.disponivel)
       throw new ErroPedido(409, 'This server does not run local voice models.')
-    if (b.chave) db.guardaSegredo(antes.id, 'VOZ_API_KEY', await cifra.cifra(b.chave))
-    else if (b.chave === null) db.apagaSegredo(antes.id, 'VOZ_API_KEY')
+    if (b.chave) db.saveSecret(antes.id, 'VOZ_API_KEY', await cifra.cifra(b.chave))
+    else if (b.chave === null) db.deleteSecret(antes.id, 'VOZ_API_KEY')
     if (b.chave !== undefined) await carregaChaves(antes.id)
-    const ws = db.atualizaWorkspace(antes.id, { ajustes: { voz: motor } }) ?? antes
-    db.registra({
+    const ws = db.updateWorkspace(antes.id, { ajustes: { voz: motor } }) ?? antes
+    db.register({
       workspaceId: antes.id,
       tipo: 'voz.motor',
       atorTipo: 'person',
@@ -112,16 +112,16 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     }
   })
 
-  w.get('/voice/dictionary', (c) => c.json(db.dicionarioDaVoz(c.get('workspace').id)))
+  w.get('/voice/dictionary', (c) => c.json(db.voiceDictionary(c.get('workspace').id)))
   w.post('/voice/dictionary', async (c) => {
     const b = await corpo(c, z.object({ termo: z.string().trim().min(1).max(80) }))
-    db.poeNoDicionario(c.get('workspace').id, b.termo)
-    return c.json(db.dicionarioDaVoz(c.get('workspace').id))
+    db.putInDictionary(c.get('workspace').id, b.termo)
+    return c.json(db.voiceDictionary(c.get('workspace').id))
   })
   w.delete('/voice/dictionary/:termo', (c) => {
     exige(c, 'workspace.ajustes')
-    db.tiraDoDicionario(c.get('workspace').id, decodeURIComponent(c.req.param('termo')))
-    return c.json(db.dicionarioDaVoz(c.get('workspace').id))
+    db.takeFromDictionary(c.get('workspace').id, decodeURIComponent(c.req.param('termo')))
+    return c.json(db.voiceDictionary(c.get('workspace').id))
   })
 
   const modeloDoPedido = (nome: string) => {
@@ -147,7 +147,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     const ws = c.get('workspace')
     const id = modeloDoPedido(c.req.param('modelo'))
     const emUso = db
-      .todosWorkspaces()
+      .allWorkspaces()
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
     if (emUso.length) throw new ErroPedido(409, 'Another space on this server uses this model.')
     await voz.local.apaga(id).catch((e) => {

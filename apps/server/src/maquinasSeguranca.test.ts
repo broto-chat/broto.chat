@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Machine, Order } from '@broto/tipos'
 import { CentralMaquinas, novoToken } from './maquinas'
 
 const central = () =>
   new CentralMaquinas({
-    db: new Banco(),
+    db: new Db(),
     avisa: () => {},
     enderecoInterno: () => 'http://127.0.0.1:3000',
     dataDir: '/tmp/broto-teste',

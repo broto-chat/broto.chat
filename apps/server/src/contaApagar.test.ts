@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { codigoTotp } from './auth'
@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-apagar-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('y'.repeat(32)) })
@@ -51,30 +51,30 @@ describe('delete your own account (#635)', () => {
       senha: '12345678',
     })
     const ws = r.dados.workspaces[0].id
-    const pessoaId = banco.pessoaPorEmail('ana@ex.com')?.id
+    const pessoaId = banco.personByEmail('ana@ex.com')?.id
 
     // sem confirmar ou com senha errada: nada acontece
     expect((await ana('DELETE', '/api/account', { senha: '12345678' })).status).toBe(400)
     expect((await ana('DELETE', '/api/account', { senha: 'errada123', confirma: true })).status).toBe(403)
 
     // dono único com mais gente no time: trava e diz qual workspace
-    const bia = banco.criaPessoa('bia@ex.com', 'Bia', 'x')
-    banco.adicionaMembro(ws, bia.id, 'member')
+    const bia = banco.createPerson('bia@ex.com', 'Bia', 'x')
+    banco.addMember(ws, bia.id, 'member')
     const trava = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(trava.status).toBe(409)
     expect(trava.dados.workspaces[0].id).toBe(ws)
 
     // passando a posse, a conta some e o workspace fica com a Bia
-    banco.mudaCargo(ws, bia.id, 'owner')
+    banco.changeRole(ws, bia.id, 'owner')
     const ok = await ana('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(ok.status).toBe(200)
     expect(banco.workspace(ws)).not.toBeNull()
-    expect(banco.membros(ws).map((m) => m.id)).toEqual([bia.id])
+    expect(banco.members(ws).map((m) => m.id)).toEqual([bia.id])
     expect((await ana('GET', '/api/account')).dados.pessoa).toBeNull()
     expect(
       (await ana('POST', '/api/account/sign-in', { email: 'ana@ex.com', senha: '12345678' })).status,
     ).toBe(401)
-    expect(banco.pessoa(pessoaId ?? '')).toBeNull()
+    expect(banco.person(pessoaId ?? '')).toBeNull()
   })
 
   test('sole owner and only on the team deletes the workspace too', async () => {
@@ -101,13 +101,13 @@ describe('delete your own account (#635)', () => {
     const sem = await zeca('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(sem.status).toBe(401)
     expect(sem.dados.precisaCodigo).toBe(true)
-    expect(banco.pessoaPorEmail('zeca@ex.com')).not.toBeNull()
+    expect(banco.personByEmail('zeca@ex.com')).not.toBeNull()
     const com = await zeca('DELETE', '/api/account', {
       senha: '12345678',
       confirma: true,
       codigo: codigoTotp(i.dados.segredo, Date.now() + 30_000),
     })
     expect(com.status).toBe(200)
-    expect(banco.pessoaPorEmail('zeca@ex.com')).toBeNull()
+    expect(banco.personByEmail('zeca@ex.com')).toBeNull()
   })
 })

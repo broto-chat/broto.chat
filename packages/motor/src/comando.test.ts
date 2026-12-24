@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { LIMITES_COMANDO, rodaComLimites } from './comando'
 import { ferramenta } from './ferramentas'
@@ -46,10 +46,10 @@ describe('limites de comando', () => {
   })
 
   test('rodar_comando leaves a trace (who, what, result) and warns of overflow, without leaking a secret', async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const agente = db.criaAgente(w.id, {
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const agente = db.createAgent(w.id, {
       nome: 'Teo',
       funcao: 'Dev',
       cor: 'turquoise',
@@ -76,7 +76,7 @@ describe('limites de comando', () => {
     expect(longo).toContain('output exceeded 4 KB')
     const lento = String(await roda('sleep 30'))
     expect(lento).toContain('passou de 1 s')
-    const eventos = db.eventos(w.id, 50, { tipo: 'comando.executado' })
+    const eventos = db.events(w.id, 50, { tipo: 'comando.executado' })
     expect(eventos).toHaveLength(3)
     const [ultimo] = eventos
     expect(ultimo?.atorId).toBe(agente.id)
@@ -88,10 +88,10 @@ describe('limites de comando', () => {
     ])
   })
   test("on the user's machine, the snapshot id goes to the trace (and a strange id does not)", async () => {
-    const db = new Banco()
-    const p = db.criaPessoa('a@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const agente = db.criaAgente(w.id, {
+    const db = new Db()
+    const p = db.createPerson('a@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const agente = db.createAgent(w.id, {
       nome: 'Teo',
       funcao: 'Dev',
       cor: 'turquoise',
@@ -119,7 +119,7 @@ describe('limites de comando', () => {
     await f.executa(ctx as never, { comando: 'echo a' })
     await f.executa(ctx as never, { comando: 'echo b' })
     const dados = db
-      .eventos(w.id, 50, { tipo: 'comando.executado' })
+      .events(w.id, 50, { tipo: 'comando.executado' })
       .map((e) => e.dados as { retrato?: string })
     expect(dados.map((d) => d.retrato).sort()).toEqual(['1765650000000-a1b2c3', undefined])
   })

@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -11,7 +11,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-busca-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -39,32 +39,32 @@ afterAll(() => {
 })
 
 test('finds by prefix and without accents, newest first, only in what the person sees', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@busca.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@busca.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const dela = banco.criaConversaRapida(ws, ana.id, seiva)
-  const a = banco.criaMensagem({
+  const dela = banco.createFastConversation(ws, ana.id, seiva)
+  const a = banco.createMessage({
     conversaId: dela.id,
     autorTipo: 'person',
     autorId: ana.id,
     texto: 'Revise a migração do faturamento',
   })
-  const b = banco.criaMensagem({
+  const b = banco.createMessage({
     conversaId: dela.id,
     autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'A migracao do faturamento está pronta.',
   })
-  banco.criaMensagem({
+  banco.createMessage({
     conversaId: dela.id,
     autorTipo: 'system',
     autorId: null,
     texto: 'faturamento arquivado',
   })
   // conversa de outra pessoa: não aparece
-  const bia = banco.criaPessoa('bia@busca.test', 'Bia', 'x')
-  const outra = banco.criaConversaRapida(ws, bia.id, seiva)
-  banco.criaMensagem({
+  const bia = banco.createPerson('bia@busca.test', 'Bia', 'x')
+  const outra = banco.createFastConversation(ws, bia.id, seiva)
+  banco.createMessage({
     conversaId: outra.id,
     autorTipo: 'person',
     autorId: bia.id,
@@ -80,7 +80,7 @@ test('finds by prefix and without accents, newest first, only in what the person
   expect(so.dados.map((x: { id: string }) => x.id)).toEqual([b.id])
 
   // editar a mensagem atualiza o índice
-  banco.atualizaMensagem(a.id, { texto: 'Revise o contrato' })
+  banco.updateMessage(a.id, { texto: 'Revise o contrato' })
   const depois = await pede(`/api/w/${ws}/messages/search?q=fatura`)
   expect(depois.dados.map((x: { id: string }) => x.id)).toEqual([b.id])
   expect(

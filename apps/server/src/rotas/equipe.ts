@@ -51,14 +51,14 @@ export function rotas({
   }
 
   const aplicaSupervisor = (ws: Workspace, s: Department, antes: Id | null) => {
-    for (const a of db.agentes(ws.id)) {
+    for (const a of db.agents(ws.id)) {
       if (a.setorId !== s.id) continue
       let respondeA = a.respondeA
       if (antes && respondeA === antes) respondeA = null
-      if (s.supervisorId && a.id !== s.supervisorId && !createCycle(a.id, s.supervisorId, db.agentes(ws.id)))
+      if (s.supervisorId && a.id !== s.supervisorId && !createCycle(a.id, s.supervisorId, db.agents(ws.id)))
         respondeA = s.supervisorId
       if (respondeA !== a.respondeA) {
-        const novo = db.atualizaAgente(a.id, { respondeA })
+        const novo = db.updateAgent(a.id, { respondeA })
         if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
       }
     }
@@ -68,9 +68,9 @@ export function rotas({
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
     const b = await corpo(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
-    if (db.setores(ws.id).some((s) => s.nome.toLowerCase() === b.nome.toLowerCase()))
+    if (db.departments(ws.id).some((s) => s.nome.toLowerCase() === b.nome.toLowerCase()))
       throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
-    const s = db.criaSetor(ws.id, {
+    const s = db.createDepartment(ws.id, {
       nome: b.nome,
       cor: b.cor,
       responsavelId: b.responsavelId ?? c.get('pessoa').id,
@@ -84,12 +84,12 @@ export function rotas({
       depois: { nome: s.nome, cor: s.cor },
     })
     for (const id of b.agentes) {
-      const a = db.agente(id)
+      const a = db.agent(id)
       if (a?.workspaceId !== ws.id) continue
-      const novo = db.atualizaAgente(a.id, { setorId: s.id })
+      const novo = db.updateAgent(a.id, { setorId: s.id })
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'setor.criado',
       atorTipo: 'person',
@@ -103,22 +103,22 @@ export function rotas({
 
   w.patch('/departments/:id', async (c) => {
     const ws = c.get('workspace')
-    const s = doWs(db.setor(c.req.param('id')), ws)
+    const s = doWs(db.department(c.req.param('id')), ws)
     exigeSetor(c, s)
     const b = await corpo(c, esquemaSetor.partial())
     if (b.autonomia) exige(c, 'autonomia.gerenciar')
     if (
       b.nome &&
       b.nome.toLowerCase() !== s.nome.toLowerCase() &&
-      db.setores(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
+      db.departments(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
       throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
     for (const k of ['responsavelId', 'substitutoId'] as const) {
       const id = b[k]
-      if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
+      if (id && !db.member(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
     }
-    if (b.supervisorId) doWs(db.agente(b.supervisorId), ws)
-    const novo = db.atualizaSetor(s.id, b) as Department
+    if (b.supervisorId) doWs(db.agent(b.supervisorId), ws)
+    const novo = db.updateDepartment(s.id, b) as Department
     registraMudancaDaTela(c, {
       alvoTipo: 'setor',
       alvoId: s.id,
@@ -129,7 +129,7 @@ export function rotas({
     })
     if (b.supervisorId !== undefined && b.supervisorId !== s.supervisorId)
       aplicaSupervisor(ws, novo, s.supervisorId)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'setor.alterado',
       atorTipo: 'person',
@@ -146,24 +146,24 @@ export function rotas({
     exige(c, 'equipe.organizar')
     const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
     b.ids.forEach((id, i) => {
-      const s = db.setor(id)
+      const s = db.department(id)
       if (s?.workspaceId !== ws.id) return
-      const novo = db.atualizaSetor(id, { ordem: i })
+      const novo = db.updateDepartment(id, { ordem: i })
       if (novo) avisa(ws.id, { tipo: 'setor', setor: novo })
     })
-    return c.json(db.setores(ws.id))
+    return c.json(db.departments(ws.id))
   })
 
   w.delete('/departments/:id', (c) => {
     const ws = c.get('workspace')
-    const s = doWs(db.setor(c.req.param('id')), ws)
+    const s = doWs(db.department(c.req.param('id')), ws)
     exige(c, 'equipe.organizar')
-    const dele = db.agentes(ws.id).filter((a) => a.setorId === s.id)
+    const dele = db.agents(ws.id).filter((a) => a.setorId === s.id)
     const membrosDele = db
-      .membros(ws.id)
+      .members(ws.id)
       .filter((x) => x.setores.includes(s.id))
       .map((x) => x.id)
-    db.apagaSetor(s.id)
+    db.deleteDepartment(s.id)
     registraMudancaDaTela(c, {
       alvoTipo: 'setor',
       alvoId: s.id,
@@ -173,10 +173,10 @@ export function rotas({
       depois: { apagado: true },
     })
     for (const a of dele) {
-      const novo = db.agente(a.id)
+      const novo = db.agent(a.id)
       if (novo) avisa(ws.id, { tipo: 'agente', agente: novo })
     }
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'setor.apagado',
       atorTipo: 'person',
@@ -213,7 +213,7 @@ export function rotas({
     const recusados: { id: Id; nome: string; motivo: string }[] = []
     const perms = permissoes(c)
     for (const { id, ...m } of b.itens) {
-      const a = db.agente(id)
+      const a = db.agent(id)
       if (a?.workspaceId !== ws.id) continue
       if (!manageAgent(c.get('pessoa').id, a, perms)) {
         recusados.push({ id, nome: a.nome, motivo: tr(c, 'only whoever manages it can change this') })
@@ -226,12 +226,12 @@ export function rotas({
         recusados.push({ id, nome: a.nome, motivo: (e as Error).message })
         continue
       }
-      const novo = db.atualizaAgente(a.id, m) as Agent
+      const novo = db.updateAgent(a.id, m) as Agent
       feitos.push(novo)
       avisa(ws.id, { tipo: 'agente', agente: novo })
     }
     if (feitos.length)
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'agente.lote',
         atorTipo: 'person',
@@ -272,11 +272,11 @@ export function rotas({
     const b = await corpo(c, esquemaCargo)
     if (
       ['dono', 'owner', 'admin', 'membro', 'member', 'todos'].includes(b.nome.toLowerCase()) ||
-      db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
+      db.teamRoles(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
     )
       throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     exigeDarPermissoes(c, b.permissoes)
-    const ct = db.criaCargoTime(ws.id, b)
+    const ct = db.createTeamRole(ws.id, b)
     registraMudancaDaTela(c, {
       alvoTipo: 'cargo',
       alvoId: ct.id,
@@ -285,7 +285,7 @@ export function rotas({
       antes: null,
       depois: { ...b },
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'cargo.criado',
       atorTipo: 'person',
@@ -299,17 +299,17 @@ export function rotas({
 
   w.patch('/roles/:id', async (c) => {
     const ws = c.get('workspace')
-    const ct = doWs(db.cargoTime(c.req.param('id')), ws)
+    const ct = doWs(db.teamRole(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
     const b = await corpo(c, esquemaCargo.partial())
     if (
       b.nome &&
       b.nome.toLowerCase() !== ct.nome.toLowerCase() &&
-      db.cargosTime(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
+      db.teamRoles(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
       throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     if (b.permissoes) exigeDarPermissoes(c, b.permissoes, ct.permissoes)
-    const novo = db.atualizaCargoTime(ct.id, b) as TeamRole
+    const novo = db.updateTeamRole(ct.id, b) as TeamRole
     registraMudancaDaTela(c, {
       alvoTipo: 'cargo',
       alvoId: ct.id,
@@ -318,7 +318,7 @@ export function rotas({
       antes: Object.fromEntries(Object.keys(b).map((k) => [k, ct[k as keyof typeof b]])),
       depois: { ...b },
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'cargo.alterado',
       atorTipo: 'person',
@@ -332,13 +332,13 @@ export function rotas({
 
   w.delete('/roles/:id', (c) => {
     const ws = c.get('workspace')
-    const ct = doWs(db.cargoTime(c.req.param('id')), ws)
+    const ct = doWs(db.teamRole(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
     const tinham = db
-      .membros(ws.id)
+      .members(ws.id)
       .filter((x) => x.cargos.includes(ct.id))
       .map((x) => x.id)
-    db.apagaCargoTime(ws.id, ct.id)
+    db.deleteTeamRole(ws.id, ct.id)
     registraMudancaDaTela(c, {
       alvoTipo: 'cargo',
       alvoId: ct.id,
@@ -347,7 +347,7 @@ export function rotas({
       antes: { cargo: ct, membros: tinham },
       depois: { apagado: true },
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'cargo.apagado',
       atorTipo: 'person',
@@ -363,18 +363,18 @@ export function rotas({
   w.get('/team/map', (c) => {
     const ws = c.get('workspace')
     const canais = db
-      .conversasDe(ws.id, c.get('pessoa').id)
+      .conversationsOf(ws.id, c.get('pessoa').id)
       .filter((x) => x.tipo === 'channel')
       .map((x) => ({
         id: x.id,
         nome: x.nome,
         agentes: db
-          .participantes(x.id)
+          .participants(x.id)
           .filter((p) => p.tipo === 'agent')
           .map((p) => p.id),
       }))
     const ajudas = new Map<string, { de: Id; para: Id; vezes: number }>()
-    for (const e of db.eventos(ws.id, 500, { tipo: 'agente.chamou', desde: Date.now() - 86_400_000 })) {
+    for (const e of db.events(ws.id, 500, { tipo: 'agente.chamou', desde: Date.now() - 86_400_000 })) {
       const de = e.atorId
       const para = typeof e.dados.para === 'string' ? e.dados.para : null
       if (!de || !para) continue
@@ -396,18 +396,18 @@ export function rotas({
         para: z.string().nullable(),
       }),
     )
-    const a = doWs(db.agente(b.agenteId), ws)
+    const a = doWs(db.agent(b.agenteId), ws)
     const perms = permissoes(c)
     if (!manageAgent(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
       throw new ErroPedido(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
-    const de = b.de ? doWs(db.conversa(b.de), ws) : null
-    const para = b.para ? doWs(db.conversa(b.para), ws) : null
+    const de = b.de ? doWs(db.conversation(b.de), ws) : null
+    const para = b.para ? doWs(db.conversation(b.para), ws) : null
     if (para) {
       exigeNoCanal(c, para, 'chamar')
-      db.adicionaParticipante(para.id, { tipo: 'agent', id: a.id })
+      db.addParticipant(para.id, { tipo: 'agent', id: a.id })
     }
-    if (de && de.id !== para?.id) db.removeParticipante(de.id, { tipo: 'agent', id: a.id })
-    db.registra({
+    if (de && de.id !== para?.id) db.removeParticipant(de.id, { tipo: 'agent', id: a.id })
+    db.register({
       workspaceId: ws.id,
       tipo: 'agente.canal',
       atorTipo: 'person',
@@ -420,7 +420,7 @@ export function rotas({
       dados: { agenteId: a.id, de: de?.id ?? null, para: para?.id ?? null },
     })
     for (const x of [de, para])
-      if (x) avisa(ws.id, { tipo: 'conversa', conversa: db.conversa(x.id) as Conversation })
+      if (x) avisa(ws.id, { tipo: 'conversa', conversa: db.conversation(x.id) as Conversation })
     return c.json({ ok: true })
   })
 
@@ -430,10 +430,10 @@ export function rotas({
     const dias = Number(c.req.query('dias') ?? 0)
     const desde = dias > 0 ? Date.now() - Math.min(365, dias) * 86_400_000 : monthStart()
     const todos = permissoes(c).has('custos.ver')
-    const membros = db.membros(ws.id)
-    const agentes = db.agentes(ws.id, true)
-    const somados = usageSumByPerson(db.execucoesDesde(ws.id, desde), precoDe(ws), donoDe)
-    const mesAtual = usageSumByPerson(db.execucoesDesde(ws.id, monthStart()), precoDe(ws), donoDe)
+    const membros = db.members(ws.id)
+    const agentes = db.agents(ws.id, true)
+    const somados = usageSumByPerson(db.runsSince(ws.id, desde), precoDe(ws), donoDe)
+    const mesAtual = usageSumByPerson(db.runsSince(ws.id, monthStart()), precoDe(ws), donoDe)
     const pessoas = membros
       .filter((m) => todos || m.id === p.id)
       .map((m) => {
@@ -452,7 +452,7 @@ export function rotas({
         }
       })
     const agora = db
-      .execucoes(ws.id, { estados: ['running', 'waiting', 'queued'], limite: 50 })
+      .runs(ws.id, { estados: ['running', 'waiting', 'queued'], limite: 50 })
       .filter((e) => todos || e.pessoaId === p.id)
       .map((e) => ({
         id: e.id,

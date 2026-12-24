@@ -440,6 +440,7 @@ interface Simbolo {
   exportado: boolean
   pacote: string
   classePai?: string
+  familia?: string[]
 }
 
 interface Local {
@@ -616,6 +617,131 @@ interface Proposta {
   motivoRecusa?: string
 }
 
+interface LiteralDeChave {
+  arquivo: string
+  inicio: number
+  tamanho: number
+  objeto: ts.TypeNode
+}
+
+const coletaLiteraisDeChave = (
+  programa: ts.Program,
+  arquivos: Set<string>,
+): Map<string, LiteralDeChave[]> => {
+  const mapa = new Map<string, LiteralDeChave[]>()
+  const adiciona = (sf: ts.SourceFile, alvo: ts.TypeNode, objeto: ts.TypeNode) => {
+    const nos = ts.isUnionTypeNode(alvo) ? alvo.types : [alvo]
+    for (const n of nos) {
+      if (ts.isLiteralTypeNode(n) && ts.isStringLiteral(n.literal)) {
+        const l = mapa.get(n.literal.text) ?? []
+        l.push({
+          arquivo: sf.fileName,
+          inicio: n.literal.getStart(sf) + 1,
+          tamanho: n.literal.text.length,
+          objeto,
+        })
+        mapa.set(n.literal.text, l)
+      }
+    }
+  }
+  for (const sf of programa.getSourceFiles()) {
+    if (!arquivos.has(sf.fileName)) continue
+    const visita = (no: ts.Node): void => {
+      if (ts.isIndexedAccessTypeNode(no)) adiciona(sf, no.indexType, no.objectType)
+      else if (
+        ts.isTypeReferenceNode(no) &&
+        ts.isIdentifier(no.typeName) &&
+        ['Pick', 'Omit'].includes(no.typeName.text) &&
+        no.typeArguments?.length === 2
+      )
+        adiciona(sf, no.typeArguments[1] as ts.TypeNode, no.typeArguments[0] as ts.TypeNode)
+      ts.forEachChild(no, visita)
+    }
+    visita(sf)
+  }
+  return mapa
+}
+
+interface Hierarquia {
+  bases: Map<ts.Node, Set<ts.Node>>
+  derivadas: Map<ts.Node, Set<ts.Node>>
+}
+
+const declaracaoDe = (s: ts.Symbol | undefined): ts.Node | undefined =>
+  s?.declarations?.find((d) => ts.isClassLike(d))
+
+const montaHierarquia = (programa: ts.Program, checker: ts.TypeChecker): Hierarquia => {
+  const h: Hierarquia = { bases: new Map(), derivadas: new Map() }
+  const liga = (mapa: Map<ts.Node, Set<ts.Node>>, de: ts.Node, para: ts.Node) =>
+    mapa.set(de, new Set([...(mapa.get(de) ?? []), para]))
+  for (const sf of programa.getSourceFiles()) {
+    if (
+      programa.isSourceFileDefaultLibrary(sf) ||
+      programa.isSourceFileFromExternalLibrary(sf) ||
+      sf.fileName.includes('/node_modules/')
+    )
+      continue
+    const visita = (no: ts.Node): void => {
+      if (ts.isClassDeclaration(no) || ts.isClassExpression(no)) {
+        const heranca = no.heritageClauses?.find((c) => c.token === ts.SyntaxKind.ExtendsKeyword)
+        const expr = heranca?.types[0]?.expression
+        let base = expr ? checker.getSymbolAtLocation(expr) : undefined
+        if (base && base.flags & ts.SymbolFlags.Alias) base = checker.getAliasedSymbol(base)
+        const decl = declaracaoDe(base)
+        if (decl) {
+          liga(h.bases, no, decl)
+          liga(h.derivadas, decl, no)
+        }
+      }
+      ts.forEachChild(no, visita)
+    }
+    visita(sf)
+  }
+  return h
+}
+
+const fecho = (inicio: ts.Node, mapa: Map<ts.Node, Set<ts.Node>>): Set<ts.Node> => {
+  const visto = new Set<ts.Node>()
+  const fila = [inicio]
+  while (fila.length > 0) {
+    const atual = fila.pop() as ts.Node
+    for (const n of mapa.get(atual) ?? []) {
+      if (!visto.has(n)) {
+        visto.add(n)
+        fila.push(n)
+      }
+    }
+  }
+  return visto
+}
+
+const membrosDe = (c: ts.Node): Set<string> => {
+  const nomes = new Set<string>()
+  if (!ts.isClassLike(c)) return nomes
+  for (const m of c.members)
+    if (m.name && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name))) nomes.add(m.name.text)
+  return nomes
+}
+
+const conflitoDeMembro = (h: Hierarquia, sf: ts.SourceFile, s: Simbolo): string | undefined => {
+  const no = buscaNo(sf, s.posicao)
+  const classe = no ? ts.findAncestor(no, (n): n is ts.ClassLikeDeclaration => ts.isClassLike(n)) : undefined
+  if (!classe) return undefined
+  const familia = new Set<ts.Node>([classe, ...fecho(classe, h.bases), ...fecho(classe, h.derivadas)])
+  for (const c of familia) {
+    if (membrosDe(c).has(s.novo)) return `membro ${s.novo} ja existe na familia de ${s.classePai ?? '?'}`
+  }
+  s.familia = [
+    ...new Set([
+      ...(s.familia ?? []),
+      ...[...familia].map(
+        (c) => `${(c as ts.ClassLikeDeclaration).name?.text ?? '?'}@${c.getSourceFile().fileName}`,
+      ),
+    ]),
+  ]
+  return undefined
+}
+
 const SIGNIFICADO =
   ts.SymbolFlags.Value | ts.SymbolFlags.Type | ts.SymbolFlags.Namespace | ts.SymbolFlags.Alias
 
@@ -662,6 +788,8 @@ const calculaPropostas = (
     const programa = servico.getProgram()
     if (!programa) continue
     const checker = programa.getTypeChecker()
+    const chaves = coletaLiteraisDeChave(programa, conjunto)
+    const hierarquia = montaHierarquia(programa, checker)
     const porSimbolo = new Map<ts.Symbol, Proposta>()
     for (const prop of candidatos) {
       const sfDecl = programa.getSourceFile(prop.simbolo.arquivo)
@@ -673,6 +801,13 @@ const calculaPropostas = (
       const s = prop.simbolo
       const sf = programa.getSourceFile(s.arquivo)
       if (!sf) continue
+      if (s.tipo === 'method') {
+        const conflito = conflitoDeMembro(hierarquia, sf, s)
+        if (conflito) {
+          prop.motivoRecusa = conflito
+          continue
+        }
+      }
       const locais = servico.findRenameLocations(s.arquivo, s.posicao, false, false, {
         providePrefixAndSuffixTextForRename: true,
       })
@@ -705,7 +840,12 @@ const calculaPropostas = (
           }
           const irma = visiveis.find((v) => {
             const outra = porSimbolo.get(checker.getExportSymbolOfSymbol(v))
-            return outra !== undefined && outra !== prop && outra.simbolo.novo === s.novo
+            return (
+              outra !== undefined &&
+              outra !== prop &&
+              outra.simbolo.novo === s.novo &&
+              !(outra.simbolo.antigo === s.antigo && outra.simbolo.arquivo === s.arquivo)
+            )
           })
           if (irma && !PROPRIEDADE_NOME(no)) {
             prop.motivoRecusa = `outro simbolo tambem vira ${s.novo} em ${relative(RAIZ, l.fileName)}`
@@ -720,6 +860,28 @@ const calculaPropostas = (
             prefixo: l.prefixText ?? '',
             sufixo: l.suffixText ?? '',
           })
+        }
+      }
+      if (s.tipo === 'method' && !prop.motivoRecusa) {
+        for (const lit of chaves.get(s.antigo) ?? []) {
+          const tipoObjeto = checker.getTypeFromTypeNode(lit.objeto)
+          const propriedade = tipoObjeto.getProperty(s.antigo)
+          const declaracao = buscaNo(sf, s.posicao)?.parent
+          if (
+            !propriedade ||
+            !declaracao ||
+            !propriedade.declarations?.includes(declaracao as ts.Declaration)
+          )
+            continue
+          if (!prop.locais.some((x) => x.arquivo === lit.arquivo && x.inicio === lit.inicio)) {
+            prop.locais.push({
+              arquivo: lit.arquivo,
+              inicio: lit.inicio,
+              tamanho: lit.tamanho,
+              prefixo: '',
+              sufixo: '',
+            })
+          }
         }
       }
     }
@@ -753,6 +915,27 @@ const nomesDoTopo = (arquivos: string[]): Set<string> => {
 }
 
 const resolveConflitos = (propostas: Proposta[], topos: Map<string, Set<string>>) => {
+  const metodos = new Map<string, Proposta[]>()
+  for (const p of propostas) {
+    if (p.motivoRecusa || p.simbolo.tipo !== 'method') continue
+    const l = metodos.get(p.simbolo.novo) ?? []
+    l.push(p)
+    metodos.set(p.simbolo.novo, l)
+  }
+  for (const [novo, ps] of metodos) {
+    for (let i = 0; i < ps.length; i++) {
+      for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i] as Proposta
+        const b = ps[j] as Proposta
+        if (a.simbolo.antigo === b.simbolo.antigo && a.simbolo.classePai === b.simbolo.classePai) continue
+        const fa = new Set(a.simbolo.familia ?? [])
+        if ((b.simbolo.familia ?? []).some((c) => fa.has(c))) {
+          a.motivoRecusa ??= `membro ${novo} igual na familia de ${a.simbolo.classePai ?? '?'}`
+          b.motivoRecusa ??= `membro ${novo} igual na familia de ${b.simbolo.classePai ?? '?'}`
+        }
+      }
+    }
+  }
   const porNomeNoPacote = new Map<string, Proposta[]>()
   for (const p of propostas) {
     if (p.motivoRecusa || !p.simbolo.exportado || p.simbolo.tipo === 'method') continue
@@ -764,7 +947,7 @@ const resolveConflitos = (propostas: Proposta[], topos: Map<string, Set<string>>
       p.motivoRecusa = `ja existe ${p.simbolo.novo} no pacote`
   }
   for (const ps of porNomeNoPacote.values())
-    if (ps.length > 1)
+    if (new Set(ps.map((p) => `${p.simbolo.arquivo}\0${p.simbolo.antigo}`)).size > 1)
       for (const p of ps) p.motivoRecusa ??= `dois simbolos do pacote viram ${p.simbolo.novo}`
   const porSpan = new Map<string, Proposta[]>()
   for (const p of propostas) {
@@ -778,13 +961,31 @@ const resolveConflitos = (propostas: Proposta[], topos: Map<string, Set<string>>
   }
   for (const [k, ps] of porSpan) {
     const unicos = [...new Set(ps)]
-    if (unicos.length > 1)
+    const primeiro = unicos[0]
+    const mesmos = unicos.every(
+      (p) =>
+        p.simbolo.antigo === primeiro?.simbolo.antigo &&
+        p.simbolo.novo === primeiro?.simbolo.novo &&
+        p.simbolo.arquivo === primeiro?.simbolo.arquivo,
+    )
+    if (unicos.length > 1 && !mesmos)
       for (const p of unicos) p.motivoRecusa = `edicao sobreposta em ${relative(RAIZ, k)}`
   }
 }
 
 const relatorio = (propostas: Proposta[], ignorados: Map<string, string[]>) => {
-  const aplicaveis = propostas.filter((p) => !p.motivoRecusa)
+  const vistos = new Set<string>()
+  const aplicaveis = propostas.filter((p) => {
+    if (p.motivoRecusa) return false
+    const posicoes = p.locais
+      .map((l) => l.inicio)
+      .sort((a, b) => a - b)
+      .join(',')
+    const chave = `${p.simbolo.arquivo}\0${p.simbolo.antigo}\0${p.simbolo.novo}\0${posicoes}`
+    if (vistos.has(chave)) return false
+    vistos.add(chave)
+    return true
+  })
   const recusadas = propostas.filter((p) => p.motivoRecusa)
   const porTipo = new Map<string, number>()
   for (const p of aplicaveis) porTipo.set(p.simbolo.tipo, (porTipo.get(p.simbolo.tipo) ?? 0) + 1)
@@ -875,8 +1076,8 @@ const coletaPropriedades = (rastreados: string[]): Set<string> => {
 
 const atualizaTextos = (pacotes: string[]) => {
   const mapa = new Map<string, Set<string>>()
-  for (const pacote of pacotes) {
-    const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${pacote}.json`)
+  {
+    const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${pacotes.join('-')}.json`)
     const dados = JSON.parse(readFileSync(arq, 'utf8')) as {
       aplicaveis: { antigo: string; novo: string; global: boolean; tipo: string }[]
     }
@@ -1244,7 +1445,7 @@ if (import.meta.main) {
     resolveConflitos(propostas, topos)
     const repetir = new Set(
       propostas
-        .filter((p) => p.motivoRecusa && /^(colide|outro simbolo|dois simbolos)/.test(p.motivoRecusa))
+        .filter((p) => p.motivoRecusa && /^(colide|outro simbolo|dois simbolos|membro)/.test(p.motivoRecusa))
         .map(chaveDe),
     )
     const qualificar = new Set(

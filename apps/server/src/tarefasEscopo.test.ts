@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -9,7 +9,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-tarefas-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -59,8 +59,8 @@ test('archive done only takes tasks in the scope of the requester (#700)', async
     })
   ).dados.pessoa.id
 
-  const setor = banco.criaSetor(ws, { nome: 'Financeiro', cor: 'verde' })
-  const otto = banco.criaAgente(ws, {
+  const setor = banco.createDepartment(ws, { nome: 'Financeiro', cor: 'verde' })
+  const otto = banco.createAgent(ws, {
     nome: 'Otto',
     funcao: 'Financeiro',
     cor: 'verde',
@@ -69,25 +69,25 @@ test('archive done only takes tasks in the scope of the requester (#700)', async
     modelo: 'x',
     setorId: setor.id,
   })
-  banco.mudaVisaoDoMembro(ws, biaId, { escopo: 'proprio' })
+  banco.changeMemberView(ws, biaId, { escopo: 'proprio' })
 
-  const alheia = banco.criaTarefa({
+  const alheia = banco.createTask({
     workspaceId: ws,
     titulo: 'fechar o caixa',
     agenteId: otto.id,
     estado: 'done',
   })
-  const solta = banco.criaTarefa({ workspaceId: ws, titulo: 'sem agente', estado: 'done' })
+  const solta = banco.createTask({ workspaceId: ws, titulo: 'sem agente', estado: 'done' })
 
   // Bia não vê o Otto: a tarefa dele nem aparece para ela
   const lista = await bia('GET', `/api/w/${ws}/tasks`)
   expect(lista.dados.map((t: Json) => t.id)).not.toContain(alheia.id)
 
   expect((await bia('POST', `/api/w/${ws}/tasks/archive-done`)).status).toBe(200)
-  expect(banco.tarefa(alheia.id)?.arquivada).toBe(false)
-  expect(banco.tarefa(solta.id)?.arquivada).toBe(true)
+  expect(banco.task(alheia.id)?.arquivada).toBe(false)
+  expect(banco.task(solta.id)?.arquivada).toBe(true)
 
   // quem vê tudo arquiva o resto
   expect((await ana('POST', `/api/w/${ws}/tasks/archive-done`)).status).toBe(200)
-  expect(banco.tarefa(alheia.id)?.arquivada).toBe(true)
+  expect(banco.task(alheia.id)?.arquivada).toBe(true)
 })

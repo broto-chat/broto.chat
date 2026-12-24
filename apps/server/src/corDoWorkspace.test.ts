@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -30,7 +30,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  app = criaApp({ config: cfg, db: new Banco(), cifra: await criaCifra('s'.repeat(32)) })
+  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('s'.repeat(32)) })
   const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@cor.test',

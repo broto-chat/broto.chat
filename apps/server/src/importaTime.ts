@@ -1,5 +1,5 @@
-import type { Banco } from '@broto/db'
-import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
+import type { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { nomeDeHabilidade, proxima, valida } from '@broto/motor'
 import {
   type Agent,
@@ -26,7 +26,7 @@ import {
 } from '@broto/tipos'
 
 export interface DepsImportacao {
-  db: Banco
+  db: Db
   direta: (wsId: Id, pessoaId: Id, agente: Agent) => Conversation
   avisa: (wsId: Id, aviso: never) => void
 }
@@ -88,7 +88,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   const p = ped.pacote
   const quer = ped.escolha ? new Set(ped.escolha) : null
   const escolhido = (tipo: ItemType, chave: string) => !quer || quer.has(chaveDe(tipo, chave))
-  const ja = db.importados(ws.id, pessoaId, p.origem.app, p.origem.ref)
+  const ja = db.imported(ws.id, pessoaId, p.origem.app, p.origem.ref)
   const existe = (tipo: ItemType, chave: string, vivo: (id: Id) => boolean) => {
     const r = ja.get(chaveDe(tipo, chave))
     return r && vivo(r.alvoId) ? r : null
@@ -135,19 +135,19 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       rotulo: anexos.length ? `/${nome} (+${anexos.length} arquivos)` : `/${nome}`,
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
-    const antes = existe('habilidade', h.chave, (id) => Boolean(db.habilidade(id)))
+    const antes = existe('habilidade', h.chave, (id) => Boolean(db.skill(id)))
     const imp = print(dados)
     if (antes) {
       saida.push({
         item: { ...item, acao: antes.impressao === imp ? 'igual' : 'atualizar', alvoId: antes.alvoId },
         dados,
       })
-    } else if (db.habilidadePorNome(ws.id, nome, true)) {
+    } else if (db.skillByName(ws.id, nome, true)) {
       saida.push({ item: { ...item, acao: 'pular', motivo: 'existe' }, dados })
     } else saida.push({ item, dados })
   }
 
-  const usados = new Set(db.agentes(ws.id).map((a) => a.nome.toLowerCase()))
+  const usados = new Set(db.agents(ws.id).map((a) => a.nome.toLowerCase()))
   const agentesQueVem = new Set<string>()
   for (const a of p.agentes) {
     if (!escolhido('agente', a.chave)) continue
@@ -172,11 +172,11 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
     const antes = existe('agente', a.chave, (id) => {
-      const x = db.agente(id)
+      const x = db.agent(id)
       return Boolean(x && !x.arquivado)
     })
     if (antes) {
-      const atual = db.agente(antes.alvoId) as Agent
+      const atual = db.agent(antes.alvoId) as Agent
       saida.push({
         item: {
           ...base,
@@ -199,7 +199,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   }
 
   const canaisQueVem = new Set<string>()
-  const canaisAqui = db.canais(ws.id)
+  const canaisAqui = db.channels(ws.id)
   for (const c of p.canais) {
     if (!escolhido('canal', c.chave)) continue
     const bruto = c.nome.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 80) || 'canal'
@@ -213,7 +213,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
     const desc = withoutSecret(fits(c.descricao, 500).texto)
     const dados = { nome, descricao: desc.texto, agentes }
     const imp = print({ agentes })
-    const antes = existe('canal', c.chave, (id) => Boolean(db.conversa(id)))
+    const antes = existe('canal', c.chave, (id) => Boolean(db.conversation(id)))
     const mesmoNome = canaisAqui.find((x) => x.nome.toLowerCase() === nome && !x.arquivada)
     if (antes)
       saida.push({
@@ -286,7 +286,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       ...(instr.cortou ? { cortado: ['instruction'] } : {}),
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
-    const antes = existe('rotina', r.chave, (id) => Boolean(db.rotina(id)))
+    const antes = existe('rotina', r.chave, (id) => Boolean(db.routine(id)))
     if (antes) {
       const igual = antes.impressao === imp
       saida.push({
@@ -295,7 +295,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
           rotulo: nome,
           acao: igual ? 'igual' : 'atualizar',
           alvoId: antes.alvoId,
-          desligada: !db.rotina(antes.alvoId)?.ativa,
+          desligada: !db.routine(antes.alvoId)?.ativa,
           ...marcas,
         },
         dados: { ...dados, impressao: imp },
@@ -325,7 +325,7 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
       ...(limpo.oculto ? { segredoOculto: true } : {}),
     }
     const antes = existe('memoria', m.chave, (id) =>
-      m.agente ? Boolean(db.memoria(id)) : Boolean(db.pagina(id)),
+      m.agente ? Boolean(db.memory(id)) : Boolean(db.page(id)),
     )
     if (antes)
       saida.push({
@@ -346,14 +346,10 @@ function monta(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: PedidoImp
   )
 }
 
-export function cerebroDosImportados(
-  db: Banco,
-  ws: Workspace,
-  pedido?: { provedor: Provider; modelo: string },
-) {
+export function cerebroDosImportados(db: Db, ws: Workspace, pedido?: { provedor: Provider; modelo: string }) {
   if (pedido) return pedido
   if (ws.ajustes.cerebroPadrao) return ws.ajustes.cerebroPadrao
-  const principal = ws.ajustes.principalId ? db.agente(ws.ajustes.principalId) : null
+  const principal = ws.ajustes.principalId ? db.agent(ws.ajustes.principalId) : null
   if (principal) return { provedor: principal.provedor, modelo: principal.modelo }
   return { provedor: 'demo' as Provider, modelo: 'demo' }
 }
@@ -365,7 +361,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   const previstos = monta(deps, ws, pessoaId, ped)
   const cerebro = cerebroDosImportados(db, ws, ped.cerebro)
   const marca = (item: TeamPlanItem, alvoId: Id, imp: string, adotado = false) =>
-    db.marcaImportado({
+    db.importedMark({
       workspaceId: ws.id,
       pessoaId,
       app: p.origem.app,
@@ -400,36 +396,35 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
           ...(d.anexos?.length ? { anexos: d.anexos } : {}),
         })
         let id = item.alvoId
-        if (id)
-          db.atualizaHabilidade(id, { titulo: t(d.titulo), descricao: d.descricao, instrucao: d.instrucao })
+        if (id) db.updateSkill(id, { titulo: t(d.titulo), descricao: d.descricao, instrucao: d.instrucao })
         else
-          id = db.criaHabilidade({
+          id = db.createSkill({
             workspaceId: ws.id,
             nome: t(d.nome),
             titulo: t(d.titulo),
             descricao: d.descricao,
             instrucao: t(d.instrucao),
           }).id
-        new TabelaAnexos(db).troca(id, d.anexos ?? [])
+        new AttachmentTable(db).swap(id, d.anexos ?? [])
         marca(item, id, imp)
         habilidades.push({ id, donos: d.donos as unknown as string[] })
-        const h = db.habilidade(id)
+        const h = db.skill(id)
         if (h) avisa(ws.id, { tipo: 'habilidade', habilidade: h })
         feitos.push({ ...item, alvoId: id })
       } else if (item.tipo === 'agente') {
         let a: Agent
         const modelo = subagentModel(d.modeloDaOrigem, cerebro.provedor) ?? cerebro.modelo
         if (item.alvoId) {
-          const atual = db.agente(item.alvoId) as Agent
-          a = db.atualizaAgente(item.alvoId, {
+          const atual = db.agent(item.alvoId) as Agent
+          a = db.updateAgent(item.alvoId, {
             funcao: d.funcao,
             instrucoes: d.instrucoes,
             ...(d.acessos ? { acessos: { ...atual.acessos, ...d.acessos } } : {}),
           }) as Agent
         } else {
-          const outros = db.agentes(ws.id)
+          const outros = db.agents(ws.id)
           const auto = automaticAppearance(outros.map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
-          a = db.criaAgente(ws.id, {
+          a = db.createAgent(ws.id, {
             nome: t(d.nome),
             funcao: d.funcao,
             instrucoes: d.instrucoes,
@@ -441,7 +436,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             ...(d.acessos ? { acessos: d.acessos } : {}),
             responsavelId: pessoaId,
             criadoPor: pessoaId,
-          } as Parameters<Banco['criaAgente']>[1])
+          } as Parameters<Db['createAgent']>[1])
           deps.direta(ws.id, pessoaId, a)
         }
         marca(item, a.id, t(d.impressao))
@@ -454,36 +449,36 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
           .filter((x): x is { id: Id; sempre: boolean } => Boolean(x.id))
         let id = item.alvoId
         if (!id) {
-          id = db.criaConversa(ws.id, 'channel', t(d.nome), [{ tipo: 'person', id: pessoaId }], {
+          id = db.createConversation(ws.id, 'channel', t(d.nome), [{ tipo: 'person', id: pessoaId }], {
             descricao: d.descricao,
           }).id
         }
-        const c = db.conversa(id) as Conversation
-        const ja = new Set(db.participantes(id).map((x) => `${x.tipo}:${x.id}`))
+        const c = db.conversation(id) as Conversation
+        const ja = new Set(db.participants(id).map((x) => `${x.tipo}:${x.id}`))
         if (!ja.has(`pessoa:${pessoaId}`) && !item.adotado)
-          db.adicionaParticipante(id, { tipo: 'person', id: pessoaId })
+          db.addParticipant(id, { tipo: 'person', id: pessoaId })
         for (const x of lista)
-          if (!ja.has(`agente:${x.id}`)) db.adicionaParticipante(id, { tipo: 'agent', id: x.id })
+          if (!ja.has(`agente:${x.id}`)) db.addParticipant(id, { tipo: 'agent', id: x.id })
         const respostas = { ...(c.respostas ?? {}) }
         for (const x of lista)
           if (x.sempre && !(item.adotado && ja.has(`agente:${x.id}`))) respostas[x.id] = 'sempre'
-        db.atualizaConversa(id, { respostas })
+        db.updateConversation(id, { respostas })
         marca(item, id, t(d.impressao), Boolean(item.adotado))
         canalDe.set(item.chave, id)
-        avisa(ws.id, { tipo: 'conversa', conversa: db.conversa(id) })
+        avisa(ws.id, { tipo: 'conversa', conversa: db.conversation(id) })
         feitos.push({ ...item, alvoId: id })
       } else if (item.tipo === 'rotina') {
         const agenteId = agenteDe.get(t(d.agente)) as Id
         const canal = d.canal as string | null
         const conversaId = canal
           ? (canalDe.get(canal) ?? null)
-          : deps.direta(ws.id, pessoaId, db.agente(agenteId) as Agent).id
+          : deps.direta(ws.id, pessoaId, db.agent(agenteId) as Agent).id
         const quando = d.quando as string
         const webhook = quando === 'webhook'
         let id = item.alvoId
         if (id) {
-          const atual = db.rotina(id)
-          db.atualizaRotina(id, {
+          const atual = db.routine(id)
+          db.updateRoutine(id, {
             nome: t(d.nome),
             instrucao: t(d.instrucao),
             ...(webhook ? {} : { quando }),
@@ -492,7 +487,7 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
               : {}),
           })
         } else {
-          const r = db.criaRotina({
+          const r = db.createRoutine({
             workspaceId: ws.id,
             agenteId,
             nome: t(d.nome),
@@ -503,11 +498,11 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
             proximaEm: quando === 'once' ? (d.em as number) : null,
           })
-          db.atualizaRotina(r.id, { ativa: false })
+          db.updateRoutine(r.id, { ativa: false })
           id = r.id
         }
         marca(item, id, t(d.impressao))
-        const r = db.rotina(id)
+        const r = db.routine(id)
         if (r) avisa(ws.id, { tipo: 'rotina', rotina: r })
         feitos.push({ ...item, alvoId: id })
       } else if (item.tipo === 'memoria') {
@@ -516,9 +511,9 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
         let id = item.alvoId
         if (agente) {
           const texto = titulo ? `${titulo}: ${d.texto}` : (d.texto as string)
-          if (id) db.atualizaMemoria(id, { texto })
+          if (id) db.updateMemory(id, { texto })
           else
-            id = db.criaMemoria({
+            id = db.createMemory({
               workspaceId: ws.id,
               agenteId: agenteDe.get(agente) as Id,
               texto,
@@ -538,10 +533,10 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
             tags: n.tags.slice(0, 20),
             ...(d.sempre === true ? { sempre: true } : {}),
           }
-          if (id) db.atualizaPagina(id, { ...dadosPagina, editorTipo: 'person', editorId: pessoaId })
+          if (id) db.updatePage(id, { ...dadosPagina, editorTipo: 'person', editorId: pessoaId })
           else {
-            const slug = db.paginaPorSlug(ws.id, n.slug) ? `${n.slug}-${item.chave.slice(0, 8)}` : n.slug
-            id = db.criaPagina({
+            const slug = db.pageBySlug(ws.id, n.slug) ? `${n.slug}-${item.chave.slice(0, 8)}` : n.slug
+            id = db.createPage({
               workspaceId: ws.id,
               slug,
               ...dadosPagina,
@@ -559,9 +554,9 @@ export function aplica(deps: DepsImportacao, ws: Workspace, pessoaId: Id, ped: P
   }
   for (const h of habilidades) {
     const donos = h.donos.map((k) => agenteDe.get(k)).filter(Boolean) as Id[]
-    if (donos.length === 1) db.atualizaHabilidade(h.id, { agenteId: donos[0] })
+    if (donos.length === 1) db.updateSkill(h.id, { agenteId: donos[0] })
   }
-  db.registra({
+  db.register({
     workspaceId: ws.id,
     tipo: 'time.importado',
     atorTipo: 'person',

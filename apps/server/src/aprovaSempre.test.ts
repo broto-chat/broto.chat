@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -14,7 +14,7 @@ import { criaCifra } from './cifra'
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-sempre-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
@@ -48,8 +48,8 @@ afterAll(() => {
 })
 
 const pedido = (agenteId: string, ferramenta: string, chamada: string, extra: object = {}) => {
-  const e = banco.criaExecucao({ workspaceId: ws, agenteId, pedido: 'x' })
-  return banco.criaAprovacao({
+  const e = banco.createRun({ workspaceId: ws, agenteId, pedido: 'x' })
+  return banco.createApproval({
     workspaceId: ws,
     execucaoId: e.id,
     agenteId,
@@ -67,9 +67,9 @@ const pedido = (agenteId: string, ferramenta: string, chamada: string, extra: ob
 }
 
 test('approve always resolves the equal pending requests; those of another tool or agent, not', async () => {
-  const [seiva] = banco.agentes(ws)
+  const [seiva] = banco.agents(ws)
   const ag = seiva?.id ?? ''
-  const outro = banco.criaAgente(ws, {
+  const outro = banco.createAgent(ws, {
     nome: 'Rui',
     funcao: 'Dev',
     cor: 'bleu',
@@ -85,9 +85,9 @@ test('approve always resolves the equal pending requests; those of another tool 
   const c1 = pedido(outro.id, 'rodar_comando', 'c5')
   const r = await pede('POST', `/api/w/${ws}/approvals/${a1.id}`, { decisao: 'approved', sempre: true })
   expect(r.status).toBe(200)
-  expect(banco.aprovacao(a2.id)?.estado).toBe('approved')
-  expect(banco.aprovacao(a3.id)?.estado).toBe('pending')
-  expect(banco.aprovacao(b1.id)?.estado).toBe('pending')
-  expect(banco.aprovacao(c1.id)?.estado).toBe('pending')
-  expect(banco.agente(ag)?.sempreAprovado).toContain('rodar_comando')
+  expect(banco.approval(a2.id)?.estado).toBe('approved')
+  expect(banco.approval(a3.id)?.estado).toBe('pending')
+  expect(banco.approval(b1.id)?.estado).toBe('pending')
+  expect(banco.approval(c1.id)?.estado).toBe('pending')
+  expect(banco.agent(ag)?.sempreAprovado).toContain('rodar_comando')
 })

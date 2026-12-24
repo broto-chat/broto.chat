@@ -150,7 +150,7 @@
   "alocacao-no-quadro": {},
   "arquivo-grande": {
     "apps/desktop/src/principal/inicio/main.ts": 1135,
-    "packages/db/src/migracoes.ts": 1039,
+    "packages/db/src/migrations.ts": 1039,
     "packages/mascote/src/motor/reacoes.ts": 997
   },
   "temporaria-de-teste": {},

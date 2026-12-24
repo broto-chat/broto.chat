@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { cadastroAberto, config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -18,7 +18,7 @@ const sobe = async (env: Record<string, string>) => {
   dirs.push(dir)
   const a = criaApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', ...env }),
-    db: new Banco(),
+    db: new Db(),
     cifra: await criaCifra('c'.repeat(32)),
   })
   apps.push(a)

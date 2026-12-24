@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -28,7 +28,7 @@ describe('chunks and decisions', () => {
 
 const TOKEN_BOT = '123456789:AAEexemploDeTokenDoBotFather_123456'
 const dir = temporaryFolder('broto-telegram-')
-const banco = new Banco()
+const banco = new Db()
 const enviadas: { metodo: string; params: Record<string, unknown> }[] = []
 const falsa = (async (url: string, init?: RequestInit) => {
   const metodo = String(url).split('/').pop() ?? ''
@@ -79,9 +79,9 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   expect((await pede('PUT', `/api/w/${ws}/telegram`, { token: 'lixo' })).status).toBe(400)
   const liga = await pede('PUT', `/api/w/${ws}/telegram`, { token: TOKEN_BOT })
   expect(liga.dados).toEqual({ usuario: 'broto_teste_bot' })
-  expect(banco.segredo(ws, 'telegram:bot')).not.toContain(TOKEN_BOT)
+  expect(banco.secret(ws, 'telegram:bot')).not.toContain(TOKEN_BOT)
 
-  const [seiva] = banco.agentes(ws)
+  const [seiva] = banco.agents(ws)
   if (!seiva) throw new Error('sem agente')
   const link = await pede('POST', `/api/w/${ws}/telegram/link`, { agenteId: seiva.id })
   const codigo = String(link.dados.link).split('start=')[1] ?? ''
@@ -114,13 +114,13 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
     update_id: 4,
     message: { chat: { id: 42, type: 'private' }, text: 'Resuma meu dia' },
   })
-  const ana = banco.pessoaPorEmail('ana@tg.test')
-  const dela = banco.mensagens(chat.conversaId).filter((m) => m.autorTipo === 'person')
+  const ana = banco.personByEmail('ana@tg.test')
+  const dela = banco.messages(chat.conversaId).filter((m) => m.autorTipo === 'person')
   expect(dela.at(-1)?.texto).toBe('Resuma meu dia')
   expect(dela.at(-1)?.autorId).toBe(ana?.id)
 
   // a resposta do agente nessa conversa volta ao chat
-  const resposta = banco.criaMensagem({
+  const resposta = banco.createMessage({
     conversaId: chat.conversaId,
     autorTipo: 'agent',
     autorId: seiva.id,
@@ -143,7 +143,7 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
 
   // chat que não é privado (grupo, canal) é ignorado: nem mensagem nem botão, nem resposta
   const antes = enviadas.length
-  const msgsAntes = banco.mensagens(chat.conversaId).length
+  const msgsAntes = banco.messages(chat.conversaId).length
   await tg.trata(ws, TOKEN_BOT, {
     update_id: 50,
     message: { chat: { id: 42, type: 'group' }, text: 'oi do grupo' },
@@ -161,7 +161,7 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
     },
   })
   expect(enviadas.length).toBe(antes)
-  expect(banco.mensagens(chat.conversaId).length).toBe(msgsAntes)
+  expect(banco.messages(chat.conversaId).length).toBe(msgsAntes)
 
   // desligar revoga o token do chat: escrever de novo pede para ligar
   expect((await pede('DELETE', `/api/w/${ws}/telegram/chats/${chat.id}`)).status).toBe(200)
@@ -172,7 +172,7 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   expect(String(ultima('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
   expect((await pede('DELETE', `/api/w/${ws}/telegram`)).status).toBe(200)
-  expect(banco.segredo(ws, 'telegram:bot')).toBeNull()
+  expect(banco.secret(ws, 'telegram:bot')).toBeNull()
   expect((await pede('GET', `/api/w/${ws}/telegram`)).dados.bot).toBeNull()
 })
 
@@ -185,8 +185,8 @@ test('the connect link is valid for 15 minutes and only in the workspace that ge
     fetch: falsa,
   })
   await ponte.configura(ws, TOKEN_BOT)
-  const pessoaId = banco.pessoaPorEmail('ana@tg.test')?.id ?? ''
-  const [seiva] = banco.agentes(ws)
+  const pessoaId = banco.personByEmail('ana@tg.test')?.id ?? ''
+  const [seiva] = banco.agents(ws)
   if (!seiva) throw new Error('sem agente')
   const novoCodigo = () => String(ponte.codigo(ws, pessoaId, seiva.id)?.link).split('start=')[1] ?? ''
   const abre = (noWorkspace: string, codigo: string) =>
@@ -211,7 +211,7 @@ test('the connect link is valid for 15 minutes and only in the workspace that ge
     setSystemTime()
     await abre('outro-workspace', novoCodigo())
     expect(resposta()).toContain('venceu ou já foi usado')
-    expect(banco.chatsTelegram(ws)).toHaveLength(0)
+    expect(banco.telegramChats(ws)).toHaveLength(0)
   } finally {
     setSystemTime()
     ponte.remove(ws)

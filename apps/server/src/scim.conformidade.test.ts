@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -24,7 +24,7 @@ const cfg = config({
   LIMITE_TENTATIVAS: '1000',
 })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
@@ -335,16 +335,16 @@ describe('SCIM: account that already exists on the server (#709)', () => {
     const achou = await s.scim('GET', `/Users${filtro('userName eq "vitima-709@a.com"')}`)
     expect(achou.dados.totalResults).toBe(0)
     // com o domínio provado por este workspace, a conta entra
-    banco.dominioSso(s.ws, 'a.com', () => 'tok')
-    expect(banco.provaDominioSso(s.ws, 'a.com')).toBe(true)
+    banco.ssoDomain(s.ws, 'a.com', () => 'tok')
+    expect(banco.ssoDomainProof(s.ws, 'a.com')).toBe(true)
     const ok = await s.scim('POST', '/Users', { userName: 'vitima-709@a.com' })
     expect(ok.status).toBe(201)
   })
 
   test('domain proven by another workspace does not work either', async () => {
     const outro = await sobe('dona-709b@b.com', 'b.com')
-    banco.dominioSso(outro.ws, 'b.com', () => 'tok')
-    banco.provaDominioSso(outro.ws, 'b.com')
+    banco.ssoDomain(outro.ws, 'b.com', () => 'tok')
+    banco.ssoDomainProof(outro.ws, 'b.com')
     const s = await sobe('dona-709c@c.com', 'b.com')
     const v = conta('v709@b.com')
     await v('POST', '/api/account/signup', { nome: 'V', email: 'v709@b.com', senha: 'senha-bem-longa-1' })

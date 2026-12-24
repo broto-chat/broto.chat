@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Apps, Motor } from '@broto/motor'
 import {
   APPS_CATALOG,
@@ -17,7 +17,7 @@ import type { TravaDeDisco } from '../travaDeDisco'
 import { VigiaGithub } from '../vigiaGithub'
 
 export interface DepsGithub {
-  db: Banco
+  db: Db
   apps: Apps
   motor: Motor
   relogios: Relogios
@@ -29,12 +29,12 @@ export interface DepsGithub {
 
 export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, liga, busca }: DepsGithub) {
   const agenteLeGithub = (r: Routine) => {
-    const a = db.agente(r.agenteId)
+    const a = db.agent(r.agenteId)
     return !!a && !a.arquivado && apps.agenteLeGithub(a)
   }
   const limiteGithub = new LimiteHora()
   const entregaGithub = (ws: Id, e: GithubEvent) => {
-    for (const r of db.rotinas(ws)) {
+    for (const r of db.routines(ws)) {
       if (!r.ativa || r.gatilho !== 'github' || !agenteLeGithub(r)) continue
       const f = readGithubWhen(r.quando)
       if (!f || !matchWithRoutine(f, e)) continue
@@ -46,7 +46,7 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
     busca,
     repos: () => {
       const m = new Map<string, Set<string>>()
-      for (const r of db.rotinasGithubAtivas()) {
+      for (const r of db.activeGithubRoutines()) {
         const f = readGithubWhen(r.quando)
         if (!f?.repo || !agenteLeGithub(r)) continue
         m.set(r.workspaceId, (m.get(r.workspaceId) ?? new Set()).add(f.repo))
@@ -69,24 +69,24 @@ export function criaGithub({ db, apps, motor, relogios, travaDeDisco, avisa, lig
     return ''
   }
   const ligaFerramentasGithub = (ws: Id, quem: Id) => {
-    if (db.conexoes(ws).some((x) => x.autenticacao === 'github-app')) return
+    if (db.connections(ws).some((x) => x.autenticacao === 'github-app')) return
     const modelo = APPS_CATALOG.find((x) => x.id === 'github')
     if (!modelo) return
-    const conexao = db.criaConexao({
+    const conexao = db.createConnection({
       workspaceId: ws,
       app: 'github',
       nome: 'GitHub (broto app)',
-      slug: db.slugLivre(ws, 'github'),
+      slug: db.freeSlug(ws, 'github'),
       transporte: 'http',
       url: modelo.url ?? '',
       args: [],
       autenticacao: 'github-app',
     })
-    for (const a of db.agentes(ws)) {
-      const novo = db.atualizaAgente(a.id, { acessos: { ...a.acessos, [appKey(conexao.id)]: 'escrever' } })
+    for (const a of db.agents(ws)) {
+      const novo = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(conexao.id)]: 'escrever' } })
       if (novo) avisa(ws, { tipo: 'agente', agente: novo })
     }
-    db.registra({
+    db.register({
       workspaceId: ws,
       tipo: 'conexao.criada',
       atorTipo: 'person',

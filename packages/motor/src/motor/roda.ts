@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type Agent,
   decide,
@@ -89,10 +89,10 @@ const TEMPORARIO =
 export abstract class MotorRoda extends MotorRotinas {
   async roda(e: Run, sinal?: AbortSignal) {
     const db = this.db
-    const doBanco = db.agente(e.agenteId)
+    const doBanco = db.agent(e.agenteId)
     const ws = db.workspace(e.workspaceId)
     if (!doBanco || !ws) {
-      db.atualizaExecucao(e.id, { estado: 'failed', erro: tradutorNucleo().t('roda.semAgente') })
+      db.updateRun(e.id, { estado: 'failed', erro: tradutorNucleo().t('roda.semAgente') })
       return
     }
     const agente = doBanco.maquinaId ? doBanco : { ...doBanco, maquinaId: await this.maquinaDoTime(ws) }
@@ -100,7 +100,7 @@ export abstract class MotorRoda extends MotorRotinas {
     const tr = tradutorNucleo(idioma)
     const barrado = e.passos.length === 0 ? this.bloqueio(agente, ws, e.pessoaId) : null
     if (barrado) {
-      const x = db.atualizaExecucao(e.id, { estado: 'failed', erro: barrado })
+      const x = db.updateRun(e.id, { estado: 'failed', erro: barrado })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       if (e.conversaId) this.posta(e, agente, '', [{ tipo: 'error', texto: barrado }])
       return
@@ -110,7 +110,7 @@ export abstract class MotorRoda extends MotorRotinas {
     await mkdir(pasta, { recursive: true })
     if (!agente.maquinaId) ligaCompartilhada(join(this.o.dataDir, 'compartilhadas', ws.id), pasta)
     await this.trazAnexos(e, pasta, agente.maquinaId)
-    const historico = db.historico<Turno>(e.id)
+    const historico = db.history<Turno>(e.id)
     if (!historico.length)
       historico.push(this.primeiroTurno(e, agente, ws, await this.orcamentoLocal(agente, ws)))
     let passos: Step[] = [...e.passos]
@@ -143,8 +143,8 @@ export abstract class MotorRoda extends MotorRotinas {
       this.recebe(d)
     }
     ctx.direta = (pessoaId, alvo) => this.direta(ws.id, pessoaId, alvo).id
-    const salva = (d: Parameters<Banco['atualizaExecucao']>[1]) => {
-      const x = db.atualizaExecucao(e.id, { passos, historico: aliviaImagens(historico), ...d })
+    const salva = (d: Parameters<Db['updateRun']>[1]) => {
+      const x = db.updateRun(e.id, { passos, historico: aliviaImagens(historico), ...d })
       if (x) this.avisa(ws.id, { tipo: 'execucao', execucao: x })
       return x
     }
@@ -209,7 +209,7 @@ export abstract class MotorRoda extends MotorRotinas {
             buscas.set(
               c.chamadaId,
               registroDaBusca(consulta, achadas, (g) =>
-                g.startsWith('app:') ? (db.conexao(g.slice(4))?.nome ?? g.slice(4)) : g,
+                g.startsWith('app:') ? (db.connection(g.slice(4))?.nome ?? g.slice(4)) : g,
               ),
             )
           const comoDaPonte = {
@@ -241,7 +241,7 @@ export abstract class MotorRoda extends MotorRotinas {
       this.estado(ws.id, agente.id, 'working', f.titulo(c.argumentos))
       const ef =
         f.nivel === 'escrever' && f.nome !== 'chamar_agente'
-          ? db.comecaEfeito({
+          ? db.startEffect({
               workspaceId: ws.id,
               execucaoId: e.id,
               chamadaId: c.id,
@@ -264,7 +264,7 @@ export abstract class MotorRoda extends MotorRotinas {
         marcaUltimo('feito', registro ? { busca: registro } : {})
         const bruto = typeof r === 'string' ? r : r.texto
         const conteudo = f.deFora ? envelope(f.deFora(c.argumentos), bruto) : bruto
-        if (ef) db.fechaEfeito(ef.id, 'done', conteudo)
+        if (ef) db.closeEffect(ef.id, 'done', conteudo)
         return typeof r === 'string'
           ? { chamadaId: c.id, nome: c.nome, conteudo }
           : {
@@ -280,7 +280,7 @@ export abstract class MotorRoda extends MotorRotinas {
         const mensagem = redact(
           escondeSegredos(agente.id, erro instanceof Error ? erro.message : String(erro)),
         )
-        if (ef) db.fechaEfeito(ef.id, 'failed', mensagem)
+        if (ef) db.closeEffect(ef.id, 'failed', mensagem)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${mensagem}`, erro: true }
       }
     }
@@ -294,8 +294,8 @@ export abstract class MotorRoda extends MotorRotinas {
       const anterior = historico[historico.length - 2]
       if (ultimo?.papel === 'ferramenta' && anterior?.papel === 'assistente') {
         const feitos = new Set(ultimo.resultados.map((r) => r.chamadaId))
-        const aps = db.aprovacoesDaExecucao(e.id)
-        const dels = db.delegacoesDaOrigem(e.id)
+        const aps = db.runApprovals(e.id)
+        const dels = db.originDelegations(e.id)
         const esperando: Id[] = []
         for (const c of anterior.chamadas.filter((x) => !feitos.has(x.id))) {
           const ap = aps.find((a) => a.chamadaId === c.id)
@@ -323,7 +323,7 @@ export abstract class MotorRoda extends MotorRotinas {
               erro: true,
             })
           } else {
-            const ef = db.efeito(e.id, c.id)
+            const ef = db.effect(e.id, c.id)
             if (ef?.estado === 'done')
               ultimo.resultados.push({ chamadaId: c.id, nome: c.nome, conteudo: ef.resultado })
             else if (ef?.estado === 'failed')
@@ -369,10 +369,10 @@ export abstract class MotorRoda extends MotorRotinas {
       let contaUsada: Id | null = e.contaId ?? null
       const usouConta = (id: Id) => {
         if (id === contaUsada) return
-        const antes = contaUsada ? db.contaIa(contaUsada)?.apelido : null
+        const antes = contaUsada ? db.aiAccount(contaUsada)?.apelido : null
         contaUsada = id
-        db.atualizaExecucao(e.id, { contaId: id })
-        const nova = db.contaIa(id)?.apelido
+        db.updateRun(e.id, { contaId: id })
+        const nova = db.aiAccount(id)?.apelido
         if (antes && nova) passo(tr.t('roda.trocouConta', { nova, antes }), 'feito')
       }
       const trocaParaReserva = (erro: Error) => {
@@ -393,7 +393,7 @@ export abstract class MotorRoda extends MotorRotinas {
           ...(alvo.contaId ? { contaIaId: alvo.contaId } : {}),
         }
         provedor = this.provedor(cerebro, usouConta)
-        db.atualizaExecucao(e.id, { provedor: alvo.provedor, modelo: alvo.modelo, contaId: alvo.contaId })
+        db.updateRun(e.id, { provedor: alvo.provedor, modelo: alvo.modelo, contaId: alvo.contaId })
         passo(
           tr.t('roda.trocouReserva', { modelo: cerebro.modelo, erro: erro.message.slice(0, 80) }),
           'feito',
@@ -434,7 +434,7 @@ export abstract class MotorRoda extends MotorRotinas {
             const c: Chamada = { id: `ponte-${randomBytes(6).toString('hex')}`, nome, argumentos }
             const v = decide(
               acaoDe(f, argumentos),
-              camadasDe(agente, ws, agente.setorId ? db.setor(agente.setorId) : null, kit),
+              camadasDe(agente, ws, agente.setorId ? db.department(agente.setorId) : null, kit),
             )
             if (v.decisao === 'negar')
               return {
@@ -442,7 +442,7 @@ export abstract class MotorRoda extends MotorRotinas {
                 erro: true,
               }
             if (v.decisao === 'perguntar') {
-              const ap = db.criaAprovacao({
+              const ap = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
                 agenteId: agente.id,
@@ -558,7 +558,7 @@ export abstract class MotorRoda extends MotorRotinas {
         const resultados: Resultado[] = []
         const pendentes: { c: Chamada; v: Verdict }[] = []
         const aguardando: Id[] = []
-        const camadas = camadasDe(agente, ws, agente.setorId ? db.setor(agente.setorId) : null, kit)
+        const camadas = camadasDe(agente, ws, agente.setorId ? db.department(agente.setorId) : null, kit)
         for (const c of r.chamadas) {
           const f = acha(c.nome)
           const v = f ? decide(acaoDe(f, c.argumentos), camadas) : null
@@ -648,7 +648,7 @@ export abstract class MotorRoda extends MotorRotinas {
           for (const { c, v } of pendentes) {
             const f = acha(c.nome)
             if (!f) continue
-            const ap = db.criaAprovacao({
+            const ap = db.createApproval({
               workspaceId: ws.id,
               execucaoId: e.id,
               agenteId: agente.id,
@@ -775,7 +775,7 @@ export abstract class MotorRoda extends MotorRotinas {
       this.posta(e, agente, '', [...partes, parteErro])
       this.estado(ws.id, agente.id, 'failed', msg.slice(0, 120))
       if (e.rotinaId) {
-        const rot = db.atualizaRotina(e.rotinaId, { ultimoEstado: 'failed' })
+        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
         if (rot) this.avisa(ws.id, { tipo: 'rotina', rotina: rot })
       }
     } finally {

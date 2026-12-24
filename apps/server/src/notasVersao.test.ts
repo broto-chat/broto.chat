@@ -1,13 +1,13 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config, VERSAO } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { notasDaVersao, notasDesde } from './notasVersao'
 
 const { app, encerra } = criaApp({
   config: config({ DATA_DIR: '/tmp/broto-notas', OLLAMA_URL: 'http://127.0.0.1:1', CADASTRO_ABERTO: 'true' }),
-  db: new Banco(),
+  db: new Db(),
   cifra: await criaCifra('n'.repeat(32)),
 })
 afterAll(() => encerra())

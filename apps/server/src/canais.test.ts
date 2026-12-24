@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -11,7 +11,7 @@ const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
@@ -100,7 +100,7 @@ describe('channels: archive and reply mode (#196)', () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     const geral = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
-    const lia = banco.criaAgente(ws, {
+    const lia = banco.createAgent(ws, {
       nome: 'Lia',
       funcao: 'Dev',
       cor: 'turquoise',
@@ -110,7 +110,7 @@ describe('channels: archive and reply mode (#196)', () => {
       acessos: {},
       responsavelId: null,
     })
-    const tico = banco.criaAgente(ws, {
+    const tico = banco.createAgent(ws, {
       nome: 'Tico',
       funcao: 'QA',
       cor: 'turquoise',
@@ -120,7 +120,7 @@ describe('channels: archive and reply mode (#196)', () => {
       acessos: {},
       responsavelId: null,
     })
-    for (const a of [lia, tico]) banco.adicionaParticipante(geral.id, { tipo: 'agent', id: a.id })
+    for (const a of [lia, tico]) banco.addParticipant(geral.id, { tipo: 'agent', id: a.id })
     await pede('PATCH', `/api/w/${ws}/conversations/${geral.id}`, {
       respostas: { [seiva.id]: 'sempre', [lia.id]: 'sempre', [tico.id]: 'sempre' },
     })
@@ -189,7 +189,7 @@ describe('channels: who replies without @', () => {
     const seiva = (await pede('GET', `/api/w/${w}`)).dados.agentes[0]
     const c = (await pede('POST', `/api/w/${w}/conversations`, { nome: 'tarefas' })).dados
     const db = banco
-    db.adicionaParticipante(c.id, { tipo: 'agent', id: seiva.id })
+    db.addParticipant(c.id, { tipo: 'agent', id: seiva.id })
     const execucoes = async () => {
       await app.motor.ocioso()
       return (await pede('GET', `/api/w/${w}/runs`)).dados.length
@@ -199,7 +199,7 @@ describe('channels: who replies without @', () => {
     expect(await execucoes()).toBe(antes + 1)
     await pede('POST', `/api/w/${w}/conversations/${c.id}/messages`, { texto: `${seiva.nome}, e agora?` })
     expect(await execucoes()).toBe(antes + 2)
-    const raiz = db.criaMensagem({
+    const raiz = db.createMessage({
       conversaId: c.id,
       autorTipo: 'agent',
       autorId: seiva.id,

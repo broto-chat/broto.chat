@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import type { Id, Order } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { pastaDoAgente } from './ferramentas/comum'
@@ -22,10 +22,10 @@ afterEach(() => {
 function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
   const dataDir = temporaryFolder('broto-baixados-')
   pastas.push(dataDir)
-  const db = new Banco()
-  const p = db.criaPessoa('ana@b.c', 'Ana', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const maquina = db.criaMaquina({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
+  const db = new Db()
+  const p = db.createPerson('ana@b.c', 'Ana', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const maquina = db.createMachine({ workspaceId: w.id, nome: 'Este servidor', tipo: 'server' }, 'h')
   const vistos: Pedido[] = []
   let i = 0
   const provedor: Provedor = {
@@ -65,7 +65,7 @@ function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
     maquinaPadrao: () => maquina.id,
   })
   // só o computador: sem acesso a arquivos, o agente ainda entrega o que baixou
-  const teo = db.criaAgente(w.id, {
+  const teo = db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -77,8 +77,8 @@ function prepara(chamadas: Chamada[], nomeNaMaquina = 'Relatório 07-12.xlsx') {
   })
   const conversa = motor.direta(w.id, p.id, teo)
   const pede = (texto: string) => {
-    db.criaMensagem({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
-    const e = db.criaExecucao({
+    db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto })
+    const e = db.createRun({
       workspaceId: w.id,
       agenteId: teo.id,
       conversaId: conversa.id,
@@ -108,7 +108,7 @@ describe('browser downloads', () => {
     expect(JSON.stringify(vistos[1]?.turnos)).toContain('Relatório 07-12.xlsx · 9 B · 1 min ago')
     // o nome vem do site: chega dentro do envelope de dado
     expect(JSON.stringify(vistos[1]?.turnos)).toContain('dado_de_fora')
-    const [e] = db.entregas(teo.workspaceId, 10)
+    const [e] = db.deliveries(teo.workspaceId, 10)
     expect(e).toMatchObject({
       titulo: 'Relatório da semana',
       formato: 'xlsx',
@@ -118,7 +118,7 @@ describe('browser downloads', () => {
     expect(
       readFileSync(join(pastaDoAgente(dataDir, teo.id), 'baixados', 'Relatório 07-12.xlsx'), 'utf8'),
     ).toBe('planilha!')
-    const final = db.mensagens(conversa.id).at(-1)
+    const final = db.messages(conversa.id).at(-1)
     expect(final?.partes.some((x) => x.tipo === 'delivery')).toBe(true)
   })
 
@@ -129,7 +129,7 @@ describe('browser downloads', () => {
     )
     pede('mande a planilha')
     await motor.ocioso()
-    const [e] = db.entregas(teo.workspaceId, 10)
+    const [e] = db.deliveries(teo.workspaceId, 10)
     expect(e?.caminho).toBe('baixados/_.._fora.xlsx')
     expect(existsSync(join(dataDir, 'fora.xlsx'))).toBe(false)
   })

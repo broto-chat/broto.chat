@@ -7,10 +7,10 @@ import type { Contexto } from '../http/contexto'
 import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
 
 export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
-  w.get('/deliveries', (c) => c.json(db.entregas(c.get('workspace').id, 100).filter(entregasPara(c))))
+  w.get('/deliveries', (c) => c.json(db.deliveries(c.get('workspace').id, 100).filter(entregasPara(c))))
 
   const entregaDoPedido = (c: Context<{ Variables: Vars }>) => {
-    const e = doWs(db.entrega(c.req.param('id') ?? ''), c.get('workspace'))
+    const e = doWs(db.delivery(c.req.param('id') ?? ''), c.get('workspace'))
     if (!entregasPara(c)(e)) throw new ErroPedido(404, 'Not found.')
     return e
   }
@@ -19,7 +19,7 @@ export function rotas({ w, cfg, db, avisa, entregasPara }: Contexto) {
     const ws = c.get('workspace')
     const e = entregaDoPedido(c)
     const b = await corpo(c, z.object({ fixada: z.boolean() }))
-    const nova = db.fixaEntrega(e.id, b.fixada)
+    const nova = db.pinDelivery(e.id, b.fixada)
     if (nova) avisa(ws.id, { tipo: 'entrega', entrega: nova })
     return c.json(nova)
   })

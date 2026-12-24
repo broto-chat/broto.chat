@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/motor'
 import { receivedPath } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
@@ -33,7 +33,7 @@ describe('attachment name and type', () => {
 })
 
 const dir = temporaryFolder('broto-anexos-')
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let ws = ''
 const cookies: Record<string, string> = {}
@@ -76,10 +76,10 @@ afterAll(() => {
 })
 
 test('uploads, goes in a message only once, downloads safely and reaches the agent folder', async () => {
-  const [seiva] = banco.agentes(ws)
-  const ana = banco.pessoaPorEmail('ana@anexo.test')
+  const [seiva] = banco.agents(ws)
+  const ana = banco.personByEmail('ana@anexo.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const conv = banco.criaConversaRapida(ws, ana.id, seiva)
+  const conv = banco.createFastConversation(ws, ana.id, seiva)
   const conteudo = new TextEncoder().encode('nome,valor\nacme,10\n')
   const url = `/api/w/${ws}/conversations/${conv.id}/attachments`
 

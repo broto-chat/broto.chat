@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { CodigoErroConta, ErroDeConta, EscolhaDeConta } from '@broto/motor'
 import type { Agent, AiAccount, Id, Notice } from '@broto/tipos'
 import { SEGREDOS } from '../chaves'
@@ -8,22 +8,22 @@ import { recusaEnderecoLocal } from '../enderecoLocal'
 import { type LoginsClaude, pastaDaConta } from '../loginClaude'
 import type { Log } from '../observabilidade'
 
-export function criaChaves(db: Banco, cifra: Cifra) {
+export function criaChaves(db: Db, cifra: Cifra) {
   const chaves = new Map<string, string>()
   const carregaChaves = async (ws: Id) => {
     for (const n of SEGREDOS) {
-      const v = db.segredo(ws, n)
+      const v = db.secret(ws, n)
       if (v) chaves.set(`${ws}:${n}`, await cifra.decifra(v).catch(() => ''))
       else chaves.delete(`${ws}:${n}`)
     }
     for (const k of [...chaves.keys()]) if (k.startsWith(`${ws}:conta-ia:`)) chaves.delete(k)
-    for (const conta of db.contasIa(ws)) {
-      const v = db.segredo(ws, `conta-ia:${conta.id}`)
+    for (const conta of db.aiAccounts(ws)) {
+      const v = db.secret(ws, `conta-ia:${conta.id}`)
       if (v) chaves.set(`${ws}:conta-ia:${conta.id}`, await cifra.decifra(v).catch(() => ''))
     }
   }
   void (async () => {
-    for (const w of db.todosWorkspaces()) {
+    for (const w of db.allWorkspaces()) {
       await carregaChaves(w.id).catch(() => {})
       chaves.set(`${w.id}:carregado`, '1')
     }
@@ -41,7 +41,7 @@ export const ambienteDe = (cfg: Config): Record<string, string | undefined> => (
 })
 
 export interface DepsContasIa {
-  db: Banco
+  db: Db
   cfg: Config
   chaves: Map<string, string>
   loginsClaude: LoginsClaude
@@ -55,7 +55,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     if (!['anthropic', 'openai', 'claude-code', 'codex'].includes(agente.provedor)) return { tipo: 'nenhuma' }
     const agora = Date.now()
     const contas = db
-      .contasIa(ws)
+      .aiAccounts(ws)
       .filter((x) => x.provedor === agente.provedor && !x.removidaEm && x.estado !== 'disabled')
     if (!contas.length) return { tipo: 'nenhuma' }
     const chaveDe = (id: Id) => chaves.get(`${ws}:conta-ia:${id}`) || ''
@@ -87,7 +87,7 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
   }
 
   const marcaConta = (contaId: Id, codigo: CodigoErroConta, voltaEm?: number, erro?: ErroDeConta) => {
-    const conta = db.contaIa(contaId)
+    const conta = db.aiAccount(contaId)
     if (!conta) return
     if (erro) log.warn('AI account stopped', { contaId, codigo, bruto: erro.bruto.slice(0, 600) })
     const limite = codigo === 'limite_esgotado' || codigo === 'credito_esgotado'
@@ -107,13 +107,13 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     const contaId = conta.id
     const nova =
       codigo === 'limite_esgotado' || codigo === 'credito_esgotado'
-        ? db.atualizaContaIa(contaId, {
+        ? db.updateAiAccount(contaId, {
             estado: 'limit',
             limiteAte: voltaEm ?? Date.now() + (codigo === 'credito_esgotado' ? 6 : 1) * 3600_000,
             motivo: motivo ?? null,
           })
-        : db.atualizaContaIa(contaId, { estado: 'invalid', limiteAte: null, motivo: motivo ?? null })
-    db.registra({
+        : db.updateAiAccount(contaId, { estado: 'invalid', limiteAte: null, motivo: motivo ?? null })
+    db.register({
       workspaceId: conta.workspaceId,
       tipo: 'conta_ia.indisponivel',
       atorTipo: 'system',
@@ -124,14 +124,14 @@ export function criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa }: Deps
     avisa(conta.workspaceId, { tipo: 'contas_ia', workspaceId: conta.workspaceId })
   }
   const contaOk = (contaId: Id) => {
-    const conta = db.contaIa(contaId)
+    const conta = db.aiAccount(contaId)
     if (conta?.estado !== 'limit') return
-    db.atualizaContaIa(contaId, { estado: 'active', limiteAte: null })
+    db.updateAiAccount(contaId, { estado: 'active', limiteAte: null })
     avisa(conta.workspaceId, { tipo: 'contas_ia', workspaceId: conta.workspaceId })
   }
   const enderecoLocalDaConta = (ws: Id) => {
     const conta = db
-      .contasIa(ws)
+      .aiAccounts(ws)
       .find(
         (x) =>
           x.provedor === 'ollama' &&

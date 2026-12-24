@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Id, Person, Workspace } from '@broto/tipos'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
@@ -23,7 +23,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
   const donoDaConta = (ws: Workspace, email: string) => {
     const d = dominioDe(email.trim().toLowerCase())
-    return !!d && db.donoDoDominioSso(d) === ws.id
+    return !!d && db.ssoDomainOwner(d) === ws.id
   }
 
   const entra = async (
@@ -32,40 +32,40 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
   ): Promise<Person> => {
     const sso = ws.ajustes.sso
     const email = quem.email.trim().toLowerCase()
-    const ligada = db.pessoaDoSso(ws.id, quem.origem, quem.sujeito)
-    let pessoa: Person | null = ligada ? db.pessoa(ligada) : null
+    const ligada = db.ssoPerson(ws.id, quem.origem, quem.sujeito)
+    let pessoa: Person | null = ligada ? db.person(ligada) : null
     if (pessoa && !donoDaConta(ws, pessoa.email))
       throw new Falha('the domain of {email} no longer belongs to this workspace', { email: pessoa.email })
     if (!pessoa) {
       const dominio = dominioDe(email)
       if (!sso.dominios.includes(dominio))
         throw new Falha('{email} is not from a domain of this workspace', { email })
-      if (db.donoDoDominioSso(dominio) !== ws.id)
+      if (db.ssoDomainOwner(dominio) !== ws.id)
         throw new Falha('the domain {domain} has not been proven by this workspace yet', { domain: dominio })
-      const existente = db.pessoaPorEmail(email)
+      const existente = db.personByEmail(email)
       if (existente) {
-        if (!db.contaSso(ws.id, existente.id)?.dona) throw new Falha(LIGUE_O_SSO)
+        if (!db.ssoAccount(ws.id, existente.id)?.dona) throw new Falha(LIGUE_O_SSO)
         pessoa = {
           id: existente.id,
           email: existente.email,
           nome: existente.nome,
           criadoEm: existente.criadoEm,
         }
-        db.ligaSso(ws.id, pessoa.id, { origem: quem.origem, sujeito: quem.sujeito, dona: true })
+        db.enableSso(ws.id, pessoa.id, { origem: quem.origem, sujeito: quem.sujeito, dona: true })
       } else {
         if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
-        pessoa = db.criaPessoa(
+        pessoa = db.createPerson(
           email,
           quem.nome || email.split('@')[0] || email,
           await hashSenha(aleatorio(32)),
         )
-        db.ligaSso(ws.id, pessoa.id, { origem: quem.origem, sujeito: quem.sujeito, dona: true })
+        db.enableSso(ws.id, pessoa.id, { origem: quem.origem, sujeito: quem.sujeito, dona: true })
       }
     }
-    if (!db.cargo(ws.id, pessoa.id)) {
+    if (!db.role(ws.id, pessoa.id)) {
       if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
-      db.adicionaMembro(ws.id, pessoa.id, sso.cargoPadrao)
-      db.registra({
+      db.addMember(ws.id, pessoa.id, sso.cargoPadrao)
+      db.register({
         workspaceId: ws.id,
         tipo: 'pessoa.entrou',
         atorTipo: 'person',
@@ -75,7 +75,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
       })
     }
     const grupos = new Set(quem.grupos)
-    const m = db.membro(ws.id, pessoa.id)
+    const m = db.member(ws.id, pessoa.id)
     if (m && grupos.size) {
       const cargos = new Set(m.cargos)
       const setores = new Set(m.setores)
@@ -84,16 +84,16 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
         if (g.cargoTimeId) cargos.add(g.cargoTimeId)
         if (g.setorId) setores.add(g.setorId)
       }
-      db.mudaCargosDoMembro(ws.id, pessoa.id, [...cargos])
-      db.mudaVisaoDoMembro(ws.id, pessoa.id, { setores: [...setores] })
+      db.changeMemberRoles(ws.id, pessoa.id, [...cargos])
+      db.changeMemberView(ws.id, pessoa.id, { setores: [...setores] })
     }
     avisa(ws.id, { tipo: 'membros' })
     return pessoa
   }
 
   const liga = (ws: Workspace, pessoaId: Id, quem: { email: string; origem: string; sujeito: string }) => {
-    const p = db.pessoa(pessoaId)
-    if (!p || !db.cargo(ws.id, p.id)) throw new Falha('You are not in this workspace.')
+    const p = db.person(pessoaId)
+    if (!p || !db.role(ws.id, p.id)) throw new Falha('You are not in this workspace.')
     if (!donoDaConta(ws, p.email)) throw new Falha(SO_DO_DOMINIO)
     if (p.email.toLowerCase() !== quem.email.trim().toLowerCase())
       throw new Falha('the provider confirmed {providerEmail}, but your account is {accountEmail}', {
@@ -101,8 +101,8 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
         accountEmail: p.email,
       })
     if (!quem.origem || !quem.sujeito) throw new Falha('the provider did not say who you are')
-    db.ligaSso(ws.id, p.id, { origem: quem.origem, sujeito: quem.sujeito, dona: false })
-    db.registra({
+    db.enableSso(ws.id, p.id, { origem: quem.origem, sujeito: quem.sujeito, dona: false })
+    db.register({
       workspaceId: ws.id,
       tipo: 'pessoa.sso_ligado',
       atorTipo: 'person',
@@ -115,7 +115,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     const site = c.req.header('sec-fetch-site')
     if (site && site !== 'same-origin') throw new ErroLigar(403, 'Ask from the broto screen.')
     const p = pessoaDoPedido(c, db)
-    if (!p || !db.cargo(ws.id, p.id))
+    if (!p || !db.role(ws.id, p.id))
       throw new ErroLigar(401, 'Sign in with your password before turning on SSO.')
     if (!donoDaConta(ws, p.email)) throw new ErroLigar(403, SO_DO_DOMINIO)
     return p
@@ -319,7 +319,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
     if (!ws || !sso?.ativo) return c.redirect(erroNaTela(tr(c, 'SSO is not turned on.')))
     try {
       const d = await descobre(sso.emissor)
-      const cifrado = db.segredo(ws.id, SEGREDO_SSO)
+      const cifrado = db.secret(ws.id, SEGREDO_SSO)
       const segredo = cifrado ? await cifra.decifra(cifrado) : ''
       const r = await fetch(d.token_endpoint, {
         method: 'POST',
@@ -366,7 +366,7 @@ function rotasSso<E extends Env>({ app, db, cifra, publico, seguro, avisa }: Opc
 
 interface OpcoesSso<E extends Env> {
   app: Hono<E>
-  db: Banco
+  db: Db
   cifra: Cifra
   publico: string
   seguro: boolean
@@ -408,7 +408,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     return c.json({
-      segredoGuardado: Boolean(db.segredo(ws.id, SEGREDO_SSO)),
+      segredoGuardado: Boolean(db.secret(ws.id, SEGREDO_SSO)),
       volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/volta`,
       entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
@@ -419,7 +419,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
   const consultaTxt = txt ?? ((nome: string) => resolveTxt(nome))
   const dominiosDoSso = (ws: Workspace) =>
     ws.ajustes.sso.dominios.map((dominio) => {
-      const x = db.dominioSso(ws.id, dominio, () => aleatorio(16))
+      const x = db.ssoDomain(ws.id, dominio, () => aleatorio(16))
       return {
         dominio: x.dominio,
         registro: registroDoDominio(x.dominio),
@@ -430,7 +430,7 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
 
   const faltas = new Map<string, number>()
   const reverificaDominiosSso = async () => {
-    for (const x of db.dominiosProvadosSso()) {
+    for (const x of db.provenDomainsSso()) {
       const chave = `${x.workspaceId}:${x.dominio}`
       let registros: string[][] | null = null
       try {
@@ -450,8 +450,8 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
         continue
       }
       faltas.delete(chave)
-      db.soltaProvaDominioSso(x.workspaceId, x.dominio)
-      db.registra({
+      db.dropSsoDomainProof(x.workspaceId, x.dominio)
+      db.register({
         workspaceId: x.workspaceId,
         tipo: 'sso.dominio',
         atorTipo: 'system',
@@ -485,9 +485,9 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
         'Could not find the TXT record {record} with {value}. DNS can take a few minutes.',
         { record: x.registro, value: x.valor },
       )
-    if (!db.provaDominioSso(ws.id, x.dominio))
+    if (!db.ssoDomainProof(ws.id, x.dominio))
       throw new ErroPedido(409, 'Another workspace has already proven that domain.')
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'sso.dominio',
       atorTipo: 'person',
@@ -502,9 +502,9 @@ export function rotas({ w, cfg, db, cifra, relogios, txt, exige, app, seguro, av
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ valor: z.string().max(2000) }))
-    if (b.valor) db.guardaSegredo(ws.id, SEGREDO_SSO, await cifra.cifra(b.valor))
-    else db.apagaSegredo(ws.id, SEGREDO_SSO)
-    db.registra({
+    if (b.valor) db.saveSecret(ws.id, SEGREDO_SSO, await cifra.cifra(b.valor))
+    else db.deleteSecret(ws.id, SEGREDO_SSO)
+    db.register({
       workspaceId: ws.id,
       tipo: 'sso.segredo',
       atorTipo: 'person',

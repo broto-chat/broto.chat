@@ -7,7 +7,7 @@ import { corpo, ErroPedido } from '../http/pedido'
 export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exige }: Contexto) {
   w.get('/providers', async (c) => {
     const ws = c.get('workspace')
-    const guardados = db.nomesDeSegredos(ws.id)
+    const guardados = db.secretNames(ws.id)
     const ollamaUrl = chaves.get(`${ws.id}:OLLAMA_URL`) || cfg.OLLAMA_URL
     const ollama = await fetch(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(800) })
       .then((r) => (r.ok ? (r.json() as Promise<{ models?: { name: string }[] }>) : null))
@@ -31,9 +31,9 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     const n = c.req.param('nome')
     if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
     const b = await corpo(c, z.object({ valor: z.string().trim().min(1).max(2000) }))
-    db.guardaSegredo(ws.id, n, await cifra.cifra(b.valor))
+    db.saveSecret(ws.id, n, await cifra.cifra(b.valor))
     await carregaChaves(ws.id)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'segredo.salvo',
       atorTipo: 'person',
@@ -49,9 +49,9 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     const ws = c.get('workspace')
     const n = c.req.param('nome')
     if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
-    db.apagaSegredo(ws.id, n)
+    db.deleteSecret(ws.id, n)
     await carregaChaves(ws.id)
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'segredo.apagado',
       atorTipo: 'person',

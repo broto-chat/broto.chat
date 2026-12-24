@@ -10,10 +10,10 @@ import { MotorRoda } from './roda'
 export abstract class MotorFila extends MotorRoda {
   consomeEventos(t = agora()) {
     const criadas: Run[] = []
-    this.db.transacao(() => {
-      const prontos = this.db.eventosProntos(t)
+    this.db.transaction(() => {
+      const prontos = this.db.readyEvents(t)
       if (!prontos.length) return
-      const ocupados = this.db.agentesOcupados()
+      const ocupados = this.db.busyAgents()
       const lotes = new Map<string, InputEventRecord[]>()
       for (const ev of prontos) {
         if (ocupados.has(ev.agenteId)) continue
@@ -24,9 +24,9 @@ export abstract class MotorFila extends MotorRoda {
       for (const lote of lotes.values()) {
         const p = lote[0] as InputEventRecord
         if (usados.has(p.agenteId)) continue
-        const agente = this.db.agente(p.agenteId)
+        const agente = this.db.agent(p.agenteId)
         if (!agente || agente.arquivado) {
-          for (const ev of lote) this.db.descartaEvento(ev.id)
+          for (const ev of lote) this.db.discardEvent(ev.id)
           continue
         }
         if (p.tipo === 'webhook') {
@@ -36,8 +36,8 @@ export abstract class MotorFila extends MotorRoda {
             t,
           )
           if (n > 0) {
-            for (const ev of lote) this.db.descartaEvento(ev.id)
-            this.db.registra({
+            for (const ev of lote) this.db.discardEvent(ev.id)
+            this.db.register({
               workspaceId: p.workspaceId,
               tipo: 'freio.alerta',
               atorTipo: 'system',
@@ -55,7 +55,7 @@ export abstract class MotorFila extends MotorRoda {
           if (dePessoa) {
             usados.add(p.agenteId)
             if (p.conversaId && this.freios.deveAvisarTeto(p.agenteId, t)) {
-              const m = this.db.criaMensagem({
+              const m = this.db.createMessage({
                 conversaId: p.conversaId,
                 threadId: p.threadId,
                 autorTipo: 'agent',
@@ -68,8 +68,8 @@ export abstract class MotorFila extends MotorRoda {
             }
             continue
           }
-          for (const ev of lote) this.db.descartaEvento(ev.id)
-          this.db.registra({
+          for (const ev of lote) this.db.discardEvent(ev.id)
+          this.db.register({
             workspaceId: p.workspaceId,
             tipo: 'freio.teto',
             atorTipo: 'system',
@@ -81,7 +81,7 @@ export abstract class MotorFila extends MotorRoda {
         }
         usados.add(p.agenteId)
         const ultimo = lote.at(-1) as InputEventRecord
-        const e = this.db.criaExecucao({
+        const e = this.db.createRun({
           workspaceId: p.workspaceId,
           agenteId: p.agenteId,
           conversaId: p.conversaId,
@@ -92,7 +92,7 @@ export abstract class MotorFila extends MotorRoda {
           pedido: pedidoDoLote(lote),
           titulo: p.titulo || p.texto.slice(0, 80),
         })
-        this.db.ligaEventos(
+        this.db.enableEvents(
           lote.map((ev) => ev.id),
           e.id,
         )
@@ -104,10 +104,10 @@ export abstract class MotorFila extends MotorRoda {
   }
 
   protected fechaEventos(execucaoId: Id) {
-    const e = this.db.execucao(execucaoId)
+    const e = this.db.getRun(execucaoId)
     if (!e) return
-    if (e.estado === 'ready') this.db.fechaEventos(e.id, 'done')
-    else if (e.estado === 'failed' || e.estado === 'stopped') this.db.fechaEventos(e.id, 'failed')
+    if (e.estado === 'ready') this.db.closeEvents(e.id, 'done')
+    else if (e.estado === 'failed' || e.estado === 'stopped') this.db.closeEvents(e.id, 'failed')
   }
 
   async ocioso(limiteMs = 5000) {
@@ -116,8 +116,8 @@ export abstract class MotorFila extends MotorRoda {
       if (
         this.emCurso.size === 0 &&
         this.julgando.size === 0 &&
-        !this.db.proximaNaFila() &&
-        !this.db.temEventosPendentes()
+        !this.db.queueNext() &&
+        !this.db.hasPendingEvents()
       )
         return
       await Bun.sleep(10)
@@ -130,7 +130,7 @@ export abstract class MotorFila extends MotorRoda {
     this.consomeEventos()
     const max = this.o.paralelas ?? 4
     while (this.emCurso.size < max) {
-      const rodando = this.db.pegaDaFila(this.workerId, this.leaseMs)
+      const rodando = this.db.getFromQueue(this.workerId, this.leaseMs)
       if (!rodando) return
       const e = rodando
       const ctrl = new AbortController()
@@ -148,7 +148,7 @@ export abstract class MotorFila extends MotorRoda {
   }
 
   protected async rodaComFreio(e: Run, sinal: AbortSignal) {
-    const agente = this.db.agente(e.agenteId)
+    const agente = this.db.agent(e.agenteId)
     if (agente?.provedor !== 'ollama') return this.roda(e, sinal)
     const max = this.o.paralelasLocais ?? 2
     while (this.locaisRodando >= max) {
@@ -178,9 +178,9 @@ export abstract class MotorFila extends MotorRoda {
   }
 
   rascunhoDeHabilidade(execucaoId: Id): HabilidadeDaExecucao {
-    const e = this.db.execucao(execucaoId)
+    const e = this.db.getRun(execucaoId)
     if (!e) throw new ErroHabilidade('Run not found.')
-    const agente = this.db.agente(e.agenteId)
+    const agente = this.db.agent(e.agenteId)
     const ws = agente ? this.db.workspace(agente.workspaceId) : null
     if (!agente || !ws) throw new ErroHabilidade('Run not found.')
     const acesso = {
@@ -193,13 +193,13 @@ export abstract class MotorFila extends MotorRoda {
     ]
     const aprovadas = new Set(
       this.db
-        .aprovacoesDaExecucao(e.id)
+        .runApprovals(e.id)
         .map((a) => (a as { chamadaId?: string }).chamadaId)
         .filter((x): x is string => !!x),
     )
     return habilidadeDaExecucao(
       e,
-      this.db.historico<Turno>(e.id),
+      this.db.history<Turno>(e.id),
       (nome) => kit.find((f) => f.nome === nome),
       aprovadas,
     )

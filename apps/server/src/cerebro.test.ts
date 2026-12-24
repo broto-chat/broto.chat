@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { applyModel, DEFAULT_BRAIN_RULES } from '@broto/tipos'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
@@ -10,7 +10,7 @@ import { criaCifra } from './cifra'
 const dir = temporaryFolder('broto-cerebro-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
-const banco = new Banco()
+const banco = new Db()
 
 beforeAll(async () => {
   app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
@@ -72,7 +72,7 @@ describe('brain', () => {
   test('agent suggestion: accept counts, dismiss disappears', async () => {
     const w = banco.workspace(ws)
     if (!w) throw new Error('sem workspace')
-    const s = banco.criaPagina({
+    const s = banco.createPage({
       workspaceId: ws,
       slug: 'desconto',
       titulo: 'Desconto',
@@ -86,8 +86,8 @@ describe('brain', () => {
     expect((await eu('POST', `/api/w/${ws}/wiki/${s.id}/review`, { acao: 'aceitar' })).dados.estado).toBe(
       'active',
     )
-    const n = banco.paginaPorSlug(ws, 'aprovacao-de-pedidos')
-    banco.atualizaPagina(n?.id ?? '', {
+    const n = banco.pageBySlug(ws, 'aprovacao-de-pedidos')
+    banco.updatePage(n?.id ?? '', {
       proposta: {
         titulo: 'Approval',
         resumo: 'novo',
@@ -127,7 +127,7 @@ describe('brain', () => {
     })
     expect(im.dados).toMatchObject({ criadas: 1, atualizadas: 1 })
     expect(im.dados.recusadas.length).toBe(1)
-    expect(banco.paginaPorSlug(ws, 'deploy')?.tipo).toBe('runbook')
+    expect(banco.pageBySlug(ws, 'deploy')?.tipo).toBe('runbook')
   })
 
   test('team rule: the person always marks and the markdown carries it along', async () => {

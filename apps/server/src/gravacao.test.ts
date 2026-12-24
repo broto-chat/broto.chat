@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -16,7 +16,7 @@ afterAll(() => {
 const sobe = async (publica = 'http://localhost:3000') => {
   const dir = temporaryFolder('broto-gravacao-')
   dirs.push(dir)
-  const db = new Banco()
+  const db = new Db()
   const a = criaApp({
     config: config({
       DATA_DIR: dir,
@@ -66,12 +66,12 @@ describe('gravar tarefa (ADR 0031)', () => {
     expect(a.dados.instrucao).not.toContain('hunter2')
     expect((await s.pede('GET', `/recordings/${c.dados.id}`)).status).toBe(404)
     // proposta não vale para agente nenhum
-    expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).toBeNull()
-    expect(s.db.habilidades(s.ws).some((h) => h.nome === 'relatorio-gravado')).toBe(false)
+    expect(s.db.skillByName(s.ws, 'relatorio-gravado')).toBeNull()
+    expect(s.db.skills(s.ws).some((h) => h.nome === 'relatorio-gravado')).toBe(false)
     const at = await s.pede('POST', `/skills/${a.dados.id}/activate`)
     expect(at.dados.estado).toBe('active')
-    expect(s.db.habilidadePorNome(s.ws, 'relatorio-gravado')).not.toBeNull()
-    const tipos = s.db.eventos(s.ws, 50).map((e) => e.tipo)
+    expect(s.db.skillByName(s.ws, 'relatorio-gravado')).not.toBeNull()
+    const tipos = s.db.events(s.ws, 50).map((e) => e.tipo)
     expect(tipos).toEqual(
       expect.arrayContaining(['gravacao.criada', 'gravacao.aprovada', 'habilidade.ativada']),
     )
@@ -81,12 +81,12 @@ describe('gravar tarefa (ADR 0031)', () => {
     const s = await sobe()
     const c = await s.pede('POST', '/recordings', { titulo: 'X', passos })
     expect((await s.pede('DELETE', `/recordings/${c.dados.id}`)).status).toBe(200)
-    expect(s.db.gravacao(c.dados.id)).toBeNull()
-    const ev = s.db.eventos(s.ws, 50).find((e) => e.tipo === 'gravacao.descartada')
+    expect(s.db.recording(c.dados.id)).toBeNull()
+    const ev = s.db.events(s.ws, 50).find((e) => e.tipo === 'gravacao.descartada')
     expect(JSON.stringify(ev)).not.toContain('report')
     const d = await s.pede('POST', '/recordings', { titulo: 'Y', passos })
-    expect(s.db.expiraGravacoes(Date.now() + 24 * 3600 * 1000 + 1).length).toBe(1)
-    expect(s.db.gravacao(d.dados.id)).toBeNull()
+    expect(s.db.expireRecordings(Date.now() + 24 * 3600 * 1000 + 1).length).toBe(1)
+    expect(s.db.recording(d.dados.id)).toBeNull()
   })
 
   test('remote server does not record', async () => {

@@ -158,12 +158,12 @@ export abstract class MotorContexto extends MotorBase {
   }
 
   protected idiomaDe(agente: Agent) {
-    return agente.responsavelId ? this.db.pessoa(agente.responsavelId)?.idioma : undefined
+    return agente.responsavelId ? this.db.person(agente.responsavelId)?.idioma : undefined
   }
 
   protected idiomaDaVez(pessoaId: Id | null | undefined, agente?: Agent | null): WorkspaceLanguage {
     return (
-      (pessoaId ? this.db.pessoa(pessoaId)?.idioma : undefined) ??
+      (pessoaId ? this.db.person(pessoaId)?.idioma : undefined) ??
       (agente ? this.idiomaDe(agente) : undefined) ??
       'en'
     )
@@ -174,9 +174,9 @@ export abstract class MotorContexto extends MotorBase {
     inicio.setDate(1)
     inicio.setHours(0, 0, 0, 0)
     let total = 0
-    for (const u of this.db.uso(ws.id, inicio.getTime())) {
+    for (const u of this.db.usage(ws.id, inicio.getTime())) {
       if (agenteId && u.agenteId !== agenteId) continue
-      const a = this.db.agente(u.agenteId)
+      const a = this.db.agent(u.agenteId)
       if (!a) continue
       total += cost(a.provedor, a.modelo, u.entrada, u.saida, ws.ajustes.precos) ?? 0
     }
@@ -186,8 +186,8 @@ export abstract class MotorContexto extends MotorBase {
   gastoDaPessoa(ws: Workspace, pessoaId: Id) {
     let total = 0
     const cache = new Map<Id, Agent | null>()
-    for (const e of this.db.execucoesDesde(ws.id, monthStart())) {
-      if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agente(e.agenteId))
+    for (const e of this.db.runsSince(ws.id, monthStart())) {
+      if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agent(e.agenteId))
       const a = cache.get(e.agenteId)
       if ((e.pessoaId ?? a?.responsavelId) !== pessoaId || !a) continue
       total += costForLimit(a.provedor, a.modelo, e.tokensEntrada, e.tokensSaida, ws.ajustes.precos)
@@ -198,8 +198,8 @@ export abstract class MotorContexto extends MotorBase {
   usoPorAgente(ws: Workspace) {
     const linhas = new Map<Id, { gasto: number; execucoes: number }>()
     const cache = new Map<Id, Agent | null>()
-    for (const e of this.db.execucoesDesde(ws.id, monthStart())) {
-      if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agente(e.agenteId))
+    for (const e of this.db.runsSince(ws.id, monthStart())) {
+      if (!cache.has(e.agenteId)) cache.set(e.agenteId, this.db.agent(e.agenteId))
       const a = cache.get(e.agenteId)
       if (!a) continue
       const l = linhas.get(a.id) ?? { gasto: 0, execucoes: 0 }
@@ -207,7 +207,7 @@ export abstract class MotorContexto extends MotorBase {
       if (e.estado !== 'queued' && e.estado !== 'running') l.execucoes++
       linhas.set(a.id, l)
     }
-    return this.db.agentes(ws.id).map((a) => ({
+    return this.db.agents(ws.id).map((a) => ({
       agenteId: a.id,
       nome: a.nome,
       gasto: linhas.get(a.id)?.gasto ?? 0,
@@ -227,7 +227,7 @@ export abstract class MotorContexto extends MotorBase {
       const k = `${ws.id}:agente-exec:${agente.id}:${mes}:${nivel}`
       if (this.avisosDeLimite.has(k)) return
       this.avisosDeLimite.add(k)
-      this.db.registra({
+      this.db.register({
         workspaceId: ws.id,
         tipo: 'limite.agente',
         atorTipo: 'system',
@@ -255,7 +255,7 @@ export abstract class MotorContexto extends MotorBase {
       return t('limite.agenteMensal', { nome: agente.nome, valor: agente.limiteMensal.toFixed(2) })
     if (ws.ajustes.tetoMensal !== null && this.gastoDoMes(ws) >= ws.ajustes.tetoMensal)
       return t('limite.teto', { valor: ws.ajustes.tetoMensal.toFixed(2) })
-    const m = pessoaId ? this.db.membro(ws.id, pessoaId) : null
+    const m = pessoaId ? this.db.member(ws.id, pessoaId) : null
     if (m) {
       const lim = limitOf(m, ws.ajustes.limites).valor
       if (lim !== null) {
@@ -265,7 +265,7 @@ export abstract class MotorContexto extends MotorBase {
           const k = `${ws.id}:${m.id}:${mes}:${nivel}`
           if (this.avisosDeLimite.has(k)) return
           this.avisosDeLimite.add(k)
-          this.db.registra({
+          this.db.register({
             workspaceId: ws.id,
             tipo: 'limite.pessoa',
             atorTipo: 'system',
@@ -288,7 +288,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected nomeDo(tipo: string, id: Id | null) {
     if (!id) return 'System'
-    return (tipo === 'agent' ? this.db.agente(id)?.nome : this.db.pessoa(id)?.nome) ?? '?'
+    return (tipo === 'agent' ? this.db.agent(id)?.nome : this.db.person(id)?.nome) ?? '?'
   }
 
   protected sistema(agente: Agent, ws: Workspace) {
@@ -297,7 +297,7 @@ export abstract class MotorContexto extends MotorBase {
         ? 'Speak plainly, without technical jargon, as if to someone who does not program.'
         : 'You may use technical terms, commands and file paths.'
     const outros = this.db
-      .agentes(ws.id)
+      .agents(ws.id)
       .filter((a) => a.id !== agente.id)
       .map((a) => `${a.nome} (${a.funcao || 'no role'})`)
       .join(', ')
@@ -308,10 +308,10 @@ export abstract class MotorContexto extends MotorBase {
       COMO_ESCREVER,
       textoDoCli(agente, Boolean(agente.maquinaId)),
       agente.maquinaId
-        ? `${comoEOComputador(this.db.maquina(agente.maquinaId))} For sites that ask for a login or clicks, open them in the browser (navegador_abrir); read the page from the inside (navegador_ler) and click or fill by name (navegador_clicar, navegador_preencher); when that is not enough, look at the screen (tela_ver) and use mouse and keyboard. Commands run on it. Passwords and keys come from the vault (cofre_listar; cofre_digitar types the user or password straight into the page field with campo_da_pagina; rodar_comando with secrets); if one is missing, ask for it with cofre_pedir, never in the conversation. When only a person can do something on the screen (sign in to an account, a code from their phone, a robot check), leave the right page open and use pedir_ajuda_na_tela: they take over, do it and hand back, and you carry on from where they stopped. A page that arrives empty or with only the title usually builds its content in the browser: open it with navegador_abrir instead of abrir_pagina. What the browser downloads (spreadsheet, PDF, report) you see with navegador_baixados and hand over in the conversation with entregar_baixado; never say you cannot bring a download without trying.`
+        ? `${comoEOComputador(this.db.machine(agente.maquinaId))} For sites that ask for a login or clicks, open them in the browser (navegador_abrir); read the page from the inside (navegador_ler) and click or fill by name (navegador_clicar, navegador_preencher); when that is not enough, look at the screen (tela_ver) and use mouse and keyboard. Commands run on it. Passwords and keys come from the vault (cofre_listar; cofre_digitar types the user or password straight into the page field with campo_da_pagina; rodar_comando with secrets); if one is missing, ask for it with cofre_pedir, never in the conversation. When only a person can do something on the screen (sign in to an account, a code from their phone, a robot check), leave the right page open and use pedir_ajuda_na_tela: they take over, do it and hand back, and you carry on from where they stopped. A page that arrives empty or with only the title usually builds its content in the browser: open it with navegador_abrir instead of abrir_pagina. What the browser downloads (spreadsheet, PDF, report) you see with navegador_baixados and hand over in the conversation with entregar_baixado; never say you cannot bring a download without trying.`
         : 'You have a computer of your own: a work folder where you can read and write files.',
       agente.maquinaId
-        ? oQueAMaquinaTem(this.db.maquina(agente.maquinaId))
+        ? oQueAMaquinaTem(this.db.machine(agente.maquinaId))
         : agente.acessos.comandos === 'escrever'
           ? oQueOServidorTem()
           : '',
@@ -335,7 +335,7 @@ export abstract class MotorContexto extends MotorBase {
       "Risky actions (running commands, sending data) may ask for a person's OK; that is normal, just carry on.",
       REGRA_ENVELOPE,
       outros ? `Colleagues you can call: ${outros}.` : '',
-      regrasDoTime(this.db.paginas(agente.workspaceId), agente.setorId),
+      regrasDoTime(this.db.pages(agente.workspaceId), agente.setorId),
       agente.instrucoes ? `\nInstructions from whoever looks after you:\n${agente.instrucoes}` : '',
       this.memoriaDe(agente),
       this.habilidadesDe(agente),
@@ -352,7 +352,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected githubDoTime(ws: Workspace) {
     const ligado = this.db
-      .conexoes(ws.id)
+      .connections(ws.id)
       .some(
         (c) =>
           c.estado === 'connected' &&
@@ -368,12 +368,12 @@ export abstract class MotorContexto extends MotorBase {
 
   protected semTerminal(agente: Agent) {
     if (agente.acessos.comandos === 'escrever') return ''
-    const quem = agente.responsavelId ? this.db.pessoa(agente.responsavelId)?.nome : null
+    const quem = agente.responsavelId ? this.db.person(agente.responsavelId)?.nome : null
     return `You do not run terminal commands: your "comandos" access is ${agente.acessos.comandos ?? 'none'}. Without it you cannot clone, install, run tests, open a zip or use git and gh. If the work needs that, say exactly this and who grants it: ${quem ?? 'whoever looks after you'}, in Team › ${agente.nome} › Access, turning on "comandos". Do not say the tool vanished, do not try it through the browser and, if a colleague has the access, hand the terminal part to them.`
   }
 
   protected incidenteDoTime(agente: Agent, ws: Workspace) {
-    const principal = ws.ajustes.principalId ? this.db.agente(ws.ajustes.principalId) : null
+    const principal = ws.ajustes.principalId ? this.db.agent(ws.ajustes.principalId) : null
     const quemFala =
       principal && principal.id !== agente.id
         ? `If it is something only the person can solve (a GitHub key, turning the computer back on, the AI account), tell @${principal.nome} once, with the exact error; they are the one who talks to the person.`
@@ -390,7 +390,7 @@ export abstract class MotorContexto extends MotorBase {
       "\nYou are the team's right hand: you see and manage everything, always within what the person who asked can do.",
       'To understand: ver_time, ver_agente, ver_acessos, historico_de_mudancas. To act: criar_agente, alterar_agente, alterar_ajustes, agendar_rotina_para, gerir_pessoas, gerir_cargos, gerir_setores, gerir_cofre, gerir_apps, gerir_maquinas, mandar_fazer (without waiting) or chamar_agente (waiting).',
       'Secrets never pass through you: vault values, tokens and app addresses only through the screen. Deleting from the vault, an app or a machine cannot be undone and only goes through a proposal.',
-      `An agent name is short and human, easy to call with @ (like ${suggestNames(this.db.agentes(ws.id).map((a) => a.nome)).join(', ')}). What it does goes in the role, never in the name: no "Dev SIM 1". For two identical agents, two different names.`,
+      `An agent name is short and human, easy to call with @ (like ${suggestNames(this.db.agents(ws.id).map((a) => a.nome)).join(', ')}). What it does goes in the role, never in the name: no "Dev SIM 1". For two identical agents, two different names.`,
       'Read before changing. Change only what was asked and give the reason. Several changes at once, reorganizations or anything the person may not want: use propor_mudancas and let them decide.',
       'Everything goes to the change history and can be undone.',
       'After changing the access or instructions of several agents, check with ver_time and report only what the tools confirmed: never say you changed four when the tool changed one.',
@@ -399,7 +399,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected memoriaDe(agente: Agent) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
-    const ms = this.db.memorias(agente.id, 'active')
+    const ms = this.db.memories(agente.id, 'active')
     const regra =
       'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
     if (!ms.length) return `\n${regra}`
@@ -412,7 +412,7 @@ export abstract class MotorContexto extends MotorBase {
 
   protected memoriaDaVez(agente: Agent, pedido: string) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
-    const textos = this.db.memorias(agente.id, 'active').map((m) => m.texto)
+    const textos = this.db.memories(agente.id, 'active').map((m) => m.texto)
     const { fora } = indiceDaMemoria(textos)
     if (!fora) return ''
     const achadas = memoriasQueCombinam(textos.slice(0, fora), pedido, {
@@ -427,7 +427,7 @@ export abstract class MotorContexto extends MotorBase {
   protected habilidadesDe(agente: Agent) {
     if ((agente.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
     const hs = this.db
-      .habilidades(agente.workspaceId)
+      .skills(agente.workspaceId)
       .filter((h) => !h.agenteId || h.agenteId === agente.id)
       .slice(0, 30)
     if (!hs.length) return ''
@@ -443,7 +443,7 @@ export abstract class MotorContexto extends MotorBase {
     if (!ws) return ''
     const r = ws.ajustes.cerebro
     const notas = this.db
-      .paginas(agente.workspaceId)
+      .pages(agente.workspaceId)
       .filter((n) => n.estado === 'active' && (!n.setorId || n.setorId === agente.setorId))
     const linhas: string[] = []
     for (const t of r.tipos) {
@@ -486,16 +486,16 @@ export abstract class MotorContexto extends MotorBase {
 
   protected novidades(ws: Workspace, agente: Agent) {
     const desde = agora() - 86_400_000
-    const nome = (id: Id) => this.db.agente(id)?.nome ?? '?'
+    const nome = (id: Id) => this.db.agent(id)?.nome ?? '?'
     const execs = this.db
-      .execucoes(ws.id, { limite: 40 })
+      .runs(ws.id, { limite: 40 })
       .filter((x) => x.criadoEm >= desde && x.agenteId !== agente.id)
       .map((x) => `- ${nome(x.agenteId)}: ${x.titulo} (${x.estado})`)
     const aps = this.db
-      .aprovacoes(ws.id, 'pending')
+      .approvals(ws.id, 'pending')
       .map((a) => `- ${nome(a.agenteId)} is waiting for an OK: ${a.titulo}`)
     const ents = this.db
-      .entregas(ws.id, 10)
+      .deliveries(ws.id, 10)
       .filter((x) => x.criadoEm >= desde)
       .map((x) => `- ${nome(x.agenteId)} delivered ${x.titulo}`)
     const linhas = [...aps, ...execs.slice(0, 20), ...ents]
@@ -507,7 +507,7 @@ export abstract class MotorContexto extends MotorBase {
   }
 
   protected linhasDa(conversaId: Id, threadId: Id | null): LinhaConversa[] {
-    const msgs = this.db.mensagens(conversaId, threadId ? { threadId } : { limite: 300 })
+    const msgs = this.db.messages(conversaId, threadId ? { threadId } : { limite: 300 })
     return msgs
       .filter((m) => m.texto || m.partes.some((p) => p.tipo === 'attachment' || p.tipo === 'delivery'))
       .map((m) => ({

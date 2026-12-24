@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { ferramenta } from './ferramentas'
 
@@ -17,10 +17,10 @@ sh(
   'git init -q --bare -b main remoto.git && git clone -q remoto.git base && cd base && git config user.email a@b.c && git config user.name a && echo oi > a && git add -A && git commit -qm x && git push -q origin main && git remote set-head origin main',
 )
 
-const db = new Banco()
-const p = db.criaPessoa('c@b.c', 'Ana', 'x')
-const w = db.criaWorkspace('Time', p.id)
-const agente = db.criaAgente(w.id, {
+const db = new Db()
+const p = db.createPerson('c@b.c', 'Ana', 'x')
+const w = db.createWorkspace('Time', p.id)
+const agente = db.createAgent(w.id, {
   nome: 'Lia',
   funcao: 'Dev',
   cor: 'turquoise',

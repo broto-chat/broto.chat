@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 const dir = temporaryFolder('broto-resumo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 let ws = ''
 let pessoaId = ''
@@ -74,14 +74,14 @@ describe('welcome-back summary (#293)', () => {
   })
 
   test('less than 30 min away: no summary, even with a new item', async () => {
-    banco.marcaVisita(ws, pessoaId, D1, { ultimaVisita: Date.now() - 10 * MIN })
+    banco.markVisit(ws, pessoaId, D1, { ultimaVisita: Date.now() - 10 * MIN })
     const t = await ana('POST', `/api/w/${ws}/tasks`, { titulo: 'Revisar contrato de joao@empresa.com' })
     await ana('PATCH', `/api/w/${ws}/tasks/${t.dados.id}`, { estado: 'review' })
     expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).dados.mostrar).toBe(false)
   })
 
   test('30 min or more away and a new item: groups, with masked email', async () => {
-    banco.marcaVisita(ws, pessoaId, D1, { ultimaVisita: Date.now() - 40 * MIN })
+    banco.markVisit(ws, pessoaId, D1, { ultimaVisita: Date.now() - 40 * MIN })
     const r = await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)
     expect(r.dados.mostrar).toBe(true)
     expect(r.dados.grupos.esperando.length).toBe(1)
@@ -101,11 +101,11 @@ describe('welcome-back summary (#293)', () => {
     expect((await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })).status).toBe(200)
     expect((await ana('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)).dados.mostrar).toBe(false)
     expect((await ana('GET', `/api/w/${ws}/inbox`)).dados.itens.length).toBe(antes)
-    expect(banco.eventos(ws, 20).some((e) => e.tipo === 'resumo.dispensado')).toBe(true)
+    expect(banco.events(ws, 20).some((e) => e.tipo === 'resumo.dispensado')).toBe(true)
   })
 
   test('dismissing again in under 1 min does not repeat the trail (#377)', async () => {
-    const conta = () => banco.eventos(ws, 200).filter((e) => e.tipo === 'resumo.dispensado').length
+    const conta = () => banco.events(ws, 200).filter((e) => e.tipo === 'resumo.dispensado').length
     await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })
     const antes = conta()
     for (let i = 0; i < 5; i++) await ana('POST', `/api/w/${ws}/summary/dismiss`, { dispositivo: D1 })
@@ -114,7 +114,7 @@ describe('welcome-back summary (#293)', () => {
 
   test('recording a visit updates the last visit', async () => {
     await ana('POST', `/api/w/${ws}/summary/visit`, { dispositivo: D1 })
-    expect(Date.now() - (banco.visita(ws, pessoaId, D1)?.ultimaVisita ?? 0)).toBeLessThan(5000)
+    expect(Date.now() - (banco.visit(ws, pessoaId, D1)?.ultimaVisita ?? 0)).toBeLessThan(5000)
   })
   test('valid session from another workspace neither reads nor writes the other device (#376)', async () => {
     const eu = await bia('GET', '/api/account')
@@ -122,8 +122,8 @@ describe('welcome-back summary (#293)', () => {
     expect(wsBia).toBeTruthy()
     expect(wsBia).not.toBe(ws)
     await ana('POST', `/api/w/${ws}/summary/visit`, { dispositivo: D1 })
-    const antes = banco.visita(ws, pessoaId, D1)
-    const eventosAntes = banco.eventos(ws, 100).length
+    const antes = banco.visit(ws, pessoaId, D1)
+    const eventosAntes = banco.events(ws, 100).length
 
     for (const caminho of [`/api/w/${ws}/summary/visit`, `/api/w/${ws}/summary/dismiss`]) {
       const r = await bia('POST', caminho, { dispositivo: D1 })
@@ -132,7 +132,7 @@ describe('welcome-back summary (#293)', () => {
     const lido = await bia('GET', `/api/w/${ws}/summary?dispositivo=${D1}`)
     expect([401, 403, 404]).toContain(lido.status)
 
-    expect(banco.visita(ws, pessoaId, D1)).toEqual(antes)
-    expect(banco.eventos(ws, 100).length).toBe(eventosAntes)
+    expect(banco.visit(ws, pessoaId, D1)).toEqual(antes)
+    expect(banco.events(ws, 100).length).toBe(eventosAntes)
   })
 })

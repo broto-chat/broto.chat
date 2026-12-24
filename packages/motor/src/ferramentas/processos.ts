@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import { type Id, valueMask } from '@broto/tipos'
 import { quotes, validateContract, validateMap } from '@broto/tipos/contract'
 import type { Process, SeenProcess } from '@broto/tipos/processes'
@@ -50,7 +50,7 @@ export const SAIDA_RETIDA =
 
 export async function mascaraDoProcesso(
   o: {
-    db: Banco
+    db: Db
     workspaceId: Id
     cofre?: (itemId: Id) => Promise<string | null>
     credencialGit?: () => Promise<string | null>
@@ -64,7 +64,7 @@ export async function mascaraDoProcesso(
   const ocultos: string[] = []
   try {
     for (const n of nomes) {
-      const it = o.db.itemCofrePorNome(o.workspaceId, n)
+      const it = o.db.vaultItemByName(o.workspaceId, n)
       const v = it && o.cofre ? await o.cofre(it.id) : null
       if (!v) return null
       ocultos.push(v)
@@ -200,7 +200,7 @@ export const ferramentas: Ferramenta[] = [
       }
       const comErro = tiros.filter((t) => t.erros.length)
       const nomes = new Map(m.mapa.funcoes.map((f) => [f.id, f.nome]))
-      if (ctx.execucao.tarefaId && ctx.db.tarefa(ctx.execucao.tarefaId))
+      if (ctx.execucao.tarefaId && ctx.db.task(ctx.execucao.tarefaId))
         for (const t of comErro.slice(0, 6)) {
           const e = await entregaDoArquivo(
             ctx,
@@ -307,7 +307,7 @@ export const ferramentas: Ferramenta[] = [
       }
       if (pesado) freio.passaReservaParaProcesso(reserva, p.id)
       ocultosDoProcesso.set(p.id, esconde)
-      ctx.db.registra({
+      ctx.db.register({
         workspaceId: ctx.agente.workspaceId,
         tipo: 'comando.processo',
         atorTipo: 'agent',
@@ -323,7 +323,7 @@ export const ferramentas: Ferramenta[] = [
       })
       const avisa = a.avisar_ao_terminar !== false
       if (avisa)
-        ctx.db.criaVigia({
+        ctx.db.createWatcher({
           workspaceId: ctx.agente.workspaceId,
           agenteId: ctx.agente.id,
           conversaId: ctx.execucao.conversaId,
@@ -407,8 +407,8 @@ export const ferramentas: Ferramenta[] = [
         return ctx.processos.target(ctx.agente.id, ctx.pasta, id)
       })
       freio.libera(id)
-      for (const v of ctx.db.vigiasDoAgente(ctx.agente.id))
-        if (v.tipo === 'process' && v.alvo.processo === id) ctx.db.atualizaVigia(v.id, { estado: 'canceled' })
+      for (const v of ctx.db.agentWatchers(ctx.agente.id))
+        if (v.tipo === 'process' && v.alvo.processo === id) ctx.db.updateWatcher(v.id, { estado: 'canceled' })
       return `${p.nome}: ${descreveProcesso(p)}.`
     },
   },

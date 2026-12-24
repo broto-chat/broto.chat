@@ -52,7 +52,7 @@ export const ferramentas: Ferramenta[] = [
     titulo: () => 'See what is in the vault',
     async executa(ctx) {
       const itens = ctx.db
-        .cofre(ctx.agente.workspaceId)
+        .vault(ctx.agente.workspaceId)
         .filter((i) => !i.agentes || i.agentes.includes(ctx.agente.id))
         .filter((i) => !i.expiraEm || i.expiraEm > Date.now())
       if (!itens.length) return 'The vault is empty for you.'
@@ -178,7 +178,7 @@ export const ferramentas: Ferramenta[] = [
     risco: () => 'medium',
     titulo: (a) => `Ask for ${a.tipo === 'login' ? 'the login' : 'the key'} "${texto(a.nome)}"`,
     async executa(ctx, a) {
-      const it = ctx.db.itemCofrePorNome(ctx.agente.workspaceId, texto(a.nome))
+      const it = ctx.db.vaultItemByName(ctx.agente.workspaceId, texto(a.nome))
       if (!it) throw new Error('the person did not save anything with that name')
       return it.tipo === 'login'
         ? `Saved in the vault: login "${it.nome}" (user ${it.usuario || 'no user'}). To sign in, click the field and use cofre_digitar.`

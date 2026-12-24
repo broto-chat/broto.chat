@@ -1,5 +1,5 @@
 import type { Config } from '@broto/config'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { VoiceSituation, Workspace } from '@broto/tipos'
 import type { Contexto } from '../http/contexto'
 import type { Log } from '../observabilidade'
@@ -7,7 +7,7 @@ import { escolheMotorDeVoz, type MotorEscolhido, transcreve } from '../voz'
 import { lePcm, VozLocal } from '../vozLocal'
 
 export interface DepsVoz {
-  db: Banco
+  db: Db
   cfg: Config
   log: Log
   chaves: Map<string, string>
@@ -22,7 +22,7 @@ export function criaVoz({ db, cfg, log, chaves, ambiente, buscaVoz, ...d }: Deps
     escolheMotorDeVoz({
       motor: ws.ajustes.voz,
       chave: (n) => chaves.get(`${ws.id}:${n}`) || ambiente[n] || undefined,
-      contas: db.contasIa(ws.id),
+      contas: db.aiAccounts(ws.id),
       chaveDaConta: (id) => chaves.get(`${ws.id}:conta-ia:${id}`) || '',
     })
   const transcreveNoWs = async (
@@ -39,9 +39,9 @@ export function criaVoz({ db, cfg, log, chaves, ambiente, buscaVoz, ...d }: Deps
       return vozLocal.transcreve(m.modelo, pcm)
     }
     const nomes = [
-      ...db.dicionarioDaVoz(ws.id),
-      ...db.agentes(ws.id).map((a) => a.nome),
-      ...db.canais(ws.id).map((x) => x.nome),
+      ...db.voiceDictionary(ws.id),
+      ...db.agents(ws.id).map((a) => a.nome),
+      ...db.channels(ws.id).map((x) => x.nome),
     ]
     return transcreve(m, audio, mime, {
       nomes,

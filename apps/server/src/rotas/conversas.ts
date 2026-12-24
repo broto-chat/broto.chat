@@ -35,7 +35,7 @@ export function rotas({
   const nomeDeCanal = (s: string) => s.replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, '-')
   const exigeNomeLivre = (workspaceId: Id, nome: string, outroQue?: Id) => {
     const alvo = nomeDeCanal(nome)
-    if (db.canais(workspaceId).some((x) => x.id !== outroQue && nomeDeCanal(x.nome) === alvo))
+    if (db.channels(workspaceId).some((x) => x.id !== outroQue && nomeDeCanal(x.nome) === alvo))
       throw new ErroPedido(409, 'A #{channel} already exists.', { channel: alvo })
   }
 
@@ -57,11 +57,13 @@ export function rotas({
       }),
     )
     exigeNomeLivre(ws.id, b.nome)
-    const todos = db.membros(ws.id).map((m) => ({ tipo: 'person' as const, id: m.id }))
+    const todos = db.members(ws.id).map((m) => ({ tipo: 'person' as const, id: m.id }))
     const agentes = b.agentes
-      .filter((id) => db.agente(id)?.workspaceId === ws.id)
+      .filter((id) => db.agent(id)?.workspaceId === ws.id)
       .map((id) => ({ tipo: 'agent' as const, id }))
-    const conv = db.criaConversa(ws.id, 'channel', b.nome, [...todos, ...agentes], { descricao: b.descricao })
+    const conv = db.createConversation(ws.id, 'channel', b.nome, [...todos, ...agentes], {
+      descricao: b.descricao,
+    })
     avisa(ws.id, { tipo: 'conversa', conversa: conv })
     return c.json(conv, 201)
   })
@@ -69,20 +71,20 @@ export function rotas({
   w.post('/quick-conversation', (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const existente = db.conversaRapida(ws.id, p.id)
+    const existente = db.fastConversation(ws.id, p.id)
     if (existente) return c.json(existente)
-    const seiva = ws.ajustes.principalId ? db.agente(ws.ajustes.principalId) : null
+    const seiva = ws.ajustes.principalId ? db.agent(ws.ajustes.principalId) : null
     if (!seiva || seiva.arquivado || seiva.workspaceId !== ws.id)
       throw new ErroPedido(409, 'This workspace does not have Seiva yet.')
     exigeFalar(c, seiva)
-    const nova = db.criaConversaRapida(ws.id, p.id, seiva)
+    const nova = db.createFastConversation(ws.id, p.id, seiva)
     avisa(ws.id, { tipo: 'conversa', conversa: nova })
     return c.json(nova, 201)
   })
 
   w.get('/cards/:id', (c) => {
     const ws = c.get('workspace')
-    const k = db.cartao(c.req.param('id'))
+    const k = db.card(c.req.param('id'))
     if (!k || k.workspaceId !== ws.id) throw new ErroPedido(404, 'Card not found.')
     conversaVisivel(c, k.conversaId)
     return c.json(k)
@@ -92,12 +94,12 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const b = await corpo(c, z.object({ acaoId: z.string().min(1).max(100) }))
-    const k = db.cartao(c.req.param('id'))
+    const k = db.card(c.req.param('id'))
     if (!k || k.workspaceId !== ws.id || k.pessoaId !== p.id) throw new ErroPedido(404, 'Card not found.')
     conversaVisivel(c, k.conversaId)
     const botao = k.cartao.acoes.find((x) => x.acaoId === b.acaoId)
     if (!botao) throw new ErroPedido(404, 'That button does not exist on this card.')
-    const r = db.executaAcaoCartao(
+    const r = db.runCardAction(
       k.id,
       botao.acaoId,
       p.id,
@@ -114,7 +116,7 @@ export function rotas({
       throw new ErroPedido(404, 'Card not found.')
     }
     if (!r.repetida)
-      db.registra({
+      db.register({
         workspaceId: ws.id,
         tipo: 'cartao.acao',
         atorTipo: 'person',
@@ -127,21 +129,21 @@ export function rotas({
 
   w.get('/conversations/:id', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    return c.json({ conversa: conv, participantes: db.participantes(conv.id) })
+    return c.json({ conversa: conv, participantes: db.participants(conv.id) })
   })
 
   const agenteDaConversa = (conv: Conversation, agenteId: Id): Agent => {
-    const a = db.agente(agenteId)
+    const a = db.agent(agenteId)
     const esta =
       conv.agenteId === agenteId ||
-      db.participantes(conv.id).some((x) => x.tipo === 'agent' && x.id === agenteId)
+      db.participants(conv.id).some((x) => x.tipo === 'agent' && x.id === agenteId)
     if (!a || a.workspaceId !== conv.workspaceId || !esta)
       throw new ErroPedido(404, 'The agent is not in this conversation.')
     return a
   }
   const escopoAgora = (conv: Conversation, a: Agent) => {
     const ws = db.workspace(conv.workspaceId) as Workspace
-    return escopoDoMotor(a, ws.ajustes.principalId ?? null, db.reducoesConversa(conv.id, a.id))
+    return escopoDoMotor(a, ws.ajustes.principalId ?? null, db.conversationReductions(conv.id, a.id))
   }
 
   w.get('/conversations/:id/scope', (c) => {
@@ -153,7 +155,7 @@ export function rotas({
           ...new Set([
             ...(conv.agenteId ? [conv.agenteId] : []),
             ...db
-              .participantes(conv.id)
+              .participants(conv.id)
               .filter((x) => x.tipo === 'agent')
               .map((x) => x.id),
           ]),
@@ -185,8 +187,8 @@ export function rotas({
     if (!canReduce(item.acesso, b.acesso))
       throw new ErroPedido(400, 'You can only reduce here. To widen, ask for approval.')
     const p = c.get('pessoa')
-    db.reduzConversa(conv.id, a.id, b.grupo, b.acesso, p.id)
-    db.registra({
+    db.reduceConversation(conv.id, a.id, b.grupo, b.acesso, p.id)
+    db.register({
       workspaceId: conv.workspaceId,
       tipo: 'conversa.escopo.reduzido',
       atorTipo: 'person',
@@ -205,12 +207,12 @@ export function rotas({
       z.object({ agenteId: z.string().min(1).max(80), grupo: z.string().min(1).max(40) }),
     )
     const a = agenteDaConversa(conv, b.agenteId)
-    const r = db.reducaoConversa(conv.id, a.id, b.grupo)
+    const r = db.conversationReduction(conv.id, a.id, b.grupo)
     const p = c.get('pessoa')
     if (!r || r.pessoaId !== p.id || Date.now() - r.criadoEm > UNDO_SCOPE_MS)
       throw new ErroPedido(409, 'This reduction can no longer be undone.')
-    db.voltaReducaoConversa(conv.id, a.id, b.grupo)
-    db.registra({
+    db.conversationReductionRollback(conv.id, a.id, b.grupo)
+    db.register({
       workspaceId: conv.workspaceId,
       tipo: 'conversa.escopo.desfeito',
       atorTipo: 'person',
@@ -250,10 +252,10 @@ export function rotas({
       throw new ErroPedido(400, 'Only channels can be archived or have a reply mode.')
     if (b.respostas) {
       for (const id of Object.keys(b.respostas))
-        if (db.agente(id)?.workspaceId !== conv.workspaceId)
+        if (db.agent(id)?.workspaceId !== conv.workspaceId)
           throw new ErroPedido(400, 'Agent that is not on this team.')
       b.respostas = Object.fromEntries(Object.entries(b.respostas).filter(([, m]) => m !== 'chamado'))
-      db.registra({
+      db.register({
         workspaceId: conv.workspaceId,
         tipo: 'conversa.respostas',
         atorTipo: 'person',
@@ -263,7 +265,7 @@ export function rotas({
       })
     }
     if (b.arquivada !== undefined && b.arquivada !== Boolean(conv.arquivada)) {
-      db.registra({
+      db.register({
         workspaceId: conv.workspaceId,
         tipo: b.arquivada ? 'conversa.arquivada' : 'conversa.desarquivada',
         atorTipo: 'person',
@@ -274,7 +276,7 @@ export function rotas({
     }
     if (b.permissoes) {
       if (c.get('cargo') !== 'owner') {
-        const membros = db.membros(conv.workspaceId)
+        const membros = db.members(conv.workspaceId)
         const acima = (alvo: string) =>
           alvo === 'cargo:admin' ||
           alvo === 'cargo:dono' ||
@@ -292,7 +294,7 @@ export function rotas({
         if (mexeu.some((e) => acima(e.alvo)))
           throw new ErroPedido(403, 'You can only change permissions for roles and people below you.')
       }
-      db.registra({
+      db.register({
         workspaceId: conv.workspaceId,
         tipo: 'conversa.permissoes',
         atorTipo: 'person',
@@ -301,7 +303,7 @@ export function rotas({
         dados: { conversaId: conv.id, antes: conv.permissoes ?? [] },
       })
     }
-    const nova = db.atualizaConversa(conv.id, b)
+    const nova = db.updateConversation(conv.id, b)
     if (nova) avisa(conv.workspaceId, { tipo: 'conversa', conversa: nova })
     return c.json(nova)
   })
@@ -311,8 +313,8 @@ export function rotas({
     const conv = conversaVisivel(c, c.req.param('id'))
     if (conv.tipo !== 'channel') throw new ErroPedido(400, 'Only channels can be deleted.')
     exigeNoCanal(c, conv, 'gerenciar')
-    db.apagaConversa(conv.id)
-    db.registra({
+    db.deleteConversation(conv.id)
+    db.register({
       workspaceId: ws.id,
       tipo: 'conversa.apagada',
       atorTipo: 'person',
@@ -329,7 +331,7 @@ export function rotas({
     const q = (c.req.query('q') ?? '').slice(0, 200)
     const de = c.req.query('de') || undefined
     const em = c.req.query('em') || undefined
-    const achados = db.buscaMensagens(ws.id, p.id, q, {
+    const achados = db.messageSearch(ws.id, p.id, q, {
       ...(de ? { autorId: de } : {}),
       ...(em ? { conversaId: em } : {}),
     })
@@ -348,13 +350,13 @@ export function rotas({
 
   w.patch('/messages/:id', async (c) => {
     const ws = c.get('workspace')
-    const m = db.mensagem(c.req.param('id'))
+    const m = db.message(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     conversaVisivel(c, m.conversaId)
     if (m.autorTipo !== 'person' || m.autorId !== c.get('pessoa').id)
       throw new ErroPedido(403, 'You can only edit your own messages.')
     const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(20_000) }))
-    const nova = db.atualizaMensagem(m.id, { texto: b.texto }) as typeof m
+    const nova = db.updateMessage(m.id, { texto: b.texto }) as typeof m
     avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     return c.json(nova)
   })
@@ -364,14 +366,14 @@ export function rotas({
     const e = m.partes[i]
     if (e?.tipo !== 'poll' || e.fechada) return
     const partes = m.partes.map((x, j) => (j === i ? { ...e, fechada: true } : x))
-    const nova = db.atualizaMensagem(m.id, { partes }) as Message
-    const conv = db.conversa(m.conversaId)
+    const nova = db.updateMessage(m.id, { partes }) as Message
+    const conv = db.conversation(m.conversaId)
     if (!conv) return
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
-    const agente = m.autorTipo === 'agent' && m.autorId ? db.agente(m.autorId) : null
+    const agente = m.autorTipo === 'agent' && m.autorId ? db.agent(m.autorId) : null
     if (!agente || agente.arquivado) return
     const { porOpcao, votantes } = countPoll(e)
-    const nomeDe = (id: Id) => db.pessoa(id)?.nome ?? 'someone'
+    const nomeDe = (id: Id) => db.person(id)?.nome ?? 'someone'
     const linhas = e.opcoes.map(
       (o, k) =>
         `- ${o}: ${(porOpcao[k] ?? []).length}${(porOpcao[k] ?? []).length ? ` (${(porOpcao[k] ?? []).map(nomeDe).join(', ')})` : ''}`,
@@ -391,7 +393,7 @@ Go ahead with what the group decided.`,
   }
   const conferePrazosDeEnquete = () => {
     const agora = Date.now()
-    for (const m of db.mensagensComEnqueteAberta()) {
+    for (const m of db.messagesWithOpenPoll()) {
       const e = m.partes.find((x) => x.tipo === 'poll')
       if (e?.tipo === 'poll' && !e.fechada && e.fechaEm <= agora) fechaEnquete(m)
     }
@@ -401,28 +403,28 @@ Go ahead with what the group decided.`,
 
   w.post('/messages/:id/reaction', async (c) => {
     const p = c.get('pessoa')
-    const m = db.mensagem(c.req.param('id'))
+    const m = db.message(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
     if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to react.')
     exigeNoCanal(c, conv, 'enviar')
     const b = await corpo(c, z.object({ emoji: z.enum(REACTION_EMOJIS), por: z.boolean().optional() }))
-    db.alternaReacao(m.id, { tipo: 'person', id: p.id }, b.emoji, b.por)
-    const nova = db.mensagem(m.id) as Message
+    db.toggleReaction(m.id, { tipo: 'person', id: p.id }, b.emoji, b.por)
+    const nova = db.message(m.id) as Message
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     return c.json(nova)
   })
 
   w.post('/messages/:id/vote', async (c) => {
     const p = c.get('pessoa')
-    const m = db.mensagem(c.req.param('id'))
+    const m = db.message(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
     const i = m.partes.findIndex((x) => x.tipo === 'poll')
     const e = m.partes[i]
     if (e?.tipo !== 'poll') throw new ErroPedido(404, 'This message has no poll.')
     if (e.fechada || e.fechaEm <= Date.now()) throw new ErroPedido(409, 'The poll has already closed.')
-    if (!db.participantes(conv.id).some((x) => x.tipo === 'person' && x.id === p.id))
+    if (!db.participants(conv.id).some((x) => x.tipo === 'person' && x.id === p.id))
       throw new ErroPedido(403, 'Only people in the conversation can vote.')
     const b = await corpo(c, z.object({ opcoes: z.array(z.number().int().min(0)).max(8) }))
     const escolhas = [...new Set(b.opcoes)].filter((k) => k < e.opcoes.length).sort((x, y) => x - y)
@@ -431,17 +433,17 @@ Go ahead with what the group decided.`,
     if (escolhas.length) votos[p.id] = escolhas
     else delete votos[p.id]
     const partes = m.partes.map((x, j) => (j === i ? { ...e, votos } : x))
-    const nova = db.atualizaMensagem(m.id, { partes }) as Message
+    const nova = db.updateMessage(m.id, { partes }) as Message
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
-    const pessoas = db.participantes(conv.id).filter((x) => x.tipo === 'person').length
+    const pessoas = db.participants(conv.id).filter((x) => x.tipo === 'person').length
     if (pessoas > 0 && Object.keys(votos).length >= pessoas) fechaEnquete(nova)
-    return c.json(db.mensagem(m.id))
+    return c.json(db.message(m.id))
   })
 
   w.post('/messages/:id/choice', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const m = db.mensagem(c.req.param('id'))
+    const m = db.message(c.req.param('id'))
     if (!m) throw new ErroPedido(404, 'Message not found.')
     const conv = conversaVisivel(c, m.conversaId)
     const i = m.partes.findIndex((x) => x.tipo === 'choices')
@@ -456,8 +458,8 @@ Go ahead with what the group decided.`,
     const partes = antes.map((x, j) =>
       j === i ? { ...cartao, resposta: { pessoaId: p.id, opcao: b.opcao, em: Date.now() } } : x,
     )
-    db.atualizaMensagem(m.id, { partes })
-    const agente = m.autorId ? db.agente(m.autorId) : null
+    db.updateMessage(m.id, { partes })
+    const agente = m.autorId ? db.agent(m.autorId) : null
     const chama = conv.tipo === 'channel' && agente ? `@${agente.nome} ` : ''
     const texto = `> ${cartao.pergunta.replace(/\n+/g, ' ')}\n${chama}${opcao}`
     const h = new Headers(c.req.raw.headers)
@@ -469,10 +471,10 @@ Go ahead with what the group decided.`,
       body: JSON.stringify({ texto, threadId: m.threadId }),
     })
     if (!r.ok) {
-      db.atualizaMensagem(m.id, { partes: antes })
+      db.updateMessage(m.id, { partes: antes })
       return new Response(r.body, { status: r.status, headers: r.headers })
     }
-    const nova = db.mensagem(m.id) as typeof m
+    const nova = db.message(m.id) as typeof m
     avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     return c.json({ mensagem: nova, resposta: await r.json() })
   })
@@ -481,15 +483,15 @@ Go ahead with what the group decided.`,
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
     const b = await corpo(c, z.object({ threadId: z.string().nullable().default(null) }))
-    const msgs = db.mensagens(conv.id, b.threadId ? { threadId: b.threadId } : { limite: 50 })
+    const msgs = db.messages(conv.id, b.threadId ? { threadId: b.threadId } : { limite: 50 })
     const pedido = [...msgs].reverse().find((m) => m.autorTipo === 'person')
     if (!pedido) throw new ErroPedido(400, 'There is no request to redo.')
     const agenteId =
       conv.agenteId ??
       [...msgs].reverse().find((m) => m.autorTipo === 'agent' && m.criadoEm > pedido.criadoEm)?.autorId
-    const a = agenteId ? db.agente(agenteId) : null
+    const a = agenteId ? db.agent(agenteId) : null
     if (!a || a.arquivado) throw new ErroPedido(400, 'No agent to redo.')
-    const e = db.criaExecucao({
+    const e = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,
       conversaId: conv.id,
@@ -514,10 +516,10 @@ Go ahead with what the group decided.`,
         remover: z.boolean().default(false),
       }),
     )
-    if (b.remover) db.removeParticipante(conv.id, b)
-    else db.adicionaParticipante(conv.id, b)
+    if (b.remover) db.removeParticipant(conv.id, b)
+    else db.addParticipant(conv.id, b)
     avisa(conv.workspaceId, { tipo: 'conversa', conversa: conv })
-    return c.json(db.participantes(conv.id))
+    return c.json(db.participants(conv.id))
   })
 
   w.get('/conversations/:id/messages', (c) => {
@@ -525,7 +527,7 @@ Go ahead with what the group decided.`,
     const thread = c.req.query('thread')
     const antes = c.req.query('antes')
     return c.json(
-      db.mensagens(conv.id, {
+      db.messages(conv.id, {
         ...(thread ? { threadId: thread } : {}),
         ...(antes ? { antes: Number(antes) } : {}),
       }),
@@ -538,14 +540,14 @@ Go ahead with what the group decided.`,
     const thread = c.req.query('thread') || null
     let ms: Message[]
     if (thread) {
-      const raiz = db.mensagem(thread)
+      const raiz = db.message(thread)
       if (!raiz || raiz.conversaId !== conv.id) throw new ErroPedido(404, 'Thread not found.')
-      ms = db.mensagens(conv.id, { threadId: thread })
+      ms = db.messages(conv.id, { threadId: thread })
     } else {
       ms = []
       let antes: number | undefined
       while (ms.length < 10_000) {
-        const pagina = db.mensagens(conv.id, { ...(antes ? { antes } : {}), limite: 500 })
+        const pagina = db.messages(conv.id, { ...(antes ? { antes } : {}), limite: 500 })
         ms = [...pagina, ...ms]
         if (pagina.length < 500) break
         antes = pagina[0]?.criadoEm
@@ -557,14 +559,14 @@ Go ahead with what the group decided.`,
       if (!nomes.has(k))
         nomes.set(
           k,
-          (m.autorTipo === 'person' && m.autorId && db.pessoa(m.autorId)?.nome) ||
-            (m.autorTipo === 'agent' && m.autorId && db.agente(m.autorId)?.nome) ||
-            (m.autorTipo === 'integration' && m.autorId && db.integracao(m.autorId)?.nome) ||
+          (m.autorTipo === 'person' && m.autorId && db.person(m.autorId)?.nome) ||
+            (m.autorTipo === 'agent' && m.autorId && db.agent(m.autorId)?.nome) ||
+            (m.autorTipo === 'integration' && m.autorId && db.integration(m.autorId)?.nome) ||
             (m.autorTipo === 'system' ? 'broto' : 'someone'),
         )
       return nomes.get(k) as string
     }
-    const agente = conv.agenteId ? db.agente(conv.agenteId) : null
+    const agente = conv.agenteId ? db.agent(conv.agenteId) : null
     const nomeConv =
       conv.tipo === 'channel'
         ? `#${conv.nome}`
@@ -578,7 +580,7 @@ Go ahead with what the group decided.`,
       exportadaEm: Date.now(),
       mensagens: ms.map((m) => ({ autor: autor(m), mensagem: m })),
     })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'conversa.exportada',
       atorTipo: 'person',
@@ -605,7 +607,7 @@ Go ahead with what the group decided.`,
 
   w.post('/conversations/:id/read', (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    db.marcaLida(conv.id, c.get('pessoa').id)
+    db.readMark(conv.id, c.get('pessoa').id)
     return c.json({ ok: true })
   })
 
@@ -623,7 +625,7 @@ Go ahead with what the group decided.`,
     const dados = new Uint8Array(await c.req.arrayBuffer())
     if (!dados.length) throw new ErroPedido(400, 'Empty file.')
     const mime = tipoDeAnexo(c.req.header('x-tipo') ?? '', nomeArq)
-    const a = db.criaAnexo({
+    const a = db.createAttachment({
       workspaceId: ws.id,
       conversaId: conv.id,
       pessoaId: p.id,
@@ -639,7 +641,7 @@ Go ahead with what the group decided.`,
 
   w.get('/attachments/:id', async (c) => {
     const ws = c.get('workspace')
-    const a = db.anexo(c.req.param('id'))
+    const a = db.attachment(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id) throw new ErroPedido(404, 'Attachment not found.')
     conversaVisivel(c, a.conversaId)
     const dados = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, a.id)).catch(() => null)

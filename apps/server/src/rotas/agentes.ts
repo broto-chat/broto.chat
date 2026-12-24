@@ -23,7 +23,7 @@ export function rotas({
   exigeFalar,
 }: Contexto) {
   w.get('/agents', (c) =>
-    c.json(doEscopo(c, db.agentes(c.get('workspace').id, c.req.query('arquivados') === '1'), (a) => a.id)),
+    c.json(doEscopo(c, db.agents(c.get('workspace').id, c.req.query('arquivados') === '1'), (a) => a.id)),
   )
 
   const validaContasReserva = (
@@ -32,7 +32,7 @@ export function rotas({
   ) => {
     for (const m of lista ?? []) {
       if (!m.contaId) continue
-      const conta = db.contaIa(m.contaId)
+      const conta = db.aiAccount(m.contaId)
       if (!conta || conta.workspaceId !== ws.id)
         throw new ErroPedido(400, 'The fallback account does not exist in this workspace.')
       if (conta.provedor !== m.provedor)
@@ -44,9 +44,9 @@ export function rotas({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await corpo(c, esquemaAgente)
-    if (db.agentePorNome(ws.id, b.nome))
+    if (db.agentByName(ws.id, b.nome))
       throw new ErroPedido(409, 'An agent named {name} already exists.', { name: b.nome })
-    if (b.setorId) doWs(db.setor(b.setorId), ws)
+    if (b.setorId) doWs(db.department(b.setorId), ws)
     if (b.somenteLocal) validaSomenteLocal(b.provedor, b.reserva, b.modeloReserva)
     validaModeloReserva(b.modeloReserva)
     validaContasReserva(ws, b.modeloReserva)
@@ -54,10 +54,10 @@ export function rotas({
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const auto =
       b.chapeu === undefined && !('cor' in enviado)
-        ? automaticAppearance(db.agentes(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
+        ? automaticAppearance(db.agents(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))
         : null
-    const expressao = resto.expressao ?? automaticExpression(db.agentes(ws.id).map((x) => x.expressao))
-    let a = db.criaAgente(ws.id, {
+    const expressao = resto.expressao ?? automaticExpression(db.agents(ws.id).map((x) => x.expressao))
+    let a = db.createAgent(ws.id, {
       ...resto,
       expressao,
       ...(auto ?? {}),
@@ -66,8 +66,8 @@ export function rotas({
       criadoPor: c.get('pessoa').id,
     })
     if (somenteLocal || modeloReserva?.length || politicaTroca)
-      a = db.atualizaAgente(a.id, { somenteLocal: !!somenteLocal, modeloReserva, politicaTroca }) as Agent
-    db.registra({
+      a = db.updateAgent(a.id, { somenteLocal: !!somenteLocal, modeloReserva, politicaTroca }) as Agent
+    db.register({
       workspaceId: ws.id,
       tipo: 'agente.criado',
       atorTipo: 'person',
@@ -90,20 +90,20 @@ export function rotas({
 
   w.get('/agents/:id', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
     const semana = Date.now() - 7 * 86_400_000
     return c.json({
       agente: a,
-      execucoes: db.execucoes(ws.id, { agenteId: a.id, limite: 20 }).map(leitor(c).execucao),
-      rotinas: db.rotinas(ws.id).filter((r) => r.agenteId === a.id),
-      uso: db.uso(ws.id, semana).find((u) => u.agenteId === a.id) ?? { execucoes: 0, entrada: 0, saida: 0 },
+      execucoes: db.runs(ws.id, { agenteId: a.id, limite: 20 }).map(leitor(c).execucao),
+      rotinas: db.routines(ws.id).filter((r) => r.agenteId === a.id),
+      uso: db.usage(ws.id, semana).find((u) => u.agenteId === a.id) ?? { execucoes: 0, entrada: 0, saida: 0 },
     })
   })
 
   w.patch('/agents/:id', async (c) => {
     const ws = c.get('workspace')
-    const antes = doWs(db.agente(c.req.param('id')), ws)
+    const antes = doWs(db.agent(c.req.param('id')), ws)
     const b = await corpo(
       c,
       esquemaAgente
@@ -116,11 +116,11 @@ export function rotas({
     if (
       mudancas.nome &&
       mudancas.nome.toLowerCase() !== antes.nome.toLowerCase() &&
-      db.agentePorNome(ws.id, mudancas.nome)
+      db.agentByName(ws.id, mudancas.nome)
     ) {
       throw new ErroPedido(409, 'An agent named {name} already exists.', { name: mudancas.nome })
     }
-    if (mudancas.maquinaId) doWs(db.maquina(mudancas.maquinaId), ws)
+    if (mudancas.maquinaId) doWs(db.machine(mudancas.maquinaId), ws)
     validaOrganizacao(ws, antes, mudancas)
     exigeGerencia(c, antes)
     const final = { ...antes, ...mudancas }
@@ -131,7 +131,7 @@ export function rotas({
       mudancas.contaIaId = null
     if (mudancas.contaIaId) {
       exige(c, 'chaves.ia')
-      const conta = db.contaIa(mudancas.contaIaId)
+      const conta = db.aiAccount(mudancas.contaIaId)
       if (!conta || conta.workspaceId !== ws.id || conta.removidaEm)
         throw new ErroPedido(400, 'That AI account does not exist in this workspace.')
       if (conta.provedor !== final.provedor)
@@ -140,7 +140,7 @@ export function rotas({
           "The account belongs to another provider. Change the agent's provider or pick another account.",
         )
     }
-    const a = db.atualizaAgente(antes.id, mudancas) as Agent
+    const a = db.updateAgent(antes.id, mudancas) as Agent
     const campos = Object.keys(mudancas).join(', ')
     const mudou = Object.keys(mudancas).filter(
       (k) => JSON.stringify(mudancas[k as keyof Agent]) !== JSON.stringify(antes[k as keyof Agent]),
@@ -154,7 +154,7 @@ export function rotas({
         antes: Object.fromEntries(mudou.map((k) => [k, antes[k as keyof Agent]])),
         depois: Object.fromEntries(mudou.map((k) => [k, mudancas[k as keyof Agent]])),
       })
-    db.registra({
+    db.register({
       workspaceId: ws.id,
       tipo: 'agente.alterado',
       atorTipo: 'person',
@@ -172,10 +172,10 @@ export function rotas({
   w.post('/agents/:id/duplicate', (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     let n = `${a.nome} 2`
-    for (let i = 3; db.agentePorNome(ws.id, n); i++) n = `${a.nome} ${i}`
-    const novo = db.criaAgente(ws.id, {
+    for (let i = 3; db.agentByName(ws.id, n); i++) n = `${a.nome} ${i}`
+    const novo = db.createAgent(ws.id, {
       nome: n,
       funcao: a.funcao,
       cor: a.cor,
@@ -190,7 +190,7 @@ export function rotas({
       setorId: a.setorId,
       criadoPor: c.get('pessoa').id,
     })
-    db.atualizaAgente(novo.id, {
+    db.updateAgent(novo.id, {
       respondeA: a.respondeA,
       quemFala: a.quemFala,
       sitesLiberados: a.sitesLiberados,
@@ -201,8 +201,8 @@ export function rotas({
       politicaTroca: a.politicaTroca,
       sempreAprovado: a.sempreAprovado,
     })
-    const pronto = db.agente(novo.id) as Agent
-    db.registra({
+    const pronto = db.agent(novo.id) as Agent
+    db.register({
       workspaceId: ws.id,
       tipo: 'agente.criado',
       atorTipo: 'person',
@@ -217,13 +217,13 @@ export function rotas({
 
   w.get('/agents/:id/versions', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     const versoes = db
-      .eventos(ws.id, 200, { tipo: 'agente.alterado', dado: ['agenteId', a.id] })
+      .events(ws.id, 200, { tipo: 'agente.alterado', dado: ['agenteId', a.id] })
       .filter((e) => typeof (e.dados.antes as Record<string, unknown> | undefined)?.instrucoes === 'string')
       .map((e) => ({
         em: e.criadoEm,
-        por: e.atorId ? (db.pessoa(e.atorId)?.nome ?? '?') : 'Sistema',
+        por: e.atorId ? (db.person(e.atorId)?.nome ?? '?') : 'Sistema',
         instrucoes: (e.dados.antes as { instrucoes: string }).instrucoes,
       }))
     return c.json(versoes)
@@ -231,11 +231,11 @@ export function rotas({
 
   w.post('/agents/:id/archive', (c) => {
     const ws = c.get('workspace')
-    exigeGerencia(c, db.agente(c.req.param('id')))
-    const a = doWs(db.agente(c.req.param('id')), ws)
-    const novo = db.atualizaAgente(a.id, { arquivado: true, estado: 'sleeping' }) as Agent
-    if (ws.ajustes.principalId === a.id) db.atualizaWorkspace(ws.id, { ajustes: { principalId: null } })
-    db.registra({
+    exigeGerencia(c, db.agent(c.req.param('id')))
+    const a = doWs(db.agent(c.req.param('id')), ws)
+    const novo = db.updateAgent(a.id, { arquivado: true, estado: 'sleeping' }) as Agent
+    if (ws.ajustes.principalId === a.id) db.updateWorkspace(ws.id, { ajustes: { principalId: null } })
+    db.register({
       workspaceId: ws.id,
       tipo: 'agente.arquivado',
       atorTipo: 'person',
@@ -249,14 +249,14 @@ export function rotas({
 
   w.post('/agents/:id/conversation', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     exigeFalar(c, a)
     return c.json(motor.direta(ws.id, c.get('pessoa').id, a))
   })
 
   w.get('/agents/:id/files', async (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     const pasta = pastaDoAgente(cfg.DATA_DIR, a.id)
     const { readdir, mkdir, stat } = await import('node:fs/promises')
     const alvo = dentro(pasta, c.req.query('pasta') ?? '.')
@@ -274,7 +274,7 @@ export function rotas({
 
   w.get('/agents/:id/file', async (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agente(c.req.param('id')), ws)
+    const a = doWs(db.agent(c.req.param('id')), ws)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, a.id), c.req.query('caminho') ?? '')
     const conteudo = await readFile(alvo).catch(() => null)
     if (!conteudo) throw new ErroPedido(404, 'File not found.')

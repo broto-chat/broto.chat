@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
@@ -21,7 +21,7 @@ const cfg = config({
   CADASTRO_ABERTO: 'true',
   LIMITE_TENTATIVAS: '1000',
 })
-const banco = new Banco()
+const banco = new Db()
 let app: ReturnType<typeof criaApp>
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
@@ -55,8 +55,8 @@ beforeAll(async () => {
   })
   cookie = r.cookie
   ws = r.dados.workspaces[0].id
-  produto = banco.criaConversa(ws, 'channel', 'produto', []).id
-  vendas = banco.criaConversa(ws, 'channel', 'vendas', []).id
+  produto = banco.createConversation(ws, 'channel', 'produto', []).id
+  vendas = banco.createConversation(ws, 'channel', 'vendas', []).id
 })
 afterAll(() => {
   app.encerra()
@@ -80,7 +80,7 @@ describe('integrations', () => {
     expect(r.dados.integracao.prefixo).toBe(token.slice(0, 9))
     const lista = await comoDona('GET', `/api/w/${ws}/integrations`)
     expect(lista.texto).not.toContain(token)
-    expect(JSON.stringify(banco.integracoes(ws))).not.toContain(token)
+    expect(JSON.stringify(banco.integrations(ws))).not.toContain(token)
   })
 
   test('channel from another workspace is refused', async () => {
@@ -99,12 +99,12 @@ describe('integrations', () => {
       auth,
     )
     expect(r.status).toBe(201)
-    const m = banco.mensagens(produto).at(-1)
+    const m = banco.messages(produto).at(-1)
     expect(m).toMatchObject({ autorTipo: 'integration', autorId: id })
-    expect(banco.integracao(id)?.usadaEm).not.toBeNull()
-    const seiva = banco.agentes(ws).find((a) => a.nome === 'Seiva')
+    expect(banco.integration(id)?.usadaEm).not.toBeNull()
+    const seiva = banco.agents(ws).find((a) => a.nome === 'Seiva')
     expect(seiva).toBeTruthy()
-    expect(banco.participantes(produto).some((p) => p.id === seiva?.id)).toBe(true)
+    expect(banco.participants(produto).some((p) => p.id === seiva?.id)).toBe(true)
   })
 
   test('channel not allowed, wrong token and revoked token are refused', async () => {

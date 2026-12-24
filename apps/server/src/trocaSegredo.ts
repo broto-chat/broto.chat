@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { criaCifra } from './cifra'
 
 export type RelatorioTroca = {
@@ -34,7 +34,7 @@ export function geraSegredo() {
 
 type Linha = { chave: string; valor: string }
 
-function leValoresCifrados(db: Banco) {
+function leValoresCifrados(db: Db) {
   const q = (sql: string) => db.sql.query(sql).all() as Array<Record<string, string>>
   return {
     cofre: q('SELECT id AS a, value AS v FROM vault ORDER BY id'),
@@ -111,7 +111,7 @@ export async function trocaSegredo(o: {
 
   const antiga = await criaCifra(o.segredoAntigo)
   const nova = await criaCifra(o.segredoNovo)
-  const db = new Banco(arquivoBanco)
+  const db = new Db(arquivoBanco)
   db.sql.exec(`PRAGMA busy_timeout = ${ESPERA_POR_OUTRO_ESCRITOR_MS}`)
   const reserva = join(o.dataDir, 'segredo.novo')
   let emTransacao = false
@@ -120,7 +120,7 @@ export async function trocaSegredo(o: {
     const pastaCopias = join(o.dataDir, 'copias')
     mkdirSync(pastaCopias, { recursive: true, mode: 0o700 })
     const copia = join(pastaCopias, `pre-troca-segredo-${ts}.db`)
-    db.copia(copia)
+    db.copy(copia)
     chmodSync(copia, 0o600)
 
     try {
@@ -209,6 +209,6 @@ export async function trocaSegredo(o: {
       } catch {}
       rmSync(reserva, { force: true })
     }
-    db.fecha()
+    db.close()
   }
 }

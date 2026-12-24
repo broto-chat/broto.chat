@@ -1,4 +1,4 @@
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import type { Id } from '@broto/tipos'
 
 export const PROPOSED = 'contract.proposed'
@@ -24,15 +24,15 @@ export const quemDe = (ctx: {
 
 const doRepo = (repositorio: string): [string, string] => ['repositorio', repositorio.toLowerCase()]
 
-export function contractNudge(db: Banco, quem: Who, repositorio: string, agora = Date.now()): string {
-  if (db.eventos(quem.workspaceId, 1, { tipo: PROPOSED, dado: doRepo(repositorio) }).length) return ''
-  const recente = db.eventos(quem.workspaceId, 1, {
+export function contractNudge(db: Db, quem: Who, repositorio: string, agora = Date.now()): string {
+  if (db.events(quem.workspaceId, 1, { tipo: PROPOSED, dado: doRepo(repositorio) }).length) return ''
+  const recente = db.events(quem.workspaceId, 1, {
     tipo: SUGGESTED,
     dado: doRepo(repositorio),
     desde: agora - SUGGEST_AGAIN_AFTER_MS,
   })
   if (recente.length) return ''
-  db.registra({
+  db.register({
     workspaceId: quem.workspaceId,
     tipo: SUGGESTED,
     atorTipo: 'agent',
@@ -47,8 +47,8 @@ export function contractNudge(db: Banco, quem: Who, repositorio: string, agora =
   )
 }
 
-export function recordProposed(db: Banco, quem: Who, repositorio: string) {
-  db.registra({
+export function recordProposed(db: Db, quem: Who, repositorio: string) {
+  db.register({
     workspaceId: quem.workspaceId,
     tipo: PROPOSED,
     atorTipo: 'agent',

@@ -1,13 +1,13 @@
 import { Database } from 'bun:sqlite'
 import { describe, expect, test } from 'bun:test'
 import { temporaryFolder } from '@broto/tipos/temporary'
-import { Banco, hashDoGatilho, novoId } from './index'
-import { MIGRACOES } from './migracoes'
+import { Db, hashDoGatilho, novoId } from './index'
+import { MIGRATIONS } from './migrations'
 
-const prepara = () => {
-  const b = new Banco()
-  const p = b.criaPessoa('Ana@Ex.com', 'Ana', 'hash')
-  const w = b.criaWorkspace('Estúdio', p.id)
+const prepare = () => {
+  const b = new Db()
+  const p = b.createPerson('Ana@Ex.com', 'Ana', 'hash')
+  const w = b.createWorkspace('Estúdio', p.id)
   return { b, p, w }
 }
 
@@ -18,25 +18,25 @@ test('ids sort by time', async () => {
 })
 
 test('person, workspace and role', () => {
-  const { b, p, w } = prepara()
-  expect(b.pessoaPorEmail('ana@ex.com')?.id).toBe(p.id)
-  expect(b.cargo(w.id, p.id)).toBe('owner')
-  expect(b.workspacesDe(p.id)).toHaveLength(1)
+  const { b, p, w } = prepare()
+  expect(b.personByEmail('ana@ex.com')?.id).toBe(p.id)
+  expect(b.role(w.id, p.id)).toBe('owner')
+  expect(b.workspacesOf(p.id)).toHaveLength(1)
   expect(b.workspace(w.id)?.ajustes.autonomia.modo).toBe('arriscado')
 })
 
 test('session expires', () => {
-  const { b, p } = prepara()
-  b.criaSessao('t1', p.id, 1000)
-  b.criaSessao('t2', p.id, -1)
-  expect(b.pessoaDaSessao('t1')?.id).toBe(p.id)
-  expect(b.pessoaDaSessao('t2')).toBeNull()
+  const { b, p } = prepare()
+  b.createSession('t1', p.id, 1000)
+  b.createSession('t2', p.id, -1)
+  expect(b.sessionPerson('t1')?.id).toBe(p.id)
+  expect(b.sessionPerson('t2')).toBeNull()
 })
 
 describe('conversations', () => {
   test('unread counts only messages from others', () => {
-    const { b, p, w } = prepara()
-    const a = b.criaAgente(w.id, {
+    const { b, p, w } = prepare()
+    const a = b.createAgent(w.id, {
       nome: 'Seiva',
       funcao: 'Atendimento',
       cor: 'ouro',
@@ -44,7 +44,7 @@ describe('conversations', () => {
       provedor: 'demo',
       modelo: 'demo',
     })
-    const c = b.criaConversa(
+    const c = b.createConversation(
       w.id,
       'direct',
       'Seiva',
@@ -54,35 +54,35 @@ describe('conversations', () => {
       ],
       { agenteId: a.id },
     )
-    b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
-    b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: a.id, texto: 'olá' })
-    expect(b.conversasDe(w.id, p.id)[0]?.naoLidas).toBe(1)
-    b.marcaLida(c.id, p.id)
-    expect(b.conversasDe(w.id, p.id)[0]?.naoLidas).toBe(0)
-    expect(b.diretaComAgente(w.id, p.id, a.id)?.id).toBe(c.id)
+    b.createMessage({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
+    b.createMessage({ conversaId: c.id, autorTipo: 'agent', autorId: a.id, texto: 'olá' })
+    expect(b.conversationsOf(w.id, p.id)[0]?.naoLidas).toBe(1)
+    b.readMark(c.id, p.id)
+    expect(b.conversationsOf(w.id, p.id)[0]?.naoLidas).toBe(0)
+    expect(b.directWithAgent(w.id, p.id, a.id)?.id).toBe(c.id)
   })
 
   test('threads stay out of the top level', () => {
-    const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
-    const m = b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'pergunta' })
-    b.criaMensagem({
+    const { b, p, w } = prepare()
+    const c = b.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+    const m = b.createMessage({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'pergunta' })
+    b.createMessage({
       conversaId: c.id,
       threadId: m.id,
       autorTipo: 'person',
       autorId: p.id,
       texto: 'resposta',
     })
-    const topo = b.mensagens(c.id)
-    expect(topo).toHaveLength(1)
-    expect(topo[0]?.respostas).toBe(1)
-    expect(b.mensagens(c.id, { threadId: m.id })).toHaveLength(2)
+    const top = b.messages(c.id)
+    expect(top).toHaveLength(1)
+    expect(top[0]?.respostas).toBe(1)
+    expect(b.messages(c.id, { threadId: m.id })).toHaveLength(2)
   })
 })
 
 test('queue: an agent runs one execution at a time', () => {
-  const { b, w } = prepara()
-  const a = b.criaAgente(w.id, {
+  const { b, w } = prepare()
+  const a = b.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -90,18 +90,18 @@ test('queue: an agent runs one execution at a time', () => {
     provedor: 'demo',
     modelo: 'demo',
   })
-  const e1 = b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'um' })
-  b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'dois' })
-  expect(b.proximaNaFila()?.id).toBe(e1.id)
-  b.atualizaExecucao(e1.id, { estado: 'running' })
-  expect(b.proximaNaFila()).toBeNull()
-  b.recuperaExecucoes()
-  expect(b.execucao(e1.id)?.estado).toBe('queued')
+  const e1 = b.createRun({ workspaceId: w.id, agenteId: a.id, pedido: 'um' })
+  b.createRun({ workspaceId: w.id, agenteId: a.id, pedido: 'dois' })
+  expect(b.queueNext()?.id).toBe(e1.id)
+  b.updateRun(e1.id, { estado: 'running' })
+  expect(b.queueNext()).toBeNull()
+  b.recoverRuns()
+  expect(b.getRun(e1.id)?.estado).toBe('queued')
 })
 
 test('an approval is decided only once', () => {
-  const { b, p, w } = prepara()
-  const a = b.criaAgente(w.id, {
+  const { b, p, w } = prepare()
+  const a = b.createAgent(w.id, {
     nome: 'Rui',
     funcao: '',
     cor: 'violet',
@@ -109,8 +109,8 @@ test('an approval is decided only once', () => {
     provedor: 'demo',
     modelo: 'demo',
   })
-  const e = b.criaExecucao({ workspaceId: w.id, agenteId: a.id, pedido: 'x' })
-  const ap = b.criaAprovacao({
+  const e = b.createRun({ workspaceId: w.id, agenteId: a.id, pedido: 'x' })
+  const app = b.createApproval({
     workspaceId: w.id,
     execucaoId: e.id,
     agenteId: a.id,
@@ -124,32 +124,32 @@ test('an approval is decided only once', () => {
     motivo: 'Modo equilibrado do workspace (risco medio)',
     liberavel: true,
   })
-  expect(b.decide(ap.id, 'approved', p.id)?.estado).toBe('approved')
-  expect(b.decide(ap.id, 'declined', p.id)).toBeNull()
+  expect(b.decide(app.id, 'approved', p.id)?.estado).toBe('approved')
+  expect(b.decide(app.id, 'declined', p.id)).toBeNull()
 })
 
 test('tasks are numbered per workspace', () => {
-  const { b, w } = prepara()
-  expect(b.criaTarefa({ workspaceId: w.id, titulo: 'a' }).numero).toBe(1)
-  expect(b.criaTarefa({ workspaceId: w.id, titulo: 'b' }).numero).toBe(2)
+  const { b, w } = prepare()
+  expect(b.createTask({ workspaceId: w.id, titulo: 'a' }).numero).toBe(1)
+  expect(b.createTask({ workspaceId: w.id, titulo: 'b' }).numero).toBe(2)
 })
 
 test('agent keeps the Broto expression', () => {
-  const db = new Banco()
-  const p = db.criaPessoa('e@x.y', 'Eva', 'x')
-  const w = db.criaWorkspace('Time', p.id)
+  const db = new Db()
+  const p = db.createPerson('e@x.y', 'Eva', 'x')
+  const w = db.createWorkspace('Time', p.id)
   const base = { funcao: '', cor: 'ouro', instrucoes: '', provedor: 'demo', modelo: 'demo' } as const
-  expect(db.criaAgente(w.id, { nome: 'Teo', ...base }).expressao).toBe('neutre')
-  const lu = db.criaAgente(w.id, { nome: 'Lu', ...base, expressao: 'fier' })
+  expect(db.createAgent(w.id, { nome: 'Teo', ...base }).expressao).toBe('neutre')
+  const lu = db.createAgent(w.id, { nome: 'Lu', ...base, expressao: 'fier' })
   expect(lu.expressao).toBe('fier')
-  expect(db.atualizaAgente(lu.id, { expressao: 'timide' })?.expressao).toBe('timide')
+  expect(db.updateAgent(lu.id, { expressao: 'timide' })?.expressao).toBe('timide')
 })
 
 test('wiki: creates, searches, updates and sorts pinned first', () => {
-  const db = new Banco()
-  const p = db.criaPessoa('w@x.y', 'Wil', 'x')
-  const w = db.criaWorkspace('Time', p.id)
-  const a = db.criaPagina({
+  const db = new Db()
+  const p = db.createPerson('w@x.y', 'Wil', 'x')
+  const w = db.createWorkspace('Time', p.id)
+  const a = db.createPage({
     workspaceId: w.id,
     slug: 'clientes',
     titulo: 'Clientes',
@@ -157,7 +157,7 @@ test('wiki: creates, searches, updates and sorts pinned first', () => {
     autorTipo: 'person',
     autorId: p.id,
   })
-  const b = db.criaPagina({
+  const b = db.createPage({
     workspaceId: w.id,
     slug: 'estilo',
     titulo: 'Guia de estilo',
@@ -165,30 +165,30 @@ test('wiki: creates, searches, updates and sorts pinned first', () => {
     autorTipo: 'person',
     autorId: p.id,
   })
-  expect(db.buscaPaginas(w.id, 'caio').map((x) => x.id)).toEqual([a.id])
-  expect(db.paginaPorSlug(w.id, 'estilo')?.id).toBe(b.id)
-  db.atualizaPagina(a.id, { fixada: true, editorTipo: 'agent', editorId: null })
-  const lista = db.paginas(w.id)
-  expect(lista[0]?.id).toBe(a.id)
-  expect(lista[0]?.editorTipo).toBe('agent')
+  expect(db.pageSearch(w.id, 'caio').map((x) => x.id)).toEqual([a.id])
+  expect(db.pageBySlug(w.id, 'estilo')?.id).toBe(b.id)
+  db.updatePage(a.id, { fixada: true, editorTipo: 'agent', editorId: null })
+  const list = db.pages(w.id)
+  expect(list[0]?.id).toBe(a.id)
+  expect(list[0]?.editorTipo).toBe('agent')
 })
 
 test('migration 25 renames the main Lia to Seiva and leaves the others', () => {
   const sql = new Database(':memory:', { strict: true })
   sql.exec('PRAGMA foreign_keys = ON')
-  const indice = MIGRACOES.findIndex((m) => m.includes("'Seiva'"))
-  for (let i = 0; i < indice; i++) sql.exec(MIGRACOES[i] as string)
+  const index = MIGRATIONS.findIndex((m) => m.includes("'Seiva'"))
+  for (let i = 0; i < index; i++) sql.exec(MIGRATIONS[i] as string)
   sql.exec(`
     INSERT INTO pessoas (id, email, nome, senha_hash, criado_em) VALUES ('p1', 'ana@ex.com', 'Ana', 'h', 1);
     INSERT INTO workspaces (id, nome, ajustes, criado_em) VALUES ('w1', 'Estúdio', '{"principalId":"a1"}', 1);
     INSERT INTO agentes (id, workspace_id, nome, provedor, modelo, estado_desde, criado_em) VALUES
       ('a1', 'w1', 'Lia', 'demo', 'demo', 1, 1), ('a2', 'w1', 'Lia 2', 'demo', 'demo', 1, 1);
   `)
-  sql.exec(MIGRACOES[indice] as string)
-  const nome = (id: string) =>
+  sql.exec(MIGRATIONS[index] as string)
+  const name = (id: string) =>
     (sql.query('SELECT nome FROM agentes WHERE id = ?').get(id) as { nome: string }).nome
-  expect(nome('a1')).toBe('Seiva')
-  expect(nome('a2')).toBe('Lia 2')
+  expect(name('a1')).toBe('Seiva')
+  expect(name('a2')).toBe('Lia 2')
 })
 
 describe('database file permission (#137)', () => {
@@ -197,7 +197,7 @@ describe('database file permission (#137)', () => {
     const { join } = await import('node:path')
     const dir = temporaryFolder('broto-perm-')
     try {
-      const b = new Banco(join(dir, 'broto.db'))
+      const b = new Db(join(dir, 'broto.db'))
       expect(statSync(join(dir, 'broto.db')).mode & 0o777).toBe(0o600)
       b.sql.close()
     } finally {
@@ -208,58 +208,58 @@ describe('database file permission (#137)', () => {
 
 describe('inbox (ADR 0086)', () => {
   test('a question with options leaves when someone chooses or a person answers later', async () => {
-    const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
-    const opcoes = { tipo: 'choices' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
-    const q1 = b.criaMensagem({
+    const { b, p, w } = prepare()
+    const c = b.createConversation(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
+    const options = { tipo: 'choices' as const, pergunta: 'Qual?', opcoes: ['A', 'B'] }
+    const q1 = b.createMessage({
       conversaId: c.id,
       autorTipo: 'agent',
       autorId: 'a1',
       texto: 'q1',
-      partes: [opcoes],
+      partes: [options],
     })
     await Bun.sleep(2)
-    const t = b.criaMensagem({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'raiz' })
+    const t = b.createMessage({ conversaId: c.id, autorTipo: 'person', autorId: p.id, texto: 'raiz' })
     await Bun.sleep(2)
-    const q2 = b.criaMensagem({
+    const q2 = b.createMessage({
       conversaId: c.id,
       threadId: t.id,
       autorTipo: 'agent',
       autorId: 'a1',
       texto: 'q2',
-      partes: [opcoes],
+      partes: [options],
     })
     // the person wrote at the top level after q1: it leaves; q2 is in a thread with no reply
-    expect(b.mensagensComEscolhaAberta(w.id, 0).map((m) => m.id)).toEqual([q2.id])
+    expect(b.messagesWithOpenChoice(w.id, 0).map((m) => m.id)).toEqual([q2.id])
     expect(q1.id).toBeTruthy()
   })
 
   test('replies in threads the person wrote in, without their own', async () => {
-    const { b, p, w } = prepara()
-    const c = b.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
-    const raiz = b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'raiz' })
-    const outra = b.criaMensagem({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'outra' })
-    b.criaMensagem({ conversaId: c.id, threadId: raiz.id, autorTipo: 'person', autorId: p.id, texto: 'eu' })
-    const r = b.criaMensagem({
+    const { b, p, w } = prepare()
+    const c = b.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }])
+    const root = b.createMessage({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'raiz' })
+    const other = b.createMessage({ conversaId: c.id, autorTipo: 'agent', autorId: 'a1', texto: 'outra' })
+    b.createMessage({ conversaId: c.id, threadId: root.id, autorTipo: 'person', autorId: p.id, texto: 'eu' })
+    const r = b.createMessage({
       conversaId: c.id,
-      threadId: raiz.id,
+      threadId: root.id,
       autorTipo: 'agent',
       autorId: 'a1',
       texto: 'r',
     })
-    b.criaMensagem({ conversaId: c.id, threadId: outra.id, autorTipo: 'agent', autorId: 'a1', texto: 'x' })
-    expect(b.respostasNasThreadsDa(w.id, p.id, 0).map((m) => m.id)).toEqual([r.id])
+    b.createMessage({ conversaId: c.id, threadId: other.id, autorTipo: 'agent', autorId: 'a1', texto: 'x' })
+    expect(b.threadsResponsesOf(w.id, p.id, 0).map((m) => m.id)).toEqual([r.id])
   })
 })
 
 describe('priority queue', () => {
   test('what the person asked goes ahead of the task, which goes ahead of the routine', () => {
-    const db = new Banco()
-    const p = db.criaPessoa('fila@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const ag = (nome: string) =>
-      db.criaAgente(w.id, {
-        nome,
+    const db = new Db()
+    const p = db.createPerson('fila@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const agentEntry = (name: string) =>
+      db.createAgent(w.id, {
+        nome: name,
         funcao: '',
         cor: 'ouro',
         instrucoes: '',
@@ -267,31 +267,41 @@ describe('priority queue', () => {
         modelo: 'demo',
         responsavelId: p.id,
       })
-    const t = db.criaTarefa({ workspaceId: w.id, titulo: 'x' })
-    const r = db.criaRotina({
+    const t = db.createTask({ workspaceId: w.id, titulo: 'x' })
+    const r = db.createRoutine({
       workspaceId: w.id,
-      agenteId: ag('R0').id,
+      agenteId: agentEntry('R0').id,
       nome: 'r',
       quando: '0 9 * * *',
       instrucao: 'x',
     })
-    const rotina = db.criaExecucao({ workspaceId: w.id, agenteId: ag('R').id, rotinaId: r.id, pedido: 'r' })
-    const tarefa = db.criaExecucao({ workspaceId: w.id, agenteId: ag('T').id, tarefaId: t.id, pedido: 't' })
-    const agP = ag('P')
-    const c = db.criaConversa(w.id, 'direct', 'P', [
+    const routine = db.createRun({
+      workspaceId: w.id,
+      agenteId: agentEntry('R').id,
+      rotinaId: r.id,
+      pedido: 'r',
+    })
+    const task = db.createRun({
+      workspaceId: w.id,
+      agenteId: agentEntry('T').id,
+      tarefaId: t.id,
+      pedido: 't',
+    })
+    const pAgent = agentEntry('P')
+    const c = db.createConversation(w.id, 'direct', 'P', [
       { tipo: 'person', id: p.id },
-      { tipo: 'agent', id: agP.id },
+      { tipo: 'agent', id: pAgent.id },
     ])
-    const pessoa = db.criaExecucao({ workspaceId: w.id, agenteId: agP.id, conversaId: c.id, pedido: 'p' })
-    expect([1, 2, 3].map(() => db.pegaDaFila('w', 60_000)?.id)).toEqual([pessoa.id, tarefa.id, rotina.id])
+    const person = db.createRun({ workspaceId: w.id, agenteId: pAgent.id, conversaId: c.id, pedido: 'p' })
+    expect([1, 2, 3].map(() => db.getFromQueue('w', 60_000)?.id)).toEqual([person.id, task.id, routine.id])
   })
 })
 
 describe('webhook address secret (#1089)', () => {
-  const rotina = (db: Banco, token: string) => {
-    const p = db.criaPessoa('hook@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const a = db.criaAgente(w.id, {
+  const routine = (db: Db, token: string) => {
+    const p = db.createPerson('hook@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const a = db.createAgent(w.id, {
       nome: 'Seiva',
       funcao: '',
       cor: 'ouro',
@@ -300,7 +310,7 @@ describe('webhook address secret (#1089)', () => {
       modelo: 'demo',
       responsavelId: p.id,
     })
-    return db.criaRotina({
+    return db.createRoutine({
       workspaceId: w.id,
       agenteId: a.id,
       nome: 'Hook',
@@ -312,17 +322,17 @@ describe('webhook address secret (#1089)', () => {
   }
 
   test('the database keeps only the hash and the secret comes back once', () => {
-    const db = new Banco()
-    const r = rotina(db, 'segredo-um')
+    const db = new Db()
+    const r = routine(db, 'segredo-um')
     expect(r.token).toBe('segredo-um')
-    expect(db.rotina(r.id)?.token).toBeNull()
-    expect(db.rotinaPorToken('segredo-um')?.id).toBe(r.id)
-    const linha = db.sql.query('SELECT token, token_hash FROM routines WHERE id = ?').get(r.id) as {
+    expect(db.routine(r.id)?.token).toBeNull()
+    expect(db.routineByToken('segredo-um')?.id).toBe(r.id)
+    const line = db.sql.query('SELECT token, token_hash FROM routines WHERE id = ?').get(r.id) as {
       token: string | null
       token_hash: string
     }
-    expect(linha.token).toBeNull()
-    expect(linha.token_hash).toBe(hashDoGatilho('segredo-um'))
+    expect(line.token).toBeNull()
+    expect(line.token_hash).toBe(hashDoGatilho('segredo-um'))
   })
 
   test('an old plain-text token becomes a hash on open and the URL keeps working', async () => {
@@ -330,18 +340,18 @@ describe('webhook address secret (#1089)', () => {
     const { join } = await import('node:path')
     const dir = temporaryFolder('broto-hook-')
     try {
-      const caminho = join(dir, 'broto.db')
-      const a = new Banco(caminho)
-      const r = rotina(a, 'temporario')
+      const path = join(dir, 'broto.db')
+      const a = new Db(path)
+      const r = routine(a, 'temporario')
       a.sql.exec(`UPDATE routines SET token = 'url-antiga', token_hash = NULL WHERE id = '${r.id}'`)
       a.sql.close()
-      const b = new Banco(caminho)
-      const linha = b.sql.query('SELECT token FROM routines WHERE id = ?').get(r.id) as {
+      const b = new Db(path)
+      const line = b.sql.query('SELECT token FROM routines WHERE id = ?').get(r.id) as {
         token: string | null
       }
-      expect(linha.token).toBeNull()
-      expect(b.rotinaPorToken('url-antiga')?.id).toBe(r.id)
-      expect(b.rotinaPorToken('temporario')).toBeNull()
+      expect(line.token).toBeNull()
+      expect(b.routineByToken('url-antiga')?.id).toBe(r.id)
+      expect(b.routineByToken('temporario')).toBeNull()
       b.sql.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })
@@ -349,18 +359,18 @@ describe('webhook address secret (#1089)', () => {
   })
 
   test('generating a new URL invalidates the old one', () => {
-    const db = new Banco()
-    const r = rotina(db, 'velho')
-    const nova = db.trocaTokenDaRotina(r.id, 'novo')
-    expect(nova?.token).toBe('novo')
-    expect(db.rotinaPorToken('velho')).toBeNull()
-    expect(db.rotinaPorToken('novo')?.id).toBe(r.id)
+    const db = new Db()
+    const r = routine(db, 'velho')
+    const fresh = db.swapRoutineToken(r.id, 'novo')
+    expect(fresh?.token).toBe('novo')
+    expect(db.routineByToken('velho')).toBeNull()
+    expect(db.routineByToken('novo')?.id).toBe(r.id)
   })
 })
 
 test('connection uses: log, week summary and 90 days', () => {
-  const { b, w } = prepara()
-  const c = b.criaConexao({
+  const { b, w } = prepare()
+  const c = b.createConnection({
     workspaceId: w.id,
     app: 'mcp',
     nome: 'Issues',
@@ -381,20 +391,20 @@ test('connection uses: log, week summary and 90 days', () => {
     nivel: 'ler' as const,
     duracaoMs: 120,
   }
-  const agora = Date.now()
-  b.anotaUsoDeConexao({ ...base, ok: true, erro: null, em: agora - 10 * 86_400_000 })
-  b.anotaUsoDeConexao({ ...base, ok: true, erro: null, em: agora - 1000 })
-  b.anotaUsoDeConexao({ ...base, ok: false, erro: 'caiu', em: agora })
-  expect(b.usosDaConexao(c.id).map((u) => [u.ok, u.erro])).toEqual([
+  const now = Date.now()
+  b.noteConnectionUsage({ ...base, ok: true, erro: null, em: now - 10 * 86_400_000 })
+  b.noteConnectionUsage({ ...base, ok: true, erro: null, em: now - 1000 })
+  b.noteConnectionUsage({ ...base, ok: false, erro: 'caiu', em: now })
+  expect(b.connectionUsages(c.id).map((u) => [u.ok, u.erro])).toEqual([
     [false, 'caiu'],
     [true, null],
     [true, null],
   ])
-  expect(b.resumoDeUsos(w.id, agora - 7 * 86_400_000)[c.id]).toEqual({ ultimo: agora, usos: 2, falhas: 1 })
+  expect(b.usageSummary(w.id, now - 7 * 86_400_000)[c.id]).toEqual({ ultimo: now, usos: 2, falhas: 1 })
   // past 90 days: it goes away on the next entry
-  b.anotaUsoDeConexao({ ...base, ok: true, erro: null, em: agora + 91 * 86_400_000 })
-  expect(b.usosDaConexao(c.id)).toHaveLength(1)
+  b.noteConnectionUsage({ ...base, ok: true, erro: null, em: now + 91 * 86_400_000 })
+  expect(b.connectionUsages(c.id)).toHaveLength(1)
   // the deleted connection takes its log with it
-  b.apagaConexao(c.id)
-  expect(b.usosDaConexao(c.id)).toHaveLength(0)
+  b.deleteConnection(c.id)
+  expect(b.connectionUsages(c.id)).toHaveLength(0)
 })

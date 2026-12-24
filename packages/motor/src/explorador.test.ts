@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { Banco } from '@broto/db'
+import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { NAO_CLICAR } from './explorador'
 import { ferramenta } from './ferramentas'
@@ -62,10 +62,10 @@ describe('explorador', () => {
       }),
     )
     sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)
-    const db = new Banco()
-    const p = db.criaPessoa('f@b.c', 'Ana', 'x')
-    const w = db.criaWorkspace('Time', p.id)
-    const agente = db.criaAgente(w.id, {
+    const db = new Db()
+    const p = db.createPerson('f@b.c', 'Ana', 'x')
+    const w = db.createWorkspace('Time', p.id)
+    const agente = db.createAgent(w.id, {
       nome: 'Bia',
       funcao: 'QA',
       cor: 'rose',
@@ -119,10 +119,10 @@ describe('explorador', () => {
         }),
       )
       sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)
-      const db = new Banco()
-      const p = db.criaPessoa('e@b.c', 'Ana', 'x')
-      const w = db.criaWorkspace('Time', p.id)
-      const agente = db.criaAgente(w.id, {
+      const db = new Db()
+      const p = db.createPerson('e@b.c', 'Ana', 'x')
+      const w = db.createWorkspace('Time', p.id)
+      const agente = db.createAgent(w.id, {
         nome: 'Bia',
         funcao: 'QA',
         cor: 'rose',

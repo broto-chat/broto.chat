@@ -1,6 +1,6 @@
 import { mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, extname, join, relative, resolve } from 'node:path'
-import type { Banco } from '@broto/db'
+import type { Db } from '@broto/db'
 import {
   type ActionCategory,
   type Agent,
@@ -28,7 +28,7 @@ import type { DefinicaoFerramenta } from '../historico'
 import type { MaquinasDoMotor, NovoEvento } from '../motor/base'
 
 export interface Contexto {
-  db: Banco
+  db: Db
   agente: Agent
   execucao: Run
   pasta: string
@@ -184,7 +184,7 @@ export async function rodaNoAgente(
 }
 
 export function preparaComando(ctx: Contexto, comando: string, pesado: boolean) {
-  const so = ctx.maquina ? (ctx.db.maquina(ctx.maquina.id)?.sistema?.so ?? '') : process.platform
+  const so = ctx.maquina ? (ctx.db.machine(ctx.maquina.id)?.sistema?.so ?? '') : process.platform
   if (/^win/i.test(so)) return comando
   const conferido = pesado ? comDiscoConferido(comando) : comando
   return ctx.maquina ? conferido : comPipefail(conferido)
@@ -213,7 +213,7 @@ async function rodaSemFreio(
     r: { codigo: number; estouro: 'tempo' | 'saida' | null; ms: number; bytes: number; retrato?: string },
     onde: string,
   ) =>
-    ctx.db.registra({
+    ctx.db.register({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'comando.executado',
       atorTipo: 'agent',
@@ -298,7 +298,7 @@ export async function entregaDoArquivo(ctx: Contexto, caminho: string, titulo: s
   }
   const info = await stat(alvo)
   const formato = extname(caminho).slice(1).toLowerCase() || 'txt'
-  const e = ctx.db.criaEntrega({
+  const e = ctx.db.createDelivery({
     workspaceId: ctx.agente.workspaceId,
     agenteId: ctx.agente.id,
     execucaoId: ctx.execucao.id,
@@ -329,7 +329,7 @@ export function guardaProva(
   a: Record<string, unknown> = {},
 ) {
   const t = tarefaDa(ctx, a)
-  const x = ctx.db.atualizaTarefa(t.id, {
+  const x = ctx.db.updateTask(t.id, {
     provas: [...t.provas, { ...prova, id: crypto.randomUUID(), em: Date.now() }],
   })
   if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
@@ -396,7 +396,7 @@ export async function maquinaLivre(ctx: Contexto, { semEsperar = false } = {}) {
   await noAr(m, { sinal: ctx.sinal, semEsperar })
   const quem = m.central.assumidaPor(m.id, ctx.agente.id)
   if (quem) {
-    const nome = ctx.db.pessoa(quem)?.nome ?? 'a person'
+    const nome = ctx.db.person(quem)?.nome ?? 'a person'
     throw new Error(
       `${nome} took over your screen right now. Wait for ${nome} to hand it back, or carry on with commands only.`,
     )
@@ -604,7 +604,7 @@ export function confereSite(agente: Pick<Agent, 'sitesLiberados'>, url: string) 
 }
 
 export function itemDoCofre(ctx: Contexto, nome: string) {
-  const it = ctx.db.itemCofrePorNome(ctx.agente.workspaceId, nome)
+  const it = ctx.db.vaultItemByName(ctx.agente.workspaceId, nome)
   if (!it) throw new Error(`there is no "${nome}" in the vault`)
   if (it.agentes && !it.agentes.includes(ctx.agente.id))
     throw new Error(`you are not allowed to use "${nome}"`)
@@ -616,9 +616,9 @@ export function itemDoCofre(ctx: Contexto, nome: string) {
 export async function valorDoCofre(ctx: Contexto, id: Id) {
   const v = await ctx.cofre?.(id)
   if (!v) throw new Error('the vault is not available on this server')
-  const it = ctx.db.itemCofre(id)
+  const it = ctx.db.vaultItem(id)
   if (it && (!it.usadoEm || it.usadoEm < Date.now() - 3_600_000))
-    ctx.db.registra({
+    ctx.db.register({
       workspaceId: ctx.agente.workspaceId,
       tipo: 'cofre.usado',
       atorTipo: 'agent',
@@ -626,7 +626,7 @@ export async function valorDoCofre(ctx: Contexto, id: Id) {
       resumo: `Used ${it.nome}`,
       dados: { itemId: id },
     })
-  ctx.db.marcaUsoCofre(id)
+  ctx.db.vaultUsageMark(id)
   lembraSegredo(ctx.agente.id, v)
   return v
 }
@@ -643,12 +643,12 @@ export function tarefaDa(ctx: Contexto, a: Record<string, unknown> = {}) {
   const numero = Number(a.tarefa)
   if (a.tarefa !== undefined && a.tarefa !== null && a.tarefa !== '') {
     const t = Number.isInteger(numero)
-      ? ctx.db.tarefas(ctx.agente.workspaceId).find((x) => x.numero === numero)
+      ? ctx.db.tasks(ctx.agente.workspaceId).find((x) => x.numero === numero)
       : undefined
     if (!t) throw new Error(`there is no task #${a.tarefa} on the board`)
     return t
   }
-  const t = ctx.execucao.tarefaId ? ctx.db.tarefa(ctx.execucao.tarefaId) : null
+  const t = ctx.execucao.tarefaId ? ctx.db.task(ctx.execucao.tarefaId) : null
   if (!t) throw new Error('say which board task, by number, in tarefa (for example tarefa: 3)')
   return t
 }

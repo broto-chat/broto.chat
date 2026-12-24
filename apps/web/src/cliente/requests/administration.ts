@@ -40,7 +40,7 @@ import {
   type TeamUsage,
   w,
 } from '../api'
-import type { PlanUsage } from '../planUsage'
+import type { PlanUsage, UsageLine } from '../planUsage'
 
 export const apiAdministration = {
   provedores: (ws: string) => pede<Providers>('GET', w(ws, '/providers')),
@@ -64,6 +64,8 @@ export const apiAdministration = {
       ),
     ),
   usoPlano: (ws: string) => pede<PlanUsage>('GET', w(ws, '/usage/plan')),
+  usoAgregado: (ws: string, days = 7) =>
+    pede<{ linhas: UsageLine[] }>('GET', w(ws, `/usage/aggregate?dias=${days}`)),
   usoDiario: (ws: string, days = 30) => pede<DayUsage[]>('GET', w(ws, `/usage/daily?dias=${days}`)),
 
   mudancas: (ws: string, target?: string) =>

@@ -3,22 +3,22 @@ import { api } from '../cliente/api'
 import { go } from '../cliente/route'
 import { change, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
-import { Botao, Campo } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
-import { MarcaWorkspace } from '../primitivas/MarcaWorkspace'
+import { Button, Field } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { Modal } from '../primitivas/Modal'
+import { WorkspaceMark } from '../primitivas/WorkspaceMark'
 
-export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
+export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) {
   const { t } = useT()
-  const painel = useEstado((e) => e.painel)
-  const conta = useEstado((e) => e.conta)
-  const [aberto, setAberto] = useState(false)
-  const [novo, setNovo] = useState(false)
-  if (!painel || !conta?.pessoa) return null
-  const atual = painel.workspace
-  const todos = conta.workspaces ?? []
-  const pedeLogo = !atual.ajustes.logo && painel.permissoes.includes('workspace.ajustes')
-  const cargo = (c: string) =>
+  const panel = useEstado((e) => e.painel)
+  const account = useEstado((e) => e.conta)
+  const [open, setOpen] = useState(false)
+  const [fresh, setNew] = useState(false)
+  if (!panel || !account?.pessoa) return null
+  const current = panel.workspace
+  const all = account.workspaces ?? []
+  const requestLogo = !current.ajustes.logo && panel.permissoes.includes('workspace.ajustes')
+  const role = (c: string) =>
     c === 'owner'
       ? t('shell.workspaces.owner')
       : c === 'admin'
@@ -30,115 +30,115 @@ export function SeletorWorkspace({ compacto = false }: { compacto?: boolean }) {
         type="button"
         className="seletor-workspace-botao"
         aria-haspopup="menu"
-        aria-expanded={aberto}
-        aria-label={t('shell.workspaces.switchLabel', { name: atual.nome })}
-        onClick={() => setAberto((v) => !v)}
+        aria-expanded={open}
+        aria-label={t('shell.workspaces.switchLabel', { name: current.nome })}
+        onClick={() => setOpen((v) => !v)}
       >
         <span className="marca-com-pedido">
-          <MarcaWorkspace
-            id={atual.id}
-            simbolo={atual.ajustes.simbolo}
-            logo={atual.ajustes.logo}
+          <WorkspaceMark
+            id={current.id}
+            simbolo={current.ajustes.simbolo}
+            logo={current.ajustes.logo}
             tamanho={compacto ? 30 : 26}
           />
-          {pedeLogo && (
+          {requestLogo && (
             <span className="marca-pede-logo">
-              <Icone nome="mais" tamanho={10} />
+              <Icon nome="mais" tamanho={10} />
             </span>
           )}
         </span>
         {!compacto && (
           <>
-            <span className="seletor-workspace-nome">{atual.nome}</span>
-            <Icone nome="baixo" tamanho={14} />
+            <span className="seletor-workspace-nome">{current.nome}</span>
+            <Icon nome="baixo" tamanho={14} />
           </>
         )}
       </button>
-      {aberto && (
+      {open && (
         <>
           {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; Esc too */}
           <div
             className="fundo-transparente"
-            onClick={() => setAberto(false)}
-            onKeyDown={(e) => e.key === 'Escape' && setAberto(false)}
+            onClick={() => setOpen(false)}
+            onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
           />
           <div className="menu menu-workspaces" role="menu">
             <p className="menu-titulo">{t('shell.workspaces.yours')}</p>
-            {todos.map((w) => (
+            {all.map((w) => (
               <button
                 key={w.id}
                 type="button"
                 role="menuitemradio"
-                aria-checked={w.id === atual.id}
-                className={w.id === atual.id ? 'atual' : ''}
+                aria-checked={w.id === current.id}
+                className={w.id === current.id ? 'atual' : ''}
                 onClick={() => {
-                  setAberto(false)
-                  if (w.id !== atual.id) go(`/w/${w.id}`)
+                  setOpen(false)
+                  if (w.id !== current.id) go(`/w/${w.id}`)
                 }}
               >
-                <MarcaWorkspace
+                <WorkspaceMark
                   id={w.id}
-                  simbolo={(w.id === atual.id ? atual : w).ajustes?.simbolo}
-                  logo={(w.id === atual.id ? atual : w).ajustes?.logo}
+                  simbolo={(w.id === current.id ? current : w).ajustes?.simbolo}
+                  logo={(w.id === current.id ? current : w).ajustes?.logo}
                   tamanho={24}
                 />
                 <span className="menu-workspace-textos">
                   <span className="menu-workspace-nome">{w.nome}</span>
-                  <span className="menu-workspace-cargo">{cargo(w.cargo)}</span>
+                  <span className="menu-workspace-cargo">{role(w.cargo)}</span>
                 </span>
-                {w.id === atual.id && <Icone nome="ok" tamanho={15} />}
+                {w.id === current.id && <Icon nome="ok" tamanho={15} />}
               </button>
             ))}
             <hr />
-            {pedeLogo && (
+            {requestLogo && (
               <button
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  setAberto(false)
-                  go(`/w/${atual.id}/ajustes/workspace`)
+                  setOpen(false)
+                  go(`/w/${current.id}/ajustes/workspace`)
                 }}
               >
-                <Icone nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
+                <Icon nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
               </button>
             )}
             <button
               type="button"
               role="menuitem"
               onClick={() => {
-                setAberto(false)
-                setNovo(true)
+                setOpen(false)
+                setNew(true)
               }}
             >
-              <Icone nome="mais" tamanho={15} /> {t('shell.workspaces.new')}
+              <Icon nome="mais" tamanho={15} /> {t('shell.workspaces.new')}
             </button>
             <button
               type="button"
               role="menuitem"
               onClick={() => {
-                setAberto(false)
-                go(`/w/${atual.id}/ajustes/workspace`)
+                setOpen(false)
+                go(`/w/${current.id}/ajustes/workspace`)
               }}
             >
-              <Icone nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}
+              <Icon nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}
             </button>
           </div>
         </>
       )}
-      {novo && <NovoWorkspace fecha={() => setNovo(false)} />}
+      {fresh && <NewWorkspace fecha={() => setNew(false)} />}
     </div>
   )
 }
 
-export function NovoWorkspace({ fecha }: { fecha: () => void }) {
+export function NewWorkspace({ fecha }: { fecha: () => void }) {
   const { t } = useT()
-  const [nome, setNome] = useState('')
-  const [erro, setErro] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  const cria = async () => {
+  const [nome, setName] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const create = async () => {
     if (!nome.trim()) return
-    setOcupado(true)
-    setErro('')
+    setBusy(true)
+    setError('')
     try {
       const w = await api.criaWorkspace(nome.trim())
       const c = await api.conta()
@@ -146,8 +146,8 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
       fecha()
       go(`/w/${w.id}`)
     } catch (x) {
-      setErro((x as Error).message)
-      setOcupado(false)
+      setError((x as Error).message)
+      setBusy(false)
     }
   }
   return (
@@ -157,12 +157,12 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
       fecha={fecha}
       rodape={
         <>
-          <Botao tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={fecha}>
             {t('shell.pair.cancel')}
-          </Botao>
-          <Botao tipo="principal" disabled={!nome.trim() || ocupado} onClick={cria}>
-            {ocupado ? t('shell.workspaces.creating') : t('shell.signIn.createAndEnter')}
-          </Botao>
+          </Button>
+          <Button tipo="principal" disabled={!nome.trim() || busy} onClick={create}>
+            {busy ? t('shell.workspaces.creating') : t('shell.signIn.createAndEnter')}
+          </Button>
         </>
       }
     >
@@ -170,18 +170,18 @@ export function NovoWorkspace({ fecha }: { fecha: () => void }) {
         className="novo-workspace"
         onSubmit={(e) => {
           e.preventDefault()
-          void cria()
+          void create()
         }}
       >
-        <Campo rotulo={t('shell.signIn.teamName')} dica={t('shell.workspaces.nameHint')}>
+        <Field rotulo={t('shell.signIn.teamName')} dica={t('shell.workspaces.nameHint')}>
           <input
             value={nome}
             maxLength={80}
             placeholder={t('shell.signIn.teamPlaceholder')}
-            onChange={(e) => setNome(e.target.value)}
+            onChange={(e) => setName(e.target.value)}
           />
-        </Campo>
-        {erro && <p className="erro-texto">{erro}</p>}
+        </Field>
+        {error && <p className="erro-texto">{error}</p>}
       </form>
     </Modal>
   )

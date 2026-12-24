@@ -538,3 +538,12 @@ describe('ferramentas de rede', () => {
     expect(requests).toHaveLength(0)
   })
 })
+
+test('an exception or a forbidden port that names the default port also applies to the address without it', async () => {
+  const resolve = dns({ localhost: ['127.0.0.1'] })
+  expect((await checkDestination('http://localhost/', resolve, ['localhost:80'])).ok).toBe(true)
+  expect((await checkDestination('http://localhost:80/x', resolve, ['localhost:80'])).ok).toBe(true)
+  expect((await checkDestination('https://localhost/', resolve, ['localhost:443'])).ok).toBe(true)
+  expect((await checkDestination('https://localhost/', resolve, ['localhost:80'])).ok).toBe(false)
+  expect((await checkDestination('http://localhost/', resolve, [], ['localhost:80'])).ok).toBe(false)
+})

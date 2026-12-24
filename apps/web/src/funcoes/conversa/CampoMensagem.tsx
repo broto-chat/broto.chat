@@ -5,13 +5,13 @@ import { useEstado } from '../../cliente/store'
 import { listen, useFieldDictation } from '../../comum/DictateButton'
 import { t, useT } from '../../comum/i18n'
 import { withoutSound } from '../../comum/liveDictation'
-import { useAvisoDeDigitacao, useDigitacao } from '../../ganchos/digitacao'
-import { useAlturaDoTexto } from '../../ganchos/dom'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
-import { acorda, Broto, reage } from '../../primitivas/Broto'
-import { DataEscolha, diaIso, Escolha } from '../../primitivas/Escolha'
-import { relogio, useGravador } from '../../primitivas/gravador'
-import { Icone } from '../../primitivas/Icone'
+import { useTextHeight } from '../../ganchos/dom'
+import { useTyping, useTypingNotice } from '../../ganchos/typing'
+import { useWhenChange } from '../../ganchos/whenChange'
+import { Broto, react, wake } from '../../primitivas/Broto'
+import { Choice, DateChoice, isoDay } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { clock, useRecorder } from '../../primitivas/recorder'
 import { LIMITE_ANEXO } from './Chat'
 
 interface Pendente {
@@ -48,7 +48,7 @@ export function horariosProntos(agora = new Date()) {
 
 function EscolheHorario({ escolhe, fecha }: { escolhe: (quando: number) => void; fecha: () => void }) {
   const { t } = useT()
-  const [dia, setDia] = useState(diaIso(new Date(Date.now() + 86_400_000)))
+  const [dia, setDia] = useState(isoDay(new Date(Date.now() + 86_400_000)))
   const [hora, setHora] = useState('09:00')
   const [h, m] = hora.split(':').map(Number)
   const [a, mes, d] = dia.split('-').map(Number)
@@ -67,8 +67,8 @@ function EscolheHorario({ escolhe, fecha }: { escolhe: (quando: number) => void;
         </button>
       ))}
       <span className="agenda-outro">
-        <DataEscolha rotulo={t('chat.compose.day')} valor={dia} muda={setDia} limpar={false} tamanho="p" />
-        <Escolha
+        <DateChoice rotulo={t('chat.compose.day')} valor={dia} muda={setDia} limpar={false} tamanho="p" />
+        <Choice
           rotulo={t('chat.compose.hour')}
           valor={hora}
           opcoes={HORAS.map((x) => ({ valor: x, rotulo: x }))}
@@ -84,7 +84,7 @@ function EscolheHorario({ escolhe, fecha }: { escolhe: (quando: number) => void;
         </button>
       </span>
       <button type="button" className="botao-icone" aria-label={t('chat.compose.close')} onClick={fecha}>
-        <Icone nome="x" tamanho={14} />
+        <Icon nome="x" tamanho={14} />
       </button>
     </fieldset>
   )
@@ -150,7 +150,7 @@ export function CampoMensagem({
   }
   const prontos = pendentes.filter((p) => p.estado === 'pronto' && p.id).map((p) => p.id as string)
   const ws = useEstado((e) => e.ws)
-  const gravador = useGravador()
+  const gravador = useRecorder()
   const ditado = useFieldDictation({ campo: ref, texto, muda: setTexto, aoErro: setErro })
   const dita = () => {
     setErro('')
@@ -196,15 +196,15 @@ export function CampoMensagem({
   const expressao = agente?.expressao
   const dormindo = useRef(false)
   dormindo.current = agente?.estado === 'sleeping'
-  const digitacao = useDigitacao(
+  const digitacao = useTyping(
     () =>
       createTyping({
         reage: (r) => {
           if (!agenteId) return
-          if (dormindo.current) acorda(agenteId)
-          reage(agenteId, r)
+          if (dormindo.current) wake(agenteId)
+          react(agenteId, r)
         },
-        acorda: () => (agenteId !== undefined && dormindo.current ? acorda(agenteId) : false),
+        acorda: () => (agenteId !== undefined && dormindo.current ? wake(agenteId) : false),
       }),
     [agenteId],
   )
@@ -224,11 +224,11 @@ export function CampoMensagem({
       : []
   const [sel, setSel] = useState(0)
   const opcoes = sugestoes.length ? sugestoes.length : skills.length
-  useQuandoMuda([mencao, barra], () => setSel(0))
+  useWhenChange([mencao, barra], () => setSel(0))
 
-  useAvisoDeDigitacao(texto, onDigitando)
+  useTypingNotice(texto, onDigitando)
 
-  useAlturaDoTexto(ref, texto, 240)
+  useTextHeight(ref, texto, 240)
 
   const manda = async () => {
     const t = texto.trim()
@@ -241,7 +241,7 @@ export function CampoMensagem({
         t,
         (x) => envia(x, prontos),
         (r) => {
-          if (agenteId) reage(agenteId, r, { daPessoa: true })
+          if (agenteId) react(agenteId, r, { daPessoa: true })
         },
         expressao,
       )
@@ -323,7 +323,7 @@ export function CampoMensagem({
                 onClick={() => escolhe(i)}
               >
                 <span className="habilidade-icone pequeno">
-                  <Icone nome="raio" tamanho={13} />
+                  <Icon nome="raio" tamanho={13} />
                 </span>
                 <code>/{h.nome}</code>
                 <span className="discreto">{h.titulo}</span>
@@ -341,7 +341,7 @@ export function CampoMensagem({
         <ul className="anexos-pendentes" aria-label={t('chat.compose.attached')}>
           {pendentes.map((p) => (
             <li key={p.chave} className={`anexo-pendente ${p.estado}`} title={p.erro ?? p.nome}>
-              <Icone nome={p.estado === 'erro' ? 'aviso' : 'arquivo'} tamanho={14} />
+              <Icon nome={p.estado === 'erro' ? 'aviso' : 'arquivo'} tamanho={14} />
               <span className="anexo-nome">{p.nome}</span>
               <span className="discreto">
                 {p.estado === 'subindo'
@@ -355,7 +355,7 @@ export function CampoMensagem({
                 aria-label={t('chat.compose.removeFile', { nome: p.nome })}
                 onClick={() => setPendentes((x) => x.filter((y) => y.chave !== p.chave))}
               >
-                <Icone nome="x" tamanho={12} />
+                <Icon nome="x" tamanho={12} />
               </button>
             </li>
           ))}
@@ -393,7 +393,7 @@ export function CampoMensagem({
             aria-expanded={mais}
             onClick={() => setMais((v) => !v)}
           >
-            <Icone nome="mais" tamanho={16} />
+            <Icon nome="mais" tamanho={16} />
           </button>
           {mais && (
             <div className="menu menu-cima">
@@ -405,7 +405,7 @@ export function CampoMensagem({
                   ref.current?.focus()
                 }}
               >
-                <Icone nome="bot" tamanho={15} /> {t('chat.compose.callAgent')}{' '}
+                <Icon nome="bot" tamanho={15} /> {t('chat.compose.callAgent')}{' '}
                 <kbd className="menu-kbd">@</kbd>
               </button>
               <button
@@ -416,7 +416,7 @@ export function CampoMensagem({
                   ref.current?.focus()
                 }}
               >
-                <Icone nome="raio" tamanho={15} /> {t('chat.compose.useSkill')}{' '}
+                <Icon nome="raio" tamanho={15} /> {t('chat.compose.useSkill')}{' '}
                 <kbd className="menu-kbd">/</kbd>
               </button>
               {anexa && (
@@ -427,7 +427,7 @@ export function CampoMensagem({
                     seletor.current?.click()
                   }}
                 >
-                  <Icone nome="arquivo" tamanho={15} /> {t('chat.compose.attach')}
+                  <Icon nome="arquivo" tamanho={15} /> {t('chat.compose.attach')}
                 </button>
               )}
               {anexa && !texto.trim() && !pendentes.length && (
@@ -438,7 +438,7 @@ export function CampoMensagem({
                     void gravaVoz()
                   }}
                 >
-                  <Icone nome="mic" tamanho={15} /> {t('chat.compose.voiceMessage')}
+                  <Icon nome="mic" tamanho={15} /> {t('chat.compose.voiceMessage')}
                 </button>
               )}
             </div>
@@ -447,7 +447,7 @@ export function CampoMensagem({
         {gravador.gravando && (
           <div className="gravando" role="status" aria-live="polite">
             <span className="ponto-gravando" aria-hidden="true" />
-            <span>{t('chat.compose.recording', { tempo: relogio(gravador.decorrido) })}</span>
+            <span>{t('chat.compose.recording', { tempo: clock(gravador.decorrido) })}</span>
             <span className="espaco" />
             <button type="button" className="gravando-cancelar" onClick={gravador.cancela}>
               {t('chat.compose.cancel')}
@@ -465,7 +465,7 @@ export function CampoMensagem({
             else digitacao.para()
           }}
           onFocus={() => {
-            if (agenteId) reage(agenteId, 'olha-baixo')
+            if (agenteId) react(agenteId, 'olha-baixo')
           }}
           onKeyDown={tecla}
           onPaste={(e) => {
@@ -494,7 +494,7 @@ export function CampoMensagem({
             disabled={enviando}
             onClick={dita}
           >
-            <Icone nome="mic" tamanho={16} />
+            <Icon nome="mic" tamanho={16} />
           </button>
         )}
         {gravador.gravando ? (
@@ -504,7 +504,7 @@ export function CampoMensagem({
             aria-label={t('chat.compose.sendAudio')}
             onClick={mandaVoz}
           >
-            <Icone nome="enviar" tamanho={16} />
+            <Icon nome="enviar" tamanho={16} />
           </button>
         ) : ditado.ativo ? (
           <>
@@ -518,7 +518,7 @@ export function CampoMensagem({
                 <>
                   <span className="ponto-gravando" aria-hidden="true" />
                   <span className="so-leitor">{t('chat.compose.listening')}</span>
-                  {relogio(ditado.decorrido)}
+                  {clock(ditado.decorrido)}
                 </>
               )}
             </span>
@@ -529,7 +529,7 @@ export function CampoMensagem({
               title={t('chat.compose.cancelDictationHint')}
               onClick={ditado.cancela}
             >
-              <Icone nome="x" tamanho={16} />
+              <Icon nome="x" tamanho={16} />
             </button>
             <button
               type="button"
@@ -539,7 +539,7 @@ export function CampoMensagem({
               disabled={ditado.estado === 'terminando'}
               onClick={ditado.termina}
             >
-              <Icone nome="ok" tamanho={16} />
+              <Icon nome="ok" tamanho={16} />
             </button>
           </>
         ) : trabalhando && !texto.trim() && !pendentes.length && parar ? (
@@ -564,7 +564,7 @@ export function CampoMensagem({
                 disabled={enviando}
                 onClick={() => setAgendando((v) => !v)}
               >
-                <Icone nome="relogio" tamanho={16} />
+                <Icon nome="relogio" tamanho={16} />
               </button>
             )}
             <button
@@ -574,7 +574,7 @@ export function CampoMensagem({
               disabled={(!texto.trim() && !prontos.length) || enviando || subindo}
               onClick={manda}
             >
-              <Icone nome="enviar" tamanho={16} />
+              <Icon nome="enviar" tamanho={16} />
             </button>
           </>
         )}

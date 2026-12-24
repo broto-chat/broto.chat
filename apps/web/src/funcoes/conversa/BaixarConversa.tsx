@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 
 export function BaixarConversa({
   ws,
@@ -43,7 +43,7 @@ export function BaixarConversa({
             .finally(() => setBaixando(false))
         }}
       >
-        {comTexto ? <span>{rotulo}</span> : <Icone nome="download" tamanho={tamanho} />}
+        {comTexto ? <span>{rotulo}</span> : <Icon nome="download" tamanho={tamanho} />}
       </button>
       {falhou && (
         <span className="exporta-erro" role="alert">

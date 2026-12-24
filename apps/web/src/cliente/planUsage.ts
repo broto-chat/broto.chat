@@ -20,3 +20,10 @@ export type PlanUsage = {
   mes: PeriodUsage
   versaoPrecos: string
 }
+
+export interface UsageLine {
+  conta: { id: string } | null
+  execucoes: number
+  entrada: number
+  saida: number
+}

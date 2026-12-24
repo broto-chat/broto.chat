@@ -5,12 +5,12 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { isWorking, manage } from '../../comum/team'
-import { useCarrega } from '../../ganchos/carga'
-import { useAoRedimensionar } from '../../ganchos/dom'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { useOnResize } from '../../ganchos/dom'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { AvatarPessoa } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson } from '../../primitivas/People'
 
 const TIPO = 'application/x-broto-mapa'
 
@@ -34,8 +34,8 @@ export function Mapa() {
         .catch(() => {}),
     [ws],
   )
-  useCarrega(carrega, [carrega, ws], { aviso: (a) => a.tipo === 'conversa' })
-  useCarrega(
+  useLoad(carrega, [carrega, ws], { aviso: (a) => a.tipo === 'conversa' })
+  useLoad(
     () =>
       api
         .rotinas(ws)
@@ -83,7 +83,7 @@ export function Mapa() {
     setLinhas(novas)
   }, [mapa, painel?.agentes, plural])
 
-  useAoRedimensionar(area, desenha, [desenha])
+  useOnResize(area, desenha, [desenha])
 
   if (!painel) return null
   if (!mapa) return <p className="discreto carregando-equipe">{t('team.map.drawing')}</p>
@@ -100,15 +100,15 @@ export function Mapa() {
     if (!a || de === para) return
     const canal = (id: string | null) => mapa.canais.find((c) => c.id === id)?.nome
     if (para && mapa.canais.find((c) => c.id === para)?.agentes.includes(a.id)) {
-      avisa(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
+      noticesNotify(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
       return
     }
     if (!manage(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
-      return avisa(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
+      return noticesNotify(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
     try {
       await api.moveNoMapa(ws, { agenteId: a.id, de, para })
       await carrega()
-      avisa(
+      noticesNotify(
         para
           ? de
             ? t('team.map.moved', { name: a.nome, from: canal(de) ?? '', to: canal(para) ?? '' })
@@ -122,7 +122,7 @@ export function Mapa() {
         },
       )
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
 
@@ -147,7 +147,7 @@ export function Mapa() {
                 onBlur={() => setDestaque(null)}
                 onClick={() => setDestaque((d) => (d === m.id ? null : m.id))}
               >
-                <AvatarPessoa nome={m.nome} tamanho={22} voce={m.id === eu} />
+                <AvatarPerson nome={m.nome} tamanho={22} voce={m.id === eu} />
                 <span>
                   <strong>{m.id === eu ? t('team.map.you') : m.nome.split(' ')[0]}</strong>
                   <span className="discreto pequeno"> · {plural('team.map.agents', n)}</span>
@@ -217,7 +217,7 @@ export function Mapa() {
       {semAgentes.length > 0 && (
         <div className="mapa-outros">
           <button type="button" className="link-botao pequeno" onClick={() => setOutros((v) => !v)}>
-            <Icone nome={outros ? 'baixo' : 'direita'} tamanho={12} />{' '}
+            <Icon nome={outros ? 'baixo' : 'direita'} tamanho={12} />{' '}
             {t('team.map.otherChannels', { n: semAgentes.length })}
           </button>
           {outros && (
@@ -312,7 +312,7 @@ function ColunaCanal({
       <header className="mapa-coluna-topo">
         {abre ? (
           <button type="button" className="mapa-canal" onClick={abre}>
-            <Icone nome="hash" tamanho={14} /> {nome}
+            <Icon nome="hash" tamanho={14} /> {nome}
           </button>
         ) : (
           <span className="mapa-canal discreto">{nome}</span>
@@ -359,7 +359,7 @@ function ColunaCanal({
                     className="mapa-cartao-rotina pequeno discreto"
                     data-dica={r.map((x) => `${x.nome}: ${x.descricao}`).join('\n')}
                   >
-                    <Icone nome="relogio" tamanho={11} /> {r[0].descricao} · {r[0].nome}
+                    <Icon nome="relogio" tamanho={11} /> {r[0].descricao} · {r[0].nome}
                     {r.length > 1 ? ` · +${r.length - 1}` : ''}
                   </p>
                 ) : null

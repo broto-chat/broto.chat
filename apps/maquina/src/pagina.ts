@@ -38,8 +38,9 @@ type Resposta = {
   method?: string
   params?: {
     sessionId?: string
+    waitingForDebugger?: boolean
     requestId?: string
-    targetInfo?: { targetId: string }
+    targetInfo?: { targetId: string; type: string }
     request?: { url: string }
     responseStatusCode?: number
     responseHeaders?: { name: string; value: string }[]
@@ -118,6 +119,7 @@ export function lancaNavegador(
   const guarded = new Map<string, ReturnType<typeof Promise.withResolvers<string>>>()
   const sessionOf = (targetId: string) => {
     const known = guarded.get(targetId) ?? Promise.withResolvers<string>()
+    known.promise.catch(() => {})
     guarded.set(targetId, known)
     return known
   }
@@ -126,13 +128,25 @@ export function lancaNavegador(
     const p = m.params
     if (m.method === 'Target.attachedToTarget' && p?.sessionId && p.targetInfo) {
       const session = p.sessionId
-      const { targetId } = p.targetInfo
-      if (intercepted.has(targetId)) return
+      const { targetId, type } = p.targetInfo
+      if (intercepted.has(targetId)) {
+        if (p.waitingForDebugger)
+          sessionOf(targetId)
+            .promise.then(() => manda('Runtime.runIfWaitingForDebugger', {}, session))
+            .catch(() => {})
+        return
+      }
       intercepted.add(targetId)
-      Promise.allSettled([manda('Fetch.enable', { patterns: INTERCEPT }, session), autoAttach(session)]).then(
-        () => {
-          sessionOf(targetId).resolve(session)
-          manda('Runtime.runIfWaitingForDebugger', {}, session).catch(() => {})
+      const resume = () => {
+        sessionOf(targetId).resolve(session)
+        manda('Runtime.runIfWaitingForDebugger', {}, session).catch(() => {})
+      }
+      Promise.all([manda('Fetch.enable', { patterns: INTERCEPT }, session), autoAttach(session)]).then(
+        resume,
+        (e: Error) => {
+          if (FILTERED_BY_THE_PAGE.has(type)) return resume()
+          sessionOf(targetId).reject(new Error(t('browser.noFilter', { reason: e.message })))
+          manda('Target.closeTarget', { targetId }).catch(() => {})
         },
       )
     }
@@ -218,6 +232,8 @@ export function lancaNavegador(
     },
   }
 }
+
+const FILTERED_BY_THE_PAGE = new Set(['worker'])
 
 const INTERCEPT = [
   { urlPattern: '*', requestStage: 'Request' },

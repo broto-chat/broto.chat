@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { validateMap } from '../packages/types/src/contract'
 import {
+  arquivoDaRota,
   indiceDasFuncoes,
   indiceEsperado,
   indiceGravado,
@@ -35,7 +36,7 @@ test('the list takes only folders with rota.tsx, in order, and a hyphenated name
 test('each function in the map is served by one folder in funcoes/, and only one', () => {
   const donos = new Map<string, string[]>()
   for (const pasta of pastasDasFuncoes()) {
-    const rota = readFileSync(join(PASTA_DAS_FUNCOES, pasta, 'rota.tsx'), 'utf8')
+    const rota = readFileSync(join(PASTA_DAS_FUNCOES, pasta, `${arquivoDaRota(pasta)}.tsx`), 'utf8')
     const bloco = /ids: \[([^\]]*)\]/.exec(rota)?.[1] ?? ''
     for (const [, id] of bloco.matchAll(/'([^']+)'/g))
       donos.set(id as string, [...(donos.get(id as string) ?? []), pasta])

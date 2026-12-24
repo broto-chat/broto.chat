@@ -5,7 +5,7 @@ import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { paused, rollbackWhen } from '../../comum/paused'
 import { Broto } from '../../primitivas/Broto'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 
 const ROSTOS = 4
 
@@ -107,7 +107,7 @@ export function AguardandoRespostas({ ativas }: { ativas: Run[] }) {
           {trabalhando.length > 0 && <Reticencias />}
         </strong>
         <span className="vivo-nomes">{nomes}</span>
-        <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
+        <Icon nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
       </button>
       {aberto && (
         <ul className="vivo-detalhes">

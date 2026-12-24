@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
-import { useTelaVnc } from '../ganchos/telaRemota'
+import { useVncScreen } from '../ganchos/remoteScreen'
 import { useT } from './i18n'
 
 const DEMO = import.meta.env.VITE_ROTA === 'memoria'
@@ -21,7 +21,7 @@ export function LiveScreen({
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const inbox = useRef<HTMLDivElement>(null)
-  const state = useTelaVnc(inbox, {
+  const state = useVncScreen(inbox, {
     url: api.urlTelaAoVivo(ws, maquinaId, agenteId, assumir),
     assumir,
     ...(aoCair ? { aoCair } : {}),

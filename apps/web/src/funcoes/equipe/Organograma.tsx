@@ -7,12 +7,12 @@ import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { changeInBatch, manage, type Node, tree } from '../../comum/team'
 import { WithWho } from '../../comum/WithWho'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
-import { Segmentado } from '../../primitivas/base'
-import { AvatarPessoa, NOME_CARGO } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, ROLE_NAME } from '../../primitivas/People'
 import { useSituacoes } from './Agentes'
 
 type Arrasto = { tipo: 'agente' | 'setor'; id: string }
@@ -61,7 +61,7 @@ export function Organograma() {
     <div className="tm-rolagem">
       <section className="tm-coluna tm-org">
         <div className="tm-barra">
-          <Segmentado
+          <Segmented
             rotulo={t('team.org.modeLabel')}
             valor={modo}
             muda={setModo}
@@ -81,7 +81,7 @@ export function Organograma() {
         <div className="tm-org-raiz">
           <div className="tm-no">
             <span className="tm-logo">
-              <Icone nome="broto" tamanho={16} />
+              <Icon nome="broto" tamanho={16} />
             </span>
             <span className="tm-no-textos">
               <strong>{painel.workspace.nome}</strong>
@@ -147,8 +147,8 @@ function PorPessoa({ organiza }: { organiza: (a: Agent) => void }) {
           id={m.id}
           titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
           nome={m.nome}
-          sub={NOME_CARGO[m.cargo]}
-          marca={<AvatarPessoa nome={m.nome} tamanho={26} voce={m.id === eu} />}
+          sub={ROLE_NAME[m.cargo]}
+          marca={<AvatarPerson nome={m.nome} tamanho={26} voce={m.id === eu} />}
         >
           <Arvore agentes={agentes} organiza={organiza} />
         </ColunaPessoa>
@@ -160,7 +160,7 @@ function PorPessoa({ organiza }: { organiza: (a: Agent) => void }) {
           sub={t('team.org.adminsSub')}
           marca={
             <span className="org-icone">
-              <Icone nome="escudo" tamanho={14} />
+              <Icon nome="escudo" tamanho={14} />
             </span>
           }
         >
@@ -198,7 +198,8 @@ function ColunaPessoa({
     (a) => {
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.responsavelId === id) return
-      if (!manage(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
+      if (!manage(painel, eu, ag))
+        return noticesNotify(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
       changeInBatch([ag], { responsavelId: id }, (n) =>
         id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
       )
@@ -270,9 +271,10 @@ function CartaoAgente({
       }
       const ag = painel.agentes.find((y) => y.id === x.id)
       if (!ag || ag.respondeA === a.id) return
-      if (!manage(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
+      if (!manage(painel, eu, ag))
+        return noticesNotify(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
       if (createCycle(ag.id, a.id, painel.agentes))
-        return avisa(t('team.org.cycle', { a: a.nome, b: ag.nome }), { erro: true })
+        return noticesNotify(t('team.org.cycle', { a: a.nome, b: ag.nome }), { erro: true })
       changeInBatch([ag], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
     },
   )
@@ -325,7 +327,7 @@ function CartaoAgente({
         data-dica={t('team.org.handleTip')}
         onClick={() => organiza(a)}
       >
-        <Icone nome="alca" tamanho={14} />
+        <Icon nome="alca" tamanho={14} />
       </button>
     </div>
   )
@@ -335,11 +337,11 @@ async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typ
   const antes = s.supervisorId
   try {
     await api.mudaSetor(ws, s.id, { supervisorId: a.id })
-    avisa(t('team.org.supervised', { department: s.nome, name: a.nome }), {
+    noticesNotify(t('team.org.supervised', { department: s.nome, name: a.nome }), {
       desfazer: () => api.mudaSetor(ws, s.id, { supervisorId: antes }).then(() => {}),
     })
   } catch (e) {
-    avisaErro(e)
+    notifyError(e)
   }
 }
 
@@ -380,7 +382,7 @@ function ColunaSetor({
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.setorId === (s?.id ?? null)) return
       if (!manage(painel, eu, ag))
-        return avisa(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
+        return noticesNotify(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
       changeInBatch([ag], { setorId: s?.id ?? null }, (n) =>
         s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
       )

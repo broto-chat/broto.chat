@@ -2,7 +2,7 @@ import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { type Key, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 import { Petalas } from './Petalas'
 
 export interface ProntoDoTime {
@@ -62,7 +62,7 @@ export function PrimeiroUso({
               >
                 <div className="primeiro-linha">
                   <span className="primeiro-n" aria-hidden="true">
-                    {feito ? <Icone nome="ok" tamanho={14} /> : p.n}
+                    {feito ? <Icon nome="ok" tamanho={14} /> : p.n}
                   </span>
                   <span className="primeiro-textos">
                     <strong>{t(p.titulo)}</strong>

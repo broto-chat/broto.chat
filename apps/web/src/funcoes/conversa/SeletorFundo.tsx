@@ -8,9 +8,9 @@ import {
   useBackgrounds,
 } from '../../comum/conversationBackground'
 import { type Key, useT } from '../../comum/i18n'
-import { useEvento } from '../../ganchos/evento'
-import { Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useEvent } from '../../ganchos/event'
+import { Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 const NOME_DO_FUNDO: Record<Backdrop, Key> = {
   nenhum: 'chat.background.none',
@@ -27,7 +27,7 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
   const [escopo, setEscopo] = useState<'todas' | 'esta'>(() => (hasOwn(prefs, conversaId) ? 'esta' : 'todas'))
   const caixa = useRef<HTMLDivElement>(null)
   const atual = backgroundOf(prefs, conversaId)
-  useEvento(
+  useEvent(
     'documento',
     'mousedown',
     (e) => {
@@ -35,7 +35,7 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
     },
     { ligado: aberto },
   )
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
+  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
   return (
     <div className="seletor-fundo" ref={caixa}>
       <button
@@ -48,7 +48,7 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
       >
         <span>{t('chat.background.heading')}</span>
         <small>{t(NOME_DO_FUNDO[atual])}</small>
-        <Icone nome="direita" tamanho={13} />
+        <Icon nome="direita" tamanho={13} />
       </button>
       {aberto && (
         <div className="painel-fundo" role="dialog" aria-label={t('chat.background.title')}>
@@ -64,12 +64,12 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
                 onClick={() => guarda(changeBackground(prefs, escopo, conversaId, f.id as Backdrop))}
               >
                 <span>{t(NOME_DO_FUNDO[f.id])}</span>
-                {atual === f.id && <Icone nome="ok" tamanho={14} />}
+                {atual === f.id && <Icon nome="ok" tamanho={14} />}
               </button>
             ))}
           </div>
           <hr />
-          <Segmentado<'todas' | 'esta'>
+          <Segmented<'todas' | 'esta'>
             rotulo={t('chat.background.appliesTo')}
             valor={escopo}
             opcoes={[

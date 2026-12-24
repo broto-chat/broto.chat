@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react'
 import type { BrotoPetElement } from '../../broto.d'
 import { type Key, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { Segmentado } from '../../primitivas/base'
+import { Segmented } from '../../primitivas/base'
 import { Salvar, useSalva } from './comum'
 
 const GESTOS: { id: string; texto: Key }[] = [
@@ -57,7 +57,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
         <section className="pf-cartao">
           <h2>{t('agent.appearance.hat')}</h2>
           <div>
-            <Segmentado
+            <Segmented
               rotulo={t('agent.appearance.hat')}
               valor={agente.chapeu as BrotoHat}
               opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}

@@ -137,9 +137,9 @@ export async function checkDestination(
     return { ok: false, motivo: 'Only http and https.' }
   }
   const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase()
-  const withPort = u.port ? `${host}:${u.port}` : host
+  const withPort = `${host}:${u.port || (u.protocol === 'https:' ? 443 : 80)}`
   const inIn = (list: readonly string[], x: string) => list.some((e) => e.toLowerCase() === x)
-  const ownServerPort = u.port !== '' && inIn(forbidden, withPort)
+  const ownServerPort = inIn(forbidden, withPort)
   if (ownServerPort && !inIn(exceptions, withPort)) {
     return {
       ok: false,

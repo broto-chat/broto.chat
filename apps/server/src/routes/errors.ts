@@ -6,7 +6,7 @@ import { requestLanguage } from '../http/language'
 import { body, RequestError } from '../http/request'
 import { ownsServer } from '../http/serverOwner'
 import { Limitador, rejectWithWait } from '../limit'
-import { safePath } from '../observability'
+import { safePath, withoutPersonalData } from '../observability'
 import { reportConfig } from '../reportConfig'
 
 export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
@@ -35,9 +35,17 @@ export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
       throw new RequestError(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
     const ws = c.get('workspace')
+    const health = workspaceHealth(db, cfg, disco, ws, requestLanguage(c))
     return c.json({
       ...erros.report(VERSION, ws.id),
-      saude: workspaceHealth(db, cfg, disco, ws, requestLanguage(c)),
+      saude: {
+        ...health,
+        linhas: health.linhas.map((l) => ({
+          ...l,
+          titulo: withoutPersonalData(l.titulo),
+          detalhe: withoutPersonalData(l.detalhe),
+        })),
+      },
       ...(ownsServer(db, c.get('pessoa').id) ? { configuracao: reportConfig(cfg) } : {}),
     })
   })

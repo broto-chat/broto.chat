@@ -3,6 +3,7 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { createApp } from './app'
 import { createCipher } from './cipher'
+import { registerCopy } from './health'
 import type { LinkPreviews } from './linkPreview'
 import { createLog, ErrorLog, withoutPersonalData } from './observability'
 
@@ -44,14 +45,15 @@ async function boot() {
     SMTP_URL: 'smtp://eu:senhaDoSmtp9@smtp.exemplo.com:587',
   })
   const errors = new ErrorLog()
+  const db = new Db()
   const r = createApp({
     config: cfg,
-    db: new Db(),
+    db,
     cifra: await createCipher('z'.repeat(32)),
     log: createLog('error', 'json', () => {}),
     erros: errors,
   })
-  return { ...r, erros: errors }
+  return { ...r, erros: errors, db }
 }
 
 async function enter(app: Awaited<ReturnType<typeof boot>>['app'], name = 'Ana') {
@@ -225,4 +227,19 @@ test('the screen of an error does not keep the invite token', async () => {
   await countError(app, ws, cookie, { mensagem: 'x', onde: '/convite/tokencurto' })
   encerra()
   expect(erros.list(ws)[0]?.onde).toBe('/convite/[oculto]')
+})
+
+test('health lines in the report carry no personal folder', async () => {
+  const { app, encerra, db } = await boot()
+  const { cookie, ws } = await enter(app)
+  registerCopy(db, '/Users/anasouza/broto/copias/broto.db')
+  const m = db.createMachine({ workspaceId: ws, nome: 'Mesa', tipo: 'connected' }, 'h')
+  db.updateMachine(m.id, { estado: 'error', erro: `refused ${TOKEN}` })
+  const rel = await app.request(`/api/w/${ws}/errors/report`, { headers: { cookie } })
+  const text = await rel.text()
+  encerra()
+  expect(text).toContain('/Users/[pessoa]/broto/copias')
+  expect(text).not.toContain('anasouza')
+  expect(text).toContain('refused')
+  expect(text).not.toContain('Zz9Yy8Xx')
 })

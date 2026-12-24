@@ -22,6 +22,7 @@ export const settingsAppsSub = {
   'settings.apps.github.notCreated': 'Not created yet',
   'settings.apps.github.install': 'Install',
   'settings.apps.github.create': 'Create on GitHub',
+  'settings.apps.github.fix': 'See problem',
   'settings.apps.broken.title': 'Stopped working',
   'settings.apps.broken.hint': 'Until they are back, your agents have no tools from these apps.',
   'settings.apps.broken.stopped': 'Stopped responding.',

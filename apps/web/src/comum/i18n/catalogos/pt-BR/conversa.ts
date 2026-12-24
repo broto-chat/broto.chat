@@ -93,6 +93,7 @@ export const conversa: Record<keyof typeof en, string> = {
   'chat.panel.edit': 'Editar nome, função e aparência',
   'chat.panel.seeAll': 'Ver tudo',
   'chat.panel.howWorks': 'Como {nome} funciona',
+  'chat.header.waiting': 'esperando você',
   'chat.header.screen': 'Tela',
   'chat.header.closeMenu': 'Fechar menu',
   'chat.panel.back': 'Voltar',

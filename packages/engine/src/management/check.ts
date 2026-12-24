@@ -124,6 +124,10 @@ function checkWhoCan(
   }
 }
 
+function checkBaseRole(role: string | undefined) {
+  if (role !== undefined && role !== 'admin' && role !== 'member') throw new Error('role: admin or member')
+}
+
 export function checkData(db: Db, ws: Workspace, item: ManagementItem) {
   const member = (id: Id | null | undefined, o: string) => {
     if (id && !db.member(ws.id, id)) throw new Error(`${o} is not on the team`)
@@ -158,12 +162,14 @@ export function checkData(db: Db, ws: Workspace, item: ManagementItem) {
       return
     case 'convidar_pessoa': {
       if (!validEmail(item.dados.email)) throw new Error('invalid email')
+      checkBaseRole(item.dados.cargo)
       const already = db.personByEmail(item.dados.email)
       if (already && db.role(ws.id, already.id)) throw new Error(`${already.nome} is already on the team`)
       return
     }
     case 'alterar_pessoa': {
       if (!db.member(ws.id, item.pessoaId)) throw new Error('that person is not on the team')
+      checkBaseRole(item.dados.cargo)
       const roles = new Set(db.teamRoles(ws.id).map((c) => c.id))
       if (item.dados.cargos?.some((id) => !roles.has(id))) throw new Error('role not found')
       const departments = new Set(db.departments(ws.id).map((s) => s.id))

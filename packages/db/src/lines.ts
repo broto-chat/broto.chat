@@ -186,7 +186,7 @@ export const toAgent = (l: Line): Agent => ({
     modelo: englishText('agents.model', r.modelo),
   })),
   contaIaId: or(l.ai_account_id),
-  politicaTroca: (l.switch_policy as Agent['politicaTroca']) ?? 'perguntar',
+  politicaTroca: (l.switch_policy as Agent['politicaTroca']) ?? 'ask',
   limiteMensal: l.monthly_limit === null || l.monthly_limit === undefined ? null : Number(l.monthly_limit),
   limiteExecucoes: l.run_limit === null || l.run_limit === undefined ? null : Number(l.run_limit),
   sitesLiberados: json<string[] | null>(l.allowed_sites, null),

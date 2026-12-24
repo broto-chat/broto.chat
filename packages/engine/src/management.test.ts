@@ -621,3 +621,23 @@ describe('agent created by the right hand', () => {
     expect(db.agent(teo.id)?.esforco).toBe('high')
   })
 })
+
+test('a proposal only carries admin or member', () => {
+  const { db, w, dona } = scene(script([speech('ok')]))
+  const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+  const ana = db.createPerson('ana@a.com', 'Ana', 'x')
+  db.addMember(w.id, ana.id, 'admin')
+  const change = (cargo: string) =>
+    checkItem(
+      db,
+      ws,
+      { tipo: 'alterar_pessoa', pessoaId: ana.id, alvo: 'Ana', dados: { cargo } } as never,
+      dona.id,
+    )
+  const invite = (cargo: string) =>
+    checkItem(db, ws, { tipo: 'convidar_pessoa', dados: { email: 'bia@a.com', cargo } } as never, dona.id)
+  for (const attempt of [change, invite]) {
+    for (const role of ['dono', 'owner']) expect(() => attempt(role)).toThrow('admin or member')
+    for (const role of ['member', 'admin']) expect(() => attempt(role)).not.toThrow()
+  }
+})

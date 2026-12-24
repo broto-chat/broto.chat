@@ -1,26 +1,26 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
-import { type Catraca, comparaCatraca, type Mudanca } from '../packages/tipos/src/contrato'
+import { type ContractChange, compareRatchet, type Ratchet } from '../packages/types/src/contract'
 
 export const PERMITIDO: Record<string, string[]> = {
-  'packages/tipos': [],
+  'packages/types': [],
   'packages/tokens': [],
-  'packages/config': ['packages/tipos'],
-  'packages/db': ['packages/tipos', 'packages/config'],
-  'packages/motor': ['packages/tipos', 'packages/config', 'packages/db'],
-  'apps/server': ['packages/tipos', 'packages/config', 'packages/db', 'packages/motor', 'packages/tokens'],
-  'apps/web': ['packages/tipos', 'packages/tokens', 'packages/mascote'],
-  'apps/mobile': ['packages/tipos', 'packages/tokens', 'packages/mascote'],
-  'packages/mascote': ['packages/tipos'],
-  'apps/desktop': ['packages/tipos', 'packages/config'],
-  'apps/maquina': ['packages/tipos', 'packages/config'],
-  'apps/broto': ['apps/maquina', 'packages/tipos', 'packages/config'],
+  'packages/config': ['packages/types'],
+  'packages/db': ['packages/types', 'packages/config'],
+  'packages/engine': ['packages/types', 'packages/config', 'packages/db'],
+  'apps/server': ['packages/types', 'packages/config', 'packages/db', 'packages/engine', 'packages/tokens'],
+  'apps/web': ['packages/types', 'packages/tokens', 'packages/mascot'],
+  'apps/mobile': ['packages/types', 'packages/tokens', 'packages/mascot'],
+  'packages/mascot': ['packages/types'],
+  'apps/desktop': ['packages/types', 'packages/config'],
+  'apps/maquina': ['packages/types', 'packages/config'],
+  'apps/broto': ['apps/maquina', 'packages/types', 'packages/config'],
 }
 
 export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = [
   {
     arquivos: /^apps\/desktop\/src\/preload\/[^/]+\.ts$/,
-    pode: ['electron', '@broto/tipos'],
+    pode: ['electron', '@broto/types'],
     quem: 'desktop app preload',
   },
 ]
@@ -40,7 +40,7 @@ export interface Excecao {
 
 export const EXCECOES: Excecao[] = [
   {
-    de: 'apps/server/src/maquinas.test.ts',
+    de: 'apps/server/src/machines.test.ts',
     para: 'apps/maquina/src/',
     motivo: 'end-to-end server test with the real machine client',
     ate: '2027-06-30',
@@ -68,15 +68,15 @@ const casaPastaOuArquivo = (alvo: string, para: string) =>
   para.endsWith('/') ? alvo.startsWith(para) : alvo === para
 
 const NOMES: Record<string, string> = {
-  '@broto/tipos': 'packages/tipos',
+  '@broto/types': 'packages/types',
   '@broto/tokens': 'packages/tokens',
   '@broto/config': 'packages/config',
   '@broto/db': 'packages/db',
-  '@broto/motor': 'packages/motor',
+  '@broto/engine': 'packages/engine',
   '@broto/server': 'apps/server',
   '@broto/web': 'apps/web',
   '@broto/mobile': 'apps/mobile',
-  '@broto/mascote': 'packages/mascote',
+  '@broto/mascot': 'packages/mascot',
   '@broto/desktop': 'apps/desktop',
   '@broto/maquina': 'apps/maquina',
   '@broto/cli': 'apps/broto',
@@ -277,12 +277,12 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
     id: 'principal-nao-importa-preload',
     de: 'apps/desktop/src/principal/',
     naoImporta: ['apps/desktop/src/preload/'],
-    mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/tipos.',
+    mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/types.',
   },
   {
     id: 'dominio-nao-importa-index',
-    de: 'packages/tipos/src/',
-    naoImporta: ['packages/tipos/src/index'],
+    de: 'packages/types/src/',
+    naoImporta: ['packages/types/src/index'],
     mensagem:
       'A types domain file imports the file of the other domain, never index.ts, which only re-exports. Is the type missing from its own file? Take it out of index.ts.',
   },
@@ -341,8 +341,8 @@ export function verificarPastas(
   return violacoes
 }
 
-export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]): Catraca {
-  const c: Catraca = Object.fromEntries(regras.map((r) => [r.id, {}]))
+export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]): Ratchet {
+  const c: Ratchet = Object.fromEntries(regras.map((r) => [r.id, {}]))
   for (const v of violacoes) {
     const porArquivo = c[v.regra] ?? {}
     porArquivo[v.arquivo] = (porArquivo[v.arquivo] ?? 0) + 1
@@ -351,7 +351,7 @@ export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]
   return c
 }
 
-export function desceCatracaDePastas(guardada: Catraca, atual: Catraca, regras: RegraDePasta[]): Catraca {
+export function desceCatracaDePastas(guardada: Ratchet, atual: Ratchet, regras: RegraDePasta[]): Ratchet {
   return Object.fromEntries(
     regras.map(({ id }) => {
       const g = guardada[id] ?? {}
@@ -367,7 +367,7 @@ export function desceCatracaDePastas(guardada: Catraca, atual: Catraca, regras: 
   )
 }
 
-const ordenada = (c: Catraca): Catraca =>
+const ordenada = (c: Ratchet): Ratchet =>
   Object.fromEntries(
     Object.keys(c)
       .sort()
@@ -377,7 +377,7 @@ const ordenada = (c: Catraca): Catraca =>
       ]),
   )
 
-const descreve = (m: Mudanca) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
+const descreve = (m: ContractChange) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
 
 if (import.meta.main) {
   const argumentos = process.argv.slice(2)
@@ -397,7 +397,7 @@ if (import.meta.main) {
     dePasta.push(...verificarPastas(f, texto, REGRAS_DE_PASTA, modulos))
   }
   const caminhoDaCatraca = join(import.meta.dir, '..', ARQUIVO_CATRACA_DE_PASTAS)
-  const guardada: Catraca = existsSync(caminhoDaCatraca)
+  const guardada: Ratchet = existsSync(caminhoDaCatraca)
     ? JSON.parse(readFileSync(caminhoDaCatraca, 'utf8'))
     : {}
   const atual = contaPastas(REGRAS_DE_PASTA, dePasta)
@@ -414,11 +414,11 @@ if (import.meta.main) {
     )
     process.exit(0)
   }
-  let comp = comparaCatraca(guardada, atual)
+  let comp = compareRatchet(guardada, atual)
   if (argumentos.includes('--descer') && !comp.piorou.length) {
     const nova = desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)
     writeFileSync(caminhoDaCatraca, `${JSON.stringify(ordenada(nova), null, 2)}\n`)
-    comp = comparaCatraca(nova, atual)
+    comp = compareRatchet(nova, atual)
   }
   const vencidas = excecoesVencidas(EXCECOES, new Date().toISOString().slice(0, 10))
   for (const ws of desconhecidos) console.error(`${ws}: new package outside the boundaries table`)

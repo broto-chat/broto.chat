@@ -1,4 +1,4 @@
-import { localeDaTela, traduz } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/types'
 
 export interface Armazem {
   getItem(chave: string): string | null
@@ -138,11 +138,11 @@ export function quandoFoi(em: number, agora: number): string | null {
   )
   const dia =
     dias <= 0
-      ? traduz('client.draft.today')
+      ? translate('client.draft.today')
       : dias === 1
-        ? traduz('client.draft.yesterday')
+        ? translate('client.draft.yesterday')
         : dias < 7
-          ? d.toLocaleDateString(localeDaTela(), { weekday: 'long' })
-          : d.toLocaleDateString(localeDaTela(), { day: 'numeric', month: 'short' }).replace('.', '')
-  return traduz('client.draft.from', { day: dia, time: hora })
+          ? d.toLocaleDateString(screenLocale(), { weekday: 'long' })
+          : d.toLocaleDateString(screenLocale(), { day: 'numeric', month: 'short' }).replace('.', '')
+  return translate('client.draft.from', { day: dia, time: hora })
 }

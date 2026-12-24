@@ -1,4 +1,4 @@
-import type { Acesso } from '@broto/tipos'
+import type { Access } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -186,7 +186,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
                 <span className="item-nome">{a.nome}</span>
                 {a.funcao && <span className="item-sub">{a.funcao}</span>}
               </span>
-              <Segmentado<Acesso>
+              <Segmentado<Access>
                 rotulo={t('settings.apps.detail.accessOf', { agente: a.nome, app: c.nome })}
                 valor={a.acessos[chaveDe(c)] ?? 'nenhum'}
                 opcoes={OPCOES_ACESSO.map((o) => ({ valor: o.valor, texto: t(o.chave) }))}

@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { type RefObject, useRef, useState } from 'react'
 import { useSincroniza } from './interno'
 
@@ -39,7 +39,7 @@ export function useTelaVnc(
         rfb.addEventListener('disconnect', () => {
           if (!vivo) return
           setEstado('caiu')
-          cair.current?.(traduz('client.screen.dropped'))
+          cair.current?.(translate('client.screen.dropped'))
         })
       })
       .catch(() => setEstado('caiu'))

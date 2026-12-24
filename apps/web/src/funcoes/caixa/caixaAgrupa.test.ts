@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { agrupaFalhas, ehSemConta } from './caixaAgrupa'
 
-const falha = (chave: string, texto: string, em: number, titulo = 'Falhou'): ItemCaixa => ({
+const falha = (chave: string, texto: string, em: number, titulo = 'Falhou'): InboxItem => ({
   chave,
   tipo: 'falha',
   titulo,

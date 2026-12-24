@@ -1,4 +1,4 @@
-import type { ChatTelegram } from '@broto/tipos'
+import type { ChatTelegram } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

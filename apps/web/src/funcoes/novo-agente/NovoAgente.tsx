@@ -1,16 +1,16 @@
+import { brotoColor } from '@broto/tokens'
 import {
-  type Agente,
-  CHAPEUS_BROTO,
-  type ChapeuBroto,
-  CORES_BROTO,
-  NOME_CHAPEU,
-  nomeModo,
-  type Provedor,
-  politicaWorkspaceDe,
-  sorteiaBroto,
-  sugereNomes,
-} from '@broto/tipos'
-import { corBroto } from '@broto/tokens'
+  type Agent,
+  BROTO_COLORS,
+  BROTO_HATS,
+  type BrotoHat,
+  drawBroto,
+  HAT_NAME,
+  modeName,
+  type Provider,
+  suggestNames,
+  workspacePolicyOf,
+} from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -54,7 +54,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const usados = new Set(painel?.agentes.map((a) => a.nome.toLowerCase()))
-  const [sugestoes] = useState(() => sugereNomes([...usados], 4, Math.random))
+  const [sugestoes] = useState(() => suggestNames([...usados], 4, Math.random))
   const doTime = () =>
     (painel?.agentes ?? []).map((a) => ({
       nome: a.nome,
@@ -62,7 +62,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       chapeu: a.chapeu,
       expressao: a.expressao,
     }))
-  const [sorteio] = useState(() => sorteiaBroto(doTime()))
+  const [sorteio] = useState(() => drawBroto(doTime()))
   const inicial = modeloInicial ? MODELOS.find((m) => m.id === modeloInicial) : undefined
   const [modelo, setModelo] = useState(inicial?.id ?? 'zero')
   const [pista, setPista] = useState('')
@@ -74,10 +74,10 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   const [nomeSorteado, setNomeSorteado] = useState(inicial ? '' : sorteio.nome)
   const [funcao, setFuncao] = useState(textoDe(inicial?.funcao ?? null))
   const [cor, setCor] = useState<string>(inicial?.cor ?? sorteio.cor)
-  const [chapeu, setChapeu] = useState<ChapeuBroto>(sorteio.chapeu)
+  const [chapeu, setChapeu] = useState<BrotoHat>(sorteio.chapeu)
   const [expressao, setExpressao] = useState<string>(sorteio.expressao)
   const sorteia = () => {
-    const s = sorteiaBroto([...doTime(), { nome: nome || nomeSorteado, cor, chapeu, expressao }])
+    const s = drawBroto([...doTime(), { nome: nome || nomeSorteado, cor, chapeu, expressao }])
     if (!nome.trim() || nome === nomeSorteado) {
       setNome(s.nome)
       setNomeSorteado(s.nome)
@@ -88,10 +88,10 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     reage('previa-novo', 'swirl')
   }
   const [aparencia, setAparencia] = useState(false)
-  const [importado, setImportado] = useState<Partial<Agente> | null>(null)
+  const [importado, setImportado] = useState<Partial<Agent> | null>(null)
   const [setorId, setSetorId] = useState('')
   const [instrucoes, setInstrucoes] = useState(textoDe(inicial?.instrucoes ?? null))
-  const [provedor, setProvedor] = useState<Provedor>('demo')
+  const [provedor, setProvedor] = useState<Provider>('demo')
   const [modeloIa, setModeloIa] = useState('demo')
   const [prov, setProv] = useState<Provedores | null>(null)
   const [erro, setErro] = useState('')
@@ -128,7 +128,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     reage('previa-novo', 'swirl')
   }
 
-  const modelosDo = (p: Provedor) =>
+  const modelosDo = (p: Provider) =>
     p === 'ollama'
       ? prov?.ollama.modelos.length
         ? prov.ollama.modelos
@@ -139,7 +139,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     painel?.grupos ?? [],
     importado?.acessos ?? MODELOS.find((x) => x.id === modelo)?.acessos,
   )
-  const modoNome = nomeModo(politicaWorkspaceDe(painel?.workspace.ajustes.autonomia).modo).toLowerCase()
+  const modoNome = modeName(workspacePolicyOf(painel?.workspace.ajustes.autonomia).modo).toLowerCase()
 
   const cria = async (e: FormEvent) => {
     e.preventDefault()
@@ -178,13 +178,13 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
   const importa = async (f: File) => {
     setErro('')
     try {
-      const d = JSON.parse(await f.text()) as Partial<Agente> & { formato?: string }
+      const d = JSON.parse(await f.text()) as Partial<Agent> & { formato?: string }
       if (d.formato !== 'broto.chat/agente/1' || typeof d.nome !== 'string') throw new Error(NAO_E_AGENTE)
       setModelo('zero')
       setNome(usados.has(d.nome.toLowerCase()) ? `${d.nome} 2` : d.nome)
       setFuncao(d.funcao ?? '')
       setInstrucoes(d.instrucoes ?? '')
-      if (d.cor && (CORES_BROTO as readonly string[]).includes(d.cor)) setCor(d.cor)
+      if (d.cor && (BROTO_COLORS as readonly string[]).includes(d.cor)) setCor(d.cor)
       if (d.expressao) setExpressao(d.expressao)
       if (d.provedor && d.modelo) {
         setProvedor(d.provedor)
@@ -255,7 +255,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
             tamanho={96}
             seguir
             interativo
-            estado={ocupado ? 'pensando' : 'parado'}
+            estado={ocupado ? 'thinking' : 'idle'}
           />
           <button type="button" className="botao botao-fantasma botao-p novo-sortear" onClick={sorteia}>
             <Icone nome="reiniciar" tamanho={14} /> {t('newAgent.reroll')}
@@ -355,7 +355,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
           <div className="linha-modelo">
             <span>{t('newAgent.model')}</span>
             <span className="espaco" />
-            <Escolha<Provedor>
+            <Escolha<Provider>
               rotulo={t('newAgent.provider')}
               variante="fantasma"
               valor={provedor}
@@ -404,7 +404,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
             {aparencia && (
               <div className="novo-aparencia-corpo">
                 <fieldset className="chapeus-novo" aria-label={t('newAgent.hat')}>
-                  {CHAPEUS_BROTO.map((c) => (
+                  {BROTO_HATS.map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -416,12 +416,12 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                       }}
                     >
                       <Broto cor={cor} chapeu={c} expressao={expressao} tamanho={34} />
-                      <span>{NOME_CHAPEU[c]}</span>
+                      <span>{HAT_NAME[c]}</span>
                     </button>
                   ))}
                 </fieldset>
                 <fieldset className="cores-pontos" aria-label={t('newAgent.color')}>
-                  {CORES_BROTO.map((c) => (
+                  {BROTO_COLORS.map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -435,7 +435,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                     >
                       <span
                         className="ponto-cor"
-                        style={{ background: corBroto[c as keyof typeof corBroto] }}
+                        style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                       />
                     </button>
                   ))}

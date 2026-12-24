@@ -1,15 +1,15 @@
-import { type Agente as Ag, acessoEfetivo, type Execucao, localeDaTela } from '@broto/tipos'
+import { type Agent as Ag, effectiveAccess, type Run, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
 import { ComQuem } from '../../comum/ComQuem'
 import { DetalheExecucao } from '../../comum/DetalheExecucao'
 import { type Chave, useT } from '../../comum/i18n'
+import { Texto } from '../../comum/Texto'
 import { Etiqueta, quando } from '../../primitivas/base'
-import { Texto } from '../../primitivas/Texto'
 
 const ESTADO_EXEC: Record<
-  Execucao['estado'],
+  Run['estado'],
   { papel: 'ao-vivo' | 'atencao' | 'pronto' | 'erro' | 'neutro'; texto: Chave }
 > = {
   queued: { papel: 'neutro', texto: 'agent.overview.state.queued' },
@@ -26,7 +26,7 @@ export function Visao({
   uso,
 }: {
   agente: Ag
-  execucoes: Execucao[]
+  execucoes: Run[]
   uso: { execucoes: number; entrada: number; saida: number }
 }) {
   const { t, plural } = useT()
@@ -35,7 +35,7 @@ export function Visao({
   const [detalhe, setDetalhe] = useState<string | null>(null)
   if (!painel) return null
   const nFerramentas = painel.grupos.filter(
-    (g) => acessoEfetivo(agente, g.id, painel.workspace.ajustes.principalId) !== 'nenhum',
+    (g) => effectiveAccess(agente, g.id, painel.workspace.ajustes.principalId) !== 'nenhum',
   ).length
   const nApps = Object.entries(agente.acessos).filter(
     ([k, v]) => k.startsWith('app:') && v !== 'nenhum',
@@ -114,7 +114,7 @@ export function Visao({
           <h2>{t('agent.overview.week')}</h2>
           <p className="numero-grande">{uso.execucoes}</p>
           <p className="discreto">
-            {t('agent.overview.runs', { tokens: (uso.entrada + uso.saida).toLocaleString(localeDaTela()) })}
+            {t('agent.overview.runs', { tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()) })}
           </p>
         </section>
         <section className="cartao">

@@ -1,4 +1,4 @@
-import { LIMITE_DITADO_MS } from '@broto/tipos'
+import { DICTATION_LIMIT_MS } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../cliente/api'
 import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'
@@ -230,7 +230,7 @@ export function useDitadoAoVivo(o: {
       const d = Date.now() - x.inicio
       setDecorrido(d)
       bombeia(x)
-      if (d >= LIMITE_DITADO_MS) void termina()
+      if (d >= DICTATION_LIMIT_MS) void termina()
     }, 250)
   }
 

@@ -1,0 +1,79 @@
+const SWAP = '••••'
+const MINIMUM = 4
+const MINIMUM_SNIPPET = 12
+
+const binary = (bytes: Uint8Array) => {
+  let s = ''
+  for (const b of bytes) s += String.fromCharCode(b)
+  return s
+}
+const base64 = (bytes: Uint8Array) => btoa(binary(bytes))
+const ofOfUrl = (b: string) => b.replace(/\+/g, '-').replace(/\//g, '_')
+const withoutFill = (b: string) => b.replace(/=+$/, '')
+
+function alignedSnippets(bytes: Uint8Array): string[] {
+  const snippets: string[] = []
+  for (let detour = 0; detour < 3; detour++) {
+    const end = detour + Math.floor((bytes.length - detour) / 3) * 3
+    if (end <= detour) continue
+    const snippet = base64(bytes.subarray(detour, end))
+    if (snippet.length >= MINIMUM_SNIPPET) snippets.push(snippet)
+  }
+  return snippets
+}
+
+export function basicCredential(encoded: string): string | null {
+  if (encoded.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return null
+  try {
+    const lightMode = new TextDecoder('utf-8', { fatal: true }).decode(
+      Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)),
+    )
+    return lightMode.includes(':') ? lightMode : null
+  } catch {
+    return null
+  }
+}
+
+export const BASIC = /\b(Basic\s+)([A-Za-z0-9+/]+={0,2})/gi
+
+export function valueShapes(value: string): string[] {
+  const shapes = new Set<string>([value])
+  shapes.add(JSON.stringify(value).slice(1, -1))
+  const url = encodeURIComponent(value)
+  const strict = url.replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  const form = new URLSearchParams([['v', value]]).toString().slice(2)
+  for (const u of [url, strict, form]) {
+    for (const inbox of [u, u.replace(/%[0-9A-F]{2}/g, (c) => c.toLowerCase())]) {
+      shapes.add(inbox)
+      shapes.add(inbox.replace(/%20/g, '+'))
+      shapes.add(inbox.replace(/\+/g, '%20'))
+    }
+  }
+  const bytes = new TextEncoder().encode(value)
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
+  shapes.add(hex)
+  shapes.add(hex.toUpperCase())
+  const integer = base64(bytes)
+  for (const b of [integer, withoutFill(integer), ...alignedSnippets(bytes)]) {
+    shapes.add(b)
+    shapes.add(ofOfUrl(b))
+  }
+  return [...shapes]
+}
+
+export function valueMask(values: readonly string[], minimum = MINIMUM): (text: string) => string {
+  const raw = values.filter((v) => v.length >= minimum)
+  const shapes = [...new Set(raw.flatMap((v) => valueShapes(v)))]
+    .filter((f) => f.length >= minimum)
+    .sort((a, b) => b.length - a.length)
+  if (!shapes.length) return (t) => t
+  const basicWithValue = (everything: string, prefix: string, encoded: string) => {
+    const lightMode = basicCredential(encoded)
+    return lightMode && raw.some((v) => lightMode.includes(v)) ? `${prefix}${SWAP}` : everything
+  }
+  return (text) => {
+    let r = text.replace(BASIC, basicWithValue)
+    for (const f of shapes) if (r.includes(f)) r = r.split(f).join(SWAP)
+    return r
+  }
+}

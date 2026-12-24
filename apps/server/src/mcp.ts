@@ -1,43 +1,43 @@
-import { dataHoraNoFuso, horaNoFuso } from '@broto/tipos'
+import { dateTimeInTimezone, timezoneHour } from '@broto/types'
 import type { Context } from 'hono'
 
-export interface FerramentaMcp {
+export interface McpTool {
   nome: string
   descricao: string
   parametros: Record<string, unknown>
 }
 
-export interface CatalogoMcp {
+export interface McpCatalog {
   nome: string
   instrucoes: string
-  ferramentas: FerramentaMcp[]
+  ferramentas: McpTool[]
   chama: (
-    nome: string,
+    name: string,
     args: Record<string, unknown>,
   ) => Promise<{ texto: string; imagem?: string; erro?: boolean }>
 }
 
-interface Pedido {
+interface RequestRecord {
   jsonrpc: '2.0'
   id?: string | number | null
   method: string
   params?: Record<string, unknown>
 }
 
-const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05']
+const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
-async function um(p: Pedido, cat: CatalogoMcp) {
+async function um(p: RequestRecord, cat: McpCatalog) {
   const ok = (result: unknown) => ({ jsonrpc: '2.0', id: p.id ?? null, result })
-  const erro = (code: number, message: string) => ({
+  const error = (code: number, message: string) => ({
     jsonrpc: '2.0',
     id: p.id ?? null,
     error: { code, message },
   })
   switch (p.method) {
     case 'initialize': {
-      const pedida = String(p.params?.protocolVersion ?? '')
+      const requested = String(p.params?.protocolVersion ?? '')
       return ok({
-        protocolVersion: VERSOES.includes(pedida) ? pedida : VERSOES[0],
+        protocolVersion: VERSIONS.includes(requested) ? requested : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: cat.nome, version: '0.2.0' },
         instructions: cat.instrucoes,
@@ -54,11 +54,11 @@ async function um(p: Pedido, cat: CatalogoMcp) {
         })),
       })
     case 'tools/call': {
-      const nome = String(p.params?.name ?? '')
-      if (!cat.ferramentas.some((f) => f.nome === nome))
-        return erro(-32602, `ferramenta desconhecida: ${nome}`)
+      const name = String(p.params?.name ?? '')
+      if (!cat.ferramentas.some((f) => f.nome === name))
+        return error(-32602, `ferramenta desconhecida: ${name}`)
       try {
-        const r = await cat.chama(nome, (p.params?.arguments as Record<string, unknown>) ?? {})
+        const r = await cat.chama(name, (p.params?.arguments as Record<string, unknown>) ?? {})
         return ok({
           content: [
             { type: 'text', text: r.texto || '(feito)' },
@@ -71,11 +71,11 @@ async function um(p: Pedido, cat: CatalogoMcp) {
       }
     }
     default:
-      return erro(-32601, `unknown method: ${p.method}`)
+      return error(-32601, `unknown method: ${p.method}`)
   }
 }
 
-export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<Response> {
+export async function replyMcp(c: Context, cat: McpCatalog | null): Promise<Response> {
   if (c.req.method === 'GET') return c.text('Use POST (MCP HTTP transport, without an SSE stream).', 405)
   if (c.req.method === 'DELETE') return c.body(null, 200)
   if (!cat)
@@ -83,61 +83,61 @@ export async function respondeMcp(c: Context, cat: CatalogoMcp | null): Promise<
       { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'invalid or expired token' } },
       401,
     )
-  let corpo: Pedido | Pedido[]
+  let body: RequestRecord | RequestRecord[]
   try {
-    corpo = (await c.req.json()) as Pedido | Pedido[]
+    body = (await c.req.json()) as RequestRecord | RequestRecord[]
   } catch {
     return c.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'invalid JSON' } }, 400)
   }
-  const lista = Array.isArray(corpo) ? corpo : [corpo]
-  const responde = async () => {
-    const respostas = (
-      await Promise.all(lista.filter((p) => p.id !== undefined).map((p) => um(p, cat)))
+  const list = Array.isArray(body) ? body : [body]
+  const reply = async () => {
+    const responses = (
+      await Promise.all(list.filter((p) => p.id !== undefined).map((p) => um(p, cat)))
     ).filter(Boolean)
-    return Array.isArray(corpo) ? respostas : respostas[0]
+    return Array.isArray(body) ? responses : responses[0]
   }
-  if (!lista.some((p) => p.id !== undefined)) {
-    await responde()
+  if (!list.some((p) => p.id !== undefined)) {
+    await reply()
     return c.body(null, 202)
   }
-  const longa = lista.some((p) => p.method === 'tools/call')
-  if (longa && (c.req.header('accept') ?? '').includes('text/event-stream'))
-    return emFluxo(responde, c.req.raw.signal)
-  return c.json(await responde())
+  const long = list.some((p) => p.method === 'tools/call')
+  if (long && (c.req.header('accept') ?? '').includes('text/event-stream'))
+    return inFlow(reply, c.req.raw.signal)
+  return c.json(await reply())
 }
 
-export function emFluxo(responde: () => Promise<unknown>, sinal?: AbortSignal, pingMs = 20_000): Response {
-  const cod = new TextEncoder()
+export function inFlow(reply: () => Promise<unknown>, signal?: AbortSignal, pingMs = 20_000): Response {
+  const code = new TextEncoder()
   let ping: ReturnType<typeof setInterval> | undefined
-  let fechado = false
-  const corpo = new ReadableStream<Uint8Array>({
+  let closed = false
+  const body = new ReadableStream<Uint8Array>({
     start(ctl) {
-      const manda = (t: string) => {
-        if (!fechado) ctl.enqueue(cod.encode(t))
+      const send = (t: string) => {
+        if (!closed) ctl.enqueue(code.encode(t))
       }
-      manda(': aberto\n\n')
-      ping = setInterval(() => manda(': ping\n\n'), pingMs)
-      sinal?.addEventListener('abort', () => clearInterval(ping), { once: true })
-      responde()
-        .then((r) => manda(`event: message\ndata: ${JSON.stringify(r)}\n\n`))
+      send(': aberto\n\n')
+      ping = setInterval(() => send(': ping\n\n'), pingMs)
+      signal?.addEventListener('abort', () => clearInterval(ping), { once: true })
+      reply()
+        .then((r) => send(`event: message\ndata: ${JSON.stringify(r)}\n\n`))
         .catch(() =>
-          manda(
+          send(
             `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'internal error while replying' } })}\n\n`,
           ),
         )
         .finally(() => {
           clearInterval(ping)
-          if (fechado) return
-          fechado = true
+          if (closed) return
+          closed = true
           ctl.close()
         })
     },
     cancel() {
-      fechado = true
+      closed = true
       clearInterval(ping)
     },
   })
-  return new Response(corpo, {
+  return new Response(body, {
     headers: {
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache, no-transform',
@@ -146,13 +146,13 @@ export function emFluxo(responde: () => Promise<unknown>, sinal?: AbortSignal, p
   })
 }
 
-type Api = (metodo: string, caminho: string, corpo?: unknown) => Promise<{ status: number; dados: unknown }>
+type Api = (method: string, path: string, body?: unknown) => Promise<{ status: number; dados: unknown }>
 
 const obj = (props: Record<string, unknown>, required: string[] = []) => ({ properties: props, required })
 const str = (description: string) => ({ type: 'string', description })
 const WS = { workspace: str('workspace name or id; empty: the first one') }
 
-interface MensagemApi {
+interface ApiMessage {
   id: string
   autorTipo: string
   autorId: string | null
@@ -160,7 +160,7 @@ interface MensagemApi {
   partes: { tipo: string; aprovacaoId?: string; propostaId?: string; titulo?: string; texto?: string }[]
   criadoEm: number
 }
-interface AgenteApi {
+interface ApiAgent {
   id: string
   nome: string
   funcao: string
@@ -171,9 +171,9 @@ interface AgenteApi {
   pausado?: boolean
 }
 
-export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
-  const pega = async <T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> => {
-    const r = await api(metodo, caminho, corpo)
+export function personCatalog(api: Api, personName: string): McpCatalog {
+  const get = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const r = await api(method, path, body)
     if (r.status >= 400) {
       const e = r.dados as { erro?: string } | null
       throw new Error(e?.erro ?? `a API respondeu ${r.status}`)
@@ -181,40 +181,44 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
     return r.dados as T
   }
   const workspace = async (ref: unknown) => {
-    const conta = await pega<{ workspaces: { id: string; nome: string; ajustes?: { fuso?: string } }[] }>(
+    const account = await get<{ workspaces: { id: string; nome: string; ajustes?: { fuso?: string } }[] }>(
       'GET',
       '/api/account',
     )
     const r = String(ref ?? '')
       .trim()
       .toLowerCase()
-    const w = r ? conta.workspaces.find((x) => x.id === r || x.nome.toLowerCase() === r) : conta.workspaces[0]
+    const w = r
+      ? account.workspaces.find((x) => x.id === r || x.nome.toLowerCase() === r)
+      : account.workspaces[0]
     if (!w)
-      throw new Error(`there is no such workspace. Yours: ${conta.workspaces.map((x) => x.nome).join(', ')}`)
+      throw new Error(
+        `there is no such workspace. Yours: ${account.workspaces.map((x) => x.nome).join(', ')}`,
+      )
     return w
   }
-  const agente = async (ws: string, ref: unknown) => {
-    const lista = await pega<AgenteApi[]>('GET', `/api/w/${ws}/agents`)
+  const agent = async (ws: string, ref: unknown) => {
+    const list = await get<ApiAgent[]>('GET', `/api/w/${ws}/agents`)
     const r = String(ref ?? '')
       .replace(/^@/, '')
       .trim()
       .toLowerCase()
-    const a = lista.find((x) => !x.arquivado && (x.id === r || x.nome.toLowerCase() === r))
+    const a = list.find((x) => !x.arquivado && (x.id === r || x.nome.toLowerCase() === r))
     if (!a)
       throw new Error(
-        `there is no agent "${ref}". Agents: ${lista
+        `there is no agent "${ref}". Agents: ${list
           .filter((x) => !x.arquivado)
           .map((x) => x.nome)
           .join(', ')}`,
       )
     return a
   }
-  const descreve = (m: MensagemApi, nomes: Map<string, string>, fuso = '') => {
-    const quem =
-      m.autorTipo === 'pessoa'
-        ? (nomes.get(m.autorId ?? '') ?? 'pessoa')
-        : (nomes.get(m.autorId ?? '') ?? m.autorTipo)
-    const extras = m.partes
+  const explain = (m: ApiMessage, names: Map<string, string>, timezone = '') => {
+    const who =
+      m.autorTipo === 'person'
+        ? (names.get(m.autorId ?? '') ?? 'pessoa')
+        : (names.get(m.autorId ?? '') ?? m.autorTipo)
+    const extra = m.partes
       .map((p) =>
         p.tipo === 'aprovacao'
           ? `[asks for approval: ${p.aprovacaoId}]`
@@ -228,23 +232,23 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       )
       .filter(Boolean)
       .join(' ')
-    return `${horaNoFuso(m.criadoEm, fuso)} ${quem}: ${m.texto}${extras ? ` ${extras}` : ''}`
+    return `${timezoneHour(m.criadoEm, timezone)} ${who}: ${m.texto}${extra ? ` ${extra}` : ''}`
   }
-  const nomesDo = async (ws: string) => {
-    const p = await pega<{ agentes: AgenteApi[]; membros: { id: string; nome: string }[] }>(
+  const namesOf = async (ws: string) => {
+    const p = await get<{ agentes: ApiAgent[]; membros: { id: string; nome: string }[] }>(
       'GET',
       `/api/w/${ws}`,
     )
     return new Map([...p.agentes, ...p.membros].map((x) => [x.id, x.nome]))
   }
 
-  const ferramentas: (FerramentaMcp & { faz: (a: Record<string, unknown>) => Promise<string> })[] = [
+  const tools: (McpTool & { faz: (a: Record<string, unknown>) => Promise<string> })[] = [
     {
       nome: 'ver_workspaces',
       descricao: "Lists this person's workspaces in broto.chat.",
       parametros: obj({}),
       faz: async () => {
-        const c = await pega<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/account')
+        const c = await get<{ workspaces: { id: string; nome: string }[] }>('GET', '/api/account')
         return c.workspaces.map((w) => `- ${w.nome} (${w.id})`).join('\n') || 'No workspaces.'
       },
     },
@@ -255,8 +259,8 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       parametros: obj(WS),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        const p = await pega<{
-          agentes: AgenteApi[]
+        const p = await get<{
+          agentes: ApiAgent[]
           membros: { nome: string; cargo: string }[]
           aprovacoes: { id: string; titulo: string }[]
           propostas: { id: string; titulo: string }[]
@@ -301,30 +305,35 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       ),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        const ag = await agente(w.id, a.agente)
-        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agents/${ag.id}/conversation`)
-        const minha = await pega<MensagemApi>('POST', `/api/w/${w.id}/conversations/${conv.id}/messages`, {
+        const agentEntry = await agent(w.id, a.agente)
+        const conversation = await get<{ id: string }>(
+          'POST',
+          `/api/w/${w.id}/agents/${agentEntry.id}/conversation`,
+        )
+        const my = await get<ApiMessage>('POST', `/api/w/${w.id}/conversations/${conversation.id}/messages`, {
           texto: String(a.mensagem ?? ''),
         })
-        const limite = Date.now() + Math.min(600, Number(a.esperar_segundos) || 120) * 1000
-        const nomes = await nomesDo(w.id)
-        let ultimaMudanca = Date.now()
-        let vistas = 0
-        while (Date.now() < limite) {
+        const limit = Date.now() + Math.min(600, Number(a.esperar_segundos) || 120) * 1000
+        const names = await namesOf(w.id)
+        let lastChange = Date.now()
+        let seenList = 0
+        while (Date.now() < limit) {
           await new Promise((r) => setTimeout(r, 1500))
           const ms = (
-            await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversations/${conv.id}/messages`)
-          ).filter((m) => m.criadoEm >= minha.criadoEm && m.id !== minha.id && m.autorTipo !== 'pessoa')
-          if (ms.length !== vistas) {
-            vistas = ms.length
-            ultimaMudanca = Date.now()
+            await get<ApiMessage[]>('GET', `/api/w/${w.id}/conversations/${conversation.id}/messages`)
+          ).filter((m) => m.criadoEm >= my.criadoEm && m.id !== my.id && m.autorTipo !== 'person')
+          if (ms.length !== seenList) {
+            seenList = ms.length
+            lastChange = Date.now()
           }
-          const agora = (await pega<AgenteApi[]>('GET', `/api/w/${w.id}/agents`)).find((x) => x.id === ag.id)
-          const parado = !agora || ['parado', 'esperando', 'falhou', 'dormindo'].includes(agora.estado)
-          if (ms.length && parado && Date.now() - ultimaMudanca > 2000)
-            return ms.map((m) => descreve(m, nomes, w.ajustes?.fuso)).join('\n')
+          const now = (await get<ApiAgent[]>('GET', `/api/w/${w.id}/agents`)).find(
+            (x) => x.id === agentEntry.id,
+          )
+          const stopped = !now || ['idle', 'waiting', 'failed', 'sleeping'].includes(now.estado)
+          if (ms.length && stopped && Date.now() - lastChange > 2000)
+            return ms.map((m) => explain(m, names, w.ajustes?.fuso)).join('\n')
         }
-        return `${ag.nome} is still working. Read later with ler_conversa.`
+        return `${agentEntry.nome} is still working. Read later with ler_conversa.`
       },
     },
     {
@@ -333,14 +342,17 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       parametros: obj({ agente: str('agent name'), limite: { type: 'number' }, ...WS }, ['agente']),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        const ag = await agente(w.id, a.agente)
-        const conv = await pega<{ id: string }>('POST', `/api/w/${w.id}/agents/${ag.id}/conversation`)
-        const ms = await pega<MensagemApi[]>('GET', `/api/w/${w.id}/conversations/${conv.id}/messages`)
-        const nomes = await nomesDo(w.id)
+        const agentEntry = await agent(w.id, a.agente)
+        const conversation = await get<{ id: string }>(
+          'POST',
+          `/api/w/${w.id}/agents/${agentEntry.id}/conversation`,
+        )
+        const ms = await get<ApiMessage[]>('GET', `/api/w/${w.id}/conversations/${conversation.id}/messages`)
+        const names = await namesOf(w.id)
         return (
           ms
             .slice(-Math.min(80, Number(a.limite) || 20))
-            .map((m) => descreve(m, nomes, w.ajustes?.fuso))
+            .map((m) => explain(m, names, w.ajustes?.fuso))
             .join('\n') || 'Conversa vazia.'
         )
       },
@@ -359,7 +371,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       ),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        await pega('POST', `/api/w/${w.id}/approvals/${String(a.aprovacao)}`, {
+        await get('POST', `/api/w/${w.id}/approvals/${String(a.aprovacao)}`, {
           decisao: a.decisao === 'aprovar' ? 'approved' : 'declined',
         })
         return a.decisao === 'aprovar' ? 'Aprovado. O agente segue.' : 'Recusado.'
@@ -375,7 +387,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       ),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        const r = await pega<{ estado: string }>(
+        const r = await get<{ estado: string }>(
           'POST',
           `/api/w/${w.id}/proposals/${String(a.proposta)}/${a.decisao === 'aplicar' ? 'apply' : 'reject'}`,
         )
@@ -388,14 +400,14 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       parametros: obj(WS),
       faz: async (a) => {
         const w = await workspace(a.workspace)
-        const ms = await pega<
+        const ms = await get<
           { acao: string; alvoTipo: string; alvoNome: string; criadoEm: number; motivo: string }[]
         >('GET', `/api/w/${w.id}/changes?limite=25`)
         return (
           ms
             .map(
               (m) =>
-                `- ${dataHoraNoFuso(m.criadoEm, w.ajustes?.fuso ?? '')}: ${m.acao} ${m.alvoTipo} ${m.alvoNome}${m.motivo ? ` (${m.motivo})` : ''}`,
+                `- ${dateTimeInTimezone(m.criadoEm, w.ajustes?.fuso ?? '')}: ${m.acao} ${m.alvoTipo} ${m.alvoNome}${m.motivo ? ` (${m.motivo})` : ''}`,
             )
             .join('\n') || 'No changes.'
         )
@@ -404,11 +416,11 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
   ]
   return {
     nome: 'broto.chat',
-    instrucoes: `You enter broto.chat as ${nomeDaPessoa}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with ver_time.`,
-    ferramentas,
-    chama: async (nome, args) => {
-      const f = ferramentas.find((x) => x.nome === nome)
-      if (!f) return { texto: `there is no ${nome}`, erro: true }
+    instrucoes: `You enter broto.chat as ${personName}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with ver_time.`,
+    ferramentas: tools,
+    chama: async (name, args) => {
+      const f = tools.find((x) => x.nome === name)
+      if (!f) return { texto: `there is no ${name}`, erro: true }
       return { texto: await f.faz(args) }
     },
   }

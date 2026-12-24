@@ -1,5 +1,5 @@
-import { type Agente, nomeModo, type PoliticaAutonomia, resumoPolitica, type Setor } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
+import { type Agent, type AutonomyPolicy, type Department, modeName, policySummary } from '@broto/types'
 import { type DragEvent, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -116,10 +116,10 @@ function useSoltaAgente(setorId: string | null) {
   }
 }
 
-function ChipAgente({ agente: a }: { agente: Agente }) {
+function ChipAgente({ agente: a }: { agente: Agent }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const vivo = a.estado === 'trabalhando' || a.estado === 'pensando'
+  const vivo = a.estado === 'working' || a.estado === 'thinking'
   return (
     <button
       type="button"
@@ -145,7 +145,7 @@ function CartaoSetor({
   canais,
   rotinas,
 }: {
-  setor: Setor
+  setor: Department
   primeiro: boolean
   ultimo: boolean
   canais: { id: string; nome: string; agentes: string[] }[]
@@ -177,7 +177,7 @@ function CartaoSetor({
     : []
 
   const muda = async (d: Parameters<typeof api.mudaSetor>[2], texto: string) => {
-    const antes = Object.fromEntries(Object.keys(d).map((k) => [k, s[k as keyof Setor]]))
+    const antes = Object.fromEntries(Object.keys(d).map((k) => [k, s[k as keyof Department]]))
     try {
       await api.mudaSetor(ws, s.id, d)
       avisa(texto, { desfazer: () => api.mudaSetor(ws, s.id, antes).then(() => {}) })
@@ -200,7 +200,7 @@ function CartaoSetor({
     <article
       className={`cartao-setor ${solta.sobre ? 'alvo-drop' : ''}`}
       {...solta.props}
-      style={{ '--cor-setor': corAgente[s.cor] ?? corAgente.violet } as never}
+      style={{ '--cor-setor': agentColor[s.cor] ?? agentColor.violet } as never}
     >
       <header className="cartao-setor-topo">
         <span className="setor-icone">
@@ -336,7 +336,7 @@ function CartaoSetor({
             </span>
           </dt>
           <dd className="linha">
-            <span>{resumoPolitica(s.autonomia)}</span>
+            <span>{policySummary(s.autonomia)}</span>
             {painel.permissoes.includes('autonomia.gerenciar') ? (
               <button type="button" className="link-botao pequeno" onClick={() => setAutonomia(true)}>
                 {t('team.dept.adjust')}
@@ -482,7 +482,7 @@ function CartaoSetor({
   )
 }
 
-function SemSetor({ agentes }: { agentes: Agente[] }) {
+function SemSetor({ agentes }: { agentes: Agent[] }) {
   const { t, plural } = useT()
   const solta = useSoltaAgente(null)
   return (
@@ -509,7 +509,7 @@ function SemSetor({ agentes }: { agentes: Agente[] }) {
   )
 }
 
-function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
+function EditaSetor({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [nome, setNome] = useState(s.nome)
@@ -560,11 +560,11 @@ function EditaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
   )
 }
 
-function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }) {
+function AutonomiaSetor({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
-  const [pol, setPol] = useState<PoliticaAutonomia>(s.autonomia)
+  const [pol, setPol] = useState<AutonomyPolicy>(s.autonomia)
   const [salvando, setSalvando] = useState(false)
   if (!painel) return null
   const wsPol = painel.workspace.ajustes.autonomia
@@ -573,7 +573,7 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }
     setSalvando(true)
     try {
       await api.mudaSetor(ws, s.id, { autonomia: pol })
-      avisa(t('team.dept.autonomySaved', { name: s.nome, summary: resumoPolitica(pol) }), {
+      avisa(t('team.dept.autonomySaved', { name: s.nome, summary: policySummary(pol) }), {
         desfazer: () => api.mudaSetor(ws, s.id, { autonomia: s.autonomia }).then(() => {}),
       })
       fecha()
@@ -586,7 +586,7 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Setor; fecha: () => void }
   return (
     <Modal
       titulo={t('team.dept.autonomyTitle', { name: s.nome })}
-      texto={plural('team.dept.autonomyText', n, { ceiling: nomeModo(wsPol.teto).toLowerCase() })}
+      texto={plural('team.dept.autonomyText', n, { ceiling: modeName(wsPol.teto).toLowerCase() })}
       largura="largo"
       fecha={fecha}
       rodape={

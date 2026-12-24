@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AguardandoRespostas } from './AguardandoRespostas'
 
-const ex = (o: Partial<Execucao>) =>
-  ({ id: 'e1', agenteId: 'g', estado: 'queued', tentarEm: null, passos: [], titulo: 'x', ...o }) as Execucao
+const ex = (o: Partial<Run>) =>
+  ({ id: 'e1', agenteId: 'g', estado: 'queued', tentarEm: null, passos: [], titulo: 'x', ...o }) as Run
 
 describe('AguardandoRespostas', () => {
   test('waiting for the limit to return shows as paused, with the time, and not working', () => {

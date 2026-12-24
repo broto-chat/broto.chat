@@ -11,14 +11,14 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { spawnSync } from 'bun'
 import { Retratos } from '../src/retratos'
 
 let raiz = ''
 let pasta = ''
 beforeEach(() => {
-  raiz = pastaTemporaria('retratos-')
+  raiz = temporaryFolder('retratos-')
   pasta = join(raiz, 'agentes', 'ana')
   mkdirSync(pasta, { recursive: true })
 })

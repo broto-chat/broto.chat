@@ -1,4 +1,4 @@
-import type { Agente, ContaIa } from '@broto/tipos'
+import type { Agent, AiAccount } from '@broto/types'
 import type { ReactNode } from 'react'
 import { useT } from '../../../comum/i18n'
 import { Etiqueta } from '../../../primitivas/base'
@@ -14,8 +14,8 @@ export function ResumoDosProvedores({
   muda,
   logo,
 }: {
-  contas: ContaIa[]
-  agentes: Agente[]
+  contas: AiAccount[]
+  agentes: Agent[]
   claudeDetectado: boolean
   chaves: ProvedorDaLista[]
   filtro: ProvedorDaLista | null

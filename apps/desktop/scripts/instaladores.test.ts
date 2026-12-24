@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { podeSeTrocar } from '../src/principal/atualizacao/trocaPasta'
 import { controlDeb, nomesDosInstaladores, scriptNsis } from './instaladores'
 import { notasDeInstalacao } from './notasDeInstalacao'
@@ -63,7 +63,7 @@ describe('instaladores', () => {
 
 describe('the update only replaces a folder that belongs to the person', () => {
   test('a writable folder can; a folder that does not exist cannot', () => {
-    const d = pastaTemporaria('broto-troca-')
+    const d = temporaryFolder('broto-troca-')
     expect(podeSeTrocar(d)).toBe(true)
     expect(podeSeTrocar(join(d, 'nao', 'existe'))).toBe(false)
     rmSync(d, { recursive: true, force: true })

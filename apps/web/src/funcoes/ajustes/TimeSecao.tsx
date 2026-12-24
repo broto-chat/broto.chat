@@ -1,18 +1,18 @@
 import {
-  type ArquivoDoProjeto,
-  caminhoDoClaudeCode,
-  type ItemDoPlano,
-  lePacote,
-  ORDEM_DOS_TIPOS,
-  PROVEDORES,
-  type Provedor,
-  pacoteDoClaudeCode,
-  ROTULO_MOTIVO,
-  resumoDosAcessos,
-  type TipoDoItem,
-  textoDoMotivoDeFora,
-} from '@broto/tipos'
-import { descreve } from '@broto/tipos/cron'
+  accessSummary,
+  claudeCodePackage,
+  claudeCodePath,
+  type ItemType,
+  outsideReasonText,
+  PROVIDERS,
+  type ProjectFile,
+  type Provider,
+  REASON_LABEL,
+  readPackage,
+  type TeamPlanItem,
+  TYPE_ORDER,
+} from '@broto/types'
+import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
 import { api, type PreviaTime } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -31,7 +31,7 @@ function nomeDaOrigem(o: { app: string; nome: string }) {
   return o.nome || o.app
 }
 
-const TITULO_TIPO: Record<TipoDoItem, Chave> = {
+const TITULO_TIPO: Record<ItemType, Chave> = {
   agente: 'settings.team.type.agente',
   habilidade: 'settings.team.type.habilidade',
   canal: 'settings.team.type.canal',
@@ -39,16 +39,16 @@ const TITULO_TIPO: Record<TipoDoItem, Chave> = {
   memoria: 'settings.team.type.memoria',
 }
 
-const ACAO: Record<ItemDoPlano['acao'], { texto: Chave; papel: Papel }> = {
+const ACAO: Record<TeamPlanItem['acao'], { texto: Chave; papel: Papel }> = {
   criar: { texto: 'settings.team.action.criar', papel: 'pronto' },
   atualizar: { texto: 'settings.team.action.atualizar', papel: 'agendado' },
   igual: { texto: 'settings.team.action.igual', papel: 'neutro' },
   pular: { texto: 'settings.team.action.pular', papel: 'atencao' },
 }
 
-function notas(t: ReturnType<typeof useT>['t'], i: ItemDoPlano) {
+function notas(t: ReturnType<typeof useT>['t'], i: TeamPlanItem) {
   const n: string[] = []
-  if (i.motivo && i.acao === 'pular') n.push(ROTULO_MOTIVO[i.motivo])
+  if (i.motivo && i.acao === 'pular') n.push(REASON_LABEL[i.motivo])
   if (i.renomeado) n.push(t('settings.team.note.renamed', { nome: i.renomeado }))
   if (i.adotado) n.push(t('settings.team.note.adopted'))
   if (i.tipo === 'rotina' && i.desligada && i.acao === 'criar') n.push(t('settings.team.note.off'))
@@ -57,7 +57,7 @@ function notas(t: ReturnType<typeof useT>['t'], i: ItemDoPlano) {
   return n.join(' · ')
 }
 
-const chave = (i: Pick<ItemDoPlano, 'tipo' | 'chave'>) => `${i.tipo}:${i.chave}`
+const chave = (i: Pick<TeamPlanItem, 'tipo' | 'chave'>) => `${i.tipo}:${i.chave}`
 
 export function TimeSecao() {
   const { t, plural } = useT()
@@ -71,7 +71,7 @@ export function TimeSecao() {
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [arrastando, setArrastando] = useState(false)
-  const [feito, setFeito] = useState<{ itens: ItemDoPlano[] } | null>(null)
+  const [feito, setFeito] = useState<{ itens: TeamPlanItem[] } | null>(null)
   const [pacotes, setPacotes] = useState<{ app: string; ref: string; tipo: string; n: number; em: number }[]>(
     [],
   )
@@ -92,7 +92,7 @@ export function TimeSecao() {
     setOcupado(true)
     try {
       const { json, nome } = await obter()
-      const lido = lePacote(json)
+      const lido = readPackage(json)
       if (!lido.ok) throw new Error(lido.erro)
       const p = await api.previaTime(ws, json)
       setArquivo(json)
@@ -120,13 +120,13 @@ export function TimeSecao() {
     carrega(async () => {
       const todos = Array.from(lista)
       const raiz = todos[0]?.webkitRelativePath.split('/')[0] ?? 'projeto'
-      const arquivos: ArquivoDoProjeto[] = []
+      const arquivos: ProjectFile[] = []
       for (const f of todos) {
         const caminho = f.webkitRelativePath.split('/').slice(1).join('/')
-        if (!caminhoDoClaudeCode(caminho) || f.size > 200_000) continue
+        if (!claudeCodePath(caminho) || f.size > 200_000) continue
         arquivos.push({ caminho, conteudo: await f.text() })
       }
-      const pacote = pacoteDoClaudeCode(arquivos, { ref: raiz, nome: raiz })
+      const pacote = claudeCodePackage(arquivos, { ref: raiz, nome: raiz })
       if (!pacote.agentes.length && !pacote.habilidades.length)
         throw new Error(t('settings.team.noClaudeCode'))
       return { json: pacote, nome: raiz }
@@ -157,7 +157,7 @@ export function TimeSecao() {
     const canaisFora = new Set([...fora].filter((k) => k.startsWith('canal:')).map((k) => k.slice(6)))
     const rotina = new Map(previa.pacote.rotinas.map((r) => [r.chave, r]))
     const memoria = new Map(previa.pacote.memorias.map((m) => [m.chave, m]))
-    const depende = (i: ItemDoPlano) => {
+    const depende = (i: TeamPlanItem) => {
       if (i.tipo === 'rotina') {
         const r = rotina.get(i.chave)
         if (r && agentesFora.has(r.agente)) return t('settings.team.dep.agent')
@@ -169,13 +169,13 @@ export function TimeSecao() {
       }
       return ''
     }
-    return ORDEM_DOS_TIPOS.map((tipo) => ({
+    return TYPE_ORDER.map((tipo) => ({
       tipo,
       itens: previa.itens.filter((i) => i.tipo === tipo).map((i) => ({ i, depende: depende(i) })),
     })).filter((g) => g.itens.length)
   }, [previa, fora, t])
 
-  const detalhe = (i: ItemDoPlano) => {
+  const detalhe = (i: TeamPlanItem) => {
     if (!previa) return ''
     const p = previa.pacote
     if (i.tipo === 'agente') {
@@ -183,7 +183,7 @@ export function TimeSecao() {
       return [
         a?.funcao,
         a?.principal ? t('settings.team.detail.leader') : '',
-        resumoDosAcessos(a?.acessos),
+        accessSummary(a?.acessos),
         a?.modelo ?? '',
       ]
         .filter(Boolean)
@@ -198,7 +198,7 @@ export function TimeSecao() {
           ? t('settings.team.detail.webhook')
           : r.quando === 'once'
             ? t('settings.team.detail.once')
-            : descreve(r.quando)
+            : explain(r.quando)
       const dono = p.agentes.find((a) => a.chave === r.agente)?.nome
       return [
         dono,
@@ -223,18 +223,18 @@ export function TimeSecao() {
     return ''
   }
 
-  const vem = (i: ItemDoPlano, depende: string) =>
+  const vem = (i: TeamPlanItem, depende: string) =>
     i.acao !== 'pular' && i.acao !== 'igual' && !fora.has(chave(i)) && !depende
   const total = grupos.flatMap((g) => g.itens).filter(({ i, depende }) => vem(i, depende)).length
 
-  const alterna = (i: ItemDoPlano) =>
+  const alterna = (i: TeamPlanItem) =>
     setFora((f) => {
       const n = new Set(f)
       if (n.has(chave(i))) n.delete(chave(i))
       else n.add(chave(i))
       return n
     })
-  const alternaGrupo = (tipo: TipoDoItem, marcar: boolean) =>
+  const alternaGrupo = (tipo: ItemType, marcar: boolean) =>
     setFora((f) => {
       const n = new Set(f)
       for (const i of previa?.itens ?? [])
@@ -250,7 +250,7 @@ export function TimeSecao() {
     setErro('')
     setOcupado(true)
     try {
-      const [provedor, modelo] = cerebro.split('|') as [Provedor, string]
+      const [provedor, modelo] = cerebro.split('|') as [Provider, string]
       const escolha = previa.itens.filter((i) => !fora.has(chave(i))).map(chave)
       const r = await api.importaTime(ws, arquivo, escolha, { provedor, modelo })
       setFeito(r)
@@ -267,10 +267,10 @@ export function TimeSecao() {
     }
   }
 
-  const opcoesCerebro = PROVEDORES.flatMap((p) =>
+  const opcoesCerebro = PROVIDERS.flatMap((p) =>
     p.modelos.map((m) => ({ valor: `${p.id}|${m}`, rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}` })),
   )
-  const quantos = (itens: ItemDoPlano[], acao: ItemDoPlano['acao']) =>
+  const quantos = (itens: TeamPlanItem[], acao: TeamPlanItem['acao']) =>
     itens.filter((i) => i.acao === acao).length
 
   return (
@@ -459,8 +459,8 @@ export function TimeSecao() {
                 {previa.deFora.map((d) => (
                   <li key={`${d.tipo}:${d.rotulo}`} className="linha-ajuste">
                     <div className="item-textos">
-                      <span className="item-nome">{textoDoMotivoDeFora(d.rotulo)}</span>
-                      <span className="item-sub">{textoDoMotivoDeFora(d.motivo)}</span>
+                      <span className="item-nome">{outsideReasonText(d.rotulo)}</span>
+                      <span className="item-sub">{outsideReasonText(d.motivo)}</span>
                     </div>
                   </li>
                 ))}

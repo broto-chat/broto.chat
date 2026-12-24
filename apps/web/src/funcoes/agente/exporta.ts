@@ -1,4 +1,4 @@
-import type { Agente as Ag } from '@broto/tipos'
+import type { Agent as Ag } from '@broto/types'
 import { baixa } from '../../primitivas/baixar'
 
 export function exportaAgente(a: Ag) {

@@ -1,5 +1,5 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
-import { type Agente, tamanhoLegivel } from '@broto/tipos'
+import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
+import { type Agent, readableSize } from '@broto/types'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'
@@ -109,7 +109,7 @@ export function CampoMensagem({
   ) => Promise<void>
   agenda?: ((t: string, quando: number) => Promise<void>) | undefined
   anexa?: ((f: File) => Promise<{ id: string }>) | undefined
-  agente?: Agente | null | undefined
+  agente?: Agent | null | undefined
   placeholder?: string | undefined
   onDigitando?: ((sim: boolean) => void) | undefined
   trabalhando?: boolean | undefined
@@ -195,10 +195,10 @@ export function CampoMensagem({
   const agenteId = agente?.id
   const expressao = agente?.expressao
   const dormindo = useRef(false)
-  dormindo.current = agente?.estado === 'dormindo'
+  dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
-      criarDigitacao({
+      createTyping({
         reage: (r) => {
           if (!agenteId) return
           if (dormindo.current) acorda(agenteId)
@@ -208,14 +208,16 @@ export function CampoMensagem({
       }),
     [agenteId],
   )
+  const [dispensado, setDispensado] = useState<string | null>(null)
+  const aberta = texto !== dispensado
   const mencao = texto.match(/@([\p{L}\d_-]*)$/u)?.[1]
   const sugestoes =
-    mencao !== undefined
+    aberta && mencao !== undefined
       ? (agentes ?? []).filter((a) => a.nome.toLowerCase().startsWith(mencao.toLowerCase())).slice(0, 6)
       : []
   const barra = texto.match(/^\/([a-z0-9-]*)$/)?.[1]
   const skills =
-    barra !== undefined
+    aberta && barra !== undefined
       ? (habilidades ?? [])
           .filter((h) => (!h.agenteId || h.agenteId === agente?.id) && h.nome.startsWith(barra))
           .slice(0, 6)
@@ -235,7 +237,7 @@ export function CampoMensagem({
     setErro('')
     digitacao.para()
     try {
-      await enviaComGesto(
+      await sendWithGesture(
         t,
         (x) => envia(x, prontos),
         (r) => {
@@ -263,6 +265,11 @@ export function CampoMensagem({
     if (opcoes && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault()
       setSel((s) => (s + (e.key === 'ArrowDown' ? 1 : opcoes - 1)) % opcoes)
+      return
+    }
+    if (e.key === 'Escape' && opcoes) {
+      e.preventDefault()
+      setDispensado(texto)
       return
     }
     if ((e.key === 'Enter' || e.key === 'Tab') && opcoes && !e.shiftKey) {
@@ -296,7 +303,12 @@ export function CampoMensagem({
               >
                 <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
                 <strong>{a.nome}</strong>
-                <span className="discreto">{a.funcao}</span>
+                <span className="sugestao-funcao">{a.funcao}</span>
+                {sel === i && (
+                  <span className="sugestao-enter" aria-hidden="true">
+                    ↵
+                  </span>
+                )}
               </button>
             </Fragment>
           ))}
@@ -318,6 +330,11 @@ export function CampoMensagem({
               </button>
             </Fragment>
           ))}
+          <p className="sugestoes-dica" aria-hidden="true">
+            <span>↑↓ {t('chat.compose.pick')}</span>
+            <span>↵ {sugestoes.length ? t('chat.compose.call') : t('chat.compose.use')}</span>
+            <span>esc {t('chat.compose.dismiss')}</span>
+          </p>
         </div>
       )}
       {pendentes.length > 0 && (
@@ -331,7 +348,7 @@ export function CampoMensagem({
                   ? t('chat.compose.uploading')
                   : p.estado === 'erro'
                     ? p.erro
-                    : tamanhoLegivel(p.tamanho)}
+                    : readableSize(p.tamanho)}
               </span>
               <button
                 type="button"

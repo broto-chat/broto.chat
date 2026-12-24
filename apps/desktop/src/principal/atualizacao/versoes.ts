@@ -1,9 +1,9 @@
-import type { AjustesApp } from '@broto/tipos'
-import { type CanalAtualizacao, canalValido, comparaSemver } from '@broto/tipos/versoes'
+import type { AppSettings } from '@broto/types'
+import { compareSemver, type UpdateChannel, validChannel } from '@broto/types/versions'
 import type { ConfigApp } from '../config/config'
 
 export function maisNova(a: string, b: string) {
-  return comparaSemver(a, b) > 0
+  return compareSemver(a, b) > 0
 }
 
 const VERSAO_SEGURA = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
@@ -46,23 +46,23 @@ interface LancamentoGithub {
 
 export function escolheLancamento<T extends LancamentoGithub>(
   lista: readonly T[],
-  canal: CanalAtualizacao,
+  canal: UpdateChannel,
 ): T | null {
   let melhor: T | null = null
   for (const r of lista) {
     if (r.draft === true || typeof r.tag_name !== 'string') continue
     if (!/^v?\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(r.tag_name)) continue
     if (canal !== 'beta' && (r.prerelease === true || r.tag_name.includes('-'))) continue
-    if (!melhor || comparaSemver(r.tag_name, String(melhor.tag_name)) > 0) melhor = r
+    if (!melhor || compareSemver(r.tag_name, String(melhor.tag_name)) > 0) melhor = r
   }
   return melhor
 }
 
 export function ajustaAtualizacao(
   atual: ConfigApp['atualizacao'],
-  pedido: NonNullable<AjustesApp['atualizacao']>,
+  pedido: NonNullable<AppSettings['atualizacao']>,
 ): ConfigApp['atualizacao'] {
-  const novoCanal = canalValido(pedido.canal) ? pedido.canal : atual.canal
+  const novoCanal = validChannel(pedido.canal) ? pedido.canal : atual.canal
   return {
     ...atual,
     canal: novoCanal,

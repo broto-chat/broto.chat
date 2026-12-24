@@ -5,19 +5,19 @@ import { aceita, licencaDe, recusados } from './licencas'
 test('boundaries: web does not import server or db, motor does not import web', () => {
   expect(verificar('apps/web/src/a.tsx', "import { x } from '@broto/db'")).toHaveLength(1)
   expect(verificar('apps/web/src/a.tsx', "import x from '../../server/src/rotas'")).toHaveLength(1)
-  expect(verificar('packages/motor/src/a.ts', "const w = await import('@broto/web')")).toHaveLength(1)
-  expect(verificar('packages/db/src/a.ts', "import { M } from '@broto/motor'")).toHaveLength(1)
-  expect(verificar('packages/tipos/src/a.ts', "import { c } from '@broto/config'")).toHaveLength(1)
+  expect(verificar('packages/engine/src/a.ts', "const w = await import('@broto/web')")).toHaveLength(1)
+  expect(verificar('packages/db/src/a.ts', "import { M } from '@broto/engine'")).toHaveLength(1)
+  expect(verificar('packages/types/src/a.ts', "import { c } from '@broto/config'")).toHaveLength(1)
 })
 
 test('boundaries: what is allowed, the package itself, package.json and exceptions pass', () => {
   expect(verificar('apps/server/src/a.ts', "import { Banco } from '@broto/db'")).toEqual([])
-  expect(verificar('packages/motor/src/a.ts', "import type { T } from '@broto/tipos/agente'")).toEqual([])
+  expect(verificar('packages/engine/src/a.ts', "import type { T } from '@broto/types/agente'")).toEqual([])
   expect(verificar('apps/web/src/a/b.tsx', "import { y } from '../c'")).toEqual([])
   expect(verificar('apps/broto/src/main.ts', "import raiz from '../../../package.json'")).toEqual([])
-  expect(verificar('apps/web/src/casca/T.tsx', "import { valida } from '@broto/tipos/cron'")).toEqual([])
+  expect(verificar('apps/web/src/casca/T.tsx', "import { valida } from '@broto/types/cron'")).toEqual([])
   expect(
-    verificar('apps/web/src/casca/T.tsx', "import { valida } from '../../../../packages/motor/src/cron'"),
+    verificar('apps/web/src/casca/T.tsx', "import { valida } from '../../../../packages/engine/src/cron'"),
   ).toHaveLength(1)
   expect(verificar('apps/web/src/a.ts', 'const s = \'from "@broto/db" in a text\'')).toHaveLength(0)
   expect(destinoDe('apps/web/src/a.ts', 'react')).toBeUndefined()

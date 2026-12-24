@@ -11,6 +11,7 @@ import { ChapeuDoAgente } from '../primitivas/Broto'
 import { Dicas } from '../primitivas/Dicas'
 import { Casca } from './Casca'
 import { Entrar } from './Entrar'
+import { ErroConexao } from './ErroConexao'
 import { ParearCelular } from './ParearCelular'
 import { RedefinirSenha } from './RedefinirSenha'
 
@@ -32,7 +33,8 @@ function Conteudo() {
   const caminho = useCaminho()
   const conta = useEstado((e) => e.conta)
   const painel = useEstado((e) => e.painel)
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(false)
+  const [tentativa, setTentativa] = useState(0)
   const token = casa('/convite/:token', caminho)?.token ?? null
   const [convite, setConvite] = useState<ConviteAberto | null | 'invalido'>(null)
   useCarrega(() => {
@@ -47,9 +49,12 @@ function Conteudo() {
     () =>
       api
         .conta()
-        .then((c) => muda(() => ({ conta: c })))
-        .catch(() => setErro(t('shell.app.serverDown'))),
-    [],
+        .then((c) => {
+          setErro(false)
+          muda(() => ({ conta: c }))
+        })
+        .catch(() => setErro(true)),
+    [tentativa],
   )
 
   const ws = casa('/w/:ws', caminho.split('/').slice(0, 3).join('/'))?.ws ?? null
@@ -58,12 +63,7 @@ function Conteudo() {
 
   if (caminho === '/redefinir-senha') return <RedefinirSenha />
   if (caminho === '/parear') return <ParearCelular />
-  if (erro)
-    return (
-      <main className="tela-cheia">
-        <p>{erro}</p>
-      </main>
-    )
+  if (erro) return <ErroConexao aoTentar={() => setTentativa((n) => n + 1)} />
   if (!conta)
     return (
       <main className="tela-cheia" aria-busy="true">

@@ -1,4 +1,4 @@
-import type { Agente, Aprovacao, Mensagem as Msg, Passo } from '@broto/tipos'
+import type { Agent, Approval, Message as Msg, Step } from '@broto/types'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { recarrega, useEstado } from '../cliente/store'
 import { useAvisoDeDigitacao } from '../ganchos/digitacao'
@@ -6,7 +6,6 @@ import { useAlturaDoTexto } from '../ganchos/dom'
 import { Broto } from '../primitivas/Broto'
 import { horaMensagem, iniciais } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
-import { Texto } from '../primitivas/Texto'
 import {
   CartaoAprovacao,
   CartaoEntrega,
@@ -20,22 +19,23 @@ import { ErroConta } from './ErroConta'
 import { CartaoProposta } from './Gestao'
 import { t, useT } from './i18n'
 import { nomeDoModelo } from './Modelo'
+import { Texto } from './Texto'
 
 export const atualiza = () => recarrega().catch(() => {})
 
-export const RISCO: Record<Aprovacao['risco'], string> = {
-  get baixo() {
+export const RISCO: Record<Approval['risco'], string> = {
+  get low() {
     return t('common.pieces.asksApproval')
   },
-  get medio() {
+  get medium() {
     return t('common.pieces.asksApproval')
   },
-  get alto() {
+  get high() {
     return t('common.pieces.risky')
   },
 }
 
-export function Passos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+export function Passos({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const icone = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
@@ -74,11 +74,9 @@ export function Autor({
   tamanho?: number
 }) {
   const { t } = useT()
-  const agente = useEstado((e) =>
-    tipo === 'agente' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
-  )
+  const agente = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
   const pessoa = useEstado((e) =>
-    tipo === 'pessoa' ? e.painel?.membros.find((m) => m.id === id) : undefined,
+    tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agente)
     return (
@@ -90,7 +88,7 @@ export function Autor({
         tamanho={tamanho}
       />
     )
-  if (tipo === 'integracao')
+  if (tipo === 'integration')
     return (
       <span
         className="avatar-pessoa avatar-app"
@@ -109,15 +107,15 @@ export function Autor({
 
 export function nomeDoAutor(
   m: Msg,
-  agentes: Agente[],
+  agentes: Agent[],
   membros: { id: string; nome: string }[],
   integracoes: { id: string; nome: string }[] = [],
 ) {
-  if (m.autorTipo === 'agente')
+  if (m.autorTipo === 'agent')
     return agentes.find((a) => a.id === m.autorId)?.nome ?? t('common.pieces.agent')
-  if (m.autorTipo === 'pessoa')
+  if (m.autorTipo === 'person')
     return membros.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.person')
-  if (m.autorTipo === 'integracao')
+  if (m.autorTipo === 'integration')
     return integracoes.find((p) => p.id === m.autorId)?.nome ?? t('common.pieces.app')
   return 'broto.chat'
 }
@@ -130,7 +128,7 @@ export function Mensagem({
   agrupada,
 }: {
   m: Msg
-  aprovacoes: Aprovacao[]
+  aprovacoes: Approval[]
   abreThread?: (id: string) => void
   comoFizAberto: boolean
   agrupada?: boolean
@@ -153,19 +151,19 @@ export function Mensagem({
         )}
         {m.texto && <Texto texto={m.texto} nomes={eu ? [eu] : []} />}
         {m.partes.map((p, i) => {
-          if (p.tipo === 'passos') return <Passos key={i} itens={p.itens} aberto={comoFizAberto} />
-          if (p.tipo === 'entrega') return <CartaoEntrega key={i} parte={p} />
-          if (p.tipo === 'aprovacao') {
+          if (p.tipo === 'steps') return <Passos key={i} itens={p.itens} aberto={comoFizAberto} />
+          if (p.tipo === 'delivery') return <CartaoEntrega key={i} parte={p} />
+          if (p.tipo === 'approval') {
             const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
             return ap ? <CartaoAprovacao key={i} aprovacao={ap} /> : null
           }
-          if (p.tipo === 'mudanca') return <CartaoMudanca key={i} parte={p} />
-          if (p.tipo === 'proposta') return <CartaoProposta key={i} id={p.propostaId} />
-          if (p.tipo === 'memoria') return <CartaoMemoria key={i} parte={p} />
-          if (p.tipo === 'pagina') return <CartaoPagina key={i} parte={p} />
-          if (p.tipo === 'delegacao') return <CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />
-          if (p.tipo === 'fala') return <CartaoFala key={i} parte={p} />
-          if (p.tipo === 'erro') return <ErroConta key={i} texto={p.texto} codigo={p.codigo} />
+          if (p.tipo === 'change') return <CartaoMudanca key={i} parte={p} />
+          if (p.tipo === 'proposal') return <CartaoProposta key={i} id={p.propostaId} />
+          if (p.tipo === 'memory') return <CartaoMemoria key={i} parte={p} />
+          if (p.tipo === 'page') return <CartaoPagina key={i} parte={p} />
+          if (p.tipo === 'delegation') return <CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />
+          if (p.tipo === 'speech') return <CartaoFala key={i} parte={p} />
+          if (p.tipo === 'error') return <ErroConta key={i} texto={p.texto} codigo={p.codigo} />
           return null
         })}
         {abreThread && m.respostas ? (
@@ -199,7 +197,7 @@ export function Composer({
 }: {
   para: string
   envia: (t: string) => Promise<void>
-  agente?: Agente | null
+  agente?: Agent | null
   placeholder?: string
   onDigitando?: (sim: boolean) => void
 }) {

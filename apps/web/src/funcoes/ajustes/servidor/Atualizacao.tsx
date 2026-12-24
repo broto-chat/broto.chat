@@ -1,4 +1,4 @@
-import type { EstadoAtualizacao, EstadoComputador } from '@broto/tipos'
+import type { ComputerState, UpdateState } from '@broto/types'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -15,11 +15,11 @@ import { faixaDe, notasCurtas, situacao } from './atualizacaoTexto'
 import { InstalacaoGuiada } from './InstalacaoGuiada'
 import { SaudeDoServidor } from './SaudeDoServidor'
 
-let cache: EstadoAtualizacao | null = null
+let cache: UpdateState | null = null
 let carregou = false
 let versao = 0
 const ouvintes = new Set<() => void>()
-const publica = (e: EstadoAtualizacao | null) => {
+const publica = (e: UpdateState | null) => {
   cache = e
   carregou = true
   versao++

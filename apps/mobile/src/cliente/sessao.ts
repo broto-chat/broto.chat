@@ -1,5 +1,5 @@
-import type { Aviso } from '@broto/tipos'
-import { traduz } from '@broto/tipos'
+import type { Notice } from '@broto/types'
+import { translate } from '@broto/types'
 import * as Device from 'expo-device'
 import { ouveAvisos } from './aoVivo'
 import { criaCliente, entraComBilhete } from './api'
@@ -10,9 +10,9 @@ import type { Pareamento } from './link'
 
 let paraDeOuvir: (() => void) | null = null
 let conversaAberta: string | null = null
-let reacoes: ((a: Aviso, conversaAberta: string | null) => void) | null = null
+let reacoes: ((a: Notice, conversaAberta: string | null) => void) | null = null
 
-export const ligaReacoes = (f: (a: Aviso, conversaAberta: string | null) => void) => {
+export const ligaReacoes = (f: (a: Notice, conversaAberta: string | null) => void) => {
   reacoes = f
 }
 
@@ -68,10 +68,10 @@ export async function comeca() {
 
 export async function entra(p: Pareamento) {
   const aparelho =
-    [Device.manufacturer, Device.modelName].filter(Boolean).join(' ') || traduz('session.device')
+    [Device.manufacturer, Device.modelName].filter(Boolean).join(' ') || translate('session.device')
   const e = await entraComBilhete(p.base, p.bilhete, aparelho)
   const ws = e.workspaces[0]
-  if (!ws) throw new Error(traduz('session.noTeam'))
+  if (!ws) throw new Error(translate('session.noTeam'))
   const g = { base: p.base, sessao: e.sessao, workspaceId: ws.id }
   await guarda(g)
   await liga(g)

@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@broto/mascote": "workspace:*",
-    "@broto/tipos": "workspace:*",
+    "@broto/mascot": "workspace:*",
+    "@broto/types": "workspace:*",
     "@broto/tokens": "workspace:*",
     "@expo/vector-icons": "^15.0.2",
     "expo": "~58.1.3",

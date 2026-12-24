@@ -1,4 +1,4 @@
-import type { Conexao, UsoDeConexao } from '@broto/tipos'
+import type { Connection, ConnectionUsage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -12,11 +12,11 @@ import { duracao } from './usos'
 
 type Filtro = 'todas' | 'escrever' | 'falharam'
 
-export function AtividadeDaConexao({ conexao }: { conexao: Conexao }) {
+export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [usos, setUsos] = useState<UsoDeConexao[] | null | undefined>(undefined)
+  const [usos, setUsos] = useState<ConnectionUsage[] | null | undefined>(undefined)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const versao = conexao.atualizadoEm
   useCarrega(

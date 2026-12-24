@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "zod": "4.6.7",
-    "@broto/tipos": "workspace:*"
+    "@broto/types": "workspace:*"
   }
 }

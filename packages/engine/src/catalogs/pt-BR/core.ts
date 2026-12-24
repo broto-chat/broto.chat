@@ -128,6 +128,8 @@ export const ptBR: Record<keyof typeof en, string> = {
     'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com perguntar, e aplique a resposta com decidir_zeladoria. Não decida pela pessoa e não faça outro trabalho.',
   'housekeeping.joined': '{nome} entrou no time para cuidar da organização',
   'housekeeping.disk.free': 'O disco de {disco} tem {livre} livres ({pct}%).',
+  'housekeeping.disk.freeServer': 'O disco deste servidor tem {livre} livres ({pct}%).',
+  'housekeeping.disk.freeUnnamed': 'O disco de uma máquina tem {livre} livres ({pct}%).',
   'housekeeping.disk.larger': 'O que mais ocupa espaço: {lista}.',
   'housekeeping.disk.shared': 'a pasta compartilhada, {tamanho}',
   'housekeeping.disk.anAgent': 'um agente',
@@ -140,6 +142,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'housekeeping.brain.broken.other': '{n} links quebrados',
   'housekeeping.brain.empty.one': '{n} nota vazia',
   'housekeeping.brain.empty.other': '{n} notas vazias',
+  'housekeeping.brain.reason': 'o cérebro do time tem {lista}',
   'housekeeping.brain.notice':
     'O cérebro do time precisa de revisão: {lista}. Em Biblioteca › Cérebro do time, a visão de saúde mostra quais são; "ainda vale" renova uma nota sem reescrever.',
 }

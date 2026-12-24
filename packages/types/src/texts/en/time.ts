@@ -21,6 +21,7 @@ export const time = {
   'teamExport.reason.invalidSkill': 'the skill file has no name or instructions',
   'teamExport.reason.invalidSchedule': 'invalid schedule',
   'teamExport.reason.duplicate': 'appears twice in the file',
+  'teamExport.reason.needsSettings': 'only who changes the team settings can update this agent',
   'teamExport.reason.failed': 'failed to create',
   'teamExport.cc.mcpServers': 'project MCP servers: connect in Settings › Apps',
   'teamExport.cc.settingsLabel': 'Claude Code permissions and hooks',

@@ -3,6 +3,7 @@ import {
   type Connection,
   type Conversation,
   canInChannel,
+  editsManagerPrompt,
   type Id,
   type Invite,
   itemPermissions,
@@ -66,7 +67,13 @@ export function checkItem(db: Db, ws: Workspace, item: ManagementItem, personId:
     throw new Error('there is no person to make this change on behalf of; propose it instead of applying it')
   const permissions = personPermissions(db, ws, personId)
   const demand = [...itemPermissions(item)]
-  if ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao)
+  const target = item.tipo === 'alterar_agente' ? db.agent(item.agenteId) : null
+  if (
+    ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao) ||
+    (item.tipo === 'alterar_agente' &&
+      target &&
+      editsManagerPrompt(target, item.dados, ws.ajustes.principalId ?? null))
+  )
     demand.push('workspace.ajustes')
   const miss = demand.filter((p) => !permissions.has(p))
   if (item.tipo === 'alterar_agente' && miss.length === 1 && miss[0] === 'agentes.editar') {

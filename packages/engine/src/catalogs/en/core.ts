@@ -125,4 +125,23 @@ export const en = {
   'openai.http404': 'The address {base} responded 404. Check the local runtime URL (it usually ends in /v1).',
   'gestao.desfezMotivo': 'undid the change from {quando}',
   'gestao.desfezResumo': 'Undid: {resumo}',
+  'housekeeping.role': 'Housekeeping',
+  'housekeeping.instructions':
+    'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. Ask exactly as the request says, with perguntar, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.',
+  'housekeeping.joined': '{nome} joined the team to look after the organization',
+  'housekeeping.disk.free': 'The disk of {disco} has {livre} free ({pct}%).',
+  'housekeeping.disk.larger': 'What takes the most space: {lista}.',
+  'housekeeping.disk.shared': 'the shared folder, {tamanho}',
+  'housekeeping.disk.anAgent': 'an agent',
+  'housekeeping.disk.inCopies': '{tamanho} in work copies',
+  'housekeeping.disk.rest':
+    'The copies that lose nothing I already clean on my own. The rest is in Work › Organization.',
+  'housekeeping.brain.expired.one': '{n} expired note',
+  'housekeeping.brain.expired.other': '{n} expired notes',
+  'housekeeping.brain.broken.one': '{n} broken link',
+  'housekeeping.brain.broken.other': '{n} broken links',
+  'housekeeping.brain.empty.one': '{n} empty note',
+  'housekeeping.brain.empty.other': '{n} empty notes',
+  'housekeeping.brain.notice':
+    'The team brain needs a review: {lista}. In Library › Team brain, the health view shows which ones; "still valid" renews a note without rewriting it.',
 } as const satisfies Record<string, string>

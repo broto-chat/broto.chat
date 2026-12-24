@@ -143,7 +143,7 @@
       "id": "controle-nativo",
       "padrao": "<select|type=\"(checkbox|radio|date|time|range|color)\"",
       "arquivos": ["apps/web/src/*.tsx"],
-      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitivas (Choice, DateChoice, HourChoice, NumberChoice). Missing a piece? It goes into primitivas/, never local to the screen.",
+      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitives (Choice, DateChoice, HourChoice, NumberChoice). Missing a piece? It goes into primitives/, never local to the screen.",
       "exemplos": {
         "casa": ["<select value={valor}>", "<input type=\"checkbox\" />", "<input type=\"date\" />"],
         "naoCasa": ["<Choice valor={valor} />", "<input type=\"text\" />"]
@@ -265,7 +265,7 @@
         "apps/web/src/*.tsx",
         "apps/mobile/src/*.ts",
         "apps/mobile/src/*.tsx",
-        ":!apps/web/src/ganchos/*",
+        ":!apps/web/src/hooks/*",
         ":!apps/mobile/src/ganchos/*",
         ":!*.test.ts",
         ":!*.test.tsx"
@@ -274,34 +274,34 @@
         "casa": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
         "naoCasa": ["useCarrega(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
       },
-      "mensagem": "Effects only in the named hooks of apps/web/src/ganchos. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in ganchos/. Missing a hook? It goes into ganchos/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/ganchos: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
+      "mensagem": "Effects only in the named hooks of apps/web/src/hooks. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in hooks/. Missing a hook? It goes into hooks/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/ganchos: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
     },
     {
       "id": "gancho-generico-so-em-ganchos",
-      "padrao": "ganchos/(interno|internal)",
+      "padrao": "(ganchos/interno|hooks/internal)",
       "arquivos": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
         "apps/mobile/src/*.ts",
         "apps/mobile/src/*.tsx",
-        ":!apps/web/src/ganchos/*",
+        ":!apps/web/src/hooks/*",
         ":!apps/mobile/src/ganchos/*"
       ],
       "exemplos": {
         "casa": [
-          "import { useSync } from '../ganchos/internal'",
-          "import { useOnMount } from '@/ganchos/internal'",
+          "import { useSync } from '../hooks/internal'",
+          "import { useOnMount } from '@/hooks/internal'",
           "import { useSincroniza } from '../ganchos/interno'"
         ],
         "naoCasa": [
           "import { useSync } from './internal'",
-          "import { useLoad } from '../ganchos/load'",
-          "import { useLoad } from '@/ganchos/load'",
+          "import { useLoad } from '../hooks/load'",
+          "import { useLoad } from '@/hooks/load'",
           "import { useSincroniza } from './interno'",
           "import { useCarrega } from '../ganchos/carga'"
         ]
       },
-      "mensagem": "useSync, useOnMount, useOnUnmount (useSincroniza, useAoMontar and useAoDesmontar on mobile) and the like are useEffect under another name and live only inside apps/web/src/ganchos and apps/mobile/src/ganchos. Use a hook named for what it does, or create one in ganchos/ (with a test) that uses the internal one inside."
+      "mensagem": "useSync, useOnMount, useOnUnmount (useSincroniza, useAoMontar and useAoDesmontar on mobile) and the like are useEffect under another name and live only inside apps/web/src/hooks and apps/mobile/src/ganchos. Use a hook named for what it does, or create one in hooks/ (ganchos/ on mobile, with a test) that uses the internal one inside."
     },
     {
       "id": "rota-fora-da-pasta",
@@ -371,7 +371,7 @@
         "packages/*.ts",
         "packages/*.tsx",
         ":!packages/mascot/*",
-        ":!apps/web/src/primitivas/Broto.tsx",
+        ":!apps/web/src/primitives/Broto.tsx",
         ":!apps/mobile/src/ganchos/quadros.quente.ts",
         ":!*.test.ts",
         ":!*.test.tsx"
@@ -446,9 +446,9 @@
     {
       "id": "fora-da-estrutura",
       "tipo": "arquivo",
-      "padrao": "^apps/web/src/(?!(casca|cliente|comum|demo|funcoes|ganchos|primitivas)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
+      "padrao": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
       "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
-      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: funcoes/<funcao>, cliente, primitivas, comum, ganchos, casca or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, principal/<responsabilidade> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in funcoes/<funcao>, cliente, primitivas, comum, ganchos or casca. A new layer folder needs an ADR and a boundary rule.",
+      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, principal/<responsabilidade> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in funcoes/<funcao>, cliente, primitivas, comum, ganchos or casca. A new layer folder needs an ADR and a boundary rule.",
       "exemplos": {
         "casa": [
           "apps/web/src/telas/Caixa.tsx",
@@ -461,8 +461,8 @@
           "apps/mobile/src/util.ts"
         ],
         "naoCasa": [
-          "apps/web/src/funcoes/caixa/Caixa.tsx",
-          "apps/web/src/primitivas/Botao.tsx",
+          "apps/web/src/functions/inbox/Inbox.tsx",
+          "apps/web/src/primitives/Botao.tsx",
           "apps/web/src/main.tsx",
           "apps/web/src/style.css",
           "apps/web/src/broto.d.ts",
@@ -481,11 +481,11 @@
       "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
       "arquivos": [
         "apps/web/src/*.tsx",
-        ":!apps/web/src/comum/i18n/*",
+        ":!apps/web/src/common/i18n/*",
         ":!apps/web/src/demo/*",
         ":!*.test.tsx"
       ],
-      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/comum/i18n/catalogs/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
+      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/common/i18n/catalogs/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
       "exemplos": {
         "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
         "naoCasa": [

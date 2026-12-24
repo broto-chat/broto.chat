@@ -1,5 +1,5 @@
 import { ErroHabilidade } from '@broto/engine'
-import { redact } from '@broto/types'
+import { redact, runStatesFilter } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
@@ -7,7 +7,8 @@ import { skillSchema } from '../http/schemas'
 
 export function runsRoutes({ w, db, avisa, motor, leitor, visao, doEscopo }: RouteContext) {
   w.get('/runs', (c) => {
-    const states = c.req.query('estados')?.split(',').filter(Boolean) as never
+    const states = runStatesFilter(c.req.query('estados'))
+    if (states?.length === 0) return c.json([])
     const list = db.runs(c.get('workspace').id, { ...(states ? { estados: states } : {}), limite: 100 })
     return c.json(doEscopo(c, list, (e) => e.agenteId).map(leitor(c).execucao))
   })

@@ -124,4 +124,23 @@ export const ptBR: Record<keyof typeof en, string> = {
     'O endereço {base} respondeu 404. Confira a URL do runtime local (em geral termina em /v1).',
   'gestao.desfezMotivo': 'desfez a mudança de {quando}',
   'gestao.desfezResumo': 'Desfez: {resumo}',
+  'housekeeping.role': 'Zeladoria',
+  'housekeeping.instructions':
+    'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com perguntar, e aplique a resposta com decidir_zeladoria. Não decida pela pessoa e não faça outro trabalho.',
+  'housekeeping.joined': '{nome} entrou no time para cuidar da organização',
+  'housekeeping.disk.free': 'O disco de {disco} tem {livre} livres ({pct}%).',
+  'housekeeping.disk.larger': 'O que mais ocupa espaço: {lista}.',
+  'housekeeping.disk.shared': 'a pasta compartilhada, {tamanho}',
+  'housekeeping.disk.anAgent': 'um agente',
+  'housekeeping.disk.inCopies': '{tamanho} em cópias de trabalho',
+  'housekeeping.disk.rest':
+    'As cópias que não perdem nada eu já limpo sozinho. O resto está em Trabalho › Organização.',
+  'housekeeping.brain.expired.one': '{n} nota vencida',
+  'housekeeping.brain.expired.other': '{n} notas vencidas',
+  'housekeeping.brain.broken.one': '{n} link quebrado',
+  'housekeeping.brain.broken.other': '{n} links quebrados',
+  'housekeeping.brain.empty.one': '{n} nota vazia',
+  'housekeeping.brain.empty.other': '{n} notas vazias',
+  'housekeeping.brain.notice':
+    'O cérebro do time precisa de revisão: {lista}. Em Biblioteca › Cérebro do time, a visão de saúde mostra quais são; "ainda vale" renova uma nota sem reescrever.',
 }

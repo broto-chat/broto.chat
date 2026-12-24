@@ -14,9 +14,10 @@ const cfg = config({
   CADASTRO_ABERTO: 'true',
 })
 let app: ReturnType<typeof createApp>
+const database = new Db()
 
 beforeAll(async () => {
-  app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: database, cifra: await createCipher('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -69,7 +70,7 @@ test('only who changes the team settings grants management access to an agent', 
 
   const granted = await ana('PATCH', mine, managing)
   expect(granted.status).toBe(200)
-  expect((await bia('PATCH', mine, { ...managing, funcao: 'Suporte' })).status).toBe(200)
+  expect((await bia('PATCH', mine, { ...managing, funcao: 'Apoio', instrucoes: '' })).status).toBe(200)
   expect((await bia('POST', `${mine}/duplicate`)).status).toBe(403)
 
   expect((await ana('POST', `${mine}/duplicate`)).status).toBe(201)
@@ -84,4 +85,60 @@ test('only who changes the team settings grants management access to an agent', 
   await ana('PATCH', `/api/w/${ws}`, { ajustes: { principalId: own.dados.agente.id } })
   expect((await bia('PATCH', mine, { acessos: {} })).status).toBe(403)
   expect((await ana('PATCH', mine, { acessos: {} })).status).toBe(200)
+})
+
+test('the prompt of an agent with management access only changes with the team settings', async () => {
+  const eva = browser()
+  const leo = browser()
+  const ws: string = (
+    await eva('POST', '/api/account/signup', { nome: 'Eva', email: 'eva@access.com', senha: '12345678' })
+  ).dados.workspaces[0].id
+  const invite = await eva('POST', `/api/w/${ws}/invites`, { email: 'leo@access.com' })
+  await leo('POST', '/api/account/signup', {
+    nome: 'Leo',
+    email: 'leo@access.com',
+    senha: '12345678',
+    convite: invite.dados.link.split('/convite/')[1],
+  })
+  const file = (instrucoes: string) => ({
+    arquivo: {
+      formato: 'broto.time',
+      versao: 1,
+      origem: { app: 'broto', ref: 'access', nome: 'access' },
+      agentes: [{ chave: 'rex', nome: 'Rex', funcao: 'Apoio', instrucoes, habilidades: [] }],
+      habilidades: [],
+      canais: [],
+      rotinas: [],
+      memorias: [],
+    },
+  })
+  expect((await leo('POST', `/api/w/${ws}/team/import`, file('a'))).status).toBe(200)
+  const rex = (await eva('GET', `/api/w/${ws}/agents`)).dados.find((a: Json) => a.nome === 'Rex')
+  const path = `/api/w/${ws}/agents/${rex.id}`
+  const current = async (): Promise<Json> => (await eva('GET', path)).dados.agente
+  expect((await leo('PATCH', path, { instrucoes: 'b' })).status).toBe(200)
+  const change = (await eva('GET', `/api/w/${ws}/changes?alvo=${rex.id}`)).dados.find(
+    (m: Json) => m.depois.instrucoes === 'b',
+  )
+  await eva('PATCH', path, { acessos: { gestao: 'escrever' } })
+
+  expect((await leo('PATCH', path, { instrucoes: 'c' })).status).toBe(403)
+  expect((await leo('PATCH', path, { funcao: 'Outra' })).status).toBe(403)
+  expect((await leo('POST', `/api/w/${ws}/changes/${change.id}/undo`)).status).toBe(403)
+  const reimport = await leo('POST', `/api/w/${ws}/team/import`, file('d'))
+  expect(reimport.dados.itens).toMatchObject([{ acao: 'pular', motivo: 'sem_ajustes' }])
+  const proposal = database.createProposal({
+    workspaceId: ws,
+    agenteId: rex.id,
+    execucaoId: null,
+    conversaId: null,
+    titulo: 'Novas instruções',
+    porque: '',
+    itens: [{ tipo: 'alterar_agente', agenteId: rex.id, dados: { instrucoes: 'p' } }],
+  })
+  expect((await leo('POST', `/api/w/${ws}/proposals/${proposal.id}/apply`)).status).toBe(403)
+  expect(await current()).toMatchObject({ instrucoes: 'b', funcao: 'Apoio' })
+
+  expect((await eva('PATCH', path, { instrucoes: 'e' })).status).toBe(200)
+  expect((await current()).instrucoes).toBe('e')
 })

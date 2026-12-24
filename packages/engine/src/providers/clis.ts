@@ -1,20 +1,10 @@
-import { codexBin } from '@broto/config'
+import { codexBin, serverOnlyVariables } from '@broto/config'
 import type { Agent, Id } from '@broto/types'
 import { AccountError } from '../accountError'
 import { type AccountOptions, providerWithAccounts } from '../accounts'
 import type { Provider } from '../history'
 import { claudeCode } from './claudeCode'
 import { codex } from './codex'
-
-const SERVER_AI_KEYS = [
-  'ANTHROPIC_API_KEY',
-  'ANTHROPIC_AUTH_TOKEN',
-  'CLAUDE_CODE_OAUTH_TOKEN',
-  'OPENAI_API_KEY',
-  'CODEX_API_KEY',
-  'CODEX_ACCESS_TOKEN',
-  'VOZ_API_KEY',
-]
 
 export function cliProvider(
   which: 'claude-code' | 'codex',
@@ -30,7 +20,7 @@ export function cliProvider(
 ): Provider {
   const bin =
     which === 'codex' ? codexBin({ CODEX_BIN: o.codexBin ?? 'codex', DATA_DIR: o.dataDir }) : o.claudeBin
-  const withheld = machineLogin ? [] : SERVER_AI_KEYS
+  const withheld = machineLogin ? [] : serverOnlyVariables()
   const create = (c: { chave?: string; pasta?: string | undefined } = {}) =>
     which === 'codex'
       ? codex(bin, {

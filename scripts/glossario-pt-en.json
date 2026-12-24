@@ -2470,13 +2470,26 @@
     "registro": "registration",
     "trocaSegredo": "rotateSecret",
     "exportaTime": "exportTeam",
-    "importaTime": "importTeam"
+    "importaTime": "importTeam",
+    "addSsoRoutes": "ssoRoutes"
   },
-  "pastasFixas": ["pt-BR", "en", "es", "node_modules"],
+  "pastasFixas": [
+    "pt-BR",
+    "en",
+    "es",
+    "node_modules"
+  ],
   "contextuais": {
     "time": "team"
   },
-  "unidades": ["DuckDuckGo", "ClaudeCode", "OpenAI", "GitHub", "VsCode", "OAuth"],
+  "unidades": [
+    "DuckDuckGo",
+    "ClaudeCode",
+    "OpenAI",
+    "GitHub",
+    "VsCode",
+    "OAuth"
+  ],
   "textosExtras": {
     "redige": "redact"
   }

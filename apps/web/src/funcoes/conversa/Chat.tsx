@@ -31,7 +31,7 @@ import { aprovo, cuidaDe } from '../../comum/time'
 import { useLembraPendentes } from '../../ganchos/aprovacoes'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
-import { hora, iniciais } from '../../primitivas/base'
+import { hora, iniciais, quando } from '../../primitivas/base'
 import { relogio } from '../../primitivas/gravador'
 import { Icone } from '../../primitivas/Icone'
 import { Texto } from '../../primitivas/Texto'
@@ -318,6 +318,9 @@ export function Bolha({
           </span>
         )}
         {canal && minha && !agrupada && null}
+        {passos.map((p, i) =>
+          p.tipo === 'steps' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
+        )}
         {editando !== null ? (
           <form
             className="bolha bolha-editando"
@@ -364,9 +367,6 @@ export function Bolha({
           )
         )}
         {fora}
-        {passos.map((p, i) =>
-          p.tipo === 'steps' ? <CartaoPassos key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
-        )}
         {m.reacoes?.length ? (
           <div className="msg-reacoes">
             {m.reacoes.map((r) => {
@@ -500,14 +500,12 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [aberto, setAberto] = useState(true)
   const [ocupado, setOcupado] = useState('')
   const [erro, setErro] = useState('')
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   useLembraPendentes(aprovacoes, lembraPendente)
   if (!aprovacoes.length) return null
-  const primeira = aprovacoes[0] as Approval
   const decido = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
     return !painel || !ag || aprovo(painel, eu, ag)
@@ -517,7 +515,6 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
     const id = ag && painel ? cuidaDe(painel, ag) : null
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
-  const a = agentes.find((x) => x.id === primeira.agenteId)
   const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
     setOcupado(ap.id)
     setErro('')
@@ -530,89 +527,76 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
     }
   }
   return (
-    <section className="pilha-cartao precisa" aria-label={t('chat.needs.label')}>
-      <button
-        type="button"
-        className="pilha-topo"
-        aria-expanded={aberto}
-        onClick={() => setAberto((v) => !v)}
-      >
-        <span className="ponto-atencao" />
-        <strong>
-          {t('chat.needs.title', { nome: a?.nome ?? t('chat.needs.anAgent') })}
-          {aprovacoes.length > 1 ? ` · ${t('chat.needs.requests', { n: aprovacoes.length })}` : ''}
-        </strong>
-        <span className="espaco" />
-        <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
-      </button>
-      {aberto &&
-        aprovacoes.map((ap) => (
-          <div key={ap.id} className="pedido-aberto">
-            <div className="linha">
-              <strong className="pedido-aberto-titulo">{ap.titulo}</strong>
-              <span className="espaco" />
-              <span className={`selo-espera ${ap.risco === 'high' ? 'risco' : ''}`}>
-                <span className="girando pequeno" />{' '}
-                {ap.risco === 'high' ? t('chat.needs.risky') : t('chat.needs.waiting')}
+    <div className="precisa-lista">
+      {aprovacoes.map((ap, n) => (
+        <section key={ap.id} className="cartao-precisa" aria-label={t('chat.needs.label')}>
+          <header className="precisa-topo">
+            <span className="precisa-ponto" aria-hidden="true" />
+            <strong>{t('chat.needs.label')}</strong>
+            {aprovacoes.length > 1 && (
+              <span>{t('chat.needs.position', { i: n + 1, n: aprovacoes.length })}</span>
+            )}
+            {(ap.irreversivel || ap.risco === 'high') && (
+              <span className="precisa-risco">
+                {ap.irreversivel ? t('chat.needs.irreversible') : t('chat.needs.risky')}
               </span>
-            </div>
-            {!decido(ap) ? (
-              <p className="discreto pequeno pedido-de-outro">
-                <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
-              </p>
-            ) : ap.ferramenta === 'cofre_pedir' ? (
-              <FormSegredo aprovacao={ap} />
-            ) : ap.ferramenta === 'perguntar' ? (
-              <FormPergunta aprovacao={ap} />
-            ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
-              <FormAjudaTela aprovacao={ap} />
-            ) : (
-              <>
-                {ap.resumo && <pre className="pedido-aberto-resumo">{ap.resumo}</pre>}
-                {ap.motivo && (
-                  <p className="pedido-motivo">
-                    <Icone nome="escudo" tamanho={12} /> {ap.motivo}
-                  </p>
-                )}
-                <div className="linha pedido-aberto-acoes">
-                  <BotaoAprovar
-                    tipo="claro"
-                    pequeno
-                    irreversivel={ap.irreversivel}
-                    disabled={ocupado === ap.id}
-                    onAprova={(como) => decide(ap, 'approved', false, como)}
-                  />
+            )}
+            <span className="espaco" />
+            <span>{quando(ap.criadoEm)}</span>
+          </header>
+          <h2 className="precisa-titulo">{ap.titulo}</h2>
+          {!decido(ap) ? (
+            <p className="discreto pequeno pedido-de-outro">
+              <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
+            </p>
+          ) : ap.ferramenta === 'cofre_pedir' ? (
+            <FormSegredo aprovacao={ap} />
+          ) : ap.ferramenta === 'perguntar' ? (
+            <FormPergunta aprovacao={ap} />
+          ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
+            <FormAjudaTela aprovacao={ap} />
+          ) : (
+            <>
+              {ap.resumo && <pre className="precisa-comando">{ap.resumo}</pre>}
+              {ap.motivo && <p className="precisa-motivo">{t('chat.needs.why', { motivo: ap.motivo })}</p>}
+              <div className="precisa-acoes">
+                <BotaoAprovar
+                  tipo="claro"
+                  irreversivel={ap.irreversivel}
+                  disabled={ocupado === ap.id}
+                  onAprova={(como) => decide(ap, 'approved', false, como)}
+                />
+                <button
+                  type="button"
+                  className="botao botao-secundario"
+                  disabled={ocupado === ap.id}
+                  onClick={() => decide(ap, 'declined')}
+                >
+                  {t('chat.needs.decline')}
+                </button>
+                <span className="espaco" />
+                {ap.liberavel && !ap.irreversivel && (
                   <button
                     type="button"
-                    className="botao botao-fantasma botao-p"
+                    className="link-botao pequeno discreto"
                     disabled={ocupado === ap.id}
-                    onClick={() => decide(ap, 'declined')}
+                    title={t('chat.needs.alwaysAllowHint')}
+                    onClick={() => decide(ap, 'approved', true)}
                   >
-                    {t('chat.needs.decline')}
+                    {t('chat.needs.alwaysAllow')}
                   </button>
-                  <span className="espaco" />
-                  {ap.liberavel && !ap.irreversivel && (
-                    <button
-                      type="button"
-                      className="link-botao pequeno discreto"
-                      disabled={ocupado === ap.id}
-                      title={t('chat.needs.alwaysAllowHint')}
-                      onClick={() => decide(ap, 'approved', true)}
-                    >
-                      {t('chat.needs.alwaysAllow')}
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        ))}
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      ))}
       {erro && (
-        <p className="erro-texto pequeno pedido-erro" role="alert">
+        <p className="erro-texto pequeno precisa-erro" role="alert">
           <Icone nome="falhou" tamanho={13} /> {erro}
         </p>
       )}
-    </section>
+    </div>
   )
 }
 

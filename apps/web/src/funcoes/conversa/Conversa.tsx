@@ -40,7 +40,6 @@ import { anuncio, decideRolagem, marcou, minha, primeiraNova, resumoChegadas, ro
 import { PainelAgente, PainelCanal } from './PainelAgente'
 import { ResumoDeVolta } from './ResumoDeVolta'
 import { SeletorFundo, useFundos } from './SeletorFundo'
-import { sugestoesPara } from './sugestoes'
 import { VozNaConversa } from './voz/VozNaConversa'
 
 const memoriaDeRota = import.meta.env.VITE_ROTA === 'memoria'
@@ -59,6 +58,8 @@ const nomeDe = (m: Msg) => {
   return p ? nomeDoAutor(m, p.agentes, p.membros, p.integracoes) : ''
 }
 const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
+
+import { VazioConversa } from './VazioConversa'
 
 export function Conversa({
   id,
@@ -81,6 +82,7 @@ export function Conversa({
   const [mensagens, setMensagens] = useState<Msg[] | null>(null)
   const [aprovacoes, setAprovacoes] = useState<Approval[]>([])
   const [digitando, setDigitando] = useState(false)
+  const [verTela, setVerTela] = useState(false)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
@@ -383,6 +385,19 @@ export function Conversa({
               {plural('chat.header.inChannel', participantes.length)}
             </span>
           )}
+          {agente && ativas.some((e) => e.estado === 'running') && (
+            <button
+              type="button"
+              className="conversa-topo-detalhes"
+              onClick={() => {
+                setVerTela(true)
+                if (!painelAberto) alternaPainel()
+              }}
+            >
+              <Icone nome="computador" tamanho={16} />
+              <span>{t('chat.header.screen')}</span>
+            </button>
+          )}
           <button
             type="button"
             className="conversa-topo-botao"
@@ -432,7 +447,10 @@ export function Conversa({
             className="conversa-topo-detalhes"
             aria-pressed={painelAberto}
             title={painelAberto ? t('shell.top.closePanelKey') : t('shell.top.openPanelKey')}
-            onClick={alternaPainel}
+            onClick={() => {
+              setVerTela(false)
+              alternaPainel()
+            }}
           >
             <Icone nome="painel" tamanho={16} />
             <span>{t('chat.header.details')}</span>
@@ -526,48 +544,12 @@ export function Conversa({
             }}
           >
             {semPedido && agente && (
-              <CartaoComPonteiro agente={agente} className="vazio-agente">
-                <Broto
-                  cor={agente.cor}
-                  estado={agente.estado}
-                  expressao={digitando ? 'attentif' : agente.expressao}
-                  olhar={digitando ? 'baixo' : undefined}
-                  agenteId={agente.id}
-                  tamanho={96}
-                  seguir={!digitando}
-                  interativo
-                  reacao="piscadinha"
-                />
-                <h2>
-                  <span className="vazio-cinza">{t('chat.empty.ready', { nome: agente.nome })}</span>
-                  <br />
-                  {t('chat.empty.askBefore', {
-                    nome: agente.nome.length > 10 ? t('chat.empty.theAgent') : agente.nome,
-                  })}{' '}
-                  <em className="palavra-viva">{t('chat.empty.work')}</em>.
-                </h2>
-                <p className="discreto">{agente.funcao || t('chat.empty.defaultRole')}</p>
-                <div className="vazio-sugestoes">
-                  {sugestoesPara(agente).map((s) => (
-                    <button key={s} type="button" className="sugestao" onClick={() => api.envia(ws, id, s)}>
-                      {s}
-                    </button>
-                  ))}
-                  {painel.habilidades
-                    .filter((h) => !h.agenteId || h.agenteId === agente.id)
-                    .slice(0, 2)
-                    .map((h) => (
-                      <button
-                        key={h.id}
-                        type="button"
-                        className="sugestao"
-                        onClick={() => api.envia(ws, id, `/${h.nome}`)}
-                      >
-                        <Icone nome="raio" tamanho={12} /> /{h.nome}
-                      </button>
-                    ))}
-                </div>
-              </CartaoComPonteiro>
+              <VazioConversa
+                agente={agente}
+                habilidades={painel.habilidades}
+                digitando={digitando}
+                envia={(texto) => api.envia(ws, id, texto)}
+              />
             )}
             {canal && mensagens.length === 0 && (
               <div className="vazio-agente">
@@ -714,9 +696,17 @@ export function Conversa({
         />
       ) : painelAberto ? (
         agente ? (
-          <PainelAgente key={agente.id} agenteId={agente.id} />
+          <PainelAgente
+            key={`${agente.id}${verTela}`}
+            agenteId={agente.id}
+            naTela={verTela}
+            fecha={() => {
+              setVerTela(false)
+              alternaPainel()
+            }}
+          />
         ) : canal ? (
-          <PainelCanal conversa={conversa} participantes={participantes} />
+          <PainelCanal conversa={conversa} participantes={participantes} fecha={alternaPainel} />
         ) : null
       ) : null}
     </div>

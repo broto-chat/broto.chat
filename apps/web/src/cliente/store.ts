@@ -290,7 +290,7 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ ws, painel: null, execucoes: {}, caixa: null, prefs: null }))
   const [painel, ativas, prefs] = await Promise.all([
     api.painel(ws),
-    api.execucoes(ws, 'na_fila,rodando,esperando'),
+    api.execucoes(ws, 'queued,running,waiting'),
     api.preferencias(ws).catch(() => null),
   ])
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))

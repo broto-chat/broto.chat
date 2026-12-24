@@ -18,6 +18,7 @@ export {
   type Vault as Cofre,
 } from './apps'
 export * from './bar'
+export { coreTranslator } from './catalogs/core'
 export type { RunBridge as PonteDaExecucao } from './demandUnderBridge'
 export { Engine as Motor } from './engine'
 export type { EngineMachines as MaquinasDoMotor, EngineOptions as OpcoesMotor } from './engine/base'

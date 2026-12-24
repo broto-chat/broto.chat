@@ -1,13 +1,13 @@
 import type { Agent, Run } from '@broto/types'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useEstado } from '../../cliente/store'
-import { useT } from '../../comum/i18n'
-import { LiveScreen } from '../../comum/LiveScreen'
-import { useEvento } from '../../ganchos/evento'
-import { Broto } from '../../primitivas/Broto'
-import { hora } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useEstado } from '../cliente/store'
+import { useEvento } from '../ganchos/evento'
+import { Broto } from '../primitivas/Broto'
+import { hora } from '../primitivas/base'
+import { Icone } from '../primitivas/Icone'
+import { useT } from './i18n'
+import { LiveScreen } from './LiveScreen'
 
 export function CorpoDoFazendo({ nome, run }: { nome: string; run?: Run | undefined }) {
   const { t, plural } = useT()

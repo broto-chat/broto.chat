@@ -67,6 +67,8 @@ const lstatOr = (p: string) => {
 
 const CLI_TERMINAL = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
 
+const CLI_WEB = ['WebFetch', 'WebSearch']
+
 const CLI_FILES = ['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep', 'LS']
 
 const roundsOf = (e: Pick<Run, 'segundoPlano'>, base: number) =>
@@ -510,7 +512,11 @@ export abstract class EngineRun extends RoutineEngine {
           ? {
               url: `${this.o.enderecoPonte()}/api/mcp/bridge`,
               token: tokenBridge,
-              semNativas: withoutCliFiles ? [...CLI_TERMINAL, ...CLI_FILES] : CLI_TERMINAL,
+              semNativas: [
+                ...CLI_TERMINAL,
+                ...(withoutCliFiles ? CLI_FILES : []),
+                ...(e.outsideOrigin ? CLI_WEB : []),
+              ],
             }
           : undefined
 

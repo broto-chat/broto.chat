@@ -1,3 +1,4 @@
+import type { ChangeTarget, ManagementItem } from './management'
 export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
   'tasks.priority': { baixa: 'low', alta: 'high' },
@@ -183,3 +184,46 @@ export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: s
 export const englishRole = (id: string) => englishText('members.role', id)
 
 export const englishText = (field: ValueField, value: string) => englishValue(field, value) as string
+
+type Data = Record<string, unknown>
+
+const rename = (data: Data, fields: Record<string, ValueField>): Data => {
+  const out = { ...data }
+  for (const [key, field] of Object.entries(fields)) if (key in out) out[key] = englishValue(field, out[key])
+  return out
+}
+
+const AGENT_DATA: Record<string, ValueField> = {
+  esforco: 'agents.effort',
+  modelo: 'agents.model',
+  estado: 'agents.state',
+  politicaTroca: 'agents.switch_policy',
+}
+
+const CHANGE_DATA: Partial<Record<ChangeTarget, Record<string, ValueField>>> = {
+  agente: AGENT_DATA,
+  pessoa: { cargo: 'members.role' },
+  convite: { cargo: 'invites.role' },
+  rotina: { quando: 'routines.schedule' },
+  maquina: { tipo: 'machines.type' },
+}
+
+export const englishChangeData = (target: ChangeTarget, data: Data): Data =>
+  rename(data, CHANGE_DATA[target] ?? {})
+
+const englishParticipants = (list: unknown) =>
+  Array.isArray(list) ? list.map((p: Data) => rename(p, { tipo: 'participants.type' })) : list
+
+export function englishItem(item: ManagementItem): ManagementItem {
+  if (!('dados' in item)) return item
+  let data = item.dados as Data
+  if (item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') data = rename(data, AGENT_DATA)
+  else if (item.tipo === 'alterar_pessoa') data = rename(data, { cargo: 'members.role' })
+  else if (item.tipo === 'convidar_pessoa') data = rename(data, { cargo: 'invites.role' })
+  else if (item.tipo === 'criar_rotina') data = rename(data, { quando: 'routines.schedule' })
+  else if (item.tipo === 'criar_canal' || item.tipo === 'alterar_canal') {
+    data = { ...data }
+    for (const key of ['entram', 'saem']) if (key in data) data[key] = englishParticipants(data[key])
+  }
+  return { ...item, dados: data } as ManagementItem
+}

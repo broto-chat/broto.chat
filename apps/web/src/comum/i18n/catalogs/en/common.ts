@@ -245,6 +245,8 @@ export const common = {
     'The agent gets the PR, the issue or the comment as data. With GitHub connected, broto checks every minute.',
   'common.routine.webhookNote':
     'The routine gets a secret address. A POST to it (from a form, another system, Zapier) makes the agent run with the request body as data.',
+  'common.routine.outsideNote':
+    'When it comes from outside, the agent asks for your approval before acting. You can change this in Edit.',
   'common.routine.whatToDo': 'What to do',
   'common.routine.instructionPlaceholder': 'Read the morning emails and send me a 5-line summary.',
   'common.routine.create': 'Create routine',

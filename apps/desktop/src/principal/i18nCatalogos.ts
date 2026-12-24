@@ -41,6 +41,8 @@ export const en = {
   'common.cancel': 'Cancel',
   'machine.log.allowed': "{nome}'s agents can use this computer",
   'machine.log.output': 'machine of {nome}: {texto}',
+  'machine.log.refused':
+    'This computer lost access to {nome}. The agents cannot use it until it is reconnected.',
   'machine.log.stopped': "{nome}'s machine stopped (code {codigo})",
   'machine.log.stoppedByYou': 'You stopped the agents on this computer',
   'machine.noToken': 'the machine token is missing',
@@ -252,6 +254,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'common.cancel': 'Cancelar',
   'machine.log.allowed': 'Os agentes de {nome} podem usar este computador',
   'machine.log.output': 'máquina de {nome}: {texto}',
+  'machine.log.refused':
+    'Este computador perdeu o acesso ao workspace {nome}. Os agentes não conseguem usá-lo até ele ser reconectado.',
   'machine.log.stopped': 'A máquina de {nome} parou (código {codigo})',
   'machine.log.stoppedByYou': 'Você parou os agentes neste computador',
   'machine.noToken': 'falta o token da máquina',

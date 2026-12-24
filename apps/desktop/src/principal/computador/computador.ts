@@ -7,6 +7,7 @@ import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPref
 import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
 import { tr } from '../i18n'
 import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
+import { depoisDeSair } from './religaConector'
 
 export type EstadoPermissao = 'sim' | 'nao' | 'talvez'
 
@@ -269,14 +270,20 @@ export async function ligaConector(m: MaquinaDoApp) {
     tira(p.pid)
     if (conectores.get(chave(m)) !== p) return
     conectores.delete(chave(m))
-    registra({
-      tipo: 'app',
-      texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: codigo ?? '?' }),
-    })
+    const { recusada, religaEm } = depoisDeSair(codigo)
+    registra(
+      recusada
+        ? { tipo: 'erro', texto: tr('machine.log.refused', { nome: m.workspaceNome }) }
+        : {
+            tipo: 'app',
+            texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: codigo ?? '?' }),
+          },
+    )
+    if (religaEm === null) return
     setTimeout(() => {
       const atual = config().maquinas.find((x) => chave(x) === chave(m))
       if (atual?.ligada && !conectores.has(chave(m))) ligaConector(atual).catch(() => {})
-    }, 10_000)
+    }, religaEm)
   })
   registra({ tipo: 'app', texto: tr('machine.log.allowed', { nome: m.workspaceNome }) })
 }

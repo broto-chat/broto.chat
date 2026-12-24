@@ -70,6 +70,7 @@ export const en = {
   'roda.procurando': 'Searching for tools: {consulta}',
   'roda.recusado': '{titulo} (declined)',
   'roda.bloqueado': '{titulo} (blocked)',
+  'roda.telaUsada': '{titulo} (did not run: the screen was used)',
   'roda.barradoVerificador': '{titulo} (blocked by the verifier)',
   'roda.trocouConta': 'Switched to account {nova} ({antes} out of limit or without access)',
   'roda.bloqueouNuvem': 'Blocked the switch to the cloud ({provedor}): this agent only uses a local model.',

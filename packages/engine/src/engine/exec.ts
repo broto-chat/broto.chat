@@ -29,6 +29,8 @@ import { envelope } from '../outsideContent'
 import { openPrAppByThe } from '../projectContract'
 import { DEFAULT_POLICY, withRepetition } from '../repeat'
 import { applyReductions } from '../scope'
+import { blockReturnedScreen } from '../screenReturned'
+import { modelReceivedScreen } from '../screenSeen'
 import {
   DEFAULT_LIMIT,
   indexText,
@@ -244,6 +246,17 @@ export abstract class EngineRun extends RoutineEngine {
           : null
       try {
         ctx.chamadaId = c.id
+        const blocked = f.actsOnScreen ? await blockReturnedScreen({ ...ctx, sinal: signal }) : null
+        if (blocked) {
+          lastMark('falhou', { texto: tr.t('roda.telaUsada', { titulo: f.titulo(c.argumentos) }) })
+          if (ef) db.closeEffect(ef.id, 'failed', blocked.notice)
+          return {
+            chamadaId: c.id,
+            nome: c.nome,
+            conteudo: blocked.text,
+            ...(blocked.image ? { imagem: blocked.image } : {}),
+          }
+        }
         const r = await withLimit(
           `The tool ${c.nome}`,
           this.o.tempoFerramentaMs ?? 10 * 60_000,
@@ -472,6 +485,7 @@ export abstract class EngineRun extends RoutineEngine {
                   erro: true,
                 }
             }
+            modelReceivedScreen(e.id)
             const r = await execute(c)
             if (r.aguarda) return { texto: 'Request sent. The reply arrives later, in this conversation.' }
             return {
@@ -537,6 +551,7 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
+        modelReceivedScreen(e.id)
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
         save({ tokens: r.uso })
 

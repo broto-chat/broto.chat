@@ -70,6 +70,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'roda.procurando': 'Procurando ferramentas: {consulta}',
   'roda.recusado': '{titulo} (recusado)',
   'roda.bloqueado': '{titulo} (bloqueado)',
+  'roda.telaUsada': '{titulo} (não rodou: a tela foi usada)',
   'roda.barradoVerificador': '{titulo} (barrado pelo verificador)',
   'roda.trocouConta': 'Trocou para a conta {nova} ({antes} sem limite ou sem acesso)',
   'roda.bloqueouNuvem': 'Bloqueei a troca para a nuvem ({provedor}): este agente só usa modelo local.',

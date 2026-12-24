@@ -135,7 +135,9 @@ export abstract class ContextEngine extends BaseEngine {
           : undefined
         const old = () => {
           const k = this.o.chave(ws, 'OPENAI_API_KEY')
-          if (!k && isFromOpenAi(base)) throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
+          const withheld = ofRealVault === undefined && this.o.openaiKeyWithheld?.(ws)
+          if (!k && (isFromOpenAi(base) || withheld))
+            throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
           return openai(base, k, { idioma, ...(oldNetwork ? { rede: oldNetwork } : {}) })
         }
         if (!this.o.contas) return old()

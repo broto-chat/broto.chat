@@ -6,6 +6,7 @@ import { type Chave, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
+import { NOME_COR_BROTO } from '../../primitivas/nomeDaCor'
 import { Salvar, useSalva } from './comum'
 
 const GESTOS: { id: string; texto: Chave }[] = [
@@ -92,7 +93,7 @@ export function Aparencia({ agente }: { agente: Ag }) {
                     style={{ background: corBroto[c as keyof typeof corBroto] }}
                     aria-hidden="true"
                   />
-                  <span>{c}</span>
+                  <span>{t(NOME_COR_BROTO[c])}</span>
                 </button>
               ))}
             </fieldset>

@@ -80,6 +80,7 @@ export const primitivas = {
   'ui.color.brun': 'Brown',
   'ui.color.gris': 'Gray',
   'ui.color.encre': 'Ink',
+  'ui.color.creme': 'Cream',
   'ui.shape.broto': 'Broto',
   'ui.shape.leaf': 'Leaf',
   'ui.shape.circle': 'Circle',

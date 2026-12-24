@@ -82,6 +82,7 @@ export const primitivas: Record<keyof typeof en, string> = {
   'ui.color.brun': 'Marrom',
   'ui.color.gris': 'Cinza',
   'ui.color.encre': 'Tinta',
+  'ui.color.creme': 'Creme',
   'ui.shape.broto': 'Broto',
   'ui.shape.leaf': 'Folha',
   'ui.shape.circle': 'Círculo',

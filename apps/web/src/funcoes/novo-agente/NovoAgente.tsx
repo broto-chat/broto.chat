@@ -22,6 +22,7 @@ import { Broto, reage } from '../../primitivas/Broto'
 import { Escolha } from '../../primitivas/Escolha'
 import { opcoesSetores } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
+import { NOME_COR_BROTO } from '../../primitivas/nomeDaCor'
 import { comoComeca } from './comoComeca'
 import { MODELOS } from './modelos'
 
@@ -424,7 +425,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
                     <button
                       key={c}
                       type="button"
-                      aria-label={c}
+                      aria-label={t(NOME_COR_BROTO[c])}
                       aria-pressed={cor === c}
                       className={cor === c ? 'sel' : ''}
                       onClick={() => {

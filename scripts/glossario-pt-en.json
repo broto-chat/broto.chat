@@ -2130,7 +2130,7 @@
     "OpcoesReage": "ReactOptions",
     "deHsl": "fromHsl",
     "pulinho": "smallHop",
-    "A_FAZER_ESQUECIDA_MS": "TODO_FORGOTTEN_MS",
+    "A_FAZER_ESQUECIDA_MS": "PENDING_FORGOTTEN_MS",
     "CUTUCADAS_POR_VOLTA": "NUDGES_PER_ROUND",
     "MAX_CANDIDATAS": "MAX_CANDIDATES",
     "COMPACTA_AO_CHEGAR_EM_TOKENS": "COMPACT_AT_TOKENS",
@@ -2147,14 +2147,20 @@
     "pedeUmaPessoa": "askPerson",
     "ESPERA_DA_FERRAMENTA_S": "TOOL_WAIT_S",
     "PARADA_APOS_MS": "STOP_AFTER_MS",
-    "packages/motor/src/ajudaNaTela.test.ts#pedido": "ask",
-    "packages/motor/src/baixados.test.ts#pedido": "ask",
-    "packages/motor/src/cofreDigitar.test.ts#pedido": "ask",
-    "packages/motor/src/ferramentas/conversas.ts#alvo": "destination",
+    "packages/motor/src/screenAjuda.test.ts#pedido": "ask",
+    "packages/motor/src/downloaded.test.ts#pedido": "ask",
+    "packages/motor/src/digitarVault.test.ts#pedido": "ask",
+    "packages/motor/src/tools/conversations.ts#alvo": "destination",
     "packages/motor/src/patchId.ts#inicio": "startOffset",
-    "processa": "processNext"
+    "processa": "processNext",
+    "encerra": "encerra",
+    "naoTravam": "noHangs",
+    "packages/motor/src/tools/contractTools.ts#ferramentas": "contractTools"
   },
-  "arquivos": {},
+  "arquivos": {
+    "comumGestao": "commonManagement",
+    "naoTravam": "noHangs"
+  },
   "pastasFixas": ["pt-BR", "en", "es", "node_modules"],
   "contextuais": {
     "time": "team"

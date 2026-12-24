@@ -7,7 +7,7 @@ export function rotas({ w, db, avisa, motor, visao, exige }: Contexto) {
   w.post('/agents/:id/memory/organize', async (c) => {
     const a = doWs(db.agent(c.req.param('id')), c.get('workspace'))
     exige(c, 'agentes.editar')
-    const r = await motor.curaMemoria(a.id, true)
+    const r = await motor.curateMemory(a.id, true)
     if (!r) throw new ErroPedido(400, "{agent}'s memory is turned off in Access.", { agent: a.nome })
     return c.json(r)
   })

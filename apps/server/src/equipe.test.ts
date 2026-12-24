@@ -197,19 +197,19 @@ describe('team and governance', () => {
     const e = banco.createRun({ workspaceId: ws, agenteId: caro.id, pedido: 'x' })
     expect(e.pessoaId).toBe(caioId)
     banco.updateRun(e.id, { estado: 'ready', tokens: { entrada: 1_000_000, saida: 0 } })
-    expect(app.motor.gastoDaPessoa(w, caioId)).toBeCloseTo(4)
+    expect(app.motor.personSpent(w, caioId)).toBeCloseTo(4)
     banco.updateWorkspace(ws, { ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3 } } })
     const w2 = banco.workspace(ws)
     if (!w2) throw new Error('sem workspace')
-    expect(app.motor.bloqueio(caro, w2, caioId)).toContain('limite')
+    expect(app.motor.block(caro, w2, caioId)).toContain('limite')
     // dono não tem limite; só avisar não para
     expect(
-      app.motor.bloqueio(caro, w2, banco.members(ws).find((m) => m.cargo === 'owner')?.id ?? null),
+      app.motor.block(caro, w2, banco.members(ws).find((m) => m.cargo === 'owner')?.id ?? null),
     ).toBeNull()
     banco.updateWorkspace(ws, {
       ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3, noLimite: 'avisar' } },
     })
-    expect(app.motor.bloqueio(caro, banco.workspace(ws) as never, caioId)).toBeNull()
+    expect(app.motor.block(caro, banco.workspace(ws) as never, caioId)).toBeNull()
     expect(banco.events(ws, 50, { tipo: 'limite.pessoa' }).length).toBeGreaterThan(0)
   })
 

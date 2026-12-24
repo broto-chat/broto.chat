@@ -94,7 +94,7 @@ export function rotas({
     })
     db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
     for (const h of READY_SKILLS.slice(0, 3)) db.createSkill({ workspaceId: w.id, ...h })
-    const dm = motor.direta(w.id, p.id, seiva)
+    const dm = motor.direct(w.id, p.id, seiva)
     db.createMessage({
       conversaId: dm.id,
       autorTipo: 'agent',

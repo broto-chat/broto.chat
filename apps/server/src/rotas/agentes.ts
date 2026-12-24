@@ -84,7 +84,7 @@ export function rotas({
       depois: { nome: a.nome, funcao: a.funcao, provedor: a.provedor, modelo: a.modelo },
     })
     avisa(ws.id, { tipo: 'agente', agente: a })
-    const dm = motor.direta(ws.id, c.get('pessoa').id, a)
+    const dm = motor.direct(ws.id, c.get('pessoa').id, a)
     return c.json({ agente: a, conversaId: dm.id }, 201)
   })
 
@@ -211,7 +211,7 @@ export function rotas({
       dados: { agenteId: novo.id, origem: a.id },
     })
     avisa(ws.id, { tipo: 'agente', agente: pronto })
-    const conversa = motor.direta(ws.id, c.get('pessoa').id, pronto)
+    const conversa = motor.direct(ws.id, c.get('pessoa').id, pronto)
     return c.json({ agente: pronto, conversaId: conversa.id }, 201)
   })
 
@@ -251,7 +251,7 @@ export function rotas({
     const ws = c.get('workspace')
     const a = doWs(db.agent(c.req.param('id')), ws)
     exigeFalar(c, a)
-    return c.json(motor.direta(ws.id, c.get('pessoa').id, a))
+    return c.json(motor.direct(ws.id, c.get('pessoa').id, a))
   })
 
   w.get('/agents/:id/files', async (c) => {

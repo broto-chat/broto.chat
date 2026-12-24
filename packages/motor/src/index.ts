@@ -4,61 +4,109 @@ export {
   next as proxima,
   validate as valida,
 } from '@broto/tipos/cron'
-export { Apps, type Cofre, type OpcoesApps, STDIO_DESLIGADO, segredosDaConexao } from './apps'
-export * from './barra'
-export { type EscolhaDeConta, type OpcoesContas, provedorComContas } from './contas'
-export { buscaSegura, enderecoPrivado, type OpcoesRede } from './destinoSeguro'
-export { type CodigoErroConta, ErroDeConta } from './erroDeConta'
-export { acessoNoMotor, aplicaReducoes, escopoDoMotor } from './escopo'
-export { acaoDe, camadasDe, disponiveis, FERRAMENTAS, ferramenta } from './ferramentas'
-export { caminhoDoAnexo, dentro, pastaDoAgente } from './ferramentas/comum'
-export { nomeDeHabilidade } from './ferramentas/memoria'
-export { nomeDeSlug, slugLivre } from './ferramentas/wiki'
-export { aplicaItem } from './gestao/aplica'
+export { AccountError as ErroDeConta, type AccountErrorCode as CodigoErroConta } from './accountError'
 export {
-  type Autor,
-  confereDados,
-  confereItem,
-  type GanchosGestao,
-  permissoesDaPessoa,
-} from './gestao/confere'
-export { confereDesfazer, desfaz, permissaoParaDesfazer, resumoMudanca } from './gestao/desfaz'
+  type AccountChoice as EscolhaDeConta,
+  type AccountOptions as OpcoesContas,
+  providerWithAccounts as provedorComContas,
+} from './accounts'
 export {
-  ErroHabilidade,
-  type FerramentaDaHabilidade,
-  type HabilidadeDaExecucao,
-  habilidadeDaExecucao,
-  instrucaoDaExecucao,
-  MAX_PASSOS_HABILIDADE,
-} from './habilidadeDaExecucao'
-export type { Chamada, Pedido, Provedor, Resposta, Turno } from './historico'
+  Apps,
+  type AppsOptions as OpcoesApps,
+  connectionSecrets as segredosDaConexao,
+  DISABLED_STDIO as STDIO_DESLIGADO,
+  type Vault as Cofre,
+} from './apps'
+export * from './bar'
+export type { RunBridge as PonteDaExecucao } from './demandUnderBridge'
+export { Engine as Motor } from './engine'
+export type { EngineOptions as OpcoesMotor } from './engine/base'
+export { attachmentLine as linhaDeAnexos } from './engine/context'
 export {
-  type Achado,
-  consultaFts,
-  type Embeddings,
-  fundeRankings,
-  IndiceFts,
-  IndiceHibrido,
-  type IndiceMemoria,
-  IndiceVetores,
-  type ItemIndice,
-} from './indiceMemoria'
-export { Motor } from './motor'
-export type { OpcoesMotor } from './motor/base'
-export { linhaDeAnexos } from './motor/contexto'
-export { ErroDecisao, type EstadoDoTime, type ResultadoParada, type SituacaoDoTime } from './motor/controle'
-export type { PonteDaExecucao } from './ponteSobDemanda'
-export { demo } from './provedores/demo'
-export { type LeituraLaco, lerLaco } from './remotoGithub'
+  DecisionError as ErroDecisao,
+  type StopResult as ResultadoParada,
+  type TeamSituation as SituacaoDoTime,
+  type TeamState as EstadoDoTime,
+} from './engine/control'
 export {
-  avisoDeHardware,
-  type Capacidade,
-  descobreRuntimes,
-  estimaRamGb,
-  type ModeloLocal,
+  applyDecision as aplicaDecisao,
+  Housekeeping as Zeladoria,
+  type HousekeepingSummary as ResumoZeladoria,
+} from './engineHousekeeping'
+export { runAgentInFolder as rodaNaPastaDoAgente } from './folderHousekeeping'
+export type {
+  Call as Chamada,
+  Provider as Provedor,
+  RequestRecord as Pedido,
+  ResponseRecord as Resposta,
+  Turn as Turno,
+} from './history'
+export {
+  type Capacity as Capacidade,
+  discoverRuntimes as descobreRuntimes,
+  estimateRamGb as estimaRamGb,
+  hardwareNotice as avisoDeHardware,
+  type LocalModel as ModeloLocal,
   type RuntimeLocal,
-  testaCapacidade,
-} from './runtimesLocais'
-export { hashDoGancho, novoGancho } from './vigias'
-export { aplicaDecisao, type ResumoZeladoria, Zeladoria } from './zeladoriaMotor'
-export { rodaNaPastaDoAgente } from './zeladoriaPasta'
+  testCapacity as testaCapacidade,
+} from './localRuntimes'
+export { applyItem as aplicaItem } from './management/apply'
+export {
+  type Author as Autor,
+  checkData as confereDados,
+  checkItem as confereItem,
+  type ManagementHooks as GanchosGestao,
+  personPermissions as permissoesDaPessoa,
+} from './management/check'
+export {
+  checkUndo as confereDesfazer,
+  permissionForUndo as permissaoParaDesfazer,
+  summaryChange as resumoMudanca,
+  undo as desfaz,
+} from './management/undo'
+export {
+  type Embeddings,
+  FtsIndex as IndiceFts,
+  ftsQuery as consultaFts,
+  HybridIndex as IndiceHibrido,
+  type IndexItem as ItemIndice,
+  type MemoryIndex as IndiceMemoria,
+  type MemoryIndexFinding as Achado,
+  mergeRankings as fundeRankings,
+  VectorIndex as IndiceVetores,
+} from './memoryIndex'
+export { demo } from './providers/demo'
+export { type LoopReading as LeituraLaco, readLoop as lerLaco } from './remoteGithub'
+export {
+  MAX_SKILL_STEPS as MAX_PASSOS_HABILIDADE,
+  type RunSkill as HabilidadeDaExecucao,
+  runInstruction as instrucaoDaExecucao,
+  runSkill as habilidadeDaExecucao,
+  SkillError as ErroHabilidade,
+  type SkillTool as FerramentaDaHabilidade,
+} from './runSkill'
+export {
+  type NetworkOptions as OpcoesRede,
+  privateAddress as enderecoPrivado,
+  safeSearch as buscaSegura,
+} from './safeDestination'
+export {
+  applyReductions as aplicaReducoes,
+  engineAccess as acessoNoMotor,
+  engineScope as escopoDoMotor,
+} from './scope'
+export {
+  actionOf as acaoDe,
+  available as disponiveis,
+  layersOf as camadasDe,
+  TOOLS as FERRAMENTAS,
+  tool as ferramenta,
+} from './tools'
+export {
+  agentFolder as pastaDoAgente,
+  attachmentPath as caminhoDoAnexo,
+  inside as dentro,
+} from './tools/common'
+export { skillName as nomeDeHabilidade } from './tools/memory'
+export { freeSlug as slugLivre, slugName as nomeDeSlug } from './tools/wiki'
+export { hookHash as hashDoGancho, newHook as novoGancho } from './watchers'

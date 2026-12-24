@@ -378,7 +378,7 @@ export function rotas({
       (o, k) =>
         `- ${o}: ${(porOpcao[k] ?? []).length}${(porOpcao[k] ?? []).length ? ` (${(porOpcao[k] ?? []).map(nomeDe).join(', ')})` : ''}`,
     )
-    motor.recebe({
+    motor.receive({
       workspaceId: conv.workspaceId,
       agenteId: agente.id,
       tipo: 'message',
@@ -502,7 +502,7 @@ Go ahead with what the group decided.`,
 (Do it again: the previous answer was not good enough.)`,
       titulo: pedido.texto.slice(0, 80),
     })
-    motor.enfileira(e)
+    motor.enqueue(e)
     return c.json(e, 201)
   })
 

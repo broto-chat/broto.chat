@@ -6,7 +6,7 @@ import { catalogoDaPessoa, respondeMcp } from '../mcp'
 export function rotas({ app, db, motor }: Contexto) {
   app.all('/api/mcp/bridge', (c) => {
     const token = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? ''
-    const p = token ? motor.ponte(token) : null
+    const p = token ? motor.bridge(token) : null
     return respondeMcp(
       c,
       p

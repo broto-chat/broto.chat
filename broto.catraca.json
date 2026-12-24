@@ -15,9 +15,9 @@
     "apps/maquina/src/tela.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
-    "packages/motor/src/ferramentas/comum.ts": 1,
-    "packages/motor/src/ferramentas/processos.ts": 1,
-    "packages/motor/src/provedores/claudeCode.ts": 2
+    "packages/motor/src/providers/claudeCode.ts": 2,
+    "packages/motor/src/tools/common.ts": 1,
+    "packages/motor/src/tools/processes.ts": 1
   },
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
@@ -52,13 +52,13 @@
     "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
-    "packages/motor/src/conteudoDeFora.ts": 1,
-    "packages/motor/src/curadoria.ts": 2,
-    "packages/motor/src/ferramentas/comumGestao.ts": 3,
-    "packages/motor/src/ferramentas/gestao.ts": 1,
-    "packages/motor/src/ferramentas/wiki.ts": 1,
-    "packages/motor/src/motor/comum.ts": 3,
-    "packages/motor/src/motor/contexto.ts": 1
+    "packages/motor/src/curation.ts": 2,
+    "packages/motor/src/engine/common.ts": 3,
+    "packages/motor/src/engine/context.ts": 1,
+    "packages/motor/src/outsideContent.ts": 1,
+    "packages/motor/src/tools/commonManagement.ts": 3,
+    "packages/motor/src/tools/management.ts": 1,
+    "packages/motor/src/tools/wiki.ts": 1
   },
   "nome-antigo-do-repositorio": {},
   "timer-zero": {
@@ -88,7 +88,7 @@
     "apps/web/src/primitivas/Estados.tsx": 1,
     "apps/web/src/primitivas/Jardim.tsx": 1,
     "apps/web/src/primitivas/Modal.tsx": 1,
-    "packages/motor/src/conteudoDeFora.ts": 2
+    "packages/motor/src/outsideContent.ts": 2
   },
   "sem-any": {},
   "markdown-fora-de-docs": {
@@ -139,7 +139,7 @@
     "packages/mascote/src/engine/reactions.ts": 29,
     "packages/mascote/src/engine/shape.ts": 15,
     "packages/mascote/src/engine/vida.ts": 18,
-    "packages/motor/src/conteudoDeFora.ts": 2
+    "packages/motor/src/outsideContent.ts": 2
   },
   "remendo-de-ordem": {
     "apps/web/src/comum/BotaoDitar.tsx": 1,

@@ -243,6 +243,9 @@ const RESERVADAS: Record<string, string> = {
   extends: 'extending',
   eval: 'evaluate',
   escape: 'escapeText',
+  valueOf: 'valueFrom',
+  toString: 'stringify',
+  hasOwnProperty: 'ownsProperty',
   unescape: 'unescapeText',
   arguments: 'args',
   undefined: 'unset',
@@ -730,6 +733,13 @@ const membrosDe = (c: ts.Node): Set<string> => {
 
 const conflitoDeMembro = (h: Hierarquia, sf: ts.SourceFile, s: Simbolo): string | undefined => {
   const no = buscaNo(sf, s.posicao)
+  const interfacePai = no ? ts.findAncestor(no, ts.isInterfaceDeclaration) : undefined
+  if (interfacePai) {
+    const iguais = interfacePai.members.some(
+      (m) => m.name && ts.isIdentifier(m.name) && m.name.text === s.novo,
+    )
+    return iguais ? `membro ${s.novo} ja existe em ${interfacePai.name.text}` : undefined
+  }
   const classe = no ? ts.findAncestor(no, (n): n is ts.ClassLikeDeclaration => ts.isClassLike(n)) : undefined
   if (!classe) return undefined
   const familia = new Set<ts.Node>([classe, ...fecho(classe, h.bases), ...fecho(classe, h.derivadas)])
@@ -1161,6 +1171,96 @@ const contemPalavra = (texto: string, palavra: string): boolean => {
   }
 }
 
+const NOMES_DE_PACOTE: Record<string, string> = { tipos: 'types', motor: 'engine', mascote: 'mascot' }
+
+const renomeiaPacotes = (pacotes: string[]) => {
+  const rastreados = git(['ls-files'])
+    .split('\n')
+    .filter((f) => f && !f.startsWith('docs/adr/') && !f.startsWith('docs/renames/') && f !== 'bun.lock')
+    .filter((f) => ARQUIVOS_DE_TEXTO.test(f) || f === 'Dockerfile')
+  for (const antigo of pacotes) {
+    const novo = NOMES_DE_PACOTE[antigo]
+    if (!novo) throw new Error(`sem nome novo para o pacote ${antigo}`)
+    git(['mv', `packages/${antigo}`, `packages/${novo}`])
+  }
+  let n = 0
+  for (const rel of rastreados) {
+    const caminho = rel.replace(/^packages\/([a-z]+)\//, (m, p: string) =>
+      NOMES_DE_PACOTE[p] && pacotes.includes(p) ? `packages/${NOMES_DE_PACOTE[p]}/` : m,
+    )
+    const abs = join(RAIZ, caminho)
+    if (!existsSync(abs)) continue
+    const texto = readFileSync(abs, 'utf8')
+    let novo = texto
+    for (const antigo of pacotes) {
+      const depois = NOMES_DE_PACOTE[antigo] as string
+      novo = trocaTrecho(novo, `@broto/${antigo}`, `@broto/${depois}`)
+      novo = trocaTrecho(novo, `packages/${antigo}`, `packages/${depois}`)
+    }
+    if (novo !== texto) {
+      writeFileSync(abs, novo)
+      n++
+    }
+  }
+  console.log(`pacotes renomeados: ${pacotes.join(', ')}; ${n} arquivos atualizados`)
+}
+
+const renomeiaDobles = (pacotes: string[]) => {
+  const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${pacotes.join('-')}.json`)
+  const dados = JSON.parse(readFileSync(arq, 'utf8')) as {
+    aplicaveis: { antigo: string; novo: string; tipo: string; classePai?: string }[]
+  }
+  const porClasse = new Map<string, Map<string, string>>()
+  for (const a of dados.aplicaveis) {
+    if (a.tipo !== 'method' || !a.classePai) continue
+    const m = porClasse.get(a.classePai) ?? new Map<string, string>()
+    m.set(a.antigo, a.novo)
+    porClasse.set(a.classePai, m)
+  }
+  const arquivos = git(['ls-files'])
+    .split('\n')
+    .filter((f) => /\.test\.tsx?$/.test(f) || /\/(teste|test)\//.test(f))
+    .filter((f) => /\.tsx?$/.test(f))
+  let total = 0
+  for (const rel of arquivos) {
+    const abs = join(RAIZ, rel)
+    if (!existsSync(abs)) continue
+    const texto = readFileSync(abs, 'utf8')
+    const sf = ts.createSourceFile(abs, texto, ts.ScriptTarget.ES2023, true)
+    const edicoes: { inicio: number; fim: number; texto: string }[] = []
+    const visita = (no: ts.Node): void => {
+      if (ts.isAsExpression(no) && ts.isTypeReferenceNode(no.type) && ts.isIdentifier(no.type.typeName)) {
+        const mapa = porClasse.get(no.type.typeName.text)
+        let alvo: ts.Expression = no.expression
+        while (ts.isAsExpression(alvo) || ts.isParenthesizedExpression(alvo)) alvo = alvo.expression
+        if (mapa && ts.isObjectLiteralExpression(alvo)) {
+          for (const p of alvo.properties) {
+            if (
+              (ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p)) &&
+              ts.isIdentifier(p.name) &&
+              mapa.has(p.name.text)
+            )
+              edicoes.push({
+                inicio: p.name.getStart(sf),
+                fim: p.name.getEnd(),
+                texto: mapa.get(p.name.text) as string,
+              })
+          }
+        }
+      }
+      ts.forEachChild(no, visita)
+    }
+    visita(sf)
+    if (edicoes.length === 0) continue
+    let novo = texto
+    for (const e of edicoes.sort((a, b) => b.inicio - a.inicio))
+      novo = novo.slice(0, e.inicio) + e.texto + novo.slice(e.fim)
+    writeFileSync(abs, novo)
+    total += edicoes.length
+  }
+  console.log(`chaves de dobles de teste renomeadas: ${total}`)
+}
+
 const kebabParaCamel = (s: string) => s.replace(/-([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase())
 const camelParaKebab = (s: string, g: Glossario) =>
   separaTokens(s, g.unidades)
@@ -1408,6 +1508,10 @@ if (import.meta.main) {
       .filter(([t]) => !dic.has(t) && !g.manter.includes(t))
       .sort((a, b) => b[1] - a[1])
     console.log(desconhecidos.map(([t, n]) => `${t}:${n}`).join(' '))
+  } else if (comando === 'dobles') {
+    renomeiaDobles(resto)
+  } else if (comando === 'pacotes') {
+    renomeiaPacotes(resto)
   } else if (comando === 'textos') {
     atualizaTextos(resto)
   } else if (comando === 'restos') {

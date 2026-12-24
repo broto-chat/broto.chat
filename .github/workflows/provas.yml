@@ -8,8 +8,8 @@ on:
       - "broto.json"
       - "docs/mapa-de-funcoes.json"
       - "scripts/prova*.ts"
-      - "packages/motor/src/piloto.ts"
-      - "packages/motor/src/explorador.ts"
+      - "packages/motor/src/pilot.ts"
+      - "packages/motor/src/explorer.ts"
       - "broto.desempenho.json"
       - ".github/workflows/provas.yml"
   # Nightly explorer: every screen in the map, light and dark, desktop and phone.

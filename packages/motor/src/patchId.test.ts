@@ -4,29 +4,29 @@ import { join } from 'node:path'
 import { temporaryFolder } from '@broto/tipos/temporary'
 import { patchId } from './patchId'
 
-const pasta = realpathSync(temporaryFolder('broto-patch-'))
-process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
-const env = { PATH: process.env.PATH ?? '', HOME: pasta, GIT_CONFIG_NOSYSTEM: '1' }
+const folder = realpathSync(temporaryFolder('broto-patch-'))
+process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
+const env = { PATH: process.env.PATH ?? '', HOME: folder, GIT_CONFIG_NOSYSTEM: '1' }
 
-const sh = (c: string, cwd: string, entrada?: string) => {
+const sh = (c: string, cwd: string, input?: string) => {
   const p = Bun.spawnSync(['sh', '-c', c], {
     cwd,
     env,
     stdout: 'pipe',
     stderr: 'pipe',
-    ...(entrada === undefined ? {} : { stdin: Buffer.from(entrada) }),
+    ...(input === undefined ? {} : { stdin: Buffer.from(input) }),
   })
   return `${p.stdout}`
 }
 
-function repo(nome: string) {
-  const dir = join(pasta, nome)
+function repo(name: string) {
+  const dir = join(folder, name)
   mkdirSync(dir, { recursive: true })
   sh('git init -q -b main && git config user.email a@b.c && git config user.name a', dir)
   return dir
 }
 
-const doGit = (diff: string, dir: string) => sh('git patch-id --stable', dir, diff).split(' ')[0] || null
+const ofGit = (diff: string, dir: string) => sh('git patch-id --stable', dir, diff).split(' ')[0] || null
 
 describe('content patch-id', () => {
   test('same as git patch-id --stable, across several files, a rename and a new file', () => {
@@ -42,7 +42,7 @@ describe('content patch-id', () => {
     const diff = sh('git diff --no-color --no-ext-diff -M HEAD~1 HEAD', dir)
     expect(diff).toContain('rename from b.ts')
     expect(diff).toContain('Binary files')
-    expect(patchId(diff)).toBe(doGit(diff, dir))
+    expect(patchId(diff)).toBe(ofGit(diff, dir))
   })
 
   test('does not change with line position, index ids or file order', () => {
@@ -64,15 +64,15 @@ describe('content patch-id', () => {
       '+e',
       '',
     ]
-    const movido = um
+    const moved = um
       .join('\n')
       .replace('@@ -1,2 +1,2 @@', '@@ -10,2 +12,2 @@')
       .replace('1111111..2222222', 'aaaaaaa..bbbbbbb')
-    const trocado = [...um.slice(8, 15), ...um.slice(0, 8), ''].join('\n')
+    const swapped = [...um.slice(8, 15), ...um.slice(0, 8), ''].join('\n')
     const id = patchId(um.join('\n'))
     expect(id).toMatch(/^[0-9a-f]{40}$/)
-    expect(patchId(movido)).toBe(id)
-    expect(patchId(trocado)).toBe(id)
+    expect(patchId(moved)).toBe(id)
+    expect(patchId(swapped)).toBe(id)
     expect(patchId(um.join('\n').replace('+c', '+outro'))).not.toBe(id)
   })
 

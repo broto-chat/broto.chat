@@ -35,7 +35,7 @@ justification. **Never** use Mochi, the name, the sounds, the icons or the image
 ### 2.1 Risks we found in our code by comparing
 
 1. **Outside content reaches the model unmarked.** `abrir_pagina` strips only `<script>` and `<style>`
-   and delivers the rest (`packages/motor/src/ferramentas.ts`, near line 316); `navegador_ler`
+   and delivers the rest (`packages/motor/src/tools.ts`, near line 316); `navegador_ler`
    returns the page text directly. Hidden text (`display:none`, `aria-hidden`, color equal to the
    background, bidi or invisible characters) goes through whole. Team chat solved this in ADR 0117:
    a single HTML converter that discards what the person does not see, a cleaner for characters
@@ -43,7 +43,7 @@ justification. **Never** use Mochi, the name, the sounds, the icons or the image
    instructed to treat as data. Without that, a page can tell the agent to use the vault or call
    an API.
 2. **`chamar_api` and `abrir_pagina` reach any address.** With `sitesLiberados` empty
-   (default), `siteLiberado` allows everything (`ferramentas.ts`, line 1205): `localhost` (the server's own API),
+   (default), `releasedSite` allows everything (`ferramentas.ts`, line 1205): `localhost` (the server's own API),
    the VPS's internal network and the cloud metadata address (`169.254.169.254`). Team
    chat blocks private addresses, loopback, link-local, CGNAT and metadata by default, and
    allows exceptions by list (ADR 0210). The `urlSegura.ts` we have protects something else (the personal

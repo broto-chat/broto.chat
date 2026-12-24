@@ -4,52 +4,52 @@ import { temporaryFolder } from '@broto/tipos/temporary'
 import fc from 'fast-check'
 import { patchId } from './patchId'
 
-const pasta = realpathSync(temporaryFolder('broto-patch-fuzz-'))
-process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
-const env = { PATH: process.env.PATH ?? '', HOME: pasta, GIT_CONFIG_NOSYSTEM: '1' }
+const folder = realpathSync(temporaryFolder('broto-patch-fuzz-'))
+process.on('exit', () => rmSync(folder, { recursive: true, force: true }))
+const env = { PATH: process.env.PATH ?? '', HOME: folder, GIT_CONFIG_NOSYSTEM: '1' }
 
-const doGit = (diff: string) => {
-  const p = Bun.spawnSync(['git', 'patch-id', '--stable'], { cwd: pasta, env, stdin: Buffer.from(diff) })
+const ofGit = (diff: string) => {
+  const p = Bun.spawnSync(['git', 'patch-id', '--stable'], { cwd: folder, env, stdin: Buffer.from(diff) })
   return `${p.stdout}`.split(' ')[0] || null
 }
 
-interface Trecho {
+interface Snippet {
   inicio: number
   linhas: [' ' | '-' | '+', string][]
 }
-interface Arquivo {
+interface FileEntry {
   nome: string
   indice: string
-  trechos: Trecho[]
+  trechos: Snippet[]
 }
 
-const conteudo = fc.stringMatching(/^[a-z0-9{}();=.]( ?[a-z0-9{}();=.\t]){0,12}$/)
-const linha = fc.tuple(fc.constantFrom<' ' | '-' | '+'>(' ', '-', '+'), conteudo)
-const trecho = fc.record({
+const content = fc.stringMatching(/^[a-z0-9{}();=.]( ?[a-z0-9{}();=.\t]){0,12}$/)
+const line = fc.tuple(fc.constantFrom<' ' | '-' | '+'>(' ', '-', '+'), content)
+const snippet = fc.record({
   inicio: fc.integer({ min: 1, max: 900 }),
-  linhas: fc.array(linha, { minLength: 1, maxLength: 8 }).filter((l) => l.some(([s]) => s !== ' ')),
+  linhas: fc.array(line, { minLength: 1, maxLength: 8 }).filter((l) => l.some(([s]) => s !== ' ')),
 })
 const hexa = fc.stringMatching(/^[0-9a-f]{7}$/)
-const arquivos = fc.uniqueArray(
+const files = fc.uniqueArray(
   fc.record({
     nome: fc.stringMatching(/^[a-z]{1,8}\.ts$/),
     indice: hexa,
-    trechos: fc.array(trecho, { minLength: 1, maxLength: 3 }),
+    trechos: fc.array(snippet, { minLength: 1, maxLength: 3 }),
   }),
   { minLength: 1, maxLength: 4, selector: (a) => a.nome },
 )
 
-const escreve = (lista: Arquivo[]) =>
-  lista
+const write = (list: FileEntry[]) =>
+  list
     .flatMap((a) => [
       `diff --git a/${a.nome} b/${a.nome}`,
       `index ${a.indice}..${[...a.indice].reverse().join('')} 100644`,
       `--- a/${a.nome}`,
       `+++ b/${a.nome}`,
       ...a.trechos.flatMap((t) => {
-        const antes = t.linhas.filter(([s]) => s !== '+').length
-        const depois = t.linhas.filter(([s]) => s !== '-').length
-        return [`@@ -${t.inicio},${antes} +${t.inicio},${depois} @@`, ...t.linhas.map(([s, c]) => `${s}${c}`)]
+        const before = t.linhas.filter(([s]) => s !== '+').length
+        const after = t.linhas.filter(([s]) => s !== '-').length
+        return [`@@ -${t.inicio},${before} +${t.inicio},${after} @@`, ...t.linhas.map(([s, c]) => `${s}${c}`)]
       }),
     ])
     .map((l) => `${l}\n`)
@@ -58,9 +58,9 @@ const escreve = (lista: Arquivo[]) =>
 describe('patch-id fuzz', () => {
   test('same as git patch-id --stable on random diffs', () => {
     fc.assert(
-      fc.property(arquivos, (lista) => {
-        const diff = escreve(lista)
-        expect(patchId(diff)).toBe(doGit(diff))
+      fc.property(files, (list) => {
+        const diff = write(list)
+        expect(patchId(diff)).toBe(ofGit(diff))
       }),
       { numRuns: 60 },
     )
@@ -68,42 +68,42 @@ describe('patch-id fuzz', () => {
 
   test('does not change with file order, hunk position or index ids', () => {
     fc.assert(
-      fc.property(arquivos, fc.integer({ min: 1, max: 500 }), hexa, (lista, desvio, outro) => {
-        const mexido = [...lista].reverse().map((a) => ({
+      fc.property(files, fc.integer({ min: 1, max: 500 }), hexa, (list, detour, other) => {
+        const touched = [...list].reverse().map((a) => ({
           ...a,
-          indice: outro,
-          trechos: a.trechos.map((t) => ({ ...t, inicio: t.inicio + desvio })),
+          indice: other,
+          trechos: a.trechos.map((t) => ({ ...t, inicio: t.inicio + detour })),
         }))
-        expect(patchId(escreve(mexido))).toBe(patchId(escreve(lista)))
+        expect(patchId(write(touched))).toBe(patchId(write(list)))
       }),
     )
   })
 
   test('does not change with spaces inside lines', () => {
     fc.assert(
-      fc.property(arquivos, (lista) => {
-        const espacado = lista.map((a) => ({
+      fc.property(files, (list) => {
+        const spaced = list.map((a) => ({
           ...a,
           trechos: a.trechos.map((t) => ({
             ...t,
             linhas: t.linhas.map(([s, c]): [' ' | '-' | '+', string] => [s, `  ${c.split('').join(' ')}\t`]),
           })),
         }))
-        expect(patchId(escreve(espacado))).toBe(patchId(escreve(lista)))
+        expect(patchId(write(spaced))).toBe(patchId(write(list)))
       }),
     )
   })
 
   test('one extra line changes the patch-id', () => {
     fc.assert(
-      fc.property(arquivos, conteudo, (lista, extra) => {
-        const [primeiro, ...resto] = lista as [Arquivo, ...Arquivo[]]
-        const [t, ...outros] = primeiro.trechos as [Trecho, ...Trecho[]]
-        const mais = [
-          { ...primeiro, trechos: [{ ...t, linhas: [...t.linhas, ['+', `${extra}x`]] }, ...outros] },
-          ...resto,
+      fc.property(files, content, (list, extra) => {
+        const [first, ...rest] = list as [FileEntry, ...FileEntry[]]
+        const [t, ...other] = first.trechos as [Snippet, ...Snippet[]]
+        const more = [
+          { ...first, trechos: [{ ...t, linhas: [...t.linhas, ['+', `${extra}x`]] }, ...other] },
+          ...rest,
         ]
-        expect(patchId(escreve(mais as Arquivo[]))).not.toBe(patchId(escreve(lista)))
+        expect(patchId(write(more as FileEntry[]))).not.toBe(patchId(write(list)))
       }),
     )
   })

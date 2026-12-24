@@ -147,8 +147,8 @@ describe('routes and trigger', () => {
     if (!ev) throw new Error('sem evento')
     const rotina = banco.routine(r.id)
     if (!rotina) throw new Error('sem rotina')
-    const um = app.motor.disparaRotina(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
-    const dois = app.motor.disparaRotina(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
+    const um = app.motor.fireRoutine(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
+    const dois = app.motor.fireRoutine(rotina, ev.resumo, ev.chave, true, `${rotina.nome} · ${ev.chave}`)
     expect(um?.novo).toBe(true)
     expect(dois?.novo).toBe(false)
     expect(antes).toBe(0)
@@ -177,7 +177,7 @@ describe('routes and trigger', () => {
       return e
     }
     const rodou = async () => {
-      await app.motor.ocioso()
+      await app.motor.idle()
       return banco.runs(ws, { rotinaId: r.id, limite: 100 }).length
     }
 

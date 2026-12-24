@@ -85,7 +85,7 @@ describe('api', () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'escreva um relatório' })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ms = (await pede('GET', `/api/w/${ws}/conversations/${dm.id}/messages`)).dados
     expect(ms.at(-1).partes.some((p: { tipo: string }) => p.tipo === 'delivery')).toBe(true)
     const entregas = (await pede('GET', `/api/w/${ws}/deliveries`)).dados
@@ -103,12 +103,12 @@ describe('api', () => {
     await pede('POST', `/api/w/${ws}/conversations/${geral.id}/messages`, {
       texto: '@Seiva rode `echo oi-canal`',
     })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('rodar_comando')
     const r = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved', sempre: true })
     expect(r.status).toBe(200)
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ms = (await pede('GET', `/api/w/${ws}/conversations/${geral.id}/messages`)).dados
     expect(ms.at(-1).texto).toContain('oi-canal')
     const agente = (await pede('GET', `/api/w/${ws}/agents/${seiva.id}`)).dados.agente
@@ -119,7 +119,7 @@ describe('api', () => {
     const w = await pede('GET', `/api/w/${ws}`)
     const dm = w.dados.conversas.find((c: { tipo: string }) => c.tipo === 'direct')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave STRIPE_KEY' })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const [ap] = (await pede('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
     expect(ap.ferramenta).toBe('cofre_pedir')
     const sem = await pede('POST', `/api/w/${ws}/approvals/${ap.id}`, { decisao: 'approved' })
@@ -129,7 +129,7 @@ describe('api', () => {
       valor: 'sk_123segredo',
     })
     expect(r.status).toBe(200)
-    await app.motor.ocioso()
+    await app.motor.idle()
     const item = (await pede('GET', `/api/w/${ws}/vault`)).dados.find(
       (i: { nome: string }) => i.nome === 'STRIPE_KEY',
     )
@@ -148,7 +148,7 @@ describe('api', () => {
       })
     ).dados
     await pede('POST', `/api/w/${ws}/tasks/${t.id}/start`)
-    await app.motor.ocioso()
+    await app.motor.idle()
     const lista = (await pede('GET', `/api/w/${ws}/tasks`)).dados
     expect(lista.find((x: { id: string }) => x.id === t.id).estado).toBe('review')
   })
@@ -196,7 +196,7 @@ describe('api', () => {
     const painel = await pede('GET', `/api/w/${ws}`)
     const dm = painel.dados.conversas.find((c: { nome: string }) => c.nome === 'Seiva')
     await pede('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: '/resumo-diario de hoje' })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('Three lines.')
     expect(
@@ -244,7 +244,7 @@ describe('api', () => {
     expect((await pede('POST', '/api/trigger/errado')).status).toBe(404)
     const g = await app.app.request(new URL(r.dados.url).pathname, { method: 'POST', body: 'pedido #42' })
     expect(g.status).toBe(202)
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('pedido #42')
   })
@@ -269,7 +269,7 @@ describe('api', () => {
     expect((await app.app.request(new URL(t.dados.url).pathname, { method: 'POST', body: 'x' })).status).toBe(
       202,
     )
-    await app.motor.ocioso()
+    await app.motor.idle()
     const agenda = await pede('POST', `/api/w/${ws}/routines`, {
       agenteId: seiva.id,
       nome: 'Diária',
@@ -299,7 +299,7 @@ describe('api', () => {
     const r = await app.app.request(`/api/hook/${g.token}`, { method: 'POST', body: 'build 812 verde' })
     expect(r.status).toBe(202)
     expect(banco.watcher(v.id)?.estado).toBe('fired')
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ex = await pede('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('build 812 verde')
     expect((await app.app.request(`/api/hook/${g.token}?x=1`)).status).toBe(404)
@@ -317,7 +317,7 @@ describe('api', () => {
   })
 
   test('connections: local MCP connects, gives agents access, disconnects and leaves', async () => {
-    const servidor = join(import.meta.dir, '../../../packages/motor/src/teste/servidor-stdio.ts')
+    const servidor = join(import.meta.dir, '../../../packages/motor/src/test/stdio-server.ts')
     const http = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'X',

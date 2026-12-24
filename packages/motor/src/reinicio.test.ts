@@ -3,22 +3,22 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
-import { Motor } from './motor'
+import { Engine } from './engine'
 
-const pastas: string[] = []
-const motores: Motor[] = []
+const folders: string[] = []
+const engines: Engine[] = []
 afterEach(async () => {
   // espera qualquer execução em segundo plano antes de apagar o banco (evita "disk I/O error" solto)
-  await Promise.all(motores.splice(0).map((m) => m.ocioso()))
-  for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
+  await Promise.all(engines.splice(0).map((m) => m.idle()))
+  for (const p of folders.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
 /** Um "processo" do motor sobre o mesmo arquivo de banco: derrubar é abrir outro e largar o antigo. */
-function processo(arquivo: string, workerId: string) {
-  const db = new Db(arquivo)
+function processHandle(file: string, workerId: string) {
+  const db = new Db(file)
   const dataDir = temporaryFolder('broto-reinicio-')
-  pastas.push(dataDir)
-  const motor = new Motor({
+  folders.push(dataDir)
+  const engine = new Engine({
     db,
     dataDir,
     avisa: () => {},
@@ -29,18 +29,18 @@ function processo(arquivo: string, workerId: string) {
     leaseMs: 1000,
     juntaMs: 0,
   })
-  motores.push(motor)
-  return { db, motor }
+  engines.push(engine)
+  return { db, motor: engine }
 }
 
-function cena() {
+function scene() {
   const dir = temporaryFolder('broto-banco-')
-  pastas.push(dir)
-  const arquivo = join(dir, 'broto.db')
-  const a = processo(arquivo, 'a')
+  folders.push(dir)
+  const file = join(dir, 'broto.db')
+  const a = processHandle(file, 'a')
   const p = a.db.createPerson('a@b.c', 'Ana', 'x')
   const w = a.db.createWorkspace('Time', p.id)
-  const agente = a.db.createAgent(w.id, {
+  const agent = a.db.createAgent(w.id, {
     nome: 'Teo',
     funcao: 'Dev',
     cor: 'turquoise',
@@ -50,13 +50,13 @@ function cena() {
     acessos: { comandos: 'escrever' },
     responsavelId: p.id,
   })
-  const conversa = a.motor.direta(w.id, p.id, agente)
-  return { arquivo, a, p, w, agente, conversa }
+  const conversation = a.motor.direct(w.id, p.id, agent)
+  return { arquivo: file, a, p, w, agente: agent, conversa: conversation }
 }
 
 describe('engine crash and restart', () => {
   test('a run in the middle returns to the queue, warns in the conversation, leaves a trace and finishes', async () => {
-    const { arquivo, a, p, w, agente, conversa } = cena()
+    const { arquivo, a, p, w, agente, conversa } = scene()
     a.db.createMessage({ conversaId: conversa.id, autorTipo: 'person', autorId: p.id, texto: 'oi' })
     const e = a.db.createRun({
       workspaceId: w.id,
@@ -66,23 +66,23 @@ describe('engine crash and restart', () => {
     })
     // o processo "a" pegou o trabalho e caiu sem renovar o lease
     expect(a.db.getFromQueue('a', 1000)?.id).toBe(e.id)
-    const b = processo(arquivo, 'b')
+    const b = processHandle(arquivo, 'b')
     expect(b.db.getRun(e.id)?.estado).toBe('running')
-    b.motor.bate(Date.now() + 5000)
+    b.motor.hit(Date.now() + 5000)
     expect(b.db.getRun(e.id)?.estado).toBe('queued')
-    const aviso = b.db.messages(conversa.id).at(-1)
-    expect(aviso?.texto).toContain('reiniciado')
-    expect(aviso?.execucaoId).toBe(e.id)
+    const notice = b.db.messages(conversa.id).at(-1)
+    expect(notice?.texto).toContain('reiniciado')
+    expect(notice?.execucaoId).toBe(e.id)
     expect(b.db.events(w.id, 500).some((r) => r.tipo === 'execucao.interrompida')).toBe(true)
-    await b.motor.ocioso()
+    await b.motor.idle()
     expect(b.db.getRun(e.id)?.estado).toBe('ready')
     // outra batida não interrompe de novo
-    b.motor.bate(Date.now() + 9000)
+    b.motor.hit(Date.now() + 9000)
     expect(b.db.events(w.id, 500).filter((r) => r.tipo === 'execucao.interrompida')).toHaveLength(1)
   })
 
   test('a pending approval and a queued message survive the restart', async () => {
-    const { arquivo, a, p, w, agente, conversa } = cena()
+    const { arquivo, a, p, w, agente, conversa } = scene()
     a.db.createMessage({
       conversaId: conversa.id,
       autorTipo: 'person',
@@ -95,11 +95,11 @@ describe('engine crash and restart', () => {
       conversaId: conversa.id,
       pedido: 'rode `echo ola`',
     })
-    a.motor.enfileira(e)
-    await a.motor.ocioso()
+    a.motor.enqueue(e)
+    await a.motor.idle()
     expect(a.db.getRun(e.id)?.estado).toBe('waiting')
     // chega mais uma mensagem enquanto espera: fica na caixa de entrada
-    a.motor.recebe({
+    a.motor.receive({
       workspaceId: w.id,
       agenteId: agente.id,
       tipo: 'message',
@@ -107,14 +107,14 @@ describe('engine crash and restart', () => {
       texto: 'e depois?',
     })
     // reinício: outro processo, mesmo banco
-    const b = processo(arquivo, 'b')
-    b.motor.bate()
+    const b = processHandle(arquivo, 'b')
+    b.motor.hit()
     expect(b.db.getRun(e.id)?.estado).toBe('waiting')
-    const [ap] = b.db.approvals(w.id, 'pending')
-    expect(ap?.ferramenta).toBe('rodar_comando')
+    const [app] = b.db.approvals(w.id, 'pending')
+    expect(app?.ferramenta).toBe('rodar_comando')
     expect(b.db.inputEvents(w.id).filter((v) => v.estado === 'pending')).toHaveLength(1)
-    b.motor.decide(ap?.id ?? '', 'approved', p.id)
-    await b.motor.ocioso()
+    b.motor.decide(app?.id ?? '', 'approved', p.id)
+    await b.motor.idle()
     expect(b.db.getRun(e.id)?.estado).toBe('ready')
     expect(b.db.messages(conversa.id).some((m) => m.texto.includes('ola'))).toBe(true)
     expect(b.db.inputEvents(w.id).some((v) => v.estado === 'pending')).toBe(false)

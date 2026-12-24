@@ -12,7 +12,7 @@ interface Who {
   execucaoId: Id
 }
 
-export const quemDe = (ctx: {
+export const whoOf = (ctx: {
   agente: { workspaceId: Id; id: Id; nome: string }
   execucao: { id: Id }
 }): Who => ({
@@ -22,38 +22,38 @@ export const quemDe = (ctx: {
   execucaoId: ctx.execucao.id,
 })
 
-const doRepo = (repositorio: string): [string, string] => ['repositorio', repositorio.toLowerCase()]
+const ofRepo = (repository: string): [string, string] => ['repositorio', repository.toLowerCase()]
 
-export function contractNudge(db: Db, quem: Who, repositorio: string, agora = Date.now()): string {
-  if (db.events(quem.workspaceId, 1, { tipo: PROPOSED, dado: doRepo(repositorio) }).length) return ''
-  const recente = db.events(quem.workspaceId, 1, {
+export function contractNudge(db: Db, who: Who, repository: string, now = Date.now()): string {
+  if (db.events(who.workspaceId, 1, { tipo: PROPOSED, dado: ofRepo(repository) }).length) return ''
+  const recent = db.events(who.workspaceId, 1, {
     tipo: SUGGESTED,
-    dado: doRepo(repositorio),
-    desde: agora - SUGGEST_AGAIN_AFTER_MS,
+    dado: ofRepo(repository),
+    desde: now - SUGGEST_AGAIN_AFTER_MS,
   })
-  if (recente.length) return ''
+  if (recent.length) return ''
   db.register({
-    workspaceId: quem.workspaceId,
+    workspaceId: who.workspaceId,
     tipo: SUGGESTED,
     atorTipo: 'agent',
-    atorId: quem.agenteId,
-    resumo: `${quem.agenteNome} was told ${repositorio} has no project contract`,
-    dados: { repositorio: repositorio.toLowerCase(), execucaoId: quem.execucaoId },
+    atorId: who.agenteId,
+    resumo: `${who.agenteNome} was told ${repository} has no project contract`,
+    dados: { repositorio: repository.toLowerCase(), execucaoId: who.execucaoId },
   })
   return (
-    `\n${repositorio} has no project contract (broto.json). Keep this task as it is, and when its PR is out, open a separate one that creates the contract: ` +
+    `\n${repository} has no project contract (broto.json). Keep this task as it is, and when its PR is out, open a separate one that creates the contract: ` +
     'preparar_copia on a new branch (like chore/broto-contract), propose_contract there, verificar_projeto, and a PR with only broto.json and the ratchet, never mixed into a task PR. ' +
     'The person reviews it; closing it is a no, and broto does not bring it up again.'
   )
 }
 
-export function recordProposed(db: Db, quem: Who, repositorio: string) {
+export function recordProposed(db: Db, who: Who, repository: string) {
   db.register({
-    workspaceId: quem.workspaceId,
+    workspaceId: who.workspaceId,
     tipo: PROPOSED,
     atorTipo: 'agent',
-    atorId: quem.agenteId,
-    resumo: `${quem.agenteNome} proposed the project contract of ${repositorio}`,
-    dados: { repositorio: repositorio.toLowerCase(), execucaoId: quem.execucaoId },
+    atorId: who.agenteId,
+    resumo: `${who.agenteNome} proposed the project contract of ${repository}`,
+    dados: { repositorio: repository.toLowerCase(), execucaoId: who.execucaoId },
   })
 }

@@ -174,7 +174,7 @@ export function rotas({
       }
     }
     for (const a of alvos.values()) {
-      motor.recebe({
+      motor.receive({
         workspaceId: ws.id,
         agenteId: a.id,
         tipo: 'message',

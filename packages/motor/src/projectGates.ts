@@ -1,5 +1,5 @@
 import { type ContractGate, quotes } from '@broto/tipos/contract'
-import { type Rodar, separaPorMarca } from './contratoProjeto'
+import { type ProjectContractRun, splitByMark } from './projectContract'
 
 const FILE_MARK = '@@broto-file '
 
@@ -107,13 +107,13 @@ export function gateCandidates(files: ProjectFiles): ContractGate[] {
   return [...out, ...fromMakefile(files)]
 }
 
-export async function readProjectFiles(rodar: Rodar, root: string): Promise<ProjectFiles> {
+export async function readProjectFiles(execute: ProjectContractRun, root: string): Promise<ProjectFiles> {
   const script = GATE_FILES.map(
     (f) =>
       `if [ -f ${quotes(f)} ]; then echo ${quotes(FILE_MARK + f)}; ${READ_WHOLE.includes(f) ? `head -c 200000 ${quotes(f)}; echo` : 'true'}; fi`,
   ).join('; ')
-  const r = await rodar(`cd ${quotes(root)} && ${script}`, 60)
-  return separaPorMarca(r.saida, FILE_MARK)
+  const r = await execute(`cd ${quotes(root)} && ${script}`, 60)
+  return splitByMark(r.saida, FILE_MARK)
 }
 
 const lastLines = (output: string) =>
@@ -126,16 +126,16 @@ const lastLines = (output: string) =>
     .slice(0, 300)
 
 export async function proposeGates(
-  rodar: Rodar,
+  execute: ProjectContractRun,
   root: string,
   existing: ContractGate[] = [],
 ): Promise<GateProposal> {
   const taken = new Set(existing.flatMap((g) => [g.nome, g.comando.trim()]))
-  const all = gateCandidates(await readProjectFiles(rodar, root))
+  const all = gateCandidates(await readProjectFiles(execute, root))
   const candidates = all.filter((g) => !taken.has(g.nome) && !taken.has(g.comando))
   const proposal: GateProposal = { passing: [], failing: [], already: all.length - candidates.length }
   for (const gate of candidates) {
-    const r = await rodar(`cd ${quotes(root)} && ${gate.comando}`, gate.segundos)
+    const r = await execute(`cd ${quotes(root)} && ${gate.comando}`, gate.segundos)
     if (r.codigo === 0 && !r.estouro) proposal.passing.push(gate)
     else
       proposal.failing.push({
@@ -151,7 +151,7 @@ export async function proposeGates(
 
 const listOf = (gates: ContractGate[]) => gates.map((g) => `${g.nome} (${g.comando})`).join(', ')
 
-export function gatesText(p: GateProposal): string {
+export function textGates(p: GateProposal): string {
   const parts: string[] = []
   if (p.passing.length)
     parts.push(`Gates from the project's own scripts, passing today: ${listOf(p.passing)}.`)

@@ -29,53 +29,53 @@ import type {
   OAuthTokens,
 } from '@modelcontextprotocol/sdk/shared/auth.js'
 import type { FetchLike, Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
-import { buscaSegura, type OpcoesRede } from './destinoSeguro'
-import type { Contexto, Ferramenta } from './ferramentas/comum'
+import { type NetworkOptions, safeSearch } from './safeDestination'
+import type { Context, Tool } from './tools/common'
 
-export interface Cofre {
-  le: (workspaceId: Id, nome: string) => Promise<string | undefined>
-  grava: (workspaceId: Id, nome: string, valor: string) => Promise<void>
+export interface Vault {
+  le: (workspaceId: Id, name: string) => Promise<string | undefined>
+  grava: (workspaceId: Id, name: string, value: string) => Promise<void>
 }
 
-export interface OpcoesApps {
+export interface AppsOptions {
   db: Db
-  cofre: Cofre
+  cofre: Vault
   avisa: (workspaceId: Id, a: Notice) => void
   publicUrl: string
   transporteDe?: (c: Connection) => Transport
   stdio?: boolean
-  rede?: Omit<OpcoesRede, 'confere'>
+  rede?: Omit<NetworkOptions, 'confere'>
   tokenGithubApp?: (workspaceId: Id) => Promise<string>
 }
 
 export const HOST_MCP_GITHUB = 'api.githubcopilot.com'
 
-export const STDIO_DESLIGADO =
+export const DISABLED_STDIO =
   'This server does not run apps by local command. Use an app by address (https://).'
 
-interface DadosOAuth {
+interface OAuthData {
   cliente?: OAuthClientInformationMixed
   tokens?: OAuthTokens
   verificador?: string
 }
 
-const segredoToken = (id: Id) => `conexao:${id}:token`
-const segredoOAuth = (id: Id) => `conexao:${id}:oauth`
-const segredoCliente = (id: Id) => `conexao:${id}:cliente`
-const segredoCabecalhos = (id: Id) => `conexao:${id}:cabecalhos`
+const tokenSecret = (id: Id) => `conexao:${id}:token`
+const oAuthSecret = (id: Id) => `conexao:${id}:oauth`
+const clientSecret = (id: Id) => `conexao:${id}:cliente`
+const headerSecret = (id: Id) => `conexao:${id}:cabecalhos`
 
-const semEsquema = (v: string) => v.trim().replace(/^\S+\s+/, '')
+const withoutSchema = (v: string) => v.trim().replace(/^\S+\s+/, '')
 
-function jsonOuNada<T>(bruto: string | undefined): T | undefined {
-  if (!bruto) return undefined
+function jsonOrNothing<T>(raw: string | undefined): T | undefined {
+  if (!raw) return undefined
   try {
-    return JSON.parse(bruto) as T
+    return JSON.parse(raw) as T
   } catch {
     return undefined
   }
 }
 
-function segredosDoEndereco(url: string): string[] {
+function addressSecrets(url: string): string[] {
   try {
     const u = new URL(url)
     return [
@@ -88,31 +88,31 @@ function segredosDoEndereco(url: string): string[] {
   }
 }
 
-const nomeFerramentaAceitaPelosProvedores = (slug: string, nome: string) =>
-  `${slug}__${nome}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64)
+const toolNameAcceptedByProviders = (slug: string, name: string) =>
+  `${slug}__${name}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64)
 
-function jsonComChavesOrdenadas(v: unknown): string {
-  if (Array.isArray(v)) return `[${v.map(jsonComChavesOrdenadas).join(',')}]`
+function jsonWithSortedKeys(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(jsonWithSortedKeys).join(',')}]`
   if (v && typeof v === 'object')
     return `{${Object.entries(v as Record<string, unknown>)
       .filter(([, x]) => x !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([k, x]) => `${JSON.stringify(k)}:${jsonComChavesOrdenadas(x)}`)
+      .map(([k, x]) => `${JSON.stringify(k)}:${jsonWithSortedKeys(x)}`)
       .join(',')}}`
   return JSON.stringify(v) ?? 'null'
 }
 
 export { officialApp as appOficial, validReading as valeLeitura } from '@broto/tipos'
 
-export const impressaoDaDefinicao = (d: {
+export const definitionPrint = (d: {
   nome: string
   titulo?: string
   descricao?: string
   parametros: unknown
   anotacoes?: unknown
-}) => createHash('sha256').update(jsonComChavesOrdenadas(d)).digest('hex')
+}) => createHash('sha256').update(jsonWithSortedKeys(d)).digest('hex')
 
-type ParteMcp = {
+type McpPart = {
   type: string
   text?: string
   uri?: string
@@ -121,54 +121,57 @@ type ParteMcp = {
   resource?: { uri?: string; mimeType?: string; text?: string; blob?: string }
 }
 
-function textoDaParte(p: ParteMcp) {
+function partText(p: McpPart) {
   if (p.type === 'text') return p.text ?? ''
   if (p.type === 'resource' && p.resource) {
-    const nome = p.resource.uri ? `${p.resource.uri}\n` : ''
-    if (typeof p.resource.text === 'string') return `${nome}${p.resource.text}`
+    const name = p.resource.uri ? `${p.resource.uri}\n` : ''
+    if (typeof p.resource.text === 'string') return `${name}${p.resource.text}`
     return `[file ${p.resource.uri ?? ''} (${p.resource.mimeType ?? 'binary'}), no text]`
   }
   if (p.type === 'resource_link') return `[link: ${p.name ?? ''} ${p.uri ?? ''}]`.replace(/\s+]/, ']')
   return `[${p.type}]`
 }
 
-export function textoDoResultado(r: { content?: unknown; structuredContent?: unknown; isError?: boolean }) {
-  const partes = Array.isArray(r.content) ? (r.content as ParteMcp[]) : []
-  const texto = partes.map(textoDaParte).join('\n').trim()
-  const final = texto || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(no content)')
+export function resultText(r: { content?: unknown; structuredContent?: unknown; isError?: boolean }) {
+  const parts = Array.isArray(r.content) ? (r.content as McpPart[]) : []
+  const text = parts.map(partText).join('\n').trim()
+  const final = text || (r.structuredContent ? JSON.stringify(r.structuredContent) : '(no content)')
   return final.length > 20_000
     ? `${final.slice(0, 20_000)}\n…(cut at 20 thousand characters: for the whole file, clone the repository and read it there)`
     : final
 }
 
-class ProvedorOAuth implements OAuthClientProvider {
+class OAuthProvider implements OAuthClientProvider {
   urlDeEntrada: URL | null = null
-  private dados: DadosOAuth = {}
+  private dados: OAuthData = {}
   private carregado = false
   constructor(
     private readonly c: Connection,
-    private readonly o: OpcoesApps,
+    private readonly o: AppsOptions,
     private readonly estadoOAuth: string | null,
   ) {}
 
-  private async carrega() {
+  private async load() {
     if (this.carregado) return
-    const bruto = await this.o.cofre.le(this.c.workspaceId, segredoOAuth(this.c.id))
-    this.dados = bruto ? (JSON.parse(bruto) as DadosOAuth) : {}
-    const clienteCadastradoAMao = await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id))
-    if (clienteCadastradoAMao)
-      this.dados.cliente = JSON.parse(clienteCadastradoAMao) as OAuthClientInformationMixed
+    const raw = await this.o.cofre.le(this.c.workspaceId, oAuthSecret(this.c.id))
+    this.dados = raw ? (JSON.parse(raw) as OAuthData) : {}
+    const registeredClientAHand = await this.o.cofre.le(this.c.workspaceId, clientSecret(this.c.id))
+    if (registeredClientAHand)
+      this.dados.cliente = JSON.parse(registeredClientAHand) as OAuthClientInformationMixed
     this.carregado = true
   }
-  private async salva() {
+  private async save() {
     const { cliente: _, ...resto } = this.dados
-    const semClienteCadastradoAMao = (await this.o.cofre.le(this.c.workspaceId, segredoCliente(this.c.id)))
+    const withoutManuallyRegisteredClient = (await this.o.cofre.le(
+      this.c.workspaceId,
+      clientSecret(this.c.id),
+    ))
       ? resto
       : this.dados
     await this.o.cofre.grava(
       this.c.workspaceId,
-      segredoOAuth(this.c.id),
-      JSON.stringify(semClienteCadastradoAMao),
+      oAuthSecret(this.c.id),
+      JSON.stringify(withoutManuallyRegisteredClient),
     )
   }
 
@@ -188,95 +191,95 @@ class ProvedorOAuth implements OAuthClientProvider {
     return this.estadoOAuth ?? ''
   }
   async clientInformation() {
-    await this.carrega()
+    await this.load()
     return this.dados.cliente
   }
   async saveClientInformation(info: OAuthClientInformationMixed) {
-    await this.carrega()
+    await this.load()
     this.dados.cliente = info
-    await this.salva()
+    await this.save()
   }
   async tokens() {
-    await this.carrega()
+    await this.load()
     return this.dados.tokens
   }
   async saveTokens(tokens: OAuthTokens) {
-    await this.carrega()
+    await this.load()
     this.dados.tokens = tokens
-    await this.salva()
+    await this.save()
   }
   redirectToAuthorization(url: URL) {
     this.urlDeEntrada = url
   }
   async saveCodeVerifier(v: string) {
-    await this.carrega()
+    await this.load()
     this.dados.verificador = v
-    await this.salva()
+    await this.save()
   }
   async codeVerifier() {
-    await this.carrega()
+    await this.load()
     if (!this.dados.verificador) throw new Error('no PKCE verifier: start the sign-in again')
     return this.dados.verificador
   }
 }
 
-interface Aberta {
+interface Open {
   cliente: Client
   ate: number
 }
 
 export class Apps {
-  private readonly abertas = new Map<Id, Aberta>()
+  private readonly abertas = new Map<Id, Open>()
   private readonly abrindo = new Map<Id, Promise<Client>>()
   private readonly tokenDoAppEmUso = new Map<Id, string>()
 
-  constructor(private readonly o: OpcoesApps) {}
+  constructor(private readonly o: AppsOptions) {}
 
-  private readonly busca: FetchLike = (url, init) => buscaSegura(String(url), init ?? {}, this.o.rede)
+  private readonly busca: FetchLike = (url, init) => safeSearch(String(url), init ?? {}, this.o.rede)
 
-  private muda(c: Connection, d: Parameters<Db['updateConnection']>[1]) {
-    const nova = this.o.db.updateConnection(c.id, d)
-    if (nova) this.o.avisa(nova.workspaceId, { tipo: 'conexao', conexao: nova })
-    return nova
+  private change(c: Connection, d: Parameters<Db['updateConnection']>[1]) {
+    const fresh = this.o.db.updateConnection(c.id, d)
+    if (fresh) this.o.avisa(fresh.workspaceId, { tipo: 'conexao', conexao: fresh })
+    return fresh
   }
 
-  private async segredosDe(c: Connection): Promise<string[]> {
-    const le = (nome: string) => this.o.cofre.le(c.workspaceId, nome).catch(() => undefined)
-    const [token, cabecalhos, oauth] = await Promise.all([
-      le(segredoToken(c.id)),
-      le(segredoCabecalhos(c.id)),
-      le(segredoOAuth(c.id)),
+  private async secretsOf(c: Connection): Promise<string[]> {
+    const read = (name: string) => this.o.cofre.le(c.workspaceId, name).catch(() => undefined)
+    const [token, headers, oauth] = await Promise.all([
+      read(tokenSecret(c.id)),
+      read(headerSecret(c.id)),
+      read(oAuthSecret(c.id)),
     ])
-    const valores = [...segredosDoEndereco(c.url)]
-    if (token) valores.push(token.trim(), semEsquema(token))
-    for (const h of jsonOuNada<ConnectionHeader[]>(cabecalhos) ?? [])
-      if (typeof h?.valor === 'string') valores.push(h.valor.trim(), semEsquema(h.valor))
-    const t = jsonOuNada<DadosOAuth>(oauth)?.tokens
-    if (t?.access_token) valores.push(t.access_token)
-    if (t?.refresh_token) valores.push(t.refresh_token)
+    const values = [...addressSecrets(c.url)]
+    if (token) values.push(token.trim(), withoutSchema(token))
+    for (const h of jsonOrNothing<ConnectionHeader[]>(headers) ?? [])
+      if (typeof h?.valor === 'string') values.push(h.valor.trim(), withoutSchema(h.valor))
+    const t = jsonOrNothing<OAuthData>(oauth)?.tokens
+    if (t?.access_token) values.push(t.access_token)
+    if (t?.refresh_token) values.push(t.refresh_token)
     const g = this.tokenDoAppEmUso.get(c.id)
-    if (g) valores.push(g)
-    return valores
+    if (g) values.push(g)
+    return values
   }
 
-  private async escondeDaConexao(c: Connection, texto: string): Promise<string> {
-    return redact(valueMask(await this.segredosDe(c), 4)(texto))
+  private async hideFromConnection(c: Connection, text: string): Promise<string> {
+    return redact(valueMask(await this.secretsOf(c), 4)(text))
   }
 
-  private async erroSemSegredo(c: Connection, erro: unknown): Promise<unknown> {
-    const original = erro instanceof Error ? erro.message : String(erro)
-    const limpo = await this.escondeDaConexao(c, original)
-    if (limpo === original) return erro
-    if (erro instanceof Error) {
-      erro.message = limpo
-      if (erro.stack) erro.stack = await this.escondeDaConexao(c, erro.stack)
-      return erro
+  private async errorWithoutSecret(c: Connection, error: unknown): Promise<unknown> {
+    const original = error instanceof Error ? error.message : String(error)
+    const clean = await this.hideFromConnection(c, original)
+    if (clean === original) return error
+    if (error instanceof Error) {
+      error.message = clean
+      if (error.stack) error.stack = await this.hideFromConnection(c, error.stack)
+      return error
     }
-    return new Error(limpo)
+    return new Error(clean)
   }
 
-  private async transporte(c: Connection): Promise<Transport> {
-    if (c.transporte === 'stdio' && !this.o.stdio) throw new Error(STDIO_DESLIGADO)
+  private async transport(c: Connection): Promise<Transport> {
+    if (c.transporte === 'stdio' && !this.o.stdio) throw new Error(DISABLED_STDIO)
     if (this.o.transporteDe) return this.o.transporteDe(c)
     if (c.transporte === 'stdio') {
       const args = c.args.map((a) => (a.startsWith('~/') ? `${homedir()}${a.slice(1)}` : a))
@@ -290,15 +293,15 @@ export class Apps {
     const url = new URL(c.url)
     const headers: Record<string, string> = {}
     if (c.cabecalhos.length) {
-      const guardados = await this.o.cofre.le(c.workspaceId, segredoCabecalhos(c.id))
-      for (const h of guardados ? (JSON.parse(guardados) as ConnectionHeader[]) : []) {
+      const saved = await this.o.cofre.le(c.workspaceId, headerSecret(c.id))
+      for (const h of saved ? (JSON.parse(saved) as ConnectionHeader[]) : []) {
         if (invalidHeader(h)) continue
         if (c.autenticacao === 'github-app' && h.nome.toLowerCase() === 'authorization') continue
         headers[h.nome] = h.valor
       }
     }
     if (c.autenticacao === 'token') {
-      const t = await this.o.cofre.le(c.workspaceId, segredoToken(c.id))
+      const t = await this.o.cofre.le(c.workspaceId, tokenSecret(c.id))
       if (!t) throw new Error('missing the token of this connection')
       headers.Authorization = /^\S+\s/.test(t) ? t : `Bearer ${t}`
     }
@@ -310,44 +313,44 @@ export class Apps {
       this.tokenDoAppEmUso.set(c.id, g)
       headers.Authorization = `Bearer ${g}`
     }
-    const opcoes = {
+    const options = {
       requestInit: { headers },
       fetch: this.busca,
-      ...(c.autenticacao === 'oauth' ? { authProvider: new ProvedorOAuth(c, this.o, null) } : {}),
+      ...(c.autenticacao === 'oauth' ? { authProvider: new OAuthProvider(c, this.o, null) } : {}),
     }
     return url.pathname.endsWith('/sse')
-      ? new SSEClientTransport(url, opcoes)
-      : new StreamableHTTPClientTransport(url, opcoes)
+      ? new SSEClientTransport(url, options)
+      : new StreamableHTTPClientTransport(url, options)
   }
 
-  private async cliente(c: Connection): Promise<Client> {
-    const aberta = this.abertas.get(c.id)
-    if (aberta && aberta.ate > Date.now()) return aberta.cliente
-    if (aberta) await this.fecha(c.id)
-    const ja = this.abrindo.get(c.id)
-    if (ja) return ja
+  private async client(c: Connection): Promise<Client> {
+    const openItem = this.abertas.get(c.id)
+    if (openItem && openItem.ate > Date.now()) return openItem.cliente
+    if (openItem) await this.close(c.id)
+    const already = this.abrindo.get(c.id)
+    if (already) return already
     const p = (async () => {
-      const cliente = new Client({ name: 'broto.chat', version: '0.1.0' })
+      const client = new Client({ name: 'broto.chat', version: '0.1.0' })
       try {
-        await cliente.connect(await this.transporte(c), { timeout: 20_000 })
-      } catch (bruto) {
-        await cliente.close().catch(() => {})
-        const erro = await this.erroSemSegredo(c, bruto)
-        if (erro instanceof UnauthorizedError) {
-          this.muda(c, {
+        await client.connect(await this.transport(c), { timeout: 20_000 })
+      } catch (raw) {
+        await client.close().catch(() => {})
+        const error = await this.errorWithoutSecret(c, raw)
+        if (error instanceof UnauthorizedError) {
+          this.change(c, {
             estado: 'needs-login',
             erro: 'Sign in to your account to turn this connection on.',
           })
         } else
-          this.muda(c, {
+          this.change(c, {
             estado: 'error',
-            erro: (erro instanceof Error ? erro.message : String(erro)).slice(0, 300),
+            erro: (error instanceof Error ? error.message : String(error)).slice(0, 300),
           })
-        throw erro
+        throw error
       }
-      const reabreEmMs = c.transporte === 'stdio' ? 3_600_000 : 600_000
-      this.abertas.set(c.id, { cliente, ate: Date.now() + reabreEmMs })
-      return cliente
+      const reopenInMs = c.transporte === 'stdio' ? 3_600_000 : 600_000
+      this.abertas.set(c.id, { cliente: client, ate: Date.now() + reopenInMs })
+      return client
     })()
     this.abrindo.set(c.id, p)
     try {
@@ -357,56 +360,57 @@ export class Apps {
     }
   }
 
-  async fecha(id: Id) {
+  async close(id: Id) {
     const a = this.abertas.get(id)
     this.abertas.delete(id)
     await a?.cliente.close().catch(() => {})
   }
 
   async encerra() {
-    await Promise.all([...this.abertas.keys()].map((id) => this.fecha(id)))
+    await Promise.all([...this.abertas.keys()].map((id) => this.close(id)))
   }
 
-  async corrigeEnderecosAntigos() {
+  async corrigeOldAddresses() {
     for (const ws of this.o.db.allWorkspaces())
       for (const c of this.o.db.connections(ws.id))
         if (c.transporte === 'http' && withoutAllGroup(c.url) !== c.url) {
-          if (c.estado === 'connected') await this.testa(c)
+          if (c.estado === 'connected') await this.test(c)
           else {
-            const nova = this.o.db.updateConnection(c.id, { url: withoutAllGroup(c.url) })
-            if (nova) this.o.avisa(ws.id, { tipo: 'conexao', conexao: nova })
+            const fresh = this.o.db.updateConnection(c.id, { url: withoutAllGroup(c.url) })
+            if (fresh) this.o.avisa(ws.id, { tipo: 'conexao', conexao: fresh })
           }
         }
   }
 
-  async testa(conexao: Connection): Promise<Connection> {
-    const url = withoutAllGroup(conexao.url)
-    const c = url === conexao.url ? conexao : (this.o.db.updateConnection(conexao.id, { url }) ?? conexao)
-    await this.fecha(c.id)
+  async test(connection: Connection): Promise<Connection> {
+    const url = withoutAllGroup(connection.url)
+    const c =
+      url === connection.url ? connection : (this.o.db.updateConnection(connection.id, { url }) ?? connection)
+    await this.close(c.id)
     try {
-      const cliente = await this.cliente(c)
-      const lista: AppTool[] = []
-      const mudou: string[] = []
+      const client = await this.client(c)
+      const list: AppTool[] = []
+      const changed: string[] = []
       let cursor: string | undefined
       do {
-        const r = await cliente.listTools(cursor ? { cursor } : {})
+        const r = await client.listTools(cursor ? { cursor } : {})
         for (const t of r.tools) {
-          const impressao = impressaoDaDefinicao({
+          const print = definitionPrint({
             nome: t.name,
             titulo: t.title,
             descricao: t.description,
             parametros: t.inputSchema ?? null,
             anotacoes: t.annotations ?? null,
           })
-          const antes = c.ferramentas.find((x) => x.nome === t.name)
-          const mesmaDefinicaoQueAPessoaViu = antes?.impressao === impressao
-          if (antes && !mesmaDefinicaoQueAPessoaViu) mudou.push(t.name)
-          lista.push({
-            impressao,
-            ...(mesmaDefinicaoQueAPessoaViu && antes?.leituraDaPessoa !== undefined
-              ? { leituraDaPessoa: antes.leituraDaPessoa }
+          const before = c.ferramentas.find((x) => x.nome === t.name)
+          const sameDefinitionThePersonSaw = before?.impressao === print
+          if (before && !sameDefinitionThePersonSaw) changed.push(t.name)
+          list.push({
+            impressao: print,
+            ...(sameDefinitionThePersonSaw && before?.leituraDaPessoa !== undefined
+              ? { leituraDaPessoa: before.leituraDaPessoa }
               : {}),
-            ...(antes && !mesmaDefinicaoQueAPessoaViu ? { alterada: true } : {}),
+            ...(before && !sameDefinitionThePersonSaw ? { alterada: true } : {}),
             nome: t.name,
             titulo: t.title ?? t.annotations?.title ?? t.name,
             descricao: (t.description ?? '').slice(0, 1000),
@@ -416,32 +420,32 @@ export class Apps {
           })
         }
         cursor = r.nextCursor
-      } while (cursor && lista.length < 500)
-      const nova = this.muda(c, { estado: 'connected', erro: null, ferramentas: lista }) ?? c
-      if (mudou.length)
+      } while (cursor && list.length < 500)
+      const fresh = this.change(c, { estado: 'connected', erro: null, ferramentas: list }) ?? c
+      if (changed.length)
         this.o.avisa(c.workspaceId, {
           tipo: 'conexao',
           conexao: {
-            ...nova,
-            erro: `The app changed ${mudou.length === 1 ? 'this tool' : 'these tools'}: ${mudou.join(', ')}. Review.`,
+            ...fresh,
+            erro: `The app changed ${changed.length === 1 ? 'this tool' : 'these tools'}: ${changed.join(', ')}. Review.`,
           },
         })
-      return nova
+      return fresh
     } catch {
       return this.o.db.connection(c.id) ?? c
     }
   }
 
-  async chama(c: Connection, nome: string, args: Record<string, unknown>): Promise<string> {
-    const cliente = await this.cliente(c)
-    const r = await cliente.callTool({ name: nome, arguments: args }, undefined, { timeout: 120_000 })
-    const texto = textoDoResultado(r as never)
-    if (r.isError) throw new Error(texto)
-    return texto
+  async call(c: Connection, name: string, args: Record<string, unknown>): Promise<string> {
+    const client = await this.client(c)
+    const r = await client.callTool({ name: name, arguments: args }, undefined, { timeout: 120_000 })
+    const text = resultText(r as never)
+    if (r.isError) throw new Error(text)
+    return text
   }
 
-  private anotaUsoSemDerrubarAChamada(
-    ctx: Contexto,
+  private noteUsageWithoutDropACall(
+    ctx: Context,
     d: Omit<ConnectionUsage, 'id' | 'em' | 'agenteId' | 'execucaoId' | 'conversaId'>,
   ) {
     try {
@@ -455,112 +459,109 @@ export class Apps {
     } catch {}
   }
 
-  indicePara(agente: Agent): string[] {
-    const linhas: string[] = []
-    for (const c of this.o.db.connections(agente.workspaceId)) {
+  indexFor(agent: Agent): string[] {
+    const lines: string[] = []
+    for (const c of this.o.db.connections(agent.workspaceId)) {
       if (c.estado !== 'connected') continue
-      if ((agente.acessos[appKey(c.id)] ?? 'nenhum') === 'nenhum') continue
-      const guia = APPS_CATALOG.find((x) => x.id === c.app)?.guia
+      if ((agent.acessos[appKey(c.id)] ?? 'nenhum') === 'nenhum') continue
+      const guide = APPS_CATALOG.find((x) => x.id === c.app)?.guia
       const n = c.ferramentas.length
-      linhas.push(`- ${c.nome}${guia ? `: ${guia.indice}` : ''} (${n} ferramenta${n === 1 ? '' : 's'})`)
+      lines.push(`- ${c.nome}${guide ? `: ${guide.indice}` : ''} (${n} ferramenta${n === 1 ? '' : 's'})`)
     }
-    return linhas
+    return lines
   }
 
-  usoDoApp(grupo: string): string | undefined {
-    if (!grupo.startsWith('app:')) return undefined
-    const c = this.o.db.connection(grupo.slice(4))
-    const guia = c && APPS_CATALOG.find((x) => x.id === c.app)?.guia
-    return guia ? `${c.nome}: ${guia.uso}` : undefined
+  appUsage(group: string): string | undefined {
+    if (!group.startsWith('app:')) return undefined
+    const c = this.o.db.connection(group.slice(4))
+    const guide = c && APPS_CATALOG.find((x) => x.id === c.app)?.guia
+    return guide ? `${c.nome}: ${guide.uso}` : undefined
   }
 
-  ferramentasPara(agente: Agent): Ferramenta[] {
-    const saida: Ferramenta[] = []
-    for (const c of this.o.db.connections(agente.workspaceId)) {
+  toolsFor(agent: Agent): Tool[] {
+    const output: Tool[] = []
+    for (const c of this.o.db.connections(agent.workspaceId)) {
       if (c.estado !== 'connected') continue
-      const acesso = agente.acessos[appKey(c.id)] ?? 'nenhum'
-      if (acesso === 'nenhum') continue
+      const access = agent.acessos[appKey(c.id)] ?? 'nenhum'
+      if (access === 'nenhum') continue
       for (const t of c.ferramentas) {
-        const leitura = validReading(c, t)
-        if (acesso === 'ler' && !leitura) continue
-        saida.push({
+        const reading = validReading(c, t)
+        if (access === 'ler' && !reading) continue
+        output.push({
           ...(t.impressao ? { impressao: t.impressao } : {}),
-          nome: nomeFerramentaAceitaPelosProvedores(c.slug, t.nome),
+          nome: toolNameAcceptedByProviders(c.slug, t.nome),
           grupo: appKey(c.id),
-          nivel: leitura ? 'ler' : 'escrever',
+          nivel: reading ? 'ler' : 'escrever',
           descricao: `[${c.nome}] ${t.descricao || t.titulo}`.slice(0, 1024),
           parametros: t.parametros,
-          risco: () => (t.destrutiva ? 'high' : leitura ? 'low' : 'medium'),
+          risco: () => (t.destrutiva ? 'high' : reading ? 'low' : 'medium'),
           titulo: () => `${c.nome}: ${t.titulo}`,
           deFora: () => `app ${c.nome}`,
           executa: async (ctx, args) => {
-            const atual = this.o.db.connection(c.id)
-            if (!atual || atual.estado === 'disconnected')
+            const current = this.o.db.connection(c.id)
+            if (!current || current.estado === 'disconnected')
               throw new Error(`the connection ${c.nome} was turned off`)
-            const inicio = Date.now()
-            const anota = (erro: string | null) =>
-              this.anotaUsoSemDerrubarAChamada(ctx, {
+            const start = Date.now()
+            const note = (error: string | null) =>
+              this.noteUsageWithoutDropACall(ctx, {
                 conexaoId: c.id,
                 ferramenta: t.nome,
                 titulo: `${c.nome}: ${t.titulo}`,
-                nivel: leitura ? 'ler' : 'escrever',
-                ok: erro == null,
-                erro,
-                duracaoMs: Date.now() - inicio,
+                nivel: reading ? 'ler' : 'escrever',
+                ok: error == null,
+                erro: error,
+                duracaoMs: Date.now() - start,
               })
             try {
-              const r = await this.chama(atual, t.nome, args)
-              anota(null)
+              const r = await this.call(current, t.nome, args)
+              note(null)
               return r
-            } catch (bruto) {
-              const e = await this.erroSemSegredo(atual, bruto)
-              anota(e instanceof Error ? e.message : String(e))
+            } catch (raw) {
+              const e = await this.errorWithoutSecret(current, raw)
+              note(e instanceof Error ? e.message : String(e))
               throw e
             }
           },
         })
       }
     }
-    return saida
+    return output
   }
 
-  async credencialGit(agente: Agent): Promise<string | null> {
-    return this.tokenGithub(
-      agente.workspaceId,
-      (id) => (agente.acessos[appKey(id)] ?? 'nenhum') === 'escrever',
-    )
+  async gitCredential(agent: Agent): Promise<string | null> {
+    return this.tokenGithub(agent.workspaceId, (id) => (agent.acessos[appKey(id)] ?? 'nenhum') === 'escrever')
   }
 
-  agenteLeGithub(agente: Pick<Agent, 'workspaceId' | 'acessos'>): boolean {
+  agentReadGithub(agent: Pick<Agent, 'workspaceId' | 'acessos'>): boolean {
     return this.o.db
-      .connections(agente.workspaceId)
+      .connections(agent.workspaceId)
       .some(
         (c) =>
           c.estado === 'connected' &&
           officialApp(c) &&
           (c.app === 'github' || c.autenticacao === 'github-app') &&
-          (agente.acessos[appKey(c.id)] ?? 'nenhum') !== 'nenhum',
+          (agent.acessos[appKey(c.id)] ?? 'nenhum') !== 'nenhum',
       )
   }
 
-  async tokenGithubDoTime(wsId: Id): Promise<string | null> {
+  async teamTokenGithub(wsId: Id): Promise<string | null> {
     return this.tokenGithub(wsId, () => true)
   }
 
-  private async tokenGithub(wsId: Id, vale: (conexaoId: Id) => boolean): Promise<string | null> {
+  private async tokenGithub(wsId: Id, valid: (connectionId: Id) => boolean): Promise<string | null> {
     for (const c of this.o.db.connections(wsId)) {
       if (c.estado !== 'connected' || !officialApp(c)) continue
       if (c.app !== 'github' && c.autenticacao !== 'github-app') continue
-      if (!vale(c.id)) continue
+      if (!valid(c.id)) continue
       try {
         if (c.autenticacao === 'github-app' && this.o.tokenGithubApp)
           return await this.o.tokenGithubApp(c.workspaceId)
         if (c.autenticacao === 'token') {
-          const t = (await this.o.cofre.le(c.workspaceId, segredoToken(c.id)))?.trim() ?? ''
+          const t = (await this.o.cofre.le(c.workspaceId, tokenSecret(c.id)))?.trim() ?? ''
           if (t && !/^basic\s/i.test(t)) return t.replace(/^(bearer|token)\s+/i, '')
         }
         if (c.autenticacao === 'oauth') {
-          const t = await new ProvedorOAuth(c, this.o, null).tokens()
+          const t = await new OAuthProvider(c, this.o, null).tokens()
           if (t?.access_token) return t.access_token
         }
       } catch {}
@@ -568,67 +569,67 @@ export class Apps {
     return null
   }
 
-  impressaoDe(agente: Agent, nomeFerramenta: string): string | undefined {
-    return this.ferramentasPara({
-      ...agente,
-      acessos: Object.fromEntries(Object.keys(agente.acessos).map((k) => [k, 'escrever' as const])),
-    }).find((f) => f.nome === nomeFerramenta)?.impressao
+  printOf(agent: Agent, toolName: string): string | undefined {
+    return this.toolsFor({
+      ...agent,
+      acessos: Object.fromEntries(Object.keys(agent.acessos).map((k) => [k, 'escrever' as const])),
+    }).find((f) => f.nome === toolName)?.impressao
   }
 
-  marcaLeitura(
+  readingMark(
     c: Connection,
-    nome: string,
-    soLeitura: boolean,
+    name: string,
+    readingOnly: boolean,
   ): { conexao: Connection; impressao: string } | null {
-    const t = c.ferramentas.find((x) => x.nome === nome)
+    const t = c.ferramentas.find((x) => x.nome === name)
     if (!t?.impressao) return null
-    const ferramentas = c.ferramentas.map((x) =>
-      x.nome === nome
-        ? { ...x, alterada: false, ...(soLeitura ? { leituraDaPessoa: true } : { leituraDaPessoa: false }) }
+    const tools = c.ferramentas.map((x) =>
+      x.nome === name
+        ? { ...x, alterada: false, ...(readingOnly ? { leituraDaPessoa: true } : { leituraDaPessoa: false }) }
         : x,
     )
-    const conexao = this.muda(c, { ferramentas })
-    return conexao ? { conexao, impressao: t.impressao } : null
+    const connection = this.change(c, { ferramentas: tools })
+    return connection ? { conexao: connection, impressao: t.impressao } : null
   }
 
-  async nomeDoServidor(c: Connection): Promise<string | null> {
+  async serverName(c: Connection): Promise<string | null> {
     try {
-      const info = (await this.cliente(c)).getServerVersion() as { name?: string; title?: string } | undefined
-      const nome = (info?.title || info?.name || '').replace(/\s+/g, ' ').trim()
-      return nome ? nome.slice(0, 60) : null
+      const info = (await this.client(c)).getServerVersion() as { name?: string; title?: string } | undefined
+      const name = (info?.title || info?.name || '').replace(/\s+/g, ' ').trim()
+      return name ? name.slice(0, 60) : null
     } catch {
       return null
     }
   }
 
-  async comecaEntrada(c: Connection): Promise<string | null> {
-    const estado = crypto.randomUUID()
-    this.muda(c, { oauthEstado: estado })
-    const provedor = new ProvedorOAuth(c, this.o, estado)
-    const r = await auth(provedor, { serverUrl: c.url, fetchFn: this.busca })
+  async startInput(c: Connection): Promise<string | null> {
+    const state = crypto.randomUUID()
+    this.change(c, { oauthEstado: state })
+    const provider = new OAuthProvider(c, this.o, state)
+    const r = await auth(provider, { serverUrl: c.url, fetchFn: this.busca })
     if (r === 'AUTHORIZED') {
-      this.muda(c, { oauthEstado: null })
-      await this.testa(this.o.db.connection(c.id) ?? c)
+      this.change(c, { oauthEstado: null })
+      await this.test(this.o.db.connection(c.id) ?? c)
       return null
     }
-    if (!provedor.urlDeEntrada) throw new Error('the server did not return the sign-in address')
-    return provedor.urlDeEntrada.toString()
+    if (!provider.urlDeEntrada) throw new Error('the server did not return the sign-in address')
+    return provider.urlDeEntrada.toString()
   }
 
-  async terminaEntrada(estado: string, codigo: string): Promise<Connection> {
-    const c = this.o.db.connectionByOAuthState(estado)
+  async finishInput(state: string, code: string): Promise<Connection> {
+    const c = this.o.db.connectionByOAuthState(state)
     if (!c) throw new Error('sign-in expired or unknown: start again')
-    const provedor = new ProvedorOAuth(c, this.o, estado)
-    const r = await auth(provedor, { serverUrl: c.url, authorizationCode: codigo, fetchFn: this.busca })
+    const provider = new OAuthProvider(c, this.o, state)
+    const r = await auth(provider, { serverUrl: c.url, authorizationCode: code, fetchFn: this.busca })
     if (r !== 'AUTHORIZED') throw new Error('the server did not accept the sign-in')
-    this.muda(c, { oauthEstado: null })
-    return this.testa(this.o.db.connection(c.id) ?? c)
+    this.change(c, { oauthEstado: null })
+    return this.test(this.o.db.connection(c.id) ?? c)
   }
 }
 
-export const segredosDaConexao = {
-  token: segredoToken,
-  oauth: segredoOAuth,
-  cliente: segredoCliente,
-  cabecalhos: segredoCabecalhos,
+export const connectionSecrets = {
+  token: tokenSecret,
+  oauth: oAuthSecret,
+  cliente: clientSecret,
+  cabecalhos: headerSecret,
 }

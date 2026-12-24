@@ -250,7 +250,7 @@ describe('account, invites and preferences', () => {
     await dona('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { pausado: true, sitesLiberados: ['github.com'] })
     const conv = painel.conversas.find((c: Json) => c.agenteId === seiva.id)
     await dona('POST', `/api/w/${ws}/conversations/${conv.id}/messages`, { texto: 'oi' })
-    await app.motor.ocioso()
+    await app.motor.idle()
     const ex = (await dona('GET', `/api/w/${ws}/runs`)).dados[0]
     expect(ex.estado).toBe('failed')
     expect(ex.erro).toContain('paused')

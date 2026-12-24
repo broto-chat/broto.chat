@@ -13,7 +13,7 @@ export function rotas({ app, db, motor }: Contexto) {
       c.req.header('x-event-id') ??
       c.req.header('webhook-id') ??
       null
-    const d = motor.disparaRotina(r, texto, entrega ? entrega.slice(0, 200) : null, true)
+    const d = motor.fireRoutine(r, texto, entrega ? entrega.slice(0, 200) : null, true)
     if (!d) throw new ErroPedido(404, "This routine's agent no longer exists.")
     if (!d.novo) return c.json({ ok: true, eventoId: d.evento.id, repetido: true }, 200)
     db.register({

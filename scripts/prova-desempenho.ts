@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { cpus, platform, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { medeDesempenho, type RodadaDesempenho } from '../packages/motor/src/piloto'
+import { measurePerformance, type PerformanceRound } from '../packages/motor/src/pilot'
 import { DEFAULT_PERFORMANCE, type ProjectContract } from '../packages/tipos/src/contract'
 import {
   comparePerformance,
@@ -49,21 +49,21 @@ export function medeBundle(pasta: string) {
 
 const DA_RODADA: Record<
   Exclude<PerformanceMetric, 'bundle-bytes' | 'bundle-gzip-bytes'>,
-  keyof RodadaDesempenho
+  keyof PerformanceRound
 > = {
   'abertura-ms': 'aberturaMs',
   'digitacao-ms': 'digitacaoMs',
   'memoria-js-bytes': 'memoriaJsBytes',
 }
 
-export function resumeRodadas(rodadas: RodadaDesempenho[]) {
+export function resumeRodadas(rodadas: PerformanceRound[]) {
   const resumo = {} as Record<
     keyof typeof DA_RODADA,
     { mediana: number; min: number; max: number; espalhamento: number }
   >
   for (const [medida, campo] of Object.entries(DA_RODADA) as [
     keyof typeof DA_RODADA,
-    keyof RodadaDesempenho,
+    keyof PerformanceRound,
   ][]) {
     const valores = rodadas.map((r) => r[campo])
     const v = variation(valores)
@@ -91,7 +91,7 @@ export async function provaDeDesempenho(o: {
   const { catraca, aviso } = environmentRatchet(gravada, o.ambiente)
   if (!o.contrato.provas) throw new Error('broto.json needs "provas" to measure performance.')
   const bundle = montaEMedeBundle(o.raiz, catraca)
-  const rodadas = await medeDesempenho({
+  const rodadas = await measurePerformance({
     endereco: o.contrato.provas.endereco,
     raiz: o.raiz,
     rodadas: o.rodadas ?? catraca.rodadas,

@@ -231,7 +231,7 @@ export function rotas({
     const b = await corpo(c, z.object({ confirma: z.string() }))
     if (b.confirma.trim() !== ws.nome) throw new ErroPedido(400, 'Type the workspace name to confirm.')
     for (const e of db.runs(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }))
-      motor.para(e.id)
+      motor.target(e.id)
     db.deleteWorkspace(ws.id)
     return c.json({ ok: true })
   })

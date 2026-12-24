@@ -352,7 +352,7 @@ export function criaApp(d: Dependencias) {
     donoDe,
     validaOrganizacao,
     buscaGithub: d.buscaGithub,
-    tokenGithub: (ws) => apps.tokenGithubDoTime(ws),
+    tokenGithub: (ws) => apps.teamTokenGithub(ws),
     maquinas,
     nuvens,
     apps,

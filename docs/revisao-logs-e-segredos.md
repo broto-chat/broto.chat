@@ -15,7 +15,7 @@ Date: 2026-12-13. Scope: everything that writes to `console.*` in the server, th
 
 ## What I found (22 `console.*` calls reviewed)
 
-- `packages/motor/src/motor.ts` (queue and delayed task): wrote raw `e.message`. Now they go through `describeError`.
+- `packages/motor/src/engine.ts` (queue and delayed task): wrote raw `e.message`. Now they go through `describeError`.
 - `apps/maquina/src/main.ts`: the machine `log` wrote the raw message. Now it goes through `redact`.
 - The rest are fixed text, port, data path or already go through redaction.
 

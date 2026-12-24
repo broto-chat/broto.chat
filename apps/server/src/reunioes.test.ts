@@ -250,8 +250,8 @@ describe('a meeting from the start to the summary', () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
     banco.updateAgent(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     let pedido = ''
-    const original = app.motor.provedor.bind(app.motor)
-    app.motor.provedor = () => ({
+    const original = app.motor.provider.bind(app.motor)
+    app.motor.provider = () => ({
       responde: async (p) => {
         const t = p.turnos[0]
         pedido = t && 'texto' in t ? t.texto : ''
@@ -297,7 +297,7 @@ describe('a meeting from the start to the summary', () => {
       expect((await espera(r.id, 'ready')).titulo).toBe('Relatório com o Beto')
 
       // a IA falhou: fica marcada, e dá para tentar de novo
-      app.motor.provedor = () => ({
+      app.motor.provider = () => ({
         responde: async () => {
           throw new Error('fora do ar')
         },
@@ -305,7 +305,7 @@ describe('a meeting from the start to the summary', () => {
       await pede('POST', `/${r.id}/summarize`)
       expect((await espera(r.id, 'failed')).erro).toContain('Tente de novo')
     } finally {
-      app.motor.provedor = original
+      app.motor.provider = original
     }
   })
 
@@ -313,8 +313,8 @@ describe('a meeting from the start to the summary', () => {
     const principal = banco.workspace(ws)?.ajustes.principalId as string
     banco.updateAgent(principal, { provedor: 'anthropic', modelo: 'claude-x' })
     const pedidos: { sistema: string; texto: string }[] = []
-    const original = app.motor.provedor.bind(app.motor)
-    app.motor.provedor = () => ({
+    const original = app.motor.provider.bind(app.motor)
+    app.motor.provider = () => ({
       responde: async (p) => {
         const t = p.turnos[0]
         pedidos.push({ sistema: p.sistema, texto: t && 'texto' in t ? t.texto : '' })
@@ -352,7 +352,7 @@ describe('a meeting from the start to the summary', () => {
       // a reunião dos outros não responde
       expect((await pede('POST', `/${r.id}/ask`, { pergunta: 'oi' }, cookieBeto)).status).toBe(404)
     } finally {
-      app.motor.provedor = original
+      app.motor.provider = original
       banco.updateAgent(principal, { provedor: 'demo', modelo: 'demo' })
     }
     // sem IA: a resposta diz como ligar

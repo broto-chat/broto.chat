@@ -2,89 +2,89 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/tipos/temporary'
-import { ErroDeConta } from './erroDeConta'
-import type { Chamada, Pedido, Provedor, Resposta } from './historico'
-import { Motor } from './motor'
+import { AccountError } from './accountError'
+import { Engine } from './engine'
+import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
 
 // A segunda rodada do time no Mac (17/12/2026): a PM sem como mover tarefa, a reconexão da conta
 // derrubando os 4 devs que ela acabava de chamar, e cada queda do servidor deixando uma linha
 // "o motor foi reiniciado" por agente.
 
-const pastas: string[] = []
+const folders: string[] = []
 afterEach(() => {
-  for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
+  for (const p of folders.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
-type Passo = (p: Pedido) => Resposta | Promise<Resposta>
-function roteiro(respostas: Passo[]): Provedor & { pedidos: Pedido[] } {
-  const pedidos: Pedido[] = []
+type Step = (p: RequestRecord) => ResponseRecord | Promise<ResponseRecord>
+function script(responses: Step[]): Provider & { pedidos: RequestRecord[] } {
+  const requests: RequestRecord[] = []
   return {
-    pedidos,
+    pedidos: requests,
     async responde(p) {
-      pedidos.push({ ...p, turnos: structuredClone(p.turnos) })
-      const r = respostas[Math.min(pedidos.length - 1, respostas.length - 1)]
+      requests.push({ ...p, turnos: structuredClone(p.turnos) })
+      const r = responses[Math.min(requests.length - 1, responses.length - 1)]
       return r ? r(p) : { texto: 'ok', chamadas: [], uso: { entrada: 1, saida: 1 } }
     },
   }
 }
-const fala = (texto: string) => () => ({ texto, chamadas: [], uso: { entrada: 1, saida: 1 } })
-const chama = (nome: string, argumentos: Record<string, unknown>) => (): Resposta => ({
+const speech = (text: string) => () => ({ texto: text, chamadas: [], uso: { entrada: 1, saida: 1 } })
+const call = (name: string, args: Record<string, unknown>) => (): ResponseRecord => ({
   texto: '',
-  chamadas: [{ id: `c${Math.random().toString(36).slice(2, 7)}`, nome, argumentos } as Chamada],
+  chamadas: [{ id: `c${Math.random().toString(36).slice(2, 7)}`, nome: name, argumentos: args } as Call],
   uso: { entrada: 1, saida: 1 },
 })
-const desconectada = () => {
-  throw new ErroDeConta('conta_desconectada', 'Claude Code', 'not logged in')
+const disconnected = () => {
+  throw new AccountError('conta_desconectada', 'Claude Code', 'not logged in')
 }
 
-function cena(provedor: Provedor) {
+function scene(provider: Provider) {
   const dataDir = temporaryFolder('broto-robusto-')
-  pastas.push(dataDir)
+  folders.push(dataDir)
   const db = new Db()
   const p = db.createPerson('a@b.c', 'Ana', 'x')
   const w = db.createWorkspace('Time', p.id)
-  const motor = new Motor({
+  const engine = new Engine({
     db,
     dataDir,
     avisa: () => {},
     chave: () => undefined,
     ollamaUrl: 'http://localhost:11434',
     claudeBin: 'claude',
-    provedorDe: () => provedor,
+    provedorDe: () => provider,
     juntaMs: 0,
   })
-  const novo = (nome: string, tarefas: 'ler' | 'escrever' = 'escrever') =>
+  const fresh = (name: string, tasks: 'ler' | 'escrever' = 'escrever') =>
     db.createAgent(w.id, {
-      nome,
+      nome: name,
       funcao: 'PM',
       cor: 'turquoise',
       instrucoes: '',
       provedor: 'claude-code',
       modelo: 'default',
-      acessos: { tarefas },
+      acessos: { tarefas: tasks },
       responsavelId: p.id,
     })
-  const agente = novo('Paula')
-  const conversa = motor.direta(w.id, p.id, agente)
-  return { db, p, w, motor, agente, conversa, novo }
+  const agent = fresh('Paula')
+  const conversation = engine.direct(w.id, p.id, agent)
+  return { db, p, w, motor: engine, agente: agent, conversa: conversation, novo: fresh }
 }
 
-const textos = (db: Db, conversaId: string) =>
+const texts = (db: Db, conversationId: string) =>
   db
-    .messages(conversaId)
+    .messages(conversationId)
     .filter((m) => m.autorTipo === 'agent')
     .map((m) => m.texto)
 
 describe('a PM move o quadro', () => {
   test('muda estado, dono e prioridade, arquiva a repetida, e o motivo vira comentário', async () => {
-    const prov = roteiro([
-      chama('mover_tarefa', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
-      chama('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
-      chama('mover_tarefa', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
-      chama('mover_tarefa', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
-      fala('movi'),
+    const provider = script([
+      call('mover_tarefa', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
+      call('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
+      call('mover_tarefa', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
+      call('mover_tarefa', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
+      speech('movi'),
     ])
-    const { db, w, motor, agente, conversa, novo } = cena(prov)
+    const { db, w, motor, agente, conversa, novo } = scene(provider)
     const bruno = novo('Bruno')
     const t1 = db.createTask({ workspaceId: w.id, titulo: 'Ler o quadro', descricao: '' })
     const t2 = db.createTask({
@@ -94,10 +94,10 @@ describe('a PM move o quadro', () => {
       agenteId: agente.id,
     })
     const t3 = db.createTask({ workspaceId: w.id, titulo: 'Erro de conta (cópia)', descricao: '' })
-    motor.enfileira(
+    motor.enqueue(
       db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'triagem' }),
     )
-    await motor.ocioso()
+    await motor.idle()
     expect(db.task(t1.id)?.estado).toBe('done')
     expect(db.task(t1.id)?.comentarios.at(-1)?.texto).toBe(
       'state: to do → done. Reason: entrou na main pelo PR #701',
@@ -108,52 +108,54 @@ describe('a PM move o quadro', () => {
       'owner: Paula → Bruno; priority: normal → high',
     )
     expect(db.task(t3.id)?.arquivada).toBe(true)
-    expect(JSON.stringify(prov.pedidos.at(-1)?.turnos)).toContain('there is no agent called Ninguém Existe')
+    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain(
+      'there is no agent called Ninguém Existe',
+    )
   })
 
   test('with read-only tasks, there is no mover_tarefa', async () => {
-    const prov = roteiro([fala('ok')])
-    const { db, w, p, motor, novo } = cena(prov)
-    const leitor = novo('Lodi', 'ler')
-    const c = motor.direta(w.id, p.id, leitor)
-    motor.enfileira(db.createRun({ workspaceId: w.id, agenteId: leitor.id, conversaId: c.id, pedido: 'oi' }))
-    await motor.ocioso()
-    const nomes = (prov.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
-    expect(nomes).toContain('ver_quadro')
-    expect(nomes).not.toContain('mover_tarefa')
+    const provider = script([speech('ok')])
+    const { db, w, p, motor, novo } = scene(provider)
+    const reader = novo('Lodi', 'ler')
+    const c = motor.direct(w.id, p.id, reader)
+    motor.enqueue(db.createRun({ workspaceId: w.id, agenteId: reader.id, conversaId: c.id, pedido: 'oi' }))
+    await motor.idle()
+    const names = (provider.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
+    expect(names).toContain('ver_quadro')
+    expect(names).not.toContain('mover_tarefa')
   })
 })
 
 describe('conta de IA reconectando', () => {
   test('the run waits in the queue and resumes when the account returns, with a single notice for whoever asked', async () => {
-    const prov = roteiro([desconectada, desconectada, fala('feito')])
-    const { db, w, motor, agente, conversa } = cena(prov)
+    const provider = script([disconnected, disconnected, speech('feito')])
+    const { db, w, motor, agente, conversa } = scene(provider)
     const e = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
       pedido: 'oi',
     })
-    motor.enfileira(e)
-    await motor.ocioso()
+    motor.enqueue(e)
+    await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('queued')
     expect(db.getRun(e.id)?.tentarEm ?? 0).toBeGreaterThan(Date.now() + 60_000)
     for (let i = 0; i < 2; i++) {
       db.updateRun(e.id, { tentarEm: Date.now() - 1 })
-      motor.enfileira()
-      await motor.ocioso()
+      motor.enqueue()
+      await motor.idle()
     }
     expect(db.getRun(e.id)?.estado).toBe('ready')
-    const ditos = textos(db, conversa.id)
-    expect(ditos.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
-    expect(ditos.at(-1)).toBe('feito')
+    const said = texts(db, conversa.id)
+    expect(said.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
+    expect(said.at(-1)).toBe('feito')
     // nenhuma bolha de erro na conversa
     expect(db.messages(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
   })
 
   test('retorno marcado espera calado', async () => {
-    const prov = roteiro([desconectada, fala('feito')])
-    const { db, w, motor, agente, conversa } = cena(prov)
+    const provider = script([disconnected, speech('feito')])
+    const { db, w, motor, agente, conversa } = scene(provider)
     const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
@@ -170,22 +172,22 @@ describe('conta de IA reconectando', () => {
       rotinaId: r.id,
       pedido: 'confira',
     })
-    motor.enfileira(e)
-    await motor.ocioso()
+    motor.enqueue(e)
+    await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('queued')
-    expect(textos(db, conversa.id)).toEqual([])
+    expect(texts(db, conversa.id)).toEqual([])
   })
 })
 
 describe('engine crash', () => {
   test('the return stays in the trace; in the conversation, only for whoever asked and only once', async () => {
-    const prov = roteiro([
+    const provider = script([
       () =>
-        new Promise<Resposta>(() => {
+        new Promise<ResponseRecord>(() => {
           // nunca responde: a execução segue "rodando" até a queda simulada
         }),
     ])
-    const { db, w, motor, agente, conversa } = cena(prov)
+    const { db, w, motor, agente, conversa } = scene(provider)
     const r = db.createRoutine({
       workspaceId: w.id,
       agenteId: agente.id,
@@ -195,13 +197,13 @@ describe('engine crash', () => {
       conversaId: conversa.id,
       proximaEm: Date.now() + 3_600_000,
     })
-    const daPessoa = db.createRun({
+    const ofPerson = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
       pedido: 'oi',
     })
-    const doRetorno = db.createRun({
+    const ofReturn = db.createRun({
       workspaceId: w.id,
       agenteId: agente.id,
       conversaId: conversa.id,
@@ -209,15 +211,15 @@ describe('engine crash', () => {
       pedido: 'confira',
     })
     // as duas "caíram": rodando, sem dono e sem lease
-    const cai = () => {
-      for (const e of [daPessoa, doRetorno]) db.updateRun(e.id, { estado: 'running' })
-      motor.bate()
+    const fall = () => {
+      for (const e of [ofPerson, ofReturn]) db.updateRun(e.id, { estado: 'running' })
+      motor.hit()
     }
-    cai()
-    cai()
-    const ditos = textos(db, conversa.id).filter((t) => t.includes('motor foi reiniciado'))
-    expect(ditos).toHaveLength(1)
-    for (const e of [daPessoa, doRetorno])
+    fall()
+    fall()
+    const said = texts(db, conversa.id).filter((t) => t.includes('motor foi reiniciado'))
+    expect(said).toHaveLength(1)
+    for (const e of [ofPerson, ofReturn])
       expect(db.getRun(e.id)?.passos.filter((p) => p.texto.includes('motor foi reiniciado')).length).toBe(2)
     motor.encerra()
   })

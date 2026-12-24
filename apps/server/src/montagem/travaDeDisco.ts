@@ -54,7 +54,7 @@ export function criaTravaDeDisco({
   const travaDeDisco = new TravaDeDisco({
     ler: () => disco?.(cfg.DATA_DIR) ?? null,
     aoTravar: (livre) => {
-      const paradas = motor.travar(textoDaTrava(livre))
+      const paradas = motor.lock(textoDaTrava(livre))
       log.warn('disco quase cheio: agentes parados', { livre, paradas: paradas.length })
       for (const w of db.allWorkspaces()) {
         db.register({
@@ -84,7 +84,7 @@ export function criaTravaDeDisco({
         })
         central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })
       }
-      motor.destravar()
+      motor.unlock()
     },
   })
   travaDeDisco.confere()

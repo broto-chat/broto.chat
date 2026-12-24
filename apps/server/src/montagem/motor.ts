@@ -143,17 +143,17 @@ export function preencheGanchosGestao({
   }
   ganchos.conexaoMudou = (cx, ligar) => {
     void apps
-      .fecha(cx.id)
+      .close(cx.id)
       .then(async () => {
         if (!ligar) return
-        const nova = await apps.testa(cx)
+        const nova = await apps.test(cx)
         avisa(cx.workspaceId, { tipo: 'conexao', conexao: nova })
       })
       .catch((e) => log.error('app', { erro: describeError(e) }))
   }
-  void apps.corrigeEnderecosAntigos().catch((e) => log.error('app', { erro: describeError(e) }))
+  void apps.corrigeOldAddresses().catch((e) => log.error('app', { erro: describeError(e) }))
   ganchos.conexaoApagada = (cx) => {
-    void apps.fecha(cx.id).catch(() => {})
+    void apps.close(cx.id).catch(() => {})
   }
   ganchos.maquinaApagada = (m) => maquinas.remove(m)
 }
@@ -162,7 +162,7 @@ export function criaLiga({ db, apps, avisa }: { db: Db; apps: Apps; avisa: (ws: 
   return async (conexao: Connection) => {
     if (conexao.autenticacao === 'oauth') {
       try {
-        const url = await apps.comecaEntrada(conexao)
+        const url = await apps.startInput(conexao)
         return { conexao: db.connection(conexao.id) ?? conexao, entrar: url }
       } catch (erro) {
         const nova = db.updateConnection(conexao.id, {
@@ -173,6 +173,6 @@ export function criaLiga({ db, apps, avisa }: { db: Db; apps: Apps; avisa: (ws: 
         return { conexao: nova ?? conexao, entrar: null }
       }
     }
-    return { conexao: await apps.testa(conexao), entrar: null }
+    return { conexao: await apps.test(conexao), entrar: null }
   }
 }

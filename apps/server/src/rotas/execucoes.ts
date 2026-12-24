@@ -39,9 +39,9 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
     )
     if (db.skillByName(ws.id, b.nome, true))
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
-    let r: ReturnType<typeof motor.rascunhoDeHabilidade>
+    let r: ReturnType<typeof motor.skillDraft>
     try {
-      r = motor.rascunhoDeHabilidade(e.id)
+      r = motor.skillDraft(e.id)
     } catch (err) {
       if (err instanceof ErroHabilidade) throw ErroPedido.de(400, err)
       throw err
@@ -68,6 +68,6 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
   w.post('/runs/:id/stop', (c) => {
     const e = doWs(db.getRun(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
-    return c.json(motor.para(e.id))
+    return c.json(motor.target(e.id))
   })
 }

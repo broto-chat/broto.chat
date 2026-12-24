@@ -125,7 +125,7 @@ export function rotas({
   const pedeAoPrincipal = async (ws: Workspace, sistema: string, texto: string): Promise<string | null> => {
     const agente = ws.ajustes.principalId ? db.agent(ws.ajustes.principalId) : null
     if (!agente || agente.provedor === 'demo') return null
-    const r = await motor.provedor(agente).responde({
+    const r = await motor.provider(agente).responde({
       sistema,
       leve: true,
       turnos: [{ papel: 'usuario', texto }],

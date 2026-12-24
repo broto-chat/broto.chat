@@ -9,7 +9,7 @@ import { join, relative } from 'node:path'
  */
 const RAIZ = join(import.meta.dir, '..')
 const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/motor/src', 'packages/db/src']
-const SEGURO = /\b(redact|describeError|argsWithoutSecret|urlWithoutSecret|logaBruto)\(/
+const SEGURO = /\b(redact|describeError|argsWithoutSecret|urlWithoutSecret|logRaw)\(/
 // what is known not to be a secret: data path, port, text from the command line itself
 const PERMITIDOS: RegExp[] = [
   /backup ready at \$\{destino\}/,

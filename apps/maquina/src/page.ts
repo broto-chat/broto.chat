@@ -121,8 +121,7 @@ export function launchBrowser(
   }
   const intercepted = new Map<string, string>()
   const forget = (session: string) => {
-    for (const [targetId, filtering] of intercepted)
-      if (filtering === session) intercepted.delete(targetId)
+    for (const [targetId, filtering] of intercepted) if (filtering === session) intercepted.delete(targetId)
   }
   const guard = (m: ResponseRecord, allowed: Allows) => {
     const p = m.params

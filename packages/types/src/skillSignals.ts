@@ -19,7 +19,8 @@ export const SKILL_FILE = 'SKILL.md'
 const DOWNLOAD_COMMAND = /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i
 const RUNS_OR_SAVES =
   /\|\s*(\w+\s+)?((ba|z|da)?sh|python3?|node|perl|ruby|iex)\b|\s(-o|-O|--output|--remote-name|-outfile)\b|\s>{1,2}\s*[\w./~$"']/i
-const SAVES_WITH_GROUPED_OPTION = /\s-[a-z]*o/i
+const SAVES_WITH_GROUPED_OPTION = /\s-[a-z0-9#]*o/i
+const RUNS_AFTERWARDS = /(&&|\|\||;)\s*(sudo\s+)?(((ba|z|da)?sh|source|python3?|node|perl|ruby)\s|\.\/)/i
 const RUNS_WHAT_IT_FETCHES =
   /\b(ba|z)?sh\s+(-c\s+)?["']?(\$\(|<\()\s*(curl|wget)|\bchmod\s+(\+x|[0-7]*7[0-7]{2})\b/i
 const EXECUTABLE_FILE = /\.(exe|msi|dmg|pkg|sh|bash|ps1|bat|cmd|appimage|deb|rpm|jar|run|bin)\b/i
@@ -29,9 +30,10 @@ function downloadsAndRuns(text: string) {
     const command = DOWNLOAD_COMMAND.exec(line)
     if (command === null) return false
     const rest = line.slice(command.index + command[0].length)
-    return (
-      RUNS_OR_SAVES.test(rest) || (/^(curl|wget)$/i.test(command[0]) && SAVES_WITH_GROUPED_OPTION.test(rest))
-    )
+    if (RUNS_OR_SAVES.test(rest)) return true
+    const name = command[0].toLowerCase()
+    if (name !== 'curl' && name !== 'wget') return false
+    return SAVES_WITH_GROUPED_OPTION.test(rest) || (name === 'wget' && RUNS_AFTERWARDS.test(rest))
   })
 }
 

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Db } from '@broto/db'
 import { HousekeepingTable } from '@broto/db/housekeeping'
-import { type Agent, HOUSEKEEPING_OPTIONS, responseDecision, type Task } from '@broto/types'
+import { type Agent, housekeepingOptions, responseDecision, type Task } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { applyDecision, Housekeeping } from './engineHousekeeping'
 import { runAgentInFolder } from './folderHousekeeping'
@@ -171,7 +171,12 @@ describe('taskProblem', () => {
 })
 
 test('the card answer becomes a decision only when it is one of the options', () => {
-  expect(HOUSEKEEPING_OPTIONS.map((o) => responseDecision(o.texto))).toEqual([
+  expect(housekeepingOptions('en').map((o) => responseDecision(o.texto))).toEqual([
+    'continue',
+    'discontinue',
+    'later',
+  ])
+  expect(housekeepingOptions('pt-BR').map((o) => responseDecision(o.texto))).toEqual([
     'continue',
     'discontinue',
     'later',
@@ -567,7 +572,7 @@ describe('decidir_zeladoria', () => {
     // pergunta com outro texto: não vale para este achado
     cartao(
       'Outra coisa?',
-      HOUSEKEEPING_OPTIONS.map((o) => o.texto),
+      housekeepingOptions('en').map((o) => o.texto),
       'Descontinuar',
     )
     await expect(tool?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
@@ -590,7 +595,7 @@ describe('decidir_zeladoria', () => {
     const { x, zeca, t, a, ctx, cartao, limpa } = await prepare()
     cartao(
       'A tarefa #1 parou. O que faço com ela?',
-      HOUSEKEEPING_OPTIONS.map((o) => o.texto),
+      housekeepingOptions('en').map((o) => o.texto),
       'Descontinuar',
     )
     const r = await tool?.executa(ctx(zeca), { achado: a.id })
@@ -786,6 +791,24 @@ describe('storage, brain and archived folders', () => {
     expect(x.tab.byKey(x.w.id, 'brain')?.motivo).toBe('o cérebro do time tem 1 nota vazia')
   })
 
+  test('fixing the notes resolves the brain finding', async () => {
+    const x = scene()
+    const page = x.db.createPage({
+      workspaceId: x.w.id,
+      slug: 'vazia',
+      titulo: 'Vazia',
+      corpo: '',
+      autorTipo: 'person',
+      autorId: x.rita.id,
+    })
+    await x.z.housekeep(x.w.id)
+    expect(x.tab.byKey(x.w.id, 'brain')?.estado).not.toBe('resolved')
+    x.db.deletePage(page.id)
+    x.avanca(HOUR)
+    await x.z.housekeep(x.w.id)
+    expect(x.tab.byKey(x.w.id, 'brain')?.estado).toBe('resolved')
+  })
+
   test('a brain with an empty note gets one notice a week', async () => {
     const x = scene()
     x.db.createPage({
@@ -950,11 +973,23 @@ describe('judgment and weekly summary', () => {
       [{ estado: 'asked' }, { estado: 'nudged' }],
     )
     expect(text).toContain(
-      'Cleaned on my own: 2 work copy(ies), 1 branch(es) already on the remote, 1 unused clone(s) (2,0 GB).',
+      'Cleaned on my own: 2 work copies, 1 branch already on the remote, 1 unused clone (2,0 GB).',
     )
     expect(text).toContain('Team decisions: 1 discontinued, 1 for later.')
     expect(text).toContain('Open: 1 waiting for a decision, 1 with the agents.')
     expect(weekSummary([], [])).toBeNull()
+  })
+
+  test('a Portuguese speaker reads the week summary whole in Portuguese', () => {
+    const text = weekSummary(
+      [
+        { tipo: 'zeladoria.limpeza', dados: { removidas: ['a'], ramos: ['r', 's'] } },
+        { tipo: 'zeladoria.decisao', dados: { decisao: 'discontinue' } },
+      ],
+      [{ estado: 'asked' }],
+      'pt-BR',
+    )
+    expect(text).not.toMatch(/Cleaned|Team decisions|Open:|copy|branch/)
   })
 
   test('a week after the janitor joins, it sends the summary once', async () => {
@@ -972,7 +1007,7 @@ describe('judgment and weekly summary', () => {
     await x.z.housekeep(x.w.id)
     const summaries = x.postadas.filter((p) => p.texto.startsWith('The organization week'))
     expect(summaries).toHaveLength(1)
-    expect(summaries[0]?.texto).toContain('2 work copy(ies)')
+    expect(summaries[0]?.texto).toContain('2 work copies')
     x.avanca(HOUR)
     await x.z.housekeep(x.w.id)
     expect(x.postadas.filter((p) => p.texto.startsWith('The organization week'))).toHaveLength(1)

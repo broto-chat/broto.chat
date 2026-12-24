@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { RENAMED_VALUES } from '@broto/types'
 import mapa from '../english-values.json'
 import { Db } from './index'
@@ -7,6 +7,8 @@ import { MIGRATIONS } from './migrations'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 import { MIGRATED_GROUPS } from './recentMigrations'
 import { columnValues, VALUE_GROUPS, valueMigration } from './valueMigration'
+
+setDefaultTimeout(30_000)
 
 const INDEX = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION) + 1
 

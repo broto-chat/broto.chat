@@ -1,12 +1,14 @@
 import { HousekeepingTable } from '@broto/db/housekeeping'
-import { HOUSEKEEPING_GROUP, HOUSEKEEPING_OPTIONS, responseDecision } from '@broto/types'
+import { HOUSEKEEPING_GROUP, housekeepingOptions, responseDecision, screenLanguage } from '@broto/types'
 import { applyDecision } from '../engineHousekeeping'
 import type { Context, Tool } from './common'
 
 const txt = (v: unknown) => (typeof v === 'string' ? v : '')
 
 function findingCard(ctx: Context, question: string) {
-  const options = JSON.stringify(HOUSEKEEPING_OPTIONS.map((o) => o.texto))
+  const options = (['en', 'pt-BR'] as const).map((l) =>
+    JSON.stringify(housekeepingOptions(l).map((o) => o.texto)),
+  )
   return ctx.db
     .runApprovals(ctx.execucao.id)
     .filter(
@@ -15,7 +17,7 @@ function findingCard(ctx: Context, question: string) {
         app.estado === 'approved' &&
         Boolean(app.resposta) &&
         txt(app.argumentos.pergunta).trim() === question &&
-        JSON.stringify(app.argumentos.opcoes) === options,
+        options.includes(JSON.stringify(app.argumentos.opcoes)),
     )
     .at(-1)
 }
@@ -50,7 +52,9 @@ export const housekeepingTools: Tool[] = [
       if (!card?.resposta)
         throw new Error(
           `no answer yet: ask with perguntar, question "${finding.pergunta}", options ${JSON.stringify(
-            HOUSEKEEPING_OPTIONS.map((o) => o.texto),
+            housekeepingOptions(screenLanguage(ctx.db.person(ctx.agente.responsavelId ?? '')?.idioma)).map(
+              (o) => o.texto,
+            ),
           )} and another one set to false`,
         )
       const decision = responseDecision(card.resposta)

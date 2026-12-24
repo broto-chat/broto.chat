@@ -58,7 +58,7 @@ export const settingsAccount = {
   'settings.data.download': ' Download',
   'settings.data.errors.title': 'Error report',
   'settings.data.errors.hint':
-    'This server’s recent errors, without keys: the reason an agent could not finish.',
+    'Recent errors and server health, without keys. If you own the server, its settings are included too.',
   'settings.data.danger': 'Danger zone',
   'settings.data.delete.title': 'Delete {nome}',
   'settings.data.delete.hint':

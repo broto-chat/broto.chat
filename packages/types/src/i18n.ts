@@ -41,7 +41,7 @@ export function createTranslator<K extends string>(
   const plural = (key: string, n: number, parameters?: Parameters) => {
     const all = catalog as Record<string, string | undefined>
     const base = catalogs.en as Record<string, string | undefined>
-    const shape = `${key}.${rules.select(n)}`
+    const shape = `${key}.${n === 0 ? 'other' : rules.select(n)}`
     const finding = all[shape] ?? all[`${key}.other`] ?? base[shape] ?? base[`${key}.other`] ?? key
     return fill(finding, { n, ...parameters })
   }

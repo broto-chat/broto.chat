@@ -1686,6 +1686,9 @@ button.painel-linha {
   .trilho-rotulo {
     display: block;
   }
+  .trilho-mais svg {
+    stroke-width: 3;
+  }
   .trilho-item .contador {
     right: 8px;
   }

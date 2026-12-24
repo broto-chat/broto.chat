@@ -3,8 +3,9 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { redact, screenLanguage } from '@broto/types'
+import { describeError, redact, screenLanguage } from '@broto/types'
 import { connectMachine } from './connect'
+import { writeError } from './errorLog'
 import { setLanguage, t } from './i18n'
 import { restoreIfStuck } from './update'
 
@@ -26,6 +27,15 @@ if (!server || !token) {
 }
 const root = values.raiz ?? process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina')
 const runUnderSystemd = Boolean(process.env.INVOCATION_ID)
+process.on('uncaughtException', (e) => {
+  writeError(root, 'exception', e)
+  console.error(`[broto-maquina] unhandled error, exiting: ${describeError(e)}`)
+  process.exit(1)
+})
+process.on('unhandledRejection', (e) => {
+  writeError(root, 'rejection', e)
+  console.error(`[broto-maquina] unhandled rejection: ${describeError(e)}`)
+})
 const programFile = process.argv[1]
 const serverDownloadedProgram = programFile?.endsWith('maquina.js') === true
 const reinicia = () => {

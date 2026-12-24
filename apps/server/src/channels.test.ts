@@ -47,7 +47,7 @@ describe('channels: archive and reply mode (#196)', () => {
     })
     ws = r.dados.workspaces[0].id
     const w = await request('GET', `/api/w/${ws}`)
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     expect(general.arquivada).toBe(false)
     const a = await request('PATCH', `/api/w/${ws}/conversations/${general.id}`, { arquivada: true })
     expect(a.status).toBe(200)
@@ -69,7 +69,7 @@ describe('channels: archive and reply mode (#196)', () => {
     expect((await request('PATCH', `/api/w/${ws}/conversations/${dm.id}`, { arquivada: true })).status).toBe(
       400,
     )
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     const r = await request('PATCH', `/api/w/${ws}/conversations/${general.id}`, {
       respostas: { 'x-fora': 'sempre' },
     })
@@ -79,7 +79,7 @@ describe('channels: archive and reply mode (#196)', () => {
   test('mode "sempre" replies without @ and "nunca" ignores the @', async () => {
     const w = await request('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     const runs = async () => (await app.motor.idle(), await request('GET', `/api/w/${ws}/runs`)).dados.length
     const before = await runs()
     await request('POST', `/api/w/${ws}/conversations/${general.id}/messages`, {
@@ -102,7 +102,7 @@ describe('channels: archive and reply mode (#196)', () => {
   test('message that calls someone wakes only the one called, even with others on "sempre"', async () => {
     const w = await request('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     const lia = database.createAgent(ws, {
       nome: 'Lia',
       funcao: 'Dev',

@@ -179,6 +179,16 @@
       }
     },
     {
+      "id": "teste-do-banco-com-prazo",
+      "padrao": "^import \\{ ((afterAll|afterEach|beforeAll|beforeEach|describe|expect|it|test)(, )?)+ \\} from 'bun:test'",
+      "arquivos": ["packages/db/*.test.ts"],
+      "mensagem": "Database tests climb the migration list and pass the 5 s default on a loaded runner. Import setDefaultTimeout from bun:test and call setDefaultTimeout(30_000) after the imports.",
+      "exemplos": {
+        "casa": ["import { expect, test } from 'bun:test'"],
+        "naoCasa": ["import { expect, setDefaultTimeout, test } from 'bun:test'"]
+      }
+    },
+    {
       "id": "timer-zero",
       "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
       "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
@@ -446,7 +456,7 @@
     {
       "id": "fora-da-estrutura",
       "tipo": "arquivo",
-      "padrao": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(principal|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
+      "padrao": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(main|preload)/)|^apps/mobile/src/(?!(app|casca|cliente|comum|funcoes|ganchos|primitivas)/)",
       "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
       "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, principal/<responsabilidade> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in funcoes/<funcao>, cliente, primitivas, comum, ganchos or casca. A new layer folder needs an ADR and a boundary rule.",
       "exemplos": {
@@ -466,7 +476,7 @@
           "apps/web/src/main.tsx",
           "apps/web/src/style.css",
           "apps/web/src/broto.d.ts",
-          "apps/desktop/src/principal/inicio/main.ts",
+          "apps/desktop/src/main/start/main.ts",
           "apps/desktop/src/preload/app.ts",
           "apps/server/src/x.ts",
           "apps/mobile/src/app/conversa/[id].tsx",

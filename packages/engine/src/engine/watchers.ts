@@ -89,7 +89,7 @@ export abstract class WatcherEngine extends PreparationEngine {
     const next = now() + Math.max(MIN_PAGE_MINUTES, target.aCada) * 60_000
     let reading: { texto: string; hash: string }
     try {
-      reading = await readPage(target.url, agentNetwork(agent))
+      reading = await readPage(target.url, agentNetwork(this.o.db, agent))
     } catch (error) {
       const failures = (target.falhas ?? 0) + 1
       if (failures < MAX_PAGE_FAILURES) {

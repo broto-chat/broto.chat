@@ -131,7 +131,7 @@ blocked.
 `apps/desktop/src` mixes main process, preloads and windows in the same folder. Today the preloads only
 import `electron`, which is right, but nothing guarantees it. In `scripts/fronteiras.ts`, a boundary per
 file: `preload*.ts` only imports `electron` and `@broto/types`. Better still, separate into
-`apps/desktop/src/principal/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
+`apps/desktop/src/main/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
 import the desktop.
 
 ### 4. Break up the god files (high cost, greatest return)

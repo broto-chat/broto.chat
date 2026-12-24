@@ -488,7 +488,13 @@ export async function inPage(ctx: Context, a: PageAction) {
   try {
     const r = await m.central.pede<PageResponse>(
       m.id,
-      { tipo: 'pagina', agente: ctx.agente.id, ...conversation(ctx), ...a },
+      {
+        tipo: 'pagina',
+        agente: ctx.agente.id,
+        ...conversation(ctx),
+        network: machineNetwork(ctx),
+        ...a,
+      },
       30_000,
     )
     return hidePage(ctx.agente.id, r)
@@ -597,20 +603,25 @@ export function releasedSite(sites: string[] | null, url: string) {
 }
 
 export function network(ctx: Context): NetworkOptions {
-  return agentNetwork(ctx.agente, ctx.rede)
+  return agentNetwork(ctx.db, ctx.agente, ctx.rede)
 }
 
-export function agentNetwork(agent: Agent, base?: Omit<NetworkOptions, 'confere'>): NetworkOptions {
-  const ofAgent = (agent.sitesLiberados ?? []).map((d) =>
-    d
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/\/.*$/, ''),
-  )
+export function networkExceptions(db: Pick<Db, 'workspace'>, workspaceId: Id): string[] {
+  return db.workspace(workspaceId)?.ajustes.networkExceptions ?? []
+}
+
+export function machineNetwork(ctx: Context) {
+  return { exceptions: network(ctx).excecoes?.slice() ?? [] }
+}
+
+export function agentNetwork(
+  db: Pick<Db, 'workspace'>,
+  agent: Agent,
+  base?: Omit<NetworkOptions, 'confere'>,
+): NetworkOptions {
   return {
     ...base,
-    excecoes: [...(base?.excecoes ?? []), ...ofAgent.filter(Boolean)],
+    excecoes: [...(base?.excecoes ?? []), ...networkExceptions(db, agent.workspaceId)],
     confere: (u) => checkSite(agent, u),
   }
 }

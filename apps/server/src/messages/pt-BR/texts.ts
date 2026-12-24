@@ -1,4 +1,5 @@
 export const texts: Record<string, string> = {
+  "{name}'s team": 'Time de {name}',
   'If that email has an account, a link to create a new password is on its way.':
     'Se esse e-mail tiver conta, chega um link para criar uma senha nova.',
   'Your new password on broto.chat': 'Sua senha nova no broto.chat',
@@ -105,6 +106,7 @@ export const texts: Record<string, string> = {
   'The voice model is still downloading. Try again shortly.':
     'O modelo de voz ainda está sendo baixado. Tente daqui a pouco.',
   'already exists': 'já existe',
+  'could not read every file the preview showed': 'não deu para ler todos os arquivos da prévia',
   'only whoever manages it can change this': 'só quem cuida dele muda',
   'Claude Code on this account signed out. Sign in again.':
     'O Claude Code desta conta saiu do login. Entre de novo.',

@@ -1,6 +1,7 @@
 import {
   ALL_PERMISSIONS,
   inLanguage,
+  networkException,
   type Permission,
   PROVIDER_IDS,
   PROVIDERS,
@@ -12,6 +13,7 @@ import type { RouteContext } from '../http/context'
 import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { publicSso, ssoSchema, wsPolicySchema } from '../http/schemas'
+import { ownsServer } from '../http/serverOwner'
 
 export function workspaceRoutes({
   w,
@@ -80,6 +82,23 @@ export function workspaceRoutes({
             sso: ssoSchema,
             linguagem: z.enum(['simples', 'tecnica']),
             comoFizAberto: z.boolean(),
+            networkExceptions: z
+              .array(
+                z
+                  .string()
+                  .max(260)
+                  .transform((v, ctx) => {
+                    const entry = networkException(v)
+                    if (entry) return entry
+                    ctx.addIssue({
+                      code: 'custom',
+                      message: 'use host or host:port, never a metadata address',
+                    })
+                    return z.NEVER
+                  }),
+              )
+              .max(50)
+              .transform((list) => [...new Set(list)]),
             cor: z
               .string()
               .regex(/^#[0-9a-fA-F]{6}$/)
@@ -170,6 +189,12 @@ export function workspaceRoutes({
     }
     if (b.ajustes?.permissoesTodos) exige(c, 'cargos.gerenciar')
     const before = c.get('workspace')
+    const exceptionsBefore = before.ajustes.networkExceptions ?? []
+    const exceptionsAfter = b.ajustes?.networkExceptions
+    const added = exceptionsAfter?.filter((e) => !exceptionsBefore.includes(e)) ?? []
+    const removed = exceptionsAfter ? exceptionsBefore.filter((e) => !exceptionsAfter.includes(e)) : []
+    if (added.length && !ownsServer(db, c.get('pessoa').id))
+      throw new RequestError(403, "Only this server's owner can open the internal network.")
     const ws = db.updateWorkspace(before.id, b)
     if (b.ajustes?.sso && ws) db.dropSsoDomains(ws.id, ws.ajustes.sso.dominios)
     const changed = Object.fromEntries(
@@ -200,6 +225,15 @@ export function workspaceRoutes({
           ? 'Changed the usage limits per person'
           : 'Changed what the whole team can do',
         dados: {},
+      })
+    if (added.length || removed.length)
+      db.register({
+        workspaceId: before.id,
+        tipo: 'workspace.network',
+        atorTipo: 'person',
+        atorId: c.get('pessoa').id,
+        resumo: 'Changed the internal network exceptions',
+        dados: { added, removed },
       })
     if (b.ajustes?.permissoesTodos) avisa(before.id, { tipo: 'membros' })
     if (b.ajustes && 'cor' in b.ajustes && b.ajustes.cor !== (before.ajustes.cor ?? null))

@@ -40,3 +40,12 @@ export function effectiveAccess(
   if (group === 'gestao') return agent.id === mainId ? 'escrever' : 'nenhum'
   return TOOL_GROUPS.find((g) => g.id === group)?.padrao ?? 'nenhum'
 }
+
+export function raisesManagement(
+  agent: { id: Id; acessos: Record<string, Access> },
+  next: Record<string, Access>,
+  mainId: Id | null,
+): boolean {
+  const level = effectiveAccess({ id: agent.id, acessos: next }, 'gestao', mainId)
+  return level !== 'nenhum' && level !== effectiveAccess(agent, 'gestao', mainId)
+}

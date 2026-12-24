@@ -28,4 +28,13 @@ export const settingsDefaults: Record<keyof typeof en, string> = {
   'settings.agentDefaults.howIDid.label': 'Como fiz aberto',
   'settings.agentDefaults.howIDid.on': '“Como fiz” abre sozinho',
   'settings.agentDefaults.howIDid.off': '“Como fiz” fica recolhido',
+  'settings.agentDefaults.network.title': 'Endereços internos liberados',
+  'settings.agentDefaults.network.hint':
+    'Sem isso, os agentes não acessam esta máquina nem a rede interna. Use host ou host:porta. Só o dono do servidor inclui.',
+  'settings.agentDefaults.network.placeholder': 'localhost:11434',
+  'settings.agentDefaults.network.label': 'Endereço',
+  'settings.agentDefaults.network.add': 'Liberar',
+  'settings.agentDefaults.network.remove': 'Remover {address}',
+  'settings.agentDefaults.network.added': '{address} liberado',
+  'settings.agentDefaults.network.removed': '{address} bloqueado de novo',
 }

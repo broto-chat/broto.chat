@@ -22,7 +22,7 @@ import type { Embeddings } from '../memoryIndex'
 import type { PolicyRepeat } from '../repeat'
 import type { NetworkOptions } from '../safeDestination'
 import type { VectorMemory } from '../vectorMemory'
-import { now } from './common'
+import { consoleLog, type EngineLog, now } from './common'
 
 export interface EngineOptions {
   db: Db
@@ -51,6 +51,7 @@ export interface EngineOptions {
   maquinas?: EngineMachines
   maquinaPadrao?: (ws: Workspace) => Promise<Id | null> | Id | null
   registraErro?: (wsId: Id, error: { tipo: string; mensagem: string }, where: string) => void
+  log?: EngineLog
   cofre?: (itemId: Id) => Promise<string | null>
   ganchos?: ManagementHooks
   enderecoPonte?: () => string
@@ -107,6 +108,10 @@ export abstract class BaseEngine {
   protected readonly freios: Brakes
 
   protected readonly pontes = new Map<string, RunBridge>()
+
+  protected get log(): EngineLog {
+    return this.o.log ?? consoleLog
+  }
 
   constructor(o: EngineOptions) {
     this.o = o
@@ -177,7 +182,7 @@ export abstract class BaseEngine {
       try {
         this.processa()
       } catch (e) {
-        console.error('[motor] falha ao processar a fila:', describeError(e))
+        this.log.error('queue processing failed', { erro: describeError(e) })
       }
     })
   }
@@ -256,7 +261,7 @@ export abstract class BaseEngine {
       try {
         fn()
       } catch (e) {
-        console.error('[motor] tarefa atrasada falhou:', describeError(e))
+        this.log.error('late task failed', { erro: describeError(e) })
       }
     }, ms)
     t.unref?.()

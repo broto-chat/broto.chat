@@ -1,5 +1,6 @@
 import type { Id } from './id'
 import { withTexts } from './lazyTexts'
+import type { SkillOrigin } from './skillOrigin'
 
 export interface Memory {
   id: Id
@@ -21,6 +22,7 @@ export interface Skill {
   instrucao: string
   estado?: 'proposed' | 'active'
   versao?: number
+  origem?: SkillOrigin
   usos: number
   criadoEm: number
   atualizadoEm: number

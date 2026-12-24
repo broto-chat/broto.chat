@@ -177,8 +177,12 @@ export function Settings({
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
-            ...(withServer ? [['servidor', 'settings.nav.server', 'servidor']] : []),
-            ...(appBridge() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
+            ...(withServer || section === 'servidor'
+              ? [['servidor', 'settings.nav.server', 'servidor']]
+              : []),
+            ...(appBridge() || section === 'computador'
+              ? [['computador', 'settings.nav.thisComputer', 'notebook']]
+              : []),
           ] as [string, Key, string][],
         },
       ]

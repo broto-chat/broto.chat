@@ -4,7 +4,7 @@ export const settingsRoles: Record<keyof typeof en, string> = {
   'settings.roles.all.name': 'Todos',
   'settings.roles.owner.name': 'Dono',
   'settings.roles.admin.name': 'Admin',
-  'settings.roles.all.sub.one': '{n} pessoas · a base de todo mundo',
+  'settings.roles.all.sub.one': '{n} pessoa · a base de todo mundo',
   'settings.roles.all.sub.other': '{n} pessoas · a base de todo mundo',
   'settings.roles.owner.sub': '{n} · pode tudo',
   'settings.roles.admin.sub': '{n} · pode tudo menos apagar o workspace',

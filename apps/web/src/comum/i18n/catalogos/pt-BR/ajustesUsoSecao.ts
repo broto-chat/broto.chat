@@ -2,6 +2,8 @@ import type { ajustesUsoSecao as en } from '../en/ajustesUsoSecao'
 
 export const ajustesUsoSecao: Record<keyof typeof en, string> = {
   'settings.cap.title': 'Teto do mês',
+  'settings.cap.seeUsage': 'Ver uso',
+  'settings.ai.providers.summary': 'Provedores',
   'settings.cap.spent': '{valor} gastos neste mês',
   'settings.cap.of': ' de {teto}',
   'settings.cap.none': ' · sem teto',

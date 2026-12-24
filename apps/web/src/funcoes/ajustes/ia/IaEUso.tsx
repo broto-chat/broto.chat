@@ -15,11 +15,13 @@ import { Esqueleto, Falha } from '../../../primitivas/Estados'
 import { Icone } from '../../../primitivas/Icone'
 import { Logo, temLogo } from '../../../primitivas/Logo'
 import { Menu } from '../../../primitivas/Menu'
+import { Recolhivel } from '../../../primitivas/Recolhivel'
 import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
 import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
 import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
+import { ResumoDoMes } from '../UsoSecao'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
 import { InstalaCodex } from './InstalaCodex'
@@ -216,17 +218,7 @@ function ContasDeIa({
 
   return (
     <>
-      {contas && contas.length + doCofre.length > 0 && (
-        <ResumoDosProvedores
-          contas={visiveis}
-          agentes={agentes}
-          claudeDetectado={Boolean(prov?.claudeCode.instalado)}
-          chaves={doCofre.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
-          filtro={filtro}
-          muda={setFiltro}
-          logo={(p) => <LogoIa provedor={p} />}
-        />
-      )}
+      <ResumoDoMes />
       <section className="grupo-apps">
         <h3>{t('settings.ai.accounts.title')}</h3>
         <p className="discreto pequeno">{t('settings.ai.accounts.hint')}</p>
@@ -416,6 +408,20 @@ function ContasDeIa({
             pronto={carrega}
           />
         )
+      )}
+
+      {contas && contas.length + doCofre.length > 0 && (
+        <Recolhivel titulo={t('settings.ai.providers.summary')}>
+          <ResumoDosProvedores
+            contas={visiveis}
+            agentes={agentes}
+            claudeDetectado={Boolean(prov?.claudeCode.instalado)}
+            chaves={doCofre.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
+            filtro={filtro}
+            muda={setFiltro}
+            logo={(p) => <LogoIa provedor={p} />}
+          />
+        </Recolhivel>
       )}
 
       {grupos.length > 0 && (

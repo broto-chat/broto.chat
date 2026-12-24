@@ -64,7 +64,11 @@ async function run(calls: Call[]) {
   return { db, ws, bia, channel, seen }
 }
 
-const call = (id: string, nome: string, args: Record<string, unknown>): Call => ({ id, nome, args })
+const call = (id: string, nome: string, argumentos: Record<string, unknown>): Call => ({
+  id,
+  nome,
+  argumentos,
+})
 
 describe('the same write twice in one run', () => {
   test('creates one task and answers the second call with its number', async () => {

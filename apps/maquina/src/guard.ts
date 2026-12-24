@@ -93,6 +93,7 @@ export class Guard {
       '(deny lsopen)',
       '(deny appleevent-send)',
       '(deny hid-control)',
+      '(deny user-preference-write)',
       '(deny signal)',
       '(allow signal (target same-sandbox))',
     ]

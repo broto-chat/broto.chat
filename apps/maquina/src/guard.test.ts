@@ -88,6 +88,17 @@ describe.skipIf(process.platform !== 'darwin')('agent commands on this computer'
     }
   })
 
+  test('cannot change the preferences of this Mac', async () => {
+    const domain = `chat.broto.guard-test-${process.pid}`
+    try {
+      const r = await run(`/usr/bin/defaults write ${domain} key value`)
+      expect(r.codigo).not.toBe(0)
+      expect(Bun.spawnSync(['/usr/bin/defaults', 'read', domain, 'key']).exitCode).not.toBe(0)
+    } finally {
+      Bun.spawnSync(['/usr/bin/defaults', 'delete', domain])
+    }
+  })
+
   test('local sockets are reachable only inside the work folders', async () => {
     const outer = temporaryFolder('broto-s-')
     const near = new Guard({ raiz: join(outer, 'r'), private: data })

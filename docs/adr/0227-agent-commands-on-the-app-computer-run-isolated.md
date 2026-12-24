@@ -14,7 +14,7 @@ On macOS every agent command (terminal and background) is born inside `sandbox-e
 - write only in the agents' folders, the shared folder, `/dev` and the temporary files that `mktemp` creates with its default name;
 - read the system and the programs installed on it, but not the app data folder, apart from the folders above and the downloads;
 - use the network, and local sockets only inside the folders above, plus the one name resolution needs;
-- signal only processes of its own sandbox, without opening apps or sending Apple events.
+- signal only processes of its own sandbox, without opening apps, sending Apple events or changing the Mac's preferences.
 
 `HOME` is the agent's folder, and `TMPDIR` is inside it. The system `mktemp` ignores `TMPDIR`, which is why its default names are allowed in the user's temporary folder.
 

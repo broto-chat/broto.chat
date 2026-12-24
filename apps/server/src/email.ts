@@ -9,12 +9,18 @@ export interface Email {
 
 export type Enviador = (e: Email) => Promise<void>
 
+const addressOf = (sender: string) => {
+  const open = sender.indexOf('<')
+  const close = sender.indexOf('>', open + 1)
+  return open >= 0 && close > open + 1 ? sender.slice(open + 1, close) : sender
+}
+
 export function criaEnviador(url: string | undefined, de: string): Enviador | null {
   if (!url) return null
   const u = new URL(url)
   const tls = u.protocol === 'smtps:'
   const porta = Number(u.port) || (tls ? 465 : 25)
-  const remetente = de.match(/<([^>]+)>/)?.[1] ?? de
+  const remetente = addressOf(de)
   return (e) =>
     enviaSmtp(
       {

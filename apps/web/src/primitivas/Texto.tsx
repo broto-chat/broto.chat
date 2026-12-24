@@ -1,5 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
+const safeHref = (url: string) => (/^(https?:|mailto:|tel:)/i.test(url) ? url : '#')
+
 export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }) {
   const blocos: ReactNode[] = []
   const linhas = texto.replace(/\r/g, '').split('\n')
@@ -162,7 +164,12 @@ function inline(t: string, nomes: string[]): ReactNode[] {
     if (s.startsWith('[[')) {
       const [alvo = '', rotulo] = s.slice(2, -2).split('|')
       partes.push(
-        <a key={k++} href={`#wiki-${alvo.trim()}`} data-wiki={alvo.trim()} className="link-wiki">
+        <a
+          key={k++}
+          href={`#wiki-${encodeURIComponent(alvo.trim())}`}
+          data-wiki={alvo.trim()}
+          className="link-wiki"
+        >
           {(rotulo ?? alvo).trim()}
         </a>,
       )
@@ -171,7 +178,7 @@ function inline(t: string, nomes: string[]): ReactNode[] {
       partes.push(
         <a
           key={k++}
-          href={s.slice(fim + 2, -1)}
+          href={safeHref(s.slice(fim + 2, -1))}
           target="_blank"
           rel="noreferrer"
           title={s.slice(fim + 2, -1)}
@@ -184,7 +191,7 @@ function inline(t: string, nomes: string[]): ReactNode[] {
     else if (s.startsWith('`')) partes.push(<code key={k++}>{s.slice(1, -1)}</code>)
     else if (s.startsWith('http'))
       partes.push(
-        <a key={k++} href={s} target="_blank" rel="noreferrer">
+        <a key={k++} href={safeHref(s)} target="_blank" rel="noreferrer">
           {s.replace(/^https?:\/\//, '').slice(0, 60)}
         </a>,
       )

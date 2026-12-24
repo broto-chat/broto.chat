@@ -2491,14 +2491,6 @@ button.painel-linha {
     opacity: 1;
   }
 }
-.busca-grupo {
-  padding: 10px 14px 4px;
-  color: var(--texto-fraco);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 @media (max-width: 64rem) {
   .pagina {
     padding: 22px 16px 40px;

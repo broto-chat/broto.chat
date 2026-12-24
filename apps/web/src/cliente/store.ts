@@ -296,6 +296,11 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
   podaRascunhos(ws, painel)
   recarregaCaixa(true)
+  escuta(ws)
+}
+
+function escuta(ws: string) {
+  fonte?.close()
   fonte = new EventSource(`/api/w/${ws}/events`)
   fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Notice))
   fonte.addEventListener('pronto', () => {
@@ -303,6 +308,10 @@ export async function abreWorkspace(ws: string) {
     muda(() => ({ conexao: 'ligada' }))
   })
   fonte.onerror = () => muda(() => ({ conexao: 'caiu' }))
+}
+
+export function religa() {
+  if (estado.ws && fonte) escuta(estado.ws)
 }
 
 let relogioPainel: ReturnType<typeof setTimeout> | undefined

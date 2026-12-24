@@ -20,7 +20,7 @@ import type {
   RegisteredOrder,
   ScreenState,
   Skill,
-  SkillReview,
+  SkillToActivate,
   TeamRole,
   UsageSummary,
   VaultItem,
@@ -105,9 +105,9 @@ export const apiAdministration = {
       w(ws, '/skills/github/import'),
       { url, sha, skills },
     ),
-  revisaoHabilidade: (ws: string, id: string) => pede<SkillReview>('GET', w(ws, `/skills/${id}/review`)),
-  ativaHabilidade: (ws: string, id: string) =>
-    pede<Skill>('POST', w(ws, `/skills/${id}/activate`), { confirmo: true }),
+  revisaoHabilidade: (ws: string, id: string) => pede<SkillToActivate>('GET', w(ws, `/skills/${id}/review`)),
+  ativaHabilidade: (ws: string, id: string, lida: string) =>
+    pede<Skill>('POST', w(ws, `/skills/${id}/activate`), { confirmo: true, lida }),
   maquinas: (ws: string) => pede<Machine[]>('GET', w(ws, '/machines')),
   nuvens: (ws: string) => pede<Clouds>('GET', w(ws, '/clouds')),
   precosNuvem: (ws: string, provider: string) =>

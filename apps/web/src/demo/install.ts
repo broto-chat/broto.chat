@@ -17,6 +17,7 @@ window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 ;(window as unknown as { EventSource: unknown }).EventSource = DemoSource
 
 api.urlEntrega = (_ws, id) => `#arquivo:entrega:${encodeURIComponent(id)}`
+api.textoEntrega = async (_ws, id) => deliveryFile(id)?.conteudo ?? ''
 api.urlArquivo = (_ws, agentId, path) =>
   `#arquivo:agente:${encodeURIComponent(agentId)}:${encodeURIComponent(path)}`
 

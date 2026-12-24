@@ -82,6 +82,11 @@ export const apiTrabalho = {
 
   entregas: (ws: string) => pede<Delivery[]>('GET', w(ws, '/deliveries')),
   urlEntrega: (ws: string, id: string) => `/api${w(ws, `/deliveries/${id}/file`)}`,
+  textoEntrega: (ws: string, id: string) =>
+    fetch(`/api${w(ws, `/deliveries/${id}/file`)}`, { credentials: 'same-origin' }).then((r) => {
+      if (!r.ok) throw new Error(r.statusText)
+      return r.text()
+    }),
 
   modelosLocais: (ws: string) =>
     pede<import('../respostas').ResultadoModelosLocais>('GET', w(ws, '/ai-accounts/local')),

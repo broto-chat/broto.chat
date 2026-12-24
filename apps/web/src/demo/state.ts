@@ -111,7 +111,7 @@ export const people: DPerson[] = [
   },
   {
     id: 'p-julia',
-    nome: 'Júseiva Reis',
+    nome: 'Júlia Reis',
     email: 'julia@broto.chat',
     cargo: 'member',
     cargos: ['ct-vendas'],

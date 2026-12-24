@@ -675,3 +675,27 @@
   grid-area: auto;
   grid-column: 1 / -1;
 }
+.conversa-topo-nome {
+  display: contents;
+}
+.conversa-topo-estado {
+  display: none;
+}
+@media (max-width: 47.5rem) {
+  .conversa-topo-nome {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .conversa-topo-estado {
+    display: block;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .conversa-topo-estado.pede {
+    color: var(--atencao);
+  }
+  .conversa-topo-estado.vivo {
+    color: var(--ao-vivo);
+  }
+}

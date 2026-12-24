@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
-import { type AppMachine, config, decrypt, save } from '../config/config'
+import { type AppMachine, config, decrypt, moveTokensOutOfVault, save } from '../config/config'
 import { tr } from '../i18n'
 import { clearOrphans, note, program, take, terminalPath } from '../server/localServer'
 
@@ -294,6 +294,7 @@ export const enabledConnector = (m: AppMachine) => connectors.has(key(m))
 
 export async function enableSavedMachines() {
   await clearOrphans()
+  await moveTokensOutOfVault()
   for (const m of config().maquinas) if (m.ligada) await enableConnector(m).catch(() => {})
 }
 

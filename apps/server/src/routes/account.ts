@@ -1,11 +1,5 @@
 import { openRegistration } from '@broto/config'
-import {
-  type Person,
-  type Provider,
-  READY_SKILLS,
-  type Workspace,
-  type WorkspaceLanguage,
-} from '@broto/types'
+import { type Person, READY_SKILLS, type Workspace, type WorkspaceLanguage } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -23,6 +17,7 @@ import {
   sessionHash,
   totpStep,
 } from '../auth'
+import { bestBrain } from '../bestBrain'
 import type { Fields } from '../failure'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr, translateInLanguage } from '../http/language'
@@ -45,6 +40,9 @@ export function accountRoutes({
   cfg,
   db,
   cifra,
+  chaves,
+  ambiente,
+  loginsClaude,
   motor,
   eu,
   seguro,
@@ -61,21 +59,7 @@ export function accountRoutes({
     db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
-    let provider: Provider = 'demo'
-    let model = 'demo'
-    if (cfg.ANTHROPIC_API_KEY) {
-      provider = 'anthropic'
-      model = 'claude-sonnet-5-5'
-    } else {
-      const tags = await fetch(`${cfg.OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(600) })
-        .then((r) => (r.ok ? (r.json() as Promise<{ models?: { name: string }[] }>) : null))
-        .catch(() => null)
-      const first = tags?.models?.[0]?.name
-      if (first) {
-        provider = 'ollama'
-        model = first
-      }
-    }
+    const brain = await bestBrain({ db, cfg, chaves, ambiente, loginsClaude }, w.id)
     const seiva = db.createAgent(w.id, {
       nome: 'Seiva',
       funcao: t('Right hand'),
@@ -83,8 +67,7 @@ export function accountRoutes({
       instrucoes: t(
         'Help with whatever is needed. When a request belongs to another area, call the right colleague.',
       ),
-      provedor: provider,
-      modelo: model,
+      ...brain,
       responsavelId: p.id,
     })
     db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
@@ -95,7 +78,7 @@ export function accountRoutes({
       autorTipo: 'agent',
       autorId: seiva.id,
       texto: t(
-        provider === 'demo'
+        brain.provedor === 'demo'
           ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › Providers so I can really think."
           : "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?",
         { name: p.nome.split(' ')[0] ?? p.nome },

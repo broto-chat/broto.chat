@@ -204,3 +204,25 @@ test('the report carries the health and the configuration without secrets', asyn
   expect(j.configuracao.LOG_NIVEL).toBe('info')
   expect(j.saude.linhas.map((l: { id: string }) => l.id)).toContain('versao')
 })
+
+test('only the server owner gets the configuration; another workspace owner gets errors and health', async () => {
+  const { app, encerra } = await boot()
+  await enter(app, 'Ana')
+  const b = await enter(app, 'Beto')
+  await countError(app, b.ws, b.cookie, { mensagem: 'erro do Beto' })
+  const rel = await app.request(`/api/w/${b.ws}/errors/report`, { headers: { cookie: b.cookie } })
+  encerra()
+  expect(rel.status).toBe(200)
+  const j = await rel.json()
+  expect(j).not.toHaveProperty('configuracao')
+  expect(j.erros).toHaveLength(1)
+  expect(j.saude.linhas.length).toBeGreaterThan(0)
+})
+
+test('the screen of an error does not keep the invite token', async () => {
+  const { app, encerra, erros } = await boot()
+  const { cookie, ws } = await enter(app)
+  await countError(app, ws, cookie, { mensagem: 'x', onde: '/convite/tokencurto' })
+  encerra()
+  expect(erros.list(ws)[0]?.onde).toBe('/convite/[oculto]')
+})

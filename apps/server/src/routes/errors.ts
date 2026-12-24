@@ -1,11 +1,13 @@
 import { VERSION } from '@broto/config'
-import { configWithoutSecret } from '@broto/types'
 import { z } from 'zod'
 import { workspaceHealth } from '../health'
 import type { RouteContext } from '../http/context'
 import { requestLanguage } from '../http/language'
 import { body, RequestError } from '../http/request'
+import { ownsServer } from '../http/serverOwner'
 import { Limitador, rejectWithWait } from '../limit'
+import { safePath } from '../observability'
+import { reportConfig } from '../reportConfig'
 
 export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
   const byErrorAccount = new Limitador(30, 60_000)
@@ -23,7 +25,7 @@ export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
         onde: z.string().max(300).optional(),
       }),
     )
-    const r = erros.register('web', b, b.onde, c.get('workspace').id)
+    const r = erros.register('web', b, b.onde && safePath(b.onde), c.get('workspace').id)
     log.warn('app error', { origem: r.origem, tipo: r.tipo, mensagem: r.mensagem, onde: r.onde })
     return c.json({ ok: true })
   })
@@ -36,7 +38,7 @@ export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
     return c.json({
       ...erros.report(VERSION, ws.id),
       saude: workspaceHealth(db, cfg, disco, ws, requestLanguage(c)),
-      configuracao: configWithoutSecret(cfg),
+      ...(ownsServer(db, c.get('pessoa').id) ? { configuracao: reportConfig(cfg) } : {}),
     })
   })
 }

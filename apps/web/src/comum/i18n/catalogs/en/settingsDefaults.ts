@@ -34,5 +34,5 @@ export const settingsDefaults = {
   'settings.agentDefaults.network.add': 'Allow',
   'settings.agentDefaults.network.remove': 'Remove {address}',
   'settings.agentDefaults.network.added': '{address} allowed',
-  'settings.agentDefaults.network.removed': '{endereco} blocked again',
+  'settings.agentDefaults.network.removed': '{address} blocked again',
 } as const

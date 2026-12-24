@@ -36,5 +36,5 @@ export const settingsDefaults: Record<keyof typeof en, string> = {
   'settings.agentDefaults.network.add': 'Liberar',
   'settings.agentDefaults.network.remove': 'Remover {address}',
   'settings.agentDefaults.network.added': '{address} liberado',
-  'settings.agentDefaults.network.removed': '{endereco} bloqueado de novo',
+  'settings.agentDefaults.network.removed': '{address} bloqueado de novo',
 }

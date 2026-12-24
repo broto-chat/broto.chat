@@ -1,5 +1,5 @@
 import { Database } from 'bun:sqlite'
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -10,6 +10,9 @@ import { MIGRATIONS } from './migrations'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 import { LEFT_WITHOUT_NOTICE_MIGRATION } from './recentMigrations'
 import { valueMigration } from './valueMigration'
+
+// these climb whole migration lists on a file: past the 5 s default on a loaded runner
+setDefaultTimeout(30_000)
 
 const V0_2_37 = MIGRATIONS.slice(0, MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION))
 const BEFORE_COLUMN = MIGRATIONS.slice(0, MIGRATIONS.indexOf(LEFT_WITHOUT_NOTICE_MIGRATION))

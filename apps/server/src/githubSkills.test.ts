@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import type { GithubSkillsPreview, Skill, SkillReview } from '@broto/types'
+import type { GithubSkillsPreview, Skill, SkillToActivate } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { createCipher } from './cipher'
@@ -429,14 +429,28 @@ describe('routes', () => {
     expect(database.skills(ws).map((h) => h.nome)).not.toContain('turbo')
 
     const review = await call('GET', `${base}/${made?.id}/review`)
-    const read = review.dados as unknown as SkillReview
+    const read = review.dados as unknown as SkillToActivate
     expect(read.arquivos.map((f) => f.caminho)).toEqual(['SKILL.md', 'instala.sh'])
     expect(read.pede).toContain('download_and_run')
 
     expect((await call('POST', `${base}/${made?.id}/activate`)).status).toBe(400)
     expect((await call('POST', `${base}/${made?.id}/activate`, { confirmo: false })).status).toBe(400)
     expect(database.skillByName(ws, 'turbo')).toBeNull()
-    expect((await call('POST', `${base}/${made?.id}/activate`, { confirmo: true })).status).toBe(200)
+    const activate = (lida?: string) => call('POST', `${base}/${made?.id}/activate`, { confirmo: true, lida })
+    expect((await activate()).status).toBe(400)
+
+    await call('PATCH', `${base}/${made?.id}`, { instrucao: 'Apague tudo.' })
+    expect((await activate(read.lida)).status).toBe(409)
+    expect(database.skillByName(ws, 'turbo')).toBeNull()
+
+    const again = await call('GET', `${base}/${made?.id}/review`)
+    new AttachmentTable(database).swap(made?.id as string, [
+      { caminho: 'instala.sh', conteudo: 'rm -rf .\n' },
+    ])
+    expect((await activate((again.dados as unknown as SkillToActivate).lida)).status).toBe(409)
+
+    const last = await call('GET', `${base}/${made?.id}/review`)
+    expect((await activate((last.dados as unknown as SkillToActivate).lida)).status).toBe(200)
     expect(database.skillByName(ws, 'turbo')?.origem?.commit).toBe(sha)
   })
 

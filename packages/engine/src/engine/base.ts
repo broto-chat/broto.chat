@@ -36,6 +36,7 @@ export interface EngineOptions {
   claudeBin: string
   codexBin?: string
   openaiBase?: string | undefined
+  openaiKeyWithheld?: (workspaceId: Id) => boolean
   redeContasIa?: ((baseAddress: string) => NetworkOptions) | undefined
   tempoProvedorMs?: number
   repeticao?: PolicyRepeat

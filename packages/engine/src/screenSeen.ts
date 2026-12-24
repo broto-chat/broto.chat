@@ -1,25 +1,28 @@
 import type { Id } from '@broto/types'
 
-const MAX_RUNS = 2000
+const MAX_ENTRIES = 2000
 
-const SEEN = new Map<Id, { delivered: number; onTheWay: number }>()
+const DELIVERED = new Map<string, number>()
+const ON_THE_WAY = new Map<Id, Map<string, number>>()
 
-export function sawScreen(runId: Id, at: number) {
-  const v = SEEN.get(runId)
-  if (v) {
-    v.onTheWay = Math.max(v.onTheWay, at)
-    return
-  }
-  if (SEEN.size >= MAX_RUNS) {
-    const first = SEEN.keys().next().value
-    if (first) SEEN.delete(first)
-  }
-  SEEN.set(runId, { delivered: 0, onTheWay: at })
+function put<K, V>(map: Map<K, V>, key: K, value: V) {
+  map.delete(key)
+  map.set(key, value)
+  if (map.size <= MAX_ENTRIES) return
+  const first = map.keys().next()
+  if (!first.done) map.delete(first.value)
+}
+
+export function sawScreen(runId: Id, key: string, at: number) {
+  const views = ON_THE_WAY.get(runId) ?? new Map<string, number>()
+  views.set(key, Math.max(views.get(key) ?? 0, at))
+  put(ON_THE_WAY, runId, views)
 }
 
 export function modelReceivedScreen(runId: Id) {
-  const v = SEEN.get(runId)
-  if (v) v.delivered = v.onTheWay
+  for (const [key, at] of ON_THE_WAY.get(runId) ?? [])
+    put(DELIVERED, key, Math.max(DELIVERED.get(key) ?? 0, at))
+  ON_THE_WAY.delete(runId)
 }
 
-export const lastSeen = (runId: Id) => SEEN.get(runId)?.delivered ?? 0
+export const lastSeen = (key: string) => DELIVERED.get(key) ?? 0

@@ -397,6 +397,9 @@ export async function onAir(
 export const conversation = (ctx: Context) =>
   ctx.execucao.conversaId ? { conversa: ctx.execucao.conversaId } : {}
 
+export const screenKey = (ctx: Context) =>
+  `${ctx.maquina?.id}:${ctx.agente.id}:${ctx.execucao.conversaId ?? ''}`
+
 export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
@@ -430,7 +433,7 @@ export async function photo(ctx: Context, text: string): Promise<Output> {
     { tipo: 'tela', agente: ctx.agente.id, ...conversation(ctx) },
     30_000,
   )
-  sawScreen(ctx.execucao.id, askedAt)
+  sawScreen(ctx.execucao.id, screenKey(ctx), askedAt)
   return { texto: `${text} Screen of ${t.largura}×${t.altura}.`, imagem: t.png }
 }
 
@@ -493,7 +496,7 @@ export async function inPage(ctx: Context, a: PageAction) {
 export async function seenPage(ctx: Context, a: PageAction) {
   const askedAt = Date.now()
   const r = await inPage(ctx, a)
-  sawScreen(ctx.execucao.id, askedAt)
+  sawScreen(ctx.execucao.id, screenKey(ctx), askedAt)
   return r
 }
 

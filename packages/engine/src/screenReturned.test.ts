@@ -209,17 +209,29 @@ describe('screen handed back', () => {
     expect(done('clicar')).toBe(1)
   })
 
-  test('a return older than the run, or of another agent, does not block', async () => {
-    const { run, handBack, other, done } = prepare()
+  test('a return between two runs blocks the first action of the next one', async () => {
+    const { run, handBack, done, results } = prepare()
+    await run(() => [read()])
     await handBack()
-    await Bun.sleep(5)
+    let clicksAfterBlock = -1
+    await run(
+      () => [click()],
+      () => {
+        clicksAfterBlock = done('clicar')
+        return [click()]
+      },
+    )
+    expect(clicksAfterBlock).toBe(0)
+    expect(done('clicar')).toBe(1)
+    expect(results().some((r) => NOTICE.test(r.conteudo))).toBe(true)
+  })
+
+  test('what was seen in an earlier run still counts, and another agent does not block', async () => {
+    const { run, handBack, other, done } = prepare()
+    await run(() => [read()])
+    await handBack(other.id)
     await run(() => [click()])
     expect(done('clicar')).toBe(1)
-    await run(async () => {
-      await handBack(other.id)
-      return [click()]
-    })
-    expect(done('clicar')).toBe(2)
   })
 
   test('nothing changes while the person still has the screen', async () => {

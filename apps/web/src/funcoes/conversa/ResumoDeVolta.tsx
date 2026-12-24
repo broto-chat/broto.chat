@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { api, type ResumoDeVolta as Resumo } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RollbackSummary as Resumo } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { useCarrega } from '../../ganchos/carga'
-import { useIntervalo } from '../../ganchos/tempo'
+import { useLoad } from '../../ganchos/load'
+import { useInterval } from '../../ganchos/time'
 import { destinoDe, dispositivo, ResumoDeVoltaVista } from './ResumoDeVoltaVista'
 import { cacheDeResumo } from './resumoCache'
 
@@ -23,7 +23,7 @@ export function ResumoDeVolta() {
       return null
     }
   }
-  useCarrega(
+  useLoad(
     (vivo) => {
       const id = deste()
       if (!id) return
@@ -37,7 +37,7 @@ export function ResumoDeVolta() {
     },
     [ws],
   )
-  useIntervalo(() => {
+  useInterval(() => {
     const id = deste()
     if (id && document.visibilityState === 'visible') api.resumoVisita(ws, id).catch(() => {})
   }, PULSO)
@@ -52,13 +52,13 @@ export function ResumoDeVolta() {
   }
   const abre = async (chave: string) => {
     const itens = caixa?.itens ?? (await api.caixa(ws).catch(() => null))?.itens
-    vai(destinoDe(ws, itens?.find((x) => x.chave === chave)?.alvo))
+    go(destinoDe(ws, itens?.find((x) => x.chave === chave)?.alvo))
   }
   return (
     <ResumoDeVoltaVista
       resumo={resumo}
       aoAbrir={(i) => void abre(i.chave)}
-      aoVerCaixa={() => vai(`/w/${ws}`)}
+      aoVerCaixa={() => go(`/w/${ws}`)}
       aoDispensar={fecha}
     />
   )

@@ -1,0 +1,169 @@
+import type { Agent as Ag } from '@broto/types'
+import { useState } from 'react'
+import { api, type FileEntry } from '../../cliente/api'
+import { useEstado } from '../../cliente/store'
+import { AgentScreen } from '../../comum/AgentScreen'
+import { useT } from '../../comum/i18n'
+import { LiveScreen } from '../../comum/LiveScreen'
+import { agentMachine } from '../../comum/machines'
+import { useLoad } from '../../ganchos/load'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { Esqueleto } from './Visao'
+
+export function Computador({ agente }: { agente: Ag }) {
+  const { t } = useT()
+  const painel = useEstado((e) => e.painel)
+  const [aberta, setAberta] = useState(false)
+  const [aviso, setAviso] = useState('')
+  if (!painel) return null
+  const ws = painel.workspace.id
+  const maquina = painel.maquinas.find((m) => m.id === agentMachine(agente, painel.workspace))
+  const padrao = painel.maquinas.find((m) => m.id === painel.workspace.ajustes.maquinaPadraoId)
+  const ligada = maquina?.estado === 'connected'
+  const temTela = ligada && Boolean(maquina?.sistema?.tela)
+  const trabalhando = agente.estado === 'working' || agente.estado === 'thinking'
+  const situacao = !maquina
+    ? t('agent.computer.none', { name: agente.nome })
+    : !ligada
+      ? t('agent.computer.off')
+      : !temTela
+        ? t('agent.computer.noScreen')
+        : trabalhando
+          ? t('agent.computer.using', { name: agente.nome })
+          : t('agent.computer.on')
+  return (
+    <div className="pf-grade">
+      <div className="pf-principal">
+        <section className="pf-secao">
+          <div className="pf-titulo">
+            <h2>{t('agent.computer.screen')}</h2>
+            <span className="tm-folga" />
+            <button
+              type="button"
+              className="tm-btn claro"
+              disabled={!temTela}
+              onClick={() => setAberta(true)}
+            >
+              {t('agent.computer.open')}
+            </button>
+          </div>
+          <div className="pf-tela">
+            {temTela && maquina && !aberta ? (
+              <LiveScreen
+                maquinaId={maquina.id}
+                agenteId={agente.id}
+                assumir={false}
+                aoCair={(m) => setAviso(m)}
+              />
+            ) : (
+              <Esqueleto />
+            )}
+            {temTela && trabalhando && <span className="pf-vivo">{t('agent.overview.live')}</span>}
+          </div>
+          {aviso && <p className="erro-texto pequeno">{aviso}</p>}
+        </section>
+        <div className="pf-maquina">
+          <span className="pf-item-textos">
+            <span>{t('agent.computer.machine')}</span>
+            <small>{situacao}</small>
+          </span>
+          <Choice
+            rotulo={t('agent.computer.machine')}
+            desativado={painel.cargo === 'member'}
+            valor={agente.maquinaId ?? ''}
+            opcoes={[
+              {
+                valor: '',
+                rotulo: padrao
+                  ? t('agent.computer.teamDefaultNamed', { name: padrao.nome })
+                  : t('agent.computer.teamDefault'),
+              },
+              ...painel.maquinas.map((m) => ({
+                valor: m.id,
+                rotulo: m.nome,
+                sub: m.estado === 'connected' ? t('agent.computer.on') : t('agent.computer.off'),
+              })),
+            ]}
+            muda={(v) => api.mudaAgente(ws, agente.id, { maquinaId: v || null })}
+          />
+        </div>
+      </div>
+      <Pasta agente={agente} />
+      {aberta && <AgentScreen agent={agente} close={() => setAberta(false)} />}
+    </div>
+  )
+}
+
+function Pasta({ agente }: { agente: Ag }) {
+  const { t } = useT()
+  const ws = useEstado((e) => e.ws) as string
+  const [pasta, setPasta] = useState('.')
+  const [itens, setItens] = useState<FileEntry[] | null>(null)
+  useLoad(() => {
+    setItens(null)
+    api
+      .arquivos(ws, agente.id, pasta)
+      .then(setItens)
+      .catch(() => setItens([]))
+  }, [ws, agente.id, pasta])
+  const caminho = (n: string) => (pasta === '.' ? n : `${pasta}/${n}`)
+  return (
+    <div className="pf-lado estreito">
+      <section className="pf-secao">
+        <div className="pf-titulo">
+          <h2>
+            {t('agent.computer.folder', { name: agente.nome })}
+            {pasta !== '.' && <span className="pf-fraco"> / {pasta}</span>}
+          </h2>
+          <span className="tm-folga" />
+          {pasta === '.' ? (
+            <span className="pf-fraco">{t('agent.computer.onlyIt')}</span>
+          ) : (
+            <button
+              type="button"
+              className="tm-btn mini"
+              onClick={() => setPasta(pasta.split('/').slice(0, -1).join('/') || '.')}
+            >
+              <Icon nome="esquerda" tamanho={14} />
+              {t('common.computer.back')}
+            </button>
+          )}
+        </div>
+        {itens === null ? (
+          <p className="pf-fraco">{t('common.computer.opening')}</p>
+        ) : itens.length === 0 ? (
+          <p className="pf-fraco">{t('common.computer.emptyText', { name: agente.nome })}</p>
+        ) : (
+          <div className="pf-lista">
+            {itens.map((f) =>
+              f.pasta ? (
+                <button
+                  key={f.nome}
+                  type="button"
+                  className="pf-arquivo"
+                  onClick={() => setPasta(caminho(f.nome))}
+                >
+                  <Icon nome="pasta" tamanho={15} />
+                  <code className="tm-corta">{f.nome}</code>
+                </button>
+              ) : (
+                <a
+                  key={f.nome}
+                  className="pf-arquivo"
+                  href={api.urlArquivo(ws, agente.id, caminho(f.nome))}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Icon nome="arquivo" tamanho={15} />
+                  <code className="tm-corta">{f.nome}</code>
+                  <small>{f.tamanho < 1024 ? `${f.tamanho} B` : `${Math.round(f.tamanho / 1024)} KB`}</small>
+                </a>
+              ),
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

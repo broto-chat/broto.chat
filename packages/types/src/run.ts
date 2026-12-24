@@ -39,6 +39,7 @@ export interface Run {
   modelo: string | null
   contaId: Id | null
   segundoPlano?: boolean
+  outsideOrigin?: boolean
   criadoEm: number
   atualizadoEm: number
 }
@@ -62,6 +63,7 @@ export interface InputEventRecord {
   titulo: string
   estado: InputEventState
   execucaoId: Id | null
+  outsideOrigin?: boolean
   prontoEm: number
   criadoEm: number
 }

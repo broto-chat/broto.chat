@@ -1,3 +1,4 @@
+import { BROTO_HATS } from './appearance'
 import type { WorkspaceLanguage } from './workspace'
 
 export const NOTCH_LANGUAGES: readonly WorkspaceLanguage[] = ['en', 'pt-BR', 'es']
@@ -50,6 +51,7 @@ export interface NotchAgent {
   nome: string
   estado: NotchBrotoState
   cor?: string
+  chapeu?: string
 }
 
 export type NotchRequestType = 'aprovacao' | 'pergunta' | 'abrir'
@@ -63,11 +65,13 @@ export interface NotchRequest {
   tipo?: NotchRequestType
   opcoes?: string[]
   cor?: string
+  chapeu?: string
 }
 
 export interface NotchArm {
   nome: string
   cor?: string
+  chapeu?: string
   trabalhando: number
 }
 
@@ -192,9 +196,9 @@ function fieldOnly(o: Obj, fields: string[]): boolean {
 function isAgent(x: unknown): x is NotchAgent {
   return (
     isObj(x) &&
-    fieldOnly(x, ['id', 'nome', 'estado', 'cor']) &&
-    (x.cor === undefined ||
-      (typeof x.cor === 'string' && (NOTCH_AGENT_COLORS as readonly string[]).includes(x.cor))) &&
+    fieldOnly(x, ['id', 'nome', 'estado', 'cor', 'chapeu']) &&
+    isColor(x.cor) &&
+    isHat(x.chapeu) &&
     isId(x.id) &&
     isText(x.nome, NOTCH_LIMITS.nome) &&
     typeof x.estado === 'string' &&
@@ -205,17 +209,21 @@ function isAgent(x: unknown): x is NotchAgent {
 const isColor = (x: unknown) =>
   x === undefined || (typeof x === 'string' && (NOTCH_AGENT_COLORS as readonly string[]).includes(x))
 
+const isHat = (x: unknown) =>
+  x === undefined || (typeof x === 'string' && (BROTO_HATS as readonly string[]).includes(x))
+
 function isRequest(x: unknown): x is NotchRequest {
   if (
     !isObj(x) ||
-    !fieldOnly(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor']) ||
+    !fieldOnly(x, ['id', 'versao', 'agente', 'texto', 'risco', 'tipo', 'opcoes', 'cor', 'chapeu']) ||
     !isId(x.id) ||
     !isVersion(x.versao) ||
     !isText(x.agente, NOTCH_LIMITS.nome) ||
     !isText(x.texto, NOTCH_LIMITS.texto) ||
     typeof x.risco !== 'string' ||
     !RISKS.includes(x.risco) ||
-    !isColor(x.cor)
+    !isColor(x.cor) ||
+    !isHat(x.chapeu)
   )
     return false
   const type = x.tipo ?? 'aprovacao'
@@ -330,7 +338,8 @@ export function readNotchInput(line: string): NotchReading<NotchInput> {
         )
       case 'braco':
         return (
-          fieldOnly(m, ['v', 'tipo', 'nome', 'cor', 'trabalhando']) &&
+          fieldOnly(m, ['v', 'tipo', 'nome', 'cor', 'chapeu', 'trabalhando']) &&
+          isHat(m.chapeu) &&
           isText(m.nome, NOTCH_LIMITS.nome) &&
           isColor(m.cor) &&
           isInteger(m.trabalhando, 9999)

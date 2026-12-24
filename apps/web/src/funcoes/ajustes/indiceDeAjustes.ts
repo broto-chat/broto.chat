@@ -1,9 +1,9 @@
-import { type Chave, t } from '../../comum/i18n'
+import { type Key, t } from '../../comum/i18n'
 
 export interface AjusteNoIndice {
-  titulo: Chave
+  titulo: Key
   caminho: string
-  termos?: Chave
+  termos?: Key
 }
 
 export const INDICE_DE_AJUSTES: AjusteNoIndice[] = [
@@ -15,7 +15,7 @@ export const INDICE_DE_AJUSTES: AjusteNoIndice[] = [
   { titulo: 'settings.index.tokens.title', caminho: 'conta', termos: 'settings.index.tokens.terms' },
   {
     titulo: 'settings.index.agentLanguage.title',
-    caminho: 'conta',
+    caminho: 'aparencia',
     termos: 'settings.index.agentLanguage.terms',
   },
   { titulo: 'settings.index.theme.title', caminho: 'aparencia', termos: 'settings.index.theme.terms' },

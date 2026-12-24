@@ -1,14 +1,14 @@
 import type { Access } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { avisa } from '../../../primitivas/Avisos'
+import { AppIcon } from '../../../primitivas/AppIcon'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, Interruptor, quando, Segmentado } from '../../../primitivas/base'
-import { IconeApp } from '../../../primitivas/IconeApp'
+import { Button, Interruptor, Label, Segmented, when } from '../../../primitivas/base'
 import { Menu } from '../../../primitivas/Menu'
+import { noticesNotify } from '../../../primitivas/Notices'
 import { ConectarApp, ESTADO, ListaFerramentas } from '../Apps'
 import { AtividadeDaConexao } from './Atividade'
 import { chaveDe, OPCOES_ACESSO, ondeRoda, Voltar } from './Hub'
@@ -54,7 +54,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
       voltar()
     } catch (e) {
       setApagar(false)
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     }
   }
   const renomeia = async (e: FormEvent) => {
@@ -73,7 +73,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
     <>
       <Voltar voltar={voltar} />
       <header className="detalhe-app-topo">
-        <IconeApp app={c.app} nome={c.nome} tamanho={56} />
+        <AppIcon app={c.app} nome={c.nome} tamanho={56} />
         <div className="item-textos">
           {renomeando === null ? (
             <h2>{c.nome}</h2>
@@ -86,18 +86,18 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
                 onChange={(e) => setRenomeando(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setRenomeando(null)}
               />
-              <Botao pequeno tipo="principal" type="submit">
+              <Button pequeno tipo="principal" type="submit">
                 {t('settings.apps.detail.save')}
-              </Botao>
-              <Botao pequeno tipo="fantasma" onClick={() => setRenomeando(null)}>
+              </Button>
+              <Button pequeno tipo="fantasma" onClick={() => setRenomeando(null)}>
                 {t('settings.apps.detail.cancel')}
-              </Botao>
+              </Button>
             </form>
           )}
           {erroNome && <span className="erro-texto">{erroNome}</span>}
           <span className="item-sub">
-            <Etiqueta papel={info.papel}>{info.texto}</Etiqueta> {ondeRoda(c)} ·{' '}
-            {t('settings.apps.detail.since', { quando: quando(c.criadoEm) })}
+            <Label papel={info.papel}>{info.texto}</Label> {ondeRoda(c)} ·{' '}
+            {t('settings.apps.detail.since', { quando: when(c.criadoEm) })}
           </span>
           {c.cabecalhos.length > 0 && (
             <span className="item-sub">
@@ -107,13 +107,13 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
           )}
         </div>
         <span className="espaco" />
-        <Botao pequeno icone={c.estado === 'needs-login' ? 'link' : 'ok'} onClick={testa} disabled={ocupado}>
+        <Button pequeno icone={c.estado === 'needs-login' ? 'link' : 'ok'} onClick={testa} disabled={ocupado}>
           {c.estado === 'needs-login'
             ? t('settings.apps.detail.signin')
             : ocupado
               ? t('settings.apps.detail.testing')
               : t('settings.apps.detail.test')}
-        </Botao>
+        </Button>
         <Interruptor
           rotulo={t('settings.apps.detail.on', { nome: c.nome })}
           ligado={c.estado !== 'disconnected'}
@@ -170,7 +170,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
       {c.autenticacao === 'github-app' && (
         <p className="discreto pequeno">
           {t('settings.apps.detail.usesGithubApp')}{' '}
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/apps/github`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/apps/github`)}>
             {t('settings.apps.detail.manageApp')}
           </button>
         </p>
@@ -186,14 +186,14 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
                 <span className="item-nome">{a.nome}</span>
                 {a.funcao && <span className="item-sub">{a.funcao}</span>}
               </span>
-              <Segmentado<Access>
+              <Segmented<Access>
                 rotulo={t('settings.apps.detail.accessOf', { agente: a.nome, app: c.nome })}
                 valor={a.acessos[chaveDe(c)] ?? 'nenhum'}
                 opcoes={OPCOES_ACESSO.map((o) => ({ valor: o.valor, texto: t(o.chave) }))}
                 muda={(v) =>
                   void api
                     .mudaAgente(ws, a.id, { acessos: { ...a.acessos, [chaveDe(c)]: v } })
-                    .catch((e) => avisa((e as Error).message, { erro: true }))
+                    .catch((e) => noticesNotify((e as Error).message, { erro: true }))
                 }
               />
             </li>
@@ -213,11 +213,11 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
       </section>
 
       <section className="grupo-apps" id="remover-conexao">
-        <Botao pequeno tipo={apagar ? 'perigo' : 'fantasma'} icone="lixo" onClick={remove}>
+        <Button pequeno tipo={apagar ? 'perigo' : 'fantasma'} icone="lixo" onClick={remove}>
           {apagar
             ? t('settings.apps.detail.confirmRemove', { nome: c.nome })
             : t('settings.apps.detail.remove')}
-        </Botao>
+        </Button>
       </section>
     </>
   )

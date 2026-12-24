@@ -155,6 +155,7 @@
 }
 .precisa-fora .escolha-numero {
   display: grid;
+  background: transparent;
   place-items: center;
   width: 20px;
   height: 20px;
@@ -673,4 +674,45 @@
 .cartao-aprovacao:not(.pending) .cartao-aprovacao-detalhe[open] {
   grid-area: auto;
   grid-column: 1 / -1;
+}
+.conversa-topo-nome {
+  display: contents;
+}
+.conversa-topo-estado {
+  display: none;
+}
+@media (max-width: 47.5rem) {
+  .conversa-topo-nome {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .conversa-topo-estado {
+    display: block;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .conversa-topo-estado.pede {
+    color: var(--atencao);
+  }
+  .conversa-topo-estado.vivo {
+    color: var(--ao-vivo);
+  }
+}
+@media (min-width: 47.5rem) and (max-width: 80rem) {
+  .conversa-tela {
+    position: relative;
+  }
+  .painel-direito {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 5;
+    max-width: calc(100% - 16px);
+    border: 1px solid var(--linha);
+    border-radius: 16px;
+    background: var(--fundo);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--fundo) 55%, transparent);
+  }
 }

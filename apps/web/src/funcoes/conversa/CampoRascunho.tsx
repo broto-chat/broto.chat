@@ -1,11 +1,11 @@
 import { type ComponentProps, useId, useRef, useState } from 'react'
-import { type ChaveRascunho, chaveDe, ESPERA_MS, quandoFoi } from '../../cliente/rascunho'
-import { rascunhos } from '../../cliente/rascunhoNoAparelho'
+import { drafts } from '../../cliente/deviceDraft'
+import { type ChaveRascunho, keyOf, WAIT_MS, wasWhen } from '../../cliente/draft'
 import { useT } from '../../comum/i18n'
-import { useAtributo } from '../../ganchos/dom'
-import { useEvento } from '../../ganchos/evento'
-import { useGuardaRascunhoAoSair, useTrocaDeRascunho } from '../../ganchos/rascunho'
-import { useDepois } from '../../ganchos/tempo'
+import { useAttribute } from '../../ganchos/dom'
+import { useDraftSwitch, useSaveDraftOnExit } from '../../ganchos/draft'
+import { useEvent } from '../../ganchos/event'
+import { useAfter } from '../../ganchos/time'
 import { CampoMensagem } from './CampoMensagem'
 
 type Props = ComponentProps<typeof CampoMensagem> & {
@@ -22,7 +22,7 @@ function poeNoCampo(el: HTMLTextAreaElement, texto: string) {
 
 export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
   const { t } = useT()
-  const k = chaveDe(chave)
+  const k = keyOf(chave)
   const caixa = useRef<HTMLDivElement>(null)
   const atual = useRef(chave)
   atual.current = chave
@@ -54,30 +54,30 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
     pendente.current = false
   }
 
-  useTrocaDeRascunho(k, () => {
+  useDraftSwitch(k, () => {
     clearTimeout(relogio.current)
-    const r = rascunhos.troca(pendente.current ? anterior.current : null, ultimo.current, atual.current)
+    const r = drafts.troca(pendente.current ? anterior.current : null, ultimo.current, atual.current)
     pendente.current = false
     anterior.current = atual.current
     ultimo.current = r?.texto ?? ''
     setFalhou(false)
     setApagado(null)
-    setLinha(r ? quandoFoi(r.em, Date.now()) : null)
+    setLinha(r ? wasWhen(r.em, Date.now()) : null)
     if (r) {
       poe(r.texto)
       fala.current(t('chat.draft.recovered'))
     }
   })
 
-  useGuardaRascunhoAoSair(() => {
+  useSaveDraftOnExit(() => {
     clearTimeout(relogio.current)
-    if (pendente.current && anterior.current) rascunhos.guarda(anterior.current, ultimo.current)
+    if (pendente.current && anterior.current) drafts.guarda(anterior.current, ultimo.current)
   })
 
-  useDepois(() => setApagado(null), apagado === null ? null : DESFAZER_MS, [apagado])
+  useAfter(() => setApagado(null), apagado === null ? null : DESFAZER_MS, [apagado])
 
   const temLinha = falhou || apagado !== null || linha !== null
-  useAtributo(campo, 'aria-describedby', temLinha ? idLinha : null, [k])
+  useAttribute(campo, 'aria-describedby', temLinha ? idLinha : null, [k])
 
   const mudou = (v: string) => {
     if (quieto.current || v === ultimo.current) return
@@ -85,29 +85,29 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
     clearTimeout(relogio.current)
     if (!v.trim()) {
       pendente.current = false
-      rascunhos.apaga(atual.current)
+      drafts.apaga(atual.current)
       setLinha(null)
       return
     }
     pendente.current = true
     relogio.current = setTimeout(() => {
       pendente.current = false
-      rascunhos.guarda(atual.current, ultimo.current)
-    }, ESPERA_MS)
+      drafts.guarda(atual.current, ultimo.current)
+    }, WAIT_MS)
   }
 
   const ouve = (e: Event) => {
     if (e.target instanceof HTMLTextAreaElement) mudou(e.target.value)
   }
-  useEvento(caixa, 'input', ouve)
-  useEvento(caixa, 'focusout', ouve)
+  useEvent(caixa, 'input', ouve)
+  useEvent(caixa, 'focusout', ouve)
 
   const agenda = resto.agenda
   const agendou = agenda
     ? async (t: string, quando: number) => {
         const c = atual.current
         await agenda(t, quando)
-        rascunhos.apaga(c)
+        drafts.apaga(c)
         esquece()
         ultimo.current = ''
       }
@@ -120,13 +120,13 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
       await envia(texto, anexos, voz)
     } catch {
       esquece()
-      rascunhos.guarda(c, ultimo.current || texto)
+      drafts.guarda(c, ultimo.current || texto)
       setFalhou(true)
       fala.current(t('chat.draft.failed'))
       throw new Error('')
     }
-    rascunhos.apaga(c)
-    if (chaveDe(c) !== chaveDe(atual.current)) return
+    drafts.apaga(c)
+    if (keyOf(c) !== keyOf(atual.current)) return
     esquece()
     ultimo.current = ''
     setLinha(null)
@@ -136,7 +136,7 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
   const apaga = () => {
     const t = ultimo.current
     esquece()
-    rascunhos.apaga(atual.current)
+    drafts.apaga(atual.current)
     ultimo.current = ''
     poe('')
     setLinha(null)
@@ -145,7 +145,7 @@ export function CampoRascunho({ chave, anuncia, envia, ...resto }: Props) {
   }
   const desfaz = () => {
     if (apagado === null) return
-    rascunhos.guarda(atual.current, apagado)
+    drafts.guarda(atual.current, apagado)
     ultimo.current = apagado
     poe(apagado)
     setApagado(null)

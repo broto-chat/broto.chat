@@ -1,17 +1,17 @@
 import { useState } from 'react'
-import { api, type UsoTela } from '../../cliente/api'
+import { api, type ScreenUsage } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Icon } from '../../primitivas/Icon'
 
 export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId: string }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes)
-  const [uso, setUso] = useState<UsoTela | null>(null)
+  const [uso, setUso] = useState<ScreenUsage | null>(null)
 
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .usoTela(ws, maquinaId, agenteId)
@@ -32,7 +32,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
     <div className="uso-tela">
       {atual && (
         <p className="uso-tela-etiqueta pequeno" role="status">
-          <Icone nome="agente" tamanho={14} />
+          <Icon nome="agente" tamanho={14} />
           <span>
             {t('chat.screen.using', { nome: nomeDe(atual.agenteId) })}
             {atual.conversaTitulo ? ` · ${atual.conversaTitulo}` : ''}
@@ -41,7 +41,7 @@ export function UsoDaTela({ maquinaId, agenteId }: { maquinaId: string; agenteId
       )}
       {outros.length > 0 && (
         <p className="uso-tela-aviso papel-texto-atencao pequeno">
-          <Icone nome="aviso" tamanho={14} />
+          <Icon nome="aviso" tamanho={14} />
           <span>{t('chat.screen.othersUsed', { nomes: outros.join(', ') })}</span>
         </p>
       )}

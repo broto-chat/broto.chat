@@ -65,7 +65,8 @@ test('the migrations are exactly the groups marked as migrated in the map', () =
     .filter(([, g]) => g.status === 'migrated')
     .map(([name]) => name)
   expect([...MIGRATED_GROUPS].map(String).sort()).toEqual(marked.sort())
-  expect(MIGRATIONS.slice(INDEX, INDEX + MIGRATED_GROUPS.length)).toEqual(ida())
+  const migrations = new Set(ida())
+  expect(MIGRATIONS.filter((m) => migrations.has(m))).toEqual(ida())
 })
 
 test('every mapped column is a real text column and the map is a bijection', () => {

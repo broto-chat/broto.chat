@@ -481,4 +481,52 @@ describe('machines', () => {
     expect(database.agents(ws).every((a) => a.maquinaId === null)).toBe(true)
     expect(database.workspace(ws)?.ajustes.maquinaPadraoId).toBeNull()
   })
+
+  test('the machine drops, the agent asks for a command and it runs when the machine comes back (#1027)', async () => {
+    const r = await request('POST', `/api/w/${ws}/machines`, { nome: 'Vai e volta', tipo: 'conectada' })
+    const id = r.dados.maquina.id
+    const connect = () =>
+      conectaMaquina({ servidor: base, token: r.dados.token, raiz: join(dir, 'vai-e-volta') })
+    const before = connect()
+    expect(await until(() => database.machine(id)?.estado === 'connected')).toBe(true)
+    before.para()
+    expect(await until(() => !app.maquinas.ligada(id))).toBe(true)
+
+    const { FERRAMENTAS } = await import('@broto/engine')
+    const execute = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
+    const agent = database.agents(ws)[0]
+    if (!execute || !agent) throw new Error('faltou algo')
+    let finished = false
+    const output = execute
+      .executa(
+        {
+          db: database,
+          agente: agent,
+          execucao: database.createRun({ workspaceId: ws, agenteId: agent.id, pedido: 'x' }),
+          pasta: join(dir, 'p'),
+          avisa: () => {},
+          partes: [],
+          enfileira: () => {},
+          maquina: { id, central: app.maquinas },
+        },
+        { comando: 'echo voltei' },
+      )
+      .then(
+        (value) => ({ value: String(value), error: null }),
+        (e: Error) => ({ value: '', error: e.message }),
+      )
+      .finally(() => {
+        finished = true
+      })
+    await Bun.sleep(200)
+    expect(finished).toBe(false)
+    const after = connect()
+    try {
+      const { value, error } = await output
+      expect(error).toBeNull()
+      expect(value).toContain('voltei')
+    } finally {
+      after.para()
+    }
+  })
 })

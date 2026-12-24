@@ -173,6 +173,7 @@ export abstract class ControlEngine extends MemoryEngine {
       pessoaId: app.decididaPor ?? e.pessoaId,
       texto: text,
       titulo: `Resume: ${app.titulo}`.slice(0, 80),
+      outsideOrigin: e.outsideOrigin,
     })
   }
 
@@ -293,6 +294,7 @@ export abstract class ControlEngine extends MemoryEngine {
       titulo: coreTranslator(this.timeLanguage(e.pessoaId, target)).t('controle.pedidoDe', {
         nome: ofOf.nome,
       }),
+      outsideOrigin: e.outsideOrigin,
     })
     db.updateRun(x.id, { delegacaoId: d.id })
     const enabled = db.updateDelegation(d.id, { execucaoId: x.id }) as Delegation

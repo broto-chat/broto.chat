@@ -6,9 +6,15 @@ import { Failure } from './failure'
 const OUTSIDE_LOGIN =
   /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL|IDENTITY_TOKEN\w*)|CLAUDE_CODE_(OAUTH_\w+|USE_\w+|HOST_\w+|CUSTOM_OAUTH_URL|FORCE_WINDOWS_CREDMAN|\w+_FILE_DESCRIPTOR)|CLAUDE_SECURESTORAGE_CONFIG_DIR|CLAUDE_CONFIG_DIR|USE_STAGING_OAUTH|USE_LOCAL_OAUTH)$/
 
-export function accountEnvironment(folder: string, base: Record<string, string | undefined> = process.env) {
+function inherited(base: Record<string, string | undefined> = process.env) {
   const env: Record<string, string> = {}
-  for (const [k, v] of Object.entries(base)) if (v !== undefined && !OUTSIDE_LOGIN.test(k)) env[k] = v
+  for (const [k, v] of Object.entries(base)) if (v !== undefined) env[k] = v
+  return env
+}
+
+export function accountEnvironment(folder: string, base?: Record<string, string | undefined>) {
+  const env = inherited(base)
+  for (const k of Object.keys(env)) if (OUTSIDE_LOGIN.test(k)) delete env[k]
   env.CLAUDE_CONFIG_DIR = folder
   env.BROWSER = 'none'
   return env
@@ -125,6 +131,8 @@ export const runForReal: Run = (args, env) => {
   }
 }
 
+const SERVER_STATUS_VALID_MS = 60_000
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function withDeadline<T>(p: Promise<T>, ms: number, onExpire: () => void): Promise<T | null> {
@@ -165,6 +173,24 @@ export class LoginsClaude {
     const code = await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
     if (code === null) return { logado: false, incerto: true }
     return readStatus(code, p.saida())
+  }
+
+  private server: { at: number; status: Promise<StatusClaude> } | null = null
+
+  serverStatus(): Promise<StatusClaude> {
+    if (this.server && Date.now() - this.server.at < SERVER_STATUS_VALID_MS) return this.server.status
+    this.server = { at: Date.now(), status: this.askServerStatus() }
+    return this.server.status
+  }
+
+  private async askServerStatus(): Promise<StatusClaude> {
+    try {
+      const p = this.executa([this.o.bin, 'auth', 'status', '--json'], inherited())
+      const code = await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
+      return code === null ? { logado: false, incerto: true } : readStatus(code, p.saida())
+    } catch {
+      return { logado: false }
+    }
   }
 
   async remove(folder: string) {

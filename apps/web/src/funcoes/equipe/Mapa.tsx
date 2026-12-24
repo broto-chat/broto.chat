@@ -1,16 +1,16 @@
 import type { Agent } from '@broto/types'
 import { type DragEvent, useCallback, useRef, useState } from 'react'
-import { api, type MapaEquipe, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type RoutineDetail, type TeamMap } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { estaTrabalhando, gerencio } from '../../comum/time'
-import { useCarrega } from '../../ganchos/carga'
-import { useAoRedimensionar } from '../../ganchos/dom'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { isWorking, manage } from '../../comum/team'
+import { useOnResize } from '../../ganchos/dom'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { AvatarPessoa } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson } from '../../primitivas/People'
 
 const TIPO = 'application/x-broto-mapa'
 
@@ -19,8 +19,8 @@ export function Mapa() {
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [mapa, setMapa] = useState<MapaEquipe | null>(null)
-  const [rotinas, setRotinas] = useState<RotinaD[]>([])
+  const [mapa, setMapa] = useState<TeamMap | null>(null)
+  const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [destaque, setDestaque] = useState<string | null>(null)
   const [outros, setOutros] = useState(false)
   const area = useRef<HTMLDivElement>(null)
@@ -34,8 +34,8 @@ export function Mapa() {
         .catch(() => {}),
     [ws],
   )
-  useCarrega(carrega, [carrega, ws], { aviso: (a) => a.tipo === 'conversa' })
-  useCarrega(
+  useLoad(carrega, [carrega, ws], { aviso: (a) => a.tipo === 'conversa' })
+  useLoad(
     () =>
       api
         .rotinas(ws)
@@ -83,7 +83,7 @@ export function Mapa() {
     setLinhas(novas)
   }, [mapa, painel?.agentes, plural])
 
-  useAoRedimensionar(area, desenha, [desenha])
+  useOnResize(area, desenha, [desenha])
 
   if (!painel) return null
   if (!mapa) return <p className="discreto carregando-equipe">{t('team.map.drawing')}</p>
@@ -100,15 +100,15 @@ export function Mapa() {
     if (!a || de === para) return
     const canal = (id: string | null) => mapa.canais.find((c) => c.id === id)?.nome
     if (para && mapa.canais.find((c) => c.id === para)?.agentes.includes(a.id)) {
-      avisa(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
+      noticesNotify(t('team.map.alreadyIn', { name: a.nome, channel: canal(para) ?? '' }))
       return
     }
-    if (!gerencio(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
-      return avisa(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
+    if (!manage(painel, eu, a) && !painel.permissoes.includes('canais.gerenciar'))
+      return noticesNotify(t('team.map.onlyOwner', { name: a.nome }), { erro: true })
     try {
       await api.moveNoMapa(ws, { agenteId: a.id, de, para })
       await carrega()
-      avisa(
+      noticesNotify(
         para
           ? de
             ? t('team.map.moved', { name: a.nome, from: canal(de) ?? '', to: canal(para) ?? '' })
@@ -122,7 +122,7 @@ export function Mapa() {
         },
       )
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
 
@@ -147,7 +147,7 @@ export function Mapa() {
                 onBlur={() => setDestaque(null)}
                 onClick={() => setDestaque((d) => (d === m.id ? null : m.id))}
               >
-                <AvatarPessoa nome={m.nome} tamanho={22} voce={m.id === eu} />
+                <AvatarPerson nome={m.nome} tamanho={22} voce={m.id === eu} />
                 <span>
                   <strong>{m.id === eu ? t('team.map.you') : m.nome.split(' ')[0]}</strong>
                   <span className="discreto pequeno"> · {plural('team.map.agents', n)}</span>
@@ -197,7 +197,7 @@ export function Mapa() {
             destaque={destaque}
             move={move}
             rotinas={rotinas}
-            abre={() => vai(`/w/${ws}/c/${c.id}`)}
+            abre={() => go(`/w/${ws}/c/${c.id}`)}
           />
         ))}
         {semCanal.length > 0 && (
@@ -217,7 +217,7 @@ export function Mapa() {
       {semAgentes.length > 0 && (
         <div className="mapa-outros">
           <button type="button" className="link-botao pequeno" onClick={() => setOutros((v) => !v)}>
-            <Icone nome={outros ? 'baixo' : 'direita'} tamanho={12} />{' '}
+            <Icon nome={outros ? 'baixo' : 'direita'} tamanho={12} />{' '}
             {t('team.map.otherChannels', { n: semAgentes.length })}
           </button>
           {outros && (
@@ -293,7 +293,7 @@ function ColunaCanal({
   id: string | null
   nome: string
   agentes: Agent[]
-  rotinas: RotinaD[]
+  rotinas: RoutineDetail[]
   destaque: string | null
   move: (a: string, de: string | null, para: string | null) => void
   abre?: () => void
@@ -312,7 +312,7 @@ function ColunaCanal({
       <header className="mapa-coluna-topo">
         {abre ? (
           <button type="button" className="mapa-canal" onClick={abre}>
-            <Icone nome="hash" tamanho={14} /> {nome}
+            <Icon nome="hash" tamanho={14} /> {nome}
           </button>
         ) : (
           <span className="mapa-canal discreto">{nome}</span>
@@ -336,7 +336,7 @@ function ColunaCanal({
                 e.dataTransfer.effectAllowed = 'copyMove'
               }}
             >
-              <button type="button" className="mapa-cartao-abre" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
+              <button type="button" className="mapa-cartao-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
                 <Broto
                   cor={a.cor}
                   agenteId={a.id}
@@ -349,7 +349,7 @@ function ColunaCanal({
                   <span className="discreto pequeno">{a.funcao || t('team.common.defaultRole')}</span>
                 </span>
                 <span
-                  className={`ponto-estado ${a.pausado ? 'ponto-neutro' : esperando ? 'ponto-atencao' : estaTrabalhando(a) ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
+                  className={`ponto-estado ${a.pausado ? 'ponto-neutro' : esperando ? 'ponto-atencao' : isWorking(a) ? 'ponto-ao-vivo' : 'ponto-pronto'}`}
                 />
               </button>
               {(() => {
@@ -359,7 +359,7 @@ function ColunaCanal({
                     className="mapa-cartao-rotina pequeno discreto"
                     data-dica={r.map((x) => `${x.nome}: ${x.descricao}`).join('\n')}
                   >
-                    <Icone nome="relogio" tamanho={11} /> {r[0].descricao} · {r[0].nome}
+                    <Icon nome="relogio" tamanho={11} /> {r[0].descricao} · {r[0].nome}
                     {r.length > 1 ? ` · +${r.length - 1}` : ''}
                   </p>
                 ) : null

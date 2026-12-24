@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
-import { type Chave, useT } from '../../comum/i18n'
-import { useEvento } from '../../ganchos/evento'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
-import { Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { FUNDOS, type Fundo, fundoDe, lePrefs, mudaFundo, type PrefsFundo, temProprio } from './fundoConversa'
+import {
+  BACKGROUNDS,
+  type Backdrop,
+  backgroundOf,
+  changeBackground,
+  hasOwn,
+  useBackgrounds,
+} from '../../comum/conversationBackground'
+import { type Key, useT } from '../../comum/i18n'
+import { useEvent } from '../../ganchos/event'
+import { Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
-const chave = (ws: string) => `broto:fundo:${ws}`
-const EVENTO = 'broto-fundo'
-
-const NOME_DO_FUNDO: Record<Fundo, Chave> = {
+const NOME_DO_FUNDO: Record<Backdrop, Key> = {
   nenhum: 'chat.background.none',
   pontos: 'chat.background.dots',
   brotos: 'chat.background.sprouts',
@@ -17,39 +20,14 @@ const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   cor: 'chat.background.color',
 }
 
-function le(ws: string): PrefsFundo {
-  try {
-    return lePrefs(localStorage.getItem(chave(ws)))
-  } catch {
-    return lePrefs(null)
-  }
-}
-
-export function useFundos(ws: string): [PrefsFundo, (p: PrefsFundo) => void] {
-  const [p, setP] = useState(() => le(ws))
-  useQuandoMuda([ws], () => setP(le(ws)))
-  useEvento('janela', 'storage', () => setP(le(ws)))
-  useEvento('janela', EVENTO, () => setP(le(ws)))
-  const guarda = (novo: PrefsFundo) => {
-    setP(novo)
-    try {
-      localStorage.setItem(chave(ws), JSON.stringify(novo))
-    } catch {}
-    window.dispatchEvent(new Event(EVENTO))
-  }
-  return [p, guarda]
-}
-
 export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: string }) {
   const { t } = useT()
-  const [prefs, guarda] = useFundos(ws)
+  const [prefs, guarda] = useBackgrounds(ws)
   const [aberto, setAberto] = useState(false)
-  const [escopo, setEscopo] = useState<'todas' | 'esta'>(() =>
-    temProprio(prefs, conversaId) ? 'esta' : 'todas',
-  )
+  const [escopo, setEscopo] = useState<'todas' | 'esta'>(() => (hasOwn(prefs, conversaId) ? 'esta' : 'todas'))
   const caixa = useRef<HTMLDivElement>(null)
-  const atual = fundoDe(prefs, conversaId)
-  useEvento(
+  const atual = backgroundOf(prefs, conversaId)
+  useEvent(
     'documento',
     'mousedown',
     (e) => {
@@ -57,7 +35,7 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
     },
     { ligado: aberto },
   )
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
+  useEvent('documento', 'keydown', (e) => e.key === 'Escape' && setAberto(false), { ligado: aberto })
   return (
     <div className="seletor-fundo" ref={caixa}>
       <button
@@ -70,12 +48,12 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
       >
         <span>{t('chat.background.heading')}</span>
         <small>{t(NOME_DO_FUNDO[atual])}</small>
-        <Icone nome="direita" tamanho={13} />
+        <Icon nome="direita" tamanho={13} />
       </button>
       {aberto && (
         <div className="painel-fundo" role="dialog" aria-label={t('chat.background.title')}>
           <div role="radiogroup" aria-label={t('chat.background.heading')}>
-            {FUNDOS.map((f) => (
+            {BACKGROUNDS.map((f) => (
               // biome-ignore lint/a11y/useSemanticElements: our own menu row with a check
               <button
                 key={f.id}
@@ -83,15 +61,15 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
                 role="radio"
                 aria-checked={atual === f.id}
                 className="conversa-menu-linha"
-                onClick={() => guarda(mudaFundo(prefs, escopo, conversaId, f.id as Fundo))}
+                onClick={() => guarda(changeBackground(prefs, escopo, conversaId, f.id as Backdrop))}
               >
                 <span>{t(NOME_DO_FUNDO[f.id])}</span>
-                {atual === f.id && <Icone nome="ok" tamanho={14} />}
+                {atual === f.id && <Icon nome="ok" tamanho={14} />}
               </button>
             ))}
           </div>
           <hr />
-          <Segmentado<'todas' | 'esta'>
+          <Segmented<'todas' | 'esta'>
             rotulo={t('chat.background.appliesTo')}
             valor={escopo}
             opcoes={[
@@ -100,8 +78,8 @@ export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: strin
             ]}
             muda={(e) => {
               setEscopo(e)
-              if (e === 'todas' && temProprio(prefs, conversaId))
-                guarda(mudaFundo(prefs, 'todas', conversaId, prefs.todas))
+              if (e === 'todas' && hasOwn(prefs, conversaId))
+                guarda(changeBackground(prefs, 'todas', conversaId, prefs.todas))
             }}
           />
           <p className="discreto pequeno">{t('chat.background.privacy')}</p>

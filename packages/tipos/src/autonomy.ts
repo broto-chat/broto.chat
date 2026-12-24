@@ -367,7 +367,7 @@ export const VERIFIER_SYSTEM = [
 
 export function readCheck(text: string): Check {
   const t = text.trim()
-  const m = t.match(/^(PERMITIR|BARRAR)\s*:?\s*(.*)$/im)
+  const m = t.match(/^(PERMITIR|BARRAR)(?:\s*:)?\s*(.*)$/im)
   if (!m) return { permitir: false, motivo: translate('autonomy.verify.badFormat') }
   return { permitir: m[1]?.toUpperCase() === 'PERMITIR', motivo: (m[2] ?? '').trim().slice(0, 200) || '—' }
 }

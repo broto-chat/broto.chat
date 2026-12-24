@@ -41,7 +41,7 @@ export function outputPorts(t: string): number[] {
   const r = new Set<number>()
   for (const m of t.matchAll(/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::\]|\[::1\]):(\d{2,5})\b/g))
     r.add(Number(m[1]))
-  for (const m of t.matchAll(/\b(?:port|porta|listening on|escutando)\s*:?\s*(\d{2,5})\b/gi))
+  for (const m of t.matchAll(/\b(?:port|porta|listening on|escutando)(?:\s*:)?\s*(\d{2,5})\b/gi))
     r.add(Number(m[1]))
   return [...r].filter((p) => p >= 80 && p <= 65535).sort((a, b) => a - b)
 }

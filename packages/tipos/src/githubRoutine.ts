@@ -23,12 +23,15 @@ export interface GithubFilter {
   repo: string
 }
 
+const withoutTrailingSlashes = (text: string) => {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '/') end--
+  return text.slice(0, end)
+}
+
 export function githubWhen(event: string, repo = ''): string {
   if (!IDS.has(event)) throw new Error('unknown GitHub event')
-  const r = repo
-    .trim()
-    .replace(/^https?:\/\/github\.com\//i, '')
-    .replace(/\/+$/, '')
+  const r = withoutTrailingSlashes(repo.trim().replace(/^https?:\/\/github\.com\//i, ''))
   if (r && !validRepo(r)) throw new Error('invalid repository: use owner/repo')
   return r ? `github:${event}@${r.toLowerCase()}` : `github:${event}`
 }

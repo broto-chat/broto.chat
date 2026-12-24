@@ -332,15 +332,21 @@ export interface NoteSection {
   texto: string
 }
 
+const headingOf = (line: string): string | undefined => {
+  if (!line.startsWith('##') || !/^\s/.test(line.slice(2, 3))) return undefined
+  const title = line.slice(2).trim()
+  return title === '' ? undefined : title
+}
+
 export function sectionsOf(body: string): NoteSection[] {
   const out: NoteSection[] = []
   let current: NoteSection = { titulo: translate('brain.opening'), texto: '' }
   let opening = true
   for (const line of body.split('\n')) {
-    const m = line.match(/^##\s+(.+?)\s*$/)
-    if (m) {
+    const title = headingOf(line)
+    if (title !== undefined) {
       if (current.texto.trim() || !opening) out.push(current)
-      current = { titulo: m[1] ?? '', texto: '' }
+      current = { titulo: title, texto: '' }
       opening = false
     } else current.texto += `${line}\n`
   }
@@ -362,7 +368,7 @@ export function completeSections(body: string, t: NoteType): string {
 
 export function linksOf(body: string): string[] {
   const out = new Set<string>()
-  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
+  for (const m of body.matchAll(/\[\[([^[\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
     const target = m[1]?.trim().split('/').pop()
     if (target) out.add(withoutAccent(target).replace(/\s+/g, '-'))
   }

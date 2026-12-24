@@ -9,7 +9,6 @@ export type ConexaoDoPlano =
   | { estado: 'sem_plano' }
   | {
       estado: 'conectado' | 'limite' | 'precisa_entrar' | 'desativado'
-      /** `id` null: o login do Claude Code do próprio servidor. */
       conta: { id: string | null; apelido: string; plano: string }
       limiteAte: number | null
     }

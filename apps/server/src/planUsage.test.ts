@@ -116,7 +116,6 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
   database.updateAiAccount(plan.id, { estado: 'limit', limiteAte: Date.now() + 3_600_000 })
   expect((await u('GET', `/api/w/${ws}/usage/plan`)).dados.conexao.estado).toBe('limite')
 
-  // O Claude Code do servidor está logado e a conta cadastrada foi desativada: vale o login dele.
   serverLogin = true
   const e3 = database.createRun({ workspaceId: ws, agenteId: a.id, pedido: 'três' })
   database.updateRun(e3.id, { tokens: { entrada: 300, saida: 40 } })

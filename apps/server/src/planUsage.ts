@@ -21,7 +21,6 @@ export type PlanConnection =
   | { estado: 'sem_plano' }
   | {
       estado: 'conectado' | 'limite' | 'precisa_entrar' | 'desativado'
-      /** `id` null: o login do Claude Code do próprio servidor, sem conta cadastrada. */
       conta: { id: Id | null; apelido: string; plano: string }
       limiteAte: number | null
     }
@@ -63,7 +62,6 @@ export function planAccount(accounts: AiAccount[]): AiAccount | null {
 }
 
 export function planConnection(account: AiAccount | null, server?: StatusClaude): PlanConnection {
-  // Sem conta ativa, o motor roda o Claude Code com o login do servidor.
   if ((!account || account.estado === 'disabled') && server?.logado)
     return {
       estado: 'conectado',

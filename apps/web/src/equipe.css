@@ -1695,6 +1695,11 @@ span.mapa-canal {
   color: var(--texto-suave);
   font-size: 12px;
 }
+@media (max-width: 64rem) {
+  .chips-time legend {
+    width: 100%;
+  }
+}
 .modal-rodape:has(.time-erro) {
   flex-wrap: wrap;
 }

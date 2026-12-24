@@ -5,10 +5,19 @@ import { moveSecretsToStdin, readStdinSecrets } from './stdinSecrets'
 const secret = 'fake-secret-only-for-this-test'
 
 test('secrets leave the environment and travel on stdin', () => {
-  const { env, input } = moveSecretsToStdin({ PATH: '/usr/bin', BROTO_SECRET: secret, APP_TOKEN: 'a' })
+  const full = { PATH: '/usr/bin', BROTO_SECRET: secret, APP_TOKEN: 'a' }
+  const { env, input } = moveSecretsToStdin(full, 'linux')
   expect(env).toEqual({ PATH: '/usr/bin', BROTO_STDIN_SECRETS: '1' })
   expect(readStdinSecrets(env, () => input)).toEqual({ BROTO_SECRET: secret, APP_TOKEN: 'a' })
   expect(env).toEqual({ PATH: '/usr/bin' })
+})
+
+test('on Windows the keys stay in the environment and nothing is read from stdin', () => {
+  const full = { PATH: 'C:', BROTO_SECRET: secret }
+  const { env, input } = moveSecretsToStdin(full, 'win32')
+  expect(env).toEqual(full)
+  expect(input).toBe('')
+  expect(readStdinSecrets(env, () => input)).toEqual({})
 })
 
 test('without the marker stdin is not read', () => {

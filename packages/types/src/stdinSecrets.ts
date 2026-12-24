@@ -5,7 +5,14 @@ const NAMES = ['APP_TOKEN', 'BROTO_SECRET', 'BROTO_TOKEN']
 
 type Env = Record<string, string | undefined>
 
-export function moveSecretsToStdin(env: Env): { env: Record<string, string>; input: string } {
+export function moveSecretsToStdin(
+  env: Env,
+  platform: NodeJS.Platform = process.platform,
+): { env: Record<string, string>; input: string } {
+  if (platform === 'win32') {
+    const same = Object.entries(env).filter((e): e is [string, string] => e[1] !== undefined)
+    return { env: Object.fromEntries(same), input: '' }
+  }
   const rest: Record<string, string> = { [MARKER]: '1' }
   const secrets: Record<string, string> = {}
   for (const [name, value] of Object.entries(env)) {

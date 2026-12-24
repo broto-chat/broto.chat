@@ -1,4 +1,7 @@
 export const conversa = {
+  'chat.file.delivered': 'Delivered file',
+  'chat.paused.notice': '{nome} is paused: no replies and no routines.',
+  'chat.paused.resume': 'Turn back on',
   'chat.header.inChannel.one': '{n} in the channel',
   'chat.header.inChannel.other': '{n} in the channel',
   'chat.header.more': 'More',

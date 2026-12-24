@@ -148,34 +148,27 @@ export function CartaoArquivo({ parte }: { parte: Extract<Part, { tipo: 'deliver
     )
   return (
     <div className="cartao-arquivo">
-      <span className="arquivo-icone">
-        <Icone nome="arquivo" tamanho={18} />
-      </span>
+      <span className="arquivo-icone">{parte.formato.toUpperCase()}</span>
       <span className="arquivo-textos">
         <span className="arquivo-nome">{parte.titulo}</span>
-        <span className="arquivo-sub">
-          {parte.formato.toUpperCase()}
-          {resumo ? ` · ${resumo}` : ''}
-        </span>
+        <span className="arquivo-sub">{resumo || t('chat.file.delivered')}</span>
       </span>
       <a
-        className="botao-icone"
+        className="link-botao"
         href={url}
         download
         aria-label={t('chat.file.downloadNamed', { titulo: parte.titulo })}
-        title={t('chat.file.download')}
       >
-        <Icone nome="download" tamanho={16} />
+        {t('chat.file.download')}
       </a>
       <a
-        className="botao-icone"
+        className="botao botao-secundario botao-p"
         href={url}
         target="_blank"
         rel="noreferrer"
         aria-label={t('chat.file.openNamed', { titulo: parte.titulo })}
-        title={t('chat.file.open')}
       >
-        <Icone nome="externo" tamanho={16} />
+        {t('chat.file.open')}
       </a>
     </div>
   )

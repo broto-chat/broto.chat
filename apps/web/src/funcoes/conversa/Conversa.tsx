@@ -59,6 +59,7 @@ const nomeDe = (m: Msg) => {
 }
 const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
 
+import { FaixaPausado } from './FaixaPausado'
 import { MenuConversa } from './MenuConversa'
 import { VazioConversa } from './VazioConversa'
 
@@ -429,6 +430,7 @@ export function Conversa({
             <span>{t('chat.header.details')}</span>
           </button>
         </header>
+        {agente?.pausado && <FaixaPausado agente={agente} />}
         {busca !== null && (
           <form
             className="busca-conversa"

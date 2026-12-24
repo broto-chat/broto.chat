@@ -546,21 +546,6 @@ html[data-app="mac"] .barra-lateral.compacta .lat-topo {
 .conversa-topo-mais {
   position: relative;
 }
-.conversa-menu {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 4px);
-  right: 0;
-  display: flex;
-  gap: 4px;
-  padding: 6px;
-}
-.conversa-menu[hidden] {
-  display: none;
-}
-.conversa-menu .busca-conversa-abre {
-  position: static;
-}
 .conversa-rodape > .modelo-agente {
   align-self: flex-start;
   margin: 0 0 0 10px;

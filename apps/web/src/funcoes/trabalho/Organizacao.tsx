@@ -81,7 +81,7 @@ export function Organizacao() {
       .finally(() => setSalvando(false))
   }
   return (
-    <div className="operacao">
+    <div className="secoes-coluna organizacao">
       <div className="lista-ajustes">
         <Linha
           titulo={p.ligada ? t('work.org.on') : t('work.org.off')}

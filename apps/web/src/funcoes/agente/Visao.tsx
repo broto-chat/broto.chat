@@ -5,8 +5,8 @@ import { useEstado } from '../../cliente/store'
 import { ComQuem } from '../../comum/ComQuem'
 import { DetalheExecucao } from '../../comum/DetalheExecucao'
 import { type Chave, useT } from '../../comum/i18n'
+import { Texto } from '../../comum/Texto'
 import { Etiqueta, quando } from '../../primitivas/base'
-import { Texto } from '../../primitivas/Texto'
 
 const ESTADO_EXEC: Record<
   Run['estado'],

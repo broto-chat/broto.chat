@@ -6,7 +6,6 @@ import { useAlturaDoTexto } from '../ganchos/dom'
 import { Broto } from '../primitivas/Broto'
 import { horaMensagem, iniciais } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
-import { Texto } from '../primitivas/Texto'
 import {
   CartaoAprovacao,
   CartaoEntrega,
@@ -20,6 +19,7 @@ import { ErroConta } from './ErroConta'
 import { CartaoProposta } from './Gestao'
 import { t, useT } from './i18n'
 import { nomeDoModelo } from './Modelo'
+import { Texto } from './Texto'
 
 export const atualiza = () => recarrega().catch(() => {})
 

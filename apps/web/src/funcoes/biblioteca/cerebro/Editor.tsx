@@ -13,11 +13,11 @@ import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
+import { Texto } from '../../../comum/Texto'
 import { Botao, Campo, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
-import { Texto } from '../../../primitivas/Texto'
-import { type Autor, Aviso, ESCRITA, Ponto, tokens } from './comum'
+import { type Autor, ESCRITA, Ponto, tokens } from './comum'
 
 export function Proposta({
   nota,
@@ -33,26 +33,38 @@ export function Proposta({
   const [ver, setVer] = useState(false)
   const p = nota.proposta
   if (!p) return null
+  const quem = autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')
   return (
-    <div className="cerebro-proposta">
-      <Aviso icone="lapis" papel="atencao">
-        <span>
-          <b>{autor('agent', p.agenteId)?.nome ?? t('library.review.anAgent')}</b>{' '}
-          {t('library.proposal.proposed', { when: quando(p.em) })}
-          {p.motivo && <span className="discreto"> “{p.motivo}”</span>}
-        </span>
-        <Botao pequeno tipo="fantasma" onClick={() => setVer((v) => !v)}>
-          {ver ? t('library.proposal.hide') : t('library.proposal.see')}
-        </Botao>
-        <Botao pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
+    <section className="leitura-proposta" aria-label={t('library.reading.forReview')}>
+      <p>
+        <strong>{t('library.reading.forReview')}</strong>
+        <span>{t('library.reading.changeWhen', { when: quando(p.em) })}</span>
+      </p>
+      <div>
+        <h3>{t('library.reading.proposes', { name: quem })}</h3>
+        {p.motivo && <p>{p.motivo}</p>}
+      </div>
+      <div className="leitura-proposta-acoes">
+        <button
+          type="button"
+          className="secoes-botao principal"
+          onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}
+        >
           {t('library.review.accept')}
-        </Botao>
-        <Botao pequeno tipo="fantasma" onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}>
+        </button>
+        <button type="button" className="secoes-botao" aria-expanded={ver} onClick={() => setVer((v) => !v)}>
+          {ver ? t('library.proposal.hide') : t('library.proposal.see')}
+        </button>
+        <button
+          type="button"
+          className="secoes-botao liso"
+          onClick={() => age(() => api.revisaNota(ws, nota.id, 'descartar'))}
+        >
           {t('library.review.discard')}
-        </Botao>
-      </Aviso>
+        </button>
+      </div>
       {ver && <Diferenca antes={`${nota.resumo}\n\n${nota.corpo}`} depois={`${p.resumo}\n\n${p.corpo}`} />}
-    </div>
+    </section>
   )
 }
 

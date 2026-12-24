@@ -68,11 +68,36 @@ export function equalAlmost(a: string, b: string, limit = 0.5): boolean {
   return common / (x.size + y.size - common) >= limit
 }
 
+const ABILITY =
+  /(?<!\p{L})(posso|consigo|d[aá] (pra|para)|se (voc[eê] )?(quiser|pedir|precisar|preferir)|i can|i'?m able to|if you (want|like|ask|need))(?!\p{L})/u
+const INABILITY = /(?<!\p{L})(n[aã]o (posso|consigo|d[aá])|i can(no|')t)(?!\p{L})/u
+const ANY_EVENT = /(aviso|conto|retorno) (quando|assim que) (um|uma|algum|alguma)(?!\p{L})/u
+const DELAY = /(daqui|volto (aqui|nisso)|(?<!\p{L})in \d+ ?(min|h))/u
+const LIST_ITEM = /^\s*([-*•]|\d+[.)])\s/u
+
+function sentencesWithContext(text: string): [string, string][] {
+  let intro = ''
+  return text.split(/\n+/).flatMap((line) => {
+    const item = LIST_ITEM.test(line)
+    const context = item ? intro : ''
+    if (!item) intro = line
+    return line.split(/(?<=[.!?;])\s+/).map((s): [string, string] => [s, context])
+  })
+}
+
+function describesAbility(sentence: string, intro: string): boolean {
+  if (DELAY.test(sentence)) return false
+  if (ANY_EVENT.test(sentence)) return true
+  const around = `${intro} ${sentence}`
+  return ABILITY.test(around) && !INABILITY.test(around)
+}
+
 export function promisedReturn(text: string): number | null {
   const t = text.toLowerCase()
   const promise =
     /(volto a (olhar|conferir|ver|checar)|volto (aqui|nisso|daqui)|te (conto|aviso|falo)|(aviso|conto|retorno) (quando|assim que|em seguida|daqui)|assim que (ele|ela|eles|elas|o \p{L}+|a \p{L}+) (responder|terminar|voltar)|confiro de novo|vou conferir de novo|olho de novo|sigo quando|continuo quando|quando (terminar|terminarem|acabar|acabarem)|aguardando (o fim|terminar|acabar)|i'?ll (check|look) (back|again|in)|i will (check|look) (back|again)|i'?ll (get|come) back|will (report|get) back|once (it|they|he|she) (finish|finishes|finished|responds?|replies)|when (it|they) (finish|finishes)|waiting (for (it|them) )?to finish)/u
-  if (!promise.test(t)) return null
+  if (!sentencesWithContext(t).some(([s, intro]) => promise.test(s) && !describesAbility(s, intro)))
+    return null
   const numbers: Record<string, number> = {
     uma: 1,
     um: 1,

@@ -90,6 +90,29 @@ describe('chain, repetition and promise', () => {
   })
 })
 
+describe('describing abilities is not a promise', () => {
+  test('what the agent can do schedules nothing', () => {
+    for (const text of [
+      'Pesquiso na web, rodo comandos, marco rotinas ou aviso quando uma página mudar.',
+      'Posso pesquisar, mexer em arquivos ou aviso quando o processo terminar.',
+      'Consigo fazer isto:\n- pesquisar na web\n- aviso quando o link for chamado',
+      'Se quiser, te aviso quando o relatório sair.',
+      "I can run the tests and I'll get back to you once it finishes, if that helps.",
+    ])
+      expect(promisedReturn(text)).toBeNull()
+  })
+
+  test('a real promise still counts next to abilities', () => {
+    expect(promisedReturn('Volto a conferir daqui a 10 minutos.')).toBe(10)
+    expect(promisedReturn('Posso fazer mais coisas. Volto a conferir daqui a 10 minutos.')).toBe(10)
+    expect(promisedReturn('Ainda não consigo abrir a página, te aviso quando voltar.')).toBe(30)
+    expect(promisedReturn('Posso olhar isso, volto aqui daqui a 15 min.')).toBe(15)
+    expect(promisedReturn('O que consigo dizer:\n- o build está rodando\n\nTe aviso quando terminar.')).toBe(
+      30,
+    )
+  })
+})
+
 describe('English texts', () => {
   test('greeting before the name and promise to come back', () => {
     const time = [{ id: 'lia', nome: 'Lia' }]

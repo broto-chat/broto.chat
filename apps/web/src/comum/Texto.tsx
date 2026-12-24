@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { BlocoCodigo } from './BlocoCodigo'
 
 export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }) {
   const blocos: ReactNode[] = []
@@ -9,14 +10,11 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
     const l = linhas[i] as string
     if (l.startsWith('```')) {
       const corpo: string[] = []
+      const linguagem = l.slice(3).trim()
       i++
       while (i < linhas.length && !(linhas[i] as string).startsWith('```')) corpo.push(linhas[i++] as string)
       i++
-      blocos.push(
-        <pre key={k++} className="codigo">
-          <code>{corpo.join('\n')}</code>
-        </pre>,
-      )
+      blocos.push(<BlocoCodigo key={k++} linguagem={linguagem} codigo={corpo.join('\n')} />)
       continue
     }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) {

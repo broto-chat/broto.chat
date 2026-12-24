@@ -2957,6 +2957,10 @@ button.painel-linha {
   position: fixed;
   inset: 0;
   z-index: 55;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
 }
 @media (max-width: 64rem) {
   .linha-ajuste {
@@ -3127,15 +3131,8 @@ button.painel-linha {
   background: transparent;
   color: color-mix(in srgb, var(--texto) 45%, transparent);
 }
-.busca-conversa-abre.exporta-conversa {
-  right: 86px;
-  text-decoration: none;
-}
 .busca-conversa-abre:disabled {
   opacity: 0.35;
-}
-.busca-conversa-abre.voz-conversa-abre {
-  right: 122px;
 }
 .barra-voz {
   position: absolute;

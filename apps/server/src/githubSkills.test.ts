@@ -20,10 +20,23 @@ const skill = (name: string, description = 'Faz algo') =>
 
 const requests: string[] = []
 const withToken: string[] = []
+const commits: Record<string, string> = {
+  principal: 'a'.repeat(40),
+  main: 'b'.repeat(40),
+  v2: 'c'.repeat(40),
+}
+
+const heads = { ...commits }
+
 const fake = (async (url: string | URL | Request, init?: RequestInit) => {
-  const u = String(url)
-  requests.push(u)
+  requests.push(String(url))
   const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status })
+  const asked = String(url).match(/\/repos\/time\/(skills|privado)\/commits\/(\w+)$/)
+  const authorized =
+    (init?.headers as Record<string, string> | undefined)?.authorization === 'Bearer ghp_time'
+  if (asked && (asked[1] === 'skills' || authorized))
+    return json({ sha: heads[asked[2] as string] ?? asked[2] })
+  const u = Object.entries(commits).reduce((s, [ref, sha]) => s.replace(sha, ref), String(url))
   const autorizado =
     (init?.headers as Record<string, string> | undefined)?.authorization === 'Bearer ghp_time'
   if (autorizado) withToken.push(u)
@@ -85,6 +98,7 @@ describe('GitHub link', () => {
     expect(readGithubLink('https://github.com/time/skills/issues')).toBeNull()
     expect(readGithubLink('https://github.com/time/skills/tree/main/a%2F..%2F..%2Fx')).toBeNull()
     expect(readGithubLink('não é link')).toBeNull()
+    expect(readGithubLink('https://raw.githubusercontent.com/time/skills/a%2F..%2Fb/SKILL.md')).toBeNull()
   })
 
   test('finds the SKILL.md files in the folder, reads each one and separates what failed', async () => {
@@ -95,6 +109,7 @@ describe('GitHub link', () => {
     expect(a.falhas.map((f) => f.caminho)).toEqual(['skills/quebrada/SKILL.md'])
     expect(requests.some((p) => p.endsWith('logo.png'))).toBe(false)
     expect(a.fonte).toBe('github.com/time/skills/skills')
+    expect(a.sha).toBe(commits.principal as string)
     expect(requests.every((p) => /^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//.test(p))).toBe(
       true,
     )
@@ -104,6 +119,17 @@ describe('GitHub link', () => {
     const a = await findSkills({ dono: 'time', repo: 'skills', ref: 'v2', caminho: 'unica/SKILL.md' }, fake)
     expect(a.skills.map((s) => s.nome)).toEqual(['unica'])
   })
+})
+
+test('a truncated file list is reported', async () => {
+  const search = (async (url: string | URL | Request) =>
+    new Response(
+      JSON.stringify(
+        String(url).includes('/commits/') ? { sha: 'd'.repeat(40) } : { tree: [], truncated: true },
+      ),
+    )) as typeof fetch
+  const found = await findSkills({ dono: 'time', repo: 'x', ref: 'main', caminho: '' }, search)
+  expect(found.falhas[0]?.motivo).toContain('cut the file list')
 })
 
 describe('GitHub quota', () => {
@@ -231,17 +257,32 @@ describe('routes', () => {
       ['revisar-pr', true],
     ])
 
+    const sha = commits.principal as string
+    const preview = p.dados as unknown as { sha: string; skills: { instrucao: string; pede: string[] }[] }
+    expect(preview.sha).toBe(sha)
+    expect(preview.skills[0]?.instrucao).toContain('Passo 1.')
+    expect(preview.skills[0]?.pede).toEqual([])
+
+    // the branch moves on between the preview and the import
+    heads.principal = 'e'.repeat(40)
+    requests.length = 0
     const i = await call('POST', `${base}/github/import`, {
       url,
+      sha,
       caminhos: ['skills/escrever-adr/SKILL.md', 'skills/revisar-pr/SKILL.md'],
     })
     expect(i.status).toBe(201)
     expect(i.dados.criadas.map((h) => h.nome)).toEqual(['escrever-adr'])
     expect(i.dados.puladas.map((h) => h.nome)).toEqual(['revisar-pr'])
+    const raw = requests.filter((r) => r.startsWith('https://raw.'))
+    expect(raw.every((r) => r.includes(`/${sha}/`))).toBe(true)
+    expect(raw.some((r) => r.includes('quebrada'))).toBe(false)
+    heads.principal = sha
     const manual = database.skillByName(ws as string, 'revisar-pr')
     expect((await call('DELETE', `${base}/${manual?.id}`)).status).toBe(200)
     const other = await call('POST', `${base}/github/import`, {
       url,
+      sha,
       caminhos: ['skills/revisar-pr/SKILL.md'],
     })
     expect(other.status).toBe(201)

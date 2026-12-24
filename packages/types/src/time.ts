@@ -6,6 +6,7 @@ import { withTexts } from './lazyTexts'
 import { englishValue } from './renamedValues'
 import { redact } from './safeLog'
 import type { SkillAttachment } from './skillAttachments'
+import type { SkillSignal } from './skillSignals'
 
 export const TEAM_FORMAT = 'broto.time'
 
@@ -78,6 +79,7 @@ export interface GithubClaudeCode {
 
 export interface GithubSkillsPreview {
   fonte: string
+  sha: string
   cortadas: number
   comAppDoGithub: boolean
   falhas: GithubFailure[]
@@ -88,6 +90,8 @@ export interface GithubSkillsPreview {
     descricao: string
     anexos: number
     existe: boolean
+    instrucao: string
+    pede: SkillSignal[]
   }[]
 }
 

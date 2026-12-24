@@ -264,10 +264,11 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
     }
   }
   const importa = async () => {
+    if (!previa) return
     setErro('')
     setOcupado(true)
     try {
-      const r = await api.importaSkillsGithub(ws, url, [...marcadas])
+      const r = await api.importaSkillsGithub(ws, url, previa.sha, [...marcadas])
       const n = r.criadas.length
       fecha(
         n === 0

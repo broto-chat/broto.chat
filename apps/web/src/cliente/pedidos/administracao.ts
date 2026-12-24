@@ -97,11 +97,11 @@ export const apiAdministracao = {
   importaSkill: (ws: string, texto: string) => pede<Skill>('POST', w(ws, '/skills/import'), { texto }),
   previaSkillsGithub: (ws: string, url: string) =>
     pede<GithubSkillsPreview>('POST', w(ws, '/skills/github/preview'), { url }),
-  importaSkillsGithub: (ws: string, url: string, caminhos: string[]) =>
+  importaSkillsGithub: (ws: string, url: string, sha: string, caminhos: string[]) =>
     pede<{ criadas: Skill[]; puladas: { nome: string; motivo: string }[] }>(
       'POST',
       w(ws, '/skills/github/import'),
-      { url, caminhos },
+      { url, sha, caminhos },
     ),
   maquinas: (ws: string) => pede<Machine[]>('GET', w(ws, '/machines')),
   nuvens: (ws: string) => pede<Nuvens>('GET', w(ws, '/clouds')),

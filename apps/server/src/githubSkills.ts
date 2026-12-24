@@ -49,6 +49,7 @@ export function readGithubLink(text: string): GithubLink | null {
   repo = repo?.replace(/\.git$/, '')
   if (!owner || !repo || !GH_NAME.test(owner) || !GH_NAME.test(repo)) return null
   if (ref && !/^[\w./-]{1,200}$/.test(ref)) return null
+  if (ref.split('/').some((p) => p === '..' || p === '.')) return null
   if (rest.some((p) => p.split(/[/\\]/).some((q) => q === '..' || q === '.'))) return null
   return { dono: owner, repo, ref, caminho: rest.join('/') }
 }
@@ -63,6 +64,7 @@ export interface Findings {
   skills: FoundSkill[]
   falhas: { caminho: string; motivo: string }[]
   cortadas: number
+  sha: string
 }
 
 type Search = typeof fetch
@@ -190,6 +192,7 @@ export async function findSkills(
   link: GithubLink,
   search: Search = fetch,
   token: string | null = null,
+  only?: ReadonlySet<string>,
 ): Promise<Findings> {
   const base = `${link.dono}/${link.repo}`
   let ref = link.ref
@@ -199,9 +202,10 @@ export async function findSkills(
     }
     ref = typeof info.default_branch === 'string' ? info.default_branch : 'main'
   }
+  const sha = await commitOf(search, base, ref, token)
   const file = /\.md$/i.test(link.caminho)
-  const blobs = await treeOf(search, base, ref, token).catch((error) => {
-    if (file) return []
+  const { blobs, truncated } = await treeOf(search, base, sha, token).catch((error) => {
+    if (file) return { blobs: [], truncated: false }
     throw error
   })
   const inside = link.caminho ? `${link.caminho.replace(/\/$/, '')}/` : ''
@@ -212,15 +216,23 @@ export async function findSkills(
         .filter((p) => (!inside || p.startsWith(inside)) && /(^|\/)SKILL\.md$/i.test(p))
         .sort()
   const source = `github.com/${base}${link.caminho ? `/${link.caminho}` : ''}`
-  if (paths.length === 0) return { fonte: source, skills: [], falhas: [], cortadas: 0 }
-  const cut = Math.max(0, paths.length - MAX_SKILLS_PER_LINK)
+  const failures: Findings['falhas'] = truncated
+    ? [
+        {
+          caminho: link.caminho || base,
+          motivo: 'GitHub cut the file list short: some skills may be missing',
+        },
+      ]
+    : []
+  const wanted = only ? paths.filter((p) => only.has(p)) : paths
+  if (wanted.length === 0) return { fonte: source, skills: [], falhas: failures, cortadas: 0, sha }
+  const cut = Math.max(0, wanted.length - MAX_SKILLS_PER_LINK)
   const folders = blobs.filter((b) => /(^|\/)SKILL\.md$/i.test(b.caminho)).map((b) => folderOf(b.caminho))
   const skills: FoundSkill[] = []
-  const failures: Findings['falhas'] = []
   const rawText = (path: string, max?: number) =>
-    request(search, `${RAW}/${enc(base)}/${enc(ref)}/${enc(path)}`, 'texto', token, max) as Promise<string>
+    request(search, `${RAW}/${enc(base)}/${sha}/${enc(path)}`, 'texto', token, max) as Promise<string>
   let readings = 0
-  for (const path of paths.slice(0, MAX_SKILLS_PER_LINK)) {
+  for (const path of wanted.slice(0, MAX_SKILLS_PER_LINK)) {
     try {
       const parsed = ofSkillMd(await rawText(path))
       const folder = folderOf(path)
@@ -250,10 +262,19 @@ export async function findSkills(
       failures.push({ caminho: path, motivo: (error as Error).message })
     }
   }
-  return { fonte: source, skills, falhas: failures, cortadas: cut }
+  return { fonte: source, skills, falhas: failures, cortadas: cut, sha }
 }
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
+
+async function commitOf(search: Search, base: string, ref: string, token: string | null) {
+  const commit = (await request(search, `${API}/repos/${enc(base)}/commits/${enc(ref)}`, 'json', token)) as {
+    sha?: unknown
+  }
+  if (typeof commit.sha !== 'string' || !/^[0-9a-f]{40}$/.test(commit.sha))
+    throw new Error('GitHub did not say which commit this is')
+  return commit.sha
+}
 
 async function treeOf(search: Search, base: string, ref: string, token: string | null) {
   const tree = (await request(
@@ -261,10 +282,11 @@ async function treeOf(search: Search, base: string, ref: string, token: string |
     `${API}/repos/${enc(base)}/git/trees/${enc(ref)}?recursive=1`,
     'json',
     token,
-  )) as { tree?: { path?: unknown; type?: unknown; size?: unknown }[] }
-  return (tree.tree ?? [])
+  )) as { tree?: { path?: unknown; type?: unknown; size?: unknown }[]; truncated?: unknown }
+  const blobs = (tree.tree ?? [])
     .filter((n) => n.type === 'blob' && typeof n.path === 'string')
     .map((n) => ({ caminho: n.path as string, tamanho: typeof n.size === 'number' ? n.size : 0 }))
+  return { blobs, truncated: tree.truncated === true }
 }
 
 export async function withTokenIfNeeded<T>(

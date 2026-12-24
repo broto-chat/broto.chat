@@ -1,6 +1,6 @@
 import { AttachmentTable } from '@broto/db/skillAttachments'
 import { nomeDeHabilidade } from '@broto/engine'
-import { forSkillMd, type Id, ofSkillMd } from '@broto/types'
+import { forSkillMd, type Id, ofSkillMd, skillSignals } from '@broto/types'
 import { z } from 'zod'
 import { findSkills, readGithubLink, withTokenIfNeeded } from '../githubSkills'
 import type { RouteContext } from '../http/context'
@@ -72,11 +72,12 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
       )
     return link
   }
-  const findInGithub = async (url: string, ws: Id) => {
-    const link = skillsLink(url)
+  const findInGithub = async (url: string, ws: Id, sha?: string, only?: ReadonlySet<string>) => {
+    const parsed = skillsLink(url)
+    const link = sha ? { ...parsed, ref: sha } : parsed
     try {
       return await withTokenIfNeeded(
-        (token) => findSkills(link, buscaGithub ?? fetch, token),
+        (token) => findSkills(link, buscaGithub ?? fetch, token, only),
         () => tokenGithub(ws),
       )
     } catch (error) {
@@ -92,6 +93,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const a = await findInGithub(b.url, ws.id)
     return c.json({
       fonte: a.fonte,
+      sha: a.sha,
       comAppDoGithub: a.comAppDoGithub,
       cortadas: a.cortadas,
       falhas: a.falhas,
@@ -104,6 +106,8 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
           descricao: s.descricao,
           anexos: s.anexos.length,
           existe: Boolean(db.skillByName(ws.id, name, true)),
+          instrucao: s.instrucao,
+          pede: skillSignals([s.descricao, s.instrucao, ...s.anexos.map((x) => x.conteudo)]),
         }
       }),
     })
@@ -115,16 +119,15 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
       c,
       skillsLinkSchema.extend({
         caminhos: z.array(z.string().max(500)).min(1).max(50),
+        sha: z.string().regex(/^[0-9a-f]{40}$/),
         agenteId: z.string().nullable().default(null),
       }),
     )
     if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
-    const a = await findInGithub(b.url, ws.id)
-    const querem = new Set(b.caminhos)
+    const a = await findInGithub(b.url, ws.id, b.sha, new Set(b.caminhos))
     const created: ReturnType<typeof db.createSkill>[] = []
     const puladas: { nome: string; motivo: string }[] = []
     for (const s of a.skills) {
-      if (!querem.has(s.caminho)) continue
       const name = nomeDeHabilidade(s.nome)
       if (db.skillByName(ws.id, name, true)) {
         puladas.push({ nome: name, motivo: tr(c, 'already exists') })
@@ -143,7 +146,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
         atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `${created.length === 1 ? 'Skill imported' : `${created.length} skills imported`} from ${a.fonte}`,
-        dados: { fonte: a.fonte, nomes: created.map((h) => h.nome) },
+        dados: { fonte: a.fonte, sha: a.sha, nomes: created.map((h) => h.nome) },
       })
     return c.json({ criadas: created, puladas }, created.length ? 201 : 200)
   })

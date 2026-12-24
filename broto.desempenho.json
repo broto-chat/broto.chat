@@ -4,8 +4,7 @@
   "abertura": {
     "rota": "/",
     "pronta": {
-      "papel": "button",
-      "nome": "Needs you"
+      "texto": "Needs you"
     }
   },
   "conversaLonga": {

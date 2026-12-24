@@ -63,6 +63,18 @@ export class People extends BaseDatabase {
     return l ? json<Id | null>(l.value, null) : null
   }
 
+  hasServerOwner(workspaceId: Id): boolean {
+    const owner = this.serverOwnerId()
+    if (!owner) return false
+    return Boolean(
+      this.um(
+        "SELECT 1 FROM members WHERE workspace_id = ? AND person_id = ? AND role = 'owner'",
+        workspaceId,
+        owner,
+      ),
+    )
+  }
+
   oldestPerson(): Person | null {
     const l = this.um('SELECT * FROM people ORDER BY created_at ASC, id ASC LIMIT 1')
     return l ? this.toPerson(l) : null

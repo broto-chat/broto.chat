@@ -37,6 +37,7 @@ import { HistorySection } from './HistorySection'
 import { MachinesSection } from './Machines'
 import { VaultSection } from './machines/Vault'
 import { PeopleSection } from './PeopleSection'
+import { ofPeriod } from './periodUsage'
 import { RolesSection } from './Roles'
 import { SsoSection } from './SsoSection'
 import { ServerSection, useServerUpdate } from './server/Update'
@@ -471,21 +472,30 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const prices = panel?.workspace.ajustes.precos ?? {}
   const [days, setDays] = useState(7)
-  const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof api.uso>> | null>(null)
-  const [daily, setDaily] = useState<DayUsage[]>([])
+  const [loaded, setLoaded] = useState<{
+    days: number
+    byAgent: Awaited<ReturnType<typeof api.uso>>
+    byDay: DayUsage[]
+  } | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  useLoad(() => {
-    setFailed(false)
-    Promise.all([api.uso(ws, days), api.usoDiario(ws, days)])
-      .then(([byAgent, byDay]) => {
-        setLoaded(byAgent)
-        setDaily(byDay)
-      })
-      .catch(() => setFailed(true))
-  }, [ws, days, attempt])
-  const usage = loaded ?? []
-  const state = loadState(loaded, failed)
+  useLoad(
+    (alive) => {
+      setFailed(false)
+      Promise.all([api.uso(ws, days), api.usoDiario(ws, days)])
+        .then(([byAgent, byDay]) => {
+          if (alive()) setLoaded({ days, byAgent, byDay })
+        })
+        .catch(() => {
+          if (alive()) setFailed(true)
+        })
+    },
+    [ws, days, attempt],
+  )
+  const current = ofPeriod(loaded, days)
+  const usage = current?.byAgent ?? []
+  const daily = current?.byDay
+  const state = loadState(current, failed)
   const agentOf = (id: string) => agents.find((x) => x.id === id)
   const costOf = (agentId: string, input: number, output: number) => {
     const a = agentOf(agentId)
@@ -506,7 +516,7 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
 
   const points = useMemo(() => {
     const byDay = new Map<string, number>()
-    for (const d of daily) byDay.set(d.dia, (byDay.get(d.dia) ?? 0) + d.entrada + d.saida)
+    for (const d of daily ?? []) byDay.set(d.dia, (byDay.get(d.dia) ?? 0) + d.entrada + d.saida)
     const list: { dia: string; valor: number }[] = []
     const today = new Date()
     for (let i = Math.max(days, 1) - 1; i >= 0; i--) {
@@ -545,11 +555,11 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
             pequeno
             tipo="fantasma"
             icone="download"
-            disabled={!daily.length}
+            disabled={!daily?.length}
             onClick={() =>
               downloadCsv(`uso-${days}-dias.csv`, [
                 ['dia', 'agente', 'execucoes', 'tokens_entrada', 'tokens_saida', 'custo_usd'],
-                ...daily.map((d) => {
+                ...(daily ?? []).map((d) => {
                   const c = costOf(d.agenteId, d.entrada, d.saida)
                   return [
                     d.dia,

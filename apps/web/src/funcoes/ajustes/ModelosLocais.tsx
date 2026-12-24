@@ -1,28 +1,28 @@
 import { useCallback, useId, useRef, useState } from 'react'
-import { api, ErroApi } from '../../cliente/api'
-import type { CapacidadeLocal, ModeloLocal, ResultadoModelosLocais } from '../../cliente/respostas'
+import { ApiError, api } from '../../cliente/api'
+import type { LocalCapacity, LocalModel, LocalModelResult } from '../../cliente/responses'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
 
 export interface FonteModelosLocais {
-  procura: () => Promise<ResultadoModelosLocais>
-  testa: (base: string, modelo: string) => Promise<CapacidadeLocal>
+  procura: () => Promise<LocalModelResult>
+  testa: (base: string, modelo: string) => Promise<LocalCapacity>
 }
 
 type Busca =
   | { estado: 'procurando' }
   | { estado: 'erro' }
   | { estado: 'indisponivel' }
-  | { estado: 'ok'; dados: ResultadoModelosLocais }
+  | { estado: 'ok'; dados: LocalModelResult }
 
 export function enderecoCurto(base: string): string {
   return base.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 }
 
-const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: Chave; dica: Chave }> = {
+const SELO: Record<LocalCapacity, { papel: string; icone: string; texto: Key; dica: Key }> = {
   bom_com_ferramentas: {
     papel: 'pronto',
     icone: 'ok',
@@ -43,13 +43,7 @@ const SELO: Record<CapacidadeLocal, { papel: string; icone: string; texto: Chave
   },
 }
 
-export function SeloCapacidade({
-  capacidade,
-  testando,
-}: {
-  capacidade: CapacidadeLocal
-  testando?: boolean
-}) {
+export function SeloCapacidade({ capacidade, testando }: { capacidade: LocalCapacity; testando?: boolean }) {
   const { t } = useT()
   if (testando)
     return (
@@ -68,15 +62,9 @@ export function SeloCapacidade({
   )
 }
 
-function LinhaModelo({
-  modelo,
-  aoTestar,
-}: {
-  modelo: ModeloLocal
-  aoTestar: () => Promise<CapacidadeLocal>
-}) {
+function LinhaModelo({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () => Promise<LocalCapacity> }) {
   const { t } = useT()
-  const [capacidade, setCapacidade] = useState<CapacidadeLocal>(modelo.capacidade ?? 'nao_testado')
+  const [capacidade, setCapacidade] = useState<LocalCapacity>(modelo.capacidade ?? 'nao_testado')
   const [testando, setTestando] = useState(false)
   const [falhou, setFalhou] = useState(false)
   const [anuncio, setAnuncio] = useState('')
@@ -212,7 +200,7 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
     fRef.current
       .procura()
       .then((dados) => setBusca({ estado: 'ok', dados }))
-      .catch((e) => setBusca({ estado: e instanceof ErroApi && e.status === 404 ? 'indisponivel' : 'erro' }))
+      .catch((e) => setBusca({ estado: e instanceof ApiError && e.status === 404 ? 'indisponivel' : 'erro' }))
   }, [])
   useCarrega(() => {
     procura()

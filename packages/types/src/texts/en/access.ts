@@ -80,6 +80,8 @@ export const acesso = {
   'autonomy.preset.total.name': 'Allow everything',
   'autonomy.preset.total.desc':
     'No approval requests. Agents act on their own in everything they have access to',
+  'autonomy.reason.outsideOrigin':
+    'The request came from outside (webhook or GitHub). It waits for a person unless the routine is marked as coming from your own system.',
   'autonomy.reason.personOnly': 'Only a person can do this (the agent does not see the value)',
   'autonomy.reason.label.workspace': 'Workspace rule',
   'autonomy.reason.label.setor': 'Department rule {nome}',

@@ -192,6 +192,12 @@ const NOTES: Record<string, string[]> = {
     'Rule packs by stack: large files stop growing, and React projects can adopt effects only in named hooks.',
     'Connection errors show inside the entry card, and the desktop app keeps a single local server even when an update takes long.',
   ],
+  '0.2.39': [
+    'An update no longer leaves the app unable to open: databases from version 0.2.38 or from development builds open again and keep their data.',
+    'New look across the app: one sidebar with names, and redesigned Home, Inbox, conversations, Work, Library, Team and Settings.',
+    "The agent's computer opens in full screen, showing what it is doing.",
+    'With Claude Code, a message that starts with two hyphens is no longer read as a setting.',
+  ],
 }
 
 const STEPS: Record<string, StepAfter[]> = {}

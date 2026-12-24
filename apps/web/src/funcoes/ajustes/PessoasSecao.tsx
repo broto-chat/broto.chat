@@ -1,29 +1,32 @@
 import { type Invite, type Role, SCOPES, type Scope } from '@broto/types'
 import { useState } from 'react'
-import { api, type Membro } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { fechaWorkspace, recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { api, type Member } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { closeWorkspace, reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa } from '../../primitivas/Avisos'
 import { Botao, Etiqueta, quando, Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
+import { Linha } from '../../primitivas/Linha'
 import { Confirma, Modal } from '../../primitivas/Modal'
+import { AbasDePessoas } from './AbasDePessoas'
 import { AvatarPessoa } from './Conta'
+import { TopoAjustes } from './TopoAjustes'
 
-export const CARGOS: Record<Role, Chave> = {
+export const CARGOS: Record<Role, Key> = {
   owner: 'settings.roles.owner.name',
   admin: 'settings.roles.admin.name',
   member: 'settings.people.role.member',
 }
 
-export function PessoasSecao() {
+export function PessoasSecao({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites' }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa)
-  const [dados, setDados] = useState<{ membros: Membro[]; convites: Invite[]; email: boolean } | null>(null)
+  const [dados, setDados] = useState<{ membros: Member[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
   const [cargo, setCargo] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
@@ -31,7 +34,7 @@ export function PessoasSecao() {
   const [tirar, setTirar] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [busca, setBusca] = useState('')
-  const [visao, setVisao] = useState<Membro | null>(null)
+  const [visao, setVisao] = useState<Member | null>(null)
   const carrega = () =>
     api
       .pessoas(ws)
@@ -68,40 +71,51 @@ export function PessoasSecao() {
   }
   return (
     <>
-      <header className="ajustes-topo">
-        <h2>{t('settings.people.title')}</h2>
-      </header>
-      {pode && (
+      <TopoAjustes titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
+        {pode && aba === 'pessoas' && (
+          <Botao tipo="principal" onClick={() => go(`/w/${ws}/ajustes/pessoas/convites`)}>
+            {t('settings.people.invite.button')}
+          </Botao>
+        )}
+      </TopoAjustes>
+      <AbasDePessoas atual={aba} convites={dados.convites.length} />
+      {pode && aba === 'convites' && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.invite.title')}</h3>
           <form className="linha convite-form" onSubmit={convida}>
-            <input
-              type="email"
-              multiple
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={t('settings.people.invite.placeholder')}
-              aria-label={t('settings.people.invite.emailsLabel')}
-              required
-            />
-            <Escolha<'member' | 'admin'>
-              rotulo={t('settings.people.invite.role')}
-              valor={cargo}
-              opcoes={[
-                {
-                  valor: 'member',
-                  rotulo: t(CARGOS.member),
-                  sub: t('settings.people.invite.memberHint'),
-                },
-                {
-                  valor: 'admin',
-                  rotulo: t(CARGOS.admin),
-                  sub: t('settings.people.invite.adminHint'),
-                },
-              ]}
-              muda={setCargo}
-            />
-            <Botao tipo="principal" pequeno icone="envelope" type="submit" disabled={!email.trim()}>
+            <label className="campo-convite campo-convite-email">
+              <span>{t('settings.people.invite.email')}</span>
+              <input
+                type="email"
+                multiple
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t('settings.people.invite.placeholder')}
+                aria-label={t('settings.people.invite.emailsLabel')}
+                required
+              />
+            </label>
+            <div className="campo-convite">
+              <span aria-hidden="true">{t('settings.people.invite.role')}</span>
+              <Escolha<'member' | 'admin'>
+                rotulo={t('settings.people.invite.role')}
+                valor={cargo}
+                opcoes={[
+                  {
+                    valor: 'member',
+                    rotulo: t(CARGOS.member),
+                    sub: t('settings.people.invite.memberHint'),
+                  },
+                  {
+                    valor: 'admin',
+                    rotulo: t(CARGOS.admin),
+                    sub: t('settings.people.invite.adminHint'),
+                  },
+                ]}
+                muda={setCargo}
+              />
+            </div>
+            <Botao tipo="principal" pequeno type="submit" disabled={!email.trim()}>
               {t('settings.people.invite.button')}
             </Botao>
           </form>
@@ -132,107 +146,114 @@ export function PessoasSecao() {
           <p className="discreto pequeno">{t('settings.people.invite.roles')}</p>
         </section>
       )}
-      <section className="grupo-ajustes">
-        <h3>{t('settings.people.sees.title')}</h3>
-        <p className="discreto pequeno">{t('settings.people.sees.hint')}</p>
-        <Segmentado
-          rotulo={t('settings.people.sees.label')}
-          valor={painel.workspace.ajustes.visibilidade}
-          desligado={!painel.permissoes.includes('workspace.ajustes')}
-          muda={async (v) => {
-            setErro('')
-            try {
-              await api.ajusta(ws, { ajustes: { visibilidade: v } })
-              await recarrega()
-            } catch (x) {
-              setErro((x as Error).message)
-            }
-          }}
-          opcoes={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
-        />
-      </section>
-      <section className="grupo-ajustes">
-        <div className="linha">
-          <h3>{t('settings.people.team', { n: dados.membros.length })}</h3>
-          <span className="espaco" />
-          {dados.membros.length > 6 && (
-            <input
-              type="search"
-              className="busca-pessoas"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder={t('settings.people.search.placeholder')}
-              aria-label={t('settings.people.search.label')}
-            />
-          )}
-        </div>
-        <div className="lista-ajustes">
-          {dados.membros
-            .filter(
-              (m) =>
-                !busca.trim() || `${m.nome} ${m.email}`.toLowerCase().includes(busca.trim().toLowerCase()),
-            )
-            .map((m) => {
-              const souEu = m.id === eu.id
-              return (
-                <div key={m.id} className="linha-ajuste linha-pessoa">
-                  <AvatarPessoa nome={m.nome} foto={souEu ? eu.foto : null} />
-                  <div className="item-textos">
-                    <span className="item-nome">
-                      {m.nome} {souEu && <span className="discreto">{t('settings.people.you')}</span>}
-                    </span>
-                    <span className="item-sub">{m.email}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="visao-pessoa"
-                    disabled={!painel.permissoes.includes('pessoas.gerenciar')}
-                    title={t('settings.people.seesTitle')}
-                    onClick={() => setVisao(m)}
-                  >
-                    <Icone nome="olho" tamanho={13} />
-                    {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
-                  </button>
-                  {meuCargo === 'owner' && !souEu ? (
-                    <Escolha<Role>
-                      rotulo={t('settings.people.roleOf', { nome: m.nome })}
-                      tamanho="p"
-                      valor={m.cargo}
-                      opcoes={(Object.entries(CARGOS) as [Role, Chave][]).map(([k, v]) => ({
-                        valor: k,
-                        rotulo: t(v),
-                      }))}
-                      muda={async (v) => {
-                        setErro('')
-                        try {
-                          await api.mudaCargo(ws, m.id, v)
-                          carrega()
-                        } catch (x) {
-                          setErro((x as Error).message)
-                        }
-                      }}
-                    />
-                  ) : (
-                    <Etiqueta papel={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
-                  )}
-                  {(souEu || (pode && m.cargo !== 'owner') || meuCargo === 'owner') && (
+      {aba === 'pessoas' && erro && <p className="erro-texto pequeno">{erro}</p>}
+      {aba === 'pessoas' && (
+        <section className="grupo-ajustes">
+          <div className="linha">
+            <h3>{t('settings.people.team', { n: dados.membros.length })}</h3>
+            <span className="espaco" />
+            {dados.membros.length > 6 && (
+              <input
+                type="search"
+                className="busca-pessoas"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder={t('settings.people.search.placeholder')}
+                aria-label={t('settings.people.search.label')}
+              />
+            )}
+          </div>
+          <div className="lista-ajustes">
+            {dados.membros
+              .filter(
+                (m) =>
+                  !busca.trim() || `${m.nome} ${m.email}`.toLowerCase().includes(busca.trim().toLowerCase()),
+              )
+              .map((m) => {
+                const souEu = m.id === eu.id
+                return (
+                  <div key={m.id} className="linha-ajuste linha-pessoa">
+                    <AvatarPessoa nome={m.nome} foto={souEu ? eu.foto : null} />
+                    <div className="item-textos">
+                      <span className="item-nome">
+                        {m.nome} {souEu && <span className="discreto">{t('settings.people.you')}</span>}
+                      </span>
+                      <span className="item-sub">{m.email}</span>
+                    </div>
                     <button
                       type="button"
-                      className="botao-icone"
-                      aria-label={
-                        souEu ? t('settings.people.leave') : t('settings.people.remove', { nome: m.nome })
-                      }
-                      title={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
-                      onClick={() => setTirar(m.id)}
+                      className="visao-pessoa"
+                      disabled={!painel.permissoes.includes('pessoas.gerenciar')}
+                      title={t('settings.people.seesTitle')}
+                      onClick={() => setVisao(m)}
                     >
-                      <Icone nome={souEu ? 'sair' : 'x'} tamanho={15} />
+                      <Icone nome="olho" tamanho={13} />
+                      {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
                     </button>
-                  )}
-                </div>
-              )
-            })}
-        </div>
-      </section>
+                    {meuCargo === 'owner' && !souEu ? (
+                      <Escolha<Role>
+                        rotulo={t('settings.people.roleOf', { nome: m.nome })}
+                        tamanho="p"
+                        valor={m.cargo}
+                        opcoes={(Object.entries(CARGOS) as [Role, Key][]).map(([k, v]) => ({
+                          valor: k,
+                          rotulo: t(v),
+                        }))}
+                        muda={async (v) => {
+                          setErro('')
+                          try {
+                            await api.mudaCargo(ws, m.id, v)
+                            carrega()
+                          } catch (x) {
+                            setErro((x as Error).message)
+                          }
+                        }}
+                      />
+                    ) : (
+                      <Etiqueta papel={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
+                    )}
+                    {(souEu || (pode && m.cargo !== 'owner') || meuCargo === 'owner') && (
+                      <button
+                        type="button"
+                        className="botao-icone"
+                        aria-label={
+                          souEu ? t('settings.people.leave') : t('settings.people.remove', { nome: m.nome })
+                        }
+                        title={souEu ? t('settings.people.leave') : t('settings.people.removeShort')}
+                        onClick={() => setTirar(m.id)}
+                      >
+                        <Icone nome={souEu ? 'sair' : 'x'} tamanho={15} />
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+          </div>
+        </section>
+      )}
+      {aba === 'pessoas' && (
+        <section className="grupo-ajustes">
+          <div className="lista-ajustes">
+            <Linha titulo={t('settings.people.sees.title')} texto={t('settings.people.sees.hint')}>
+              <Segmentado
+                rotulo={t('settings.people.sees.label')}
+                valor={painel.workspace.ajustes.visibilidade}
+                desligado={!painel.permissoes.includes('workspace.ajustes')}
+                muda={async (v) => {
+                  setErro('')
+                  try {
+                    await api.ajusta(ws, { ajustes: { visibilidade: v } })
+                    await reload()
+                  } catch (x) {
+                    setErro((x as Error).message)
+                  }
+                }}
+                opcoes={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
+              />
+            </Linha>
+          </div>
+        </section>
+      )}
       {visao && (
         <VisaoPessoa
           membro={visao}
@@ -242,7 +263,7 @@ export function PessoasSecao() {
           }}
         />
       )}
-      {pode && dados.convites.length > 0 && (
+      {pode && aba === 'convites' && dados.convites.length > 0 && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.open.title')}</h3>
           <div className="lista-ajustes">
@@ -313,8 +334,8 @@ export function PessoasSecao() {
                   await api.tiraDoTime(ws, m.id)
                   setTirar(null)
                   if (souEu) {
-                    fechaWorkspace()
-                    vai('/', true)
+                    closeWorkspace()
+                    go('/', true)
                   } else {
                     avisa(t('settings.people.left', { nome: m.nome }))
                     carrega()
@@ -335,7 +356,7 @@ const nomeEscopo = (e: Scope) => SCOPES.find((x) => x.id === e)?.nome ?? e
 
 function textoVisao(
   t: ReturnType<typeof useT>['t'],
-  m: Membro,
+  m: Member,
   padrao: Scope,
   setores: { id: string; nome: string }[],
 ) {
@@ -346,7 +367,7 @@ function textoVisao(
   return m.escopo ? nomeEscopo(e) : t('settings.people.view.default', { escopo: nomeEscopo(e) })
 }
 
-function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }) {
+function VisaoPessoa({ membro: m, fecha }: { membro: Member; fecha: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)

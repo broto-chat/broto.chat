@@ -1,7 +1,7 @@
 import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
@@ -10,6 +10,7 @@ import { EscolheCor } from '../../primitivas/EscolheCor'
 import { AvatarPessoa, MarcaSetor } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
+import { AbasDePessoas } from './AbasDePessoas'
 import { TopoAjustes } from './TopoAjustes'
 
 type Sel = 'todos' | 'owner' | 'admin' | string
@@ -54,13 +55,14 @@ export function CargosSecao() {
   const atual = itens.find((i) => i.id === sel) ?? itens[0]
   return (
     <>
-      <TopoAjustes titulo={t('settings.roles.title')} texto={t('settings.roles.hint')}>
+      <TopoAjustes titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
         {gerencia && (
-          <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
+          <Botao tipo="principal" onClick={() => setNovo(true)}>
             {t('settings.roles.new')}
           </Botao>
         )}
       </TopoAjustes>
+      <AbasDePessoas atual="cargos" />
       <p className="nota-cargos discreto pequeno">
         <Icone nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
       </p>
@@ -126,11 +128,11 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
         const antes = base
         const nova = liga ? [...base, p] : base.filter((x) => x !== p)
         await api.ajusta(ws, { ajustes: { permissoesTodos: nova } })
-        await recarrega()
+        await reload()
         avisa(liga ? t('settings.roles.gainedAll') : t('settings.roles.lostAll'), {
           desfazer: async () => {
             await api.ajusta(ws, { ajustes: { permissoesTodos: antes } })
-            await recarrega()
+            await reload()
           },
         })
       } else if (proprio) {
@@ -185,7 +187,7 @@ function DetalheCargo({ id, voltar }: { id: Sel; voltar: () => void }) {
           </>
         )}
       </header>
-      <nav className="abas-lista" aria-label={t('settings.roles.sectionsOf', { nome })}>
+      <nav className="abas-pagina" aria-label={t('settings.roles.sectionsOf', { nome })}>
         {(
           [
             ['permissoes', t('settings.roles.tab.permissions')],

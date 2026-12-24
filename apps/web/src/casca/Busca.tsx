@@ -1,11 +1,11 @@
-import type { WikiPage } from '@broto/types'
+import type { Delivery, WikiPage } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
-import { type AchadoMensagem, api } from '../cliente/api'
-import { vai } from '../cliente/rota'
+import { api, type MessageFinding } from '../cliente/api'
+import { go } from '../cliente/route'
 import { useEstado } from '../cliente/store'
-import { type Chave, useT } from '../comum/i18n'
-import { nomeDoAutor } from '../comum/pecas'
-import { PERMISSAO_DA_SECAO } from '../comum/permissoesDasSecoes'
+import { type Key, useT } from '../comum/i18n'
+import { authorName } from '../comum/pieces'
+import { SECTION_PERMISSION } from '../comum/sectionPermissions'
 import { useCarrega } from '../ganchos/carga'
 import { useFoco } from '../ganchos/dom'
 import { Broto } from '../primitivas/Broto'
@@ -13,15 +13,15 @@ import { quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { filtrosDaBusca, pedacosDoTrecho, porNome } from './buscaFiltros'
 
-const GRUPOS: Record<string, Chave> = {
+const GRUPOS: Record<string, Key> = {
   pedir: 'shell.search.group.ask',
   conversas: 'shell.search.group.chats',
   mensagens: 'shell.search.group.messages',
   irPara: 'shell.search.group.goTo',
-  biblioteca: 'shell.search.group.library',
+  biblioteca: 'shell.search.group.files',
 }
 
-const PAGINAS: [Chave, string, string, Chave][] = [
+const PAGINAS: [Key, string, string, Key][] = [
   ['shell.search.page.home', '', 'inicio', 'shell.search.kind.page'],
   ['shell.search.page.agents', '/agentes', 'bot', 'shell.search.kind.page'],
   ['shell.search.page.tasks', '/trabalho/tarefas', 'trabalho', 'shell.search.kind.page'],
@@ -67,6 +67,16 @@ export function Busca({ fecha }: { fecha: () => void }) {
     [ws],
   )
 
+  const [arquivos, setArquivos] = useState<Delivery[]>([])
+  useCarrega(
+    () =>
+      api
+        .entregas(ws)
+        .then(setArquivos)
+        .catch(() => {}),
+    [ws],
+  )
+
   const filtros = useMemo(() => filtrosDaBusca(q), [q])
   const deId = useMemo(() => {
     if (!filtros.de || !painel) return undefined
@@ -82,7 +92,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
     const direta = agente && painel.conversas.find((c) => c.agenteId === agente.id && c.tipo !== 'channel')
     return (canal ?? direta)?.id ?? '-'
   }, [filtros.em, painel])
-  const [achados, setAchados] = useState<AchadoMensagem[]>([])
+  const [achados, setAchados] = useState<MessageFinding[]>([])
   const procura = filtros.texto.length >= 2
   useCarrega(
     (vivo) => {
@@ -134,7 +144,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
             painel.conversas.find((x) => x.agenteId === pedidoPara.id) ??
             (await api.conversaCom(ws, pedidoPara.id))
           await api.envia(ws, c.id, texto)
-          vai(`/w/${ws}/c/${c.id}`)
+          go(`/w/${ws}/c/${c.id}`)
         },
       })
     }
@@ -148,7 +158,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         icone: <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />,
         faz: async () => {
           const c = painel.conversas.find((x) => x.agenteId === a.id) ?? (await api.conversaCom(ws, a.id))
-          vai(`/w/${ws}/c/${c.id}`)
+          go(`/w/${ws}/c/${c.id}`)
         },
       })
     }
@@ -160,7 +170,20 @@ export function Busca({ fecha }: { fecha: () => void }) {
         rotulo: `#${c.nome}`,
         sub: t('shell.search.channel'),
         icone: <Icone nome="hash" tamanho={18} />,
-        faz: () => vai(`/w/${ws}/c/${c.id}`),
+        faz: () => go(`/w/${ws}/c/${c.id}`),
+      })
+    }
+    for (const a of arquivos) {
+      if (!termo || !a.titulo.toLowerCase().includes(termo)) continue
+      r.push({
+        chave: `f${a.id}`,
+        grupo: 'biblioteca',
+        rotulo: a.titulo,
+        sub: [painel.agentes.find((x) => x.id === a.agenteId)?.nome, quando(a.criadoEm)]
+          .filter(Boolean)
+          .join(' · '),
+        icone: <Icone nome="arquivo" tamanho={17} />,
+        faz: () => go(`/w/${ws}/biblioteca`),
       })
     }
     for (const h of painel.habilidades) {
@@ -171,7 +194,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         rotulo: `/${h.nome}`,
         sub: t('shell.search.skillSub', { title: h.titulo }),
         icone: <Icone nome="raio" tamanho={18} />,
-        faz: () => vai(`/w/${ws}/biblioteca/habilidades`),
+        faz: () => go(`/w/${ws}/biblioteca/habilidades`),
       })
     }
     for (const p of wiki) {
@@ -182,13 +205,13 @@ export function Busca({ fecha }: { fecha: () => void }) {
         rotulo: p.titulo,
         sub: p.resumo || t('shell.search.brain'),
         icone: <Icone nome="biblioteca" tamanho={18} />,
-        faz: () => vai(`/w/${ws}/biblioteca/wiki/${p.id}`),
+        faz: () => go(`/w/${ws}/biblioteca/wiki/${p.id}`),
       })
     }
     for (const [chaveNome, c, i, chaveSub] of PAGINAS) {
       const n = t(chaveNome)
       if (termo && !n.toLowerCase().includes(termo)) continue
-      const perm = PERMISSAO_DA_SECAO[c.replace(/^\/ajustes\//, '')]
+      const perm = SECTION_PERMISSION[c.replace(/^\/ajustes\//, '')]
       if (perm && !painel?.permissoes.includes(perm)) continue
       r.push({
         chave: c || 'inicio',
@@ -196,7 +219,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         rotulo: n,
         sub: t(chaveSub),
         icone: <Icone nome={i} tamanho={18} />,
-        faz: () => vai(`/w/${ws}${c}`),
+        faz: () => go(`/w/${ws}${c}`),
       })
     }
     for (const m of achados) {
@@ -206,8 +229,8 @@ export function Busca({ fecha }: { fecha: () => void }) {
         : conv.tipo === 'channel'
           ? `#${conv.nome}`
           : (painel.agentes.find((a) => a.id === conv.agenteId)?.nome ?? conv.nome)
-      const autor = nomeDoAutor(
-        { autorTipo: m.autorTipo, autorId: m.autorId } as Parameters<typeof nomeDoAutor>[0],
+      const autor = authorName(
+        { autorTipo: m.autorTipo, autorId: m.autorId } as Parameters<typeof authorName>[0],
         painel.agentes,
         painel.membros,
       )
@@ -224,7 +247,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
         ),
         sub: [autor, onde, quando(m.criadoEm)].filter(Boolean).join(' · '),
         icone: <Icone nome="conversa" tamanho={18} />,
-        faz: () => vai(`/w/${ws}/c/${m.conversaId}?m=${encodeURIComponent(m.threadId ?? m.id)}`),
+        faz: () => go(`/w/${ws}/c/${m.conversaId}?m=${encodeURIComponent(m.threadId ?? m.id)}`),
       })
     }
     const principal =
@@ -243,7 +266,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
             painel.conversas.find((x) => x.agenteId === principal.id) ??
             (await api.conversaCom(ws, principal.id))
           await api.envia(ws, c.id, q.trim())
-          vai(`/w/${ws}/c/${c.id}`)
+          go(`/w/${ws}/c/${c.id}`)
         },
       })
     }
@@ -251,10 +274,19 @@ export function Busca({ fecha }: { fecha: () => void }) {
       ? comFiltro
         ? { mensagens: 20 }
         : { pedir: 2, conversas: 6, mensagens: 8, biblioteca: 5, irPara: 6 }
-      : { conversas: 6, irPara: 7, biblioteca: 0 }
-    const ordem = ['pedir', 'conversas', 'mensagens', 'irPara', 'biblioteca']
+      : { conversas: 6, irPara: 7 }
+    const ordem = ['pedir', 'conversas', 'biblioteca', 'mensagens', 'irPara']
     return ordem.flatMap((g) => r.filter((x) => x.grupo === g).slice(0, limite[g] ?? 0))
-  }, [painel, q, ws, wiki, achados, comFiltro, t])
+  }, [painel, q, ws, wiki, arquivos, achados, comFiltro, t])
+
+  const semAchado = Boolean(q.trim()) && opcoes.every((o) => o.grupo === 'pedir')
+  const principal =
+    painel?.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel?.agentes[0]
+  const filtra = (prefixo: string) => {
+    setQ((v) => `${v.trimEnd()} ${prefixo}`.trimStart())
+    setSel(0)
+    ref.current?.focus()
+  }
 
   const escolhe = async (i: number) => {
     const o = opcoes[i]
@@ -267,8 +299,8 @@ export function Busca({ fecha }: { fecha: () => void }) {
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
       <dialog open className="busca" aria-label={t('shell.search.label')}>
-        <div className="busca-campo">
-          <Icone nome="busca" tamanho={17} />
+        <div className="busca-topo">
+          <Icone nome="busca" tamanho={18} />
           <input
             ref={ref}
             value={q}
@@ -296,26 +328,74 @@ export function Busca({ fecha }: { fecha: () => void }) {
           />
           <kbd>{t('shell.search.esc')}</kbd>
         </div>
+        {semAchado && (
+          <div className="busca-vazia">
+            {principal && (
+              <Broto
+                cor={principal.cor}
+                agenteId={principal.id}
+                expressao={principal.expressao}
+                tamanho={40}
+              />
+            )}
+            <strong>{t('shell.search.nothing')}</strong>
+            <span>{t('shell.search.nothingHint')}</span>
+          </div>
+        )}
         <ul>
           {opcoes.map((o, i) => (
             <li key={o.chave}>
-              {o.grupo !== opcoes[i - 1]?.grupo && (
-                <p className="busca-grupo">{t(GRUPOS[o.grupo] as Chave)}</p>
-              )}
+              {o.grupo !== opcoes[i - 1]?.grupo && <p className="busca-grupo">{t(GRUPOS[o.grupo] as Key)}</p>}
               <button
                 type="button"
                 className={i === sel ? 'sel' : ''}
                 onMouseEnter={() => setSel(i)}
                 onClick={() => escolhe(i)}
               >
-                {o.icone}
+                <span className="busca-icone" aria-hidden="true">
+                  {o.icone}
+                </span>
                 <span className="item-nome">{o.rotulo}</span>
-                <span className="discreto">{o.sub}</span>
+                <span className="busca-sub">{o.sub}</span>
+                {i === sel && (
+                  <span className="busca-tecla" aria-hidden="true">
+                    ↵
+                  </span>
+                )}
               </button>
             </li>
           ))}
-          {opcoes.length === 0 && <li className="discreto busca-nada">{t('shell.search.nothing')}</li>}
         </ul>
+        <footer className="busca-pe">
+          <span>
+            <span className="busca-tecla" aria-hidden="true">
+              ↑
+            </span>
+            <span className="busca-tecla" aria-hidden="true">
+              ↓
+            </span>
+            {t('shell.search.foot.choose')}
+          </span>
+          <span>
+            <span className="busca-tecla" aria-hidden="true">
+              ↵
+            </span>
+            {t(opcoes[sel]?.grupo === 'pedir' ? 'shell.search.foot.ask' : 'shell.search.foot.open')}
+          </span>
+          <span>
+            <span className="busca-tecla" aria-hidden="true">
+              {t('shell.search.esc')}
+            </span>
+            {t('shell.search.foot.close')}
+          </span>
+          <span className="espaco" />
+          <button type="button" aria-label={t('shell.search.foot.byAuthor')} onClick={() => filtra('de:')}>
+            de:
+          </button>
+          <button type="button" aria-label={t('shell.search.foot.byPlace')} onClick={() => filtra('em:')}>
+            em:
+          </button>
+        </footer>
       </dialog>
     </div>
   )

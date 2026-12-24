@@ -9,10 +9,10 @@ import {
   type UsageSummary,
 } from '@broto/types'
 import { useState } from 'react'
-import { api, type EstadoGithubApp } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { api, type GithubAppState } from '../../../cliente/api'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
-import { type Chave, t as tg, useT } from '../../../comum/i18n'
+import { type Key, t as tg, useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
 import { useVoltaNoEndereco } from '../../../ganchos/endereco'
 import { avisa } from '../../../primitivas/Avisos'
@@ -23,7 +23,7 @@ import { Icone } from '../../../primitivas/Icone'
 import { IconeApp } from '../../../primitivas/IconeApp'
 import { ConectarApp, ESTADO } from '../Apps'
 import { GithubAppDetalhe } from '../GithubSecao'
-import { TopoAjustes } from '../TopoAjustes'
+import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
 import { DetalheConexao } from './DetalheConexao'
 import { Integracoes } from './Integracoes'
 import { RotinaSugerida } from './RotinaSugerida'
@@ -79,33 +79,27 @@ function Brotos({ agentes, max = 3 }: { agentes: Agent[]; max?: number }) {
 export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const ir = (resto = '') => vai(`/w/${ws}/ajustes/apps${resto}`)
+  const ir = (resto = '') => go(`/w/${ws}/ajustes/apps${resto}`)
   if (sub === 'loja') return <Loja voltar={() => ir()} />
   if (sub === 'github') return <GithubAppDetalhe voltar={() => ir()} />
   if (sub === 'c' && id) return <DetalheConexao id={id} voltar={() => ir()} />
   const aba = sub === 'acesso' ? 'acesso' : sub === 'integracoes' ? 'integracoes' : 'apps'
   return (
     <>
-      <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')} />
-      <nav className="abas-pagina" aria-label={t('settings.apps.title')}>
-        {(
-          [
-            ['apps', t('settings.apps.title'), ''],
-            ['integracoes', t('settings.apps.tab.integrations'), '/integracoes'],
-            ['acesso', t('settings.apps.tab.access'), '/acesso'],
-          ] as const
-        ).map(([k, nome, r]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => ir(r)}
-          >
-            {nome}
-          </button>
-        ))}
-      </nav>
+      <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')}>
+        <Botao tipo="principal" onClick={() => ir('/loja')}>
+          {t('settings.apps.connectOne')}
+        </Botao>
+      </TopoAjustes>
+      <AbasAjustes
+        rotulo={t('settings.apps.title')}
+        atual={aba}
+        abas={[
+          { chave: 'apps', nome: t('settings.apps.title'), rota: 'apps' },
+          { chave: 'integracoes', nome: t('settings.apps.tab.integrations'), rota: 'apps/integracoes' },
+          { chave: 'acesso', nome: t('settings.apps.tab.access'), rota: 'apps/acesso' },
+        ]}
+      />
       {aba === 'apps' ? (
         <Conectados ir={ir} />
       ) : aba === 'integracoes' ? (
@@ -122,7 +116,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   const ws = useEstado((e) => e.ws) as string
   const conexoes = useEstado((e) => e.painel?.conexoes) ?? []
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [github, setGithub] = useState<EstadoGithubApp | null>(null)
+  const [github, setGithub] = useState<GithubAppState | null>(null)
   const [proprio, setProprio] = useState(false)
   const [usos, setUsos] = useState<Record<string, UsageSummary>>({})
   const qtas = conexoes.length
@@ -158,7 +152,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       : null
   const recemConectada = volta.conectado ? (conexoes.find((c) => c.id === volta.conectado) ?? null) : null
   const catalogo = useCatalogo(ws)
-  const vitrine = catalogo.filter((a) => a.destaque).slice(0, 5)
+  const vitrine = catalogo.filter((a) => a.destaque && !conexoes.some((c) => c.app === a.id)).slice(0, 4)
   const githubFalta = github && github.estado !== 'instalado'
   const pendentes = conexoes.filter(semTerminar)
   const quebradas = conexoes.filter(quebrada)
@@ -202,19 +196,6 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   return (
     <>
       {aviso && <p className={`papel-texto-${aviso.papel} margem-baixo`}>{aviso.texto}</p>}
-      <div className="loja-entrada">
-        <span className="pilha-icones" aria-hidden="true">
-          {vitrine.map((a) => (
-            <IconeApp key={a.id} app={a.id} nome={a.nome} tamanho={30} />
-          ))}
-        </span>
-        <strong>{t('settings.apps.store.count', { n: catalogo.length })}</strong>
-        <span className="espaco" />
-        <Botao pequeno tipo="principal" onClick={() => ir('/loja')}>
-          {t('settings.apps.store.open')}
-        </Botao>
-      </div>
-
       {(githubFalta || pendentes.length > 0) && (
         <section className="grupo-apps">
           <h3>{t('settings.apps.setup.title')}</h3>
@@ -369,11 +350,34 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       </section>
       {recemConectada && <RotinaSugerida conexao={recemConectada} />}
       {proprio && <ConectarApp app="mcp" fecha={() => setProprio(false)} />}
+      <section className="grupo-apps">
+        <div className="linha">
+          <h3>{t('settings.apps.suggestions')}</h3>
+          <span className="espaco" />
+          <button type="button" className="link-botao" onClick={() => ir('/loja')}>
+            {t('settings.apps.seeAll', { n: catalogo.length })}
+          </button>
+        </div>
+        <ul className="apps-sugeridos">
+          {vitrine.map((a) => (
+            <li key={a.id}>
+              <IconeApp app={a.id} nome={a.nome} tamanho={32} />
+              <span className="item-textos">
+                <span className="item-nome">{a.nome}</span>
+                <span className="item-sub">{a.descricao}</span>
+              </span>
+              <Botao pequeno onClick={() => ir('/loja')}>
+                {t('settings.apps.connect')}
+              </Botao>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }
 
-export const OPCOES_ACESSO: { valor: Access; chave: Chave }[] = [
+export const OPCOES_ACESSO: { valor: Access; chave: Key }[] = [
   { valor: 'nenhum', chave: 'settings.apps.access.none' },
   { valor: 'ler', chave: 'settings.apps.access.read' },
   { valor: 'escrever', chave: 'settings.apps.access.write' },
@@ -479,7 +483,7 @@ function Loja({ voltar }: { voltar: () => void }) {
     : []
   const abre = (app: string) => {
     const ja = conexoes.find((c) => c.app === app)
-    if (ja) vai(`/w/${ws}/ajustes/apps/c/${ja.id}`)
+    if (ja) go(`/w/${ws}/ajustes/apps/c/${ja.id}`)
     else setConectar(app)
   }
   const destaques = catalogo.filter((a) => a.destaque)

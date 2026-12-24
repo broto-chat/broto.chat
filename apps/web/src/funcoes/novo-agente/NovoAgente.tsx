@@ -12,20 +12,21 @@ import {
   workspacePolicyOf,
 } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
-import { api, type Provedores } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { api, type Providers } from '../../cliente/api'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
+import { MODELS } from '../../comum/agentModels'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto, reage } from '../../primitivas/Broto'
+import { Segmentado } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { opcoesSetores } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { comoComeca } from './comoComeca'
-import { MODELOS } from './modelos'
 
-const PISTAS: [RegExp, Chave, Chave][] = [
+const PISTAS: [RegExp, Key, Key][] = [
   [/pesquis|research|analis/i, 'newAgent.hint.research.role', 'newAgent.hint.research.text'],
   [/dev|c[oó]dig|program|engenh/i, 'newAgent.hint.dev.role', 'newAgent.hint.dev.text'],
   [/vend|sales|comercial/i, 'newAgent.hint.sales.role', 'newAgent.hint.sales.text'],
@@ -49,7 +50,7 @@ const NAO_E_AGENTE = 'nao-e-agente'
 
 export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefined }) {
   const { t } = useT()
-  const textoDe = (chave: Chave | null) => (chave ? t(chave) : '')
+  const textoDe = (chave: Key | null) => (chave ? t(chave) : '')
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const usados = new Set(painel?.agentes.map((a) => a.nome.toLowerCase()))
@@ -62,7 +63,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       expressao: a.expressao,
     }))
   const [sorteio] = useState(() => drawBroto(doTime()))
-  const inicial = modeloInicial ? MODELOS.find((m) => m.id === modeloInicial) : undefined
+  const inicial = modeloInicial ? MODELS.find((m) => m.id === modeloInicial) : undefined
   const [modelo, setModelo] = useState(inicial?.id ?? 'zero')
   const [pista, setPista] = useState('')
   const campoNome = useRef<HTMLInputElement>(null)
@@ -86,13 +87,17 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     setExpressao(s.expressao)
     reage('previa-novo', 'swirl')
   }
-  const [aparencia, setAparencia] = useState(false)
+  const [detalhes, setDetalhes] = useState(false)
   const [importado, setImportado] = useState<Partial<Agent> | null>(null)
   const [setorId, setSetorId] = useState('')
   const [instrucoes, setInstrucoes] = useState(textoDe(inicial?.instrucoes ?? null))
-  const [provedor, setProvedor] = useState<Provider>('demo')
-  const [modeloIa, setModeloIa] = useState('demo')
-  const [prov, setProv] = useState<Provedores | null>(null)
+  const [auto, setAuto] = useState<{ provedor: Provider; modelo: string }>({
+    provedor: 'demo',
+    modelo: 'demo',
+  })
+  const [escolhida, setEscolhida] = useState<{ provedor: Provider; modelo: string } | null>(null)
+  const { provedor, modelo: modeloIa } = escolhida ?? auto
+  const [prov, setProv] = useState<Providers | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
@@ -103,21 +108,15 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       const temAnthropic = p.segredos.some(
         (s) => s.nome === 'ANTHROPIC_API_KEY' && (s.guardado || s.noAmbiente),
       )
-      if (padrao) {
-        setProvedor(padrao.provedor)
-        setModeloIa(padrao.modelo)
-      } else if (temAnthropic) {
-        setProvedor('anthropic')
-        setModeloIa('claude-sonnet-5-5')
-      } else if (p.ollama.ligado && p.ollama.modelos[0]) {
-        setProvedor('ollama')
-        setModeloIa(p.ollama.modelos[0])
-      }
+      if (padrao) setAuto({ provedor: padrao.provedor, modelo: padrao.modelo })
+      else if (temAnthropic) setAuto({ provedor: 'anthropic', modelo: 'claude-sonnet-5-5' })
+      else if (p.ollama.ligado && p.ollama.modelos[0])
+        setAuto({ provedor: 'ollama', modelo: p.ollama.modelos[0] })
     })
   }, [ws])
 
   const escolhe = (id: string) => {
-    const m = MODELOS.find((x) => x.id === id)
+    const m = MODELS.find((x) => x.id === id)
     if (!m) return
     setModelo(id)
     setNome(m.nome ? (usados.has(m.nome.toLowerCase()) ? '' : m.nome) : nomeSorteado)
@@ -136,7 +135,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
 
   const como = comoComeca(
     painel?.grupos ?? [],
-    importado?.acessos ?? MODELOS.find((x) => x.id === modelo)?.acessos,
+    importado?.acessos ?? MODELS.find((x) => x.id === modelo)?.acessos,
   )
   const modoNome = modeName(workspacePolicyOf(painel?.workspace.ajustes.autonomia).modo).toLowerCase()
 
@@ -150,7 +149,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     }
     setOcupado(true)
     try {
-      const m = MODELOS.find((x) => x.id === modelo)
+      const m = MODELS.find((x) => x.id === modelo)
       const r = await api.criaAgente(ws, {
         ...importado,
         nome,
@@ -166,7 +165,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
           ? { acessos: { ...Object.fromEntries(painel.grupos.map((g) => [g.id, g.padrao])), ...m.acessos } }
           : {}),
       })
-      vai(`/w/${ws}/c/${r.conversaId}`)
+      go(`/w/${ws}/c/${r.conversaId}`)
     } catch (x) {
       setErro((x as Error).message)
     } finally {
@@ -186,8 +185,7 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
       if (d.cor && (BROTO_COLORS as readonly string[]).includes(d.cor)) setCor(d.cor)
       if (d.expressao) setExpressao(d.expressao)
       if (d.provedor && d.modelo) {
-        setProvedor(d.provedor)
-        setModeloIa(d.modelo)
+        setEscolhida({ provedor: d.provedor, modelo: d.modelo })
       }
       setImportado({
         ...(d.acessos ? { acessos: d.acessos } : {}),
@@ -206,284 +204,272 @@ export function NovoAgente({ modeloInicial }: { modeloInicial?: string | undefin
     }
   }
 
+  const sobre = (p: Provider) =>
+    p === 'ollama' && prov && !prov.ollama.ligado
+      ? t('newAgent.provider.off')
+      : p === 'claude-code' && prov && !prov.claudeCode.instalado
+        ? t('newAgent.provider.notInstalled')
+        : undefined
+  const opcoesModelo = [
+    { valor: '', rotulo: t('newAgent.best'), marca: <Icone nome="chip" tamanho={14} className="na-ia" /> },
+    ...(painel?.provedores ?? []).flatMap((p) =>
+      modelosDo(p.id).map((m) => {
+        const sub = sobre(p.id)
+        return {
+          valor: `${p.id}|${m}`,
+          rotulo: modelName(p.id, m),
+          grupo: p.nome,
+          ...(sub ? { sub } : {}),
+        }
+      }),
+    ),
+  ]
+
   return (
-    <div className="novo-pagina">
-      <section className="novo-sugestoes" aria-label={t('newAgent.suggestions')}>
-        <p className="novo-sugestoes-titulo">
-          {t('newAgent.start.ready')} <span className="discreto">{t('newAgent.start.orScratch')}</span>
-          <label className="link-botao pequeno importar-agente">
-            <Icone nome="download" tamanho={13} /> {t('newAgent.import')}
-            <input
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) importa(f)
-                e.target.value = ''
-              }}
-            />
-          </label>
-          <button type="button" className="link-botao pequeno" onClick={() => vai(`/w/${ws}/ajustes/time`)}>
-            {t('newAgent.bringTeam')}
-          </button>
-        </p>
-        <div className="sugestoes-trilha">
-          {MODELOS.filter((m) => m.id !== 'zero').map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`cartao-sugestao ${modelo === m.id ? 'sel' : ''}`}
-              onClick={() => escolhe(m.id)}
-            >
-              <Broto cor={m.cor} tamanho={48} />
-              <span className="cartao-sugestao-textos">
-                <strong>{textoDe(m.funcao)}</strong>
-                <span>{textoDe(m.instrucoes).split('.')[0]}.</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-      <form className="novo-centro" onSubmit={cria}>
-        <div className="novo-previa">
-          <Broto
-            cor={cor}
-            chapeu={chapeu}
-            expressao={expressao}
-            agenteId="previa-novo"
-            tamanho={96}
-            seguir
-            interativo
-            estado={ocupado ? 'thinking' : 'idle'}
-          />
-          <button type="button" className="botao botao-fantasma botao-p novo-sortear" onClick={sorteia}>
-            <Icone nome="reiniciar" tamanho={14} /> {t('newAgent.reroll')}
-          </button>
-        </div>
-        <div className="novo-campos">
-          <div className="grade-novo">
-            <label className="campo-novo">
-              <span id="novo-nome-rotulo">
-                {t('newAgent.name')} <em className="obrigatorio">*</em>
-              </span>
-              <input
-                ref={campoNome}
-                value={nome}
-                aria-labelledby="novo-nome-rotulo"
-                aria-invalid={faltaNome || undefined}
-                aria-describedby={faltaNome ? 'novo-nome-erro' : undefined}
-                onChange={(e) => {
-                  const v = e.target.value
-                  setNome(v)
-                  if (v.trim()) setFaltaNome(false)
-                  if (modelo !== 'zero') return
-                  const p = PISTAS.find(([re]) => re.test(v))
-                  if (p && (!funcao || funcao === pista)) {
-                    setFuncao(t(p[1]))
-                    setInstrucoes(t(p[2]))
-                    setPista(t(p[1]))
-                  }
-                }}
-                maxLength={40}
-                placeholder={sugestoes[0] ?? t('newAgent.name.placeholder')}
-                autoFocus
-              />
-              {faltaNome && (
-                <span id="novo-nome-erro" className="erro-texto pequeno" role="alert">
-                  {t('newAgent.name.missing')}
-                </span>
-              )}
-              {(!nome.trim() || nome === nomeSorteado) && sugestoes.length > 0 && (
-                <span className="sugestoes-nome">
-                  {nome.trim() ? t('newAgent.name.or') : t('newAgent.name.suggest')}{' '}
-                  {sugestoes
-                    .filter((n) => n !== nome)
-                    .map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        className="link-sutil"
-                        onClick={() => {
-                          setNome(n)
-                          setNomeSorteado(n)
-                        }}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                </span>
-              )}
-            </label>
-            <label className="campo-novo">
-              <span>{t('newAgent.role')}</span>
-              <input
-                value={funcao}
-                onChange={(e) => setFuncao(e.target.value)}
-                maxLength={80}
-                placeholder={t('newAgent.role.placeholder')}
-              />
-            </label>
-          </div>
-          <label className="campo-novo">
-            <span>{t('newAgent.helps')}</span>
-            <textarea
-              value={instrucoes}
-              onChange={(e) => setInstrucoes(e.target.value)}
-              rows={3}
-              placeholder={t('newAgent.helps.placeholder')}
-            />
-          </label>
-          {pista && funcao === pista && (
-            <p className="dica-pista">
-              <Icone nome="ia" tamanho={13} /> {t('newAgent.hint', { pista: pista.toLowerCase() })}
-            </p>
-          )}
-          {(painel?.setores.length ?? 0) > 0 && (
-            <div className="linha-modelo">
-              <span>{t('newAgent.sector')}</span>
-              <span className="espaco" />
-              <Escolha
-                rotulo={t('newAgent.sector')}
-                variante="fantasma"
-                valor={setorId}
-                muda={setSetorId}
-                opcoes={opcoesSetores(painel?.setores ?? [], [{ valor: '', rotulo: t('newAgent.noSector') }])}
-              />
+    <div
+      className="tm-pagina na"
+      style={{ '--cor-agente': brotoColor[cor as keyof typeof brotoColor] } as never}
+    >
+      <header className="tm-topo">
+        <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/equipe`)}>
+          <Icone nome="esquerda" tamanho={14} />
+          {t('newAgent.back')}
+        </button>
+        <h1>{t('newAgent.title')}</h1>
+      </header>
+      <div className="tm-rolagem">
+        <div className="na-coluna">
+          <section className="na-prontos" aria-label={t('newAgent.suggestions')}>
+            <div className="na-prontos-topo">
+              <span>{t('newAgent.from')}</span>
+              <span className="tm-folga" />
+              <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/time`)}>
+                {t('newAgent.bringTeam')}
+              </button>
+              <label className="tm-btn mini na-importar">
+                <Icone nome="download" tamanho={14} />
+                {t('newAgent.importJson')}
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) importa(f)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
             </div>
-          )}
-          <div className="linha-modelo">
-            <span>{t('newAgent.model')}</span>
-            <span className="espaco" />
-            <Escolha<Provider>
-              rotulo={t('newAgent.provider')}
-              variante="fantasma"
-              valor={provedor}
-              opcoes={(painel?.provedores ?? []).map((p) => ({
-                valor: p.id,
-                rotulo: p.nome,
-                ...(p.id === 'ollama' && prov && !prov.ollama.ligado
-                  ? { sub: t('newAgent.provider.off') }
-                  : p.id === 'claude-code' && prov && !prov.claudeCode.instalado
-                    ? { sub: t('newAgent.provider.notInstalled') }
-                    : p.local
-                      ? { sub: t('newAgent.provider.local') }
-                      : {}),
-              }))}
-              muda={(p) => {
-                setProvedor(p)
-                setModeloIa(modelosDo(p)[0] ?? '')
-              }}
-            />
-            {modelosDo(provedor).length > 1 && (
-              <Escolha
-                rotulo={t('newAgent.model')}
-                variante="fantasma"
-                valor={modeloIa}
-                opcoes={modelosDo(provedor).map((m) => ({
-                  valor: m,
-                  rotulo: nomeDoModelo(provedor, m),
-                  sub: m,
-                }))}
-                muda={setModeloIa}
-              />
-            )}
-          </div>
-          <div className="novo-aparencia">
-            <button
-              type="button"
-              className="linha-modelo novo-aparencia-abre"
-              aria-expanded={aparencia}
-              onClick={() => setAparencia((v) => !v)}
-            >
-              <span>{t('newAgent.appearance')}</span>
-              <span className="espaco" />
-              <Broto cor={cor} chapeu={chapeu} expressao={expressao} tamanho={22} />
-              <Icone nome={aparencia ? 'cima' : 'baixo'} tamanho={14} />
-            </button>
-            {aparencia && (
-              <div className="novo-aparencia-corpo">
-                <fieldset className="chapeus-novo" aria-label={t('newAgent.hat')}>
-                  {BROTO_HATS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-pressed={chapeu === c}
-                      className={chapeu === c ? 'sel' : ''}
-                      onClick={() => {
-                        setChapeu(c)
-                        reage('previa-novo', 'pulinho')
-                      }}
-                    >
-                      <Broto cor={cor} chapeu={c} expressao={expressao} tamanho={34} />
-                      <span>{HAT_NAME[c]}</span>
-                    </button>
-                  ))}
-                </fieldset>
-                <fieldset className="cores-pontos" aria-label={t('newAgent.color')}>
+            <div className="na-chips">
+              {MODELS.filter((m) => m.id !== 'zero').map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={modelo === m.id}
+                  title={textoDe(m.instrucoes)}
+                  onClick={() => escolhe(m.id)}
+                >
+                  <Broto cor={m.cor} tamanho={28} />
+                  {textoDe(m.funcao)}
+                </button>
+              ))}
+            </div>
+          </section>
+          <form className="na-form" onSubmit={cria}>
+            <div className="na-esquerda">
+              <div className="na-previa">
+                <Broto
+                  cor={cor}
+                  chapeu={chapeu}
+                  expressao={expressao}
+                  agenteId="previa-novo"
+                  tamanho={150}
+                  seguir
+                  interativo
+                  estado={ocupado ? 'thinking' : 'idle'}
+                />
+                <button type="button" className="tm-link" onClick={sorteia}>
+                  {t('newAgent.shuffle')}
+                </button>
+              </div>
+              <div className="na-campo">
+                <span>{t('newAgent.appearance')}</span>
+                <fieldset className="na-cores" aria-label={t('newAgent.color')}>
                   {BROTO_COLORS.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      aria-label={c}
+                      aria-label={t(`common.color.${c}`)}
+                      title={t(`common.color.${c}`)}
                       aria-pressed={cor === c}
-                      className={cor === c ? 'sel' : ''}
+                      style={{ background: brotoColor[c as keyof typeof brotoColor] }}
                       onClick={() => {
                         setCor(c)
                         reage('previa-novo', 'swirl')
                       }}
-                    >
-                      <span
-                        className="ponto-cor"
-                        style={{ background: brotoColor[c as keyof typeof brotoColor] }}
-                      />
-                    </button>
+                    />
                   ))}
                 </fieldset>
-              </div>
-            )}
-          </div>
-          <section className="novo-como-comeca" aria-labelledby="novo-como-titulo">
-            <h3 id="novo-como-titulo">
-              {t('newAgent.arrives', { nome: nome.trim() || t('newAgent.theAgent') })}
-            </h3>
-            {importado && <p className="discreto pequeno">{t('newAgent.accessFromFile')}</p>}
-            <div className="novo-como-listas">
-              <div>
-                <h4>{t('newAgent.canNow')}</h4>
-                <ul>
-                  {como.jaPode.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h4>{t('newAgent.notYet')}</h4>
-                <ul>
-                  {como.aindaNao.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-                <p className="discreto pequeno">{t('newAgent.oneByOne')}</p>
+                <div>
+                  <Segmentado
+                    rotulo={t('newAgent.hat')}
+                    valor={chapeu}
+                    opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
+                    muda={(c) => {
+                      setChapeu(c)
+                      reage('previa-novo', 'pulinho')
+                    }}
+                  />
+                </div>
               </div>
             </div>
-            <p className="pequeno">{t('newAgent.asksOk', { modo: modoNome })}</p>
-            <p className="discreto pequeno">{t('newAgent.neverMore')}</p>
-          </section>
-          {importado && (
-            <p className="dica-pista">
-              <Icone nome="download" tamanho={13} /> {t('newAgent.imported')}
-            </p>
-          )}
-          {erro && (
-            <p className="erro-texto" role="alert">
-              {erro}
-            </p>
-          )}
-          <button type="submit" className="botao botao-claro novo-criar" disabled={ocupado}>
-            {ocupado ? t('newAgent.creating') : t('newAgent.create')}
-          </button>
+            <div className="na-campos">
+              <label className="na-campo">
+                <span id="novo-nome-rotulo">{t('newAgent.name')}</span>
+                <input
+                  ref={campoNome}
+                  value={nome}
+                  aria-labelledby="novo-nome-rotulo"
+                  aria-required="true"
+                  aria-invalid={faltaNome || undefined}
+                  aria-describedby={faltaNome ? 'novo-nome-erro' : undefined}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setNome(v)
+                    if (v.trim()) setFaltaNome(false)
+                    if (modelo !== 'zero') return
+                    const p = PISTAS.find(([re]) => re.test(v))
+                    if (p && (!funcao || funcao === pista)) {
+                      setFuncao(t(p[1]))
+                      setInstrucoes(t(p[2]))
+                      setPista(t(p[1]))
+                    }
+                  }}
+                  maxLength={40}
+                  placeholder={sugestoes[0] ?? t('newAgent.name.placeholder')}
+                  autoFocus
+                />
+                {faltaNome && (
+                  <span id="novo-nome-erro" className="erro-texto pequeno" role="alert">
+                    {t('newAgent.name.missing')}
+                  </span>
+                )}
+                {(!nome.trim() || nome === nomeSorteado) && sugestoes.length > 0 && (
+                  <span className="sugestoes-nome">
+                    {sugestoes
+                      .filter((n) => n !== nome)
+                      .map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => {
+                            setNome(n)
+                            setNomeSorteado(n)
+                          }}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                  </span>
+                )}
+              </label>
+              <label className="na-campo">
+                <span>{t('newAgent.role')}</span>
+                <input
+                  value={funcao}
+                  onChange={(e) => setFuncao(e.target.value)}
+                  maxLength={80}
+                  placeholder={t('newAgent.role.placeholder')}
+                />
+              </label>
+              <label className="na-campo">
+                <span>{t('newAgent.helps')}</span>
+                <textarea
+                  value={instrucoes}
+                  onChange={(e) => setInstrucoes(e.target.value)}
+                  rows={3}
+                  placeholder={t('newAgent.helps.placeholder')}
+                />
+              </label>
+              {pista && funcao === pista && (
+                <p className="na-nota">{t('newAgent.hint', { pista: pista.toLowerCase() })}</p>
+              )}
+              <div className="na-campo">
+                <span>{t('newAgent.model')}</span>
+                <Escolha
+                  rotulo={t('newAgent.model')}
+                  cheia
+                  valor={escolhida ? `${escolhida.provedor}|${escolhida.modelo}` : ''}
+                  opcoes={opcoesModelo}
+                  muda={(v) => {
+                    const [p, m] = v.split('|')
+                    setEscolhida(p && m ? { provedor: p as Provider, modelo: m } : null)
+                  }}
+                />
+              </div>
+              {(painel?.setores.length ?? 0) > 0 && (
+                <div className="na-campo">
+                  <span>{t('newAgent.sector')}</span>
+                  <Escolha
+                    rotulo={t('newAgent.sector')}
+                    cheia
+                    valor={setorId}
+                    muda={setSetorId}
+                    opcoes={opcoesSetores(painel?.setores ?? [], [
+                      { valor: '', rotulo: t('newAgent.noSector') },
+                    ])}
+                  />
+                </div>
+              )}
+              <p className="na-nota">{t('newAgent.arrivesMode', { modo: modoNome })}</p>
+              <button
+                type="button"
+                className="tm-link sublinhado na-ver"
+                aria-expanded={detalhes}
+                onClick={() => setDetalhes((v) => !v)}
+              >
+                {t('newAgent.seeCan')}
+              </button>
+              {detalhes && (
+                <div className="na-como">
+                  {importado && <p>{t('newAgent.accessFromFile')}</p>}
+                  <div>
+                    <h4>{t('newAgent.canNow')}</h4>
+                    <ul>
+                      {como.jaPode.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4>{t('newAgent.notYet')}</h4>
+                    <ul>
+                      {como.aindaNao.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <p>{t('newAgent.neverMore')}</p>
+                </div>
+              )}
+              {importado && <p className="na-nota">{t('newAgent.imported')}</p>}
+              {erro && (
+                <p className="erro-texto" role="alert">
+                  {erro}
+                </p>
+              )}
+              <div className="na-acoes">
+                <button type="button" className="tm-btn quieto" onClick={() => go(`/w/${ws}/equipe`)}>
+                  {t('newAgent.cancel')}
+                </button>
+                <button type="submit" className="tm-btn claro" disabled={ocupado}>
+                  {ocupado ? t('newAgent.creating') : t('newAgent.create')}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   )
 }

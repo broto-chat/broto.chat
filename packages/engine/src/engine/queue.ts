@@ -17,7 +17,15 @@ export abstract class QueueEngine extends EngineRun {
       const batches = new Map<string, InputEventRecord[]>()
       for (const ev of ready) {
         if (busy.has(ev.agenteId)) continue
-        const k = [ev.agenteId, ev.tipo, ev.conversaId, ev.threadId, ev.tarefaId, ev.rotinaId].join('|')
+        const k = [
+          ev.agenteId,
+          ev.tipo,
+          ev.conversaId,
+          ev.threadId,
+          ev.tarefaId,
+          ev.rotinaId,
+          ev.outsideOrigin,
+        ].join('|')
         batches.set(k, [...(batches.get(k) ?? []), ev])
       }
       const used = new Set<Id>()
@@ -91,6 +99,7 @@ export abstract class QueueEngine extends EngineRun {
           pessoaId: last.pessoaId,
           pedido: batchRequest(batch),
           titulo: p.titulo || p.texto.slice(0, 80),
+          outsideOrigin: p.outsideOrigin,
         })
         this.db.enableEvents(
           batch.map((ev) => ev.id),

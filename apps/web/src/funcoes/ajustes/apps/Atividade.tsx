@@ -1,7 +1,7 @@
 import type { Connection, ConnectionUsage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { useCarrega } from '../../../ganchos/carga'
@@ -87,7 +87,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
                     className="botao-icone"
                     aria-label={t('settings.apps.activity.openChat')}
                     title={t('settings.apps.activity.openChat')}
-                    onClick={() => vai(`/w/${ws}/c/${u.conversaId}`)}
+                    onClick={() => go(`/w/${ws}/c/${u.conversaId}`)}
                   >
                     <Icone nome="direita" tamanho={16} />
                   </button>

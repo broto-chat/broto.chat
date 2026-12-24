@@ -31,6 +31,14 @@ describe('PlanoDeUso', () => {
     )
     expect(lim).toContain('medidor-selo limite')
   })
+  test('server sign-in shows the plan without an account name', () => {
+    const server = { id: null, apelido: '', plano: 'max' }
+    const html = renderToStaticMarkup(
+      <PlanoDeUso uso={uso({ estado: 'conectado', conta: server, limiteAte: null })} />,
+    )
+    expect(html).toContain('max')
+    expect(html).not.toContain('medidor-vazio')
+  })
   test('account that needs sign-in shows the error badge', () => {
     const html = renderToStaticMarkup(
       <PlanoDeUso uso={uso({ estado: 'precisa_entrar', conta, limiteAte: null })} />,

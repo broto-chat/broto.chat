@@ -8,7 +8,7 @@ import {
 } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useAvisos } from '../../ganchos/avisos'
@@ -307,7 +307,7 @@ export function PaginaReuniao({ id }: { id: string }) {
   )
   useAvisos((a) => {
     if (a.tipo === 'reuniao' && a.reuniao.id === id) {
-      if (a.removida) return vai(`/w/${ws}/reunioes`)
+      if (a.removida) return go(`/w/${ws}/reunioes`)
       setR(a.reuniao)
       if (a.reuniao.estado === 'ready')
         api.reuniao(ws, id).then(
@@ -343,7 +343,7 @@ export function PaginaReuniao({ id }: { id: string }) {
       <Falha
         titulo={t('meetings.page.notFound.title')}
         texto={t('meetings.page.notFound.text')}
-        aoTentar={() => vai(`/w/${ws}/reunioes`)}
+        aoTentar={() => go(`/w/${ws}/reunioes`)}
       />
     )
   if (!r) return <Esqueleto linhas={6} />
@@ -371,7 +371,7 @@ export function PaginaReuniao({ id }: { id: string }) {
     <div className={`pagina pagina-reuniao ${transcricao ? 'com-painel' : ''}`}>
       <div className="folha-coluna">
         <nav className="folha-topo">
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/reunioes`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/reunioes`)}>
             ‹ {t('meetings.title')}
           </button>
           <span className="espaco" />
@@ -706,7 +706,7 @@ export function PaginaReuniao({ id }: { id: string }) {
           fecha={() => setApagando(false)}
           confirma={async () => {
             await api.apagaReuniao(ws, r.id)
-            vai(`/w/${ws}/reunioes`)
+            go(`/w/${ws}/reunioes`)
           }}
         />
       )}

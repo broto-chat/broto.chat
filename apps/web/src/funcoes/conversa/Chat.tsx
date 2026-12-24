@@ -9,26 +9,26 @@ import {
   type Step,
 } from '@broto/types'
 import { type ReactNode, useState } from 'react'
-import { api, erroDaDecisao } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
-import { FormAjudaTela } from '../../comum/AjudaNaTela'
+import { api, decisionError } from '../../cliente/api'
+import { reload, useEstado } from '../../cliente/store'
+import { AccountError } from '../../comum/AccountError'
 import {
-  CartaoEnquete,
-  CartaoEscolhas,
-  CartaoFala,
-  CartaoMemoria,
-  CartaoMudanca,
-  CartaoPagina,
-  FormPergunta,
-  FormSegredo,
-} from '../../comum/Cartoes'
-import { CartaoDelegacao } from '../../comum/Delegacao'
-import { ErroConta } from '../../comum/ErroConta'
-import { CartaoProposta } from '../../comum/Gestao'
-import { idiomaAtual, t, useT } from '../../comum/i18n'
-import { nomeDoAutor } from '../../comum/pecas'
-import { Texto } from '../../comum/Texto'
-import { aprovo, cuidaDe } from '../../comum/time'
+  ChangeCard,
+  ChoiceCard,
+  FormQuestion,
+  FormSecret,
+  MemoryCard,
+  PageCard,
+  PollCard,
+  SpeechCard,
+} from '../../comum/Cards'
+import { DelegationCard } from '../../comum/Delegation'
+import { currentLanguage, t, useT } from '../../comum/i18n'
+import { ProposalCard } from '../../comum/Management'
+import { authorName } from '../../comum/pieces'
+import { FormScreenHelp } from '../../comum/ScreenHelp'
+import { Texto } from '../../comum/TextBlock'
+import { approve, handledBy } from '../../comum/team'
 import { useLembraPendentes } from '../../ganchos/aprovacoes'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
@@ -47,7 +47,7 @@ function dataSeparador(ts: number) {
   if (ts >= hoje) return t('chat.date.today', { hora: hora(ts) })
   if (ts >= hoje - 864e5) return t('chat.date.yesterday', { hora: hora(ts) })
   return `${d
-    .toLocaleDateString(idiomaAtual(), { weekday: 'short', day: 'numeric', month: 'short' })
+    .toLocaleDateString(currentLanguage(), { weekday: 'short', day: 'numeric', month: 'short' })
     .replace(/\./g, '')}, ${hora(ts)}`
 }
 
@@ -258,7 +258,7 @@ export function Bolha({
   const minha = m.autorTipo === 'person' && m.autorId === eu
   const sistema = m.autorTipo === 'system'
   const agente = m.autorTipo === 'agent' ? painel.agentes.find((a) => a.id === m.autorId) : undefined
-  const nome = nomeDoAutor(m, painel.agentes, painel.membros, painel.integracoes)
+  const nome = authorName(m, painel.agentes, painel.membros, painel.integracoes)
   const primeiro = conta?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   const mostraAutor = canal && !minha && !agrupada
   const corNome = agente && agente.cor in brotoColor ? `var(--nome-${agente.cor})` : undefined
@@ -268,15 +268,16 @@ export function Bolha({
   const fora: ReactNode[] = []
   m.partes.forEach((p, i) => {
     if (p.tipo === 'delivery') dentro.push(<CartaoArquivo key={i} parte={p} />)
-    else if (p.tipo === 'memory') dentro.push(<CartaoMemoria key={i} parte={p} />)
-    else if (p.tipo === 'page') dentro.push(<CartaoPagina key={i} parte={p} />)
-    else if (p.tipo === 'delegation') dentro.push(<CartaoDelegacao key={i} delegacaoId={p.delegacaoId} />)
-    else if (p.tipo === 'speech') dentro.push(<CartaoFala key={i} parte={p} />)
-    else if (p.tipo === 'change') dentro.push(<CartaoMudanca key={i} parte={p} />)
-    else if (p.tipo === 'proposal') dentro.push(<CartaoProposta key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error') dentro.push(<ErroConta key={i} texto={p.texto} codigo={p.codigo} compacto />)
-    else if (p.tipo === 'choices') fora.push(<CartaoEscolhas key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'poll') fora.push(<CartaoEnquete key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'memory') dentro.push(<MemoryCard key={i} parte={p} />)
+    else if (p.tipo === 'page') dentro.push(<PageCard key={i} parte={p} />)
+    else if (p.tipo === 'delegation') dentro.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
+    else if (p.tipo === 'speech') dentro.push(<SpeechCard key={i} parte={p} />)
+    else if (p.tipo === 'change') dentro.push(<ChangeCard key={i} parte={p} />)
+    else if (p.tipo === 'proposal') dentro.push(<ProposalCard key={i} id={p.propostaId} />)
+    else if (p.tipo === 'error')
+      dentro.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'choices') fora.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
+    else if (p.tipo === 'poll') fora.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'attachment') dentro.push(<AnexoNaMensagem key={i} anexo={p} />)
     else if (p.tipo === 'approval') {
       const ap = aprovacoes.find((a) => a.id === p.aprovacaoId)
@@ -501,11 +502,11 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
   if (!aprovacoes.length) return null
   const decido = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
-    return !painel || !ag || aprovo(painel, eu, ag)
+    return !painel || !ag || approve(painel, eu, ag)
   }
   const quemDecide = (ap: Approval) => {
     const ag = agentes.find((x) => x.id === ap.agenteId)
-    const id = ag && painel ? cuidaDe(painel, ag) : null
+    const id = ag && painel ? handledBy(painel, ag) : null
     return (id && painel?.membros.find((m) => m.id === id)?.nome) || t('chat.needs.whoCares')
   }
   const decide = async (ap: Approval, d: 'approved' | 'declined', sempre = false, como?: ComoAprovou) => {
@@ -514,7 +515,7 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
     try {
       await api.decide(ws, ap.id, d, sempre, como, ap.versao)
     } catch (e) {
-      setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
+      setErro(decisionError(e, () => reload().catch(() => {})))
     } finally {
       setOcupado('')
     }
@@ -543,11 +544,11 @@ export function PrecisaDeVoce({ aprovacoes }: { aprovacoes: Approval[] }) {
               <Icone nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: quemDecide(ap) })}
             </p>
           ) : ap.ferramenta === 'cofre_pedir' ? (
-            <FormSegredo aprovacao={ap} />
+            <FormSecret aprovacao={ap} />
           ) : ap.ferramenta === 'perguntar' ? (
-            <FormPergunta aprovacao={ap} />
+            <FormQuestion aprovacao={ap} />
           ) : ap.ferramenta === 'pedir_ajuda_na_tela' ? (
-            <FormAjudaTela aprovacao={ap} />
+            <FormScreenHelp aprovacao={ap} />
           ) : (
             <>
               {ap.resumo && <pre className="precisa-comando">{ap.resumo}</pre>}

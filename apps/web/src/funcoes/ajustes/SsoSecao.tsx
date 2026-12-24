@@ -2,7 +2,7 @@ import type { SsoSettings } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -71,7 +71,7 @@ export function SsoSecao() {
         setSegredo('')
       }
       await api.ajusta(ws, { ajustes: { sso: s } })
-      await recarrega()
+      await reload()
       setSalvo(true)
     } catch (x) {
       setErro((x as Error).message)
@@ -99,11 +99,9 @@ export function SsoSecao() {
 
   return (
     <>
-      <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')} />
-      <section className="grupo-ajustes">
-        <div className="linha">
-          <h3>{t('settings.sso.domains.title')}</h3>
-          <span className="espaco" />
+      <TopoAjustes titulo={t('settings.sso.title')} texto={t('settings.sso.hint')}>
+        <span className="sso-ligado">
+          {t('settings.sso.toggle')}
           <Interruptor
             rotulo={t('settings.sso.toggle')}
             ligado={s.ativo}
@@ -113,7 +111,19 @@ export function SsoSecao() {
                 : poe({ ativo: v })
             }
           />
-        </div>
+        </span>
+        <Botao tipo="principal" onClick={salva} disabled={s.grupos.some((g) => !g.grupo.trim())}>
+          {t('settings.sso.save')}
+        </Botao>
+      </TopoAjustes>
+      {erro && (
+        <p className="erro-texto" role="alert">
+          {erro}
+        </p>
+      )}
+      {salvo && <p className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</p>}
+      <section className="grupo-ajustes">
+        <h3>{t('settings.sso.domains.title')}</h3>
         <div className="lista-ajustes">
           <Linha titulo={t('settings.sso.protocol')} texto={t('settings.sso.protocol.hint')}>
             <Escolha<'oidc' | 'saml'>
@@ -362,15 +372,6 @@ export function SsoSecao() {
       </section>
 
       <ScimSecao ws={ws} ligado={s.scim} muda={(v) => poe({ scim: v })} />
-
-      <div className="linha sso-rodape">
-        {erro && <span className="erro-texto">{erro}</span>}
-        {salvo && <span className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</span>}
-        <span className="espaco" />
-        <Botao tipo="principal" onClick={salva} disabled={s.grupos.some((g) => !g.grupo.trim())}>
-          {t('settings.sso.save')}
-        </Botao>
-      </div>
     </>
   )
 }

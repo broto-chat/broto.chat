@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { casa, rotaPeloHash, vai } from '../cliente/rota'
+import { go, matches, routeFromHash } from '../cliente/route'
 import { useEstado } from '../cliente/store'
-import { entregasNovas, naoVistos, pedeVoce } from '../comum/contagemDaCaixa'
 import { useT } from '../comum/i18n'
+import { newDeliveries, requestYou, unseen } from '../comum/inboxCount'
 import { FUNCOES } from '../funcoes/indice'
 import { useRotaPelaHash } from '../ganchos/endereco'
 import { useEvento } from '../ganchos/evento'
@@ -14,6 +14,7 @@ import { Icone } from '../primitivas/Icone'
 import { Atalhos } from './Atalhos'
 import { Busca } from './Busca'
 import { DiscoCheio } from './DiscoCheio'
+import { FaixaSemConexao } from './FaixaSemConexao'
 import { FaixaSemHttps } from './FaixaSemHttps'
 import { ListaLateral } from './Lista'
 import { achaRota, paginaDe, rotasEmOrdem } from './rotas'
@@ -32,18 +33,19 @@ export function Casca({ caminho }: { caminho: string }) {
   const execucoes = useEstado((e) => e.execucoes)
   const caixa = useEstado((e) => e.caixa)
   const aprovacoesPendentes = useEstado((e) => e.painel?.aprovacoes.length ?? 0)
-  const pede = pedeVoce(caixa, aprovacoesPendentes)
-  const caixaNova = naoVistos(caixa) > pede
-  const bibliotecaNova = entregasNovas(caixa)
+  const pede = requestYou(caixa, aprovacoesPendentes)
+  const caixaNova = unseen(caixa) > pede
+  const bibliotecaNova = newDeliveries(caixa)
   const ws0 = painel?.workspace.id ?? ''
   useAcentoDoWorkspace(painel?.workspace.ajustes.cor)
   const [compacta, setCompacta] = usePreferencia('lista-compacta', false)
   const [painelAberto, setPainelAberto] = usePreferencia('painel-detalhes', false)
   useMandaParaOApp(pede, (n) => appDoComputador()?.marca(n))
-  useEvento('janela', 'broto:ir', (e) => vai(`/w/${ws0}/${(e as CustomEvent<string>).detail}`), {
+  useEvento('janela', 'broto:ir', (e) => go(`/w/${ws0}/${(e as CustomEvent<string>).detail}`), {
     ligado: Boolean(ws0),
   })
-  useRotaPelaHash(ws0, Boolean(ws0 && rotaPeloHash), vai)
+  useEvento('janela', 'broto:atalhos', () => setAtalhos(true))
+  useRotaPelaHash(ws0, Boolean(ws0 && routeFromHash), go)
   const [atalhos, setAtalhos] = useState(false)
   const [busca, setBusca] = useState(false)
   const [listaCelular, setListaCelular] = useState(false)
@@ -52,7 +54,7 @@ export function Casca({ caminho }: { caminho: string }) {
 
   const base = `/w/${ws0}`
   const rota = caminho.slice(base.length) || '/'
-  const conversaAberta = (casa('/c/:id', rota) ?? casa('/c/:id/t/:thread', rota))?.id ?? null
+  const conversaAberta = (matches('/c/:id', rota) ?? matches('/c/:id/t/:thread', rota))?.id ?? null
 
   useEvento('janela', 'keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey
@@ -65,10 +67,10 @@ export function Casca({ caminho }: { caminho: string }) {
       setAtalhos((v) => !v)
     } else if (mod && e.shiftKey && k === 'a') {
       e.preventDefault()
-      if (ws0) vai(`/w/${ws0}/equipe`)
+      if (ws0) go(`/w/${ws0}/equipe`)
     } else if (mod && e.shiftKey && k === 'n') {
       e.preventDefault()
-      if (ws0) vai(`/w/${ws0}/novo`)
+      if (ws0) go(`/w/${ws0}/novo`)
     } else if (mod && k === 'b') {
       e.preventDefault()
       setCompacta((v) => !v)
@@ -83,19 +85,19 @@ export function Casca({ caminho }: { caminho: string }) {
   const ws = painel.workspace.id
   const ir = (c: string) => {
     setListaCelular(false)
-    vai(base + c)
+    go(base + c)
   }
   const novoAgente = (modelo?: string) => ir(modelo ? `/novo/${modelo}` : '/novo')
 
   const tela = (() => {
-    const p = casa('/loja', rota) ?? casa('/loja/:aba', rota)
+    const p = matches('/loja', rota) ?? matches('/loja/:aba', rota)
     if (p) {
       const destino =
         p.aba === 'habilidades' ? '/biblioteca/habilidades' : p.aba === 'apps' ? '/ajustes/apps' : '/novo'
-      setTimeout(() => vai(base + destino, true))
+      setTimeout(() => go(base + destino, true))
       return null
     }
-    const achada = achaRota(ROTAS, rota, casa)
+    const achada = achaRota(ROTAS, rota, matches)
     return achada
       ? achada.rota.tela(achada.p, {
           painelAberto,
@@ -219,6 +221,7 @@ export function Casca({ caminho }: { caminho: string }) {
 
       <div className="app-cartao">
         <main className="app-conteudo">
+          <FaixaSemConexao />
           <FaixaSemHttps />
           {FAIXAS.map(({ chave, Faixa }) => (
             <Faixa key={chave} rota={rota} />

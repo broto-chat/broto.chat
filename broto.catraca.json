@@ -19,12 +19,13 @@
     "packages/engine/src/tools/common.ts": 1,
     "packages/engine/src/tools/processes.ts": 1
   },
+  "depuracao-sem-porta": {},
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
   "cor-so-por-token": {
     "apps/web/src/demo/install.ts": 13,
     "apps/web/src/entrada.css": 3,
-    "apps/web/src/equipe.css": 3,
+    "apps/web/src/equipe.css": 2,
     "apps/web/src/estilo.css": 9,
     "apps/web/src/funcoes/ajustes/AdicionaConta.tsx": 5,
     "apps/web/src/funcoes/ajustes/ia/IaEUso.tsx": 6,
@@ -34,22 +35,20 @@
   "movimento-so-por-token": {
     "apps/web/src/entrada.css": 2,
     "apps/web/src/equipe.css": 6,
-    "apps/web/src/estilo.css": 24,
-    "apps/web/src/molde.css": 44
+    "apps/web/src/estilo.css": 16,
+    "apps/web/src/molde.css": 40
   },
   "controle-nativo": {
-    "apps/web/src/comum/ComQuem.tsx": 3,
+    "apps/web/src/comum/WithWho.tsx": 3,
     "apps/web/src/funcoes/ajustes/Cargos.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 5,
-    "apps/web/src/funcoes/equipe/Lista.tsx": 2,
+    "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 2
   },
   "sem-travessao": {
-    "apps/web/src/comum/Gestao.tsx": 1,
+    "apps/web/src/comum/Management.tsx": 1,
     "apps/web/src/funcoes/ajustes/Computador.tsx": 1,
     "apps/web/src/funcoes/equipe/Governanca.tsx": 3,
-    "apps/web/src/funcoes/equipe/Lista.tsx": 1,
-    "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
     "packages/engine/src/curation.ts": 2,
     "packages/engine/src/engine/common.ts": 3,
@@ -70,7 +69,7 @@
     "apps/web/src/casca/Busca.tsx": 2,
     "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
-    "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
+    "apps/web/src/cliente/deviceDraft.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,
     "apps/web/src/funcoes/ajustes/Apps.tsx": 1,
     "apps/web/src/funcoes/biblioteca/cerebro/Leitura.tsx": 1,
@@ -108,7 +107,7 @@
     "apps/web/src/casca/Busca.tsx": 2,
     "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
-    "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
+    "apps/web/src/cliente/deviceDraft.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,
     "apps/web/src/funcoes/ajustes/Apps.tsx": 1,
     "apps/web/src/funcoes/biblioteca/cerebro/Leitura.tsx": 1,
@@ -141,7 +140,7 @@
     "packages/mascot/src/engine/vida.ts": 18
   },
   "remendo-de-ordem": {
-    "apps/web/src/comum/BotaoDitar.tsx": 1,
+    "apps/web/src/comum/DictateButton.tsx": 1,
     "apps/web/src/funcoes/ajustes/apps/DetalheConexao.tsx": 1,
     "apps/web/src/funcoes/biblioteca/cerebro/Editor.tsx": 1,
     "apps/web/src/primitivas/Menu.tsx": 1

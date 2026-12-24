@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { api, ErroApi } from '../cliente/api'
+import { ApiError, api } from '../cliente/api'
 import { useT } from '../comum/i18n'
 import { Botao, Campo } from '../primitivas/base'
 import { CartaoEntrada, TrioEntrada } from '../primitivas/CartaoEntrada'
@@ -20,7 +20,7 @@ export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; v
       const r = await api.esqueciSenha(email)
       setResposta({ texto: r.texto, email: r.email })
     } catch (x) {
-      setErro(x instanceof ErroApi && x.espera ? textoDaEspera(x.espera) : (x as Error).message)
+      setErro(x instanceof ApiError && x.espera ? textoDaEspera(x.espera) : (x as Error).message)
     } finally {
       setOcupado(false)
     }
@@ -28,8 +28,9 @@ export function EsqueciSenha({ emailInicial, voltar }: { emailInicial: string; v
 
   return (
     <CartaoEntrada
+      simples
       passo="esqueci"
-      cabecalho={<TrioEntrada expressao="heureux" ocupado={ocupado} />}
+      cabecalho={<TrioEntrada grande expressao="heureux" ocupado={ocupado} />}
       fora={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={envia}>

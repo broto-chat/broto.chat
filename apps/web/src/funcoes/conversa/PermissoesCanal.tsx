@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { t, useT } from '../../comum/i18n'
-import { meuContexto } from '../../comum/time'
+import { myContext } from '../../comum/team'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Escolha } from '../../primitivas/Escolha'
 import { AvatarPessoa, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
@@ -21,7 +21,7 @@ export function usePodeNoCanal(conversa: Conversation | null | undefined, acao: 
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   if (!painel || !conversa || conversa.tipo !== 'channel') return true
-  return canInChannel(acao, eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  return canInChannel(acao, eu, myContext(painel, eu), conversa.permissoes ?? []).pode
 }
 
 export function resumoPermissoes(c: Conversation) {
@@ -39,7 +39,7 @@ export function PermissoesCanal({ conversa, fecha }: { conversa: Conversation; f
   const [lista, setLista] = useState<ChannelException[]>(conversa.permissoes ?? [])
   const [salvando, setSalvando] = useState(false)
   if (!painel) return null
-  const pode = canInChannel('gerenciar', eu, meuContexto(painel, eu), conversa.permissoes ?? []).pode
+  const pode = canInChannel('gerenciar', eu, myContext(painel, eu), conversa.permissoes ?? []).pode
   const souDono = painel.cargo === 'owner'
 
   const alvos: { alvo: string; nome: string; sub: string; marca: React.ReactNode; acima: boolean }[] = [

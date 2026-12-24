@@ -18,6 +18,7 @@
   grid-template-columns: 68px minmax(0, 1fr);
 }
 .app-cartao {
+  position: relative;
   grid-row: 1;
   grid-column: 2;
   display: flex;
@@ -732,4 +733,259 @@ html[data-app="mac"] .barra-lateral.compacta .lat-topo {
     grid-row: 2;
     grid-column: 1;
   }
+}
+.busca {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 160px);
+  margin: 100px auto 0;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 16px;
+  background: var(--elevada);
+  color: var(--texto);
+  overflow: hidden;
+}
+.busca-topo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--linha);
+  color: var(--texto-suave);
+}
+.busca-topo input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 2px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto);
+  font-size: 15px;
+}
+.busca ul {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px 8px;
+  overflow-y: auto;
+}
+.busca-grupo {
+  padding: 10px 10px 4px;
+  color: var(--texto-fraco);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.busca li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+.busca li button.sel {
+  background: var(--linha);
+}
+.busca-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--texto-suave);
+}
+.busca li button .item-nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.busca li button .trecho-busca {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+}
+.busca .trecho-busca mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--linha-campo);
+  color: var(--texto);
+}
+.busca-sub {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.busca-tecla {
+  flex: none;
+  min-width: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--linha-campo);
+  border-radius: 6px;
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.busca-vazia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 24px 8px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+.busca-vazia strong {
+  color: var(--texto);
+  font-size: 15px;
+  font-weight: 600;
+}
+.busca-pe {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--linha);
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.busca-pe > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.busca-pe button {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--linha);
+  color: var(--texto-suave);
+  font-family: var(--fonte-codigo);
+  font-size: 11px;
+  cursor: pointer;
+}
+.atalhos-janela {
+  align-self: flex-start;
+  width: min(620px, 100%);
+  margin-top: 100px;
+}
+.atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 0 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0 24px;
+  overflow-y: auto;
+}
+.atalhos dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.atalhos dl > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.atalhos dt {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  width: 84px;
+}
+.atalhos kbd {
+  min-width: 10px;
+  padding: 0 6px;
+  border: 1px solid var(--linha-campo);
+  border-radius: 4px;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+.atalhos dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--texto-suave);
+}
+.atalhos-nota {
+  padding: 14px 24px 24px;
+}
+@media (max-width: 47.5rem) {
+  .busca {
+    margin-top: 0;
+    max-height: 100%;
+  }
+  .busca-pe {
+    display: none;
+  }
+  .atalhos-janela {
+    margin-top: 0;
+  }
+}
+.faixa-sem-conexao {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px 6px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--erro) 30%, transparent);
+  background: color-mix(in srgb, var(--erro) 14%, var(--fundo));
+  font-size: 13px;
+  animation: fundo-entra var(--duracao-entra) var(--curva-sai) var(--duracao-espera) backwards;
+}
+.faixa-sem-conexao > svg {
+  flex: none;
+  color: var(--erro);
+}
+.faixa-sem-conexao > span {
+  flex: 1;
+  min-width: 0;
+}
+.faixa-sem-conexao button {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--erro) 30%, transparent);
+  border-radius: 8px;
+  background: var(--elevada);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 }

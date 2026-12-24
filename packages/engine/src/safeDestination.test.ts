@@ -513,6 +513,7 @@ describe('ferramentas de rede', () => {
       central: {
         ligada: () => true,
         assumidaPor: () => null,
+        wait: async () => {},
         pede: async (_id: string, o: { url?: string }) => {
           requests.push(String(o.url))
           return { largura: 1, altura: 1, png: '' }

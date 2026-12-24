@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
-import { api, ErroApi } from '../cliente/api'
-import { vai } from '../cliente/rota'
+import { ApiError, api } from '../cliente/api'
+import { go } from '../cliente/route'
 import { useT } from '../comum/i18n'
 import { useVoltaNoEndereco } from '../ganchos/endereco'
 import { Botao, Campo } from '../primitivas/base'
@@ -30,19 +30,20 @@ export function RedefinirSenha() {
       await api.redefineSenha(token, senha)
       setFeito(true)
     } catch (x) {
-      if (x instanceof ErroApi && x.espera) setErro(textoDaEspera(x.espera))
-      else if (x instanceof ErroApi && x.status === 400 && /venceu|usado/i.test(x.message)) setVenceu(true)
+      if (x instanceof ApiError && x.espera) setErro(textoDaEspera(x.espera))
+      else if (x instanceof ApiError && x.status === 400 && /venceu|usado/i.test(x.message)) setVenceu(true)
       else setErro((x as Error).message)
     } finally {
       setOcupado(false)
     }
   }
-  const entrar = () => vai('/', true)
+  const entrar = () => go('/', true)
 
   return (
     <CartaoEntrada
+      simples
       passo="esqueci"
-      cabecalho={<TrioEntrada expressao="heureux" ocupado={ocupado} />}
+      cabecalho={<TrioEntrada grande expressao="heureux" ocupado={ocupado} />}
       fora={t('shell.signIn.tagline')}
     >
       <form className="entrada-form" onSubmit={envia}>

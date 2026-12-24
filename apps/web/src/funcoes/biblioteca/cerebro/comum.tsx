@@ -1,7 +1,7 @@
 import { agentColor } from '@broto/tokens'
 import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
-import { type Chave, t, useT } from '../../../comum/i18n'
+import { type Key, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 
 export const ordena = (x: WikiPage, y: WikiPage) =>
@@ -41,7 +41,7 @@ export function ChipTipo({ tipo }: { tipo: NoteType }) {
   )
 }
 
-export const ESCRITA: Record<NoteType['escrita'], Chave> = {
+export const ESCRITA: Record<NoteType['escrita'], Key> = {
   livre: 'library.brain.write.free',
   revisao: 'library.brain.write.review',
   pessoas: 'library.brain.write.people',

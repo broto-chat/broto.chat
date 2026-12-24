@@ -89,6 +89,7 @@ export const PILOT_ROLES = [
   'heading',
   'checkbox',
   'menuitem',
+  'radio',
   'option',
 ] as const
 

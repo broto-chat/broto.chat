@@ -134,7 +134,15 @@ export class Summaries extends BaseDatabase {
       Partial<
         Pick<
           InputEventRecord,
-          'chave' | 'conversaId' | 'threadId' | 'pessoaId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'prontoEm'
+          | 'chave'
+          | 'conversaId'
+          | 'threadId'
+          | 'pessoaId'
+          | 'tarefaId'
+          | 'rotinaId'
+          | 'titulo'
+          | 'prontoEm'
+          | 'outsideOrigin'
         >
       >,
   ): { evento: InputEventRecord; novo: boolean } {
@@ -148,7 +156,7 @@ export class Summaries extends BaseDatabase {
     const now = Date.now()
     const r = this.exec(
       `INSERT OR IGNORE INTO inbound_events (id, workspace_id, agent_id, type, key, conversation_id, thread_id, person_id,
-        task_id, routine_id, text, title, ready_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        task_id, routine_id, text, title, ready_at, created_at, outside_origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -163,6 +171,7 @@ export class Summaries extends BaseDatabase {
       d.titulo ?? '',
       d.prontoEm ?? now,
       now,
+      d.outsideOrigin ? 1 : 0,
     )
     if (!r.changes) {
       const other = existing()

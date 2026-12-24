@@ -14,11 +14,11 @@ import {
 } from '@broto/types'
 import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
-import { api, type PreviaTime } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
+import { api, type TeamPreview } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
 import { useCarrega } from '../../ganchos/carga'
 import { Botao, Etiqueta, type Papel, quando } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
@@ -31,7 +31,7 @@ function nomeDaOrigem(o: { app: string; nome: string }) {
   return o.nome || o.app
 }
 
-const TITULO_TIPO: Record<ItemType, Chave> = {
+const TITULO_TIPO: Record<ItemType, Key> = {
   agente: 'settings.team.type.agente',
   habilidade: 'settings.team.type.habilidade',
   canal: 'settings.team.type.canal',
@@ -39,7 +39,7 @@ const TITULO_TIPO: Record<ItemType, Chave> = {
   memoria: 'settings.team.type.memoria',
 }
 
-const ACAO: Record<TeamPlanItem['acao'], { texto: Chave; papel: Papel }> = {
+const ACAO: Record<TeamPlanItem['acao'], { texto: Key; papel: Papel }> = {
   criar: { texto: 'settings.team.action.criar', papel: 'pronto' },
   atualizar: { texto: 'settings.team.action.atualizar', papel: 'agendado' },
   igual: { texto: 'settings.team.action.igual', papel: 'neutro' },
@@ -64,7 +64,7 @@ export function TimeSecao() {
   const ws = useEstado((e) => e.ws) as string
   const [arquivo, setArquivo] = useState<unknown>(null)
   const [nomeArquivo, setNomeArquivo] = useState('')
-  const [previa, setPrevia] = useState<PreviaTime | null>(null)
+  const [previa, setPrevia] = useState<TeamPreview | null>(null)
   const [fora, setFora] = useState<Set<string>>(new Set())
   const [cerebro, setCerebro] = useState('')
   const [erro, setErro] = useState('')
@@ -255,7 +255,7 @@ export function TimeSecao() {
       const r = await api.importaTime(ws, arquivo, escolha, { provedor, modelo })
       setFeito(r)
       setPrevia(null)
-      recarrega()
+      reload()
       api
         .timesImportados(ws)
         .then((x) => setPacotes(x.pacotes))
@@ -268,286 +268,287 @@ export function TimeSecao() {
   }
 
   const opcoesCerebro = PROVIDERS.flatMap((p) =>
-    p.modelos.map((m) => ({ valor: `${p.id}|${m}`, rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}` })),
+    p.modelos.map((m) => ({ valor: `${p.id}|${m}`, rotulo: `${modelName(p.id, m)} · ${p.nome}` })),
   )
   const quantos = (itens: TeamPlanItem[], acao: TeamPlanItem['acao']) =>
     itens.filter((i) => i.acao === acao).length
 
   return (
-    <section className="grupo-ajustes time-secao">
+    <>
       <TopoAjustes titulo={t('settings.team.title')} texto={t('settings.team.hint')} />
-
-      <h3>{t('settings.team.bring')}</h3>
-      {!previa && (
-        <>
-          <ol className="time-passos discreto">
-            <li>{t('settings.team.step1')}</li>
-            <li>{t('settings.team.step2')}</li>
-            <li>{t('settings.team.step3')}</li>
-          </ol>
-          <label
-            className={`time-soltar ${arrastando ? 'arrastando' : ''}`}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setArrastando(true)
-            }}
-            onDragLeave={() => setArrastando(false)}
-            onDrop={solta}
-          >
-            <Icone nome="download" tamanho={22} />
-            <span className="item-nome">
-              {ocupado ? t('settings.team.reading') : t('settings.team.drop')}
-            </span>
-            <span className="item-sub">{t('settings.team.orClick')}</span>
-            <input
-              type="file"
-              accept="application/json,.json"
-              className="time-arquivo"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) le(f)
-                e.target.value = ''
+      <section className="grupo-ajustes time-secao">
+        <h3>{t('settings.team.bring')}</h3>
+        {!previa && (
+          <>
+            <ol className="time-passos discreto">
+              <li>{t('settings.team.step1')}</li>
+              <li>{t('settings.team.step2')}</li>
+              <li>{t('settings.team.step3')}</li>
+            </ol>
+            <label
+              className={`time-soltar ${arrastando ? 'arrastando' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setArrastando(true)
               }}
-            />
-          </label>
-
-          <h3>{t('settings.team.claudeCode.title')}</h3>
-          <p className="discreto">{t('settings.team.claudeCode.hint')}</p>
-          <form
-            className="linha"
-            onSubmit={(e) => {
-              e.preventDefault()
-              leLink()
-            }}
-          >
-            <input
-              className="espaco"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder={t('settings.team.link.placeholder')}
-              aria-label={t('settings.team.link.label')}
-              required
-            />
-            <Botao tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !link.trim()}>
-              {t('settings.team.readGithub')}
-            </Botao>
-            <label className="botao botao-fantasma botao-p time-pasta">
-              <Icone nome="pasta" tamanho={14} />
-              {t('settings.team.pickFolder')}
+              onDragLeave={() => setArrastando(false)}
+              onDrop={solta}
+            >
+              <Icone nome="download" tamanho={22} />
+              <span className="item-nome">
+                {ocupado ? t('settings.team.reading') : t('settings.team.drop')}
+              </span>
+              <span className="item-sub">{t('settings.team.orClick')}</span>
               <input
                 type="file"
+                accept="application/json,.json"
                 className="time-arquivo"
-                {...{ webkitdirectory: '', directory: '' }}
-                multiple
                 onChange={(e) => {
-                  if (e.target.files?.length) lePasta(e.target.files)
+                  const f = e.target.files?.[0]
+                  if (f) le(f)
                   e.target.value = ''
                 }}
               />
             </label>
-          </form>
-          {erro && (
-            <p className="erro-texto" role="alert">
-              {erro}
-            </p>
-          )}
-        </>
-      )}
 
-      {aviso && (
-        <p className="discreto" role="status">
-          {aviso}
-        </p>
-      )}
-
-      {erro && previa && (
-        <p className="erro-texto" role="alert">
-          {erro}
-        </p>
-      )}
-
-      {previa && (
-        <div className="time-previa" aria-live="polite">
-          <div className="time-cabeca">
-            <div className="item-textos">
-              <span className="item-nome">
-                {t('settings.team.from', { origem: nomeDaOrigem(previa.origem) })}
-              </span>
-              <span className="item-sub">
-                {t('settings.team.summary', {
-                  arquivo: nomeArquivo,
-                  novos: quantos(previa.itens, 'criar'),
-                  atualizar: quantos(previa.itens, 'atualizar'),
-                  iguais: quantos(previa.itens, 'igual'),
-                })}
-              </span>
-            </div>
-            <Botao tipo="secundario" pequeno onClick={() => setPrevia(null)}>
-              {t('settings.team.another')}
-            </Botao>
-          </div>
-
-          <div className="linha-ajuste">
-            <div className="item-textos">
-              <span className="item-nome">{t('settings.team.brain.title')}</span>
-              <span className="item-sub">{t('settings.team.brain.hint')}</span>
-            </div>
-            <Escolha
-              rotulo={t('settings.team.brain.title')}
-              valor={cerebro}
-              muda={setCerebro}
-              opcoes={opcoesCerebro}
-            />
-          </div>
-
-          {grupos.map((g) => {
-            const marcaveis = g.itens.filter(({ i }) => i.acao !== 'pular' && i.acao !== 'igual')
-            const todos = marcaveis.every(({ i }) => !fora.has(chave(i)))
-            return (
-              <div key={g.tipo} className="time-grupo">
-                <div className="time-grupo-topo">
-                  <h4>
-                    {t(TITULO_TIPO[g.tipo])} <span className="discreto">{g.itens.length}</span>
-                  </h4>
-                  {marcaveis.length > 1 && (
-                    <button
-                      type="button"
-                      className="link-botao pequeno"
-                      onClick={() => alternaGrupo(g.tipo, !todos)}
-                    >
-                      {todos ? t('settings.team.unmarkAll') : t('settings.team.markAll')}
-                    </button>
-                  )}
-                </div>
-                <ul className="lista-ajustes">
-                  {g.itens.map(({ i, depende }) => {
-                    const marcavel = i.acao !== 'pular' && i.acao !== 'igual'
-                    const marcado = marcavel && !fora.has(chave(i)) && !depende
-                    const acao = depende ? ACAO.pular : ACAO[i.acao]
-                    const nota = [detalhe(i), depende || notas(t, i)].filter(Boolean).join(' · ')
-                    return (
-                      <li key={chave(i)} className={`linha-ajuste time-item ${marcado ? '' : 'apagado'}`}>
-                        <button
-                          type="button"
-                          aria-pressed={marcado}
-                          aria-label={t('settings.team.bringItem', { nome: i.rotulo })}
-                          disabled={!marcavel || Boolean(depende)}
-                          className={`time-marca ${marcado ? 'marcada' : ''}`}
-                          onClick={() => alterna(i)}
-                        >
-                          {marcado && <Icone nome="ok" tamanho={12} />}
-                        </button>
-                        <div className="item-textos">
-                          <span className="item-nome">{i.renomeado ?? i.rotulo}</span>
-                          {nota && <span className="item-sub">{nota}</span>}
-                        </div>
-                        <Etiqueta papel={acao.papel}>{t(acao.texto)}</Etiqueta>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )
-          })}
-
-          {previa.deFora.length > 0 && (
-            <div className="time-grupo">
-              <h4>
-                {t('settings.team.configureHere')} <span className="discreto">{previa.deFora.length}</span>
-              </h4>
-              <ul className="lista-ajustes">
-                {previa.deFora.map((d) => (
-                  <li key={`${d.tipo}:${d.rotulo}`} className="linha-ajuste">
-                    <div className="item-textos">
-                      <span className="item-nome">{outsideReasonText(d.rotulo)}</span>
-                      <span className="item-sub">{outsideReasonText(d.motivo)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <p className="discreto pequeno">{t('settings.team.notIncluded')}</p>
-          <div className="time-acoes">
-            <Botao tipo="principal" onClick={importa} disabled={ocupado || total === 0}>
-              {ocupado ? t('settings.team.importing') : plural('settings.team.import', total)}
-            </Botao>
-            <Botao tipo="secundario" onClick={() => setPrevia(null)}>
-              {t('settings.team.cancel')}
-            </Botao>
-          </div>
-        </div>
-      )}
-
-      {feito && (
-        <div className="time-feito" role="status">
-          <Icone nome="ok" tamanho={18} />
-          <div className="item-textos">
-            <span className="item-nome">
-              {t('settings.team.done', {
-                criados: quantos(feito.itens, 'criar'),
-                atualizados: quantos(feito.itens, 'atualizar'),
-              })}
-            </span>
-            {feito.itens.some((i) => i.motivo === 'falhou') && (
-              <span className="item-sub">
-                {t('settings.team.failed', {
-                  itens: feito.itens
-                    .filter((i) => i.motivo === 'falhou')
-                    .map((i) => i.rotulo)
-                    .join(', '),
-                })}
-              </span>
+            <h3>{t('settings.team.claudeCode.title')}</h3>
+            <p className="discreto">{t('settings.team.claudeCode.hint')}</p>
+            <form
+              className="linha"
+              onSubmit={(e) => {
+                e.preventDefault()
+                leLink()
+              }}
+            >
+              <input
+                className="espaco"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder={t('settings.team.link.placeholder')}
+                aria-label={t('settings.team.link.label')}
+                required
+              />
+              <Botao tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !link.trim()}>
+                {t('settings.team.readGithub')}
+              </Botao>
+              <label className="botao botao-fantasma botao-p time-pasta">
+                <Icone nome="pasta" tamanho={14} />
+                {t('settings.team.pickFolder')}
+                <input
+                  type="file"
+                  className="time-arquivo"
+                  {...{ webkitdirectory: '', directory: '' }}
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files?.length) lePasta(e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+              </label>
+            </form>
+            {erro && (
+              <p className="erro-texto" role="alert">
+                {erro}
+              </p>
             )}
-          </div>
-          <Botao tipo="secundario" pequeno onClick={() => vai(`/w/${ws}/equipe`)}>
-            {t('settings.team.seeTeam')}
-          </Botao>
-        </div>
-      )}
+          </>
+        )}
 
-      {pacotes.length > 0 && (
-        <div className="time-grupo">
-          <h4>{t('settings.team.already')}</h4>
-          <ul className="lista-ajustes">
-            {[...new Set(pacotes.map((p) => `${p.app}|${p.ref}`))].map((k) => {
-              const doPacote = pacotes.filter((p) => `${p.app}|${p.ref}` === k)
-              const n = (tipo: string) => doPacote.find((p) => p.tipo === tipo)?.n ?? 0
-              const app = doPacote[0]?.app ?? ''
+        {aviso && (
+          <p className="discreto" role="status">
+            {aviso}
+          </p>
+        )}
+
+        {erro && previa && (
+          <p className="erro-texto" role="alert">
+            {erro}
+          </p>
+        )}
+
+        {previa && (
+          <div className="time-previa" aria-live="polite">
+            <div className="time-cabeca">
+              <div className="item-textos">
+                <span className="item-nome">
+                  {t('settings.team.from', { origem: nomeDaOrigem(previa.origem) })}
+                </span>
+                <span className="item-sub">
+                  {t('settings.team.summary', {
+                    arquivo: nomeArquivo,
+                    novos: quantos(previa.itens, 'criar'),
+                    atualizar: quantos(previa.itens, 'atualizar'),
+                    iguais: quantos(previa.itens, 'igual'),
+                  })}
+                </span>
+              </div>
+              <Botao tipo="secundario" pequeno onClick={() => setPrevia(null)}>
+                {t('settings.team.another')}
+              </Botao>
+            </div>
+
+            <div className="linha-ajuste">
+              <div className="item-textos">
+                <span className="item-nome">{t('settings.team.brain.title')}</span>
+                <span className="item-sub">{t('settings.team.brain.hint')}</span>
+              </div>
+              <Escolha
+                rotulo={t('settings.team.brain.title')}
+                valor={cerebro}
+                muda={setCerebro}
+                opcoes={opcoesCerebro}
+              />
+            </div>
+
+            {grupos.map((g) => {
+              const marcaveis = g.itens.filter(({ i }) => i.acao !== 'pular' && i.acao !== 'igual')
+              const todos = marcaveis.every(({ i }) => !fora.has(chave(i)))
               return (
-                <li key={k} className="linha-ajuste">
-                  <div className="item-textos">
-                    <span className="item-nome">{nomeDaOrigem({ app, nome: '' })}</span>
-                    <span className="item-sub">
-                      {t('settings.team.counts', {
-                        agentes: n('agente'),
-                        canais: n('canal'),
-                        rotinas: n('rotina'),
-                        habilidades: n('habilidade'),
-                        quando: quando(Math.max(...doPacote.map((p) => p.em))),
-                      })}
-                    </span>
+                <div key={g.tipo} className="time-grupo">
+                  <div className="time-grupo-topo">
+                    <h4>
+                      {t(TITULO_TIPO[g.tipo])} <span className="discreto">{g.itens.length}</span>
+                    </h4>
+                    {marcaveis.length > 1 && (
+                      <button
+                        type="button"
+                        className="link-botao pequeno"
+                        onClick={() => alternaGrupo(g.tipo, !todos)}
+                      >
+                        {todos ? t('settings.team.unmarkAll') : t('settings.team.markAll')}
+                      </button>
+                    )}
                   </div>
-                </li>
+                  <ul className="lista-ajustes">
+                    {g.itens.map(({ i, depende }) => {
+                      const marcavel = i.acao !== 'pular' && i.acao !== 'igual'
+                      const marcado = marcavel && !fora.has(chave(i)) && !depende
+                      const acao = depende ? ACAO.pular : ACAO[i.acao]
+                      const nota = [detalhe(i), depende || notas(t, i)].filter(Boolean).join(' · ')
+                      return (
+                        <li key={chave(i)} className={`linha-ajuste time-item ${marcado ? '' : 'apagado'}`}>
+                          <button
+                            type="button"
+                            aria-pressed={marcado}
+                            aria-label={t('settings.team.bringItem', { nome: i.rotulo })}
+                            disabled={!marcavel || Boolean(depende)}
+                            className={`time-marca ${marcado ? 'marcada' : ''}`}
+                            onClick={() => alterna(i)}
+                          >
+                            {marcado && <Icone nome="ok" tamanho={12} />}
+                          </button>
+                          <div className="item-textos">
+                            <span className="item-nome">{i.renomeado ?? i.rotulo}</span>
+                            {nota && <span className="item-sub">{nota}</span>}
+                          </div>
+                          <Etiqueta papel={acao.papel}>{t(acao.texto)}</Etiqueta>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
               )
             })}
-          </ul>
-        </div>
-      )}
 
-      <h3>{t('settings.team.take')}</h3>
-      <div className="lista-ajustes">
-        <div className="linha-ajuste">
-          <div className="item-textos">
-            <span className="item-nome">{t('settings.team.download.title')}</span>
-            <span className="item-sub">{t('settings.team.download.hint')}</span>
+            {previa.deFora.length > 0 && (
+              <div className="time-grupo">
+                <h4>
+                  {t('settings.team.configureHere')} <span className="discreto">{previa.deFora.length}</span>
+                </h4>
+                <ul className="lista-ajustes">
+                  {previa.deFora.map((d) => (
+                    <li key={`${d.tipo}:${d.rotulo}`} className="linha-ajuste">
+                      <div className="item-textos">
+                        <span className="item-nome">{outsideReasonText(d.rotulo)}</span>
+                        <span className="item-sub">{outsideReasonText(d.motivo)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <p className="discreto pequeno">{t('settings.team.notIncluded')}</p>
+            <div className="time-acoes">
+              <Botao tipo="principal" onClick={importa} disabled={ocupado || total === 0}>
+                {ocupado ? t('settings.team.importing') : plural('settings.team.import', total)}
+              </Botao>
+              <Botao tipo="secundario" onClick={() => setPrevia(null)}>
+                {t('settings.team.cancel')}
+              </Botao>
+            </div>
           </div>
-          <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
-            <Icone nome="download" tamanho={14} /> {t('settings.team.download')}
-          </a>
+        )}
+
+        {feito && (
+          <div className="time-feito" role="status">
+            <Icone nome="ok" tamanho={18} />
+            <div className="item-textos">
+              <span className="item-nome">
+                {t('settings.team.done', {
+                  criados: quantos(feito.itens, 'criar'),
+                  atualizados: quantos(feito.itens, 'atualizar'),
+                })}
+              </span>
+              {feito.itens.some((i) => i.motivo === 'falhou') && (
+                <span className="item-sub">
+                  {t('settings.team.failed', {
+                    itens: feito.itens
+                      .filter((i) => i.motivo === 'falhou')
+                      .map((i) => i.rotulo)
+                      .join(', '),
+                  })}
+                </span>
+              )}
+            </div>
+            <Botao tipo="secundario" pequeno onClick={() => go(`/w/${ws}/equipe`)}>
+              {t('settings.team.seeTeam')}
+            </Botao>
+          </div>
+        )}
+
+        {pacotes.length > 0 && (
+          <div className="time-grupo">
+            <h4>{t('settings.team.already')}</h4>
+            <ul className="lista-ajustes">
+              {[...new Set(pacotes.map((p) => `${p.app}|${p.ref}`))].map((k) => {
+                const doPacote = pacotes.filter((p) => `${p.app}|${p.ref}` === k)
+                const n = (tipo: string) => doPacote.find((p) => p.tipo === tipo)?.n ?? 0
+                const app = doPacote[0]?.app ?? ''
+                return (
+                  <li key={k} className="linha-ajuste">
+                    <div className="item-textos">
+                      <span className="item-nome">{nomeDaOrigem({ app, nome: '' })}</span>
+                      <span className="item-sub">
+                        {t('settings.team.counts', {
+                          agentes: n('agente'),
+                          canais: n('canal'),
+                          rotinas: n('rotina'),
+                          habilidades: n('habilidade'),
+                          quando: quando(Math.max(...doPacote.map((p) => p.em))),
+                        })}
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
+
+        <h3>{t('settings.team.take')}</h3>
+        <div className="lista-ajustes">
+          <div className="linha-ajuste">
+            <div className="item-textos">
+              <span className="item-nome">{t('settings.team.download.title')}</span>
+              <span className="item-sub">{t('settings.team.download.hint')}</span>
+            </div>
+            <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
+              <Icone nome="download" tamanho={14} /> {t('settings.team.download')}
+            </a>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   )
 }

@@ -1,12 +1,13 @@
-import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider } from '@broto/types'
-import { useCallback, useState } from 'react'
-import { api, type Provedores } from '../../../cliente/api'
-import type { ProvedoresComCodex } from '../../../cliente/codex'
-import { vai } from '../../../cliente/rota'
-import { recarrega, useEstado } from '../../../cliente/store'
-import { type Chave, useT } from '../../../comum/i18n'
-import { nomeDoModelo } from '../../../comum/Modelo'
+import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider, screenLocale } from '@broto/types'
+import { useCallback, useRef, useState } from 'react'
+import { api, type Providers } from '../../../cliente/api'
+import type { ProvidersWithCodex } from '../../../cliente/codex'
+import { go } from '../../../cliente/route'
+import { reload, useEstado } from '../../../cliente/store'
+import { type Key, useT } from '../../../comum/i18n'
+import { modelName } from '../../../comum/Model'
 import { useCarrega } from '../../../ganchos/carga'
+import { useFoco } from '../../../ganchos/dom'
 import { avisa } from '../../../primitivas/Avisos'
 import { Broto } from '../../../primitivas/Broto'
 import { Botao, BotaoIcone, Etiqueta, quando } from '../../../primitivas/base'
@@ -15,21 +16,25 @@ import { Esqueleto, Falha } from '../../../primitivas/Estados'
 import { Icone } from '../../../primitivas/Icone'
 import { Logo, temLogo } from '../../../primitivas/Logo'
 import { Menu } from '../../../primitivas/Menu'
+import { Recolhivel } from '../../../primitivas/Recolhivel'
 import { AdicionaConta } from '../AdicionaConta'
 import { Uso } from '../Ajustes'
 import { ClaudeSecao } from '../ClaudeSecao'
 import { ModelosLocais } from '../ModelosLocais'
-import { TopoAjustes } from '../TopoAjustes'
+import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
+import { ResumoDoMes } from '../UsoSecao'
 import type { ProvedorDaLista } from './contagemDosProvedores'
 import { detalheDaConta, SeloConta } from './contas'
+import { setaParaFocar } from './focoDaOrdem'
 import { InstalaCodex } from './InstalaCodex'
 import { MedidorDoPlano } from './MedidorDoPlano'
 import { ResumoDosProvedores } from './ResumoDosProvedores'
+import { usageByAccount } from './usageByAccount'
 import { VersaoClaudeCode } from './VersaoClaudeCode'
 import { VozFalada } from './VozFalada'
 import { DicionarioDaVoz, VozSecao } from './VozSecao'
 
-const IA: Record<string, { nome: string | Chave; cor: string; letra: string }> = {
+const IA: Record<string, { nome: string | Key; cor: string; letra: string }> = {
   'claude-code': { nome: 'Claude', cor: '#d97757', letra: 'C' },
   get codex() {
     return { ...(IA.openai as { cor: string }), nome: 'Codex', letra: 'X' }
@@ -40,9 +45,9 @@ const IA: Record<string, { nome: string | Chave; cor: string; letra: string }> =
   demo: { nome: 'settings.ai.provider.demo', cor: '#9d80f0', letra: 'D' },
 }
 
-const nomeDaIa = (t: (c: Chave) => string, id: string): string | undefined => {
+const nomeDaIa = (t: (c: Key) => string, id: string): string | undefined => {
   const n = IA[id]?.nome
-  return n?.startsWith('settings.') ? t(n as Chave) : n
+  return n?.startsWith('settings.') ? t(n as Key) : n
 }
 
 function LogoIa({ provedor, tamanho = 34 }: { provedor: string; tamanho?: number }) {
@@ -86,41 +91,59 @@ const nomes = (t: ReturnType<typeof useT>['t'], as: Agent[]) =>
         mais: as.length > 3 ? ` ${t('settings.ai.accounts.andMore', { n: as.length - 3 })}` : '',
       })
 
+function accountUsage(t: ReturnType<typeof useT>['t'], u: { execucoes: number; tokens: number } | undefined) {
+  if (!u) return t('settings.ai.accounts.noUsage')
+  return t(u.execucoes === 1 ? 'settings.ai.accounts.usage.one' : 'settings.ai.accounts.usage.other', {
+    n: u.execucoes.toLocaleString(screenLocale()),
+    tokens: u.tokens.toLocaleString(screenLocale()),
+  })
+}
+
 export function IaSecao({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const aba = sub === 'uso' || sub === 'voz' || sub === 'claude' ? sub : 'contas'
+  const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
+  const [adicionando, setAdicionando] = useState<{ reentra?: AiAccount } | null>(null)
+  const aba =
+    sub === 'uso' || sub === 'voz' || sub === 'claude' || sub === 'agentes' ? sub : ('contas' as const)
+  if (aba === 'claude')
+    return (
+      <>
+        <TopoAjustes titulo={t('settings.claude.title')} texto={t('settings.claude.intro')} />
+        <ClaudeSecao />
+      </>
+    )
   return (
     <>
-      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')} />
-      <nav className="abas-pagina" aria-label={t('settings.ai.title')}>
-        {(
-          [
-            ['contas', t('settings.ai.tab.accounts'), ''],
-            ['claude', t('settings.claude.title'), '/claude'],
-            ['voz', t('settings.ai.tab.voice'), '/voz'],
-            ...(podeUso ? [['uso', t('settings.ai.tab.usage'), '/uso']] : []),
-          ] as [string, string, string][]
-        ).map(([k, nome, r]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => vai(`/w/${ws}/ajustes/ia${r}`)}
+      <TopoAjustes titulo={t('settings.ai.title')} texto={t('settings.ai.intro')}>
+        {podeContas && (
+          <Botao
+            tipo="principal"
+            onClick={() => {
+              if (aba !== 'contas') go(`/w/${ws}/ajustes/ia`)
+              setAdicionando({})
+            }}
           >
-            {nome}
-          </button>
-        ))}
-      </nav>
+            {t('settings.ai.accounts.add')}
+          </Botao>
+        )}
+      </TopoAjustes>
+      <AbasAjustes
+        rotulo={t('settings.ai.title')}
+        atual={aba}
+        abas={[
+          { chave: 'contas', nome: t('settings.ai.tab.accounts'), rota: 'ia' },
+          { chave: 'agentes', nome: t('settings.ai.tab.agents'), rota: 'ia/agentes' },
+          { chave: 'voz', nome: t('settings.ai.tab.voice'), rota: 'ia/voz' },
+          ...(podeUso ? [{ chave: 'uso', nome: t('settings.ai.tab.usage'), rota: 'ia/uso' }] : []),
+        ]}
+      />
       {aba === 'uso' ? (
         <>
           <MedidorDoPlano />
           <Uso semTopo />
         </>
-      ) : aba === 'claude' ? (
-        <ClaudeSecao />
       ) : aba === 'voz' ? (
         <>
           <VozSecao />
@@ -128,23 +151,34 @@ export function IaSecao({ sub }: { sub?: string | undefined }) {
           <DicionarioDaVoz />
         </>
       ) : (
-        <ContasDeIa />
+        <ContasDeIa aba={aba} adicionando={adicionando} setAdicionando={setAdicionando} />
       )}
     </>
   )
 }
 
-function ContasDeIa() {
+function ContasDeIa({
+  aba,
+  adicionando,
+  setAdicionando,
+}: {
+  aba: 'contas' | 'agentes'
+  adicionando: { reentra?: AiAccount } | null
+  setAdicionando: (v: { reentra?: AiAccount } | null) => void
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const podeContas = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
   const [contas, setContas] = useState<AiAccount[] | null>(null)
-  const [prov, setProv] = useState<Provedores | null>(null)
+  const [prov, setProv] = useState<Providers | null>(null)
+  const podeUso = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
+  const [uso, setUso] = useState<ReturnType<typeof usageByAccount> | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const [adicionando, setAdicionando] = useState<{ reentra?: AiAccount } | null>(null)
   const [renomeando, setRenomeando] = useState<{ id: string; nome: string } | null>(null)
   const [filtro, setFiltro] = useState<ProvedorDaLista | null>(null)
+  const ordem = useRef<HTMLElement>(null)
+  const movida = useRef<{ id: string; posicao: number; passo: -1 | 1 } | null>(null)
 
   const carrega = useCallback(() => {
     setFalhou(false)
@@ -153,11 +187,16 @@ function ContasDeIa() {
       .then(setProv)
       .catch(() => {})
     if (!podeContas) return setContas([])
+    if (podeUso)
+      api
+        .usoAgregado(ws)
+        .then((u) => setUso(usageByAccount(u.linhas)))
+        .catch(() => setUso(null))
     api
       .contasIa(ws)
       .then(setContas)
       .catch(() => setFalhou(true))
-  }, [ws, podeContas])
+  }, [ws, podeContas, podeUso])
   useCarrega(carrega, [carrega], { aviso: (a) => a.tipo === 'contas_ia' })
 
   const tenta = async (f: () => Promise<unknown>) => {
@@ -182,6 +221,7 @@ function ContasDeIa() {
       const mesmas = visiveis.filter((x) => x.provedor === c.provedor)
       const outra = mesmas[mesmas.findIndex((x) => x.id === c.id) + passo]
       if (!outra) return Promise.resolve()
+      movida.current = { id: c.id, posicao: mesmas.indexOf(outra), passo }
       const a = ids.indexOf(c.id)
       const b = ids.indexOf(outra.id)
       ;[ids[a], ids[b]] = [ids[b] as string, ids[a] as string]
@@ -195,19 +235,23 @@ function ContasDeIa() {
     .map((p) => ({ p, contas: visiveis.filter((c) => c.provedor === p) }))
     .filter((g) => g.contas.length > 1)
 
+  useFoco(() => {
+    const m = movida.current
+    if (!m) return
+    const ativas = (contas ?? []).filter((c) => !c.removidaEm)
+    const conta = ativas.find((c) => c.id === m.id)
+    const grupo = ativas.filter((c) => c.provedor === conta?.provedor)
+    if (!conta || grupo.indexOf(conta) !== m.posicao) return
+    movida.current = null
+    const setas = ordem.current?.querySelectorAll<HTMLButtonElement>(`[data-conta="${m.id}"] button`)
+    return setas?.[setaParaFocar(m.posicao, grupo.length, m.passo) === -1 ? 0 : 1]
+  }, [contas])
+
+  if (aba === 'agentes') return <QuemPensa contas={visiveis} provedores={prov} />
+
   return (
     <>
-      {contas && contas.length + doCofre.length > 0 && (
-        <ResumoDosProvedores
-          contas={visiveis}
-          agentes={agentes}
-          claudeDetectado={Boolean(prov?.claudeCode.instalado)}
-          chaves={doCofre.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
-          filtro={filtro}
-          muda={setFiltro}
-          logo={(p) => <LogoIa provedor={p} />}
-        />
-      )}
+      <ResumoDoMes />
       <section className="grupo-apps">
         <h3>{t('settings.ai.accounts.title')}</h3>
         <p className="discreto pequeno">{t('settings.ai.accounts.hint')}</p>
@@ -275,6 +319,7 @@ function ContasDeIa() {
                       ) : (
                         <span className="item-sub">{nomes(t, quem)}</span>
                       )}
+                      {uso && <span className="item-sub uso-da-conta">{accountUsage(t, uso.get(c.id))}</span>}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
                       {quem.slice(0, 3).map((a) => (
@@ -381,7 +426,7 @@ function ContasDeIa() {
       {prov?.claudeCode.instalado && (
         <VersaoClaudeCode ws={ws} pode={Boolean(podeContas)} logo={<LogoIa provedor="claude-code" />} />
       )}
-      {(prov as ProvedoresComCodex | null)?.codex?.instalado ? (
+      {(prov as ProvidersWithCodex | null)?.codex?.instalado ? (
         <VersaoClaudeCode
           ws={ws}
           pode={Boolean(podeContas)}
@@ -399,8 +444,22 @@ function ContasDeIa() {
         )
       )}
 
+      {contas && contas.length + doCofre.length > 0 && (
+        <Recolhivel titulo={t('settings.ai.providers.summary')}>
+          <ResumoDosProvedores
+            contas={visiveis}
+            agentes={agentes}
+            claudeDetectado={Boolean(prov?.claudeCode.instalado)}
+            chaves={doCofre.map((s) => (s.nome === 'OPENAI_API_KEY' ? 'openai' : 'anthropic'))}
+            filtro={filtro}
+            muda={setFiltro}
+            logo={(p) => <LogoIa provedor={p} />}
+          />
+        </Recolhivel>
+      )}
+
       {grupos.length > 0 && (
-        <section className="grupo-apps">
+        <section className="grupo-apps" ref={ordem}>
           <h3>{t('settings.ai.order.title')}</h3>
           <p className="discreto pequeno">{t('settings.ai.order.hint')}</p>
           {grupos.map((g) => (
@@ -408,7 +467,7 @@ function ContasDeIa() {
               <p className="campo-rotulo">{nomeDaIa(t, g.p)}</p>
               <ol className="ordem-contas">
                 {g.contas.map((c, i) => (
-                  <li key={c.id}>
+                  <li key={c.id} data-conta={c.id}>
                     <span className="ordem-numero">{i + 1}</span>
                     <span className="item-textos">
                       <span className="item-nome">{c.apelido}</span>
@@ -440,7 +499,6 @@ function ContasDeIa() {
         </section>
       )}
 
-      <QuemPensa contas={visiveis} provedores={prov} />
       <ModelosLocais />
 
       {adicionando && (
@@ -462,7 +520,7 @@ function ContasDeIa() {
   )
 }
 
-function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores: Provedores | null }) {
+function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores: Providers | null }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState('')
@@ -510,7 +568,7 @@ function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores:
       await api.ajusta(painel.workspace.id, {
         ajustes: { cerebroPadrao: provedor ? { provedor: provedor as Provider, modelo } : null },
       })
-      await recarrega()
+      await reload()
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -528,14 +586,14 @@ function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores:
   }) => {
     const ms = [...new Set([valor, ...modelosDe(provedor)].filter(Boolean))]
     if (ms.length < 2)
-      return <span className="discreto pequeno">{nomeDoModelo(provedor, valor || ms[0] || '')}</span>
+      return <span className="discreto pequeno">{modelName(provedor, valor || ms[0] || '')}</span>
     return (
       <Escolha
         rotulo={rotulo}
         tamanho="p"
         desativado={!pode}
         valor={valor}
-        opcoes={ms.map((m) => ({ valor: m, rotulo: nomeDoModelo(provedor, m), sub: m }))}
+        opcoes={ms.map((m) => ({ valor: m, rotulo: modelName(provedor, m), sub: m }))}
         muda={muda}
       />
     )
@@ -582,6 +640,12 @@ function QuemPensa({ contas, provedores: p }: { contas: AiAccount[]; provedores:
               muda={(m) => mudaPadrao(padrao.provedor, m)}
             />
           )}
+        </li>
+        <li className="quem-pensa-colunas" aria-hidden="true">
+          <span>{t('settings.ai.who.colAgent')}</span>
+          <span>{t('settings.ai.who.colAccount')}</span>
+          <span>{t('settings.ai.who.colModel')}</span>
+          <span>{t('settings.ai.who.colEffort')}</span>
         </li>
         {painel.agentes.map((a) => (
           <li key={a.id} className="linha-conta">

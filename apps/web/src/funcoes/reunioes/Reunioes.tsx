@@ -1,10 +1,10 @@
 import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { type Chave, idiomaAtual, t, useT } from '../../comum/i18n'
-import { Texto } from '../../comum/Texto'
+import { currentLanguage, type Key, t, useT } from '../../comum/i18n'
+import { Texto } from '../../comum/TextBlock'
 import { useAvisos } from '../../ganchos/avisos'
 import { useCarrega } from '../../ganchos/carga'
 import { useRolaAte } from '../../ganchos/dom'
@@ -36,7 +36,11 @@ export const dia = (ms: number) => {
   if (d === hoje) return t('meetings.day.today')
   if (d === hoje - 86_400_000) return t('meetings.day.yesterday')
   if (d === hoje + 86_400_000) return t('meetings.day.tomorrow')
-  return new Date(ms).toLocaleDateString(idiomaAtual(), { weekday: 'long', day: 'numeric', month: 'long' })
+  return new Date(ms).toLocaleDateString(currentLanguage(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
 }
 
 export const minutos = (ms: number) => {
@@ -104,7 +108,7 @@ function useGravar(ws: string) {
     setAbrindo(true)
     try {
       const r = await comecaReuniao(ws, evento?.titulo ?? tituloDeAgora(), evento?.id)
-      vai(`/w/${ws}/reunioes/${r.id}`)
+      go(`/w/${ws}/reunioes/${r.id}`)
     } catch (e) {
       avisa((e as Error).message, { erro: true })
     } finally {
@@ -285,7 +289,7 @@ function ListaReunioes() {
               <Botao
                 tipo="principal"
                 icone="mic"
-                onClick={() => vai(`/w/${ws}/reunioes/${gravacao.reuniaoId}`)}
+                onClick={() => go(`/w/${ws}/reunioes/${gravacao.reuniaoId}`)}
               >
                 {t('meetings.back')}
               </Botao>
@@ -317,7 +321,7 @@ function ListaReunioes() {
                     <button
                       type="button"
                       className="reuniao-item"
-                      onClick={() => vai(`/w/${ws}/reunioes/${r.id}`)}
+                      onClick={() => go(`/w/${ws}/reunioes/${r.id}`)}
                     >
                       <span className="reuniao-item-icone" aria-hidden="true">
                         <Icone nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
@@ -453,7 +457,7 @@ function Agenda({
                 </span>
                 <Rostos pessoas={e.participantes} />
                 {e.reuniaoId ? (
-                  <Botao pequeno onClick={() => vai(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
+                  <Botao pequeno onClick={() => go(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
                     {t('meetings.agenda.openNotes')}
                   </Botao>
                 ) : (
@@ -492,7 +496,7 @@ function Agenda({
   )
 }
 
-const FONTE: Record<SituacaoFonte, Chave> = {
+const FONTE: Record<SituacaoFonte, Key> = {
   ouvindo: 'meetings.source.listening',
   religando: 'meetings.source.reconnecting',
   'sem-som': 'meetings.source.silent',
@@ -533,7 +537,7 @@ export function LembreteReuniao({ rota }: { rota: string }) {
     <button
       type="button"
       className="lembrete-reuniao"
-      onClick={() => vai(`/w/${g.ws}/reunioes/${g.reuniaoId}`)}
+      onClick={() => go(`/w/${g.ws}/reunioes/${g.reuniaoId}`)}
       aria-label={t('meetings.reminder.aria', { time: relogio(g.decorrido) })}
     >
       <Ondas nivel={Math.max(g.niveis.eu, g.niveis.outros)} />

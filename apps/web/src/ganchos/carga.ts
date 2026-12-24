@@ -1,6 +1,6 @@
 import type { Notice } from '@broto/types'
 import { useEffect, useEffectEvent } from 'react'
-import { ouveAvisos } from '../cliente/store'
+import { listenNotices } from '../cliente/store'
 
 export type Busca = (vivo: () => boolean) => unknown
 
@@ -47,7 +47,7 @@ export function useCarrega(
       comecaCarga((vivo) => busca(vivo), {
         espera,
         aCada,
-        ...(ouveAviso ? { ouve: (recarrega) => ouveAvisos((a) => interessa(a) && recarrega()) } : {}),
+        ...(ouveAviso ? { ouve: (recarrega) => listenNotices((a) => interessa(a) && recarrega()) } : {}),
       }),
     [espera, aCada, ouveAviso, ...chaves],
   )

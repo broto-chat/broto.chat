@@ -2,8 +2,8 @@ import type { AppBridge, AppScope, ComputerState } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
-import { useEstado, usePode } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { useCan, useEstado } from '../../cliente/store'
+import { type Key, useT } from '../../comum/i18n'
 import { useMudancasDoComputador } from '../../ganchos/ponte'
 import { useIntervalo } from '../../ganchos/tempo'
 import { avisa } from '../../primitivas/Avisos'
@@ -143,13 +143,13 @@ export function VersaoInstalada({ e }: { e: ComputerState }) {
 
 export type Ponte = NonNullable<ReturnType<typeof ponteDoApp>>
 
-const PAPEL: Record<string, { papel: 'pronto' | 'erro' | 'atencao'; texto: Chave }> = {
+const PAPEL: Record<string, { papel: 'pronto' | 'erro' | 'atencao'; texto: Key }> = {
   sim: { papel: 'pronto', texto: 'settings.computer.perm.yes' },
   nao: { papel: 'erro', texto: 'settings.computer.perm.no' },
   talvez: { papel: 'atencao', texto: 'settings.computer.perm.maybe' },
 }
 
-const ALCANCE_ROTULO: Record<AppScope['tipo'], Chave> = {
+const ALCANCE_ROTULO: Record<AppScope['tipo'], Key> = {
   local: 'settings.computer.reach.tag.local',
   tailscale: 'settings.computer.reach.tag.tailscale',
   funnel: 'settings.computer.reach.tag.funnel',
@@ -327,7 +327,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
 function QuemUsa({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const { t } = useT()
   const painel = useEstado((s) => s.painel)
-  const podeMaquinas = usePode('maquinas.gerenciar')
+  const podeMaquinas = useCan('maquinas.gerenciar')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   if (!painel) return null

@@ -1,15 +1,17 @@
 import type { Delivery, InboxItem, Run } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
-import { api, type Inicio as DadosDoInicio, erroDaDecisao, type RotinaD } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
-import { recarrega, useEstado } from '../../cliente/store'
-import { BotaoDitar } from '../../comum/BotaoDitar'
-import { FormSegredo } from '../../comum/Cartoes'
-import { DA_CAIXA } from '../../comum/contagemDaCaixa'
-import { idiomaAtual, useT } from '../../comum/i18n'
+import { createPortal } from 'react-dom'
+import { api, type Start as DadosDoInicio, decisionError, type RoutineDetail } from '../../cliente/api'
+import { go } from '../../cliente/route'
+import { reload, useEstado } from '../../cliente/store'
+import { FormSecret } from '../../comum/Cards'
+import { DictateButton } from '../../comum/DictateButton'
+import { currentLanguage, useT } from '../../comum/i18n'
+import { IN_INBOX } from '../../comum/inboxCount'
 import { useCarrega } from '../../ganchos/carga'
 import { useEvento } from '../../ganchos/evento'
+import { usePreferencia } from '../../ganchos/preferencia'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
@@ -22,6 +24,7 @@ import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, frase, useCaixa } from './itens'
 import { Petalas } from './Petalas'
+import { PrimeiroUso } from './PrimeiroUso'
 import { createShortcut } from './shortcut'
 import { curto, ha } from './tempo'
 
@@ -59,7 +62,20 @@ export function Inicio() {
     [ws],
   )
 
-  const itens = useMemo(() => agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA)), [caixa])
+  const [primeiroUso, setPrimeiroUso] = usePreferencia<'novo' | 'aberto' | 'fechado'>(
+    `primeiro-uso:${ws}`,
+    'novo',
+  )
+  const pronto = {
+    ia: Boolean(painel?.agentes.some((a) => a.provedor !== 'demo')),
+    agente: (painel?.agentes.length ?? 0) > 1,
+  }
+  const semTime = Boolean(painel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente
+  useCarrega(() => {
+    if (primeiroUso === 'novo' && semTime) setPrimeiroUso('aberto')
+  }, [primeiroUso, semTime])
+
+  const itens = useMemo(() => agrupaFalhas((caixa?.itens ?? []).filter(IN_INBOX)), [caixa])
   if (!caixa) return <div className="pagina carregando" />
 
   const pede = itens.filter((i) => i.pendente)
@@ -96,8 +112,31 @@ export function Inicio() {
     painel?.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel?.agentes[0]
   const ativas = Object.values(execucoes).filter((e) => e.estado === 'running' || e.estado === 'queued')
 
+  const segue = async (passo: number) => {
+    if (passo === 2) return go(`/w/${ws}/ajustes/ia`)
+    if (passo === 3) return go(`/w/${ws}/novo`)
+    if (!principal) return
+    setPrimeiroUso('fechado')
+    const c =
+      painel?.conversas.find((x) => x.agenteId === principal.id) ?? (await api.conversaCom(ws, principal.id))
+    go(`/w/${ws}/c/${c.id}`)
+  }
+
   return (
     <div className="pagina ini">
+      {primeiroUso === 'aberto' &&
+        principal &&
+        painel &&
+        createPortal(
+          <PrimeiroUso
+            workspace={painel.workspace.nome}
+            mascote={{ nome: principal.nome, cor: principal.cor, agenteId: principal.id }}
+            pronto={pronto}
+            segue={segue}
+            depois={() => setPrimeiroUso('fechado')}
+          />,
+          document.body,
+        )}
       <div className="ini-coluna">
         <div className="ini-cabeca">
           <Petalas passo={56} />
@@ -157,7 +196,7 @@ function PrecisaDeVoce({
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
       <div className="ini-titulo pede">
         <h2>{t('inbox.home.needs', { n: itens.length })}</h2>
-        <button type="button" className="ini-link" onClick={() => vai(`/w/${ws}/caixa`)}>
+        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/caixa`)}>
           {t('inbox.home.openInbox')}
         </button>
       </div>
@@ -225,7 +264,7 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
     try {
       await api.decide(ws, id, d, paraSempre, como, ap?.versao, resto)
     } catch (e) {
-      setErro(erroDaDecisao(e, () => recarrega().catch(() => {})))
+      setErro(decisionError(e, () => reload().catch(() => {})))
     } finally {
       setOcupado(false)
     }
@@ -244,7 +283,7 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
     },
     { ligado: target !== null },
   )
-  if (ap && cofre) return <FormSegredo aprovacao={ap} compacto />
+  if (ap && cofre) return <FormSecret aprovacao={ap} compacto />
   const recusar = (
     <button type="button" className="cxa-botao recusar" disabled={ocupado} onClick={() => decide('declined')}>
       {teclado && (
@@ -330,7 +369,7 @@ function PedidoRapido() {
       await api.envia(ws, c.id, texto.trim(), null, anexos)
       setPedido('')
       setArquivos([])
-      vai(`/w/${ws}/c/${c.id}`)
+      go(`/w/${ws}/c/${c.id}`)
     } catch (e) {
       setErro((e as Error).message)
     } finally {
@@ -391,7 +430,7 @@ function PedidoRapido() {
             muda={setPara}
           />
         </span>
-        <BotaoDitar ws={ws} campo={campoPedido} texto={pedido} muda={setPedido} />
+        <DictateButton ws={ws} campo={campoPedido} texto={pedido} muda={setPedido} />
         <button type="submit" className="ini-enviar" aria-label={t('inbox.send')} disabled={!podeEnviar}>
           <Icone nome="enviar" tamanho={18} />
         </button>
@@ -456,7 +495,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
               <button
                 type="button"
                 className="ini-agora-abre"
-                onClick={() => c && vai(`/w/${ws}/c/${c}${e.threadId ? `/t/${e.threadId}` : ''}`)}
+                onClick={() => c && go(`/w/${ws}/c/${c}${e.threadId ? `/t/${e.threadId}` : ''}`)}
               >
                 <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={40} />
                 <span className="ini-textos">
@@ -499,7 +538,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
               : `${t('inbox.now.more', { n: escondidas })}${naFila ? t('inbox.now.moreQueued', { n: naFila }) : ''}`}
           </button>
         )}
-        <button type="button" className="ini-agora-rodape" onClick={() => vai(`/w/${ws}/trabalho/operacao`)}>
+        <button type="button" className="ini-agora-rodape" onClick={() => go(`/w/${ws}/trabalho/operacao`)}>
           <span className="ini-estica">
             {[naFila ? t('inbox.now.inQueue', { n: naFila }) : '', t('inbox.now.free', { n: livres })]
               .filter(Boolean)
@@ -513,7 +552,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
   )
 }
 
-function Hoje({ rotinas }: { rotinas: RotinaD[] }) {
+function Hoje({ rotinas }: { rotinas: RoutineDetail[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
@@ -546,7 +585,7 @@ function Hoje({ rotinas }: { rotinas: RotinaD[] }) {
           const a = agentes.find((x) => x.id === r.agenteId)
           return (
             <li key={r.id}>
-              <button type="button" onClick={() => vai(`/w/${ws}/trabalho/rotinas`)}>
+              <button type="button" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
                 <span className="ini-hora">{hora(em)}</span>
                 <span className={`ini-nome ${estado === 'done' ? 'feito' : ''}`}>{r.nome}</span>
                 {a && (
@@ -573,7 +612,7 @@ function Entregas({ entregas }: { entregas: Delivery[] }) {
     <section className="ini-secao" aria-label={t('inbox.files.label')}>
       <div className="ini-titulo leve">
         <h2>{t('inbox.files.label')}</h2>
-        <button type="button" className="ini-link" onClick={() => vai(`/w/${ws}/biblioteca/arquivos`)}>
+        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/biblioteca/arquivos`)}>
           {t('inbox.files.all')}
         </button>
       </div>
@@ -603,7 +642,7 @@ function AvisoDoLimite() {
   if (!uso?.limite || uso.gasto < uso.limite * 0.8) return null
   const no = uso.gasto >= uso.limite
   const v = (x: number) =>
-    `US$ ${x.toLocaleString(idiomaAtual(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    `US$ ${x.toLocaleString(currentLanguage(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return (
     <output className={`aviso-limite ${no ? 'no' : 'perto'}`}>
       <Icone nome="aviso" tamanho={16} />
@@ -616,7 +655,7 @@ function AvisoDoLimite() {
             : t('inbox.limit.goOn')
           : t('inbox.limit.left', { valor: v(uso.limite - uso.gasto) })}
       </span>
-      <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/equipe/governanca`)}>
+      <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/equipe/governanca`)}>
         {t('inbox.limit.view')}
       </button>
     </output>

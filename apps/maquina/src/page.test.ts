@@ -1,0 +1,147 @@
+import { describe, expect, test } from 'bun:test'
+import { argsWithoutScreen, jsPreencher, keyboardEvents, mouseEvents } from './page'
+import { pngSize } from './screen'
+
+/** Roda o script da página num DOM mínimo: um só campo, do tipo dado. */
+function exec(
+  js: string,
+  type: string,
+  hostname = 'x.com',
+  how: { select?: boolean; editavel?: boolean } = {},
+) {
+  class Field {
+    _v = ''
+    get value() {
+      return this._v
+    }
+    set value(v: string) {
+      this._v = v
+    }
+    type = type
+    name = 'q'
+    placeholder = ''
+    form = null
+    isContentEditable = how.editavel ?? false
+    labels = null
+    innerText = ''
+    getAttribute() {
+      return null
+    }
+    getBoundingClientRect() {
+      return { width: 10, height: 10 }
+    }
+    scrollIntoView() {}
+    focus() {}
+    dispatchEvent() {}
+  }
+  class Other {}
+  const field = new Field()
+  const document = { querySelector: () => field, querySelectorAll: () => [field] }
+  const body = `const HTMLInputElement = ${how.select ? 'Outro' : 'Campo'}; const HTMLTextAreaElement = Outro; const HTMLSelectElement = Outro
+    return ${js}`
+  const r = new Function('document', 'location', 'Campo', 'Outro', 'Event', 'KeyboardEvent', body)(
+    document,
+    { hostname },
+    Field,
+    Other,
+    Event,
+    Event,
+  )
+  return { r, campo: field }
+}
+
+describe('jsPreencher with type (cofre_digitar)', () => {
+  test('the password only goes into a password field', () => {
+    expect(() => exec(jsPreencher('q', 'segredo', false, 'senha'), 'text')).toThrow(
+      'the password only goes in a password field',
+    )
+    const ok = exec(jsPreencher('q', 'segredo', false, 'senha'), 'password')
+    expect(ok.campo.value).toBe('segredo')
+  })
+
+  test('the username does not go into a password field', () => {
+    expect(() => exec(jsPreencher('q', 'ana', false, 'usuario'), 'password')).toThrow(
+      'the username does not go in a password field',
+    )
+    expect(exec(jsPreencher('q', 'ana', false, 'usuario'), 'text').campo.value).toBe('ana')
+  })
+
+  test('without a type (navegador_preencher) nothing changes', () => {
+    expect(exec(jsPreencher('q', 'x', false), 'text').campo.value).toBe('x')
+  })
+
+  test('the vault item only applies on its own site', () => {
+    const js = jsPreencher('q', 'segredo', false, 'senha', 'banco.com')
+    expect(() => exec(js, 'password', 'evil.com')).toThrow('not valid for the site')
+    expect(() => exec(js, 'password', 'banco.com.evil.com')).toThrow('not valid for the site')
+    expect(exec(js, 'password', 'banco.com').campo.value).toBe('segredo')
+    expect(exec(js, 'password', 'www.banco.com').campo.value).toBe('segredo')
+  })
+
+  test('select, textarea and contenteditable do not receive a vault value', () => {
+    const js = jsPreencher('q', 'segredo', false, 'senha')
+    expect(() => exec(js, 'password', 'x.com', { select: true })).toThrow(
+      'only fills text or password fields',
+    )
+    expect(() => exec(js, 'password', 'x.com', { editavel: true })).toThrow(
+      'only fills text or password fields',
+    )
+    const u = jsPreencher('q', 'ana', false, 'usuario')
+    expect(() => exec(u, 'text', 'x.com', { select: true })).toThrow('only fills text or password fields')
+    expect(() => exec(u, 'text', 'x.com', { editavel: true })).toThrow('only fills text or password fields')
+  })
+})
+
+describe('headless browser', () => {
+  test('opens without a window, with the agent profile and never over a network port', () => {
+    const a = argsWithoutScreen('/p/.navegador', 'https://x.com', 1280, 800)
+    expect(a).toContain('--headless=new')
+    expect(a).toContain('--user-data-dir=/p/.navegador')
+    expect(a).toContain('--window-size=1280,800')
+    expect(a.at(-1)).toBe('https://x.com')
+    expect(a.some((x) => x.startsWith('--remote-debugging-port'))).toBe(false)
+    expect(a).not.toContain('--no-sandbox')
+    expect(argsWithoutScreen('/p', 'https://x.com', 1, 1, true)).toContain('--no-sandbox')
+  })
+
+  test('a click becomes move, press and release at the same point', () => {
+    const ev = mouseEvents({ acao: 'clicar', x: 10.4, y: 20.6 })
+    expect(ev.map((e) => e.params.type)).toEqual(['mouseMoved', 'mousePressed', 'mouseReleased'])
+    expect(ev.every((e) => e.params.x === 10 && e.params.y === 21)).toBe(true)
+    expect(ev[1]?.params.button).toBe('left')
+  })
+
+  test('dragging releases at the destination, and scrolling respects the direction', () => {
+    const drag = mouseEvents({ acao: 'arrastar', x: 1, y: 1, ate: { x: 50, y: 60 } })
+    expect(drag.at(-1)?.params).toMatchObject({ type: 'mouseReleased', x: 50, y: 60 })
+    expect(mouseEvents({ acao: 'rolar', direcao: 'cima', quantidade: 2 })[0]?.params).toMatchObject({
+      type: 'mouseWheel',
+      deltaY: -200,
+      deltaX: 0,
+    })
+    expect(() => mouseEvents({ acao: 'chutar' })).toThrow('unknown mouse action')
+  })
+
+  test('named keys and combinations become events; an unknown one errors', () => {
+    const enter = keyboardEvents('Return')
+    expect(enter.map((e) => e.params.type)).toEqual(['keyDown', 'keyUp'])
+    expect(enter[0]?.params).toMatchObject({ key: 'Enter', windowsVirtualKeyCode: 13, text: '\r' })
+    const everything = keyboardEvents('ctrl+a')[0]?.params
+    expect(everything).toMatchObject({ key: 'a', code: 'KeyA', modifiers: 2 })
+    // com ctrl a tecla não digita a letra
+    expect(everything?.text).toBeUndefined()
+    expect(keyboardEvents('shift+Tab')[0]?.params).toMatchObject({ key: 'Tab', modifiers: 8 })
+    expect(keyboardEvents('Tab Tab')).toHaveLength(4)
+    expect(() => keyboardEvents('F13')).toThrow('unknown key')
+    expect(() => keyboardEvents('hiper+a')).toThrow('unknown key')
+  })
+})
+
+describe('tamanhoDoPng', () => {
+  test('reads width and height from the header; anything that is not a PNG returns null', () => {
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEklEQVR4nGNgYGD4z8DAwMDAAAAJAAH/6+R0AAAAAElFTkSuQmCC'
+    expect(pngSize(png)).toEqual({ largura: 3, altura: 2 })
+    expect(pngSize(Buffer.from('this is not an image at all, just long text').toString('base64'))).toBeNull()
+  })
+})

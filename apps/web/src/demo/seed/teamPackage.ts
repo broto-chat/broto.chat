@@ -75,7 +75,7 @@ export function seedTeam() {
       instrucoes:
         'Test every new screen on mobile and on desktop. Open a task for each problem, with the steps to reproduce.',
       provedor: 'openai',
-      modelo: 'gpt-5-mini',
+      modelo: 'gpt-6.1-terra',
       acessos: { comandos: 'ler' },
     },
     t0 - 10 * DAY,

@@ -7,6 +7,7 @@ import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { Etiqueta, quando } from '../../primitivas/base'
+import { estadoDoTrabalho } from './estadoDoTrabalho'
 import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
 import { RegrasDoContrato } from './RegrasDoContrato'
@@ -15,12 +16,6 @@ const PRIORIDADE: Record<QueuePriority, Chave> = {
   conversa: 'work.operation.priority.chat',
   tarefa: 'work.operation.priority.task',
   outro: 'work.operation.priority.other',
-}
-
-const ESTADO_DO_TRABALHO: Record<string, { rotulo: Chave; papel: 'ao-vivo' | 'atencao' | 'neutro' }> = {
-  rodando: { rotulo: 'work.operation.state.running', papel: 'ao-vivo' },
-  esperando: { rotulo: 'work.operation.state.waiting', papel: 'atencao' },
-  na_fila: { rotulo: 'work.operation.state.queued', papel: 'neutro' },
 }
 
 const pct = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%`
@@ -83,7 +78,7 @@ export function Operacao() {
         <h3 className="pequeno discreto">{t('work.operation.agents')}</h3>
         <ul className="operacao-agentes">
           {p.agentes.map((a) => {
-            const e = a.trabalho ? ESTADO_DO_TRABALHO[a.trabalho.estado] : null
+            const e = a.trabalho ? estadoDoTrabalho(a.trabalho.estado) : null
             return (
               <li key={a.id}>
                 <button type="button" onClick={() => vai(`/w/${ws}/a/${a.id}/visao`)}>

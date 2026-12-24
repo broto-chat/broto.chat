@@ -19,6 +19,8 @@ export const funcao: Funcao = {
     'ajustes-ia-uso',
     'ajustes-ia-claude',
     'ajustes-ia-voz',
+    'ajustes-ia-agentes',
+    'ajustes-convites',
     'ajustes-apps',
     'ajustes-app-detalhe',
     'ajustes-maquinas',

@@ -1,6 +1,4 @@
 export const ajustesConta = {
-  'settings.account.toPhone': 'To sign in on your phone, with no password to type: ',
-  'settings.account.toPhoneLink': 'Where Broto runs › Phone',
   'settings.account.title': 'Your account',
   'settings.account.profile': 'Profile',
   'settings.account.photo.title': 'Photo',
@@ -109,4 +107,9 @@ export const ajustesConta = {
     "Alerts use your browser's service. The conversation content does not go through it.",
   'settings.notifications.push.testSent': 'Sent. It should arrive in a moment.',
   'settings.notifications.push.testMissed': 'It did not arrive. Try again.',
+  'settings.account.intro': 'How you sign in and where you are signed in.',
+  'settings.account.edit': 'Edit',
+  'settings.account.done': 'Done',
+  'settings.account.signOutHere': 'Sign out of this browser',
+  'settings.account.pairHint': 'The QR lasts 2 minutes and works once.',
 } as const

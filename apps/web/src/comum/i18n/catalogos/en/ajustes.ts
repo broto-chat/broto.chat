@@ -1,5 +1,5 @@
 export const ajustes = {
-  'settings.appearance.title': 'Appearance',
+  'settings.appearance.title': 'Preferences',
   'settings.theme.title': 'Theme',
   'settings.theme.hint': 'Dark is the default. Applies only to you, in this browser.',
   'settings.theme.system': 'System',
@@ -7,4 +7,11 @@ export const ajustes = {
   'settings.theme.light': 'Light',
   'settings.language.title': 'Language',
   'settings.language.hint': 'The language of the screens and of the agents you look after.',
+  'settings.appearance.intro': 'Only for you. The team does not see or change it.',
+  'settings.appearance.section': 'Appearance',
+  'settings.appearance.conversation': 'Conversation',
+  'settings.appearance.shortcuts': 'Shortcuts',
+  'settings.appearance.keyboard': 'Keyboard shortcuts',
+  'settings.background.title': 'Conversation background',
+  'settings.background.hint': 'Applies to every conversation. Stays in this browser.',
 } as const

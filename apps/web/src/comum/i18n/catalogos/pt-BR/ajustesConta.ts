@@ -1,8 +1,6 @@
 import type { ajustesConta as en } from '../en/ajustesConta'
 
 export const ajustesConta: Record<keyof typeof en, string> = {
-  'settings.account.toPhone': 'Para entrar pelo celular, sem digitar senha: ',
-  'settings.account.toPhoneLink': 'Onde o broto roda › Celular',
   'settings.account.title': 'Sua conta',
   'settings.account.profile': 'Perfil',
   'settings.account.photo.title': 'Foto',
@@ -111,4 +109,9 @@ export const ajustesConta: Record<keyof typeof en, string> = {
     'Os avisos usam o serviço do seu navegador. O conteúdo da conversa não passa por ele.',
   'settings.notifications.push.testSent': 'Enviado. Deve chegar em instantes.',
   'settings.notifications.push.testMissed': 'Não chegou. Tente de novo.',
+  'settings.account.intro': 'Como você entra e onde está conectado.',
+  'settings.account.edit': 'Editar',
+  'settings.account.done': 'Pronto',
+  'settings.account.signOutHere': 'Sair deste navegador',
+  'settings.account.pairHint': 'O QR vale 2 minutos e só uma vez.',
 }

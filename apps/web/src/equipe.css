@@ -86,7 +86,6 @@
     transform: scale(var(--escala-entra));
   }
 }
-
 .modal-estreito {
   width: min(460px, 100%);
 }
@@ -144,7 +143,6 @@
 .menu-vazio {
   padding: 8px 10px;
 }
-
 .avatar-pessoa.voce {
   background: color-mix(in srgb, var(--ao-vivo) 30%, var(--superficie));
 }
@@ -235,7 +233,6 @@ label:has(> .caixinha:disabled):not(.desativada),
 label:has(> .caixinha:disabled) > .caixinha:disabled {
   opacity: 1;
 }
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -306,7 +303,6 @@ button.chip-agente:hover {
   margin-left: 4px;
   height: 20px;
 }
-
 .pagina.pagina-equipe {
   padding-top: 26px;
 }
@@ -357,7 +353,6 @@ button.chip-agente:hover {
 .carregando-equipe {
   padding: 40px 0;
 }
-
 .abas-lista {
   display: flex;
   gap: 18px;
@@ -379,7 +374,6 @@ button.chip-agente:hover {
   font-weight: 600;
   border-bottom-color: var(--texto);
 }
-
 .equipe-filtros,
 .uso-filtros {
   display: flex;
@@ -434,7 +428,6 @@ button.chip-agente:hover {
 .pilula-no:not(.sel) .pilula-n {
   color: var(--erro);
 }
-
 .tabela-equipe {
   border: 1px solid var(--linha);
   border-radius: 14px;
@@ -613,7 +606,6 @@ button.chip-agente:hover {
 .te-vazio-grupo {
   padding: 10px 16px 12px 52px;
 }
-
 .barra-lote {
   position: sticky;
   bottom: 14px;
@@ -641,7 +633,6 @@ button.chip-agente:hover {
   align-items: center;
   gap: 6px;
 }
-
 .uso-pessoa {
   display: flex;
   flex-direction: column;
@@ -683,7 +674,6 @@ button.chip-agente:hover {
 .nivel-no-limite strong {
   color: var(--erro);
 }
-
 .form-setor {
   display: flex;
   flex-direction: column;
@@ -832,7 +822,6 @@ label.linha-marcavel:hover {
   gap: 8px;
   margin-top: 4px;
 }
-
 .com-quem {
   display: flex;
   flex-direction: column;
@@ -874,7 +863,6 @@ label.linha-marcavel:hover {
   font-size: 13px;
   text-align: right;
 }
-
 .organograma-barra,
 .setores-barra,
 .governanca-barra {
@@ -1098,7 +1086,6 @@ label.linha-marcavel:hover {
 .org-vazio {
   padding: 4px 2px;
 }
-
 .mapa-lead {
   max-width: 760px;
   margin-bottom: 14px;
@@ -1292,7 +1279,6 @@ span.mapa-canal {
 .chip-canal.alvo {
   border-style: dashed;
 }
-
 .setores-barra p {
   max-width: 640px;
 }
@@ -1452,7 +1438,6 @@ span.mapa-canal {
 .setores-vazio h2 {
   font-size: 17px;
 }
-
 .uso-topo {
   display: flex;
   align-items: flex-end;
@@ -1595,7 +1580,6 @@ span.mapa-canal {
 .limites-leitura {
   max-width: 520px;
 }
-
 .nota-cargos {
   display: flex;
   align-items: center;
@@ -1697,7 +1681,6 @@ span.mapa-canal {
   opacity: 0.5;
   cursor: default;
 }
-
 .permissoes-canal {
   display: flex;
   flex-direction: column;
@@ -1794,7 +1777,6 @@ span.mapa-canal {
   gap: 10px;
   padding-top: 12px;
 }
-
 .campo-bloqueado {
   display: flex;
   align-items: center;
@@ -1836,7 +1818,6 @@ span.mapa-canal {
 .aviso-limite.no > .icone {
   color: var(--erro);
 }
-
 .te-abre:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1857,7 +1838,6 @@ span.mapa-canal {
   outline-offset: 2px;
   background: color-mix(in srgb, var(--ao-vivo) 7%, var(--superficie));
 }
-
 @media (max-width: 63.99rem) {
   .pagina.pagina-equipe {
     padding: 18px 14px 90px;
@@ -1974,7 +1954,6 @@ span.mapa-canal {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
-
 .governanca-barra .link-botao {
   display: inline-flex;
   align-items: center;
@@ -1986,60 +1965,74 @@ span.mapa-canal {
   white-space: nowrap;
   flex: none;
 }
-
 @media (forced-colors: active) {
   .app-cartao,
-  .bolha,
-  .balao,
-  .menu,
-  .menu-mais,
-  .modal,
-  .busca,
-  .sugestoes,
-  .sugestoes-campo,
-  .dica-flutuante,
-  .aviso-tela,
-  .barra-lote,
-  .entrada-cartao,
-  .tela-grande,
-  .tela-demo-janela {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-  .segmentado button.sel,
-  .abas-pagina button.sel,
-  .vistas-equipe button.sel,
-  .tipo-maquina.sel,
-  .modo.sel,
-  .preset.sel,
-  .bolinha-cor.sel,
-  .calendario-dia.hoje,
-  .linha-msg.achada .bolha {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  .campo-busca:focus-within,
+    .bolha,
+    .balao,
+    .menu,
+    .menu-mais,
+    .modal,
+    .busca,
+    .sugestoes,
+    .sugestoes-campo,
+    .dica-flutuante,
+    .aviso-tela,
+    .barra-lote,
+    .entrada-cartao,
+    .tela-grande,
+    .tela-demo-janela {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
   .busca-conversa:focus-within,
-  .campo-pilula:focus-within,
-  .escolha.aberta,
-  .escolha:focus-visible,
-  .calendario-grade:focus-visible,
-  .menu-item:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 1px;
-  }
+    .campo-pilula:focus-within,
+    .escolha.aberta,
+    .escolha:focus-visible,
+    .calendario-grade:focus-visible,
+    .caixa-item.sel .caixa-textos:focus-visible,
+    .menu-item:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+  .segmentado button.sel,
+    .abas-pagina button.sel,
+    .vistas-equipe button.sel,
+    .tipo-maquina.sel,
+    .modo.sel,
+    .preset.sel,
+    .bolinha-cor.sel,
+    .calendario-dia.hoje,
+    .linha-msg.achada .bolha {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  .campo-busca:focus-within,
+    .busca-conversa:focus-within,
+    .campo-pilula:focus-within,
+    .escolha.aberta,
+    .escolha:focus-visible,
+    .calendario-grade:focus-visible,
+    .menu-item:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
   .busca-campo:focus-within {
-    outline: 2px solid Highlight;
-    outline-offset: 1px;
-  }
-  .campo-busca input:focus,
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
   .campo-pilula textarea:focus,
-  .busca-conversa input:focus,
-  .busca-campo input:focus {
-    outline: none;
-  }
+    .busca-conversa input:focus,
+    .busca-campo input:focus {
+      outline: none;
+    }
+  .campo-busca input:focus,
+    .campo-pilula textarea:focus,
+    .busca-conversa input:focus,
+    .busca-campo input:focus {
+      outline: none;
+    }
   .linha-msg.achada-atual .bolha {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
-  }
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
 }

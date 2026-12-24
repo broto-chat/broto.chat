@@ -1,13 +1,10 @@
 import { useRef, useState } from 'react'
+import { FUNDOS, type Fundo, fundoDe, mudaFundo, temProprio } from '../../comum/fundoConversa'
 import { type Chave, useT } from '../../comum/i18n'
+import { useFundos } from '../../comum/useFundos'
 import { useEvento } from '../../ganchos/evento'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
 import { Segmentado } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
-import { FUNDOS, type Fundo, fundoDe, lePrefs, mudaFundo, type PrefsFundo, temProprio } from './fundoConversa'
-
-const chave = (ws: string) => `broto:fundo:${ws}`
-const EVENTO = 'broto-fundo'
 
 const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   nenhum: 'chat.background.none',
@@ -15,29 +12,6 @@ const NOME_DO_FUNDO: Record<Fundo, Chave> = {
   brotos: 'chat.background.sprouts',
   ceu: 'chat.background.sky',
   cor: 'chat.background.color',
-}
-
-function le(ws: string): PrefsFundo {
-  try {
-    return lePrefs(localStorage.getItem(chave(ws)))
-  } catch {
-    return lePrefs(null)
-  }
-}
-
-export function useFundos(ws: string): [PrefsFundo, (p: PrefsFundo) => void] {
-  const [p, setP] = useState(() => le(ws))
-  useQuandoMuda([ws], () => setP(le(ws)))
-  useEvento('janela', 'storage', () => setP(le(ws)))
-  useEvento('janela', EVENTO, () => setP(le(ws)))
-  const guarda = (novo: PrefsFundo) => {
-    setP(novo)
-    try {
-      localStorage.setItem(chave(ws), JSON.stringify(novo))
-    } catch {}
-    window.dispatchEvent(new Event(EVENTO))
-  }
-  return [p, guarda]
 }
 
 export function SeletorFundo({ ws, conversaId }: { ws: string; conversaId: string }) {

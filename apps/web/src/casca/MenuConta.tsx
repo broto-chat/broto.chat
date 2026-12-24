@@ -1,8 +1,7 @@
-import { api } from '../cliente/api'
-import { rascunhos } from '../cliente/rascunhoNoAparelho'
 import { vai } from '../cliente/rota'
-import { fechaWorkspace, muda, useEstado } from '../cliente/store'
+import { useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
+import { saiDaConta } from '../comum/sair'
 import { useEvento } from '../ganchos/evento'
 import { Icone } from '../primitivas/Icone'
 
@@ -51,18 +50,7 @@ export function MenuConta({
         <hr />
         {item('pessoas', t('shell.account.yours'), () => ir('/ajustes/conta'))}
         {item('ajuda', t('shell.account.help'), atalhos)}
-        {item(
-          'sair',
-          t('shell.account.signOut'),
-          async () => {
-            await api.sair()
-            rascunhos.apagaDaConta(conta.pessoa?.id ?? '')
-            fechaWorkspace()
-            muda(() => ({ conta: { pessoa: null } }))
-            vai('/', true)
-          },
-          'perigo',
-        )}
+        {item('sair', t('shell.account.signOut'), () => saiDaConta(conta.pessoa?.id), 'perigo')}
       </div>
     </>
   )

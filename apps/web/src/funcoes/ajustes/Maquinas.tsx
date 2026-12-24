@@ -8,6 +8,7 @@ import { Broto } from '../../primitivas/Broto'
 import { Botao } from '../../primitivas/base'
 import { Escolha } from '../../primitivas/Escolha'
 import { Icone } from '../../primitivas/Icone'
+import { Menu } from '../../primitivas/Menu'
 import { DetalheMaquina } from './maquinas/DetalheMaquina'
 import { NovaNaNuvem } from './maquinas/NovaNaNuvem'
 import { TopoAjustes } from './TopoAjustes'
@@ -46,9 +47,38 @@ export function MaquinasSecao() {
     }
   }
 
+  const escolheTipo = (tipo: Machine['tipo']) => {
+    setNova(tipo)
+    setNome(
+      tipo === 'server'
+        ? t('settings.machines.thisServer')
+        : tipo === 'docker'
+          ? t('settings.machines.container')
+          : '',
+    )
+  }
+
   return (
     <>
-      <TopoAjustes titulo={t('settings.machines.title')} texto={t('settings.machines.hint')} />
+      <TopoAjustes titulo={t('settings.machines.title')} texto={t('settings.machines.hint')}>
+        {pode && (
+          <Menu
+            rotulo={t('settings.machines.addOne')}
+            classeBase="botao botao-principal botao-p"
+            gatilho={
+              <>
+                {t('settings.machines.addOne')}
+                <Icone nome="baixo" tamanho={14} />
+              </>
+            }
+            itens={TIPOS.filter((tp) => !tp.emBreve).map((tp) => ({
+              rotulo: tp.titulo,
+              icone: tp.icone,
+              faz: () => escolheTipo(tp.tipo),
+            }))}
+          />
+        )}
+      </TopoAjustes>
 
       {comando && (
         <section className="cartao aviso-comando">
@@ -220,16 +250,7 @@ export function MaquinasSecao() {
                 type="button"
                 className={`tipo-maquina ${nova === tp.tipo ? 'sel' : ''}`}
                 disabled={tp.emBreve}
-                onClick={() => {
-                  setNova(tp.tipo)
-                  setNome(
-                    tp.tipo === 'server'
-                      ? t('settings.machines.thisServer')
-                      : tp.tipo === 'docker'
-                        ? t('settings.machines.container')
-                        : '',
-                  )
-                }}
+                onClick={() => escolheTipo(tp.tipo)}
               >
                 <span className="maquina-icone">
                   <Icone nome={tp.icone} tamanho={18} />

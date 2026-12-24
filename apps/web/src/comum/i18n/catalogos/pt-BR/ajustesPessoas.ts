@@ -8,6 +8,7 @@ export const ajustesPessoas: Record<keyof typeof en, string> = {
   'settings.people.invite.title': 'Convidar',
   'settings.people.invite.placeholder': 'email@da-pessoa.com, outra@da-pessoa.com',
   'settings.people.invite.emailsLabel': 'E-mails de quem convidar, separados por vírgula',
+  'settings.people.invite.email': 'E-mail',
   'settings.people.invite.role': 'Papel',
   'settings.people.invite.memberHint': 'Conversa e usa os agentes',
   'settings.people.invite.adminHint': 'Também muda ajustes, cofre e máquinas',
@@ -56,4 +57,6 @@ export const ajustesPessoas: Record<keyof typeof en, string> = {
   'settings.people.view.workspaceDefault': 'Padrão do workspace ({escopo})',
   'settings.people.view.sectors': 'SETORES DE QUE FAZ PARTE',
   'settings.people.view.noSectors': 'Nenhum setor criado ainda.',
+  'settings.people.intro': 'Quem está no time e o que cada um vê.',
+  'settings.people.tab.invites': 'Convites',
 }

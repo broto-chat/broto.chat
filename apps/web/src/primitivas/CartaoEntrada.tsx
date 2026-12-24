@@ -13,18 +13,20 @@ export function TrioEntrada({
   olhar,
   ocupado,
   seguir,
+  grande,
 }: {
   expressao?: string
   olhar?: string | undefined
   ocupado?: boolean
   seguir?: boolean
+  grande?: boolean
 }) {
   return (
     <div className="trio" aria-hidden="true">
-      <Broto cor="ouro" tamanho={34} expressao="heureux" />
+      <Broto cor={grande ? 'bleu' : 'ouro'} tamanho={grande ? 56 : 34} expressao="heureux" />
       <Broto
-        cor="bleu"
-        tamanho={40}
+        cor={grande ? 'ouro' : 'bleu'}
+        tamanho={grande ? 72 : 40}
         estado={ocupado ? 'thinking' : 'idle'}
         seguir={seguir ?? false}
         interativo
@@ -32,7 +34,7 @@ export function TrioEntrada({
         expressao={expressao}
         olhar={olhar}
       />
-      <Broto cor="vert" tamanho={34} expressao="curieux" />
+      <Broto cor={grande ? 'violet' : 'vert'} tamanho={grande ? 56 : 34} expressao="curieux" />
     </div>
   )
 }
@@ -42,26 +44,28 @@ export function CartaoEntrada({
   passo,
   fora,
   semJardim,
+  simples,
   children,
 }: {
   cabecalho: ReactNode
   passo: string
   fora?: ReactNode
   semJardim?: boolean
+  simples?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="entrada">
+    <div className={simples ? 'entrada entrada-simples' : 'entrada'}>
       <div className="entrada-ceu" aria-hidden="true" />
       <div className="entrada-grama" aria-hidden="true" />
-      {!semJardim && <Jardim />}
+      {!semJardim && !simples && <Jardim />}
       <main className="entrada-cena">
         <div className="entrada-coluna">
           <section className="entrada-cartao" key={passo}>
             {cabecalho}
             {children}
           </section>
-          {fora && <p className="entrada-nota">{fora}</p>}
+          {fora && <div className="entrada-nota">{fora}</div>}
         </div>
       </main>
     </div>

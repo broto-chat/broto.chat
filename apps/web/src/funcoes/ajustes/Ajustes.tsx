@@ -34,38 +34,38 @@ import { SsoSecao } from './SsoSecao'
 import { ServidorSecao, useAtualizacaoServidor } from './servidor/Atualizacao'
 import { TimeSecao } from './TimeSecao'
 import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from './UsoSecao'
+import { VersaoNoRodape } from './VersaoNoRodape'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo?: Chave; itens: [string, Chave, string][] }[] = [
+const GRUPOS: { titulo: Chave; itens: [string, Chave, string][] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
       ['conta', 'settings.nav.account', 'usuario'],
-      ['aparencia', 'settings.nav.appearance', 'olho'],
+      ['aparencia', 'settings.nav.appearance', 'ajustes2'],
       ['notificacoes', 'settings.nav.notifications', 'sino'],
-    ],
-  },
-  {
-    titulo: 'settings.nav.team',
-    itens: [
-      ['inicio', 'settings.nav.overview', 'inicio'],
-      ['workspace', 'settings.nav.workspace', 'grade'],
-      ['pessoas', 'settings.nav.people', 'pessoas'],
-      ['cargos', 'settings.nav.roles', 'escudo'],
-      ['sso', 'settings.nav.sso', 'cadeado'],
-      ['historico', 'settings.nav.history', 'desfazer'],
-      ['auditoria', 'settings.nav.audit', 'historico'],
     ],
   },
   {
     titulo: 'settings.nav.agents',
     itens: [
       ['comportamento', 'settings.nav.behavior', 'bot'],
-      ['ia', 'settings.nav.ai', 'ia'],
-      ['apps', 'settings.nav.apps', 'tomada'],
+      ['autonomia', 'settings.nav.autonomy', 'escudo'],
+      ['ia', 'settings.nav.ai', 'chip'],
+      ['apps', 'settings.nav.apps', 'grade'],
       ['maquinas', 'settings.nav.machines', 'computador'],
       ['cofre', 'settings.nav.vault', 'cadeado'],
-      ['time', 'settings.nav.importExport', 'pilha'],
+    ],
+  },
+  {
+    titulo: 'settings.nav.team',
+    itens: [
+      ['inicio', 'settings.nav.overview', 'grafico'],
+      ['workspace', 'settings.nav.workspace', 'inicio'],
+      ['pessoas', 'settings.nav.people', 'pessoas'],
+      ['sso', 'settings.nav.sso', 'globo'],
+      ['historico', 'settings.nav.history', 'relogio'],
+      ['time', 'settings.nav.importExport', 'download'],
     ],
   },
 ]
@@ -77,6 +77,7 @@ const ANTIGAS: Record<string, [string, string?]> = {
   claude: ['ia', 'claude'],
   agentes: ['comportamento'],
   autonomia: ['comportamento', 'autonomia'],
+  uso: ['ia', 'uso'],
   provedores: ['ia'],
   contas: ['ia'],
 }
@@ -116,27 +117,47 @@ export function Ajustes({
     (caminho !== 'servidor' || comServidor) &&
     (caminho !== 'computador' || Boolean(ponteDoApp()))
   const achados = buscaAjustes(termo, podeAbrir)
+  const noMenu =
+    secao === 'comportamento' && sub === 'autonomia'
+      ? 'autonomia'
+      : secao === 'ia' && sub === 'claude'
+        ? 'claude'
+        : secao === 'cargos'
+          ? 'pessoas'
+          : secao === 'auditoria'
+            ? 'historico'
+            : secao
   return (
     <PaginaComNav
       titulo={t('settings.page.title')}
-      topo={
-        <input
-          className="busca-ajustes"
-          type="search"
-          value={termo}
-          onChange={(e) => setTermo(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setTermo('')
-            if (e.key === 'Enter' && achados[0]) {
-              vai(`/w/${ws}/ajustes/${achados[0].caminho}`)
-              setTermo('')
-            }
-          }}
-          placeholder={t('settings.page.searchPlaceholder')}
-          aria-label={t('settings.page.searchPlaceholder')}
-        />
+      antes={
+        <button type="button" className="ajustes-volta" onClick={() => vai(`/w/${ws}`)}>
+          <Icone nome="esquerda" tamanho={15} />
+          {t('settings.page.backToTeam')}
+        </button>
       }
-      atual={secao}
+      rodape={<VersaoNoRodape />}
+      topo={
+        <label className="busca-ajustes-caixa">
+          <Icone nome="busca" tamanho={15} />
+          <input
+            className="busca-ajustes"
+            type="search"
+            value={termo}
+            onChange={(e) => setTermo(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setTermo('')
+              if (e.key === 'Enter' && achados[0]) {
+                vai(`/w/${ws}/ajustes/${achados[0].caminho}`)
+                setTermo('')
+              }
+            }}
+            placeholder={t('settings.page.searchPlaceholder')}
+            aria-label={t('settings.page.searchPlaceholder')}
+          />
+        </label>
+      }
+      atual={noMenu}
       raiz={raiz}
       ir={(k) => {
         setTermo('')
@@ -146,18 +167,19 @@ export function Ajustes({
       grupos={[
         ...GRUPOS,
         {
-          titulo: 'settings.nav.whereRuns' as Chave,
+          titulo: 'settings.nav.advanced' as Chave,
           itens: [
+            ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
-            ...(comServidor ? [['servidor', 'settings.nav.server', 'chip']] : []),
-            ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'computador']] : []),
+            ...(comServidor ? [['servidor', 'settings.nav.server', 'servidor']] : []),
+            ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
           ] as [string, Chave, string][],
         },
       ]
         .map((g) => ({
-          ...(g.titulo ? { titulo: t(g.titulo) } : {}),
+          titulo: t(g.titulo),
           itens: g.itens
-            .filter(([k]) => pode(k))
+            .filter(([k]) => pode(k === 'autonomia' ? 'comportamento' : k === 'claude' ? 'ia' : k))
             .map(([k, nome, i]) => ({ chave: k, rotulo: t(nome), icone: i })),
         }))
         .flatMap((g) => (termo.trim() ? [] : [g]))
@@ -188,14 +210,13 @@ export function Ajustes({
               </>
             )}
             {secao === 'comportamento' && (sub === 'autonomia' ? <AutonomiaSecao /> : <PadroesDosAgentes />)}
-            {secao === 'ia' && <IaSecao sub={sub} />}
+            {(secao === 'ia' || secao === 'claude') && <IaSecao sub={secao === 'claude' ? 'claude' : sub} />}
             {secao === 'apps' && <AppsSecao sub={sub} id={id} />}
             {secao === 'github' && <AppsSecao sub="github" />}
             {secao === 'maquinas' && <MaquinasSecao />}
             {secao === 'cofre' && <CofreSecao />}
             {secao === 'time' && <TimeSecao />}
-            {secao === 'uso' && <IaSecao sub="uso" />}
-            {secao === 'pessoas' && <PessoasSecao />}
+            {secao === 'pessoas' && <PessoasSecao aba={sub === 'convites' ? 'convites' : 'pessoas'} />}
             {secao === 'cargos' && <CargosSecao />}
             {secao === 'sso' && <SsoSecao />}
             {secao === 'historico' && <HistoricoSecao />}
@@ -486,7 +507,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
 
   return (
     <>
-      <header className="ajustes-topo">
+      <header className={semTopo ? 'uso-controles' : 'ajustes-topo'}>
         {semTopo ? <span className="espaco" /> : <h2>{t('settings.usage.title')}</h2>}
         <span className="linha">
           <Segmentado

@@ -1,8 +1,6 @@
 import type { AppBridge, AppScope, ComputerState } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useCallback, useState } from 'react'
-import { api } from '../../client/api'
-import { useCan, useEstado } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useComputerChanges } from '../../hooks/bridge'
 import { useInterval } from '../../hooks/teamPackage'
@@ -14,6 +12,7 @@ import { noticesNotify } from '../../primitives/Notices'
 import { buildParts, textForCopy } from './buildLine'
 import { Activity, OApp } from './LocalServer'
 import { NotchScreens, NotchSize } from './NotchSettings'
+import { WhoUsesComputer } from './WhoUsesComputer'
 
 export const appBridge = () => (window as unknown as { brotoApp?: AppBridge }).brotoApp?.computador
 
@@ -25,10 +24,12 @@ export function ComputerSection() {
   const [e, setE] = useState<ComputerState | null>(null)
   const [tab, setTab] = useState<Tab>('geral')
   const [error, setError] = useState('')
-  const reload = useCallback(() => {
-    pc?.estado()
-      .then(setE)
-      .catch((x) => setError((x as Error).message))
+  const reload = useCallback(async () => {
+    try {
+      if (pc) setE(await pc.estado())
+    } catch (x) {
+      setError((x as Error).message)
+    }
   }, [pc])
   useComputerChanges(pc, reload)
   useInterval(reload, pc ? 5000 : null)
@@ -76,7 +77,7 @@ export function ComputerSection() {
         </div>
       </header>
       <Segmented rotulo={t('settings.computer.parts')} valor={tab} opcoes={tabs} muda={setTab} />
-      {tab === 'geral' && <General e={e} pc={pc} />}
+      {tab === 'geral' && <General e={e} pc={pc} reload={reload} />}
       {tab === 'pastas' && <Folders e={e} pc={pc} />}
       {tab === 'servidor' && <Server e={e} pc={pc} />}
       {tab === 'atividade' && <Activity e={e} />}
@@ -156,7 +157,7 @@ const LABEL_SCOPE: Record<AppScope['tipo'], Key> = {
   endereco: 'settings.computer.reach.tag.address',
 }
 
-function General({ e, pc }: { e: ComputerState; pc: Bridge }) {
+function General({ e, pc, reload }: { e: ComputerState; pc: Bridge; reload: () => Promise<void> }) {
   const { t } = useT()
   const mac = e.plataforma === 'darwin'
   const permissionLabel = (state: string) => {
@@ -199,7 +200,7 @@ function General({ e, pc }: { e: ComputerState; pc: Bridge }) {
           {mac && <p className="discreto pequeno">{t('settings.computer.perm.macHint')}</p>}
         </section>
       )}
-      <WhoUse e={e} pc={pc} />
+      <WhoUsesComputer e={e} pc={pc} reload={reload} />
       <section className="grupo-ajustes">
         <h3>{t('settings.computer.ready')}</h3>
         <div className="lista-ajustes">
@@ -321,104 +322,6 @@ function AppsWithoutCall({ lista, pc }: { lista: string[]; pc: Bridge }) {
         ))}
       </ul>
     </Line>
-  )
-}
-
-function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
-  const { t } = useT()
-  const panel = useEstado((s) => s.painel)
-  const canMachines = useCan('maquinas.gerenciar')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  if (!panel) return null
-  const ws = panel.workspace
-  const fromHere = e.maquinas.find((m) => m.workspaceId === ws.id)
-  const other = e.maquinas.filter((m) => m.workspaceId !== ws.id)
-  const agentName = (id: string) =>
-    panel.agentes.find((a) => a.id === id)?.nome ?? t('settings.computer.anAgent')
-  const release = async () => {
-    setError('')
-    setBusy(true)
-    try {
-      const r = await api.criaMaquina(ws.id, { nome: e.nome, tipo: 'connected' })
-      if (!r.token) throw new Error(t('settings.computer.noToken'))
-      const x = await pc.ligaMaquina({
-        workspaceId: ws.id,
-        workspaceNome: ws.nome,
-        maquinaId: r.maquina.id,
-        token: r.token,
-        ligada: true,
-      })
-      if (!x.ok) throw new Error(x.erro)
-    } catch (x) {
-      setError((x as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="grupo-ajustes">
-      <h3>{t('settings.computer.who.title')}</h3>
-      <div className="lista-ajustes">
-        <Line
-          titulo={ws.nome}
-          texto={
-            fromHere
-              ? t('settings.computer.who.yes', {
-                  conectando:
-                    fromHere.ligada && !fromHere.conectada ? t('settings.computer.who.connecting') : '',
-                })
-              : t('settings.computer.who.no')
-          }
-        >
-          {fromHere ? (
-            <span className="linha">
-              <Interruptor
-                rotulo={t('settings.computer.who.agentsOf', { nome: ws.nome })}
-                ligado={fromHere.ligada}
-                muda={(v) => pc.ligaMaquina({ ...fromHere, ligada: v })}
-              />
-            </span>
-          ) : (
-            <Button pequeno tipo="principal" disabled={!canMachines || busy} onClick={release}>
-              {busy ? t('settings.computer.who.releasing') : t('settings.computer.who.release')}
-            </Button>
-          )}
-        </Line>
-        {other.map((m) => (
-          <Line key={m.workspaceId} titulo={m.workspaceNome} texto={t('settings.computer.who.other')}>
-            <span className="linha">
-              <Interruptor
-                rotulo={t('settings.computer.who.agentsOfOther', { nome: m.workspaceNome })}
-                ligado={m.ligada}
-                muda={(v) => pc.ligaMaquina({ ...m, ligada: v })}
-              />
-              <Button pequeno tipo="fantasma" onClick={() => pc.esqueceMaquina(m.workspaceId)}>
-                {t('settings.computer.who.forget')}
-              </Button>
-            </span>
-          </Line>
-        ))}
-      </div>
-      {!fromHere && !canMachines && <p className="discreto pequeno">{t('settings.computer.who.needPerm')}</p>}
-      {error && <p className="erro-texto pequeno">{error}</p>}
-      {e.emUso.length > 0 && (
-        <div className="em-uso">
-          <Broto cor="ouro" tamanho={22} estado="working" />
-          <span>
-            {e.emUso
-              .map(
-                (u) =>
-                  `${u.workspaceId === ws.id ? agentName(u.agente) : t('settings.computer.anAgent')}: ${u.acao}`,
-              )
-              .join(' · ')}
-          </span>
-          <Button pequeno tipo="perigo" icone="parar" onClick={() => pc.paraTodas()}>
-            {t('settings.computer.who.stopAll')}
-          </Button>
-        </div>
-      )}
-    </section>
   )
 }
 

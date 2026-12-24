@@ -199,11 +199,14 @@ export const ensure = <T>(x: T | null | undefined, msg = 'Not found.'): T => {
   return x
 }
 
+const withoutMachines =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).get('recusada') === 'permissao'
+
 export function panel() {
   return {
     workspace: ws,
     cargo: eu.cargo,
-    permissoes: ALL_PERMISSIONS,
+    permissoes: ALL_PERMISSIONS.filter((p) => !withoutMachines || p !== 'maquinas.gerenciar'),
     escopo: 'tudo' as const,
     membros: demoMembers(),
     setores: [...departments].sort((a, b) => a.ordem - b.ordem),

@@ -81,6 +81,21 @@ export const settingsComputer: Record<keyof typeof en, string> = {
   'settings.computer.who.forget': 'Esquecer',
   'settings.computer.who.needPerm':
     'Liberar pede a permissão de gerenciar máquinas. Peça a quem cuida do time.',
+  'settings.computer.who.needsReconnect': 'Precisa reconectar',
+  'settings.computer.who.refused':
+    'Este computador perdeu o acesso ao workspace. Os agentes não conseguem usá-lo até ele ser reconectado.',
+  'settings.computer.who.reconnect': 'Reconectar',
+  'settings.computer.who.reconnecting': 'Reconectando…',
+  'settings.computer.who.retry': 'Tentar de novo',
+  'settings.computer.who.failed': 'Não deu para reconectar. {motivo}',
+  'settings.computer.who.tryInternet': 'Confira a internet e tente de novo.',
+  'settings.computer.who.reconnectPerm':
+    'Para reconectar, é preciso a permissão de gerenciar máquinas. Peça a quem cuida do time.',
+  'settings.computer.who.reconnected': 'Computador reconectado.',
+  'settings.computer.who.cameBackNew':
+    'Este computador voltou como uma máquina nova. Confira a máquina padrão e a dos agentes que usavam a antiga.',
+  'settings.computer.who.openMachines': 'Abrir Máquinas',
+  'settings.computer.who.otherRefused': 'Abra este workspace para reconectar o computador.',
   'settings.computer.who.stopAll': 'Parar todos',
   'settings.computer.folders.data': 'Dados do broto.chat',
   'settings.computer.folders.agents': 'Pastas dos agentes neste computador',

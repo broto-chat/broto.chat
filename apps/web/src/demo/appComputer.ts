@@ -1,4 +1,5 @@
 import type { AppBridge, ComputerState } from '@broto/types'
+import { machines } from './state'
 
 if (new URLSearchParams(location.search).has('app')) {
   const now = Date.now()
@@ -6,6 +7,7 @@ if (new URLSearchParams(location.search).has('app')) {
   const notify = () => {
     for (const f of listeners) f()
   }
+  const refusal = new URLSearchParams(location.search).get('recusada')
   const e: ComputerState = {
     plataforma: 'darwin',
     versao: '0.2.0',
@@ -91,8 +93,22 @@ if (new URLSearchParams(location.search).has('app')) {
         workspaceNome: 'Broto Team',
         maquinaId: 'mq-mac',
         ligada: true,
-        conectada: true,
+        conectada: refusal === null || refusal === 'outro',
+        recusada: refusal !== null && refusal !== 'outro',
       },
+      ...(refusal === 'outro'
+        ? [
+            {
+              servidor: 'http://localhost:47821',
+              workspaceId: 'estudio',
+              workspaceNome: 'Studio',
+              maquinaId: 'mq-estudio',
+              ligada: true,
+              conectada: false,
+              recusada: true,
+            },
+          ]
+        : []),
     ],
     emUso: [],
     ferramentas: [
@@ -129,6 +145,13 @@ if (new URLSearchParams(location.search).has('app')) {
       },
     ],
   }
+  const countNeeds = () => {
+    const missing = e.permissoes.filter(
+      (x) => x.estado === 'nao' && ['tela', 'acessibilidade'].includes(x.id),
+    )
+    e.pendencias = missing.length + e.maquinas.filter((m) => m.ligada && m.recusada).length
+  }
+  countNeeds()
   const change = (f: () => void) => async () => {
     f()
     notify()
@@ -145,7 +168,12 @@ if (new URLSearchParams(location.search).has('app')) {
       },
     },
     computador: {
-      estado: async () => structuredClone(e),
+      estado: async () => {
+        const mine = e.maquinas.find((m) => m.maquinaId === 'mq-mac')
+        const known = machines.find((m) => m.tipo === 'connected')
+        if (mine && known && refusal !== 'apagada') mine.maquinaId = known.id
+        return structuredClone(e)
+      },
       ouve: (f) => {
         listeners.add(f)
         return () => listeners.delete(f)
@@ -153,9 +181,7 @@ if (new URLSearchParams(location.search).has('app')) {
       pedePermissao: async (id) => {
         const p = e.permissoes.find((x) => x.id === id)
         if (p) p.estado = 'sim'
-        e.pendencias = e.permissoes.filter(
-          (x) => x.estado === 'nao' && ['tela', 'acessibilidade'].includes(x.id),
-        ).length
+        countNeeds()
         notify()
       },
       abreAjustesDoSistema: async () => {},
@@ -194,15 +220,24 @@ if (new URLSearchParams(location.search).has('app')) {
       },
       reinicia: async () => {},
       ligaMaquina: async (m) => {
+        if (refusal === 'erro' && m.token) return { ok: false, erro: 'spawn EACCES' }
+        const { token: _, ...saved } = m
         const x = e.maquinas.find((y) => y.workspaceId === m.workspaceId)
-        if (x) x.ligada = m.ligada
-        else e.maquinas.push({ servidor: e.endereco, ...m, conectada: true })
+        const next = { ...saved, conectada: m.ligada, recusada: false }
+        if (x) Object.assign(x, next)
+        else e.maquinas.push({ servidor: e.endereco, ...next })
+        countNeeds()
         notify()
         return { ok: true }
       },
-      esqueceMaquina: change(() => {}),
+      esqueceMaquina: async (workspaceId) => {
+        e.maquinas = e.maquinas.filter((m) => m.workspaceId !== workspaceId)
+        countNeeds()
+        notify()
+      },
       paraTodas: change(() => {
         for (const m of e.maquinas) m.ligada = false
+        countNeeds()
       }),
       trocaModo: async () => {},
       abre: async () => {},

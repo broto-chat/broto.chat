@@ -1,8 +1,8 @@
 import { cost, type Id, PRICE_VERSION } from '@broto/types'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 import { conexaoDoPlano, contaDoPlano, somaPeriodo, type UsoDoPlano } from '../usoPlano'
 
-export function rotas({ w, db, exige }: Contexto) {
+export function rotas({ w, db, exige }: RouteContext) {
   w.get('/usage', (c) => {
     exige(c, 'custos.ver')
     const dias = Math.min(90, Number(c.req.query('dias') ?? 7) || 7)

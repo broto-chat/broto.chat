@@ -1,7 +1,7 @@
-import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
 
-export function rotas({ app, db, apps }: Contexto) {
+export function rotas({ app, db, apps }: RouteContext) {
   app.get('/api/oauth/callback', async (c) => {
     const estado = c.req.query('state') ?? ''
     const codigo = c.req.query('code')

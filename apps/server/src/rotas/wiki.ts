@@ -1,11 +1,11 @@
 import { nomeDeSlug, slugLivre } from '@broto/engine'
 import { checkSensitive, forMarkdown, healthOf, ofMarkdown, type Workspace } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
-export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
+export function rotas({ w, db, avisa, exige, notasDoEscopo }: RouteContext) {
   const esquemaPagina = z.object({
     titulo: z.string().trim().min(1).max(120),
     corpo: z.string().max(60_000).default(''),
@@ -21,7 +21,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     resumo: z.string().trim().max(200).optional(),
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     setorId: z.string().nullable().optional(),
-    estado: enumeraAceitandoAntigo('pages.state', ['active', 'archived']).optional(),
+    estado: listAcceptingOld('pages.state', ['active', 'archived']).optional(),
   })
 
   const confereNota = (
@@ -32,7 +32,8 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
       [b.titulo, b.resumo, b.corpo].filter(Boolean).join('\n'),
       ws.ajustes.cerebro.nuncaGuardar,
     )
-    if (motivos.length) throw new ErroPedido(400, 'Cannot save: {reasons}.', { reasons: motivos.join('; ') })
+    if (motivos.length)
+      throw new RequestError(400, 'Cannot save: {reasons}.', { reasons: motivos.join('; ') })
   }
 
   w.get('/wiki', (c) => c.json(notasDoEscopo(c, db.pages(c.get('workspace').id))))
@@ -65,8 +66,8 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
   w.post('/wiki/:id/review', async (c) => {
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
-    const p = doWs(db.page(c.req.param('id')), ws)
-    const b = await corpo(c, z.object({ acao: z.enum(['aceitar', 'descartar']) }))
+    const p = ofWs(db.page(c.req.param('id')), ws)
+    const b = await body(c, z.object({ acao: z.enum(['aceitar', 'descartar']) }))
     const quem = { editorTipo: 'person' as const, editorId: c.get('pessoa').id }
     let nova: typeof p | null = p
     if (p.estado === 'suggested') {
@@ -87,7 +88,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
               ...quem,
             })
           : db.updatePage(p.id, { proposta: null, revisadaEm: p.revisadaEm, ...quem })
-    } else throw new ErroPedido(409, 'There is nothing to review in this note.')
+    } else throw new RequestError(409, 'There is nothing to review in this note.')
     db.register({
       workspaceId: ws.id,
       tipo: b.acao === 'aceitar' ? 'cerebro.aceito' : 'cerebro.descartado',
@@ -103,7 +104,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
   w.post('/wiki/:id/confirm', (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
-    const p = doWs(db.page(c.req.param('id')), ws)
+    const p = ofWs(db.page(c.req.param('id')), ws)
     const nova = db.updatePage(p.id, {
       revisadaEm: Date.now(),
       editorTipo: p.editorTipo,
@@ -129,7 +130,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         arquivos: z
@@ -177,17 +178,17 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
     return c.json({ criadas, atualizadas, recusadas })
   })
 
-  w.get('/wiki/:id', (c) => c.json(doWs(db.page(c.req.param('id')), c.get('workspace'))))
+  w.get('/wiki/:id', (c) => c.json(ofWs(db.page(c.req.param('id')), c.get('workspace'))))
 
   w.post('/wiki', async (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaPagina)
+    const b = await body(c, esquemaPagina)
     const base = b.slug || nomeDeSlug(b.titulo) || 'pagina'
     if (b.slug && db.pageBySlug(ws.id, b.slug))
-      throw new ErroPedido(409, 'The page {slug} already exists.', { slug: b.slug })
+      throw new RequestError(409, 'The page {slug} already exists.', { slug: b.slug })
     confereNota(ws, b)
-    if (b.setorId) doWs(db.department(b.setorId), ws)
+    if (b.setorId) ofWs(db.department(b.setorId), ws)
     const p = db.createPage({
       workspaceId: ws.id,
       slug: slugLivre(db, ws.id, base),
@@ -216,13 +217,13 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
   w.patch('/wiki/:id', async (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
-    const p = doWs(db.page(c.req.param('id')), ws)
-    const b = await corpo(c, esquemaPagina.partial())
-    if (b.slug !== undefined && !b.slug) throw new ErroPedido(400, 'Invalid address.')
+    const p = ofWs(db.page(c.req.param('id')), ws)
+    const b = await body(c, esquemaPagina.partial())
+    if (b.slug !== undefined && !b.slug) throw new RequestError(400, 'Invalid address.')
     if (b.slug && b.slug !== p.slug && db.pageBySlug(ws.id, b.slug))
-      throw new ErroPedido(409, 'The page {slug} already exists.', { slug: b.slug })
+      throw new RequestError(409, 'The page {slug} already exists.', { slug: b.slug })
     confereNota(ws, b)
-    if (b.setorId) doWs(db.department(b.setorId), ws)
+    if (b.setorId) ofWs(db.department(b.setorId), ws)
     const nova = db.updatePage(p.id, {
       ...b,
       editorTipo: 'person',
@@ -235,7 +236,7 @@ export function rotas({ w, db, avisa, exige, notasDoEscopo }: Contexto) {
   w.delete('/wiki/:id', (c) => {
     exige(c, 'wiki.editar')
     const ws = c.get('workspace')
-    const p = doWs(db.page(c.req.param('id')), ws)
+    const p = ofWs(db.page(c.req.param('id')), ws)
     db.deletePage(p.id)
     db.register({
       workspaceId: ws.id,

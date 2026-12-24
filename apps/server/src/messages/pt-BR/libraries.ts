@@ -1,4 +1,4 @@
-export const bibliotecas: Record<string, string> = {
+export const libraries: Record<string, string> = {
   'the file is larger than {max} KB': 'o arquivo passa de {max} KB',
   'the voice engine answered {status}': 'o motor de voz respondeu {status}',
   'Too many sign-ins in progress. Finish one or wait a few minutes.':

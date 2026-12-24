@@ -1,12 +1,12 @@
 import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { VoiceSituation, Workspace } from '@broto/types'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 import type { Log } from '../observabilidade'
 import { escolheMotorDeVoz, type MotorEscolhido, transcreve } from '../voz'
 import { lePcm, VozLocal } from '../vozLocal'
 
-export interface DepsVoz {
+export interface DepsVoice {
   db: Db
   cfg: Config
   log: Log
@@ -16,52 +16,60 @@ export interface DepsVoz {
   buscaVoz?: typeof fetch
 }
 
-export function criaVoz({ db, cfg, log, chaves, ambiente, buscaVoz, ...d }: DepsVoz): Contexto['voz'] {
-  const vozLocal = d.vozLocal ?? new VozLocal({ dataDir: cfg.DATA_DIR, log })
-  const motorDoWs = (ws: Workspace): MotorEscolhido | null =>
+export function createVoice({
+  db,
+  cfg,
+  log,
+  chaves,
+  ambiente,
+  buscaVoz,
+  ...d
+}: DepsVoice): RouteContext['voz'] {
+  const localVoice = d.vozLocal ?? new VozLocal({ dataDir: cfg.DATA_DIR, log })
+  const wsEngine = (ws: Workspace): MotorEscolhido | null =>
     escolheMotorDeVoz({
       motor: ws.ajustes.voz,
       chave: (n) => chaves.get(`${ws.id}:${n}`) || ambiente[n] || undefined,
       contas: db.aiAccounts(ws.id),
       chaveDaConta: (id) => chaves.get(`${ws.id}:conta-ia:${id}`) || '',
     })
-  const transcreveNoWs = async (
+  const transcribeInWs = async (
     ws: Workspace,
     audio: Uint8Array,
     mime: string,
-    contexto?: string,
+    context?: string,
   ): Promise<string | null> => {
-    const m = motorDoWs(ws)
+    const m = wsEngine(ws)
     if (!m) return null
     if (m.tipo === 'local') {
       const pcm = lePcm(audio)
-      if (!pcm || !vozLocal.pronto(m.modelo)) return null
-      return vozLocal.transcreve(m.modelo, pcm)
+      if (!pcm || !localVoice.pronto(m.modelo)) return null
+      return localVoice.transcreve(m.modelo, pcm)
     }
-    const nomes = [
+    const names = [
       ...db.voiceDictionary(ws.id),
       ...db.agents(ws.id).map((a) => a.nome),
       ...db.channels(ws.id).map((x) => x.nome),
     ]
     return transcreve(m, audio, mime, {
-      nomes,
-      ...(contexto ? { contexto } : {}),
+      nomes: names,
+      ...(context ? { contexto: context } : {}),
       ...(buscaVoz ? { busca: buscaVoz } : {}),
     })
   }
-  const situacaoVoz = (ws: Workspace): VoiceSituation => {
-    const m = motorDoWs(ws)
-    const transcreve = m ? m.tipo === 'api' || vozLocal.pronto(m.modelo) : false
+  const voiceSituation = (ws: Workspace): VoiceSituation => {
+    const m = wsEngine(ws)
+    const transcribe = m ? m.tipo === 'api' || localVoice.pronto(m.modelo) : false
     return {
-      transcreve,
+      transcreve: transcribe,
       motor: ws.ajustes.voz ?? null,
-      usando: m && transcreve ? m.descricao : null,
-      local: transcreve && m?.tipo === 'local',
-      localDisponivel: vozLocal.disponivel,
-      locais: vozLocal.modelos.map((id) => ({ id, situacao: vozLocal.situacao(id) })),
-      fala: vozLocal.situacao(vozLocal.modeloFala),
+      usando: m && transcribe ? m.descricao : null,
+      local: transcribe && m?.tipo === 'local',
+      localDisponivel: localVoice.disponivel,
+      locais: localVoice.modelos.map((id) => ({ id, situacao: localVoice.situacao(id) })),
+      fala: localVoice.situacao(localVoice.modeloFala),
       chaveGuardada: Boolean(chaves.get(`${ws.id}:VOZ_API_KEY`)),
     }
   }
-  return { local: vozLocal, situacao: situacaoVoz, motorDoWs, transcreve: transcreveNoWs }
+  return { local: localVoice, situacao: voiceSituation, motorDoWs: wsEngine, transcreve: transcribeInWs }
 }

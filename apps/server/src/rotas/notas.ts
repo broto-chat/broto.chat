@@ -1,15 +1,15 @@
 import { VERSION } from '@broto/config'
 import { pessoaDoPedido } from '../auth'
-import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
-import { ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { RequestError } from '../http/request'
 import { notasDaVersao, notasDesde } from '../notasVersao'
 import { comparaVersao } from '../saude'
 
-export function rotas({ app, db }: Contexto) {
+export function rotas({ app, db }: RouteContext) {
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
+    if (!p) throw new RequestError(401, 'Sign in to your account.')
     return p
   }
 

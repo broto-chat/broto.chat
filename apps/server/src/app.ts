@@ -12,25 +12,25 @@ import type { AgendaGoogle } from './agendaGoogle'
 import { Atualizador } from './atualizacao'
 import { pessoaDoPedido } from './auth'
 import type { Cifra } from './cifra'
+import { createAiAccounts, createKeys, environmentOf } from './composition/aiAccounts'
+import { createDiskLock } from './composition/diskLock'
+import { createApps, createBindings, createEngine, fillManagementHooks } from './composition/engine'
+import { createGithub } from './composition/github'
+import { createAgentDecider, createMachines, createTeamMachine } from './composition/machines'
+import { createNoticesOutsideApp } from './composition/notices'
+import { createTelegram } from './composition/telegram'
+import { createUsage } from './composition/usage'
+import { createVoice } from './composition/voice'
 import { criaEnviador, type Enviador } from './email'
 import { Central } from './eventos'
 import type { GithubApp } from './githubApp'
-import { registraAliasesDeRotas } from './http/aliases'
-import { idiomaDoPedido, textoDoErro, tr } from './http/idioma'
-import { ErroPedido, type Vars } from './http/pedido'
-import { criaPermissoes } from './http/permissoes'
-import { registraRotas } from './http/registro'
+import { registerRouteAliases } from './http/aliases'
+import { errorText, requestLanguage, tr } from './http/language'
+import { createPermissions } from './http/permissions'
+import { registerRoutes } from './http/registration'
+import { RequestError, type Vars } from './http/request'
 import { BloqueioTotp, ipDoPedido, Limitador, limitaPorIp } from './limite'
 import { LoginsClaude } from './loginClaude'
-import { criaAvisosForaDoApp } from './montagem/avisos'
-import { ambienteDe, criaChaves, criaContasIa } from './montagem/contasIa'
-import { criaGithub } from './montagem/github'
-import { criaMaquinaDoTime, criaMaquinas, criaQuemDecideAgente } from './montagem/maquinas'
-import { criaApps, criaLiga, criaMotor, preencheGanchosGestao } from './montagem/motor'
-import { criaTelegram } from './montagem/telegram'
-import { criaTravaDeDisco } from './montagem/travaDeDisco'
-import { criaUso } from './montagem/uso'
-import { criaVoz } from './montagem/voz'
 import { criaNuvens, type ProvedorNuvem } from './nuvem'
 import { caminhoSeguro, criaLog, type Log, Metricas, observa, RegistroErros } from './observabilidade'
 import { PreviasDeLink } from './previaLink'
@@ -80,16 +80,16 @@ export function criaApp(d: Dependencias) {
   const log = d.log ?? criaLog(cfg.LOG_NIVEL, cfg.LOG_FORMATO)
   const metricas = new Metricas()
   const erros = d.erros ?? new RegistroErros()
-  const { chaves, carregaChaves } = criaChaves(db, cifra)
+  const { chaves, carregaChaves } = createKeys(db, cifra)
   const loginsClaude =
     d.loginsClaude ??
     new LoginsClaude({ dataDir: cfg.DATA_DIR, bin: cfg.CLAUDE_BIN, novoId: () => aleatorio(12) })
-  const contas = criaContasIa({ db, cfg, chaves, loginsClaude, log, avisa: (ws, a) => avisa(ws, a) })
-  const ambiente = ambienteDe(cfg)
+  const contas = createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa: (ws, a) => avisa(ws, a) })
+  const ambiente = environmentOf(cfg)
   let tokenGithub: ((ws: Id) => Promise<string>) | null = null
   const apps =
     d.apps ??
-    criaApps({
+    createApps({
       db,
       cfg,
       cifra,
@@ -99,14 +99,14 @@ export function criaApp(d: Dependencias) {
         return tokenGithub(ws)
       },
     })
-  const permissoesDoPedido = criaPermissoes({ db, avisa: (ws, a) => avisa(ws, a) })
-  const quemDecideAgente = criaQuemDecideAgente(db, permissoesDoPedido.contextoDe)
-  const maquinas = criaMaquinas({ db, cfg, central, log, motor: () => motor, quemDecideAgente })
+  const permissoesDoPedido = createPermissions({ db, avisa: (ws, a) => avisa(ws, a) })
+  const quemDecideAgente = createAgentDecider(db, permissoesDoPedido.contextoDe)
+  const maquinas = createMachines({ db, cfg, central, log, motor: () => motor, quemDecideAgente })
   const ganchosGestao: GanchosGestao = {}
   let avisaDoMotor = (ws: Id, a: Notice) => central.avisa(ws, a)
   const motor =
     d.motor ??
-    criaMotor({
+    createEngine({
       db,
       cfg,
       cifra,
@@ -123,7 +123,7 @@ export function criaApp(d: Dependencias) {
       maquinaDoTime: (ws) => maquinaDoTime(ws),
     })
   const enviador = d.enviador ?? criaEnviador(cfg.SMTP_URL, cfg.SMTP_DE)
-  preencheGanchosGestao({
+  fillManagementHooks({
     ganchos: ganchosGestao,
     db,
     cfg,
@@ -133,7 +133,7 @@ export function criaApp(d: Dependencias) {
     maquinas,
     avisa: (ws, a) => avisa(ws, a),
   })
-  const { porEmail, empurra: empurraPush } = criaAvisosForaDoApp({
+  const { porEmail, empurra: empurraPush } = createNoticesOutsideApp({
     db,
     cfg,
     cifra,
@@ -142,7 +142,7 @@ export function criaApp(d: Dependencias) {
     permissoes: permissoesDoPedido,
     ...(d.buscaPush ? { buscaPush: d.buscaPush } : {}),
   })
-  const telegram = criaTelegram({
+  const telegram = createTelegram({
     db,
     cfg,
     cifra,
@@ -157,7 +157,7 @@ export function criaApp(d: Dependencias) {
   avisaDoMotor = avisa
 
   const app = new Hono<{ Variables: Vars }>()
-  registraAliasesDeRotas(app)
+  registerRouteAliases(app)
   app.use('*', observa(log, metricas))
   app.use('/api/*', async (c, next) => {
     const quem = pessoaDoPedido(c, db)
@@ -207,12 +207,12 @@ export function criaApp(d: Dependencias) {
     }),
   )
 
-  const travaDeDisco = criaTravaDeDisco({ db, cfg, central, log, motor, maquinas, relogios, disco: d.disco })
+  const travaDeDisco = createDiskLock({ db, cfg, central, log, motor, maquinas, relogios, disco: d.disco })
   app.use('/api/*', async (c, next) => {
     if (!travaDeDisco.travado || passaTravado(c.req.method, c.req.path)) return next()
     return c.json(
       {
-        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0, idiomaDoPedido(c)),
+        erro: textoDaTrava(travaDeDisco.estado.livre ?? 0, requestLanguage(c)),
         codigo: 'disco_cheio',
         disco: travaDeDisco.estado,
       },
@@ -221,7 +221,7 @@ export function criaApp(d: Dependencias) {
   })
 
   app.onError((erro, c) => {
-    if (erro instanceof ErroPedido) return c.json({ erro: textoDoErro(c, erro) }, erro.status)
+    if (erro instanceof RequestError) return c.json({ erro: errorText(c, erro) }, erro.status)
     log.error('unhandled error', {
       erro: describeError(erro),
       metodo: c.req.method,
@@ -236,7 +236,7 @@ export function criaApp(d: Dependencias) {
   const doApp = (c: Context) => {
     const t = c.req.header('x-broto-app') ?? ''
     const certo = cfg.APP_TOKEN ?? ''
-    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new ErroPedido(404, 'Not found.')
+    if (!certo || !timingSafeEqual(hashDe(t), hashDe(certo))) throw new RequestError(404, 'Not found.')
   }
 
   const DIR_MAQUINA = join(import.meta.dir, '..', '..', 'maquina')
@@ -247,7 +247,7 @@ export function criaApp(d: Dependencias) {
 
   const eu = (c: Parameters<typeof pessoaDoPedido>[0]) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
+    if (!p) throw new RequestError(401, 'Sign in to your account.')
     return p
   }
 
@@ -274,11 +274,11 @@ export function criaApp(d: Dependencias) {
 
   w.use('*', async (c, next) => {
     const p = pessoaDoPedido(c, db)
-    if (!p) throw new ErroPedido(401, 'Sign in to your account.')
+    if (!p) throw new RequestError(401, 'Sign in to your account.')
     const wsId = c.req.param('ws') ?? ''
     const cargo = db.role(wsId, p.id)
     const ws = db.workspace(wsId)
-    if (!cargo || !ws) throw new ErroPedido(404, 'Workspace not found.')
+    if (!cargo || !ws) throw new RequestError(404, 'Workspace not found.')
     c.set('pessoa', p)
     c.set('workspace', ws)
     c.set('cargo', cargo)
@@ -289,14 +289,14 @@ export function criaApp(d: Dependencias) {
     await next()
   })
 
-  const { precoDe, donoDe, usoDaPessoa, validaOrganizacao } = criaUso(db)
+  const { precoDe, donoDe, usoDaPessoa, validaOrganizacao } = createUsage(db)
   const previas =
     d.previas ??
     new PreviasDeLink({
       proibidos: ['localhost', '127.0.0.1', '::1', '0.0.0.0'].map((h) => `${h}:${cfg.PORT}`),
     })
 
-  const voz = criaVoz({
+  const voz = createVoice({
     db,
     cfg,
     log,
@@ -309,9 +309,9 @@ export function criaApp(d: Dependencias) {
   const nuvens = d.nuvens ?? criaNuvens()
 
   relogios.aCada(() => db.expireRecordings(), 60_000)
-  const liga = criaLiga({ db, apps, avisa })
+  const liga = createBindings({ db, apps, avisa })
 
-  const { entregaGithub, vigiaGithub, avisoRotinaGithub, ligaFerramentasGithub } = criaGithub({
+  const { entregaGithub, vigiaGithub, avisoRotinaGithub, ligaFerramentasGithub } = createGithub({
     db,
     apps,
     motor,
@@ -328,7 +328,7 @@ export function criaApp(d: Dependencias) {
   }
   tokenGithub = githubApp.token
 
-  const fundo = registraRotas({
+  const fundo = registerRoutes({
     app,
     w,
     cfg,
@@ -397,7 +397,7 @@ export function criaApp(d: Dependencias) {
     app.get('*', serveStatic({ root: cfg.WEB_DIR, rewriteRequestPath: () => '/index.html' }))
   }
 
-  const { maquinaDoTime, religaMaquinas } = criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa })
+  const { maquinaDoTime, religaMaquinas } = createTeamMachine({ db, cfg, cifra, log, maquinas, avisa })
 
   const confereContasIaAntigas = () => {
     for (const w of db.allWorkspaces()) fundo.confereEnderecosContasIa(w.id)

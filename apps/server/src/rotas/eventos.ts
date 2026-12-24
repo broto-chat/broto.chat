@@ -1,9 +1,9 @@
 import type { Id, Notice } from '@broto/types'
 import { streamSSE } from 'hono/streaming'
 import { avisoVisivel, MUDA_VISAO, type VisaoDoAviso } from '../avisoVisivel'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 
-export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, visao }: Contexto) {
+export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, visao }: RouteContext) {
   w.get('/events', (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa').id

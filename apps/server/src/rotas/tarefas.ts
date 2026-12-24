@@ -1,25 +1,25 @@
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
-export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
+export function rotas({ w, db, avisa, motor, doEscopo, exige }: RouteContext) {
   w.get('/tasks', (c) => c.json(doEscopo(c, db.tasks(c.get('workspace').id), (t) => t.agenteId)))
 
   w.post('/tasks', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'rotinas.criar')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         titulo: z.string().trim().min(1).max(200),
         descricao: z.string().max(10_000).default(''),
         agenteId: z.string().nullable().default(null),
         prazo: z.number().int().positive().nullable().default(null),
-        prioridade: enumeraAceitandoAntigo('tasks.priority', ['low', 'normal', 'high']).default('normal'),
+        prioridade: listAcceptingOld('tasks.priority', ['low', 'normal', 'high']).default('normal'),
       }),
     )
-    if (b.agenteId) doWs(db.agent(b.agenteId), ws)
+    if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
     const t = db.createTask({ workspaceId: ws.id, ...b, criadaPor: c.get('pessoa').id })
     avisa(ws.id, { tipo: 'tarefa', tarefa: t })
     return c.json(t, 201)
@@ -27,21 +27,21 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
 
   w.patch('/tasks/:id', async (c) => {
     const ws = c.get('workspace')
-    const t = doWs(db.task(c.req.param('id')), ws)
-    const b = await corpo(
+    const t = ofWs(db.task(c.req.param('id')), ws)
+    const b = await body(
       c,
       z.object({
         titulo: z.string().trim().min(1).max(200).optional(),
         descricao: z.string().max(10_000).optional(),
-        estado: enumeraAceitandoAntigo('tasks.state', ['todo', 'doing', 'review', 'done']).optional(),
+        estado: listAcceptingOld('tasks.state', ['todo', 'doing', 'review', 'done']).optional(),
         agenteId: z.string().nullable().optional(),
         prazo: z.number().int().positive().nullable().optional(),
-        prioridade: enumeraAceitandoAntigo('tasks.priority', ['low', 'normal', 'high']).optional(),
+        prioridade: listAcceptingOld('tasks.priority', ['low', 'normal', 'high']).optional(),
         arquivada: z.boolean().optional(),
         continuar: z.boolean().optional(),
       }),
     )
-    if (b.agenteId) doWs(db.agent(b.agenteId), ws)
+    if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
     const nova = db.updateTask(t.id, b)
     if (nova) avisa(ws.id, { tipo: 'tarefa', tarefa: nova })
     return c.json(nova)
@@ -49,8 +49,8 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
 
   w.post('/tasks/:id/comments', async (c) => {
     const ws = c.get('workspace')
-    const t = doWs(db.task(c.req.param('id')), ws)
-    const b = await corpo(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
+    const t = ofWs(db.task(c.req.param('id')), ws)
+    const b = await body(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
     const nova = db.commentTask(t.id, { autorTipo: 'person', autorId: c.get('pessoa').id, texto: b.texto })
     if (nova) avisa(ws.id, { tipo: 'tarefa', tarefa: nova })
     return c.json(nova, 201)
@@ -67,16 +67,16 @@ export function rotas({ w, db, avisa, motor, doEscopo, exige }: Contexto) {
   })
 
   w.delete('/tasks/:id', (c) => {
-    const t = doWs(db.task(c.req.param('id')), c.get('workspace'))
+    const t = ofWs(db.task(c.req.param('id')), c.get('workspace'))
     db.deleteTask(t.id)
     return c.json({ ok: true })
   })
 
   w.post('/tasks/:id/start', (c) => {
     const ws = c.get('workspace')
-    const t = doWs(db.task(c.req.param('id')), ws)
-    if (!t.agenteId) throw new ErroPedido(400, 'Pick an agent for the task.')
-    const a = doWs(db.agent(t.agenteId), ws)
+    const t = ofWs(db.task(c.req.param('id')), ws)
+    if (!t.agenteId) throw new RequestError(400, 'Pick an agent for the task.')
+    const a = ofWs(db.agent(t.agenteId), ws)
     const conv = t.conversaId ? db.conversation(t.conversaId) : motor.direct(ws.id, c.get('pessoa').id, a)
     const e = db.createRun({
       workspaceId: ws.id,

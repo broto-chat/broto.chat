@@ -2,7 +2,7 @@ import type { Db } from '@broto/db'
 import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/types'
 import { hashDoToken, novoTokenPessoal } from './auth'
 import type { Campos } from './falha'
-import { idiomaDaPessoa, traduzNoIdioma } from './http/idioma'
+import { personLanguage, translateInLanguage } from './http/language'
 
 type Cifra = { cifra(t: string): Promise<string>; decifra(t: string): Promise<string> }
 
@@ -62,9 +62,9 @@ export class PonteTelegram {
   private bots = new Map<Id, { token: string; usuario: string; para: AbortController }>()
   private t(pessoaId: Id | null, lingua: string | undefined, texto: string, campos?: Campos) {
     const idioma = pessoaId
-      ? idiomaDaPessoa(this.d.db.person(pessoaId))
+      ? personLanguage(this.d.db.person(pessoaId))
       : screenFirstLanguage(lingua ? [lingua] : [])
-    return traduzNoIdioma(idioma, texto, campos)
+    return translateInLanguage(idioma, texto, campos)
   }
 
   private codigos = new Map<string, { ws: Id; pessoaId: Id; agenteId: Id; ate: number }>()

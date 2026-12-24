@@ -1,20 +1,20 @@
 import { currentPath } from '@broto/types'
-import type { Roteador } from './contexto'
+import type { Roteador } from './context'
 
-export function registraAliasesDeRotas(app: Roteador) {
+export function registerRouteAliases(app: Roteador) {
   app.use('*', async (c, next) => {
-    const novo = currentPath(c.req.path)
-    if (!novo) return next()
+    const fresh = currentPath(c.req.path)
+    if (!fresh) return next()
     const url = new URL(c.req.url)
-    url.pathname = novo
-    const resposta = await app.fetch(new Request(url.href, c.req.raw), c.env)
-    const cabecalhos = new Headers(resposta.headers)
-    cabecalhos.set('Deprecation', 'true')
-    cabecalhos.append('Link', `<${novo}>; rel="successor-version"`)
-    return new Response(resposta.body, {
-      status: resposta.status,
-      statusText: resposta.statusText,
-      headers: cabecalhos,
+    url.pathname = fresh
+    const response = await app.fetch(new Request(url.href, c.req.raw), c.env)
+    const headers = new Headers(response.headers)
+    headers.set('Deprecation', 'true')
+    headers.append('Link', `<${fresh}>; rel="successor-version"`)
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers,
     })
   })
 }

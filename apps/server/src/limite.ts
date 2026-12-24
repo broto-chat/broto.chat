@@ -1,5 +1,5 @@
 import type { Context, MiddlewareHandler } from 'hono'
-import { tr } from './http/idioma'
+import { tr } from './http/language'
 
 export class Limitador {
   private falhas = new Map<string, number[]>()

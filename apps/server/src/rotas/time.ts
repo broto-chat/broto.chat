@@ -9,12 +9,12 @@ import {
 } from '@broto/types'
 import { z } from 'zod'
 import { exportaTime } from '../exportaTime'
-import type { Contexto } from '../http/contexto'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
 import { aplica, cerebroDosImportados, contagem, planeja } from '../importaTime'
 import { arquivosDoGithub, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
 
-export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: Contexto) {
+export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: RouteContext) {
   const esquemaTime = z.object({
     arquivo: z.unknown(),
     escolha: z.array(z.string().max(500)).max(20_000).optional(),
@@ -27,7 +27,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
   })
   const leTime = (arquivo: unknown) => {
     const r = readPackage(arquivo)
-    if (!r.ok) throw new ErroPedido(400, r.erro)
+    if (!r.ok) throw new RequestError(400, r.erro)
     const p = r.pacote
     if (
       p.agentes.length > PACKAGE_LIMITS.agentes ||
@@ -36,7 +36,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
       p.rotinas.length > PACKAGE_LIMITS.rotinas ||
       p.memorias.length > PACKAGE_LIMITS.memorias
     )
-      throw new ErroPedido(400, 'The file exceeds the limits of an import (200 agents, 1,000 routines).')
+      throw new RequestError(400, 'The file exceeds the limits of an import (200 agents, 1,000 routines).')
     return r
   }
   const depsImporta = {
@@ -48,7 +48,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
   w.post('/team/preview', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaTime)
+    const b = await body(c, esquemaTime)
     const r = leTime(b.arquivo)
     const itens = planeja(depsImporta, ws, c.get('pessoa').id, { pacote: r.pacote, escolha: b.escolha })
     return c.json({
@@ -63,9 +63,9 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
 
   w.post('/team/claude-code/github', async (c) => {
     exige(c, 'agentes.criar')
-    const b = await corpo(c, z.object({ url: z.string().trim().min(1).max(500) }))
+    const b = await body(c, z.object({ url: z.string().trim().min(1).max(500) }))
     const link = leLinkDoGithub(b.url)
-    if (!link) throw new ErroPedido(400, 'Paste the link to a GitHub repository (github.com/owner/repo).')
+    if (!link) throw new RequestError(400, 'Paste the link to a GitHub repository (github.com/owner/repo).')
     let lido: Awaited<ReturnType<typeof arquivosDoGithub>> & { comAppDoGithub: boolean }
     try {
       lido = await comTokenSePreciso(
@@ -73,11 +73,11 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
         () => tokenGithub(c.get('workspace').id),
       )
     } catch (erro) {
-      throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
+      throw new RequestError(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
     }
     const pacote = claudeCodePackage(lido.arquivos, { ref: lido.fonte, nome: `${link.dono}/${link.repo}` })
     if (!pacote.agentes.length && !pacote.habilidades.length)
-      throw new ErroPedido(404, 'No Claude Code agent or skill in {source} (looked in .claude/).', {
+      throw new RequestError(404, 'No Claude Code agent or skill in {source} (looked in .claude/).', {
         source: lido.fonte,
       })
     return c.json({
@@ -93,7 +93,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
   w.post('/team/import', async (c) => {
     exige(c, 'agentes.criar')
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaTime)
+    const b = await body(c, esquemaTime)
     const r = leTime(b.arquivo)
     const itens = aplica(depsImporta, ws, c.get('pessoa').id, {
       pacote: r.pacote,

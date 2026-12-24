@@ -1,4 +1,4 @@
-export const saude: Record<string, string> = {
+export const health: Record<string, string> = {
   Version: 'Versão',
   '{version}, {channel} channel': '{version}, canal {channel}',
   beta: 'beta',

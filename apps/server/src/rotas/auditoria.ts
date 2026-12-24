@@ -1,11 +1,11 @@
 import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/types'
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
-import type { Contexto } from '../http/contexto'
-import { trErro } from '../http/idioma'
-import { ErroPedido, type Vars } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { trError } from '../http/language'
+import { RequestError, type Vars } from '../http/request'
 
-export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: Contexto) {
+export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria }: RouteContext) {
   w.get('/audit', (c) => {
     exige(c, 'auditoria.ver')
     const q = (k: string) => c.req.query(k)
@@ -18,7 +18,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     else if (ini) {
       const lista = ini.split(',').map((i) => englishText('events.initiator', i))
       if (!lista.every((i) => LAUNCHERS.includes(i as EventLauncher)))
-        throw new ErroPedido(400, 'Invalid starter.')
+        throw new RequestError(400, 'Invalid starter.')
       iniciadores = lista as EventLauncher[]
     }
     const lidos = db.events(c.get('workspace').id, visao(c).escopo === 'tudo' ? limite : limite * 4, {
@@ -34,7 +34,7 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
 
   const eventosParaExportar = (c: Context<{ Variables: Vars }>) => {
     const f = periodoDaAuditoria(c.req.query('desde'), c.req.query('ate'))
-    if (typeof f === 'string') throw new ErroPedido(400, f)
+    if (typeof f === 'string') throw new RequestError(400, f)
     const noEscopo = eventoNoEscopo(c)
     const lidos = db.events(c.get('workspace').id, LIMITE_EXPORTACAO, f)
     return {
@@ -72,10 +72,10 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
 
   w.post('/audit/export/webhook', async (c) => {
     exige(c, 'auditoria.ver')
-    if (!cfg.AUDITORIA_WEBHOOK_URL) throw new ErroPedido(400, 'No audit webhook configured.')
+    if (!cfg.AUDITORIA_WEBHOOK_URL) throw new RequestError(400, 'No audit webhook configured.')
     const { lista, cortado } = eventosParaExportar(c)
     const r = await enviaAuditoria(cfg.AUDITORIA_WEBHOOK_URL, lista, buscaAuditoria)
-    if (!r.ok) return c.json({ erro: trErro(c, r.erro), enviados: 0 }, 502)
+    if (!r.ok) return c.json({ erro: trError(c, r.erro), enviados: 0 }, 502)
     registraExportacao(c, 'webhook', lista.length)
     return c.json({ enviados: lista.length, cortado })
   })

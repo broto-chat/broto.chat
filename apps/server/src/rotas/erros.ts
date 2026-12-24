@@ -1,17 +1,17 @@
 import { VERSION } from '@broto/config'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
 import { Limitador, recusaComEspera } from '../limite'
 
-export function rotas({ w, log, erros }: Contexto) {
+export function rotas({ w, log, erros }: RouteContext) {
   const porContaErros = new Limitador(30, 60_000)
   w.post('/errors', async (c) => {
     const p = c.get('pessoa')
     const espera = porContaErros.espera(p.id)
     if (espera) return recusaComEspera(c, espera)
     porContaErros.falhou(p.id)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         tipo: z.string().max(200).optional(),
@@ -26,7 +26,8 @@ export function rotas({ w, log, erros }: Contexto) {
   })
 
   w.get('/errors/report', (c) => {
-    if (c.get('cargo') !== 'owner') throw new ErroPedido(403, 'Only an owner can download the error report.')
+    if (c.get('cargo') !== 'owner')
+      throw new RequestError(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
     return c.json(erros.relatorio(VERSION, c.get('workspace').id))
   })

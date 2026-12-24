@@ -1,10 +1,10 @@
 import { installedCodex } from '@broto/config'
 import { z } from 'zod'
 import { SEGREDOS } from '../chaves'
-import type { Contexto } from '../http/contexto'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
 
-export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exige }: Contexto) {
+export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exige }: RouteContext) {
   w.get('/providers', async (c) => {
     const ws = c.get('workspace')
     const guardados = db.secretNames(ws.id)
@@ -29,8 +29,8 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
-    const b = await corpo(c, z.object({ valor: z.string().trim().min(1).max(2000) }))
+    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new RequestError(400, 'Unknown secret.')
+    const b = await body(c, z.object({ valor: z.string().trim().min(1).max(2000) }))
     db.saveSecret(ws.id, n, await cifra.cifra(b.valor))
     await carregaChaves(ws.id)
     db.register({
@@ -48,7 +48,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new ErroPedido(400, 'Unknown secret.')
+    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new RequestError(400, 'Unknown secret.')
     db.deleteSecret(ws.id, n)
     await carregaChaves(ws.id)
     db.register({

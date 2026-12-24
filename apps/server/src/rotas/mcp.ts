@@ -1,9 +1,9 @@
 import type { Context } from 'hono'
 import { hashDoToken } from '../auth'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 import { catalogoDaPessoa, respondeMcp } from '../mcp'
 
-export function rotas({ app, db, motor }: Contexto) {
+export function rotas({ app, db, motor }: RouteContext) {
   app.all('/api/mcp/bridge', (c) => {
     const token = c.req.header('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? ''
     const p = token ? motor.bridge(token) : null

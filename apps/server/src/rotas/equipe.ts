@@ -18,10 +18,10 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { esquemaPolitica, validaSomenteLocal } from '../http/esquemas'
-import { tr } from '../http/idioma'
-import { corpo, doWs, ErroPedido, type Vars } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { body, ofWs, RequestError, type Vars } from '../http/request'
+import { policySchema, validateLocalOnly } from '../http/schemas'
 
 export function rotas({
   w,
@@ -34,14 +34,14 @@ export function rotas({
   registraMudancaDaTela,
   exige,
   exigeNoCanal,
-}: Contexto) {
+}: RouteContext) {
   const esquemaSetor = z.object({
     nome: z.string().trim().min(1).max(40),
     cor: z.enum(BROTO_COLORS).default('violet'),
     responsavelId: z.string().nullable().optional(),
     substitutoId: z.string().nullable().optional(),
     supervisorId: z.string().nullable().optional(),
-    autonomia: esquemaPolitica.optional(),
+    autonomia: policySchema.optional(),
   })
 
   const exigeSetor = (c: Context<{ Variables: Vars }>, s: Department | null) => {
@@ -67,9 +67,9 @@ export function rotas({
   w.post('/departments', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
-    const b = await corpo(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
+    const b = await body(c, esquemaSetor.extend({ agentes: z.array(z.string()).max(500).default([]) }))
     if (db.departments(ws.id).some((s) => s.nome.toLowerCase() === b.nome.toLowerCase()))
-      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The department {name} already exists.', { name: b.nome })
     const s = db.createDepartment(ws.id, {
       nome: b.nome,
       cor: b.cor,
@@ -103,21 +103,21 @@ export function rotas({
 
   w.patch('/departments/:id', async (c) => {
     const ws = c.get('workspace')
-    const s = doWs(db.department(c.req.param('id')), ws)
+    const s = ofWs(db.department(c.req.param('id')), ws)
     exigeSetor(c, s)
-    const b = await corpo(c, esquemaSetor.partial())
+    const b = await body(c, esquemaSetor.partial())
     if (b.autonomia) exige(c, 'autonomia.gerenciar')
     if (
       b.nome &&
       b.nome.toLowerCase() !== s.nome.toLowerCase() &&
       db.departments(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, 'The department {name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The department {name} already exists.', { name: b.nome })
     for (const k of ['responsavelId', 'substitutoId'] as const) {
       const id = b[k]
-      if (id && !db.member(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
+      if (id && !db.member(ws.id, id)) throw new RequestError(400, 'That person is not on the team.')
     }
-    if (b.supervisorId) doWs(db.agent(b.supervisorId), ws)
+    if (b.supervisorId) ofWs(db.agent(b.supervisorId), ws)
     const novo = db.updateDepartment(s.id, b) as Department
     registraMudancaDaTela(c, {
       alvoTipo: 'setor',
@@ -144,7 +144,7 @@ export function rotas({
   w.post('/departments/order', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'equipe.organizar')
-    const b = await corpo(c, z.object({ ids: z.array(z.string()).max(200) }))
+    const b = await body(c, z.object({ ids: z.array(z.string()).max(200) }))
     b.ids.forEach((id, i) => {
       const s = db.department(id)
       if (s?.workspaceId !== ws.id) return
@@ -156,7 +156,7 @@ export function rotas({
 
   w.delete('/departments/:id', (c) => {
     const ws = c.get('workspace')
-    const s = doWs(db.department(c.req.param('id')), ws)
+    const s = ofWs(db.department(c.req.param('id')), ws)
     exige(c, 'equipe.organizar')
     const dele = db.agents(ws.id).filter((a) => a.setorId === s.id)
     const membrosDele = db
@@ -190,7 +190,7 @@ export function rotas({
 
   w.post('/agents/batch', async (c) => {
     const ws = c.get('workspace')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         itens: z
@@ -221,7 +221,7 @@ export function rotas({
       }
       try {
         validaOrganizacao(ws, a, m)
-        if (a.somenteLocal) validaSomenteLocal(m.provedor ?? a.provedor, a.reserva)
+        if (a.somenteLocal) validateLocalOnly(m.provedor ?? a.provedor, a.reserva)
       } catch (e) {
         recusados.push({ id, nome: a.nome, motivo: (e as Error).message })
         continue
@@ -260,7 +260,7 @@ export function rotas({
     const falta = novas.filter((p) => !antes.includes(p) && !meus.has(p))
     if (falta.length) {
       const nomes = falta.map((p) => PERMISSIONS.find((x) => x.id === p)?.titulo.toLowerCase()).join(', ')
-      throw new ErroPedido(403, 'You cannot grant what you do not have: {permissions}.', {
+      throw new RequestError(403, 'You cannot grant what you do not have: {permissions}.', {
         permissions: nomes,
       })
     }
@@ -269,12 +269,12 @@ export function rotas({
   w.post('/roles', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'cargos.gerenciar')
-    const b = await corpo(c, esquemaCargo)
+    const b = await body(c, esquemaCargo)
     if (
       ['dono', 'owner', 'admin', 'membro', 'member', 'todos'].includes(b.nome.toLowerCase()) ||
       db.teamRoles(ws.id).some((x) => x.nome.toLowerCase() === b.nome.toLowerCase())
     )
-      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The role {name} already exists.', { name: b.nome })
     exigeDarPermissoes(c, b.permissoes)
     const ct = db.createTeamRole(ws.id, b)
     registraMudancaDaTela(c, {
@@ -299,15 +299,15 @@ export function rotas({
 
   w.patch('/roles/:id', async (c) => {
     const ws = c.get('workspace')
-    const ct = doWs(db.teamRole(c.req.param('id')), ws)
+    const ct = ofWs(db.teamRole(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
-    const b = await corpo(c, esquemaCargo.partial())
+    const b = await body(c, esquemaCargo.partial())
     if (
       b.nome &&
       b.nome.toLowerCase() !== ct.nome.toLowerCase() &&
       db.teamRoles(ws.id).some((x) => x.nome.toLowerCase() === b.nome?.toLowerCase())
     )
-      throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The role {name} already exists.', { name: b.nome })
     if (b.permissoes) exigeDarPermissoes(c, b.permissoes, ct.permissoes)
     const novo = db.updateTeamRole(ct.id, b) as TeamRole
     registraMudancaDaTela(c, {
@@ -332,7 +332,7 @@ export function rotas({
 
   w.delete('/roles/:id', (c) => {
     const ws = c.get('workspace')
-    const ct = doWs(db.teamRole(c.req.param('id')), ws)
+    const ct = ofWs(db.teamRole(c.req.param('id')), ws)
     exige(c, 'cargos.gerenciar')
     const tinham = db
       .members(ws.id)
@@ -388,7 +388,7 @@ export function rotas({
 
   w.post('/team/map/move', async (c) => {
     const ws = c.get('workspace')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         agenteId: z.string(),
@@ -396,12 +396,12 @@ export function rotas({
         para: z.string().nullable(),
       }),
     )
-    const a = doWs(db.agent(b.agenteId), ws)
+    const a = ofWs(db.agent(b.agenteId), ws)
     const perms = permissoes(c)
     if (!manageAgent(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
-      throw new ErroPedido(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
-    const de = b.de ? doWs(db.conversation(b.de), ws) : null
-    const para = b.para ? doWs(db.conversation(b.para), ws) : null
+      throw new RequestError(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
+    const de = b.de ? ofWs(db.conversation(b.de), ws) : null
+    const para = b.para ? ofWs(db.conversation(b.para), ws) : null
     if (para) {
       exigeNoCanal(c, para, 'chamar')
       db.addParticipant(para.id, { tipo: 'agent', id: a.id })

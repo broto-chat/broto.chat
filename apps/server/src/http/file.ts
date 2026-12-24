@@ -1,23 +1,23 @@
 import { looksLikeText } from '@broto/types'
 
-export function nomeDeAnexo(bruto: string) {
-  const base = bruto.split(/[\\/]/).pop() ?? ''
-  const limpo = [...base]
+export function attachmentName(raw: string) {
+  const base = raw.split(/[\\/]/).pop() ?? ''
+  const clean = [...base]
     .filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127 && !'<>:"|?*'.includes(ch))
     .join('')
     .replace(/^\.+/, '')
     .trim()
-  if (!limpo) return ''
-  if (limpo.length <= 120) return limpo
-  const ext = limpo.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? ''
-  return limpo.slice(0, 120 - ext.length) + ext
+  if (!clean) return ''
+  if (clean.length <= 120) return clean
+  const ext = clean.match(/\.[a-z0-9]{1,8}$/i)?.[0] ?? ''
+  return clean.slice(0, 120 - ext.length) + ext
 }
 
-export function tipoDeAnexo(dito: string, nome: string) {
+export function attachmentType(dito: string, name: string) {
   const t = dito.trim().toLowerCase()
   if (/^[a-z]+\/[a-z0-9.+-]+$/.test(t)) return t
-  const ext = nome.split('.').pop()?.toLowerCase() ?? ''
-  const porExt: Record<string, string> = {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  const byExt: Record<string, string> = {
     png: 'image/png',
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
@@ -31,10 +31,10 @@ export function tipoDeAnexo(dito: string, nome: string) {
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   }
-  return porExt[ext] ?? 'application/octet-stream'
+  return byExt[ext] ?? 'application/octet-stream'
 }
 
-const TIPOS_DE_ARQUIVO: Record<string, string> = {
+const FILE_TYPES: Record<string, string> = {
   md: 'text/markdown; charset=utf-8',
   txt: 'text/plain; charset=utf-8',
   log: 'text/plain; charset=utf-8',
@@ -63,19 +63,18 @@ const TIPOS_DE_ARQUIVO: Record<string, string> = {
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 }
 
-export function cabecalhosDeArquivo(caminho: string, conteudo: Uint8Array, titulo?: string) {
-  const base = caminho.split(/[\\/]/).pop() ?? 'arquivo'
+export function fileHeaders(path: string, content: Uint8Array, title?: string) {
+  const base = path.split(/[\\/]/).pop() ?? 'arquivo'
   const ext = base.includes('.') ? (base.split('.').pop()?.toLowerCase() ?? '') : ''
-  const tipo =
-    TIPOS_DE_ARQUIVO[ext] ??
-    (looksLikeText(conteudo) ? 'text/plain; charset=utf-8' : 'application/octet-stream')
-  const dado = titulo ? nomeDeAnexo(titulo) : ''
-  const nome = !dado ? base : ext && !dado.toLowerCase().endsWith(`.${ext}`) ? `${dado}.${ext}` : dado
-  const abre =
-    /^(text|image|video|audio)\//.test(tipo) || tipo === 'application/pdf' || tipo === 'application/json'
+  const type =
+    FILE_TYPES[ext] ?? (looksLikeText(content) ? 'text/plain; charset=utf-8' : 'application/octet-stream')
+  const data = title ? attachmentName(title) : ''
+  const name = !data ? base : ext && !data.toLowerCase().endsWith(`.${ext}`) ? `${data}.${ext}` : data
+  const doOpen =
+    /^(text|image|video|audio)\//.test(type) || type === 'application/pdf' || type === 'application/json'
   return {
-    'content-type': tipo,
-    'content-disposition': `${abre ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(nome)}`,
+    'content-type': type,
+    'content-disposition': `${doOpen ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
     'x-content-type-options': 'nosniff',
   }
 }

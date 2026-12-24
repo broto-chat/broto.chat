@@ -9,7 +9,7 @@ import type { Relogios } from '../relogios'
 import type { lerDisco } from '../saude'
 import { emGb, TravaDeDisco, textoDaTrava } from '../travaDeDisco'
 
-export interface DepsTravaDeDisco {
+export interface DiskLockDeps {
   db: Db
   cfg: Config
   central: Central
@@ -20,17 +20,8 @@ export interface DepsTravaDeDisco {
   disco?: typeof lerDisco
 }
 
-export function criaTravaDeDisco({
-  db,
-  cfg,
-  central,
-  log,
-  motor,
-  maquinas,
-  relogios,
-  disco,
-}: DepsTravaDeDisco) {
-  const paraProcessosNoDisco = async () => {
+export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogios, disco }: DiskLockDeps) {
+  const toProcessesInDisk = async () => {
     motor.processos.end()
     for (const w of db.allWorkspaces())
       for (const m of db.machines(w.id)) {
@@ -51,43 +42,43 @@ export function criaTravaDeDisco({
         }
       }
   }
-  const travaDeDisco = new TravaDeDisco({
+  const diskLock = new TravaDeDisco({
     ler: () => disco?.(cfg.DATA_DIR) ?? null,
-    aoTravar: (livre) => {
-      const paradas = motor.lock(textoDaTrava(livre))
-      log.warn('disco quase cheio: agentes parados', { livre, paradas: paradas.length })
+    aoTravar: (free) => {
+      const stopped = motor.lock(textoDaTrava(free))
+      log.warn('disco quase cheio: agentes parados', { livre: free, paradas: stopped.length })
       for (const w of db.allWorkspaces()) {
         db.register({
           workspaceId: w.id,
           tipo: 'servidor.disco_travado',
           atorTipo: 'system',
           atorId: null,
-          resumo: `Disk almost full (${emGb(livre)} free): agents stopped until space is freed`,
-          dados: { livre, paradas: paradas.filter((e) => e.workspaceId === w.id).length },
+          resumo: `Disk almost full (${emGb(free)} free): agents stopped until space is freed`,
+          dados: { livre: free, paradas: stopped.filter((e) => e.workspaceId === w.id).length },
         })
-        central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })
+        central.avisa(w.id, { tipo: 'disco', ...diskLock.estado })
       }
-      paraProcessosNoDisco().catch((e) =>
+      toProcessesInDisk().catch((e) =>
         log.warn('stop processes on the disk lock', { erro: describeError(e) }),
       )
     },
-    aoDestravar: (livre) => {
-      log.info('disk has space again: agents resume', { livre })
+    aoDestravar: (free) => {
+      log.info('disk has space again: agents resume', { livre: free })
       for (const w of db.allWorkspaces()) {
         db.register({
           workspaceId: w.id,
           tipo: 'servidor.disco_destravado',
           atorTipo: 'system',
           atorId: null,
-          resumo: `Space is back (${emGb(livre)} free): agents resume from where they stopped`,
-          dados: { livre },
+          resumo: `Space is back (${emGb(free)} free): agents resume from where they stopped`,
+          dados: { livre: free },
         })
-        central.avisa(w.id, { tipo: 'disco', ...travaDeDisco.estado })
+        central.avisa(w.id, { tipo: 'disco', ...diskLock.estado })
       }
       motor.unlock()
     },
   })
-  travaDeDisco.confere()
-  relogios.aCada(() => travaDeDisco.confere(), 30_000)
-  return travaDeDisco
+  diskLock.confere()
+  relogios.aCada(() => diskLock.confere(), 30_000)
+  return diskLock
 }

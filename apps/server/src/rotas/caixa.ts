@@ -15,10 +15,10 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { comDescricao } from '../http/esquemas'
-import { idiomaDoPedido, tr } from '../http/idioma'
-import { corpo, ErroPedido, type Vars } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { requestLanguage, tr } from '../http/language'
+import { body, RequestError, type Vars } from '../http/request'
+import { withDescription } from '../http/schemas'
 import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
 
 export function rotas({
@@ -35,7 +35,7 @@ export function rotas({
   exige,
   disco,
   buscaGithub,
-}: Contexto) {
+}: RouteContext) {
   const pedidosDe = (ws: Workspace, pessoaId: Id) => {
     const perms = permissionsOf(contextoDe(ws, pessoaId))
     const setores = db.departments(ws.id)
@@ -66,7 +66,7 @@ export function rotas({
             (r.proximaEm && r.proximaEm < inicioDoDia + 86_400_000) ||
             (r.ultimaEm && r.ultimaEm >= inicioDoDia),
         )
-        .map(comDescricao),
+        .map(withDescription),
     })
   })
 
@@ -90,7 +90,7 @@ export function rotas({
         maquinas: db.machines(ws.id),
         agora: Date.now(),
       },
-      idiomaDoPedido(c),
+      requestLanguage(c),
     )
 
   const caixaDe = (c: Context<{ Variables: Vars }>) => {
@@ -230,7 +230,7 @@ export function rotas({
   w.post('/inbox/archive', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
+    const b = await body(c, z.object({ chaves: z.array(z.string().max(200)).max(200) }))
     const atual = db.inboxState(ws.id, p.id).arquivadas
     db.changeInbox(ws.id, p.id, { arquivadas: [...new Set([...atual, ...b.chaves])] })
     return c.json(caixaDe(c))
@@ -272,14 +272,14 @@ export function rotas({
 
   w.get('/summary', (c) => {
     const d = dispositivoDe.safeParse(c.req.query('dispositivo'))
-    if (!d.success) throw new ErroPedido(400, 'Invalid device.')
+    if (!d.success) throw new RequestError(400, 'Invalid device.')
     return c.json(resumoDe(c, d.data))
   })
 
   w.post('/summary/visit', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
+    const b = await body(c, z.object({ dispositivo: dispositivoDe }))
     db.markVisit(ws.id, p.id, b.dispositivo, { ultimaVisita: Date.now() })
     return c.json({ ok: true })
   })
@@ -287,7 +287,7 @@ export function rotas({
   w.post('/summary/dismiss', async (c) => {
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(c, z.object({ dispositivo: dispositivoDe }))
+    const b = await body(c, z.object({ dispositivo: dispositivoDe }))
     const agora = Date.now()
     const anterior = db.visit(ws.id, p.id, b.dispositivo)?.dispensadoEm ?? 0
     db.markVisit(ws.id, p.id, b.dispositivo, { ultimaVisita: agora, dispensadoEm: agora })

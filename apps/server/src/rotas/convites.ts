@@ -1,14 +1,14 @@
 import { describeError } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { tr } from '../http/idioma'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { body, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
-export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: Contexto) {
+export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTela, exige }: RouteContext) {
   app.get('/api/invite/:token', (c) => {
     const cv = db.inviteByToken(c.req.param('token'))
-    if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
+    if (!cv) throw new RequestError(404, 'This invitation has already been used or was canceled.')
     const ws = db.workspace(cv.workspaceId)
     return c.json({ workspace: ws?.nome ?? '', email: cv.email, cargo: cv.cargo })
   })
@@ -16,7 +16,7 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
   app.post('/api/invite/:token/accept', (c) => {
     const p = eu(c)
     const cv = db.acceptInvite(c.req.param('token'), p.id)
-    if (!cv) throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
+    if (!cv) throw new RequestError(404, 'This invitation has already been used or was canceled.')
     db.register({
       workspaceId: cv.workspaceId,
       tipo: 'pessoa.entrou',
@@ -32,16 +32,16 @@ export function rotas({ app, w, cfg, db, log, eu, enviador, registraMudancaDaTel
     exige(c, 'pessoas.convidar')
     const ws = c.get('workspace')
     const p = c.get('pessoa')
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         email: z.email(),
-        cargo: enumeraAceitandoAntigo('invites.role', ['admin', 'member']).default('member'),
+        cargo: listAcceptingOld('invites.role', ['admin', 'member']).default('member'),
       }),
     )
     const ja = db.personByEmail(b.email)
     if (ja && db.role(ws.id, ja.id))
-      throw new ErroPedido(409, '{name} is already on the team.', { name: ja.nome })
+      throw new RequestError(409, '{name} is already on the team.', { name: ja.nome })
     const cv = db.createInvite({ workspaceId: ws.id, email: b.email, cargo: b.cargo, criadoPor: p.id })
     registraMudancaDaTela(c, {
       alvoTipo: 'convite',

@@ -1,11 +1,11 @@
 import { ErroHabilidade } from '@broto/engine'
 import { redact } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { esquemaHabilidade } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { skillSchema } from '../http/schemas'
 
-export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto) {
+export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: RouteContext) {
   w.get('/runs', (c) => {
     const estados = c.req.query('estados')?.split(',').filter(Boolean) as never
     const lista = db.runs(c.get('workspace').id, { ...(estados ? { estados } : {}), limite: 100 })
@@ -13,9 +13,9 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
   })
 
   w.get('/runs/:id/detail', (c) => {
-    const e = doWs(db.getRun(c.req.param('id')), c.get('workspace'))
-    if (!visao(c).ve(e.agenteId)) throw new ErroPedido(404, 'Not found.')
-    if (!leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
+    const e = ofWs(db.getRun(c.req.param('id')), c.get('workspace'))
+    if (!visao(c).ve(e.agenteId)) throw new RequestError(404, 'Not found.')
+    if (!leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
     return c.json({
       execucao: e,
       eventos: db.runEvents(e.id),
@@ -27,23 +27,23 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
 
   w.post('/runs/:id/skill', async (c) => {
     const ws = c.get('workspace')
-    const e = doWs(db.getRun(c.req.param('id')), ws)
-    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
-    const b = await corpo(
+    const e = ofWs(db.getRun(c.req.param('id')), ws)
+    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
+    const b = await body(
       c,
       z.object({
-        nome: esquemaHabilidade.shape.nome,
+        nome: skillSchema.shape.nome,
         titulo: z.string().trim().min(1).max(120).optional(),
         descricao: z.string().trim().max(300).default(''),
       }),
     )
     if (db.skillByName(ws.id, b.nome, true))
-      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The skill /{name} already exists.', { name: b.nome })
     let r: ReturnType<typeof motor.skillDraft>
     try {
       r = motor.skillDraft(e.id)
     } catch (err) {
-      if (err instanceof ErroHabilidade) throw ErroPedido.de(400, err)
+      if (err instanceof ErroHabilidade) throw RequestError.from(400, err)
       throw err
     }
     const h = db.proposeSkill({
@@ -66,8 +66,8 @@ export function rotas({ w, db, avisa, motor, leitor, visao, doEscopo }: Contexto
   })
 
   w.post('/runs/:id/stop', (c) => {
-    const e = doWs(db.getRun(c.req.param('id')), c.get('workspace'))
-    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new ErroPedido(404, 'Not found.')
+    const e = ofWs(db.getRun(c.req.param('id')), c.get('workspace'))
+    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
     return c.json(motor.target(e.id))
   })
 }

@@ -25,7 +25,7 @@ function listaDasAreas(areas: string[]) {
   ].join('\n')
 }
 
-export function indiceDasRotas(areas: string[], tipoDaArea = '../http/contexto') {
+export function indiceDasRotas(areas: string[], tipoDaArea = '../http/context') {
   return [
     `import type { Area } from '${tipoDaArea}'`,
     ...areas.map((a) => `import { rotas as ${a} } from './${a}'`),

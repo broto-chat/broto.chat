@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PROTOCOL_VERSION } from '@broto/types'
-import type { Contexto } from '../http/contexto'
+import type { RouteContext } from '../http/context'
 
-export function rotas({ app, cfg, dirMaquina }: Contexto) {
+export function rotas({ app, cfg, dirMaquina }: RouteContext) {
   let programa: Promise<string> | null = null
   app.get('/api/machine/install.sh', async (c) => {
     const sh = await readFile(join(dirMaquina, 'instalar.sh'), 'utf8')

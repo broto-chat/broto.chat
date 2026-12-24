@@ -1,4 +1,4 @@
-export const erros: Record<string, string> = {
+export const errors: Record<string, string> = {
   'The request is too large.': 'O pedido é grande demais.',
   'Something went wrong on our side.': 'Algo deu errado do nosso lado.',
   'Not found.': 'Não encontrado.',

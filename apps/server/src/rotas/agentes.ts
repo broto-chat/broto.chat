@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { dentro, pastaDoAgente } from '@broto/engine'
 import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/types'
 import { z } from 'zod'
-import { cabecalhosDeArquivo } from '../http/arquivo'
-import type { Contexto } from '../http/contexto'
-import { esquemaAgente, esquemaPolitica, validaModeloReserva, validaSomenteLocal } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { fileHeaders } from '../http/file'
+import { body, ofWs, RequestError } from '../http/request'
+import { agentSchema, policySchema, validateLocalOnly, validateReserveModel } from '../http/schemas'
 
 export function rotas({
   w,
@@ -21,7 +21,7 @@ export function rotas({
   exige,
   exigeGerencia,
   exigeFalar,
-}: Contexto) {
+}: RouteContext) {
   w.get('/agents', (c) =>
     c.json(doEscopo(c, db.agents(c.get('workspace').id, c.req.query('arquivados') === '1'), (a) => a.id)),
   )
@@ -34,21 +34,21 @@ export function rotas({
       if (!m.contaId) continue
       const conta = db.aiAccount(m.contaId)
       if (!conta || conta.workspaceId !== ws.id)
-        throw new ErroPedido(400, 'The fallback account does not exist in this workspace.')
+        throw new RequestError(400, 'The fallback account does not exist in this workspace.')
       if (conta.provedor !== m.provedor)
-        throw new ErroPedido(400, "The fallback provider is not the chosen account's provider.")
+        throw new RequestError(400, "The fallback provider is not the chosen account's provider.")
     }
   }
 
   w.post('/agents', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
-    const b = await corpo(c, esquemaAgente)
+    const b = await body(c, agentSchema)
     if (db.agentByName(ws.id, b.nome))
-      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: b.nome })
-    if (b.setorId) doWs(db.department(b.setorId), ws)
-    if (b.somenteLocal) validaSomenteLocal(b.provedor, b.reserva, b.modeloReserva)
-    validaModeloReserva(b.modeloReserva)
+      throw new RequestError(409, 'An agent named {name} already exists.', { name: b.nome })
+    if (b.setorId) ofWs(db.department(b.setorId), ws)
+    if (b.somenteLocal) validateLocalOnly(b.provedor, b.reserva, b.modeloReserva)
+    validateReserveModel(b.modeloReserva)
     validaContasReserva(ws, b.modeloReserva)
     const { somenteLocal, modeloReserva, politicaTroca, ...resto } = b
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
@@ -90,8 +90,8 @@ export function rotas({
 
   w.get('/agents/:id', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agent(c.req.param('id')), ws)
-    if (!visao(c).ve(a.id)) throw new ErroPedido(404, 'Not found.')
+    const a = ofWs(db.agent(c.req.param('id')), ws)
+    if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     const semana = Date.now() - 7 * 86_400_000
     return c.json({
       agente: a,
@@ -103,12 +103,12 @@ export function rotas({
 
   w.patch('/agents/:id', async (c) => {
     const ws = c.get('workspace')
-    const antes = doWs(db.agent(c.req.param('id')), ws)
-    const b = await corpo(
+    const antes = ofWs(db.agent(c.req.param('id')), ws)
+    const b = await body(
       c,
-      esquemaAgente
+      agentSchema
         .partial()
-        .extend({ sempreAprovado: z.array(z.string()).optional(), autonomia: esquemaPolitica.optional() }),
+        .extend({ sempreAprovado: z.array(z.string()).optional(), autonomia: policySchema.optional() }),
     )
     const enviado = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const mudancas = Object.fromEntries(Object.entries(b).filter(([k]) => k in enviado)) as Partial<Agent>
@@ -118,14 +118,14 @@ export function rotas({
       mudancas.nome.toLowerCase() !== antes.nome.toLowerCase() &&
       db.agentByName(ws.id, mudancas.nome)
     ) {
-      throw new ErroPedido(409, 'An agent named {name} already exists.', { name: mudancas.nome })
+      throw new RequestError(409, 'An agent named {name} already exists.', { name: mudancas.nome })
     }
-    if (mudancas.maquinaId) doWs(db.machine(mudancas.maquinaId), ws)
+    if (mudancas.maquinaId) ofWs(db.machine(mudancas.maquinaId), ws)
     validaOrganizacao(ws, antes, mudancas)
     exigeGerencia(c, antes)
     const final = { ...antes, ...mudancas }
-    if (final.somenteLocal) validaSomenteLocal(final.provedor, final.reserva, final.modeloReserva)
-    validaModeloReserva(mudancas.modeloReserva)
+    if (final.somenteLocal) validateLocalOnly(final.provedor, final.reserva, final.modeloReserva)
+    validateReserveModel(mudancas.modeloReserva)
     validaContasReserva(ws, mudancas.modeloReserva)
     if (mudancas.provedor && mudancas.provedor !== antes.provedor && mudancas.contaIaId === undefined)
       mudancas.contaIaId = null
@@ -133,9 +133,9 @@ export function rotas({
       exige(c, 'chaves.ia')
       const conta = db.aiAccount(mudancas.contaIaId)
       if (!conta || conta.workspaceId !== ws.id || conta.removidaEm)
-        throw new ErroPedido(400, 'That AI account does not exist in this workspace.')
+        throw new RequestError(400, 'That AI account does not exist in this workspace.')
       if (conta.provedor !== final.provedor)
-        throw new ErroPedido(
+        throw new RequestError(
           400,
           "The account belongs to another provider. Change the agent's provider or pick another account.",
         )
@@ -172,7 +172,7 @@ export function rotas({
   w.post('/agents/:id/duplicate', (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     let n = `${a.nome} 2`
     for (let i = 3; db.agentByName(ws.id, n); i++) n = `${a.nome} ${i}`
     const novo = db.createAgent(ws.id, {
@@ -217,7 +217,7 @@ export function rotas({
 
   w.get('/agents/:id/versions', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     const versoes = db
       .events(ws.id, 200, { tipo: 'agente.alterado', dado: ['agenteId', a.id] })
       .filter((e) => typeof (e.dados.antes as Record<string, unknown> | undefined)?.instrucoes === 'string')
@@ -232,7 +232,7 @@ export function rotas({
   w.post('/agents/:id/archive', (c) => {
     const ws = c.get('workspace')
     exigeGerencia(c, db.agent(c.req.param('id')))
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     const novo = db.updateAgent(a.id, { arquivado: true, estado: 'sleeping' }) as Agent
     if (ws.ajustes.principalId === a.id) db.updateWorkspace(ws.id, { ajustes: { principalId: null } })
     db.register({
@@ -249,14 +249,14 @@ export function rotas({
 
   w.post('/agents/:id/conversation', (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     exigeFalar(c, a)
     return c.json(motor.direct(ws.id, c.get('pessoa').id, a))
   })
 
   w.get('/agents/:id/files', async (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     const pasta = pastaDoAgente(cfg.DATA_DIR, a.id)
     const { readdir, mkdir, stat } = await import('node:fs/promises')
     const alvo = dentro(pasta, c.req.query('pasta') ?? '.')
@@ -274,10 +274,10 @@ export function rotas({
 
   w.get('/agents/:id/file', async (c) => {
     const ws = c.get('workspace')
-    const a = doWs(db.agent(c.req.param('id')), ws)
+    const a = ofWs(db.agent(c.req.param('id')), ws)
     const alvo = dentro(pastaDoAgente(cfg.DATA_DIR, a.id), c.req.query('caminho') ?? '')
     const conteudo = await readFile(alvo).catch(() => null)
-    if (!conteudo) throw new ErroPedido(404, 'File not found.')
-    return new Response(conteudo, { headers: cabecalhosDeArquivo(alvo, conteudo) })
+    if (!conteudo) throw new RequestError(404, 'File not found.')
+    return new Response(conteudo, { headers: fileHeaders(alvo, conteudo) })
   })
 }

@@ -35,14 +35,14 @@ import type { TravaDeDisco } from '../travaDeDisco'
 import type { MotorEscolhido } from '../voz'
 import type { VozLocal } from '../vozLocal'
 import type { AvisoPush, Inscricao } from '../webpush'
-import type { Vars } from './pedido'
-import type { criaPermissoes } from './permissoes'
+import type { createPermissions } from './permissions'
+import type { Vars } from './request'
 
 export type Roteador = Hono<{ Variables: Vars }>
 
-export type Permissoes = ReturnType<typeof criaPermissoes>
+export type Permissions = ReturnType<typeof createPermissions>
 
-export interface Contexto extends Permissoes {
+export interface RouteContext extends Permissions {
   app: Roteador
   w: Roteador
   cfg: Config
@@ -54,7 +54,7 @@ export interface Contexto extends Permissoes {
   motor: Motor
   eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
-  empurraPush: (aparelhos: Inscricao[], aviso: AvisoPush) => Promise<number>
+  empurraPush: (devices: Inscricao[], notice: AvisoPush) => Promise<number>
   enviador: Enviador | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>
@@ -63,24 +63,24 @@ export interface Contexto extends Permissoes {
     local: VozLocal
     situacao: (ws: Workspace) => VoiceSituation
     motorDoWs: (ws: Workspace) => MotorEscolhido | null
-    transcreve: (ws: Workspace, audio: Uint8Array, mime: string, contexto?: string) => Promise<string | null>
+    transcreve: (ws: Workspace, audio: Uint8Array, mime: string, context?: string) => Promise<string | null>
   }
   telegram: PonteTelegram
   ganchosGestao: GanchosGestao
-  precoDe: (ws: Workspace) => (agenteId: Id, entrada: number, saida: number) => number
-  donoDe: (agenteId: Id) => Id | null
-  validaOrganizacao: (ws: Workspace, antes: Agent, m: Partial<Agent>) => void
+  precoDe: (ws: Workspace) => (agentId: Id, input: number, output: number) => number
+  donoDe: (agentId: Id) => Id | null
+  validaOrganizacao: (ws: Workspace, before: Agent, m: Partial<Agent>) => void
   buscaGithub: typeof fetch | undefined
   tokenGithub: (ws: Id) => Promise<string | null>
   maquinas: CentralMaquinas
   nuvens: ProvedorNuvem[]
   apps: Apps
-  liga: (conexao: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
+  liga: (connection: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
   githubApp: GithubApp
   relogios: Relogios
   loginsClaude: LoginsClaude
   buscaLocal: typeof fetch | undefined
-  txt: ((nome: string) => Promise<string[][]>) | undefined
+  txt: ((name: string) => Promise<string[][]>) | undefined
   central: Central
   avisoRotinaGithub: (r: Routine, repo: string) => string
   disco: typeof lerDisco | undefined
@@ -91,7 +91,7 @@ export interface Contexto extends Permissoes {
   previas: PreviasDeLink
   usoDaPessoa: (
     ws: Workspace,
-    pessoaId: Id,
+    personId: Id,
   ) => {
     gasto: number
     pedidos: number
@@ -110,7 +110,7 @@ export interface Contexto extends Permissoes {
   pedidosDeSenha: PedidosDeSenha
   metricas: Metricas
   entregaGithub: (ws: Id, e: GithubEvent) => void
-  ligaFerramentasGithub: (ws: Id, quem: Id) => void
+  ligaFerramentasGithub: (ws: Id, who: Id) => void
 }
 
-export type Area = (ctx: Contexto) => unknown
+export type Area = (ctx: RouteContext) => unknown

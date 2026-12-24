@@ -14,18 +14,18 @@ import {
   type ValueField,
 } from '@broto/types'
 import { z } from 'zod'
-import { ErroPedido } from './pedido'
+import { RequestError } from './request'
 
-export const enumeraAceitandoAntigo = <const T extends readonly [string, ...string[]]>(
-  campo: ValueField,
-  valores: T,
-) => z.preprocess((v) => englishValue(campo, v), z.enum(valores))
+export const listAcceptingOld = <const T extends readonly [string, ...string[]]>(
+  field: ValueField,
+  values: T,
+) => z.preprocess((v) => englishValue(field, v), z.enum(values))
 
-export const nome = z.string().trim().min(1).max(80)
+export const name = z.string().trim().min(1).max(80)
 
-export const semSegredo = (r: Routine) => ({ ...r, token: null })
+export const withoutSecret = (r: Routine) => ({ ...r, token: null })
 
-export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: T) => ({
+export const withDescription = <T extends { quando: string; gatilho?: string }>(r: T) => ({
   ...r,
   descricao:
     r.gatilho === 'webhook'
@@ -37,11 +37,11 @@ export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: 
           : descreve(r.quando),
 })
 
-export const tokenDeGatilho = () =>
+export const triggerToken = () =>
   Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')
-export const MODO = z.enum(['tudo', 'escrita', 'arriscado', 'automatico', 'autonomo'])
-export const esquemaPolitica = z.object({
-  modo: MODO.nullable(),
+export const MODE = z.enum(['tudo', 'escrita', 'arriscado', 'automatico', 'autonomo'])
+export const policySchema = z.object({
+  modo: MODE.nullable(),
   regras: z
     .array(
       z.object({
@@ -55,11 +55,11 @@ export const esquemaPolitica = z.object({
       }),
     )
     .max(100),
-  temporario: z.object({ modo: MODO, ate: z.number().int().positive() }).nullable(),
+  temporario: z.object({ modo: MODE, ate: z.number().int().positive() }).nullable(),
 })
-export const esquemaPoliticaWs = esquemaPolitica.extend({
-  modo: MODO,
-  teto: MODO,
+export const wsPolicySchema = policySchema.extend({
+  modo: MODE,
+  teto: MODE,
   expiraEm: z
     .number()
     .int()
@@ -69,7 +69,7 @@ export const esquemaPoliticaWs = esquemaPolitica.extend({
   verificador: z.enum(['regras', 'modelo']).optional(),
 })
 
-export const esquemaSso = z.object({
+export const ssoSchema = z.object({
   ativo: z.boolean(),
   emissor: z.union([z.literal(''), z.url().max(300)]),
   clienteId: z.string().trim().max(300),
@@ -84,7 +84,7 @@ export const esquemaSso = z.object({
     .max(20),
   exigir: z.boolean(),
   provisionar: z.boolean(),
-  cargoPadrao: enumeraAceitandoAntigo('members.role', ['admin', 'member']),
+  cargoPadrao: listAcceptingOld('members.role', ['admin', 'member']),
   grupos: z
     .array(
       z.object({
@@ -105,13 +105,13 @@ export const esquemaSso = z.object({
   scim: z.boolean().default(false),
 })
 
-export function ssoPublico(s: SsoSettings, perms: Set<Permission>): SsoSettings {
-  if (perms.has('workspace.ajustes')) return s
+export function publicSso(s: SsoSettings, permissionSet: Set<Permission>): SsoSettings {
+  if (permissionSet.has('workspace.ajustes')) return s
   return { ...DEFAULT_SSO, ativo: s.ativo, dominios: s.dominios, exigir: s.exigir, protocolo: s.protocolo }
 }
 
-export const esquemaAgente = z.object({
-  nome,
+export const agentSchema = z.object({
+  nome: name,
   funcao: z.string().trim().max(120).default(''),
   cor: z.enum(BROTO_COLORS).default('ouro'),
   expressao: z.enum(BROTO_EXPRESSIONS).optional(),
@@ -119,7 +119,7 @@ export const esquemaAgente = z.object({
   instrucoes: z.string().max(40_000).default(''),
   provedor: z.enum(PROVIDER_IDS).default('demo'),
   modelo: z.string().trim().min(1).max(120).default('demo'),
-  esforco: enumeraAceitandoAntigo('agents.effort', ['low', 'medium', 'high']).default('medium'),
+  esforco: listAcceptingOld('agents.effort', ['low', 'medium', 'high']).default('medium'),
   acessos: z.record(z.string(), z.enum(['nenhum', 'ler', 'escrever'])).optional(),
   reserva: z
     .object({
@@ -150,7 +150,7 @@ export const esquemaAgente = z.object({
     )
     .max(3)
     .optional(),
-  politicaTroca: enumeraAceitandoAntigo('agents.switch_policy', ['ask', 'automatic', 'never']).optional(),
+  politicaTroca: listAcceptingOld('agents.switch_policy', ['ask', 'automatic', 'never']).optional(),
   contaIaId: z.string().max(80).nullable().optional(),
   somenteLocal: z.boolean().optional(),
   limiteMensal: z.number().positive().max(1_000_000).nullable().optional(),
@@ -169,33 +169,36 @@ export const esquemaAgente = z.object({
     .optional(),
 })
 
-export const PROVEDORES_LOCAIS = ['ollama', 'demo']
-export function validaSomenteLocal(
-  provedor: string,
-  reserva: { provedor: string } | null | undefined,
-  modeloReserva: { provedor: string }[] = [],
+export const LOCAL_PROVIDERS = ['ollama', 'demo']
+export function validateLocalOnly(
+  provider: string,
+  reserve: { provedor: string } | null | undefined,
+  reserveModel: { provedor: string }[] = [],
 ) {
   if (
-    !PROVEDORES_LOCAIS.includes(provedor) ||
-    (reserva && !PROVEDORES_LOCAIS.includes(reserva.provedor)) ||
-    modeloReserva.some((m) => !PROVEDORES_LOCAIS.includes(m.provedor))
+    !LOCAL_PROVIDERS.includes(provider) ||
+    (reserve && !LOCAL_PROVIDERS.includes(reserve.provedor)) ||
+    reserveModel.some((m) => !LOCAL_PROVIDERS.includes(m.provedor))
   ) {
-    throw new ErroPedido(400, 'A local-only agent can only use a local provider, including as the fallback.')
+    throw new RequestError(
+      400,
+      'A local-only agent can only use a local provider, including as the fallback.',
+    )
   }
 }
 
-export function validaModeloReserva(
-  lista: { provedor: string; modelo: string; contaId?: string | null }[] | undefined,
+export function validateReserveModel(
+  list: { provedor: string; modelo: string; contaId?: string | null }[] | undefined,
 ) {
-  const vistos = new Set<string>()
-  for (const m of lista ?? []) {
+  const seen = new Set<string>()
+  for (const m of list ?? []) {
     const k = `${m.contaId ?? ''}|${m.provedor}|${m.modelo}`
-    if (vistos.has(k)) throw new ErroPedido(400, 'Duplicate fallback: each model can be listed only once.')
-    vistos.add(k)
+    if (seen.has(k)) throw new RequestError(400, 'Duplicate fallback: each model can be listed only once.')
+    seen.add(k)
   }
 }
 
-export const esquemaHabilidade = z.object({
+export const skillSchema = z.object({
   nome: z
     .string()
     .trim()

@@ -1,18 +1,18 @@
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { tr } from '../http/idioma'
-import { corpo } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { tr } from '../http/language'
+import { body } from '../http/request'
 import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
 import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
 
-export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
+export function rotas({ app, db, cifra, eu, empurraPush }: RouteContext) {
   app.get('/api/push/key', async (c) => {
     eu(c)
     return c.json({ chave: (await chavesVapid(db, cifra)).publica })
   })
   app.post('/api/push/subscriptions', async (c) => {
     const p = eu(c)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         endpoint: z.string().max(2048),
@@ -32,7 +32,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   })
   app.post('/api/push/app', async (c) => {
     const p = eu(c)
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({ token: z.string().trim().max(300), nome: z.string().trim().max(80).optional() }),
     )
@@ -43,7 +43,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   })
   app.delete('/api/push/app', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ token: z.string().trim().max(300) }))
+    const b = await body(c, z.object({ token: z.string().trim().max(300) }))
     db.deletePush(`${PREFIXO_APP}${b.token}`, p.id)
     return c.json({ ok: true })
   })
@@ -75,7 +75,7 @@ export function rotas({ app, db, cifra, eu, empurraPush }: Contexto) {
   })
   app.delete('/api/push/subscriptions', async (c) => {
     const p = eu(c)
-    const b = await corpo(c, z.object({ endpoint: z.string().max(2048) }))
+    const b = await body(c, z.object({ endpoint: z.string().max(2048) }))
     db.deletePush(b.endpoint, p.id)
     return c.json({ ok: true })
   })

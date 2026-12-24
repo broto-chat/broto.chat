@@ -2,17 +2,17 @@ import { filterSteps, redact, STEP_TYPES, stepInstruction } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { laco } from '../enderecoLocal'
-import type { Contexto } from '../http/contexto'
-import { esquemaHabilidade } from '../http/esquemas'
-import { corpo, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, RequestError } from '../http/request'
+import { skillSchema } from '../http/schemas'
 
-export function rotas({ w, cfg, db, avisa }: Contexto) {
+export function rotas({ w, cfg, db, avisa }: RouteContext) {
   const soLocal = () => {
     let host = ''
     try {
       host = new URL(cfg.PUBLIC_URL).hostname
     } catch {}
-    if (!laco(host)) throw new ErroPedido(403, "Recording a task only works on this machine's server.")
+    if (!laco(host)) throw new RequestError(403, "Recording a task only works on this machine's server.")
   }
 
   const esquemaGravacao = z.object({
@@ -34,14 +34,14 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
   const gravacaoDaPessoa = (c: Context, id: string) => {
     const g = db.recording(id)
     if (!g || g.workspaceId !== c.get('workspace').id || g.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Recording not found (it disappears on its own after 24 hours).')
+      throw new RequestError(404, 'Recording not found (it disappears on its own after 24 hours).')
     return g
   }
 
   w.post('/recordings', async (c) => {
     soLocal()
     const ws = c.get('workspace')
-    const b = await corpo(c, esquemaGravacao)
+    const b = await body(c, esquemaGravacao)
     const passos = filterSteps(b.passos)
     const g = db.createRecording({
       workspaceId: ws.id,
@@ -69,16 +69,16 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     soLocal()
     const ws = c.get('workspace')
     const g = gravacaoDaPessoa(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
-        nome: esquemaHabilidade.shape.nome,
+        nome: skillSchema.shape.nome,
         titulo: z.string().trim().min(1).max(120).optional(),
         descricao: z.string().trim().max(300).default(''),
       }),
     )
     if (db.skillByName(ws.id, b.nome, true))
-      throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
+      throw new RequestError(409, 'The skill /{name} already exists.', { name: b.nome })
     const h = db.approveRecording(g.id, {
       nome: b.nome,
       titulo: redact(b.titulo ?? g.titulo),

@@ -10,9 +10,9 @@ import {
 } from '@broto/types'
 import { z } from 'zod'
 import type { Campos } from '../falha'
-import type { Contexto } from '../http/contexto'
-import { idiomaDaPessoa, traduzNoIdioma } from '../http/idioma'
-import { type ComQuem, corpo, ErroPedido, type Vars } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { personLanguage, translateInLanguage } from '../http/language'
+import { body, RequestError, type Vars, type WithWho } from '../http/request'
 
 export function rotas({
   w,
@@ -27,9 +27,9 @@ export function rotas({
   exigeNoCanal,
   exigeFalar,
   conversaVisivel,
-}: Contexto) {
+}: RouteContext) {
   const enviaMensagem = async (
-    c: ComQuem,
+    c: WithWho,
     conv: Conversation,
     b: {
       texto: string
@@ -45,20 +45,20 @@ export function rotas({
     const anexos = [...new Set(b.anexos)].map((id) => {
       const a = db.attachment(id)
       if (!a || a.conversaId !== conv.id || a.pessoaId !== p.id || a.mensagemId)
-        throw new ErroPedido(400, 'Attachment invalid or already sent.')
+        throw new RequestError(400, 'Attachment invalid or already sent.')
       return a
     })
-    if (!b.texto && !anexos.length) throw new ErroPedido(400, 'Write something or attach a file.')
+    if (!b.texto && !anexos.length) throw new RequestError(400, 'Write something or attach a file.')
     if (b.threadId && db.message(b.threadId)?.conversaId !== conv.id)
-      throw new ErroPedido(400, 'Thread from another conversation.')
-    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
+      throw new RequestError(400, 'Thread from another conversation.')
+    if (conv.arquivada) throw new RequestError(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
     let texto = b.texto
     let voz: { anexo: Id; duracaoMs: number; transcrita: boolean } | null = null
     if (b.voz) {
       const audio = anexos.find((a) => a.id === b.voz?.anexo)
       if (!audio?.mime.startsWith('audio/'))
-        throw new ErroPedido(400, 'The voice message audio was not received.')
+        throw new RequestError(400, 'The voice message audio was not received.')
       let dito: string | null = b.voz.transcricao?.trim() || null
       if (!dito) {
         const dados = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, audio.id)).catch(() => null)
@@ -191,7 +191,7 @@ export function rotas({
 
   w.post('/conversations/:id/messages', async (c) => {
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         texto: z.string().trim().max(20_000).default(''),
@@ -230,7 +230,7 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const conv = conversaVisivel(c, c.req.param('id'))
-    const b = await corpo(
+    const b = await body(
       c,
       z.object({
         texto: z.string().trim().min(1).max(20_000),
@@ -239,14 +239,14 @@ export function rotas({
       }),
     )
     const agora = Date.now()
-    if (b.quando < agora + 60_000) throw new ErroPedido(400, 'Pick a time at least 1 minute from now.')
-    if (b.quando > agora + 365 * 86_400_000) throw new ErroPedido(400, 'The time is more than a year away.')
+    if (b.quando < agora + 60_000) throw new RequestError(400, 'Pick a time at least 1 minute from now.')
+    if (b.quando > agora + 365 * 86_400_000) throw new RequestError(400, 'The time is more than a year away.')
     if (b.threadId && db.message(b.threadId)?.conversaId !== conv.id)
-      throw new ErroPedido(400, 'Thread from another conversation.')
-    if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to write.')
+      throw new RequestError(400, 'Thread from another conversation.')
+    if (conv.arquivada) throw new RequestError(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conv, 'enviar')
     if (db.scheduledOf(ws.id, p.id).filter((x) => x.estado === 'scheduled').length >= MAX_AGENDADAS)
-      throw new ErroPedido(409, 'You already have {max} scheduled messages. Cancel one first.', {
+      throw new RequestError(409, 'You already have {max} scheduled messages. Cancel one first.', {
         max: MAX_AGENDADAS,
       })
     const a = db.createScheduled({
@@ -269,12 +269,12 @@ export function rotas({
     const ws = c.get('workspace')
     const a = db.scheduled(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Scheduled message not found.')
+      throw new RequestError(404, 'Scheduled message not found.')
     if (
       !db.changeScheduled(a.id, 'scheduled', { estado: 'canceled' }) &&
       !db.changeScheduled(a.id, 'failed', { estado: 'canceled' })
     )
-      throw new ErroPedido(409, 'That message has already been sent or canceled.')
+      throw new RequestError(409, 'That message has already been sent or canceled.')
     const nova = db.scheduled(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
@@ -284,11 +284,11 @@ export function rotas({
     const ws = c.get('workspace')
     const a = db.scheduled(c.req.param('id'))
     if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
-      throw new ErroPedido(404, 'Scheduled message not found.')
+      throw new RequestError(404, 'Scheduled message not found.')
     if (
       !db.changeScheduled(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 })
     )
-      throw new ErroPedido(409, 'Only a message that was not sent can be retried.')
+      throw new RequestError(409, 'Only a message that was not sent can be retried.')
     const nova = db.scheduled(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
@@ -299,7 +299,7 @@ export function rotas({
     for (const a of db.scheduledExpired(Date.now())) {
       if (!db.changeScheduled(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
       const falha = (chave: string, parametros?: Campos) => {
-        const motivo = traduzNoIdioma(idiomaDaPessoa(db.person(a.pessoaId)), chave, parametros)
+        const motivo = translateInLanguage(personLanguage(db.person(a.pessoaId)), chave, parametros)
         if (!db.scheduled(a.id)?.mensagemId)
           db.changeScheduled(a.id, 'sent', { estado: 'failed', motivo: motivo.slice(0, 300) })
         const atual = db.scheduled(a.id)
@@ -312,12 +312,12 @@ export function rotas({
         falha('You are no longer in this workspace.')
         continue
       }
-      const quem: ComQuem = {
-        get: ((k: keyof Vars) => ({ workspace: ws, pessoa, cargo })[k]) as ComQuem['get'],
+      const quem: WithWho = {
+        get: ((k: keyof Vars) => ({ workspace: ws, pessoa, cargo })[k]) as WithWho['get'],
       }
       try {
         const conv = conversaVisivel(quem, a.conversaId)
-        if (conv.arquivada) throw new ErroPedido(409, 'The channel was archived.')
+        if (conv.arquivada) throw new RequestError(409, 'The channel was archived.')
         await enviaMensagem(quem, conv, {
           texto: a.texto,
           threadId: a.threadId,
@@ -327,7 +327,7 @@ export function rotas({
         const atual = db.scheduled(a.id)
         if (atual) avisa(ws.id, { tipo: 'agendada', agendada: atual })
       } catch (erro) {
-        if (erro instanceof ErroPedido) falha(erro.chave, erro.parametros)
+        if (erro instanceof RequestError) falha(erro.chave, erro.parametros)
         else falha('Could not send.')
       }
     }

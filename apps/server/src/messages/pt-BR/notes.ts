@@ -1,4 +1,4 @@
-export const notas: Record<string, string> = {
+export const notes: Record<string, string> = {
   "The Server screen shows the server's health, with backup, HTTPS and disk.":
     'Tela Servidor mostra a saúde do servidor, com cópia, HTTPS e disco.',
   'The inbox warns you when the server needs you.':

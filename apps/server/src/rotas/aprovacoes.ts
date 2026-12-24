@@ -1,11 +1,11 @@
 import { ErroDecisao } from '@broto/engine'
 import { type Approval, approveOnlyInApp, canApprove, englishText, OPEN_DELEGATION } from '@broto/types'
 import { z } from 'zod'
-import type { Contexto } from '../http/contexto'
-import { enumeraAceitandoAntigo } from '../http/esquemas'
-import { corpo, doWs, ErroPedido } from '../http/pedido'
+import type { RouteContext } from '../http/context'
+import { body, ofWs, RequestError } from '../http/request'
+import { listAcceptingOld } from '../http/schemas'
 
-export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, visao, exige }: Contexto) {
+export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, visao, exige }: RouteContext) {
   w.get('/delegations', (c) => {
     const ws = c.get('workspace')
     const abertas = c.req.query('abertas') === '1'
@@ -19,9 +19,9 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
 
   w.post('/delegations/:id/cancel', (c) => {
     const ws = c.get('workspace')
-    const d = doWs(db.delegation(c.req.param('id')), ws)
+    const d = ofWs(db.delegation(c.req.param('id')), ws)
     exige(c, 'agentes.editar')
-    if (!OPEN_DELEGATION.includes(d.estado)) throw new ErroPedido(409, 'That request has already finished.')
+    if (!OPEN_DELEGATION.includes(d.estado)) throw new RequestError(409, 'That request has already finished.')
     if (d.execucaoId) motor.target(d.execucaoId)
     const x = db.delegation(d.id)
     if (x && OPEN_DELEGATION.includes(x.estado)) {
@@ -46,27 +46,27 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
 
   w.post('/approvals/:id', async (c) => {
     const ws = c.get('workspace')
-    const ap = doWs(db.approval(c.req.param('id')), ws)
+    const ap = ofWs(db.approval(c.req.param('id')), ws)
     const dono = db.agent(ap.agenteId)
     if (dono && !canApprove(c.get('pessoa').id, dono, db.departments(ws.id), permissoes(c)))
-      throw new ErroPedido(403, 'Whoever manages {agent} decides its requests.', { agent: dono.nome })
-    const b = await corpo(
+      throw new RequestError(403, 'Whoever manages {agent} decides its requests.', { agent: dono.nome })
+    const b = await body(
       c,
       z.object({
-        decisao: enumeraAceitandoAntigo('approvals.state', ['approved', 'declined']),
+        decisao: listAcceptingOld('approvals.state', ['approved', 'declined']),
         sempre: z.boolean().default(false),
         trabalho: z.boolean().default(false),
         valor: z.string().min(1).max(20_000).optional(),
         usuario: z.string().trim().max(200).optional(),
         resposta: z.string().trim().min(1).max(2000).optional(),
-        onde: enumeraAceitandoAntigo('approvals.decided_where', [
+        onde: listAcceptingOld('approvals.decided_where', [
           'conversation',
           'inbox',
           'phone',
           'notch',
           'telegram',
         ]).optional(),
-        metodo: enumeraAceitandoAntigo('approvals.decided_method', [
+        metodo: listAcceptingOld('approvals.decided_method', [
           'tap',
           'hold',
           'hold_keyboard',
@@ -77,35 +77,35 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
       }),
     )
     if (b.onde === 'notch' && b.decisao === 'approved' && approveOnlyInApp(ap))
-      throw new ErroPedido(403, 'That request can only be approved in the app.')
+      throw new RequestError(403, 'That request can only be approved in the app.')
     if (b.versao && ap.estado === 'pending' && b.versao !== ap.versao) {
       motor.decide(ap.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })
-      throw new ErroPedido(409, 'That request changed. Open it again to decide.')
+      throw new RequestError(409, 'That request changed. Open it again to decide.')
     }
     if (ap.ferramenta === 'perguntar' && b.decisao === 'approved') {
-      if (ap.estado !== 'pending') throw new ErroPedido(409, 'That question has already been answered.')
-      if (!b.resposta) throw new ErroPedido(400, 'Pick an option or write the answer.')
+      if (ap.estado !== 'pending') throw new RequestError(409, 'That question has already been answered.')
+      if (!b.resposta) throw new RequestError(400, 'Pick an option or write the answer.')
       const args = ap.argumentos as { opcoes?: unknown; outra?: unknown }
       const opcoes = Array.isArray(args.opcoes) ? args.opcoes.map(String) : []
       if (args.outra === false && !opcoes.includes(b.resposta))
-        throw new ErroPedido(400, 'Pick one of the options.')
+        throw new RequestError(400, 'Pick one of the options.')
       db.replyApproval(ap.id, b.resposta)
     }
     if (ap.ferramenta === 'pedir_ajuda_na_tela' && b.decisao === 'approved') {
-      if (ap.estado !== 'pending') throw new ErroPedido(409, 'That request has already been answered.')
+      if (ap.estado !== 'pending') throw new RequestError(409, 'That request has already been answered.')
       db.replyApproval(ap.id, b.resposta ?? 'feito')
     }
     if (ap.ferramenta === 'cofre_pedir' && b.decisao === 'approved') {
-      if (ap.estado !== 'pending') throw new ErroPedido(409, 'That approval has already been decided.')
-      if (!b.valor) throw new ErroPedido(400, 'Type the value to save.')
+      if (ap.estado !== 'pending') throw new RequestError(409, 'That approval has already been decided.')
+      if (!b.valor) throw new RequestError(400, 'Type the value to save.')
       const args = ap.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
       const tipo = args.tipo === 'login' ? 'login' : 'chave'
       const nome = String(args.nome ?? '').trim()
-      if (!nome) throw new ErroPedido(400, 'The request came without a name.')
+      if (!nome) throw new RequestError(400, 'The request came without a name.')
       const valorCifrado = await cifra.cifra(b.valor)
       if (db.approval(ap.id)?.estado !== 'pending') {
         motor.decide(ap.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })
-        throw new ErroPedido(409, 'That approval has already been decided.')
+        throw new RequestError(409, 'That approval has already been decided.')
       }
       const existe = db.vaultItemByName(ws.id, nome)
       const it = existe
@@ -150,10 +150,10 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         versao: b.versao,
       })
     } catch (e) {
-      if (e instanceof ErroDecisao) throw ErroPedido.de(400, e)
+      if (e instanceof ErroDecisao) throw RequestError.from(400, e)
       throw e
     }
-    if (!feita) throw new ErroPedido(409, 'That approval has already been decided.')
+    if (!feita) throw new RequestError(409, 'That approval has already been decided.')
     if (b.trabalho && b.decisao === 'approved' && ap.liberavel) {
       motor.trabalhoLiberado.add(ap.execucaoId)
       for (const x of db.approvals(ws.id, 'pending')) {

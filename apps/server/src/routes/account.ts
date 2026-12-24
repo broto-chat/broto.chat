@@ -1,11 +1,5 @@
 import { openRegistration } from '@broto/config'
-import {
-  type Person,
-  type Provider,
-  READY_SKILLS,
-  type Workspace,
-  type WorkspaceLanguage,
-} from '@broto/types'
+import { inLanguage, type Person, READY_SKILLS, type Workspace, type WorkspaceLanguage } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -23,6 +17,7 @@ import {
   sessionHash,
   totpStep,
 } from '../auth'
+import { bestBrain } from '../bestBrain'
 import type { Fields } from '../failure'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr, translateInLanguage } from '../http/language'
@@ -39,12 +34,16 @@ import {
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
 import { urlInsegura } from '../safeUrl'
 import { domainWorkspaces } from '../ssoRoutes'
+import { switchTeamLanguage } from '../teamLanguageSwitch'
 
 export function accountRoutes({
   app,
   cfg,
   db,
   cifra,
+  chaves,
+  ambiente,
+  loginsClaude,
   motor,
   eu,
   seguro,
@@ -58,24 +57,16 @@ export function accountRoutes({
 }: RouteContext) {
   const seed = async (w: Workspace, p: Person, language: WorkspaceLanguage) => {
     const t = (text: string, fields?: Fields) => translateInLanguage(language, text, fields)
-    db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
-      descricao: t('Everyone on the team'),
-    })
-    let provider: Provider = 'demo'
-    let model = 'demo'
-    if (cfg.ANTHROPIC_API_KEY) {
-      provider = 'anthropic'
-      model = 'claude-sonnet-5-5'
-    } else {
-      const tags = await fetch(`${cfg.OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(600) })
-        .then((r) => (r.ok ? (r.json() as Promise<{ models?: { name: string }[] }>) : null))
-        .catch(() => null)
-      const first = tags?.models?.[0]?.name
-      if (first) {
-        provider = 'ollama'
-        model = first
-      }
-    }
+    db.createConversation(
+      w.id,
+      'channel',
+      language === 'pt-BR' ? 'geral' : 'general',
+      [{ tipo: 'person', id: p.id }],
+      {
+        descricao: t('Everyone on the team'),
+      },
+    )
+    const brain = await bestBrain({ db, cfg, chaves, ambiente, loginsClaude }, w.id)
     const seiva = db.createAgent(w.id, {
       nome: 'Seiva',
       funcao: t('Right hand'),
@@ -83,20 +74,20 @@ export function accountRoutes({
       instrucoes: t(
         'Help with whatever is needed. When a request belongs to another area, call the right colleague.',
       ),
-      provedor: provider,
-      modelo: model,
+      ...brain,
       responsavelId: p.id,
     })
     db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
-    for (const h of READY_SKILLS.slice(0, 3)) db.createSkill({ workspaceId: w.id, ...h })
+    const skills = inLanguage(language, () => READY_SKILLS.slice(0, 3).map((h) => ({ ...h })))
+    for (const h of skills) db.createSkill({ workspaceId: w.id, ...h })
     const dm = motor.direct(w.id, p.id, seiva)
     db.createMessage({
       conversaId: dm.id,
       autorTipo: 'agent',
       autorId: seiva.id,
       texto: t(
-        provider === 'demo'
-          ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › Providers so I can really think."
+        brain.provedor === 'demo'
+          ? "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › AI and usage so I can really think."
           : "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?",
         { name: p.nome.split(' ')[0] ?? p.nome },
       ),
@@ -134,8 +125,11 @@ export function accountRoutes({
       openSession(c, db, p, seguro)
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
-    const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
-    await seed(w, p, requestLanguage(c))
+    const language = requestLanguage(c)
+    const teamName = translateInLanguage(language, "{name}'s team", { name: b.nome.split(' ')[0] as string })
+    const w = db.createWorkspace(b.workspace ?? teamName, p.id)
+    if (c.req.header('accept-language')) Object.assign(p, db.updatePerson(p.id, { idioma: language }))
+    await seed(w, p, language)
     db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',
@@ -205,6 +199,7 @@ export function accountRoutes({
         idioma: z.enum(['pt-BR', 'en', 'es']).optional(),
       }),
     )
+    if (b.idioma) switchTeamLanguage(db, p, b.idioma)
     return c.json(db.updatePerson(p.id, b))
   })
 

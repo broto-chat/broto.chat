@@ -54,7 +54,7 @@ export interface StateDef {
   morph: number
   /** the face and the chosen expression, and the gaze may follow the pointer */
   baseFace: boolean
-  pose(t: number, expression: Expression): PoseAction
+  pose(t: number, expression: Expression, wearingHat?: boolean): PoseAction
 }
 
 const arc = curves.arco
@@ -84,6 +84,20 @@ function hop(t: number, start: number, duration: number, height: number) {
     sx: 1 - 0.03 * on_air + 0.05 * land + 0.04 * prepare
   }
 }
+
+type Bubble = [x: number, y: number, r: number]
+
+const BUBBLES: Bubble[] = [
+  [0.62, -0.98, 0.045],
+  [0.82, -1.18, 0.065],
+  [1.07, -1.36, 0.09]
+]
+
+const BUBBLES_WITH_HAT: Bubble[] = [
+  [1.39, -1.16, 0.045],
+  [1.39, -1.3, 0.065],
+  [1.45, -1.46, 0.09]
+]
 
 export const STATES: StateDef[] = [
   {
@@ -142,15 +156,11 @@ export const STATES: StateDef[] = [
     duration: 3,
     morph: 0.5,
     baseFace: false,
-    pose: (t) => {
+    pose: (t, _expression, wearingHat) => {
       const enter = output(clamp(t / 0.4))
-      const bubbles: Mark[] = [
-        [0.62, -0.98, 0.045],
-        [0.82, -1.18, 0.065],
-        [1.07, -1.36, 0.09]
-      ].map(([x, y, r], k) => {
+      const bubbles: Mark[] = (wearingHat ? BUBBLES_WITH_HAT : BUBBLES).map(([x, y, r], k) => {
         const pulse = arc(clamp(frac(t / 1.3 - k * 0.2) * 1.6))
-        return { k: 'ponto', cx: x! * R, cy: y! * R, r: r! * R * (0.85 + 0.15 * pulse) * enter, a: (0.35 + 0.65 * pulse) * enter, cor: 'corpo' }
+        return { k: 'ponto', cx: x * R, cy: y * R, r: r * R * (0.85 + 0.15 * pulse) * enter, a: (0.35 + 0.65 * pulse) * enter, cor: 'corpo' }
       })
       return {
         corpo: body(t, 3, 0.012, { rot: 5 + Math.sin(t * 1.2) * 1.5 }),

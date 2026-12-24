@@ -100,7 +100,7 @@ All come in with `bun run verificar --adotar <id>`: the legacy stays in the ratc
 blocked.
 
 - **`sem-useEffect`** in `apps/web/src` and `apps/mobile/src`, outside a folder of sanctioned hooks
-  (for example `apps/web/src/ganchos/`). Before the rule, create the hooks that cover today's uses:
+  (for example `apps/web/src/hooks/`). Before the rule, create the hooks that cover today's uses:
   subscribe to an event, load data, focus and scroll. Who concentrates the most uses: `ui/Broto.tsx` (11),
   `telas/Conversa.tsx` (7), `Casca.tsx` (6). Message: "useEffect only inside ganchos/. Use
   useEstado, useLoad or useAssina; a hook missing? It goes in ganchos/."
@@ -131,7 +131,7 @@ blocked.
 `apps/desktop/src` mixes main process, preloads and windows in the same folder. Today the preloads only
 import `electron`, which is right, but nothing guarantees it. In `scripts/fronteiras.ts`, a boundary per
 file: `preload*.ts` only imports `electron` and `@broto/types`. Better still, separate into
-`apps/desktop/src/principal/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
+`apps/desktop/src/main/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
 import the desktop.
 
 ### 4. Break up the god files (high cost, greatest return)

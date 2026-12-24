@@ -6,6 +6,7 @@ import { withTexts } from './lazyTexts'
 import { englishValue } from './renamedValues'
 import { redact } from './safeLog'
 import type { SkillAttachment } from './skillAttachments'
+import type { SkillRequests } from './skillSignals'
 
 export const TEAM_FORMAT = 'broto.time'
 
@@ -78,17 +79,32 @@ export interface GithubClaudeCode {
 
 export interface GithubSkillsPreview {
   fonte: string
+  sha: string
   cortadas: number
   comAppDoGithub: boolean
   falhas: GithubFailure[]
-  skills: {
-    caminho: string
-    nome: string
-    titulo: string
-    descricao: string
-    anexos: number
-    existe: boolean
-  }[]
+  skills: PreviewedSkill[]
+}
+
+export interface SkillReview extends SkillRequests {
+  arquivos: SkillAttachment[]
+}
+
+export interface SkillToActivate extends SkillReview {
+  lida: string
+}
+
+export interface PreviewedSkill extends SkillReview {
+  caminho: string
+  nome: string
+  titulo: string
+  descricao: string
+  existe: boolean
+}
+
+export interface GithubSkillChoice {
+  caminho: string
+  anexos: string[]
 }
 
 export interface TeamPackage {
@@ -421,7 +437,14 @@ export type ItemType = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria'
 export const TYPE_ORDER: ItemType[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
 export type ItemReason =
-  'existe' | 'agente_fora' | 'canal_fora' | 'habilidade_invalida' | 'agenda_invalida' | 'repetido' | 'falhou'
+  | 'existe'
+  | 'agente_fora'
+  | 'canal_fora'
+  | 'habilidade_invalida'
+  | 'agenda_invalida'
+  | 'repetido'
+  | 'sem_ajustes'
+  | 'falhou'
 
 export interface TeamPlanItem {
   tipo: ItemType
@@ -444,6 +467,7 @@ export const REASON_LABEL: Record<ItemReason, string> = withTexts({}, {
   habilidade_invalida: 'teamExport.reason.invalidSkill',
   agenda_invalida: 'teamExport.reason.invalidSchedule',
   repetido: 'teamExport.reason.duplicate',
+  sem_ajustes: 'teamExport.reason.needsSettings',
   falhou: 'teamExport.reason.failed',
 } satisfies Record<ItemReason, string>)
 

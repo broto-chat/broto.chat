@@ -197,6 +197,10 @@ const NOTES: Record<string, string[]> = {
     'New look across the app: one sidebar with names, and redesigned Home, Inbox, conversations, Work, Library, Team and Settings.',
     "The agent's computer opens in full screen, showing what it is doing.",
     'With Claude Code, a message that starts with two hyphens is no longer read as a setting.',
+    'Routines triggered by a link or by GitHub now ask for your ok before commands, sending, deleting, money, writing to apps and opening addresses, even with an Autonomous agent. Whoever approves for the agent can mark the source as their own in the routine.',
+    'With an official OpenAI account, the models are now gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna. An agent saved with gpt-5 or gpt-5-mini gets an error saying which one to pick.',
+    "The agent's web tools and the browser on its computer now open an internal network address only when the server owner allows it in Settings › Behavior, even if it is on the agent's site list. Each exception is an exact host, with or without a port: for a development server, add localhost and its port (allowing 127.0.0.1 does not allow localhost).",
+    "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.",
   ],
 }
 

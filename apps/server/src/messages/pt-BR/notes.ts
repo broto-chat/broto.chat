@@ -235,4 +235,12 @@ export const notes: Record<string, string> = {
     'O computador do agente abre em tela cheia e mostra o que ele está fazendo.',
   'With Claude Code, a message that starts with two hyphens is no longer read as a setting.':
     'Com o Claude Code, uma mensagem que começa com dois hifens não é mais lida como configuração.',
+  'Routines triggered by a link or by GitHub now ask for your ok before commands, sending, deleting, money, writing to apps and opening addresses, even with an Autonomous agent. Whoever approves for the agent can mark the source as their own in the routine.':
+    'Rotinas disparadas por um link ou pelo GitHub agora pedem seu ok antes de comandos, envios, exclusões, dinheiro, escrita em apps e abertura de endereços, mesmo com um agente Autônomo. Quem aprova pelo agente pode marcar na rotina que a fonte é um sistema seu.',
+  'With an official OpenAI account, the models are now gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna. An agent saved with gpt-5 or gpt-5-mini gets an error saying which one to pick.':
+    'Com uma conta oficial da OpenAI, os modelos agora são gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna. Um agente salvo com gpt-5 ou gpt-5-mini recebe um erro dizendo qual escolher.',
+  "The agent's web tools and the browser on its computer now open an internal network address only when the server owner allows it in Settings › Behavior, even if it is on the agent's site list. Each exception is an exact host, with or without a port: for a development server, add localhost and its port (allowing 127.0.0.1 does not allow localhost).":
+    'As ferramentas de web do agente e o navegador do computador dele agora só abrem um endereço da rede interna quando o dono do servidor libera em Configurações › Comportamento, mesmo que ele esteja na lista de sites do agente. Cada exceção vale para o host exato, com ou sem porta: para um servidor de desenvolvimento, libere localhost e a porta dele (liberar 127.0.0.1 não libera localhost).',
+  "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.":
+    'O login e as chaves de IA configurados no servidor agora valem só para os times do dono do servidor. Os outros times precisam conectar a própria conta de IA ou salvar a própria chave.',
 }

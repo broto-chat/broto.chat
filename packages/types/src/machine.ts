@@ -27,9 +27,9 @@ export type Order =
       quantidade?: number
     }
   | { tipo: 'teclado'; agente: Id; conversa?: Id; texto?: string; teclas?: string }
-  | { tipo: 'navegador'; agente: Id; conversa?: Id; url: string }
+  | { tipo: 'navegador'; agente: Id; conversa?: Id; url: string; network?: MachineNetwork }
   | { tipo: 'navegador-fecha'; agente: Id }
-  | ({ tipo: 'pagina'; agente: Id; conversa?: Id } & (
+  | ({ tipo: 'pagina'; agente: Id; conversa?: Id; network?: MachineNetwork } & (
       | { acao: 'ler' }
       | { acao: 'clicar'; alvo: string }
       | {
@@ -199,4 +199,8 @@ export interface SeenScreenUsages {
   atual: SeenScreenUsage | null
   ultimo: SeenScreenUsage | null
   recentes: SeenScreenUsage[]
+}
+
+export interface MachineNetwork {
+  exceptions: string[]
 }

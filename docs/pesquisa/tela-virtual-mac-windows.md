@@ -3,7 +3,7 @@
 Date: 2026-12-10. Author: Bruno (backend).
 
 ## Today (read in the code)
-- **Linux / container**: `apps/maquina/src/tela.ts` starts one `Xtigervnc` per agent (X and VNC in one process, VNC only on a file socket), with `openbox`, `xdotool`, `imagemagick` and Chromium. It is the only screen *per agent*: each has its own, without touching the person's. `apps/maquina/Dockerfile` already packages this.
+- **Linux / container**: `apps/maquina/src/screen.ts` starts one `Xtigervnc` per agent (X and VNC in one process, VNC only on a file socket), with `openbox`, `xdotool`, `imagemagick` and Chromium. It is the only screen *per agent*: each has its own, without touching the person's. `apps/maquina/Dockerfile` already packages this.
 - **Mac, Windows and Linux with X11 as "this computer"** (`computador.ts`, ADR 0024): the person's **real** screen, one agent at a time (`screencapture` + CoreGraphics on Mac, PowerShell + user32 on Windows). It works, but the agent competes with the person for mouse and keyboard.
 - What is missing, then: an agent working on its own screen on Mac or Windows *without* using the person's.
 

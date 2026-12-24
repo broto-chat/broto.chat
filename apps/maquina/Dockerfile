@@ -25,7 +25,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && node --version && npm --version
 WORKDIR /app
 COPY package.json bun.lock ./
-COPY packages/tipos packages/tipos
+COPY packages/types packages/types
 COPY apps/maquina apps/maquina
 RUN bun install --filter @broto/maquina --production
 # The container is the isolation boundary: with sudo, this machine's agents install system

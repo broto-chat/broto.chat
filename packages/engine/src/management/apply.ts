@@ -94,7 +94,8 @@ function applyInDatabase(
   switch (item.tipo) {
     case 'criar_agente': {
       const d = item.dados
-      const brain = ws.ajustes.cerebroPadrao
+      const main = ws.ajustes.principalId ? db.agent(ws.ajustes.principalId) : null
+      const brain = ws.ajustes.cerebroPadrao ?? (d.provedor ? null : main)
       const draw = drawBroto(
         db.agents(ws.id).map((x) => ({ nome: x.nome, cor: x.cor, chapeu: x.chapeu, expressao: x.expressao })),
       )
@@ -149,6 +150,7 @@ function applyInDatabase(
     }
     case 'alterar_ajustes': {
       const d = { ...item.dados }
+      delete (d as Record<string, unknown>).networkExceptions
       if (d.autonomia) d.autonomia = { ...ws.ajustes.autonomia, ...(d.autonomia as object) }
       const before = only(ws.ajustes, Object.keys(d))
       db.updateWorkspace(ws.id, { ajustes: d })

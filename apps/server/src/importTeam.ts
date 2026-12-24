@@ -1,12 +1,13 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade, proxima, valida } from '@broto/engine'
+import { nomeDeHabilidade, permissoesDaPessoa, proxima, valida } from '@broto/engine'
 import {
   type Agent,
   appearanceValidate,
   automaticAppearance,
   automaticExpression,
   type Conversation,
+  editsManagerPrompt,
   filterAttachments,
   fits,
   type Id,
@@ -102,6 +103,8 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     return false
   }
 
+  const setsUp = permissoesDaPessoa(db, ws, personId).has('workspace.ajustes')
+
   const skillOwners = new Map<string, string[]>()
   for (const a of p.agentes)
     if (chosen('agente', a.chave))
@@ -177,6 +180,13 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     })
     if (before) {
       const current = db.agent(before.alvoId) as Agent
+      if (!setsUp && editsManagerPrompt(current, content, ws.ajustes.principalId ?? null)) {
+        output.push({
+          item: { ...base, rotulo: current.nome, acao: 'pular', motivo: 'sem_ajustes' },
+          dados: {},
+        })
+        continue
+      }
       output.push({
         item: {
           ...base,
@@ -203,7 +213,8 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
   for (const c of p.canais) {
     if (!chosen('canal', c.chave)) continue
     const raw = c.nome.replace(/^#/, '').trim().toLowerCase().replace(/\s+/g, '-').slice(0, 80) || 'canal'
-    const name = raw === ALL_OTHER_APPS_CHANNEL ? 'geral' : raw
+    const portuguese = channelsHere.some((x) => x.nome === 'geral')
+    const name = raw === ALL_OTHER_APPS_CHANNEL && portuguese ? 'geral' : raw
     const base: TeamPlanItem = { tipo: 'canal', chave: c.chave, rotulo: `#${name}`, acao: 'criar' }
     if (repetido('canal', c.chave)) {
       output.push({ item: { ...base, acao: 'pular', motivo: 'repetido' }, dados: {} })

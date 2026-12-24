@@ -1,3 +1,4 @@
+import { readStdinSecrets } from '@broto/types/stdinSecrets'
 import { z } from 'zod'
 import raiz from '../../../package.json'
 
@@ -153,10 +154,15 @@ export function stdioConnections(c: Pick<Config, 'CONEXOES_STDIO' | 'HOST' | 'PU
 }
 
 let cache: Config | undefined
+let received: Record<string, string> = {}
+
+export function loadStdinSecrets() {
+  received = readStdinSecrets(process.env)
+}
 
 export function config(env: Record<string, string | undefined> = process.env): Config {
   if (cache && env === process.env) return cache
-  const read = schema.safeParse(env)
+  const read = schema.safeParse(env === process.env ? { ...env, ...received } : env)
   if (!read.success) {
     throw new Error(`Invalid configuration:\n${describeErrors(read.error)}`)
   }

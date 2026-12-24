@@ -20,31 +20,6 @@ export function Ponto({ cor }: { cor: string }) {
   return <span className="cerebro-ponto" style={{ background: agentColor[cor] ?? agentColor.ouro }} />
 }
 
-export function Atalho({
-  icone,
-  texto,
-  conta,
-  sel,
-  destaque,
-  onClick,
-}: {
-  icone: string
-  texto: string
-  conta?: number
-  sel: boolean
-  destaque?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button type="button" className={`cerebro-atalho ${sel ? 'sel' : ''}`} onClick={onClick}>
-      <Icone nome={icone} tamanho={14} />
-      <span>{texto}</span>
-      <span className="espaco" />
-      {!!conta && <span className={`cerebro-conta ${destaque ? 'forte' : ''}`}>{conta}</span>}
-    </button>
-  )
-}
-
 export function Voltar({ abre }: { abre: (p: null) => void }) {
   const { t } = useT()
   return (

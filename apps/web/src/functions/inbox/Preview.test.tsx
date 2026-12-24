@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 const browser = globalThis as unknown as { window?: unknown }
 const before = browser.window
 browser.window = { addEventListener() {} }
-const { Decision } = await import('./Preview')
+const { Decision, Preview } = await import('./Preview')
 if (before === undefined) delete browser.window
 else browser.window = before
 
@@ -17,5 +17,25 @@ describe('decision in the inbox preview', () => {
 
   test('an update to the same request keeps the form', () => {
     expect(Decision({ request: request('one', 2) }).key).toBe(Decision({ request: request('one') }).key)
+  })
+})
+
+describe('switching between two questions', () => {
+  const nothing = () => {}
+  const preview = (chave: string, titulo = 'Which one?') =>
+    Preview({
+      item: { chave, titulo } as Parameters<typeof Preview>[0]['item'],
+      selecionando: false,
+      abre: nothing,
+      arquiva: nothing,
+    })
+
+  test('the whole preview starts over, so the text of one never shows in the other', () => {
+    expect(preview('ap:one').key).toBe('ap:one')
+    expect(preview('ap:two').key).toBe('ap:two')
+  })
+
+  test('an update to the open question keeps what was typed', () => {
+    expect(preview('ap:one', 'Which one now?').key).toBe(preview('ap:one').key)
   })
 })

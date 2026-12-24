@@ -217,6 +217,24 @@ describe('bringing a team from another manager', () => {
     expect(database.agentByName(ws, 'Paula 2')).not.toBeNull()
   })
 
+  test('joining an existing channel keeps the reply mode of the agent already there', async () => {
+    const { pede, ws } = await cadastra('modo@ex.com')
+    await pede('POST', `/api/w/${ws}/team/import`, { arquivo: bundle, escolha: ['agente:a2'] })
+    const quirino = database.agentByName(ws, 'Quirino')?.id as string
+    const general = database.channels(ws).find((c) => c.nome === 'geral')?.id as string
+    database.addParticipant(general, { tipo: 'agent', id: quirino })
+    database.updateConversation(general, { respostas: { [quirino]: 'chamado' } })
+    const both = structuredClone(bundle)
+    both.channels[1]?.agents.push({ key: 'a1', autoReply: true })
+    const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, { arquivo: both })
+    expect(byKey(r.dados.itens)['canal:c2']).toMatchObject({ adotado: true, alvoId: general })
+    const paula = database.agentByName(ws, 'Paula')?.id as string
+    const modes = database.conversation(general)?.respostas
+    expect(modes).toMatchObject({ [quirino]: 'chamado', [paula]: 'sempre' })
+    const inside = database.participants(general).map((p) => p.id)
+    expect(inside.filter((id) => id === quirino || id === paula).sort()).toEqual([quirino, paula].sort())
+  })
+
   test('choosing only some: routine of the agent left out does not come', async () => {
     const { pede, ws } = await cadastra('escolha@ex.com')
     const r = await pede<{ itens: TeamPlanItem[] }>('POST', `/api/w/${ws}/team/import`, {

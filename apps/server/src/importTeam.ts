@@ -15,6 +15,7 @@ import {
   ofSkillMd,
   PACKAGE_LIMITS,
   type PackageAccesses,
+  type Participant,
   type Provider,
   print,
   type SkillAttachment,
@@ -40,6 +41,8 @@ export interface ImportRequest {
 const ALL_OTHER_APPS_CHANNEL = 'general'
 
 const keyOf = (type: ItemType, key: string) => `${type}:${key}`
+
+const participantKey = (p: Participant) => `${p.tipo}:${p.id}`
 
 function freeName(base: string, used: Set<string>) {
   const clean = base.trim().slice(0, 60) || 'Agente'
@@ -458,14 +461,16 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
           }).id
         }
         const c = db.conversation(id) as Conversation
-        const already = new Set(db.participants(id).map((x) => `${x.tipo}:${x.id}`))
-        if (!already.has(`pessoa:${personId}`) && !item.adotado)
-          db.addParticipant(id, { tipo: 'person', id: personId })
-        for (const x of list)
-          if (!already.has(`agente:${x.id}`)) db.addParticipant(id, { tipo: 'agent', id: x.id })
+        const before = new Set(db.participants(id).map(participantKey))
+        const already = (p: Participant) => before.has(participantKey(p))
+        const person: Participant = { tipo: 'person', id: personId }
+        if (!already(person) && !item.adotado) db.addParticipant(id, person)
         const responses = { ...(c.respostas ?? {}) }
-        for (const x of list)
-          if (x.sempre && !(item.adotado && already.has(`agente:${x.id}`))) responses[x.id] = 'sempre'
+        for (const x of list) {
+          const agent: Participant = { tipo: 'agent', id: x.id }
+          if (!already(agent)) db.addParticipant(id, agent)
+          if (x.sempre && !(item.adotado && already(agent))) responses[x.id] = 'sempre'
+        }
         db.updateConversation(id, { respostas: responses })
         mark(item, id, t(d.impressao), Boolean(item.adotado))
         channelOf.set(item.chave, id)

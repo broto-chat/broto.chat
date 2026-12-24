@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { api } from '../cliente/api'
-import type { ConviteAberto } from '../cliente/respostas'
 import { casa, useCaminho, vai } from '../cliente/rota'
 import { muda, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
@@ -10,6 +9,7 @@ import { Avisos } from '../primitivas/Avisos'
 import { ChapeuDoAgente } from '../primitivas/Broto'
 import { Dicas } from '../primitivas/Dicas'
 import { Casca } from './Casca'
+import { buscaConvite, type ConviteDaRota, conviteAberto } from './conviteDaRota'
 import { Entrar } from './Entrar'
 import { ErroConexao } from './ErroConexao'
 import { ParearCelular } from './ParearCelular'
@@ -35,15 +35,19 @@ function Conteudo() {
   const painel = useEstado((e) => e.painel)
   const [erro, setErro] = useState(false)
   const [tentativa, setTentativa] = useState(0)
+  const [tentando, setTentando] = useState(false)
   const token = casa('/convite/:token', caminho)?.token ?? null
-  const [convite, setConvite] = useState<ConviteAberto | null | 'invalido'>(null)
-  useCarrega(() => {
-    if (!token) return
-    api
-      .convite(token)
-      .then((c) => setConvite({ token, email: c.email, workspace: c.workspace }))
-      .catch(() => setConvite('invalido'))
-  }, [token])
+  const [convite, setConvite] = useState<ConviteDaRota>(null)
+  const [tentativaConvite, setTentativaConvite] = useState(0)
+  const conviteSemConexao = token !== null && convite === 'semConexao'
+  useCarrega(
+    async (vivo) => {
+      if (!token) return
+      const c = await buscaConvite(token)
+      if (vivo()) setConvite(c)
+    },
+    [token, tentativaConvite],
+  )
 
   useCarrega(
     () =>
@@ -53,17 +57,28 @@ function Conteudo() {
           setErro(false)
           muda(() => ({ conta: c }))
         })
-        .catch(() => setErro(true)),
+        .catch(() => setErro(true))
+        .finally(() => setTentando(false)),
     [tentativa],
   )
 
   const ws = casa('/w/:ws', caminho.split('/').slice(0, 3).join('/'))?.ws ?? null
 
-  useWorkspaceDaRota(conta, ws, token, convite)
+  useWorkspaceDaRota(conta, ws, token, conviteAberto(convite))
 
   if (caminho === '/redefinir-senha') return <RedefinirSenha />
   if (caminho === '/parear') return <ParearCelular />
-  if (erro) return <ErroConexao aoTentar={() => setTentativa((n) => n + 1)} />
+  const tentarDeNovo = () => {
+    if (erro) {
+      setTentando(true)
+      setTentativa((n) => n + 1)
+    }
+    if (conviteSemConexao) {
+      setConvite(null)
+      setTentativaConvite((n) => n + 1)
+    }
+  }
+  if (erro || conviteSemConexao) return <ErroConexao aoTentar={tentarDeNovo} tentando={tentando} />
   if (!conta)
     return (
       <main className="tela-cheia" aria-busy="true">
@@ -85,10 +100,7 @@ function Conteudo() {
         <broto-pet state="conectando" size={96} />
       </main>
     ) : (
-      <Entrar
-        primeiroAcesso={Boolean(conta.primeiroAcesso)}
-        convite={convite && convite !== 'invalido' ? convite : undefined}
-      />
+      <Entrar primeiroAcesso={Boolean(conta.primeiroAcesso)} convite={conviteAberto(convite)} />
     )
   if (!painel)
     return (

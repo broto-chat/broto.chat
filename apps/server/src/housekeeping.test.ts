@@ -82,8 +82,8 @@ test('the panel shows open findings, measurements and what housekeeping did; tur
   expect(enabled.dados).toMatchObject({ ligada: true, zeladorId: zeca.id })
   expect(db.agent(zeca.id)?.arquivado).toBe(false)
   expect(enabled.dados.feitos.map((f: Json) => f.resumo)).toEqual([
-    'Turned on the housekeeping',
-    'Turned off the housekeeping',
+    'Ligou a zeladoria',
+    'Desligou a zeladoria',
   ])
 
   expect((await request('PUT', `/api/w/${ws}/housekeeping`, { ligada: 'sim' })).status).toBe(400)

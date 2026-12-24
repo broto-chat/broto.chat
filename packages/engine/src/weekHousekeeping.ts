@@ -4,7 +4,9 @@ import {
   type HousekeepingFinding,
   readableSpace,
   type Task,
+  type WorkspaceLanguage,
 } from '@broto/types'
+import { coreTranslator } from './catalogs/core'
 
 const DAY = 24 * 60 * 60_000
 
@@ -76,7 +78,9 @@ const list = (v: unknown) => (Array.isArray(v) ? v.length : 0)
 export function weekSummary(
   events: Pick<BrotoEvent, 'tipo' | 'dados'>[],
   open: Pick<HousekeepingFinding, 'estado'>[],
+  language: WorkspaceLanguage = 'en',
 ) {
+  const { t, plural } = coreTranslator(language)
   let copies = 0
   let branches = 0
   let clones = 0
@@ -98,27 +102,29 @@ export function weekSummary(
       decisions[decision as keyof typeof decisions]++
   }
   const cleared = [
-    copies ? `${copies} work copy(ies)` : '',
-    branches ? `${branches} branch(es) already on the remote` : '',
-    clones ? `${clones} unused clone(s) (${readableSpace(kbClones)})` : '',
-    folders ? `the folder of ${folders} archived agent(s)` : '',
+    copies ? plural('housekeeping.week.copies', copies) : '',
+    branches ? plural('housekeeping.week.branches', branches) : '',
+    clones ? plural('housekeeping.week.clones', clones, { size: readableSpace(kbClones) }) : '',
+    folders ? plural('housekeeping.week.folders', folders) : '',
   ].filter(Boolean)
   const decided = [
-    decisions.continue ? `${decisions.continue} to continue` : '',
-    decisions.discontinue ? `${decisions.discontinue} discontinued` : '',
-    decisions.later ? `${decisions.later} for later` : '',
+    decisions.continue ? t('housekeeping.week.continue', { n: decisions.continue }) : '',
+    decisions.discontinue ? plural('housekeeping.week.discontinue', decisions.discontinue) : '',
+    decisions.later ? t('housekeeping.week.later', { n: decisions.later }) : '',
   ].filter(Boolean)
   const waiting = open.filter((a) => a.estado === 'asked' || a.estado === 'open').length
   const withAgents = open.filter((a) => a.estado === 'nudged').length
   if (!cleared.length && !decided.length && !waiting && !withAgents) return null
   return [
-    'The organization week:',
-    cleared.length ? `- Cleaned on my own: ${cleared.join(', ')}.` : '- Nothing needed cleaning.',
-    decided.length ? `- Team decisions: ${decided.join(', ')}.` : '',
+    t('housekeeping.week.title'),
+    cleared.length
+      ? t('housekeeping.week.cleaned', { list: cleared.join(', ') })
+      : t('housekeeping.week.nothingCleaned'),
+    decided.length ? t('housekeeping.week.decisions', { list: decided.join(', ') }) : '',
     waiting || withAgents
-      ? `- Open: ${waiting} waiting for a decision, ${withAgents} with the agents.`
-      : '- Nothing open.',
-    'The details are in Work › Organization.',
+      ? t('housekeeping.week.open', { waiting, agents: withAgents })
+      : t('housekeeping.week.nothingOpen'),
+    t('housekeeping.week.details'),
   ]
     .filter(Boolean)
     .join('\n')

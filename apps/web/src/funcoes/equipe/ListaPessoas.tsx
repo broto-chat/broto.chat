@@ -1,5 +1,5 @@
-import type { Agente } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
+import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -15,7 +15,7 @@ import { AvatarPessoa, dinheiro, MarcaSetor, NOME_CARGO } from '../../primitivas
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
 
-export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[]; fecha: () => void }) {
+export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
@@ -194,7 +194,11 @@ export function ListaPessoas() {
                 {m.cargos.map((id) => {
                   const c = painel.cargosTime.find((x) => x.id === id)
                   return c ? (
-                    <span key={id} className="chip-cargo" style={{ '--cor-chip': corAgente[c.cor] } as never}>
+                    <span
+                      key={id}
+                      className="chip-cargo"
+                      style={{ '--cor-chip': agentColor[c.cor] } as never}
+                    >
                       <MarcaSetor setor={c} tamanho={7} /> {c.nome}
                     </span>
                   ) : null

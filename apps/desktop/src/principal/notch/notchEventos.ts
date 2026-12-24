@@ -1,22 +1,22 @@
 import {
-  type AgenteNotch,
-  type Aprovacao,
-  type EntradaNotch,
-  type EventoAgenda,
-  type Execucao,
-  type ExecucaoNotch,
+  type Approval,
+  type EventSchedule,
   type Id,
-  LIMITES_NOTCH,
-  type Mensagem,
-  type PedidoNotch,
-  pareceSegredo,
-  type ReacaoNotch,
-} from '@broto/tipos'
+  looksLikeSecret,
+  type Message,
+  NOTCH_LIMITS,
+  type NotchAgent,
+  type NotchInput,
+  type NotchReaction,
+  type NotchRequest,
+  type NotchRun,
+  type Run,
+} from '@broto/types'
 import { localeAtual, tr } from '../i18n'
 import {
-  aparenciaDoNotch,
   type FotoDoNotch,
   linha,
+  notchAppearance,
   pedidoDoNotch,
   type ServidorDoNotch,
 } from './notchServidor'
@@ -30,7 +30,7 @@ export const AVISO_MIN_MS = 45_000
 export const CAIXA_MS = 1500
 export const FALA_MS = 180_000
 export const MOTIVO_MS = 3000
-const PESO_AVISO: Record<ReacaoNotch, number> = { pedido: 0, falha: 1, entrega: 2 }
+const PESO_AVISO: Record<NotchReaction, number> = { pedido: 0, falha: 1, entrega: 2 }
 
 const ATIVAS = new Set(['queued', 'running', 'waiting'])
 
@@ -42,9 +42,9 @@ export type AbreFluxo = (
 export interface DepsAssinante {
   servidor: () => ServidorDoNotch | null
   fluxo: AbreFluxo
-  envia: (m: EntradaNotch) => void
+  envia: (m: NotchInput) => void
   registra: (texto: string) => void
-  aoReuniaoComecando?: (evento: EventoAgenda) => void
+  aoReuniaoComecando?: (evento: EventSchedule) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
@@ -76,7 +76,7 @@ export class LeitorSse {
 type Marca = 'estado' | 'pedidos' | 'execucoes' | 'braco'
 
 interface Novidade {
-  reacao: ReacaoNotch
+  reacao: NotchReaction
   texto: string
 }
 
@@ -91,9 +91,9 @@ export class AssinanteNotch {
 
   private servidor: ServidorDoNotch | null = null
   private agentes = new Map<Id, { nome: string; pausado: boolean; cor?: string; chapeu?: string; ws: Id }>()
-  private pedidos = new Map<Id, { ws: Id; p: PedidoNotch }>()
-  private execucoes = new Map<Id, Execucao>()
-  private daCaixa = new Map<Id, PedidoNotch[]>()
+  private pedidos = new Map<Id, { ws: Id; p: NotchRequest }>()
+  private execucoes = new Map<Id, Run>()
+  private daCaixa = new Map<Id, NotchRequest[]>()
   private releCaixa = new Map<Id, () => void>()
   private workspaces: Id[] = []
   private bracos = new Map<Id, Id>()
@@ -199,7 +199,7 @@ export class AssinanteNotch {
   async falar(n: number, texto: string) {
     const responde = (estado: 'enviando' | 'recusada' | 'erro') =>
       this.deps.envia({ v: 1, tipo: 'fala', n, estado })
-    if (pareceSegredo(texto)) return responde('recusada')
+    if (looksLikeSecret(texto)) return responde('recusada')
     const braco = this.braco
     const servidor = this.servidor
     if (!this.ativo || !braco || !servidor || this.falaPendente) return responde('erro')
@@ -398,13 +398,13 @@ export class AssinanteNotch {
     this.agenda()
   }
 
-  private mensagem(ws: Id, conversaId: Id | undefined, m: Mensagem | undefined, nova: boolean) {
+  private mensagem(ws: Id, conversaId: Id | undefined, m: Message | undefined, nova: boolean) {
     this.agendaCaixa(ws)
-    if (!nova || !m || !conversaId || (m.autorTipo !== 'agente' && m.autorTipo !== 'sistema')) return
-    const erro = (m.partes ?? []).find((p) => p.tipo === 'erro') as { texto?: string } | undefined
+    if (!nova || !m || !conversaId || (m.autorTipo !== 'agent' && m.autorTipo !== 'system')) return
+    const erro = (m.partes ?? []).find((p) => p.tipo === 'error') as { texto?: string } | undefined
     const texto = linha(
       m.texto || (erro?.texto ? tr('notch.cannotReply', { texto: erro.texto }) : ''),
-      LIMITES_NOTCH.fala,
+      NOTCH_LIMITS.fala,
     )
     if (!texto) return
     const f = this.falaPendente
@@ -412,7 +412,7 @@ export class AssinanteNotch {
       this.encerraFala(undefined, texto)
       return
     }
-    if (m.autorTipo !== 'agente') return
+    if (m.autorTipo !== 'agent') return
     if (conversaId === this.conversaRapida && m.autorId === this.braco?.agenteId) this.conta('entrega', texto)
   }
 
@@ -440,13 +440,13 @@ export class AssinanteNotch {
         break
       }
       case 'execucao': {
-        const e = a.execucao as Execucao | undefined
+        const e = a.execucao as Run | undefined
         if (!e?.id) return
         this.execucao(e)
         break
       }
       case 'aprovacao': {
-        const ap = a.aprovacao as Aprovacao | undefined
+        const ap = a.aprovacao as Approval | undefined
         if (!ap?.id) return
         this.aprovacao(ws, ap)
         break
@@ -456,7 +456,7 @@ export class AssinanteNotch {
         this.mensagem(
           ws,
           a.conversaId as Id | undefined,
-          a.mensagem as Mensagem | undefined,
+          a.mensagem as Message | undefined,
           a.tipo === 'mensagem',
         )
         break
@@ -464,7 +464,7 @@ export class AssinanteNotch {
         this.agendaCaixa(ws)
         return
       case 'reuniao-comecando':
-        if (a.evento) this.deps.aoReuniaoComecando?.(a.evento as EventoAgenda)
+        if (a.evento) this.deps.aoReuniaoComecando?.(a.evento as EventSchedule)
         return
       default:
         return
@@ -476,7 +476,7 @@ export class AssinanteNotch {
     return this.agentes.get(agenteId)?.nome ?? 'Agente'
   }
 
-  private execucao(e: Execucao) {
+  private execucao(e: Run) {
     const antes = this.execucoes.get(e.id)
     if (ATIVAS.has(e.estado)) this.execucoes.set(e.id, e)
     else this.execucoes.delete(e.id)
@@ -496,7 +496,7 @@ export class AssinanteNotch {
     else if (e.estado === 'failed') this.reage(e.agenteId, 'falha', e.titulo || tr('notch.failed'))
   }
 
-  private aprovacao(ws: Id, ap: Aprovacao) {
+  private aprovacao(ws: Id, ap: Approval) {
     const havia = this.pedidos.has(ap.id)
     const p =
       ap.estado === 'pending'
@@ -512,9 +512,9 @@ export class AssinanteNotch {
     if (!havia && ws === this.ws) this.reage(ap.agenteId, 'pedido', p.texto)
   }
 
-  private reage(agenteId: Id, reacao: ReacaoNotch, texto: string) {
+  private reage(agenteId: Id, reacao: NotchReaction, texto: string) {
     const nome = this.nome(agenteId)
-    const t = linha(texto, LIMITES_NOTCH.texto)
+    const t = linha(texto, NOTCH_LIMITS.texto)
     if (!t) return
     const frase =
       reacao === 'pedido'
@@ -525,7 +525,7 @@ export class AssinanteNotch {
     this.conta(reacao, frase)
   }
 
-  private conta(reacao: ReacaoNotch, texto: string) {
+  private conta(reacao: NotchReaction, texto: string) {
     this.novidades.push({ reacao, texto })
     if (this.novidades.length > 50) this.novidades.shift()
   }
@@ -552,9 +552,9 @@ export class AssinanteNotch {
     this.deps.envia({
       v: 1,
       tipo: 'reacao',
-      agente: linha(this.nomeDoBraco(), LIMITES_NOTCH.nome),
+      agente: linha(this.nomeDoBraco(), NOTCH_LIMITS.nome),
       reacao: escolhida.reacao,
-      texto: linha(texto, LIMITES_NOTCH.texto),
+      texto: linha(texto, NOTCH_LIMITS.texto),
     })
   }
 
@@ -562,10 +562,10 @@ export class AssinanteNotch {
     return this.braco ? this.nome(this.braco.agenteId) : 'Seiva'
   }
 
-  private montaBraco(): EntradaNotch | null {
+  private montaBraco(): NotchInput | null {
     const b = this.braco
     const a = b ? this.agentes.get(b.agenteId) : undefined
-    const nome = a ? linha(a.nome, LIMITES_NOTCH.nome) : ''
+    const nome = a ? linha(a.nome, NOTCH_LIMITS.nome) : ''
     if (!b || !nome) return null
     const trabalhando = new Set<Id>()
     for (const e of this.execucoesDaqui()) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
@@ -573,19 +573,19 @@ export class AssinanteNotch {
       v: 1,
       tipo: 'braco',
       nome,
-      ...aparenciaDoNotch(a),
+      ...notchAppearance(a),
       trabalhando: Math.min(trabalhando.size, 9999),
     }
   }
 
-  private todosPedidos(): PedidoNotch[] {
+  private todosPedidos(): NotchRequest[] {
     const ws = this.ws
     const lista = [...this.pedidos.values()].filter((x) => x.ws === ws).map((x) => x.p)
     lista.push(...((ws && this.daCaixa.get(ws)) || []))
     return lista
   }
 
-  private execucoesDaqui(): Execucao[] {
+  private execucoesDaqui(): Run[] {
     const ws = this.ws
     return [...this.execucoes.values()].filter((e) => e.workspaceId === ws)
   }
@@ -618,20 +618,20 @@ export class AssinanteNotch {
       this.manda('pedidos', {
         v: 1,
         tipo: 'pedidos',
-        lista: this.todosPedidos().slice(0, LIMITES_NOTCH.pedidos),
+        lista: this.todosPedidos().slice(0, NOTCH_LIMITS.pedidos),
       })
     if (sujo.has('execucoes')) this.manda('execucoes', this.montaExecucoes())
     this.avisa()
   }
 
-  private manda(marca: Marca, m: EntradaNotch) {
+  private manda(marca: Marca, m: NotchInput) {
     const s = JSON.stringify(m)
     if (this.ultimoEnvio.get(marca) === s) return
     this.ultimoEnvio.set(marca, s)
     this.deps.envia(m)
   }
 
-  private montaEstado(): EntradaNotch {
+  private montaEstado(): NotchInput {
     const daqui = this.execucoesDaqui()
     const comPedido = new Set<Id>()
     for (const e of daqui) if (e.estado === 'waiting') comPedido.add(e.agenteId)
@@ -639,46 +639,46 @@ export class AssinanteNotch {
     for (const e of daqui) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
     const ws = this.ws
     const peso = { trabalhando: 0, esperando: 1, dormindo: 2 } as const
-    const time: AgenteNotch[] = []
+    const time: NotchAgent[] = []
     for (const [id, a] of this.agentes) {
       if (a.pausado || a.ws !== ws) continue
-      const nome = linha(a.nome, LIMITES_NOTCH.nome)
+      const nome = linha(a.nome, NOTCH_LIMITS.nome)
       if (!nome) continue
       const estado = trabalhando.has(id) ? 'trabalhando' : comPedido.has(id) ? 'esperando' : 'dormindo'
-      time.push({ id, nome, estado, ...aparenciaDoNotch(a) })
+      time.push({ id, nome, estado, ...notchAppearance(a) })
     }
     time.sort((x, y) => peso[x.estado] - peso[y.estado] || x.nome.localeCompare(y.nome, localeAtual()))
     return {
       v: 1,
       tipo: 'estado',
-      time: time.slice(0, LIMITES_NOTCH.time),
+      time: time.slice(0, NOTCH_LIMITS.time),
       pedeVoce: Math.min(this.todosPedidos().length, 9999),
     }
   }
 
-  private montaExecucoes(): EntradaNotch {
-    const porAgente = new Map<Id, Execucao>()
+  private montaExecucoes(): NotchInput {
+    const porAgente = new Map<Id, Run>()
     for (const e of this.execucoesDaqui()) {
       if (e.estado !== 'running') continue
       const atual = porAgente.get(e.agenteId)
       if (!atual || e.atualizadoEm > atual.atualizadoEm) porAgente.set(e.agenteId, e)
     }
-    const lista: ExecucaoNotch[] = [...porAgente.values()]
+    const lista: NotchRun[] = [...porAgente.values()]
       .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
       .slice(0, EXECUCOES_MAX)
       .map((e) => ({
         id: e.id,
-        agente: linha(this.nome(e.agenteId), LIMITES_NOTCH.nome) || 'Agente',
+        agente: linha(this.nome(e.agenteId), NOTCH_LIMITS.nome) || 'Agente',
         passo: passoAtual(e),
       }))
     return { v: 1, tipo: 'execucoes', lista }
   }
 }
 
-export function passoAtual(e: Pick<Execucao, 'passos' | 'titulo'>): string {
+export function passoAtual(e: Pick<Run, 'passos' | 'titulo'>): string {
   const passos = e.passos ?? []
   const p = [...passos].reverse().find((x) => x.estado === 'rodando') ?? passos[passos.length - 1]
   return (
-    linha(p?.texto ?? '', LIMITES_NOTCH.passo) || linha(e.titulo ?? '', LIMITES_NOTCH.passo) || 'Trabalhando'
+    linha(p?.texto ?? '', NOTCH_LIMITS.passo) || linha(e.titulo ?? '', NOTCH_LIMITS.passo) || 'Trabalhando'
   )
 }

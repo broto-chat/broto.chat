@@ -1,0 +1,77 @@
+import { OPEN_DELEGATION } from '@broto/types'
+import { ensure, type RequestRecord, type ResponseRecord, stop } from '../server'
+import { delegations, delegationWaits, notify, now, RequestError, runs, ws } from '../state'
+
+export function runsRoutes(p: RequestRecord): ResponseRecord | undefined {
+  const [, , r2, r3, r4] = p.partes
+  const m = p.metodo
+  switch (r2) {
+    case 'execucoes': {
+      if (!r3) {
+        const states = p.busca.get('estados')?.split(',').filter(Boolean)
+        return [
+          200,
+          runs
+            .filter((e) => !states || states.includes(e.estado))
+            .sort((x, y) => y.criadoEm - x.criadoEm)
+            .slice(0, 100),
+        ]
+      }
+      const e = ensure(runs.find((x) => x.id === r3))
+      if (r4 === 'parar') return [200, stop(e)]
+      if (r4 === 'detalhe') {
+        const event = {
+          id: `ev-${e.id}`,
+          workspaceId: ws.id,
+          agenteId: e.agenteId,
+          tipo: e.rotinaId ? 'rotina' : e.tarefaId ? 'tarefa' : 'mensagem',
+          chave: null,
+          conversaId: e.conversaId,
+          threadId: e.threadId,
+          pessoaId: e.pessoaId,
+          tarefaId: e.tarefaId,
+          rotinaId: e.rotinaId,
+          texto: e.pedido,
+          titulo: e.titulo,
+          estado: 'feito',
+          execucaoId: e.id,
+          prontoEm: e.criadoEm,
+          criadoEm: e.criadoEm,
+        }
+        return [
+          200,
+          {
+            execucao: e,
+            eventos: e.delegacaoId ? [] : [event],
+            efeitos: [],
+            delegacoes: delegations.filter((d) => d.origemExecucaoId === e.id),
+            origem: e.delegacaoId ? (delegations.find((d) => d.id === e.delegacaoId) ?? null) : null,
+          },
+        ]
+      }
+      break
+    }
+
+    case 'delegacoes': {
+      if (!r3) {
+        const openItems = p.busca.get('abertas') === '1'
+        return [200, delegations.filter((d) => !openItems || OPEN_DELEGATION.includes(d.estado))]
+      }
+      const d = ensure(delegations.find((x) => x.id === r3))
+      if (r4 === 'cancelar' && m === 'POST') {
+        if (!OPEN_DELEGATION.includes(d.estado))
+          throw new RequestError(409, 'This request has already finished.')
+        const x = runs.find((y) => y.id === d.execucaoId)
+        if (x) stop(x)
+        if (OPEN_DELEGATION.includes(d.estado)) {
+          Object.assign(d, { estado: 'canceled', erro: 'cancelled by a person', atualizadoEm: now() })
+          notify({ tipo: 'delegacao', delegacao: d })
+          delegationWaits.get(d.id)?.(d)
+        }
+        return [200, d]
+      }
+      return [200, d]
+    }
+  }
+  return undefined
+}

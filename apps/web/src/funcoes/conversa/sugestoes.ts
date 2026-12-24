@@ -1,7 +1,7 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { t } from '../../comum/i18n'
 
-export function sugestoesPara(a: Agente): string[] {
+export function sugestoesPara(a: Agent): string[] {
   const f = `${a.funcao} ${a.nome}`.toLowerCase()
   if (/dev|c[oó]dig|code|program/.test(f))
     return [t('chat.suggest.dev.1'), t('chat.suggest.dev.2'), t('chat.suggest.dev.3')]

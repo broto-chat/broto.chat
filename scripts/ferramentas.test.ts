@@ -7,22 +7,22 @@ test('the list of tool groups is up to date: run bun run ferramentas', () => {
 
 test('the list takes only the groups, in the ORDEM of each file', () => {
   const arquivos = [
-    { nome: 'web.ts', conteudo: 'export const ORDEM = 2\n' },
-    { nome: 'arquivos.ts', conteudo: 'export const ORDEM = 1\n' },
-    { nome: 'comum.ts', conteudo: '' },
-    { nome: 'comumGestao.ts', conteudo: '' },
-    { nome: 'indice.ts', conteudo: '' },
+    { nome: 'web.ts', conteudo: 'export const WEB_ORDER = 2\n' },
+    { nome: 'files.ts', conteudo: 'export const FILES_ORDER = 1\n' },
+    { nome: 'common.ts', conteudo: '' },
+    { nome: 'commonManagement.ts', conteudo: '' },
+    { nome: 'index.ts', conteudo: '' },
     { nome: 'web.test.ts', conteudo: '' },
   ]
-  expect(gruposDaPasta(arquivos)).toEqual(['arquivos', 'web'])
-  expect(indiceDasFerramentas(['arquivos', 'web'])).toContain(
-    'export const GRUPOS: readonly (readonly Ferramenta[])[] = [arquivos, web]',
+  expect(gruposDaPasta(arquivos)).toEqual(['files', 'web'])
+  expect(indiceDasFerramentas(['files', 'web'])).toContain(
+    'export const GROUPS: readonly (readonly Tool[])[] = [files, web]',
   )
 })
 
 test('a group without ORDEM does not slip in silently', () => {
-  expect(() => gruposDaPasta([{ nome: 'novo.ts', conteudo: 'export const ferramentas = []\n' }])).toThrow(
-    'does not export ORDEM',
+  expect(() => gruposDaPasta([{ nome: 'novo.ts', conteudo: 'export const newTools = []\n' }])).toThrow(
+    'does not export an ORDER',
   )
 })
 

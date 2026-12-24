@@ -1,10 +1,10 @@
 import { afterEach, expect, test } from 'bun:test'
-import type { Pessoa } from '@broto/tipos'
+import type { Person } from '@broto/types'
 import { muda } from '@/cliente/estado'
 import { idiomaAtual, t, tp } from './index'
 
-const comIdioma = (idioma: Pessoa['idioma']) =>
-  muda((e) => ({ ...e, pessoa: { id: 'p', nome: 'Ana', email: 'a@b.c', idioma } as Pessoa }))
+const comIdioma = (idioma: Person['idioma']) =>
+  muda((e) => ({ ...e, pessoa: { id: 'p', nome: 'Ana', email: 'a@b.c', idioma } as Person }))
 
 afterEach(() => muda((e) => ({ ...e, pessoa: null })))
 

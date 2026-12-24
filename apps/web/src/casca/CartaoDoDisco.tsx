@@ -1,4 +1,4 @@
-import type { LivreNoDisco } from '@broto/tipos/versoes'
+import type { DiskFree } from '@broto/types/versions'
 import { useState } from 'react'
 import { pede } from '../cliente/api'
 import { vai } from '../cliente/rota'
@@ -15,11 +15,11 @@ export const emGb = (b: number) =>
 
 export function CartaoDoDisco({ ws }: { ws: string }) {
   const { t } = useT()
-  const [disco, setDisco] = useState<LivreNoDisco | null>(null)
+  const [disco, setDisco] = useState<DiskFree | null>(null)
   const [semAcesso, setSemAcesso] = useState(false)
   const [dispensado, setDispensado] = usePreferencia('disco-quase-cheio-dispensado', false)
   const le = () =>
-    pede<LivreNoDisco | null>('GET', '/server/disk/free')
+    pede<DiskFree | null>('GET', '/server/disk/free')
       .then((d) => {
         setDisco(d)
         if (d?.nivel === 'ok' && dispensado) setDispensado(false)

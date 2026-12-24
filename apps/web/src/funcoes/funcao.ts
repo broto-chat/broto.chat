@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from 'react'
 
 export interface ContextoDaCasca {
   painelAberto: boolean
+  alternaPainel: () => void
   novoAgente: () => void
 }
 

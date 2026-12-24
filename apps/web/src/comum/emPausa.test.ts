@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import { emPausa, quandoVolta, vaiComecar } from './emPausa'
 
-const ex = (o: Partial<Execucao>) => ({ estado: 'queued', tentarEm: null, ...o }) as Execucao
+const ex = (o: Partial<Run>) => ({ estado: 'queued', tentarEm: null, ...o }) as Run
 const agora = Date.UTC(2026, 11, 17, 22, 0)
 
 describe('emPausa', () => {

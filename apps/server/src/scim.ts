@@ -1,4 +1,4 @@
-import { aleatorio } from './sso'
+import { random } from './sso'
 
 export const hashTokenScim = (t: string) => new Bun.CryptoHasher('sha256').update(t).digest('hex')
-export const novoTokenScim = () => `scim_${aleatorio(32)}`
+export const newTokenScim = () => `scim_${random(32)}`

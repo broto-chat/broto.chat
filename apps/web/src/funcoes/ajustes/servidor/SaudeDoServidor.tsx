@@ -1,4 +1,4 @@
-import type { SaudeServidor } from '@broto/tipos'
+import type { InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
 import { api, type OcupacaoServidor } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -21,7 +21,7 @@ const rolaPara = (id: string) =>
 export function SaudeDoServidor() {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws)
-  const [saude, setSaude] = useState<SaudeServidor | null>(null)
+  const [saude, setSaude] = useState<InboxHealthServer | null>(null)
   const [copiando, setCopiando] = useState(false)
   const [disco, setDisco] = useState<OcupacaoServidor | null>(null)
   const [vez, setVez] = useState(0)

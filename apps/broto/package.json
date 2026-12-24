@@ -11,6 +11,6 @@
   },
   "dependencies": {
     "@broto/maquina": "workspace:*",
-    "@broto/tipos": "workspace:*"
+    "@broto/types": "workspace:*"
   }
 }

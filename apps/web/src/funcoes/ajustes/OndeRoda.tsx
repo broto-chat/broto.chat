@@ -1,4 +1,4 @@
-import type { EstadoComputador, Maquina } from '@broto/tipos'
+import type { ComputerState, Machine } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'
@@ -12,7 +12,7 @@ import { useAtualizacaoServidor } from './servidor/Atualizacao'
 import { InstalacaoGuiada } from './servidor/InstalacaoGuiada'
 import { SaudeDoServidor } from './servidor/SaudeDoServidor'
 
-const ALCANCE: Record<EstadoComputador['alcance']['tipo'], Chave> = {
+const ALCANCE: Record<ComputerState['alcance']['tipo'], Chave> = {
   local: 'settings.where.reach.local',
   tailscale: 'settings.where.reach.tailscale',
   funnel: 'settings.where.reach.funnel',
@@ -58,7 +58,7 @@ export function OndeRoda() {
   const painel = useEstado((e) => e.painel)
   const servidor = useAtualizacaoServidor().estado
   const pc = ponteDoApp()
-  const [computador, setComputador] = useState<EstadoComputador | null>(null)
+  const [computador, setComputador] = useState<ComputerState | null>(null)
   useCarrega(() => {
     if (!pc) return
     pc.estado().then(setComputador, () => setComputador(null))
@@ -68,7 +68,7 @@ export function OndeRoda() {
   const ir = (c: string) => vai(`/w/${ws}/ajustes/${c}`)
   const dono = !!servidor && servidor.modo !== 'nenhum'
   const local = computador?.modo === 'local'
-  const maquinas: Maquina[] = painel.maquinas
+  const maquinas: Machine[] = painel.maquinas
   const ligadas = maquinas.filter((m) => m.estado === 'connected').length
   const comErro = maquinas.filter((m) => m.estado === 'error')
 

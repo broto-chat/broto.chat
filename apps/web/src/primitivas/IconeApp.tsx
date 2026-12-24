@@ -1,9 +1,9 @@
-import { CATALOGO_APPS } from '@broto/tipos'
+import { APPS_CATALOG } from '@broto/types'
 import { Icone } from './Icone'
 import { Logo, temLogo } from './Logo'
 
 export function IconeApp({ app, nome, tamanho = 36 }: { app: string; nome: string; tamanho?: number }) {
-  const cor = CATALOGO_APPS.find((x) => x.id === app)?.cor ?? '#9d80f0'
+  const cor = APPS_CATALOG.find((x) => x.id === app)?.cor ?? '#9d80f0'
   return (
     <span
       className="icone-app"

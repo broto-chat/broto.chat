@@ -1,4 +1,4 @@
-import type { Delegacao, Efeito, EventoEntrada, Execucao } from '@broto/tipos'
+import type { Delegation, Effect, InputEventRecord, Run } from '@broto/types'
 
 export type CapacidadeLocal = 'bom_com_ferramentas' | 'so_conversa' | 'nao_testado'
 
@@ -19,11 +19,11 @@ export interface ResultadoModelosLocais {
 }
 
 export interface DetalheDaExecucao {
-  execucao: Execucao
-  eventos: EventoEntrada[]
-  efeitos: Efeito[]
-  delegacoes: Delegacao[]
-  origem: Delegacao | null
+  execucao: Run
+  eventos: InputEventRecord[]
+  efeitos: Effect[]
+  delegacoes: Delegation[]
+  origem: Delegation | null
 }
 
 export interface ConviteAberto {

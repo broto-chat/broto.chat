@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 
 export const TAXA_DITADO = 16000
 
@@ -31,7 +31,7 @@ export function codificaWav(amostras: Float32Array, taxa: number): Uint8Array<Ar
 export async function paraWav(audio: Blob): Promise<Uint8Array<ArrayBuffer>> {
   const bruto = await audio.arrayBuffer()
   const decodificado = await new OfflineAudioContext(1, 1, TAXA_DITADO).decodeAudioData(bruto).catch(() => {
-    throw new Error(traduz('ui.audio.unreadable'))
+    throw new Error(translate('ui.audio.unreadable'))
   })
   const ctx = new OfflineAudioContext(
     1,

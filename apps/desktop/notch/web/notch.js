@@ -151,7 +151,7 @@
     TEXTOS[lingua()][chave].replace(/\{(\w+)\}/g, (todo, k) => (k in (dados || {}) ? String(dados[k]) : todo))
   const comArtigo = (nome) => (lingua() === 'pt-BR' && nome === 'Seiva' ? 'a Seiva' : nome)
 
-  // The same "looks like a secret" rule as the app (packages/tipos, segredo.ts), only to warn before
+  // The same "looks like a secret" rule as the app (packages/types, segredo.ts), only to warn before
   // sending. The app decides, and checks again.
   const SEGREDOS = [
     /\bsk-ant-[A-Za-z0-9_-]{8,}/,

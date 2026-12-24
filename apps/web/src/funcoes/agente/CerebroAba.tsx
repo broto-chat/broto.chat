@@ -1,4 +1,4 @@
-import type { Agente as Ag, ContaIa, Provedor } from '@broto/tipos'
+import type { Agent as Ag, AiAccount, Provider } from '@broto/types'
 import { useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import type { ProvedoresComCodex } from '../../cliente/codex'
@@ -16,7 +16,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
   const ws = useEstado((e) => e.ws) as string
   const provedores = useEstado((e) => e.painel?.provedores)
   const [prov, setProv] = useState<Provedores | null>(null)
-  const [contas, setContas] = useState<ContaIa[]>([])
+  const [contas, setContas] = useState<AiAccount[]>([])
   const { salva, estado } = useSalva(agente)
   useCarrega(() => {
     api
@@ -28,8 +28,8 @@ export function CerebroAba({ agente }: { agente: Ag }) {
       .then((cs) => setContas(cs.filter((c) => !c.removidaEm)))
       .catch(() => {})
   }, [ws])
-  const contasDe = (p: Provedor) => contas.filter((c) => c.provedor === p && c.estado !== 'disabled')
-  const status = (p: Provedor) => {
+  const contasDe = (p: Provider) => contas.filter((c) => c.provedor === p && c.estado !== 'disabled')
+  const status = (p: Provider) => {
     const n = contasDe(p).length
     if (n) return plural('agent.brain.status.accounts', n)
     if (!prov) return ''
@@ -55,7 +55,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
         : t('agent.brain.status.keyMissing')
     return t('agent.brain.status.keywords')
   }
-  const modelos = (p: Provedor) =>
+  const modelos = (p: Provider) =>
     p === 'ollama' && prov?.ollama.modelos.length
       ? prov.ollama.modelos
       : (provedores?.find((x) => x.id === p)?.modelos ?? [])
@@ -108,9 +108,9 @@ export function CerebroAba({ agente }: { agente: Ag }) {
             rotulo={t('agent.brain.effort')}
             valor={agente.esforco}
             opcoes={[
-              { valor: 'baixo', texto: t('agent.brain.effort.low') },
-              { valor: 'medio', texto: t('agent.brain.effort.medium') },
-              { valor: 'alto', texto: t('agent.brain.effort.high') },
+              { valor: 'low', texto: t('agent.brain.effort.low') },
+              { valor: 'medium', texto: t('agent.brain.effort.medium') },
+              { valor: 'high', texto: t('agent.brain.effort.high') },
             ]}
             muda={(v) => salva({ esforco: v })}
           />
@@ -156,7 +156,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
             ]}
             muda={(v) => {
               const [p, m] = v.split('|')
-              salva({ reserva: p && m ? { provedor: p as Provedor, modelo: m } : null })
+              salva({ reserva: p && m ? { provedor: p as Provider, modelo: m } : null })
             }}
           />
         </section>

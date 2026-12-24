@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
-import { acharArquivos, buscarNoCodigo, type OpcoesBusca } from '@broto/tipos/codigo'
+import { findFiles, type SearchOptions, searchInCode } from '@broto/types/code'
 import { t } from './i18n'
 
 export const MAX_ARQUIVO = 10 * 1024 * 1024
@@ -32,7 +32,7 @@ export type OrdemArquivo =
   | { acao: 'ler'; caminho: string }
   | { acao: 'escrever'; caminho: string; base64: string }
   | { acao: 'existe'; caminho: string }
-  | ({ acao: 'buscar'; caminho: string } & OpcoesBusca)
+  | ({ acao: 'buscar'; caminho: string } & SearchOptions)
   | { acao: 'achar'; caminho: string; padrao: string }
 
 export async function arquivo(pasta: string, o: OrdemArquivo) {
@@ -57,9 +57,9 @@ export async function arquivo(pasta: string, o: OrdemArquivo) {
   }
   if (o.acao === 'buscar') {
     const { acao: _, caminho: __, ...opcoes } = o
-    return buscarNoCodigo(pasta, alvo, opcoes)
+    return searchInCode(pasta, alvo, opcoes)
   }
-  if (o.acao === 'achar') return acharArquivos(pasta, alvo, o.padrao)
+  if (o.acao === 'achar') return findFiles(pasta, alvo, o.padrao)
   if (o.acao !== 'escrever') throw new Error(t('files.unknownOrder', { acao: (o as { acao: string }).acao }))
   const dados = Buffer.from(o.base64, 'base64')
   if (dados.length > MAX_ARQUIVO) throw new Error(t('files.tooBig'))

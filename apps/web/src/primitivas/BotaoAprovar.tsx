@@ -1,4 +1,4 @@
-import { localeDaTela, SEGURAR_MIN_MS, traduz } from '@broto/tipos'
+import { HOLD_MIN_MS, screenLocale, translate } from '@broto/types'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useEspera } from '../ganchos/espera'
 import { useQuandoMuda } from '../ganchos/quandoMuda'
@@ -21,7 +21,7 @@ export interface ComoAprovou {
 
 function gerundio(verbo: string) {
   const v = verbo.trim()
-  if (localeDaTela() !== 'pt-BR') return `${v.replace(/e$/i, '')}ing`
+  if (screenLocale() !== 'pt-BR') return `${v.replace(/e$/i, '')}ing`
   const m = /^(.*?)(ar|er|ir)$/i.exec(v)
   if (!m) return v
   const fim = m[2]?.toLowerCase()
@@ -29,12 +29,12 @@ function gerundio(verbo: string) {
 }
 
 export function textoDecidido(quem?: QuemDecidiu) {
-  const quando = quem?.em ? traduz('ui.approve.at', { time: hora(quem.em) }) : ''
+  const quando = quem?.em ? translate('ui.approve.at', { time: hora(quem.em) }) : ''
   if (quem?.porVoce) {
-    return `${quem.resultado === 'declined' ? traduz('ui.approve.refusedByYou') : traduz('ui.approve.approvedByYou')}${quando}`
+    return `${quem.resultado === 'declined' ? translate('ui.approve.refusedByYou') : translate('ui.approve.approvedByYou')}${quando}`
   }
-  if (quem?.nome) return `${traduz('ui.approve.decidedBy', { name: quem.nome })}${quando}`
-  return `${traduz('ui.approve.decided')}${quando}`
+  if (quem?.nome) return `${translate('ui.approve.decidedBy', { name: quem.nome })}${quando}`
+  return `${translate('ui.approve.decided')}${quando}`
 }
 
 export function BotaoAprovar({
@@ -58,7 +58,7 @@ export function BotaoAprovar({
   className?: string
   children?: string
 }) {
-  const rotuloBase = children ?? traduz('ui.approve.label')
+  const rotuloBase = children ?? translate('ui.approve.label')
   const idAjuda = useId()
   const idErro = useId()
   const [segurando, setSegurando] = useState(false)
@@ -93,7 +93,7 @@ export function BotaoAprovar({
     espera.agenda(() => {
       para()
       aprova.current({ metodo: origem.current, segurouMs: Math.round(performance.now() - inicio.current) })
-    }, SEGURAR_MIN_MS)
+    }, HOLD_MIN_MS)
   }
   const solta = () => {
     if (!espera.andando()) return
@@ -107,8 +107,8 @@ export function BotaoAprovar({
   const linhaErro = errou ? (
     <span id={idErro} className="erro-texto segurar-erro" role="alert">
       {irreversivel
-        ? traduz('ui.approve.failedHold', { verb: verbo })
-        : traduz('ui.approve.failedTap', { verb: verbo })}
+        ? translate('ui.approve.failedHold', { verb: verbo })
+        : translate('ui.approve.failedTap', { verb: verbo })}
     </span>
   ) : null
 
@@ -136,7 +136,7 @@ export function BotaoAprovar({
       ))}
     </span>
   )
-  const rotuloEnviando = children ? `${gerundio(children)}…` : traduz('ui.approve.sending')
+  const rotuloEnviando = children ? `${gerundio(children)}…` : translate('ui.approve.sending')
 
   if (!irreversivel) {
     const botao = (
@@ -172,7 +172,7 @@ export function BotaoAprovar({
       if (!e.repeat) comeca('hold_keyboard')
     } else solta()
   }
-  const rotuloNormal = traduz('ui.approve.holdTo', { verb: verbo })
+  const rotuloNormal = translate('ui.approve.holdTo', { verb: verbo })
   return (
     <span className="segurar-bloco">
       <button
@@ -196,9 +196,9 @@ export function BotaoAprovar({
       >
         <span className="segurar-barra" aria-hidden="true" />
         <Icone nome="ok" tamanho={tamanho} />
-        {rotulos(enviando ? rotuloEnviando : segurando ? traduz('ui.approve.holding') : rotuloNormal, [
+        {rotulos(enviando ? rotuloEnviando : segurando ? translate('ui.approve.holding') : rotuloNormal, [
           rotuloNormal,
-          traduz('ui.approve.holding'),
+          translate('ui.approve.holding'),
           rotuloEnviando,
         ])}
       </button>
@@ -207,7 +207,7 @@ export function BotaoAprovar({
         className={dica && !enviando && !errou ? 'segurar-dica pequeno' : 'so-leitor'}
         role="status"
       >
-        {traduz('ui.approve.irreversible')}
+        {translate('ui.approve.irreversible')}
       </span>
       {linhaErro}
     </span>

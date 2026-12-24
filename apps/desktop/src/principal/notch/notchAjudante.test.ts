@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { leSaidaNotch } from '@broto/tipos'
+import { readNotchOutput } from '@broto/types'
 import {
   AjudanteNotch,
   DURACAO_AVISO_MS,
@@ -55,7 +55,7 @@ function monta() {
     rel.anda(ESPERA_DA_ENTRADA_MS)
   }
   const ultima = () => cenas.at(-1) as Record<string, unknown>
-  const lidas = () => saidas.map((l) => leSaidaNotch(l.trim())).map((r) => (r.ok ? r.mensagem : r))
+  const lidas = () => saidas.map((l) => readNotchOutput(l.trim())).map((r) => (r.ok ? r.mensagem : r))
   return { a, rel, saidas, cenas, telas, entra, ultima, lidas }
 }
 
@@ -276,7 +276,7 @@ describe('meeting in the notch', () => {
     tipo: 'convite',
     convite: { id: 'evt_1', motivo: 'agenda', titulo: 'Daily', detalhe: 'starts at 10:00', link: true },
   })
-  const ultima = (s: string[]) => leSaidaNotch(s.at(-1) ?? '')
+  const ultima = (s: string[]) => readNotchOutput(s.at(-1) ?? '')
 
   test('the invite stays in the notice until the person decides, and dismissing only applies to it', () => {
     const { a, rel, saidas } = monta()

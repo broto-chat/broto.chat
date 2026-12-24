@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
-import { claro, escuro } from '@broto/tokens'
+import { dark, lightMode } from '@broto/tokens'
 
 const publico = (n: string) => new URL(`../../public/${n}`, import.meta.url)
 
@@ -48,11 +48,13 @@ describe('PWA (#475)', () => {
     expect(favicon).toContain('<title>Folha do broto</title>')
   })
   test('manifest and index colors equal to the dark theme background', () => {
-    expect(m.theme_color).toBe(escuro.fundo)
-    expect(m.background_color).toBe(escuro.fundo)
+    expect(m.theme_color).toBe(dark.fundo)
+    expect(m.background_color).toBe(dark.fundo)
     const h = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
-    expect(h).toContain(`name="theme-color" content="${escuro.fundo}"`)
-    expect(h).toContain(`name="theme-color" content="${claro.fundo}" media="(prefers-color-scheme: light)"`)
+    expect(h).toContain(`name="theme-color" content="${dark.fundo}"`)
+    expect(h).toContain(
+      `name="theme-color" content="${lightMode.fundo}" media="(prefers-color-scheme: light)"`,
+    )
   })
   test('index links the manifest and the Apple icon', () => {
     const h = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')

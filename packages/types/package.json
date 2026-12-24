@@ -1,0 +1,23 @@
+{
+  "name": "@broto/types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./command": "./src/command.ts",
+    "./contract": "./src/contract.ts",
+    "./initialContract": "./src/initialContract.ts",
+    "./cron": "./src/cron.ts",
+    "./code": "./src/code.ts",
+    "./performance": "./src/performance.ts",
+    "./release": "./src/release.ts",
+    "./processes": "./src/processes.ts",
+    "./rulePacks": "./src/rulePacks.ts",
+    "./temporary": "./src/temporary.ts",
+    "./versions": "./src/versions.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}

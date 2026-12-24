@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useRef, useState } from 'react'
 import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'
 import { marcaMicrofone } from './microfoneEmUso'
@@ -46,9 +46,9 @@ export function useGravador() {
   const comeca = async (limiteMs = LIMITE_VOZ_MS) => {
     if (rec.current) return
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia)
-      throw new Error(traduz('meetings.record.noBrowserAudio'))
+      throw new Error(translate('meetings.record.noBrowserAudio'))
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => {
-      throw new Error(traduz('common.dictation.noMic'))
+      throw new Error(translate('common.dictation.noMic'))
     })
     const tipo = tipoDeGravacao((t) => MediaRecorder.isTypeSupported(t))
     const mr = new MediaRecorder(stream, tipo ? { mimeType: tipo } : undefined)

@@ -6,7 +6,7 @@ import { Texto } from './Texto'
 export function Vazio({ titulo, texto, dormindo }: { titulo: string; texto?: string; dormindo?: boolean }) {
   return (
     <View style={estilos.vazio}>
-      <Broto tamanho={72} estado={dormindo ? 'dormindo' : 'parado'} interativo />
+      <Broto tamanho={72} estado={dormindo ? 'sleeping' : 'idle'} interativo />
       <Texto estilo="destaque" style={{ textAlign: 'center' }}>
         {titulo}
       </Texto>

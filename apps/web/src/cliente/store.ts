@@ -1,5 +1,5 @@
-import type { Aprovacao, Aviso, EstadoTela, Execucao, Permissao, Preferencias } from '@broto/tipos'
-import { traduz } from '@broto/tipos'
+import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/types'
+import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { api, type Caixa, type Conta, type Painel } from './api'
 import { rascunhos } from './rascunhoNoAparelho'
@@ -8,12 +8,12 @@ export interface Estado {
   conta: Conta | null
   ws: string | null
   painel: Painel | null
-  execucoes: Record<string, Execucao>
+  execucoes: Record<string, Run>
   aberta: string | null
   conexao: 'ligada' | 'caiu' | 'nenhuma'
   caixa: Caixa | null
-  telas: Record<string, EstadoTela>
-  prefs: Preferencias | null
+  telas: Record<string, ScreenState>
+  prefs: Preferences | null
 }
 
 let estado: Estado = {
@@ -28,7 +28,7 @@ let estado: Estado = {
   prefs: null,
 }
 const ouvintes = new Set<() => void>()
-const ouvintesAviso = new Set<(a: Aviso) => void>()
+const ouvintesAviso = new Set<(a: Notice) => void>()
 
 export const pega = () => estado
 export function muda(f: (e: Estado) => Partial<Estado>) {
@@ -54,7 +54,7 @@ export function ouveEstado(f: () => void) {
   }
 }
 
-export function ouveAvisos(f: (a: Aviso) => void) {
+export function ouveAvisos(f: (a: Notice) => void) {
   ouvintesAviso.add(f)
   return () => {
     ouvintesAviso.delete(f)
@@ -64,8 +64,8 @@ export function ouveAvisos(f: (a: Aviso) => void) {
 const mudaPainel = (f: (p: Painel) => Partial<Painel>) =>
   muda((e) => (e.painel ? { painel: { ...e.painel, ...f(e.painel) } } : {}))
 
-let reacoes: (a: Aviso) => void = () => {}
-export function ligaReacoes(f: (a: Aviso) => void) {
+let reacoes: (a: Notice) => void = () => {}
+export function ligaReacoes(f: (a: Notice) => void) {
   reacoes = f
 }
 
@@ -86,7 +86,7 @@ export function recarregaCaixa(ja = false) {
 }
 const MEXE_NA_CAIXA = new Set(['aprovacao', 'mensagem', 'execucao', 'entrega', 'tarefa', 'pagina'])
 
-export async function mudaPrefs(f: (p: Preferencias) => Preferencias) {
+export async function mudaPrefs(f: (p: Preferences) => Preferences) {
   const ws = estado.ws
   const antes = estado.prefs
   if (!ws || !antes) return
@@ -95,7 +95,7 @@ export async function mudaPrefs(f: (p: Preferencias) => Preferencias) {
   await api.salvaPreferencias(ws, novas).catch(() => muda(() => ({ prefs: antes })))
 }
 
-export const alternaConversa = (lista: keyof Preferencias['conversas'], id: string) =>
+export const alternaConversa = (lista: keyof Preferences['conversas'], id: string) =>
   mudaPrefs((p) => {
     const atual = p.conversas[lista]
     return {
@@ -107,7 +107,7 @@ export const alternaConversa = (lista: keyof Preferencias['conversas'], id: stri
     }
   })
 
-function emSilencio(p: Preferencias) {
+function emSilencio(p: Preferences) {
   const s = p.notificacoes.silencio
   if (!s) return false
   const fuso = estado.painel?.workspace.ajustes.fuso
@@ -115,33 +115,33 @@ function emSilencio(p: Preferencias) {
   return s.de <= s.ate ? agora >= s.de && agora < s.ate : agora >= s.de || agora < s.ate
 }
 
-function avisoDoNavegador(a: Aviso) {
+function avisoDoNavegador(a: Notice) {
   const p = estado.prefs
   if (!p?.notificacoes.navegador || typeof Notification === 'undefined') return
   const fora = document.hidden || (a.tipo === 'reuniao-comecando' && !document.hasFocus())
   if (Notification.permission !== 'granted' || !fora || emSilencio(p)) return
   const nome = (id: string | null | undefined) =>
-    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? traduz('client.notify.anAgent')
+    estado.painel?.agentes.find((x) => x.id === id)?.nome ?? translate('client.notify.anAgent')
   const t = p.notificacoes.tipos
   let titulo = ''
   let corpo = ''
   if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && t.aprovacoes) {
-    titulo = traduz('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
+    titulo = translate('client.notify.asksOk', { name: nome(a.aprovacao.agenteId) })
     corpo = a.aprovacao.titulo
   } else if (a.tipo === 'execucao' && a.execucao.estado === 'failed' && t.falhas) {
-    titulo = traduz('client.notify.failed', { name: nome(a.execucao.agenteId) })
+    titulo = translate('client.notify.failed', { name: nome(a.execucao.agenteId) })
     corpo = a.execucao.titulo
   } else if (a.tipo === 'reuniao-comecando') {
-    titulo = traduz('client.notify.meetingStarts', { title: a.evento.titulo })
-    corpo = traduz('client.notify.meetingBody')
+    titulo = translate('client.notify.meetingStarts', { title: a.evento.titulo })
+    corpo = translate('client.notify.meetingBody')
   } else if (a.tipo === 'entrega' && t.entregas) {
-    titulo = traduz('client.notify.delivered', { name: nome(a.entrega.agenteId) })
+    titulo = translate('client.notify.delivered', { name: nome(a.entrega.agenteId) })
     corpo = a.entrega.titulo
-  } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agente' && t.mencoes) {
+  } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent' && t.mencoes) {
     const primeiro = estado.conta?.pessoa?.nome.split(' ')[0]
     if (!primeiro || p.conversas.silenciadas.includes(a.conversaId)) return
     if (!new RegExp(`@${primeiro}\\b`, 'iu').test(a.mensagem.texto)) return
-    titulo = traduz('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
+    titulo = translate('client.notify.mentioned', { name: nome(a.mensagem.autorId) })
     corpo = a.mensagem.texto.slice(0, 140)
   }
   if (!titulo) return
@@ -154,7 +154,7 @@ function avisoDoNavegador(a: Aviso) {
   } catch {}
 }
 
-function aplica(a: Aviso) {
+function aplica(a: Notice) {
   reacoes(a)
   avisoDoNavegador(a)
   if (MEXE_NA_CAIXA.has(a.tipo) && (a.tipo !== 'execucao' || a.execucao.estado === 'failed')) recarregaCaixa()
@@ -176,7 +176,7 @@ function aplica(a: Aviso) {
       break
     case 'mensagem': {
       if (a.mensagem.threadId) break
-      const minha = a.mensagem.autorTipo === 'pessoa' && a.mensagem.autorId === estado.conta?.pessoa?.id
+      const minha = a.mensagem.autorTipo === 'person' && a.mensagem.autorId === estado.conta?.pessoa?.id
       mudaPainel((p) => ({
         conversas: p.conversas.map((c) =>
           c.id === a.conversaId
@@ -290,14 +290,14 @@ export async function abreWorkspace(ws: string) {
   muda(() => ({ ws, painel: null, execucoes: {}, caixa: null, prefs: null }))
   const [painel, ativas, prefs] = await Promise.all([
     api.painel(ws),
-    api.execucoes(ws, 'na_fila,rodando,esperando'),
+    api.execucoes(ws, 'queued,running,waiting'),
     api.preferencias(ws).catch(() => null),
   ])
   muda(() => ({ painel, prefs, execucoes: Object.fromEntries(ativas.map((x) => [x.id, x])) }))
   podaRascunhos(ws, painel)
   recarregaCaixa(true)
   fonte = new EventSource(`/api/w/${ws}/events`)
-  fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Aviso))
+  fonte.addEventListener('aviso', (ev) => aplica(JSON.parse((ev as MessageEvent).data) as Notice))
   fonte.addEventListener('pronto', () => {
     if (estado.conexao === 'caiu') recarrega()
     muda(() => ({ conexao: 'ligada' }))
@@ -330,8 +330,8 @@ export function fechaWorkspace() {
   muda(() => ({ ws: null, painel: null, execucoes: {}, conexao: 'nenhuma' }))
 }
 
-export const pendentesDe = (aprovacoes: Aprovacao[], conversaId: string) =>
+export const pendentesDe = (aprovacoes: Approval[], conversaId: string) =>
   aprovacoes.filter((a) => a.conversaId === conversaId)
 
-export const usePode = (p: Permissao) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
-export const pode = (p: Permissao) => estado.painel?.permissoes.includes(p) ?? false
+export const usePode = (p: Permission) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
+export const pode = (p: Permission) => estado.painel?.permissoes.includes(p) ?? false

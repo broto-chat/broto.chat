@@ -1,4 +1,4 @@
-import type { Agente as Ag } from '@broto/tipos'
+import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { type Arquivo, api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
@@ -45,7 +45,7 @@ export function ComputadorAba({ agente }: { agente: Ag }) {
         <Vazio
           titulo={t('common.computer.emptyTitle')}
           texto={t('common.computer.emptyText', { name: agente.nome })}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <ul className="lista-arquivos">

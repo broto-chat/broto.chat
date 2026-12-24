@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { conectaMaquina } from '../src/conecta'
 
-const raiz = pastaTemporaria('maquina-seguranca-')
+const raiz = temporaryFolder('maquina-seguranca-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
 test('token refused (4001): the machine stops and does not try to connect again', async () => {

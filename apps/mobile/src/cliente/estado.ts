@@ -1,4 +1,4 @@
-import type { Agente, Aprovacao, Aviso, Conversa, Mensagem, Pessoa, Tarefa } from '@broto/tipos'
+import type { Agent, Approval, Conversation, Message, Notice, Person, Task } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import type { Cliente } from './api'
 
@@ -6,13 +6,13 @@ export interface Estado {
   carregando: boolean
   cliente: Cliente | null
   workspaceId: string | null
-  pessoa: Pessoa | null
+  pessoa: Person | null
   nomeDoTime: string
-  agentes: Agente[]
-  conversas: Conversa[]
-  aprovacoes: Aprovacao[]
-  tarefas: Tarefa[]
-  mensagens: Record<string, Mensagem[]>
+  agentes: Agent[]
+  conversas: Conversation[]
+  aprovacoes: Approval[]
+  tarefas: Task[]
+  mensagens: Record<string, Message[]>
   aoVivo: boolean
 }
 
@@ -55,7 +55,7 @@ export function useEstado<T>(seletor: (e: Estado) => T): T {
 const troca = <T extends { id: string }>(lista: T[], item: T) =>
   lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item]
 
-export function aplicaAviso(e: Estado, a: Aviso, eu: string | null, aberta: string | null): Estado {
+export function aplicaAviso(e: Estado, a: Notice, eu: string | null, aberta: string | null): Estado {
   switch (a.tipo) {
     case 'mensagem': {
       const m = a.mensagem
@@ -64,7 +64,7 @@ export function aplicaAviso(e: Estado, a: Aviso, eu: string | null, aberta: stri
         lista && !m.threadId && !lista.some((x) => x.id === m.id)
           ? { ...e.mensagens, [a.conversaId]: [...lista, m] }
           : e.mensagens
-      const minha = m.autorTipo === 'pessoa' && m.autorId === eu
+      const minha = m.autorTipo === 'person' && m.autorId === eu
       const conversas = e.conversas.map((c) =>
         c.id === a.conversaId && !m.threadId
           ? {
@@ -112,5 +112,5 @@ export function aplicaAviso(e: Estado, a: Aviso, eu: string | null, aberta: stri
   }
 }
 
-export const emOrdem = (cs: Conversa[]) =>
+export const emOrdem = (cs: Conversation[]) =>
   [...cs].filter((c) => !c.arquivada).sort((a, b) => (b.ultimaEm ?? b.criadoEm) - (a.ultimaEm ?? a.criadoEm))

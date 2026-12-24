@@ -15,8 +15,8 @@ import {
   type Tons,
   tons,
   VB,
-} from '@broto/mascote'
-import { type Agente, CHAPEUS_BROTO, ESTADO_BROTO, type EstadoAgente } from '@broto/tipos'
+} from '@broto/mascot'
+import { type Agent, type AgentState, BROTO_HATS, BROTO_STATE } from '@broto/types'
 import { createContext, useContext, useId, useMemo, useRef, useState } from 'react'
 import { type GestureResponderEvent, Pressable } from 'react-native'
 import Animated, {
@@ -288,7 +288,7 @@ let jaOlhouASala = false
 
 export function Broto({
   cor = 'ouro',
-  estado: estadoDoAgente = 'parado',
+  estado: estadoDoAgente = 'idle',
   tamanho = 40,
   expressao,
   olhar,
@@ -300,7 +300,7 @@ export function Broto({
   papel = 'white',
 }: {
   cor?: string
-  estado?: EstadoAgente
+  estado?: AgentState
   tamanho?: number
   expressao?: string | undefined
   olhar?: string | undefined
@@ -313,10 +313,8 @@ export function Broto({
 }) {
   const uid = `b${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const acordado = useAcordado(agenteId)
-  const estado = acordado && estadoDoAgente === 'dormindo' ? 'parado' : estadoDoAgente
-  const acessorio = (CHAPEUS_BROTO as readonly string[]).includes(chapeu ?? '')
-    ? (chapeu as string)
-    : 'nenhum'
+  const estado = acordado && estadoDoAgente === 'sleeping' ? 'idle' : estadoDoAgente
+  const acessorio = (BROTO_HATS as readonly string[]).includes(chapeu ?? '') ? (chapeu as string) : 'nenhum'
   const fotos = useFotosDoChapeu(acessorio, useContext(FotosDoChapeu))
   const leve = tamanho <= 40
   const tom = useMemo(() => {
@@ -327,15 +325,15 @@ export function Broto({
   const pet = useRef<Pet | null>(null)
   if (!pet.current) pet.current = new Pet({ semente: agenteId ?? 0 })
   const p = pet.current
-  const [q, setQ] = useState<Quadro>(() => p.amostra(agoraEmSegundos()))
+  const [q, setQ] = useState<Quadro>(() => p.sample(agoraEmSegundos()))
 
   const config = useRef({ estado, tamanho, expressao })
   config.current = { estado, tamanho, expressao }
   useConfiguracaoDoMascote(
     (c) => {
-      p.configura(
+      p.configure(
         {
-          estado: ESTADO_BROTO[c.estado] ?? 'idle',
+          estado: BROTO_STATE[c.estado] ?? 'idle',
           expressao: c.expressao ?? 'neutre',
           acessorio: c.acessorio,
           semente: c.agenteId ?? 0,
@@ -343,7 +341,7 @@ export function Broto({
         },
         agoraEmSegundos(),
       )
-      if (c.congelado) setQ(p.amostra(agoraEmSegundos()))
+      if (c.congelado) setQ(p.sample(agoraEmSegundos()))
     },
     { estado, expressao, acessorio, agenteId, olhar, congelado },
   )
@@ -377,9 +375,9 @@ export function Broto({
 
   useQuadrosDoMascote(
     (t) => {
-      const forca = p.pulo()
+      const forca = p.hop()
       if (forca) pula(forca)
-      setQ(p.amostra(t))
+      setQ(p.sample(t))
     },
     leve ? 30 : 60,
     !congelado,
@@ -387,8 +385,8 @@ export function Broto({
 
   const chave = useRef({}).current
   const toca = (r: string) => {
-    const ok = p.reage(r, agoraEmSegundos())
-    const forca = p.pulo()
+    const ok = p.react(r, agoraEmSegundos())
+    const forca = p.hop()
     if (forca) pula(forca)
     return ok
   }
@@ -409,19 +407,13 @@ export function Broto({
         congelado: false,
         foraDaTela: false,
         tamanho: config.current.tamanho,
-        ocupado: config.current.estado === 'pensando' || config.current.estado === 'trabalhando',
-        dormindo: config.current.estado === 'dormindo',
+        ocupado: config.current.estado === 'thinking' || config.current.estado === 'working',
+        dormindo: config.current.estado === 'sleeping',
         reacaoEventoEm: ultimoEvento(agenteId),
       }),
       gesto: (id) => {
         const e = config.current.estado
-        if (
-          e === 'parado' ||
-          e === 'esperando' ||
-          e === 'pensando' ||
-          e === 'trabalhando' ||
-          e === 'dormindo'
-        )
+        if (e === 'idle' || e === 'waiting' || e === 'thinking' || e === 'working' || e === 'sleeping')
           reageAgente(agenteId, id, { prioridade: 'ocioso', so: chave })
       },
     }),
@@ -442,12 +434,12 @@ export function Broto({
   const toquesBravo = useRef<number[]>([])
   const aponta = (e: GestureResponderEvent) => {
     const { locationX, locationY } = e.nativeEvent
-    p.aponta((locationX - tamanho / 2) / tamanho, (locationY - tamanho / 2) / tamanho)
+    p.point((locationX - tamanho / 2) / tamanho, (locationY - tamanho / 2) / tamanho)
   }
   const aoTocar = () => {
     const t = agoraEmSegundos()
-    p.toca(t)
-    const forca = p.pulo()
+    p.touch(t)
+    const forca = p.hop()
     if (forca) pula(forca)
     if (!agenteId) return
     toquesBravo.current = [...toquesBravo.current.filter((x) => t - x < BRAVO_JANELA_S), t]
@@ -479,15 +471,15 @@ export function Broto({
   return (
     <Pressable
       onPressIn={(e) => {
-        p.emCimaDe(true, agoraEmSegundos())
+        p.inUpOf(true, agoraEmSegundos())
         aponta(e)
       }}
-      onPressOut={() => p.emCimaDe(false, agoraEmSegundos())}
+      onPressOut={() => p.inUpOf(false, agoraEmSegundos())}
       onPress={aoTocar}
       onTouchMove={(e) => {
         aponta(e)
-        if (p.arrasta(e.nativeEvent.pageX, tamanho, agoraEmSegundos())) {
-          const forca = p.pulo()
+        if (p.drag(e.nativeEvent.pageX, tamanho, agoraEmSegundos())) {
+          const forca = p.hop()
           if (forca) pula(forca)
         }
       }}
@@ -506,7 +498,7 @@ export function BrotoDoAgente({
   interativo,
   olhar,
 }: {
-  agente: Pick<Agente, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  agente: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
   tamanho: number
   interativo?: boolean
   olhar?: string

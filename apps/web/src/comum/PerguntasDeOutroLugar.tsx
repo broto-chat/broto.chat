@@ -1,4 +1,4 @@
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { vai } from '../cliente/rota'
@@ -7,7 +7,7 @@ import { Botao } from '../primitivas/base'
 import { faltaPara } from '../primitivas/faltaPara'
 import { useT } from './i18n'
 
-export function AcaoNaCaixa({ acao }: { acao: NonNullable<ItemCaixa['acao']> }) {
+export function AcaoNaCaixa({ acao }: { acao: NonNullable<InboxItem['acao']> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [marcadas, setMarcadas] = useState<number[]>([])
@@ -84,14 +84,18 @@ export function PerguntasDeOutroLugar({ agenteId, conversaId }: { agenteId: stri
   )
   if (!itens.length) return null
   return (
-    <section className="pilha-cartao precisa" aria-label={t('common.inboxAction.elsewhere')}>
+    <section className="precisa-fora" aria-label={t('common.inboxAction.elsewhere')}>
       {itens.map((i) => (
         <div key={i.chave} className="caixa-fora">
-          <p className="pequeno">
-            <strong>{i.autor}</strong>{' '}
-            {i.onde ? t('common.inboxAction.waitsIn', { where: i.onde }) : t('common.inboxAction.waits')}{' '}
-            <span className="discreto">{i.titulo}</span>
-          </p>
+          <header className="precisa-topo">
+            <span className="precisa-ponto" />
+            <strong>{t('chat.needs.label')}</strong>
+            <span>
+              {i.autor}{' '}
+              {i.onde ? t('common.inboxAction.waitsIn', { where: i.onde }) : t('common.inboxAction.waits')}
+            </span>
+          </header>
+          <h2 className="precisa-titulo">{i.titulo}</h2>
           {i.acao && <AcaoNaCaixa acao={i.acao} />}
           {i.alvo.tela === 'conversa' && (
             <button

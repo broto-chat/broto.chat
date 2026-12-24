@@ -104,7 +104,7 @@ Child process with stdin/stdout, one JSON per line, with the version first: `{"v
 - If the helper dies, the app restarts it up to 3 times in a row (1 s, 2 s, 4 s) and gives up
   silently.
 
-The protocol is in `packages/tipos/src/notch.ts` and in `Sources/NotchPonte/Protocolo.swift`. The
+The protocol is in `packages/types/src/notch.ts` and in `Sources/NotchPonte/Protocolo.swift`. The
 examples in `protocolo/v1.json` hold for both: if you change the protocol, change the examples and
 the version.
 

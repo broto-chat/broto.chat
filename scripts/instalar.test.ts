@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { chmodSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { pastaTemporaria } from '../packages/tipos/src/temporaria'
+import { temporaryFolder } from '../packages/types/src/temporary'
 
 const script = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf8')
 
@@ -47,7 +47,7 @@ const base = ['diz', 'falha', 'valor', 'porta_valida'].map(funcao).join('\n')
 const BASICAS =
   'sed sort tr grep awk cat head tail cut wc mkdir chmod rm touch sleep dirname basename id uname sh'
 function rodar(corpo: string, falsos: Record<string, string>, extra = '', isolado = false) {
-  const dir = pastaTemporaria('instalar-')
+  const dir = temporaryFolder('instalar-')
   const bin = join(dir, 'bin')
   mkdirSync(bin)
   if (isolado) {
@@ -465,7 +465,7 @@ test('the firewall runs before waiting for the service and only in the full inst
 const atualizador = script.match(/<<'ATUALIZA_SH'\n([\s\S]*?)\nATUALIZA_SH/)?.[1] ?? ''
 
 function rodaAtualizador(instalador: string, curlBaixa = true) {
-  const dir = pastaTemporaria('atualiza-')
+  const dir = temporaryFolder('atualiza-')
   const dados = join(dir, 'dados')
   const bin = join(dir, 'bin')
   mkdirSync(dados)

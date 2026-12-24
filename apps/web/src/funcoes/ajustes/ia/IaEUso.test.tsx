@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Logo, temLogo } from '../../../primitivas/Logo'
 import { detalheDaConta, mascaraEmail, SeloConta } from './contas'
 
-const conta = (o: Partial<ContaIa> = {}): ContaIa => ({
+const conta = (o: Partial<AiAccount> = {}): AiAccount => ({
   id: 'c1',
   workspaceId: 'w',
   provedor: 'claude-code',

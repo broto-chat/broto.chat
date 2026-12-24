@@ -1,4 +1,4 @@
-import { type Cargo, type Convite, ESCOPOS, type Escopo } from '@broto/tipos'
+import { type Invite, type Role, SCOPES, type Scope } from '@broto/types'
 import { useState } from 'react'
 import { api, type Membro } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -12,10 +12,10 @@ import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
 import { AvatarPessoa } from './Conta'
 
-export const CARGOS: Record<Cargo, Chave> = {
-  dono: 'settings.roles.owner.name',
+export const CARGOS: Record<Role, Chave> = {
+  owner: 'settings.roles.owner.name',
   admin: 'settings.roles.admin.name',
-  membro: 'settings.people.role.member',
+  member: 'settings.people.role.member',
 }
 
 export function PessoasSecao() {
@@ -23,9 +23,9 @@ export function PessoasSecao() {
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa)
-  const [dados, setDados] = useState<{ membros: Membro[]; convites: Convite[]; email: boolean } | null>(null)
+  const [dados, setDados] = useState<{ membros: Membro[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
-  const [cargo, setCargo] = useState<'membro' | 'admin'>('membro')
+  const [cargo, setCargo] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
   const [erro, setErro] = useState('')
   const [tirar, setTirar] = useState<string | null>(null)
@@ -40,7 +40,7 @@ export function PessoasSecao() {
   useCarrega(carrega, [ws])
   if (!painel || !dados || !eu) return null
   const meuCargo = painel.cargo
-  const pode = meuCargo !== 'membro'
+  const pode = meuCargo !== 'member'
   const convida = async (e: React.FormEvent) => {
     e.preventDefault()
     setErro('')
@@ -84,13 +84,13 @@ export function PessoasSecao() {
               aria-label={t('settings.people.invite.emailsLabel')}
               required
             />
-            <Escolha<'membro' | 'admin'>
+            <Escolha<'member' | 'admin'>
               rotulo={t('settings.people.invite.role')}
               valor={cargo}
               opcoes={[
                 {
-                  valor: 'membro',
-                  rotulo: t(CARGOS.membro),
+                  valor: 'member',
+                  rotulo: t(CARGOS.member),
                   sub: t('settings.people.invite.memberHint'),
                 },
                 {
@@ -148,7 +148,7 @@ export function PessoasSecao() {
               setErro((x as Error).message)
             }
           }}
-          opcoes={ESCOPOS.map((e) => ({ valor: e.id, texto: e.nome }))}
+          opcoes={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
         />
       </section>
       <section className="grupo-ajustes">
@@ -193,12 +193,12 @@ export function PessoasSecao() {
                     <Icone nome="olho" tamanho={13} />
                     {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
                   </button>
-                  {meuCargo === 'dono' && !souEu ? (
-                    <Escolha<Cargo>
+                  {meuCargo === 'owner' && !souEu ? (
+                    <Escolha<Role>
                       rotulo={t('settings.people.roleOf', { nome: m.nome })}
                       tamanho="p"
                       valor={m.cargo}
-                      opcoes={(Object.entries(CARGOS) as [Cargo, Chave][]).map(([k, v]) => ({
+                      opcoes={(Object.entries(CARGOS) as [Role, Chave][]).map(([k, v]) => ({
                         valor: k,
                         rotulo: t(v),
                       }))}
@@ -213,9 +213,9 @@ export function PessoasSecao() {
                       }}
                     />
                   ) : (
-                    <Etiqueta papel={m.cargo === 'dono' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
+                    <Etiqueta papel={m.cargo === 'owner' ? 'ia' : 'neutro'}>{t(CARGOS[m.cargo])}</Etiqueta>
                   )}
-                  {(souEu || (pode && m.cargo !== 'dono') || meuCargo === 'dono') && (
+                  {(souEu || (pode && m.cargo !== 'owner') || meuCargo === 'owner') && (
                     <button
                       type="button"
                       className="botao-icone"
@@ -331,15 +331,15 @@ export function PessoasSecao() {
   )
 }
 
-const nomeEscopo = (e: Escopo) => ESCOPOS.find((x) => x.id === e)?.nome ?? e
+const nomeEscopo = (e: Scope) => SCOPES.find((x) => x.id === e)?.nome ?? e
 
 function textoVisao(
   t: ReturnType<typeof useT>['t'],
   m: Membro,
-  padrao: Escopo,
+  padrao: Scope,
   setores: { id: string; nome: string }[],
 ) {
-  if (m.cargo !== 'membro') return t('settings.people.view.all')
+  if (m.cargo !== 'member') return t('settings.people.view.all')
   const e = m.escopo ?? padrao
   const nomes = m.setores.map((id) => setores.find((s) => s.id === id)?.nome).filter(Boolean)
   if (e === 'setores') return nomes.length ? nomes.join(', ') : t('settings.people.view.yourSectors')
@@ -350,7 +350,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [escopo, setEscopo] = useState<Escopo | 'padrao'>(m.escopo ?? 'padrao')
+  const [escopo, setEscopo] = useState<Scope | 'padrao'>(m.escopo ?? 'padrao')
   const [setores, setSetores] = useState<string[]>(m.setores)
   const [erro, setErro] = useState('')
   if (!painel) return null
@@ -367,7 +367,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
   return (
     <Modal
       titulo={t('settings.people.view.title', { nome: m.nome.split(' ')[0] ?? m.nome })}
-      texto={m.cargo !== 'membro' ? t('settings.people.view.adminHint') : undefined}
+      texto={m.cargo !== 'member' ? t('settings.people.view.adminHint') : undefined}
       fecha={fecha}
       largura="medio"
       rodape={
@@ -381,7 +381,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
         </>
       }
     >
-      <Escolha<Escopo | 'padrao'>
+      <Escolha<Scope | 'padrao'>
         rotulo={t('settings.people.view.scope')}
         cheia
         valor={escopo}
@@ -391,7 +391,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
             valor: 'padrao',
             rotulo: t('settings.people.view.workspaceDefault', { escopo: nomeEscopo(padrao).toLowerCase() }),
           },
-          ...ESCOPOS.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
+          ...SCOPES.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
         ]}
       />
       <p className="secao-titulo">{t('settings.people.view.sectors')}</p>

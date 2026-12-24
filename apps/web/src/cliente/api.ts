@@ -1,33 +1,33 @@
 import type {
-  Agente,
-  Aprovacao,
-  CabecalhoConexao,
-  Cargo,
-  CargoTime,
-  Conexao,
-  Conversa,
-  Entrega,
-  Escopo,
-  Execucao,
-  GRUPOS_FERRAMENTAS,
-  Habilidade,
-  ItemCaixa,
-  ItemDeFora,
-  ItemDoPlano,
-  Maquina,
-  Mensagem,
-  MensagemAgendada,
-  PacoteDeTime,
-  Permissao,
-  Pessoa,
-  PROVEDORES,
-  Proposta,
-  Provedor,
-  Rotina,
-  Setor,
+  Agent,
+  Approval,
+  Connection,
+  ConnectionHeader,
+  Conversation,
+  Delivery,
+  Department,
+  InboxItem,
+  Machine,
+  Message,
+  OutsideItem,
+  Permission,
+  Person,
+  PROVIDERS,
+  Proposal,
+  Provider,
+  Role,
+  Routine,
+  Run,
+  ScheduledMessage,
+  Scope,
+  Skill,
+  TeamPackage,
+  TeamPlanItem,
+  TeamRole,
+  TOOL_GROUPS,
   Workspace,
-} from '@broto/tipos'
-import { traduz } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 import { apiAdministracao } from './pedidos/administracao'
 import { apiConta } from './pedidos/conta'
 import { apiConversas } from './pedidos/conversas'
@@ -53,7 +53,7 @@ export interface SenhaTrocada {
 export function erroDaDecisao(
   e: unknown,
   recarregar: () => unknown,
-  padrao = traduz('client.decisionFailed'),
+  padrao = translate('client.decisionFailed'),
 ) {
   if (e instanceof ErroApi && e.status === 409) {
     recarregar()
@@ -101,7 +101,7 @@ export async function pede<T>(metodo: string, caminho: string, corpo?: unknown):
     const espera = Number(r.headers.get('retry-after'))
     throw new ErroApi(
       r.status,
-      (dados as { erro?: string })?.erro ?? traduz('client.requestFailed'),
+      (dados as { erro?: string })?.erro ?? translate('client.requestFailed'),
       typeof dados === 'object' && dados ? (dados as Record<string, unknown>) : undefined,
       Number.isFinite(espera) && espera > 0 ? espera : undefined,
     )
@@ -109,9 +109,9 @@ export async function pede<T>(metodo: string, caminho: string, corpo?: unknown):
   return dados as T
 }
 
-export type WsComCargo = Workspace & { cargo: Cargo }
+export type WsComCargo = Workspace & { cargo: Role }
 export interface Conta {
-  pessoa: Pessoa | null
+  pessoa: Person | null
   workspaces?: WsComCargo[]
   primeiroAcesso?: boolean
   semHttps?: boolean
@@ -120,10 +120,10 @@ export interface Membro {
   id: string
   nome: string
   email: string
-  cargo: Cargo
+  cargo: Role
   cargos: string[]
   setores: string[]
-  escopo: Escopo | null
+  escopo: Scope | null
 }
 export interface MeuUso {
   gasto: number
@@ -152,7 +152,7 @@ export interface UsoEquipe {
     agenteId: string
     pessoaId: string | null
     titulo: string
-    estado: Execucao['estado']
+    estado: Run['estado']
     conversaId: string | null
     desde: number
   }[]
@@ -162,15 +162,15 @@ export interface MapaEquipe {
   ajudas: { de: string; para: string; vezes: number }[]
 }
 export type MudancaLote = { id: string } & Partial<
-  Pick<Agente, 'setorId' | 'responsavelId' | 'respondeA' | 'provedor' | 'modelo' | 'pausado'>
+  Pick<Agent, 'setorId' | 'responsavelId' | 'respondeA' | 'provedor' | 'modelo' | 'pausado'>
 >
 export interface Caixa {
-  itens: ItemCaixa[]
+  itens: InboxItem[]
   vistaEm: number
 }
 export interface ItemResumo {
   chave: string
-  tipo: ItemCaixa['tipo']
+  tipo: InboxItem['tipo']
   titulo: string
   autor: string
   em: number
@@ -183,38 +183,38 @@ export interface ResumoDeVolta {
 }
 export interface Painel {
   workspace: Workspace
-  cargo: Cargo
+  cargo: Role
   membros: Membro[]
-  permissoes: Permissao[]
-  escopo: Escopo
-  setores: Setor[]
-  cargosTime: CargoTime[]
+  permissoes: Permission[]
+  escopo: Scope
+  setores: Department[]
+  cargosTime: TeamRole[]
   meuUso: MeuUso
-  agentes: Agente[]
-  conversas: Conversa[]
-  aprovacoes: Aprovacao[]
-  propostas: Proposta[]
-  habilidades: Habilidade[]
-  conexoes: Conexao[]
+  agentes: Agent[]
+  conversas: Conversation[]
+  aprovacoes: Approval[]
+  propostas: Proposal[]
+  habilidades: Skill[]
+  conexoes: Connection[]
   integracoes?: { id: string; nome: string }[]
-  maquinas: Maquina[]
-  provedores: typeof PROVEDORES
-  grupos: typeof GRUPOS_FERRAMENTAS
+  maquinas: Machine[]
+  provedores: typeof PROVIDERS
+  grupos: typeof TOOL_GROUPS
 }
-export type Agendada = MensagemAgendada & { onde: string }
-export type RotinaD = Rotina & { descricao: string; aviso?: string }
+export type Agendada = ScheduledMessage & { onde: string }
+export type RotinaD = Routine & { descricao: string; aviso?: string }
 export interface PreviaTime {
   de: 'broto' | 'bundle'
   origem: { app: string; ref: string; nome: string }
-  pacote: PacoteDeTime
-  itens: ItemDoPlano[]
-  deFora: ItemDeFora[]
-  cerebro: { provedor: Provedor; modelo: string }
+  pacote: TeamPackage
+  itens: TeamPlanItem[]
+  deFora: OutsideItem[]
+  cerebro: { provedor: Provider; modelo: string }
 }
 export interface Inicio {
-  aprovacoes: Aprovacao[]
-  ativas: Execucao[]
-  entregas: Entrega[]
+  aprovacoes: Approval[]
+  ativas: Run[]
+  entregas: Delivery[]
   rotinas: RotinaD[]
 }
 export interface Provedores {
@@ -225,11 +225,11 @@ export interface Provedores {
 export interface NovaConexao {
   app: string
   nome?: string
-  transporte?: Conexao['transporte']
+  transporte?: Connection['transporte']
   url?: string
   args?: string[]
-  autenticacao?: Conexao['autenticacao'] | 'automatico'
-  cabecalhos?: CabecalhoConexao[]
+  autenticacao?: Connection['autenticacao'] | 'automatico'
+  cabecalhos?: ConnectionHeader[]
   token?: string
   modoToken?: string
   email?: string
@@ -244,7 +244,7 @@ export interface OcupacaoServidor {
   disco: { livre: number; total: number } | null
 }
 export interface Ligacao {
-  conexao: Conexao
+  conexao: Connection
   entrar: string | null
 }
 export interface UsoDia {
@@ -254,7 +254,7 @@ export interface UsoDia {
   entrada: number
   saida: number
 }
-export type DadosHabilidade = Pick<Habilidade, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>
+export type DadosHabilidade = Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>
 export interface Arquivo {
   nome: string
   pasta: boolean
@@ -279,7 +279,7 @@ export interface AchadoMensagem {
   id: string
   conversaId: string
   threadId: string | null
-  autorTipo: Mensagem['autorTipo']
+  autorTipo: Message['autorTipo']
   autorId: string | null
   criadoEm: number
   trecho: string

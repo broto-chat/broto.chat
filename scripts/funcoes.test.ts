@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validaMapa } from '../packages/tipos/src/contrato'
+import { validateMap } from '../packages/types/src/contract'
 import {
   indiceDasFuncoes,
   indiceEsperado,
@@ -14,7 +14,7 @@ import { leContrato } from './verificar'
 
 const RAIZ = join(import.meta.dir, '..')
 const contrato = leContrato(RAIZ)
-const v = validaMapa(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
+const v = validateMap(JSON.parse(readFileSync(join(RAIZ, contrato.mapa ?? ''), 'utf8')))
 const idsDoMapa = v.ok ? v.mapa.funcoes.map((f) => f.id) : []
 
 test('the list of functions is up to date: run bun run funcoes', () => {

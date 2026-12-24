@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import type { Passo } from '@broto/tipos'
+import type { Step } from '@broto/types'
 import { renderToString } from 'react-dom/server'
 import { PassoBusca } from './DetalheExecucao'
 import { etiquetasEmOrdem, ferramentasDoRodape, textoDaBusca } from './tracoBusca'
 
 const f = (nome: string, app: string) => ({ nome, app })
-const passo = (p: Partial<Passo>): Passo => ({ texto: 'x', estado: 'feito', em: 0, ...p })
+const passo = (p: Partial<Step>): Step => ({ texto: 'x', estado: 'feito', em: 0, ...p })
 
 describe('textoDaBusca', () => {
   test('a single app', () => {

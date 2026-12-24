@@ -1,11 +1,14 @@
-import type { Agente, Aprovacao, Conversa, Execucao, Id, ItemCaixa } from '@broto/tipos'
+import type { Agent, Approval, Conversation, Id, InboxItem, Risk, Run } from '@broto/types'
 import {
-  CHAPEUS_BROTO,
-  CORES_AGENTE_NOTCH,
-  LIMITES_NOTCH,
-  type PedidoNotch,
-  type ResultadoDecisaoNotch,
-} from '@broto/tipos'
+  BROTO_HATS,
+  NOTCH_AGENT_COLORS,
+  NOTCH_LIMITS,
+  type NotchDecisionResult,
+  type NotchRequest,
+  type NotchRisk,
+} from '@broto/types'
+
+const RISCO_DO_NOTCH: Record<Risk, NotchRisk> = { low: 'baixo', medium: 'medio', high: 'alto' }
 
 const SO_NO_APP = /^(cofre_|rodar_comando$)/
 
@@ -21,25 +24,25 @@ export function linha(texto: string, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s
 }
 
-export interface AparenciaNoNotch {
+export interface NotchAppearance {
   cor?: string
   chapeu?: string
 }
 
-export function aparenciaDoNotch(a: AparenciaNoNotch | undefined): AparenciaNoNotch {
-  const cor = a?.cor
-  const chapeu = a?.chapeu
+export function notchAppearance(agent: NotchAppearance | undefined): NotchAppearance {
+  const cor = agent?.cor
+  const chapeu = agent?.chapeu
   return {
-    ...(cor && (CORES_AGENTE_NOTCH as readonly string[]).includes(cor) ? { cor } : {}),
-    ...(chapeu && chapeu !== 'nenhum' && (CHAPEUS_BROTO as readonly string[]).includes(chapeu)
+    ...(cor && (NOTCH_AGENT_COLORS as readonly string[]).includes(cor) ? { cor } : {}),
+    ...(chapeu && chapeu !== 'nenhum' && (BROTO_HATS as readonly string[]).includes(chapeu)
       ? { chapeu }
       : {}),
   }
 }
 
-export function soNoApp(ap: Pick<Aprovacao, 'risco' | 'irreversivel' | 'ferramenta' | 'versao'>): boolean {
+export function soNoApp(ap: Pick<Approval, 'risco' | 'irreversivel' | 'ferramenta' | 'versao'>): boolean {
   return (
-    ap.risco === 'alto' ||
+    ap.risco === 'high' ||
     Boolean(ap.irreversivel) ||
     SO_NO_APP.test(ap.ferramenta) ||
     !VERSAO.test(ap.versao ?? '')
@@ -47,13 +50,13 @@ export function soNoApp(ap: Pick<Aprovacao, 'risco' | 'irreversivel' | 'ferramen
 }
 
 export function pedidoDoNotch(
-  ap: Aprovacao,
+  ap: Approval,
   nomeDoAgente: string,
-  aparencia?: AparenciaNoNotch,
-): PedidoNotch | null {
+  appearance?: NotchAppearance,
+): NotchRequest | null {
   if (ap.estado !== 'pending' || !ID.test(ap.id)) return null
-  const texto = linha(ap.titulo, LIMITES_NOTCH.texto)
-  const agente = linha(nomeDoAgente, LIMITES_NOTCH.nome)
+  const texto = linha(ap.titulo, NOTCH_LIMITS.texto)
+  const agente = linha(nomeDoAgente, NOTCH_LIMITS.nome)
   if (!texto || !agente) return null
   const alto = soNoApp(ap)
   return {
@@ -61,33 +64,39 @@ export function pedidoDoNotch(
     versao: VERSAO.test(ap.versao ?? '') ? (ap.versao as string) : VERSAO_AUSENTE,
     agente,
     texto,
-    risco: alto ? 'alto' : ap.risco,
+    risco: alto ? 'alto' : RISCO_DO_NOTCH[ap.risco],
     tipo: 'aprovacao',
-    ...aparenciaDoNotch(aparencia),
+    ...notchAppearance(appearance),
   }
 }
 
 export function pedidosDaCaixa(
-  itens: ItemCaixa[],
-  agentes: Map<Id, { nome: string } & AparenciaNoNotch>,
-): PedidoNotch[] {
-  const lista: PedidoNotch[] = []
+  itens: InboxItem[],
+  agentes: Map<Id, { nome: string } & NotchAppearance>,
+): NotchRequest[] {
+  const lista: NotchRequest[] = []
   for (const i of itens) {
     if (!i.pendente || i.tipo === 'aprovacao' || i.alvo.tela === 'aprovar') continue
     const ag = i.agenteId ? agentes.get(i.agenteId) : undefined
-    const agente = linha(ag?.nome ?? i.autor, LIMITES_NOTCH.nome)
-    const texto = linha(i.titulo || i.texto, LIMITES_NOTCH.texto)
+    const agente = linha(ag?.nome ?? i.autor, NOTCH_LIMITS.nome)
+    const texto = linha(i.titulo || i.texto, NOTCH_LIMITS.texto)
     if (!agente || !texto) continue
-    const base = { versao: VERSAO_AUSENTE, agente, texto, risco: 'baixo' as const, ...aparenciaDoNotch(ag) }
+    const base = {
+      versao: VERSAO_AUSENTE,
+      agente,
+      texto,
+      risco: 'baixo' as const,
+      ...notchAppearance(ag),
+    }
     const opcoes =
       i.acao?.tipo === 'escolhas'
-        ? i.acao.opcoes.map((o) => linha(o, LIMITES_NOTCH.opcao)).filter(Boolean)
+        ? i.acao.opcoes.map((o) => linha(o, NOTCH_LIMITS.opcao)).filter(Boolean)
         : []
     if (
       i.acao?.tipo === 'escolhas' &&
       ID.test(i.acao.mensagemId) &&
       opcoes.length > 0 &&
-      opcoes.length <= LIMITES_NOTCH.opcoes
+      opcoes.length <= NOTCH_LIMITS.opcoes
     )
       lista.push({ ...base, id: i.acao.mensagemId, tipo: 'pergunta', opcoes })
     else {
@@ -113,11 +122,11 @@ interface ContaResposta {
 
 export interface FotoDoNotch {
   workspaces: Id[]
-  agentes: (Pick<Agente, 'id' | 'nome' | 'pausado' | 'cor' | 'chapeu'> & { workspaceId: Id })[]
-  pedidos: PedidoNotch[]
-  daCaixa: Map<Id, PedidoNotch[]>
+  agentes: (Pick<Agent, 'id' | 'nome' | 'pausado' | 'cor' | 'chapeu'> & { workspaceId: Id })[]
+  pedidos: NotchRequest[]
+  daCaixa: Map<Id, NotchRequest[]>
   bracos: Map<Id, Id>
-  execucoes: Execucao[]
+  execucoes: Run[]
 }
 
 export class ServidorDoNotch {
@@ -144,12 +153,12 @@ export class ServidorDoNotch {
     return `${this.origem.replace(/\/+$/, '')}/api${caminho}`
   }
 
-  async pendentes(): Promise<PedidoNotch[]> {
+  async pendentes(): Promise<NotchRequest[]> {
     const rc = await this.busca(this.url('/account'))
     if (rc.status !== 200) throw new Error(`conta ${rc.status}`)
     const conta = (await rc.json()) as ContaResposta
     if (!conta.pessoa) return []
-    const lista: PedidoNotch[] = []
+    const lista: NotchRequest[] = []
     const ws = new Map<Id, Id>()
     for (const w of conta.workspaces ?? []) {
       const base = `/w/${encodeURIComponent(w.id)}`
@@ -158,7 +167,7 @@ export class ServidorDoNotch {
         this.busca(this.url(`${base}/agents`)),
       ])
       if (ra.status !== 200 || rg.status !== 200) throw new Error(`approvals ${ra.status}/${rg.status}`)
-      const aps = (await ra.json()) as Aprovacao[]
+      const aps = (await ra.json()) as Approval[]
       const nomes = new Map(((await rg.json()) as { id: Id; nome: string }[]).map((a) => [a.id, a.nome]))
       for (const ap of aps) {
         const p = pedidoDoNotch(ap, nomes.get(ap.agenteId) ?? 'Agente')
@@ -168,7 +177,7 @@ export class ServidorDoNotch {
       }
     }
     this.wsDoPedido = ws
-    return lista.slice(0, LIMITES_NOTCH.pedidos)
+    return lista.slice(0, NOTCH_LIMITS.pedidos)
   }
 
   async foto(): Promise<FotoDoNotch> {
@@ -190,13 +199,13 @@ export class ServidorDoNotch {
       const [ra, rg, re, rw] = await Promise.all([
         this.busca(this.url(`${base}/approvals?estado=pending`)),
         this.busca(this.url(`${base}/agents`)),
-        this.busca(this.url(`${base}/runs?estados=na_fila,rodando,esperando`)),
+        this.busca(this.url(`${base}/runs?estados=queued,running,waiting`)),
         this.busca(this.url(base)),
       ])
       if (ra.status !== 200 || rg.status !== 200 || re.status !== 200)
         throw new Error(`foto ${ra.status}/${rg.status}/${re.status}`)
-      const aps = (await ra.json()) as Aprovacao[]
-      const agentes = (await rg.json()) as Agente[]
+      const aps = (await ra.json()) as Approval[]
+      const agentes = (await rg.json()) as Agent[]
       const porId = new Map(agentes.map((a) => [a.id, a]))
       foto.workspaces.push(w.id)
       for (const a of agentes)
@@ -215,7 +224,7 @@ export class ServidorDoNotch {
         foto.pedidos.push(p)
         ws.set(p.id, w.id)
       }
-      foto.execucoes.push(...((await re.json()) as Execucao[]))
+      foto.execucoes.push(...((await re.json()) as Run[]))
       if (rw.status === 200) {
         const principal = ((await rw.json()) as { workspace?: { ajustes?: { principalId?: Id | null } } })
           .workspace?.ajustes?.principalId
@@ -232,8 +241,8 @@ export class ServidorDoNotch {
 
   async daCaixa(
     ws: Id,
-    agentes: Map<Id, { nome: string } & AparenciaNoNotch>,
-  ): Promise<PedidoNotch[] | null> {
+    agentes: Map<Id, { nome: string } & NotchAppearance>,
+  ): Promise<NotchRequest[] | null> {
     let r: { status: number; json: () => Promise<unknown> }
     try {
       r = await this.busca(this.url(`/w/${encodeURIComponent(ws)}/inbox`))
@@ -241,13 +250,13 @@ export class ServidorDoNotch {
       return null
     }
     if (r.status !== 200) return null
-    const caixa = (await r.json()) as { itens?: ItemCaixa[] }
+    const caixa = (await r.json()) as { itens?: InboxItem[] }
     const lista = pedidosDaCaixa(caixa.itens ?? [], agentes)
     for (const p of lista) this.wsDoPedido.set(p.id, ws)
     return lista
   }
 
-  async responde(id: Id, opcao: number): Promise<ResultadoDecisaoNotch> {
+  async responde(id: Id, opcao: number): Promise<NotchDecisionResult> {
     const ws = this.wsDoPedido.get(id)
     if (!ws) return 'mudou'
     let r: { status: number }
@@ -277,7 +286,7 @@ export class ServidorDoNotch {
         body: '{}',
       })
       if (rc.status !== 200 && rc.status !== 201) return null
-      const conversa = (await rc.json()) as Pick<Conversa, 'id'>
+      const conversa = (await rc.json()) as Pick<Conversation, 'id'>
       if (!conversa?.id) return null
       const rm = await this.busca(
         this.url(`${base}/conversations/${encodeURIComponent(conversa.id)}/messages`),
@@ -293,7 +302,7 @@ export class ServidorDoNotch {
     }
   }
 
-  async decide(id: Id, decisao: 'approved' | 'declined', versao: string): Promise<ResultadoDecisaoNotch> {
+  async decide(id: Id, decisao: 'approved' | 'declined', versao: string): Promise<NotchDecisionResult> {
     const ws = this.wsDoPedido.get(id)
     if (!ws) return 'mudou'
     if (versao === VERSAO_AUSENTE || !VERSAO.test(versao)) return 'erro'

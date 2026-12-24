@@ -1,4 +1,4 @@
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -13,7 +13,7 @@ import { Icone } from '../../primitivas/Icone'
 import { Aprovar, ICONE, PreviaCaixa, TeclasCaixa } from './Caixa'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 
-const FILTROS_CAIXA: [string, Chave, (i: ItemCaixa) => boolean][] = [
+const FILTROS_CAIXA: [string, Chave, (i: InboxItem) => boolean][] = [
   ['tudo', 'inbox.filter.all', () => true],
   ['voce', 'inbox.filter.waiting', (i) => i.pendente],
   ['mencoes', 'inbox.filter.mentions', (i) => i.tipo === 'mencao'],
@@ -93,7 +93,7 @@ export function CaixaDeEntrada() {
     const c = await api.caixaArquiva(ws, chaves).catch(() => null)
     if (c) muda(() => ({ caixa: c }))
   }
-  const abre = (i: ItemCaixa | ItemAgrupado) => {
+  const abre = (i: InboxItem | ItemAgrupado) => {
     if ('semConta' in i && i.semConta) return vai(`/w/${ws}/ajustes/ia`)
     const a = i.alvo
     if (a.tela === 'conversa') vai(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
@@ -219,7 +219,7 @@ export function CaixaDeEntrada() {
         <Vazio
           titulo={t('inbox.allCaughtUp')}
           texto={filtro === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}
-          estado="parado"
+          estado="idle"
         />
       ) : (
         <div className="caixa-corpo">

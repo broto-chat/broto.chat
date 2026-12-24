@@ -368,7 +368,7 @@ export function completeSections(body: string, t: NoteType): string {
 
 export function linksOf(body: string): string[] {
   const out = new Set<string>()
-  for (const m of body.matchAll(/\[\[([^[\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
+  for (const m of body.matchAll(/\[\[([^[\]|#]+)(?:[#|][^[\]]*)?\]\]/g)) {
     const target = m[1]?.trim().split('/').pop()
     if (target) out.add(withoutAccent(target).replace(/\s+/g, '-'))
   }

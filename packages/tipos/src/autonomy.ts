@@ -367,9 +367,12 @@ export const VERIFIER_SYSTEM = [
 
 export function readCheck(text: string): Check {
   const t = text.trim()
-  const m = t.match(/^(PERMITIR|BARRAR)(?:\s*:)?\s*(.*)$/im)
+  const m = /^(PERMITIR|BARRAR)/im.exec(t)
   if (!m) return { permitir: false, motivo: translate('autonomy.verify.badFormat') }
-  return { permitir: m[1]?.toUpperCase() === 'PERMITIR', motivo: (m[2] ?? '').trim().slice(0, 200) || '—' }
+  let rest = t.slice(m.index + m[0].length).trimStart()
+  if (rest.startsWith(':')) rest = rest.slice(1).trimStart()
+  const reason = rest.split('\n')[0] ?? ''
+  return { permitir: m[1]?.toUpperCase() === 'PERMITIR', motivo: reason.trim().slice(0, 200) || '—' }
 }
 
 export function policySummary(p: AutonomyPolicy, now = Date.now()) {

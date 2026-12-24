@@ -47,7 +47,7 @@ export function usageRoutes({ w, db, exige, loginsClaude }: RouteContext) {
     const ws = c.get('workspace')
     const accounts = db.aiAccounts(ws.id)
     const account = planAccount(accounts)
-    const server = await loginsClaude.serverStatus()
+    const server = db.hasServerOwner(ws.id) ? await loginsClaude.serverStatus() : undefined
     const ids = new Set(accounts.filter((x) => x.provedor === 'claude-code').map((x) => x.id))
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
@@ -55,7 +55,7 @@ export function usageRoutes({ w, db, exige, loginsClaude }: RouteContext) {
     const sevenDays = Date.now() - 7 * 86_400_000
     const price = (p: Parameters<typeof cost>[0], m: string, e: number, s: number) =>
       cost(p, m, e, s, ws.ajustes.precos)
-    const period = (since: number) => periodSum(db.aggregateUsage(ws.id, since), ids, price, server.logado)
+    const period = (since: number) => periodSum(db.aggregateUsage(ws.id, since), ids, price, server?.logado)
     const body: PlanUsage & { versaoPrecos: string } = {
       conexao: planConnection(account, server),
       hoje: period(today),

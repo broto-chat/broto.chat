@@ -1,8 +1,19 @@
 import type { Id } from './id'
 import type { Provider } from './providers'
+import { englishText } from './renamedValues'
 import type { Step } from './step'
 
-export type RunState = 'queued' | 'running' | 'waiting' | 'ready' | 'failed' | 'stopped'
+export const RUN_STATES = ['queued', 'running', 'waiting', 'ready', 'failed', 'stopped'] as const
+
+export type RunState = (typeof RUN_STATES)[number]
+
+const isRunState = (v: string): v is RunState => (RUN_STATES as readonly string[]).includes(v)
+
+export function runStatesFilter(query: string | undefined): RunState[] | undefined {
+  if (!query) return undefined
+  const states = [...new Set(query.split(',').map((v) => englishText('runs.state', v.trim())))]
+  return states.filter(isRunState)
+}
 
 export interface Run {
   id: Id

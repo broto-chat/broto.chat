@@ -40,6 +40,22 @@ export const environmentOf = (cfg: Config): Record<string, string | undefined> =
   VOZ_MODELO: cfg.VOZ_MODELO,
 })
 
+export function environmentFor(db: Db, environment: Record<string, string | undefined>, ws: Id) {
+  if (db.hasServerOwner(ws)) return environment
+  const own = { ...environment }
+  if (own.ANTHROPIC_API_KEY) delete own.ANTHROPIC_API_KEY
+  if (own.OPENAI_API_KEY) {
+    delete own.OPENAI_API_KEY
+    delete own.OPENAI_BASE_URL
+  }
+  if (own.VOZ_API_KEY) {
+    delete own.VOZ_API_KEY
+    delete own.VOZ_URL
+    delete own.VOZ_MODELO
+  }
+  return own
+}
+
 export interface DepsAiAccounts {
   db: Db
   cfg: Config

@@ -14,14 +14,16 @@ import './team.css'
 import './working.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './casca/App'
-import { enableLanguageOnStore } from './casca/storeLanguage'
-import { enableMascotOnStore } from './casca/storeMascot'
-import { applyTheme, savedTheme } from './primitivas/theme'
+import { applyTheme, savedTheme } from './primitives/theme'
+import { App } from './shell/App'
+import { ligaErrosAoServidor } from './shell/appErrors'
+import { enableLanguageOnStore } from './shell/storeLanguage'
+import { enableMascotOnStore } from './shell/storeMascot'
 
 applyTheme(savedTheme())
 enableMascotOnStore()
 enableLanguageOnStore()
+ligaErrosAoServidor()
 
 const root = document.getElementById('raiz')
 if (!root) throw new Error('element #raiz not found')

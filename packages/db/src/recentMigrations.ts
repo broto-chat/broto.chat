@@ -1,5 +1,6 @@
 import { FOLDER_MIGRATION, HOUSEKEEPING_MIGRATION } from './housekeeping'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
+import { SERVER_OWNER_MIGRATION } from './serverOwnerMigration'
 import { ATTACHMENT_MIGRATION } from './skillAttachments'
 import { valueMigration } from './valueMigration'
 
@@ -79,6 +80,11 @@ export const MIGRATED_GROUPS = [
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
   'ALTER TABLE machines ADD COLUMN left_without_notice INTEGER NOT NULL DEFAULT 0;'
 
+export const BRAIN_FINDING_KEY_MIGRATION = `UPDATE housekeeping SET state = 'resolved'
+    WHERE "key" = 'cerebro'
+      AND workspace_id IN (SELECT workspace_id FROM housekeeping WHERE "key" = 'brain');
+  UPDATE OR IGNORE housekeeping SET "key" = 'brain' WHERE "key" = 'cerebro';`
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -105,4 +111,7 @@ export const RECENT_MIGRATIONS = [
   `ALTER TABLE runs ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE inbound_events ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
+  'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
+  BRAIN_FINDING_KEY_MIGRATION,
+  SERVER_OWNER_MIGRATION,
 ]

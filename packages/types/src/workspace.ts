@@ -95,6 +95,7 @@ export interface WorkspaceSettings {
   simbolo?: string | null
   logo?: string | null
   voz?: VoiceEngine | null
+  networkExceptions?: string[]
 }
 
 export interface SsoSettings {

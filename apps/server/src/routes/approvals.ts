@@ -171,7 +171,8 @@ export function approvalsRoutes({
       throw e
     }
     if (!done) throw new RequestError(409, 'That approval has already been decided.')
-    if (b.trabalho && b.decisao === 'approved' && approval.liberavel) {
+    const release = b.decisao === 'approved' && approval.liberavel && !approval.irreversivel
+    if (b.trabalho && release) {
       motor.trabalhoLiberado.add(approval.execucaoId)
       for (const x of db.approvals(ws.id, 'pending')) {
         if (x.id === approval.id || x.execucaoId !== approval.execucaoId || !x.liberavel || x.irreversivel)
@@ -189,7 +190,7 @@ export function approvalsRoutes({
         dados: { execucaoId: approval.execucaoId, aprovacaoId: approval.id },
       })
     }
-    if (b.sempre && b.decisao === 'approved' && approval.liberavel) {
+    if (b.sempre && release) {
       const a = db.agent(approval.agenteId)
       const fromRequest = motor.approvalPrint(approval.id)
       const now = a ? apps.printOf(a, approval.ferramenta) : undefined

@@ -1,4 +1,6 @@
 import type { Id } from './id'
+import { typeCatalogs } from './texts'
+import type { WorkspaceLanguage } from './workspace'
 
 export type FindingType =
   'stalled_task' | 'forgotten_task' | 'pending_copy' | 'tight_disk' | 'brain' | 'archived_folder'
@@ -24,15 +26,22 @@ export interface HousekeepingFinding {
   atualizadoEm: number
 }
 
-export const HOUSEKEEPING_OPTIONS: { texto: string; decisao: HousekeepingDecision }[] = [
-  { texto: 'Continuar', decisao: 'continue' },
-  { texto: 'Descontinuar', decisao: 'discontinue' },
-  { texto: 'Deixar para daqui a 2 semanas', decisao: 'later' },
-]
+const DECISIONS: HousekeepingDecision[] = ['continue', 'discontinue', 'later']
+
+export function housekeepingOptions(
+  language: WorkspaceLanguage,
+): { texto: string; decisao: HousekeepingDecision }[] {
+  const catalog: Record<string, string> = typeCatalogs[language === 'pt-BR' ? 'pt-BR' : 'en']
+  return DECISIONS.map((decisao) => ({
+    texto: catalog[`housekeeping.option.${decisao}`] ?? decisao,
+    decisao,
+  }))
+}
 
 export function responseDecision(response: string): HousekeepingDecision | null {
   const r = response.trim().toLowerCase()
-  return HOUSEKEEPING_OPTIONS.find((o) => o.texto.toLowerCase() === r)?.decisao ?? null
+  const known = [...housekeepingOptions('en'), ...housekeepingOptions('pt-BR')]
+  return known.find((o) => o.texto.toLowerCase() === r)?.decisao ?? null
 }
 
 export interface HousekeepingSettings {

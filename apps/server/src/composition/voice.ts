@@ -5,6 +5,7 @@ import type { RouteContext } from '../http/context'
 import { LocalVoice, readPcm } from '../localVoice'
 import type { Log } from '../observability'
 import { type ChosenEngine, chooseVoiceEngine, transcribe } from '../voice'
+import { environmentFor } from './aiAccounts'
 
 export interface DepsVoice {
   db: Db
@@ -29,7 +30,7 @@ export function createVoice({
   const wsEngine = (ws: Workspace): ChosenEngine | null =>
     chooseVoiceEngine({
       motor: ws.ajustes.voz,
-      chave: (n) => chaves.get(`${ws.id}:${n}`) || ambiente[n] || undefined,
+      chave: (n) => chaves.get(`${ws.id}:${n}`) || environmentFor(db, ambiente, ws.id)[n] || undefined,
       contas: db.aiAccounts(ws.id),
       chaveDaConta: (id) => chaves.get(`${ws.id}:conta-ia:${id}`) || '',
     })

@@ -1,5 +1,5 @@
 import { mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
-import { delimiter, dirname, extname, join, relative, resolve } from 'node:path'
+import { delimiter, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import type { Db } from '@broto/db'
 import {
   type ActionCategory,
@@ -88,6 +88,16 @@ export function inside(folder: string, path: string) {
   const rel = relative(folder, target)
   if (rel.startsWith('..') || resolve(folder, rel) !== target)
     throw new Error('path outside the agent folder')
+  return target
+}
+
+const RESERVED_FOLDER = '.claude'
+
+export function writable(folder: string, path: string) {
+  const target = inside(folder, path)
+  const parts = relative(folder, target).split(sep)
+  if (parts.some((part) => part.toLowerCase() === RESERVED_FOLDER))
+    throw new Error(`the ${RESERVED_FOLDER} folder is reserved`)
   return target
 }
 
@@ -294,6 +304,7 @@ export async function fileDelivery(ctx: Context, path: string, title: string) {
   const target = inside(ctx.pasta, path)
   if (ctx.maquina) {
     const data = await filesOf(ctx).ler(path)
+    writable(ctx.pasta, path)
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, data)
   }
@@ -349,7 +360,7 @@ export function filesOf(ctx: Context) {
     },
     ler: (path: string) => readFile(inside(ctx.pasta, path)),
     async escrever(path: string, data: Buffer) {
-      const target = inside(ctx.pasta, path)
+      const target = writable(ctx.pasta, path)
       await mkdir(dirname(target), { recursive: true })
       await writeFile(target, data)
     },
@@ -477,7 +488,13 @@ export async function inPage(ctx: Context, a: PageAction) {
   try {
     const r = await m.central.pede<PageResponse>(
       m.id,
-      { tipo: 'pagina', agente: ctx.agente.id, ...conversation(ctx), ...a },
+      {
+        tipo: 'pagina',
+        agente: ctx.agente.id,
+        ...conversation(ctx),
+        network: machineNetwork(ctx),
+        ...a,
+      },
       30_000,
     )
     return hidePage(ctx.agente.id, r)
@@ -586,20 +603,25 @@ export function releasedSite(sites: string[] | null, url: string) {
 }
 
 export function network(ctx: Context): NetworkOptions {
-  return agentNetwork(ctx.agente, ctx.rede)
+  return agentNetwork(ctx.db, ctx.agente, ctx.rede)
 }
 
-export function agentNetwork(agent: Agent, base?: Omit<NetworkOptions, 'confere'>): NetworkOptions {
-  const ofAgent = (agent.sitesLiberados ?? []).map((d) =>
-    d
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/\/.*$/, ''),
-  )
+export function networkExceptions(db: Pick<Db, 'workspace'>, workspaceId: Id): string[] {
+  return db.workspace(workspaceId)?.ajustes.networkExceptions ?? []
+}
+
+export function machineNetwork(ctx: Context) {
+  return { exceptions: network(ctx).excecoes?.slice() ?? [] }
+}
+
+export function agentNetwork(
+  db: Pick<Db, 'workspace'>,
+  agent: Agent,
+  base?: Omit<NetworkOptions, 'confere'>,
+): NetworkOptions {
   return {
     ...base,
-    excecoes: [...(base?.excecoes ?? []), ...ofAgent.filter(Boolean)],
+    excecoes: [...(base?.excecoes ?? []), ...networkExceptions(db, agent.workspaceId)],
     confere: (u) => checkSite(agent, u),
   }
 }

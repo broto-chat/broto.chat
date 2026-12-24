@@ -10,7 +10,7 @@ Date: 2026-12-11. Author: Caio (platform).
 - **Signing:** ad-hoc (`codesign --sign -`), with no Apple account (ADR 0020). With the PR of #505
   (ADR 0039), it becomes inside out, with hardened runtime and entitlements, and the notch helper
   goes into the package. Without `rcodesign`, a zip made outside the Mac comes out unsigned.
-- **Updating:** `apps/desktop/src/principal/atualizacao/atualiza.ts`, our code. Overnight, with no agent
+- **Updating:** `apps/desktop/src/main/update/update.ts`, our code. Overnight, with no agent
   working, it downloads the release zip from GitHub, checks the SHA-256 in `SHA256SUMS`, swaps the
   app in place and keeps the previous version; if the new one fails to open twice, it goes back by itself.
 

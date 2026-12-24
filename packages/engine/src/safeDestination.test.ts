@@ -139,7 +139,7 @@ describe('buscaSegura', () => {
     'outro.exemplo': ['93.184.216.35'],
     'rebind.exemplo': ['127.0.0.1'],
   }
-  const resolve: Resolve = async (h) => dns[h] ?? []
+  const resolve: Resolve = async (h) => (h === 'localhost' ? ['127.0.0.1'] : (dns[h] ?? []))
   const script = (responses: Record<string, () => Response>) => {
     const requests: Array<{ url: string; init: RequestInit }> = []
     const f = async (url: string, init: RequestInit) => {
@@ -451,8 +451,10 @@ describe('ferramentas de rede', () => {
     if (!f) throw new Error(name)
     return f
   }
-  const ctx = (releasedSites: string[] | null, requests: string[]) =>
+  const db = (networkExceptions: string[] = []) => ({ workspace: () => ({ ajustes: { networkExceptions } }) })
+  const ctx = (releasedSites: string[] | null, requests: string[], exceptions?: string[]) =>
     ({
+      db: db(exceptions),
       agente: { sitesLiberados: releasedSites },
       rede: {
         resolver: async () => ['127.0.0.1'],
@@ -477,18 +479,23 @@ describe('ferramentas de rede', () => {
     expect(requests).toHaveLength(0)
   })
 
-  test("an internal host written in the agent's site list counts as an exception", async () => {
+  test("the agent's site list does not open the internal network, only the workspace exception does", async () => {
     const requests: string[] = []
-    const r = await tool('abrir_pagina').executa(ctx(['http://localhost:11434'], requests), {
-      url: 'http://localhost:11434/api/tags',
-    })
+    const url = 'http://localhost:11434/api/tags'
+    await expect(
+      tool('abrir_pagina').executa(ctx(['http://localhost:11434'], requests), { url }),
+    ).rejects.toThrow('internal network')
+    expect(requests).toHaveLength(0)
+    const r = await tool('abrir_pagina').executa(ctx(null, requests, ['localhost:11434']), { url })
     expect(String(r)).toContain('dentro')
-    expect(requests).toEqual(['http://localhost:11434/api/tags'])
+    expect(requests).toEqual([url])
   })
+
   test('chamar_api refuses a redirect to an internal IP or metadata (#994)', async () => {
     for (const destination of ['http://169.254.169.254/latest/api/token', 'http://interno.exemplo/api']) {
       const requests: string[] = []
       const c = {
+        db: db(),
         agente: { sitesLiberados: null },
         rede: {
           resolver: async (h: string) => (h === 'api.exemplo' ? ['93.184.216.34'] : ['10.0.0.5']),
@@ -506,7 +513,7 @@ describe('ferramentas de rede', () => {
     }
   })
 
-  test("navegador_abrir does not open the internal network, except for the agent's exception (#994)", async () => {
+  test('navegador_abrir does not open the internal network (#994)', async () => {
     const requests: string[] = []
     const machine = {
       id: 'm1',
@@ -530,4 +537,13 @@ describe('ferramentas de rede', () => {
     ).rejects.toThrow('internal network')
     expect(requests).toHaveLength(0)
   })
+})
+
+test('an exception or a forbidden port that names the default port also applies to the address without it', async () => {
+  const resolve = dns({ localhost: ['127.0.0.1'] })
+  expect((await checkDestination('http://localhost/', resolve, ['localhost:80'])).ok).toBe(true)
+  expect((await checkDestination('http://localhost:80/x', resolve, ['localhost:80'])).ok).toBe(true)
+  expect((await checkDestination('https://localhost/', resolve, ['localhost:443'])).ok).toBe(true)
+  expect((await checkDestination('https://localhost/', resolve, ['localhost:80'])).ok).toBe(false)
+  expect((await checkDestination('http://localhost/', resolve, [], ['localhost:80'])).ok).toBe(false)
 })

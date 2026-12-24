@@ -525,6 +525,120 @@ describe('right hand: channels', () => {
     expect(db.participants(c.id)).not.toContainEqual({ tipo: 'agent', id: teo.id })
   })
 
+  describe('data stored before the values became English', () => {
+    const rewrite = (db: Db, table: string, column: string, id: string, value: unknown) =>
+      db.sql.query(`UPDATE ${table} SET ${column} = ? WHERE id = ?`).run(JSON.stringify(value), id)
+
+    const register = (db: Db, workspaceId: string, targetType: 'pessoa' | 'agente', targetId: string) =>
+      db.registerChange({
+        workspaceId,
+        alvoTipo: targetType,
+        alvoId: targetId,
+        alvoNome: 'x',
+        acao: 'alterar',
+        autorTipo: 'person',
+        autorId: null,
+        emNomeDe: null,
+        execucaoId: null,
+        propostaId: null,
+        motivo: '',
+        antes: {},
+        depois: {},
+      })
+
+    test('undoing a role change gives the owner role back', () => {
+      const { db, w, dona } = scene(script([]))
+      const caio = db.createPerson('caio@a.com', 'Caio', 'x')
+      db.addMember(w.id, caio.id, 'member')
+      const m = register(db, w.id, 'pessoa', caio.id)
+      rewrite(db, 'changes', 'before_data', m.id, { cargo: 'dono' })
+      rewrite(db, 'changes', 'after_data', m.id, { cargo: 'membro' })
+      undo(db, m.id, dona.id, () => {})
+      expect(db.role(w.id, caio.id)).toBe('owner')
+    })
+
+    test('undoing the removal of a person brings back the role', () => {
+      const { db, w, dona } = scene(script([]))
+      const caio = db.createPerson('caio@a.com', 'Caio', 'x')
+      const m = db.registerChange({ ...register(db, w.id, 'pessoa', caio.id), acao: 'apagar' })
+      rewrite(db, 'changes', 'before_data', m.id, { cargo: 'membro', cargos: [], setores: [] })
+      undo(db, m.id, dona.id, () => {})
+      expect(db.role(w.id, caio.id)).toBe('member')
+    })
+
+    test('undoing an effort and model change restores values the engine knows', () => {
+      const { db, w, dona, teo } = scene(script([]))
+      const m = register(db, w.id, 'agente', teo.id)
+      rewrite(db, 'changes', 'before_data', m.id, { esforco: 'alto', modelo: 'padrão' })
+      rewrite(db, 'changes', 'after_data', m.id, { esforco: 'baixo', modelo: 'x' })
+      undo(db, m.id, dona.id, () => {})
+      const stored = db.sql.query('SELECT effort, model FROM agents WHERE id = ?').get(teo.id)
+      expect(stored).toEqual({ effort: 'high', model: 'default' })
+    })
+
+    test('applying an open channel proposal adds the person and the agent as members', () => {
+      const { db, w, dona, seiva, teo } = scene(script([]))
+      const caio = db.createPerson('caio@a.com', 'Caio', 'x')
+      db.addMember(w.id, caio.id, 'member')
+      const c = db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: dona.id }])
+      const p = db.createProposal({
+        workspaceId: w.id,
+        agenteId: seiva.id,
+        execucaoId: null,
+        conversaId: null,
+        titulo: 't',
+        porque: 'p',
+        itens: [],
+      })
+      rewrite(db, 'proposals', 'items', p.id, [
+        {
+          tipo: 'alterar_canal',
+          conversaId: c.id,
+          alvo: 'geral',
+          dados: {
+            entram: [
+              { tipo: 'pessoa', id: caio.id },
+              { tipo: 'agente', id: teo.id },
+            ],
+          },
+        },
+      ])
+      const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+      const author = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
+      for (const item of db.proposal(p.id)?.itens ?? []) {
+        checkItem(db, ws, item, dona.id)
+        applyItem(db, ws, item, author, () => {})
+      }
+      expect(db.participants(c.id)).toContainEqual({ tipo: 'person', id: caio.id })
+      expect(db.participants(c.id)).toContainEqual({ tipo: 'agent', id: teo.id })
+    })
+
+    test('a proposal that changes role or effort is read with the current values', () => {
+      const { db, w, dona, seiva, teo } = scene(script([]))
+      const p = db.createProposal({
+        workspaceId: w.id,
+        agenteId: seiva.id,
+        execucaoId: null,
+        conversaId: null,
+        titulo: 't',
+        porque: 'p',
+        itens: [],
+      })
+      rewrite(db, 'proposals', 'items', p.id, [
+        { tipo: 'alterar_pessoa', pessoaId: dona.id, alvo: 'Rita', dados: { cargo: 'membro' } },
+        { tipo: 'convidar_pessoa', dados: { email: 'a@b.com', cargo: 'membro' } },
+        { tipo: 'alterar_agente', agenteId: teo.id, dados: { esforco: 'medio', modelo: 'padrão' } },
+        { tipo: 'criar_rotina', agenteId: teo.id, dados: { nome: 'a', quando: 'uma vez', instrucao: 'b' } },
+      ])
+      expect(db.proposals(w.id, 'open')[0]?.itens.map((i) => ('dados' in i ? i.dados : null))).toEqual([
+        { cargo: 'member' },
+        { email: 'a@b.com', cargo: 'member' },
+        { esforco: 'medium', modelo: 'default' },
+        { nome: 'a', quando: 'once', instrucao: 'b' },
+      ])
+    })
+  })
+
   test('a repeated name and someone without channel permission are blocked', () => {
     const { db, w, dona } = scene(script([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
@@ -577,6 +691,15 @@ describe('right hand: channels', () => {
 })
 
 describe('agent created by the right hand', () => {
+  test('with no AI chosen, it thinks with the same AI as the main agent', () => {
+    const { db, w, dona, seiva } = scene(script([]))
+    db.updateAgent(seiva.id, { provedor: 'claude-code', modelo: 'default' })
+    const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+    const author = { tipo: 'person' as const, id: dona.id, emNomeDe: dona.id }
+    applyItem(db, ws, { tipo: 'criar_agente', dados: { nome: 'Max' } }, author, () => {})
+    expect(db.agentByName(w.id, 'Max')).toMatchObject({ provedor: 'claude-code', modelo: 'default' })
+  })
+
   test('each one gets their own Broto: different colors, hat and face drawn at random (not all the same)', () => {
     const db = new Db()
     const owner = db.createPerson('ana@a.com', 'Ana', 'x')

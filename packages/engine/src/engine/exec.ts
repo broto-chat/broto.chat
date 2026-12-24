@@ -43,7 +43,7 @@ import {
 import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
-import { languageWhen, now, requestText, summaryOf } from './common'
+import { languageWhen, now, requestText, runFields, summaryOf } from './common'
 import { RoutineEngine } from './routines'
 
 export function enableShared(common: string, folder: string) {
@@ -64,6 +64,8 @@ const lstatOr = (p: string) => {
 }
 
 const CLI_TERMINAL = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
+
+const CLI_WEB = ['WebFetch', 'WebSearch']
 
 const CLI_FILES = ['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep', 'LS']
 
@@ -492,7 +494,11 @@ export abstract class EngineRun extends RoutineEngine {
           ? {
               url: `${this.o.enderecoPonte()}/api/mcp/bridge`,
               token: tokenBridge,
-              semNativas: withoutCliFiles ? [...CLI_TERMINAL, ...CLI_FILES] : CLI_TERMINAL,
+              semNativas: [
+                ...CLI_TERMINAL,
+                ...(withoutCliFiles ? CLI_FILES : []),
+                ...(e.outsideOrigin ? CLI_WEB : []),
+              ],
             }
           : undefined
 
@@ -541,7 +547,7 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
-        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
+        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
         if (!r.chamadas.length) {
@@ -692,7 +698,7 @@ export abstract class EngineRun extends RoutineEngine {
       const rawMsg = (error as Error).message
       const msg = readableError(rawMsg)
       if (error instanceof AccountError) {
-        logRaw(error)
+        logRaw(this.log, error, runFields(e))
         this.o.registraErro?.(
           ws.id,
           {

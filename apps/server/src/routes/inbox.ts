@@ -1,4 +1,3 @@
-import { VERSION } from '@broto/config'
 import { lerLaco } from '@broto/engine'
 import {
   buildInbox,
@@ -7,6 +6,7 @@ import {
   buildPanelPrs,
   canApprove,
   type Id,
+  inLanguage,
   type LoopResponse,
   permissionsOf,
   type Run,
@@ -15,7 +15,7 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { buildHealth, type LastCopy, type VersionState } from '../health'
+import { workspaceHealth } from '../health'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr } from '../http/language'
 import { body, RequestError, type Vars } from '../http/request'
@@ -78,19 +78,7 @@ export function inboxRoutes({
   }
 
   const healthOf = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
-    buildHealth(
-      {
-        versao: VERSION,
-        canal: cfg.CANAL,
-        publicUrl: cfg.PUBLIC_URL,
-        versaoRegistrada: db.serverState<VersionState>('versao')?.valor ?? null,
-        copia: db.serverState<LastCopy>('copia')?.valor ?? null,
-        disco: disco?.(cfg.DATA_DIR) ?? null,
-        maquinas: db.machines(ws.id),
-        agora: Date.now(),
-      },
-      requestLanguage(c),
-    )
+    workspaceHealth(db, cfg, disco, ws, requestLanguage(c))
 
   const inboxOf = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')
@@ -99,7 +87,8 @@ export function inboxRoutes({
     const since = Date.now() - 14 * 86_400_000
     const conversations = db.conversationsOf(ws.id, p.id)
     const my = new Set(conversations.map((x) => x.id))
-    const items = buildInbox({
+    const language = requestLanguage(c)
+    const data = {
       pessoa: p,
       agentes: db.agents(ws.id, true),
       conversas: conversations,
@@ -128,13 +117,16 @@ export function inboxRoutes({
             .linhas.filter((l) => l.estado === 'problema')
             .map((l) => ({
               chave: `sv:${l.id}`,
-              titulo: `Servidor: ${l.titulo}`,
+              titulo: `${tr(c, 'Server')}: ${l.titulo}`,
               texto: `${l.detalhe}${l.acao ? `. ${l.acao.rotulo}.` : ''}`,
               em: Date.now(),
             }))
         : [],
       desde: since,
-    }).filter((i) => i.pendente || !state.arquivadas.includes(i.chave))
+    }
+    const items = inLanguage(language, () => buildInbox(data)).filter(
+      (i) => i.pendente || !state.arquivadas.includes(i.chave),
+    )
     return { itens: items, vistaEm: state.vistaEm }
   }
 

@@ -265,7 +265,7 @@ export class Engine {
 
   private resolveAction(id: StateId, local: number, e: Expression): Resolved {
     const def = STATE_BY_ID.get(id)!
-    const p: PoseAction = def.pose(Math.max(0, local), e)
+    const p: PoseAction = def.pose(Math.max(0, local), e, this.chapeu !== 'nenhum')
     return {
       corpo: { ...REST_BODY, ...p.corpo },
       olhar: p.olhar ?? e.olhar,
@@ -340,7 +340,7 @@ export class Engine {
     const u = t - desde
     const w = reactionWeight(def, u)
     if (w <= 0) return p
-    const r = def.pose(u)
+    const r = def.pose(u, this.chapeu !== 'nenhum')
     const body = { ...p.corpo }
     for (const [k, v] of Object.entries(r.corpo ?? {}) as [keyof PoseBody, number][]) {
       if (k === 'sx' || k === 'sy' || k === 'petala') body[k] = p.corpo[k] * lerp(1, v, w)

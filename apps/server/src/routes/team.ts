@@ -414,9 +414,9 @@ export function teamRoutes({
       atorId: c.get('pessoa').id,
       resumo: target
         ? from
-          ? `Levou ${a.nome} de #${from.nome} para #${target.nome}`
-          : `Colocou ${a.nome} em #${target.nome}`
-        : `Tirou ${a.nome} de #${from?.nome ?? '?'}`,
+          ? `Moved ${a.nome} from #${from.nome} to #${target.nome}`
+          : `Added ${a.nome} to #${target.nome}`
+        : `Removed ${a.nome} from #${from?.nome ?? '?'}`,
       dados: { agenteId: a.id, de: from?.id ?? null, para: target?.id ?? null },
     })
     for (const x of [from, target])

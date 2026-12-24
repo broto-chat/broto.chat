@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { Interruptor, Segmented } from '../../primitives/base'
+import { Button, Interruptor, Segmented } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Line } from '../../primitives/Line'
@@ -109,8 +109,72 @@ export function AgentPatterns() {
               }
             />
           </Line>
+          <NetworkExceptions list={ws.ajustes.networkExceptions ?? []} disabled={!can} save={adjust} />
         </div>
       </section>
     </>
+  )
+}
+
+function NetworkExceptions({
+  list,
+  disabled,
+  save,
+}: {
+  list: string[]
+  disabled: boolean
+  save: ReturnType<typeof useAdjustWorkspace>
+}) {
+  const { t } = useT()
+  const [value, setValue] = useState('')
+  const change = (next: string[], text: string) => save({ ajustes: { networkExceptions: next } }, text)
+  return (
+    <Line titulo={t('settings.agentDefaults.network.title')} texto={t('settings.agentDefaults.network.hint')}>
+      <div>
+        {list.map((entry) => (
+          <div className="linha" key={entry}>
+            <code>{entry}</code>
+            <button
+              type="button"
+              className="link-botao"
+              disabled={disabled}
+              aria-label={t('settings.agentDefaults.network.remove', { address: entry })}
+              onClick={() =>
+                change(
+                  list.filter((x) => x !== entry),
+                  t('settings.agentDefaults.network.removed', { address: entry }),
+                )
+              }
+            >
+              <Icon nome="x" tamanho={13} />
+            </button>
+          </div>
+        ))}
+        <form
+          className="linha"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            const entry = value.trim()
+            if (!entry) return
+            const saved = await change(
+              [...list, entry],
+              t('settings.agentDefaults.network.added', { address: entry }),
+            )
+            if (saved) setValue('')
+          }}
+        >
+          <input
+            value={value}
+            disabled={disabled}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={t('settings.agentDefaults.network.placeholder')}
+            aria-label={t('settings.agentDefaults.network.label')}
+          />
+          <Button type="submit" disabled={disabled || !value.trim()}>
+            {t('settings.agentDefaults.network.add')}
+          </Button>
+        </form>
+      </div>
+    </Line>
   )
 }

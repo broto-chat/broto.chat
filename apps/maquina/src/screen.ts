@@ -5,6 +5,7 @@ import { type Subprocess, spawn, spawnSync } from 'bun'
 import { findBrowser } from './computer'
 import { prepareDownloads } from './downloaded'
 import { enableShared } from './files'
+import { networkFilter } from './networkFilter'
 import {
   argsWithoutScreen,
   type Browser,
@@ -296,7 +297,7 @@ export class Screens {
     }
     spawnSync(['pkill', '-f', '--', `--user-data-dir=${profile}`])
     prepareDownloads(profile, this.pasta(agent))
-    d.navegador = launchBrowser(r.navegador, args, this.env(d, agent))
+    d.navegador = launchBrowser(r.navegador, args, this.env(d, agent), networkFilter(agent))
     await Bun.sleep(1500)
     return { ok: true }
   }
@@ -317,7 +318,7 @@ export class Screens {
     if (process.platform !== 'win32') spawnSync(['pkill', '-f', '--', `--user-data-dir=${profile}`])
     prepareDownloads(profile, this.pasta(agent))
     const args = argsWithoutScreen(profile, url, WIDTH, HEIGHT, process.getuid?.() === 0)
-    this.navegadoresSemTela.set(agent, launchBrowser(bin, args))
+    this.navegadoresSemTela.set(agent, launchBrowser(bin, args, undefined, networkFilter(agent)))
     await Bun.sleep(1500)
     return { ok: true }
   }

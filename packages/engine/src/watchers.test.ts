@@ -57,8 +57,7 @@ function scene() {
     acessos: { web: 'ler', tarefas: 'escrever' },
     responsavelId: p.id,
   })
-  // a página de teste roda no localhost: só um site liberado pelo agente abre a rede interna
-  db.updateAgent(agent.id, { sitesLiberados: [`127.0.0.1:${server.port}`] })
+  db.updateWorkspace(w.id, { ajustes: { networkExceptions: [`127.0.0.1:${server.port}`] } })
   const conversation = engine.direct(w.id, p.id, agent)
   const received: { chave: string; texto: string }[] = []
   engine.receive = ((e: { chave: string; texto: string }) => {

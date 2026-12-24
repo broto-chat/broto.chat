@@ -8,6 +8,7 @@ import { downloadedList, readDownloaded } from './downloaded'
 import { agentEnvironment, installedPrograms } from './environment'
 import { file } from './files'
 import { t } from './i18n'
+import { setNetwork } from './networkFilter'
 import { Portraits } from './portraits'
 import { resources, Screens, viewOnlyFilter } from './screen'
 import { Andamento, checkConnection, sleepWatcher } from './sleep'
@@ -89,6 +90,8 @@ export function connectMachine(op: MachineOptions) {
       o.tipo === 'pagina'
     )
       usages.register(o.agente, o.agente, o.conversa)
+    if ((o.tipo === 'navegador' || o.tipo === 'pagina') && o.network)
+      setNetwork(o.agente, o.network.exceptions)
     switch (o.tipo) {
       case 'uso-tela':
         return usages.usages(o.agente)

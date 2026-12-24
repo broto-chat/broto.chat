@@ -24,8 +24,10 @@ export function useAdjustWorkspace(onError: (m: string) => void) {
               }
             : {},
         )
+      return true
     } catch (e) {
       onError((e as Error).message)
+      return false
     }
   }
 }

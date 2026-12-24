@@ -1,9 +1,4 @@
-export interface LinhaDeUso {
-  conta: { id: string } | null
-  execucoes: number
-  entrada: number
-  saida: number
-}
+import type { LinhaDeUso } from '../../../cliente/usoDoPlano'
 
 export function usoPorConta(linhas: LinhaDeUso[]) {
   const uso = new Map<string, { execucoes: number; tokens: number }>()

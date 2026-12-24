@@ -24,7 +24,6 @@ import type {
   VaultItem,
   WikiPage,
 } from '@broto/types'
-import type { LinhaDeUso } from '../../funcoes/ajustes/ia/usoPorConta'
 import {
   type Caixa,
   type DadosHabilidade,
@@ -41,7 +40,7 @@ import {
   type UsoTela,
   w,
 } from '../api'
-import type { UsoDoPlano } from '../usoDoPlano'
+import type { LinhaDeUso, UsoDoPlano } from '../usoDoPlano'
 
 export const apiAdministracao = {
   provedores: (ws: string) => pede<Provedores>('GET', w(ws, '/providers')),

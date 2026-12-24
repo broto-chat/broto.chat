@@ -1,5 +1,5 @@
 import type { RequestRecord, ResponseRecord } from '../server'
-import { DAY, now, runs } from '../state'
+import { aiAccounts, DAY, now, runs } from '../state'
 
 export function usageRoutes(p: RequestRecord): ResponseRecord | undefined {
   const [, , r2, r3] = p.partes
@@ -36,6 +36,15 @@ export function usageRoutes(p: RequestRecord): ResponseRecord | undefined {
       ]
     }
     case 'uso': {
+      if (r3 === 'agregado') {
+        const linhas = aiAccounts.slice(0, 1).map((c) => ({
+          conta: { id: c.id, apelido: c.apelido },
+          execucoes: 48,
+          entrada: 210400,
+          saida: 41800,
+        }))
+        return [200, { linhas }]
+      }
       if (r3 === 'diario') {
         const days = Math.min(90, Number(p.busca.get('dias') ?? 30) || 30)
         const since = now() - days * DAY

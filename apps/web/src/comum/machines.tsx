@@ -1,7 +1,7 @@
 import type { Agent, Machine, Workspace } from '@broto/types'
 import { useState } from 'react'
-import { quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { when } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { t, useT } from './i18n'
 
 export const agentMachine = (
@@ -92,7 +92,7 @@ export function MachineState({ m }: { m: Machine }) {
           : t('common.machines.waiting')
         : m.estado === 'error'
           ? (m.erro ?? t('common.machines.error'))
-          : `${t('common.machines.off')}${m.ultimoSinal ? ` ${quando(m.ultimoSinal)}` : ''}`
+          : `${t('common.machines.off')}${m.ultimoSinal ? ` ${when(m.ultimoSinal)}` : ''}`
   return (
     <span className={`estado-maquina papel-texto-${role}`}>
       <span className="ponto-selo" /> {text}
@@ -117,7 +117,7 @@ export function Command({ comando }: { comando: string }) {
           })
         }
       >
-        <Icone nome={copied ? 'ok' : 'copiar'} tamanho={15} />
+        <Icon nome={copied ? 'ok' : 'copiar'} tamanho={15} />
       </button>
     </div>
   )

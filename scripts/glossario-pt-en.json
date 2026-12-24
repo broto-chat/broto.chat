@@ -2204,7 +2204,8 @@
     "etiqueta": "label",
     "interno": "internal",
     "gente": "people",
-    "nomeados": "a:named"
+    "nomeados": "a:named",
+    "pilula": "pill"
   },
   "manter": [
     "e",
@@ -2954,7 +2955,40 @@
     "useSincronizaAntesDePintar": "useSyncBeforePaint",
     "useTrocaDeRascunho": "useDraftSwitch",
     "apps/web/src/primitivas/TextBlock.tsx#Texto": "TextBlock",
-    "apps/web/src/primitivas/Choice.tsx#Numero": "NumberChoice"
+    "apps/web/src/primitivas/Choice.tsx#Numero": "NumberChoice",
+    "apps/web/src/primitivas/Texto.tsx#Texto": "TextBlock",
+    "HistoricoSecao": "HistorySection",
+    "TimeSecao": "TeamSection",
+    "MaquinasSecao": "MachinesSection",
+    "VozSecao": "VoiceSection",
+    "IaSecao": "AiSection",
+    "CofreSecao": "VaultSection",
+    "AparenciaSecao": "AppearanceSection",
+    "ContaSecao": "AccountSection",
+    "NotificacoesSecao": "NotificationsSection",
+    "AutonomiaSecao": "AutonomySection",
+    "ComputadorSecao": "ComputerSection",
+    "CargosSecao": "RolesSection",
+    "ParearCelularSecao": "PairPhoneSection",
+    "ServidorSecao": "ServerSection",
+    "PessoasSecao": "PeopleSection",
+    "ResumoDoProvedor": "ProviderSummary",
+    "ResumoDosProvedores": "ProvidersSummary",
+    "NUM_BLOCOS": "BLOCK_COUNT",
+    "NovaNaNuvem": "NewInCloud",
+    "QuemPensa": "WhoThinks",
+    "OndeRoda": "WhereItRuns",
+    "falhandoMuito": "failingOften",
+    "naoPosso": "cannot",
+    "tentaDeNovo": "retry",
+    "entrarEm": "signInTo",
+    "recemConectada": "recentlyConnected",
+    "jaVista": "alreadySeen",
+    "AvatarPessoa": "PersonAvatar",
+    "ComoEntra": "HowItSignsIn",
+    "UsoSecao": "UsageSection",
+    "SegurancaSecao": "SecuritySection",
+    "apps/web/src/funcoes/settings/route.tsx#funcao": "funcao"
   },
   "arquivos": {
     "comumGestao": "commonManagement",
@@ -2978,7 +3012,8 @@
     "Texto.tsx": "TextBlock.tsx",
     "Texto.test.tsx": "TextBlock.test.tsx",
     "microfoneEmUso": "microphoneInUse",
-    "ganchosNomeados": "namedHooks"
+    "ganchosNomeados": "namedHooks",
+    "equipe.css": "shared.css"
   },
   "pastasFixas": [
     "pt-BR",

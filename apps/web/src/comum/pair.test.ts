@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { matrizQr } from '../funcoes/ajustes/qr'
+import { qrMatrix } from '../funcoes/settings/qr'
 import { count, hashTicket } from './pair'
 
 const B = `pc_${'a'.repeat(43)}`
@@ -26,7 +26,7 @@ describe('pairing ticket', () => {
 
 describe('QR', () => {
   test('size by version and finder patterns in the corners', () => {
-    const m = matrizQr('oi')
+    const m = qrMatrix('oi')
     expect(m.length).toBe(21)
     expect(m[0]?.slice(0, 7).every(Boolean)).toBe(true)
     expect(m[3]?.[3]).toBe(true)
@@ -35,11 +35,11 @@ describe('QR', () => {
   })
   test('pairing address fits and huge text is rejected', () => {
     const url = `https://meu-mac.tailnet-1234.ts.net/parear#bilhete=${B}`
-    expect(matrizQr(url).length).toBeGreaterThanOrEqual(41)
-    expect(() => matrizQr('x'.repeat(300))).toThrow()
+    expect(qrMatrix(url).length).toBeGreaterThanOrEqual(41)
+    expect(() => qrMatrix('x'.repeat(300))).toThrow()
   })
   test('is deterministic', () => {
-    expect(matrizQr('abc')).toEqual(matrizQr('abc'))
+    expect(qrMatrix('abc')).toEqual(qrMatrix('abc'))
   })
 })
 

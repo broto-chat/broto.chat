@@ -2,7 +2,7 @@ import { agentColor } from '@broto/tokens'
 import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
 import { type Key, t, useT } from '../../../comum/i18n'
-import { Icone } from '../../../primitivas/Icone'
+import { Icon } from '../../../primitivas/Icon'
 
 export const ordena = (x: WikiPage, y: WikiPage) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
@@ -24,7 +24,7 @@ export function Voltar({ abre }: { abre: (p: null) => void }) {
   const { t } = useT()
   return (
     <button type="button" className="link-botao so-celular" onClick={() => abre(null)}>
-      <Icone nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
+      <Icon nome="esquerda" tamanho={14} /> {t('library.tab.brain')}
     </button>
   )
 }
@@ -35,7 +35,7 @@ export function ChipTipo({ tipo }: { tipo: NoteType }) {
       className="cerebro-chip"
       style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
-      <Icone nome={tipo.icone} tamanho={12} />
+      <Icon nome={tipo.icone} tamanho={12} />
       {tipo.nome}
     </span>
   )
@@ -52,7 +52,7 @@ export type Autor = (tipo: string, quem: string | null) => { nome: string } | un
 export function Aviso({ icone, papel, children }: { icone: string; papel: string; children: ReactNode }) {
   return (
     <div className={`cerebro-aviso papel-${papel}`}>
-      <Icone nome={icone} tamanho={15} />
+      <Icon nome={icone} tamanho={15} />
       {children}
     </div>
   )

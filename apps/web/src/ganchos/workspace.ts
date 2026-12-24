@@ -2,35 +2,35 @@ import { type Account, api } from '../cliente/api'
 import type { OpenInvite } from '../cliente/responses'
 import { go } from '../cliente/route'
 import { change, closeWorkspace, openWorkspace } from '../cliente/store'
-import { useSincroniza } from './interno'
+import { useSync } from './internal'
 
-export function useWorkspaceDaRota(
-  conta: Account | null,
+export function useRouteWorkspace(
+  account: Account | null,
   ws: string | null,
   token: string | null,
-  convite: OpenInvite | undefined,
+  invite: OpenInvite | undefined,
 ) {
-  useSincroniza(() => {
-    if (!conta?.pessoa) return
+  useSync(() => {
+    if (!account?.pessoa) return
     if (token) {
-      if (!convite) return
+      if (!invite) return
       api
         .aceitaConvite(token)
         .then((r) => {
-          change(() => ({ conta: { ...conta, workspaces: r.workspaces } }))
+          change(() => ({ conta: { ...account, workspaces: r.workspaces } }))
           go(`/w/${r.workspaceId}`, true)
         })
         .catch(() => go('/', true))
       return
     }
     if (!ws) {
-      const primeiro = conta.workspaces?.[0]
-      if (primeiro) go(`/w/${primeiro.id}`, true)
+      const first = account.workspaces?.[0]
+      if (first) go(`/w/${first.id}`, true)
       return
     }
     openWorkspace(ws).catch(() => {
       closeWorkspace()
       go('/', true)
     })
-  }, [conta, ws, token, convite])
+  }, [account, ws, token, invite])
 }

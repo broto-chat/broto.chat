@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { api } from '../cliente/api'
 import { go } from '../cliente/route'
 import { reloadInbox, useEstado } from '../cliente/store'
-import { Botao } from '../primitivas/base'
-import { faltaPara } from '../primitivas/faltaPara'
+import { Button } from '../primitivas/base'
+import { missFor } from '../primitivas/missFor'
 import { useT } from './i18n'
 
 export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) {
@@ -48,19 +48,19 @@ export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) 
           </button>
         ))}
         {acao.tipo === 'enquete' && acao.multipla && (
-          <Botao
+          <Button
             pequeno
             tipo="principal"
             disabled={busy || !marked.length}
             onClick={() => does(() => api.vota(ws, acao.mensagemId, marked))}
           >
             {t('common.inboxAction.vote')}
-          </Botao>
+          </Button>
         )}
       </div>
       {acao.tipo === 'enquete' && (
         <span className="discreto pequeno">
-          {t('common.inboxAction.closesIn', { time: faltaPara(acao.fechaEm) })}
+          {t('common.inboxAction.closesIn', { time: missFor(acao.fechaEm) })}
         </span>
       )}
       {error && (

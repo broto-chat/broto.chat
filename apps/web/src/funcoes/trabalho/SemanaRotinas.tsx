@@ -4,8 +4,8 @@ import type { RoutineDetail } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { currentLanguage, useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { hora, quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { baseHour, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 type Vez = { r: RoutineDetail; em: number }
 
@@ -69,7 +69,7 @@ export function SemanaRotinas({
           aria-label={t('work.routines.previousWeek')}
           onClick={() => setDesvio((d) => d - 1)}
         >
-          <Icone nome="esquerda" tamanho={15} />
+          <Icon nome="esquerda" tamanho={15} />
         </button>
         <button
           type="button"
@@ -77,11 +77,11 @@ export function SemanaRotinas({
           aria-label={t('work.routines.nextWeek')}
           onClick={() => setDesvio((d) => d + 1)}
         >
-          <Icone nome="direita" tamanho={15} />
+          <Icon nome="direita" tamanho={15} />
         </button>
         {falha?.ultimaEm && (
           <button type="button" className="semana-falha" onClick={verLista}>
-            {t('work.routines.weekFailed', { name: falha.nome, when: quando(falha.ultimaEm) })}
+            {t('work.routines.weekFailed', { name: falha.nome, when: when(falha.ultimaEm) })}
           </button>
         )}
       </div>
@@ -109,7 +109,7 @@ export function SemanaRotinas({
                     className={`semana-item ${v.em < agora ? 'passada' : ''}`}
                     title={`${v.r.nome} · ${a?.nome ?? ''}`}
                   >
-                    <time>{hora(v.em)}</time>
+                    <time>{baseHour(v.em)}</time>
                     {a && <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={18} />}
                     <span>{v.r.nome}</span>
                     {falhou && <i role="img" aria-label={t('work.routines.failedLabel')} />}

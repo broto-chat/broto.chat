@@ -2,8 +2,8 @@ import type { InboxItem } from '@broto/types'
 import { useState } from 'react'
 import type { RollbackSummary as Resumo, SummaryItem } from '../../cliente/api'
 import { type Key as ChaveI18n, t, useT } from '../../comum/i18n'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 const POR_GRUPO = 3
 
@@ -87,13 +87,13 @@ export function ResumoDeVoltaVista({
           aria-expanded={aberto}
           onClick={() => setAberto((v) => !v)}
         >
-          <Icone nome="historico" tamanho={14} />
+          <Icon nome="historico" tamanho={14} />
           <strong>{t('chat.away.title')}</strong>
           <span className="discreto pequeno">
             {tempoFora(resumo.fora)} · {plural('chat.away.news', resumo.total)}
           </span>
           <span className="espaco" />
-          <Icone nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
+          <Icon nome={aberto ? 'baixo' : 'cima'} tamanho={14} />
         </button>
         <button
           type="button"
@@ -102,7 +102,7 @@ export function ResumoDeVoltaVista({
           title={t('chat.away.dismiss')}
           onClick={aoDispensar}
         >
-          <Icone nome="x" tamanho={14} />
+          <Icon nome="x" tamanho={14} />
         </button>
       </div>
       {aberto && (
@@ -116,7 +116,7 @@ export function ResumoDeVoltaVista({
             const mostra = !recolhe || feitoAberto
             const rotulo = (
               <>
-                <Icone nome={g.icone} tamanho={13} className={`resumo-volta-icone ${g.chave}`} />
+                <Icon nome={g.icone} tamanho={13} className={`resumo-volta-icone ${g.chave}`} />
                 <strong>{t(g.rotulo)}</strong>
                 <span className="discreto pequeno">
                   {conta}
@@ -138,7 +138,7 @@ export function ResumoDeVoltaVista({
                   >
                     {rotulo}
                     <span className="espaco" />
-                    <Icone nome={feitoAberto ? 'baixo' : 'cima'} tamanho={13} />
+                    <Icon nome={feitoAberto ? 'baixo' : 'cima'} tamanho={13} />
                   </button>
                 ) : (
                   <p className="pilha-linha">{rotulo}</p>
@@ -154,7 +154,7 @@ export function ResumoDeVoltaVista({
                         >
                           <span className="pilha-texto">{i.titulo}</span>
                           <span className="discreto pequeno">
-                            {i.autor} · {quando(i.em)}
+                            {i.autor} · {when(i.em)}
                           </span>
                         </button>
                       </li>

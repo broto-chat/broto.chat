@@ -5,16 +5,16 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { currentLanguage, type Key, t, useT } from '../../comum/i18n'
 import { Texto } from '../../comum/TextBlock'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
-import { useRolaAte } from '../../ganchos/dom'
-import { useVoltaNoEndereco } from '../../ganchos/endereco'
-import { useAte } from '../../ganchos/tempo'
-import { avisa } from '../../primitivas/Avisos'
-import { Botao, BotaoIcone, Etiqueta, hora, Vazio } from '../../primitivas/base'
-import { Esqueleto, Falha } from '../../primitivas/Estados'
-import { relogio } from '../../primitivas/gravador'
-import { Icone } from '../../primitivas/Icone'
+import { useAddressRollback } from '../../ganchos/address'
+import { useScrollUntil } from '../../ganchos/dom'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
+import { useUntil } from '../../ganchos/time'
+import { Button, baseHour, Empty, IconButton, Label } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { noticesNotify } from '../../primitivas/Notices'
+import { clock } from '../../primitivas/recorder'
+import { Failure, Skeleton } from '../../primitivas/States'
 import {
   comecaReuniao,
   noAppDoComputador,
@@ -110,7 +110,7 @@ function useGravar(ws: string) {
       const r = await comecaReuniao(ws, evento?.titulo ?? tituloDeAgora(), evento?.id)
       go(`/w/${ws}/reunioes/${r.id}`)
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setAbrindo(false)
     }
@@ -151,7 +151,7 @@ export function BarraPergunta({
   const [texto, setTexto] = useState('')
   const fim = useRef<HTMLDivElement>(null)
   const total = conversa.length
-  useRolaAte(() => (total || esperando ? fim.current : null), [total, esperando], {
+  useScrollUntil(() => (total || esperando ? fim.current : null), [total, esperando], {
     block: 'nearest',
     behavior: 'smooth',
   })
@@ -170,7 +170,7 @@ export function BarraPergunta({
       contador.current++
       setConversa((c) => [...c, { ...r, chave: contador.current }])
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
       setTexto(p)
     } finally {
       setEsperando(null)
@@ -185,13 +185,13 @@ export function BarraPergunta({
               <p className="pergunta-q">{c.pergunta}</p>
               <div className="pergunta-r">
                 <Texto texto={c.resposta} />
-                <BotaoIcone
+                <IconButton
                   icone="copiar"
                   rotulo={t('meetings.questions.copy')}
                   onClick={() =>
                     navigator.clipboard.writeText(c.resposta).then(
-                      () => avisa(t('meetings.copied')),
-                      () => avisa(t('meetings.copyFailed'), { erro: true }),
+                      () => noticesNotify(t('meetings.copied')),
+                      () => noticesNotify(t('meetings.copyFailed'), { erro: true }),
                     )
                   }
                 />
@@ -240,7 +240,7 @@ export function BarraPergunta({
             aria-label={t('meetings.questions.ask')}
             disabled={!texto.trim() || Boolean(esperando)}
           >
-            <Icone nome="enviar" tamanho={15} />
+            <Icon nome="enviar" tamanho={15} />
           </button>
         </form>
       </div>
@@ -256,7 +256,7 @@ function ListaReunioes() {
   const [falhou, setFalhou] = useState(false)
   const { abrindo, grava } = useGravar(ws)
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .reunioes(ws)
@@ -286,28 +286,28 @@ function ListaReunioes() {
           </div>
           <div className="topo-secao-acoes">
             {gravacao ? (
-              <Botao
+              <Button
                 tipo="principal"
                 icone="mic"
                 onClick={() => go(`/w/${ws}/reunioes/${gravacao.reuniaoId}`)}
               >
                 {t('meetings.back')}
-              </Botao>
+              </Button>
             ) : (
-              <Botao tipo="principal" icone="mic" disabled={abrindo} onClick={() => grava()}>
+              <Button tipo="principal" icone="mic" disabled={abrindo} onClick={() => grava()}>
                 {abrindo ? t('meetings.opening') : t('meetings.recordNow')}
-              </Botao>
+              </Button>
             )}
           </div>
         </header>
         <Agenda ws={ws} gravando={Boolean(gravacao)} grava={grava} />
         <AcoesAbertas ws={ws} />
         {falhou && !lista ? (
-          <Falha aoTentar={() => location.reload()} />
+          <Failure aoTentar={() => location.reload()} />
         ) : !lista ? (
-          <Esqueleto linhas={4} />
+          <Skeleton linhas={4} />
         ) : !lista.length ? (
-          <Vazio
+          <Empty
             titulo={t('meetings.empty.title')}
             texto={noAppDoComputador() ? t('meetings.empty.app') : t('meetings.empty.browser')}
           />
@@ -324,26 +324,24 @@ function ListaReunioes() {
                       onClick={() => go(`/w/${ws}/reunioes/${r.id}`)}
                     >
                       <span className="reuniao-item-icone" aria-hidden="true">
-                        <Icone nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
+                        <Icon nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
                       </span>
                       <span className="reuniao-item-texto">
                         <span className="reuniao-item-topo">
                           <strong>{r.titulo}</strong>
                           {r.estado === 'recording' && (
-                            <Etiqueta papel="ao-vivo">{t('meetings.state.recording')}</Etiqueta>
+                            <Label papel="ao-vivo">{t('meetings.state.recording')}</Label>
                           )}
                           {r.estado === 'summarizing' && (
-                            <Etiqueta papel="ia">{t('meetings.state.writing')}</Etiqueta>
+                            <Label papel="ia">{t('meetings.state.writing')}</Label>
                           )}
-                          {r.estado === 'failed' && (
-                            <Etiqueta papel="erro">{t('meetings.state.failed')}</Etiqueta>
-                          )}
+                          {r.estado === 'failed' && <Label papel="erro">{t('meetings.state.failed')}</Label>}
                         </span>
                         {previa(r) && <span className="reuniao-item-previa">{previa(r)}</span>}
                       </span>
                       <Rostos pessoas={r.evento?.participantes ?? []} />
                       <span className="reuniao-item-meta">
-                        {hora(r.inicio)}
+                        {baseHour(r.inicio)}
                         {r.fim ? ` · ${minutos(r.fim - r.inicio)}` : ''}
                       </span>
                     </button>
@@ -378,7 +376,7 @@ function Agenda({
   const { t } = useT()
   const [a, setA] = useState<SituationSchedule | null>(null)
   const [ligando, setLigando] = useState(false)
-  useCarrega(
+  useLoad(
     () =>
       api
         .agenda(ws)
@@ -387,10 +385,10 @@ function Agenda({
     [ws],
     { aCada: 60_000 },
   )
-  useVoltaNoEndereco(({ busca }) => {
-    if (busca.get('agenda') === 'ligada') avisa(t('meetings.agenda.connected'))
+  useAddressRollback(({ busca }) => {
+    if (busca.get('agenda') === 'ligada') noticesNotify(t('meetings.agenda.connected'))
     if (busca.get('agenda') === 'erro')
-      avisa(busca.get('motivo') ?? t('meetings.agenda.failed'), { erro: true })
+      noticesNotify(busca.get('motivo') ?? t('meetings.agenda.failed'), { erro: true })
     return busca.has('agenda')
   })
   if (!a?.disponivel) return null
@@ -398,26 +396,26 @@ function Agenda({
     return (
       <div className="agenda-ligar">
         <span className="agenda-ligar-icone" aria-hidden="true">
-          <Icone nome="calendario" tamanho={18} />
+          <Icon nome="calendario" tamanho={18} />
         </span>
         <div>
           <strong>{t('meetings.agenda.followTitle')}</strong>
           <p>{t('meetings.agenda.followText')}</p>
         </div>
-        <Botao
+        <Button
           disabled={ligando}
           onClick={async () => {
             setLigando(true)
             try {
               location.href = (await api.ligaAgenda(ws)).url
             } catch (e) {
-              avisa((e as Error).message, { erro: true })
+              noticesNotify((e as Error).message, { erro: true })
               setLigando(false)
             }
           }}
         >
           {t('meetings.agenda.connect')}
-        </Botao>
+        </Button>
       </div>
     )
   const agora = Date.now()
@@ -439,7 +437,7 @@ function Agenda({
                   <span>
                     {dia(e.inicio) === t('meetings.day.today') ? dia(e.inicio) : dia(e.inicio).slice(0, 3)}
                   </span>
-                  <strong>{hora(e.inicio)}</strong>
+                  <strong>{baseHour(e.inicio)}</strong>
                 </span>
                 <span className="agenda-titulo">
                   <strong>{e.titulo}</strong>
@@ -457,19 +455,19 @@ function Agenda({
                 </span>
                 <Rostos pessoas={e.participantes} />
                 {e.reuniaoId ? (
-                  <Botao pequeno onClick={() => go(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
+                  <Button pequeno onClick={() => go(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
                     {t('meetings.agenda.openNotes')}
-                  </Botao>
+                  </Button>
                 ) : (
                   !gravando && (
-                    <Botao
+                    <Button
                       pequeno
                       tipo={agoraMesmo ? 'principal' : 'secundario'}
                       icone="mic"
                       onClick={() => (e.link ? entraEGrava(e, grava) : void grava(e))}
                     >
                       {e.link ? t('meetings.joinRecord') : t('meetings.record')}
-                    </Botao>
+                    </Button>
                   )
                 )}
               </li>
@@ -485,7 +483,7 @@ function Agenda({
           onClick={() =>
             api.desligaAgenda(ws).then(
               () => setA({ ...a, conectada: false, email: null, eventos: [] }),
-              () => avisa(t('meetings.agenda.disconnectFailed'), { erro: true }),
+              () => noticesNotify(t('meetings.agenda.disconnectFailed'), { erro: true }),
             )
           }
         >
@@ -517,7 +515,7 @@ export const noMac = () => noAppDoComputador() && ponte()?.plataforma === 'darwi
 export const abreAjustesDoSom = () => void ponte()?.computador?.abreAjustesDoSistema?.('audio')
 
 export const religa = async () => {
-  if (!(await religaSomDaChamada())) avisa(t('meetings.source.reconnectFailed'), { erro: true })
+  if (!(await religaSomDaChamada())) noticesNotify(t('meetings.source.reconnectFailed'), { erro: true })
 }
 
 export function dicaDoSomDaChamada(s: SituacaoFonte): string {
@@ -538,10 +536,10 @@ export function LembreteReuniao({ rota }: { rota: string }) {
       type="button"
       className="lembrete-reuniao"
       onClick={() => go(`/w/${g.ws}/reunioes/${g.reuniaoId}`)}
-      aria-label={t('meetings.reminder.aria', { time: relogio(g.decorrido) })}
+      aria-label={t('meetings.reminder.aria', { time: clock(g.decorrido) })}
     >
       <Ondas nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
-      {relogio(g.decorrido)}
+      {clock(g.decorrido)}
     </button>
   )
 }
@@ -552,22 +550,22 @@ export function AvisoReuniaoComecando() {
   const gravacao = useGravacaoReuniao()
   const [evento, setEvento] = useState<EventSchedule | null>(null)
   const { abrindo, grava } = useGravar(ws ?? '')
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo === 'reuniao-comecando') setEvento(a.evento)
   })
-  useAte(() => setEvento(null), evento ? evento.inicio + 10 * 60_000 : null)
+  useUntil(() => setEvento(null), evento ? evento.inicio + 10 * 60_000 : null)
   if (!evento || !ws || gravacao) return null
   const fecha = () => setEvento(null)
   return (
     <div className="aviso-reuniao" role="alert">
       <span className="aviso-reuniao-icone" aria-hidden="true">
-        <Icone nome="calendario" tamanho={16} />
+        <Icon nome="calendario" tamanho={16} />
       </span>
       <span className="aviso-reuniao-texto">
         <strong>{evento.titulo}</strong>
         <span>
           {evento.inicio > Date.now()
-            ? t('meetings.starting.startsAt', { time: hora(evento.inicio) })
+            ? t('meetings.starting.startsAt', { time: baseHour(evento.inicio) })
             : t('meetings.starting.started')}
           {evento.participantes.length > 1
             ? ` · ${plural('meetings.starting.people', evento.participantes.length)}`
@@ -576,7 +574,7 @@ export function AvisoReuniaoComecando() {
       </span>
       <span className="espaco" />
       {evento.link && (
-        <Botao
+        <Button
           pequeno
           tipo="principal"
           icone="mic"
@@ -587,9 +585,9 @@ export function AvisoReuniaoComecando() {
           }}
         >
           {t('meetings.joinRecord')}
-        </Botao>
+        </Button>
       )}
-      <Botao
+      <Button
         pequeno
         tipo={evento.link ? 'secundario' : 'principal'}
         icone={evento.link ? undefined : 'mic'}
@@ -600,8 +598,8 @@ export function AvisoReuniaoComecando() {
         }}
       >
         {evento.link ? t('meetings.starting.recordOnly') : t('meetings.record')}
-      </Botao>
-      <BotaoIcone icone="x" rotulo={t('meetings.starting.dismiss')} onClick={fecha} />
+      </Button>
+      <IconButton icone="x" rotulo={t('meetings.starting.dismiss')} onClick={fecha} />
     </div>
   )
 }

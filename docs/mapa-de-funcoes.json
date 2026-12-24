@@ -202,6 +202,51 @@
       "oQue": "Sectors and who works with whom."
     },
     {
+      "id": "equipe-modelos",
+      "nome": "Team from a template",
+      "rota": "/equipe/setores",
+      "oQue": "Start a ready-made team: pick a template, review and create.",
+      "pilotagem": {
+        "comoChegar": ["Team in the left bar", "More", "Departments", "Use a template"],
+        "partida": "/equipe/setores",
+        "passos": [
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Use a template"
+            }
+          },
+          {
+            "retrato": "escolha"
+          },
+          {
+            "clicar": {
+              "papel": "radio",
+              "nome": "Development team"
+            }
+          },
+          {
+            "clicar": {
+              "papel": "button",
+              "nome": "Continue"
+            }
+          },
+          {
+            "retrato": "revisao"
+          }
+        ],
+        "efeito": {
+          "oQue": "The review step lists each person with a name and a switch.",
+          "rota": "/equipe/setores",
+          "ver": [
+            {
+              "texto": "Review your team"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "agente-visao",
       "nome": "Agent: overview",
       "rota": "/a/ag-seiva/visao",

@@ -3,9 +3,9 @@ import { explain, validate } from '@broto/types/cron'
 import { type FormEvent, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
-import { Botao, Campo, Etiqueta, Segmentado } from '../primitivas/base'
-import { Escolha, HoraEscolha, Numero } from '../primitivas/Escolha'
-import { opcoesAgentes } from '../primitivas/opcoes'
+import { Button, Field, Label, Segmented } from '../primitivas/base'
+import { Choice, HourChoice, Numero } from '../primitivas/Choice'
+import { agentOptions } from '../primitivas/options'
 import { type Key, useT } from './i18n'
 
 const DAYS: [number, Key][] = [
@@ -57,7 +57,7 @@ export function ScheduleEditor({ valor, muda }: { valor: string; muda: (c: strin
       {!advanced ? (
         <>
           <div className="linha editor-horario-linha">
-            <Segmentado
+            <Segmented
               rotulo={t('common.routine.frequency')}
               valor={current.cadaHora ? 'hora' : 'dias'}
               opcoes={[
@@ -67,7 +67,7 @@ export function ScheduleEditor({ valor, muda }: { valor: string; muda: (c: strin
               muda={(v) => muda(writeCron(current.hora, current.dias, v === 'hora'))}
             />
             {!current.cadaHora && (
-              <HoraEscolha
+              <HourChoice
                 rotulo={t('common.routine.time')}
                 valor={current.hora}
                 muda={(v) => muda(writeCron(v, current.dias, false))}
@@ -111,9 +111,9 @@ export function ScheduleEditor({ valor, muda }: { valor: string; muda: (c: strin
           )}
         </>
       ) : (
-        <Campo rotulo={t('common.routine.cron')} dica={t('common.routine.cronHint')}>
+        <Field rotulo={t('common.routine.cron')} dica={t('common.routine.cronHint')}>
           <input value={valor} onChange={(e) => muda(e.target.value)} required className="mono" />
-        </Campo>
+        </Field>
       )}
       <p className="linha discreto pequeno">
         {text ? t('common.routine.runs', { when: text }) : t('common.routine.invalid')}
@@ -183,29 +183,29 @@ export function NewRoutine({
   return (
     <form className="nova-rotina" onSubmit={create}>
       <div className="grade-2">
-        <Campo rotulo={t('common.routine.name')}>
+        <Field rotulo={t('common.routine.name')}>
           <input
             value={nome}
             onChange={(e) => setName(e.target.value)}
             required
             placeholder={t('common.routine.namePlaceholder')}
           />
-        </Campo>
+        </Field>
         {!agenteId && (
-          <Campo rotulo={t('common.routine.agent')}>
-            <Escolha
+          <Field rotulo={t('common.routine.agent')}>
+            <Choice
               rotulo={t('common.routine.agent')}
               cheia
               valor={agent}
-              opcoes={opcoesAgentes(agents)}
+              opcoes={agentOptions(agents)}
               muda={setAgent}
             />
-          </Campo>
+          </Field>
         )}
       </div>
       <div>
         <p className="campo-rotulo">{t('common.routine.whenRuns')}</p>
-        <Segmentado
+        <Segmented
           rotulo={t('common.routine.whenRuns')}
           valor={trigger}
           opcoes={[
@@ -221,16 +221,16 @@ export function NewRoutine({
       ) : trigger === 'github' ? (
         <>
           <div className="grade-2">
-            <Campo rotulo={t('common.routine.whatHappens')}>
-              <Escolha
+            <Field rotulo={t('common.routine.whatHappens')}>
+              <Choice
                 rotulo={t('common.routine.whatHappens')}
                 cheia
                 valor={event}
                 opcoes={GITHUB_ROUTINE_EVENTS.map((e) => ({ valor: e.id as string, rotulo: e.nome }))}
                 muda={setEvent}
               />
-            </Campo>
-            <Campo rotulo={t('common.routine.repo')}>
+            </Field>
+            <Field rotulo={t('common.routine.repo')}>
               <input
                 value={repo}
                 onChange={(e) => {
@@ -246,14 +246,14 @@ export function NewRoutine({
                   {repoError}
                 </span>
               )}
-            </Campo>
+            </Field>
           </div>
           <p className="discreto pequeno">{t('common.routine.githubNote')}</p>
         </>
       ) : (
         <p className="discreto pequeno">{t('common.routine.webhookNote')}</p>
       )}
-      <Campo rotulo={t('common.routine.whatToDo')}>
+      <Field rotulo={t('common.routine.whatToDo')}>
         <textarea
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
@@ -261,16 +261,16 @@ export function NewRoutine({
           rows={3}
           placeholder={t('common.routine.instructionPlaceholder')}
         />
-      </Campo>
+      </Field>
       {error && <p className="erro-texto">{error}</p>}
       <div className="linha">
         <span className="espaco" />
-        <Botao tipo="fantasma" onClick={fecha}>
+        <Button tipo="fantasma" onClick={fecha}>
           {t('shell.pair.cancel')}
-        </Botao>
-        <Botao tipo="principal" type="submit" icone="ok">
+        </Button>
+        <Button tipo="principal" type="submit" icone="ok">
           {t('common.routine.create')}
-        </Botao>
+        </Button>
       </div>
     </form>
   )
@@ -280,7 +280,7 @@ function CopyUrl({ url, aoCopiar }: { url: string; aoCopiar?: () => void }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   return (
-    <Botao
+    <Button
       pequeno
       icone={copied ? 'ok' : 'copiar'}
       onClick={() =>
@@ -295,7 +295,7 @@ function CopyUrl({ url, aoCopiar }: { url: string; aoCopiar?: () => void }) {
       }
     >
       {copied ? t('common.routine.copied') : t('common.routine.copyUrl')}
-    </Botao>
+    </Button>
   )
 }
 
@@ -307,9 +307,9 @@ export function OneTimeUrl({ url, fecha, aviso }: { url: string; fecha: () => vo
     <div className="url-uma-vez" role="status">
       <div className="linha">
         <p className="campo-rotulo">{t('common.routine.copyNow')}</p>
-        <Etiqueta papel="atencao" icone="aviso">
+        <Label papel="atencao" icone="aviso">
           {t('common.routine.onlyNow')}
-        </Etiqueta>
+        </Label>
       </div>
       <code className="url-completa">{url}</code>
       {aviso && <p className="discreto pequeno">{aviso}</p>}
@@ -318,7 +318,7 @@ export function OneTimeUrl({ url, fecha, aviso }: { url: string; fecha: () => vo
       <div className="linha">
         <CopyUrl url={url} aoCopiar={() => setCopied(true)} />
         <span className="espaco" />
-        <Botao
+        <Button
           tipo="principal"
           icone="ok"
           onClick={() => {
@@ -327,7 +327,7 @@ export function OneTimeUrl({ url, fecha, aviso }: { url: string; fecha: () => vo
           }}
         >
           {t('common.routine.copiedIt')}
-        </Botao>
+        </Button>
       </div>
     </div>
   )

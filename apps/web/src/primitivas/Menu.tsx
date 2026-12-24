@@ -1,7 +1,7 @@
 import { translate } from '@broto/types'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { Bubble, useBubble } from './Choice'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
 export function menuIndex(key: string, current: number, total: number): number | null {
   if (total <= 0) return null
@@ -48,7 +48,7 @@ export function ariaShortcut(shortcut: string, mac = isMac()): string {
 
 export interface MenuItem {
   rotulo: string
-  icone?: string
+  icone?: IconName
   perigo?: boolean
   desativado?: boolean
   separa?: boolean
@@ -68,7 +68,7 @@ export function Menu({
 }: {
   itens: MenuItem[]
   rotulo: string
-  icone?: string
+  icone?: IconName
   gatilho?: ReactNode
   className?: string
   classeBase?: string

@@ -2,7 +2,7 @@ import { agentColor } from '@broto/tokens'
 import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
 import { type Key, t, useT } from '../../../comum/i18n'
-import { Icon } from '../../../primitivas/Icon'
+import { Icon, type IconName, iconOr } from '../../../primitivas/Icon'
 
 export const ordena = (x: WikiPage, y: WikiPage) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
@@ -35,7 +35,7 @@ export function ChipTipo({ tipo }: { tipo: NoteType }) {
       className="cerebro-chip"
       style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
-      <Icon nome={tipo.icone} tamanho={12} />
+      <Icon nome={iconOr(tipo.icone, 'pontos')} tamanho={12} />
       {tipo.nome}
     </span>
   )
@@ -49,7 +49,7 @@ export const ESCRITA: Record<NoteType['escrita'], Key> = {
 
 export type Autor = (tipo: string, quem: string | null) => { nome: string } | undefined
 
-export function Aviso({ icone, papel, children }: { icone: string; papel: string; children: ReactNode }) {
+export function Aviso({ icone, papel, children }: { icone: IconName; papel: string; children: ReactNode }) {
   return (
     <div className={`cerebro-aviso papel-${papel}`}>
       <Icon nome={icone} tamanho={15} />

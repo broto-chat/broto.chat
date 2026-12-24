@@ -3,7 +3,7 @@ import { useEstado } from '../cliente/store'
 import { exitFromAccount } from '../comum/exit'
 import { useT } from '../comum/i18n'
 import { useEvent } from '../ganchos/event'
-import { Icon } from '../primitivas/Icon'
+import { Icon, type IconName } from '../primitivas/Icon'
 
 export function MenuAccount({
   fecha,
@@ -19,7 +19,7 @@ export function MenuAccount({
   const panel = useEstado((e) => e.painel)
   const account = useEstado((e) => e.conta)
   if (!panel || !account?.pessoa) return null
-  const item = (icon: string, label: string, f: () => void, kind = '') => (
+  const item = (icon: IconName, label: string, f: () => void, kind = '') => (
     <button
       type="button"
       className={kind}

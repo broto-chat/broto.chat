@@ -5,7 +5,7 @@ import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
 import { useLoad } from '../../ganchos/load'
 import { Button } from '../../primitivas/base'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 
 export interface FonteModelosLocais {
   procura: () => Promise<LocalModelResult>
@@ -22,7 +22,7 @@ export function enderecoCurto(base: string): string {
   return base.replace(/^https?:\/\//, '').replace(/\/.*$/, '')
 }
 
-const SELO: Record<LocalCapacity, { papel: string; icone: string; texto: Key; dica: Key }> = {
+const SELO: Record<LocalCapacity, { papel: string; icone: IconName; texto: Key; dica: Key }> = {
   bom_com_ferramentas: {
     papel: 'pronto',
     icone: 'ok',

@@ -5,7 +5,7 @@ import { useTextHeight } from '../ganchos/dom'
 import { useTypingNotice } from '../ganchos/typing'
 import { Broto } from '../primitivas/Broto'
 import { initial, messageHour } from '../primitivas/base'
-import { Icon } from '../primitivas/Icon'
+import { Icon, type IconName } from '../primitivas/Icon'
 import { AccountError } from './AccountError'
 import { ApprovalCard, ChangeCard, DeliveryCard, MemoryCard, PageCard, SpeechCard } from './Cards'
 import { DelegationCard } from './Delegation'
@@ -31,7 +31,12 @@ export const RISK: Record<Approval['risco'], string> = {
 export function Steps({ itens, aberto: initial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [open, setOpen] = useState(initial)
-  const icon = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
+  const icon: Record<Step['estado'], IconName> = {
+    feito: 'ok',
+    rodando: 'relogio',
+    falhou: 'x',
+    esperando: 'cadeado',
+  }
   return (
     <div className="passos">
       <button type="button" className="passos-botao" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

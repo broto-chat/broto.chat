@@ -9,10 +9,10 @@ import { useSendToApp } from '../ganchos/bridge'
 import { useEvent } from '../ganchos/event'
 import { usePreference } from '../ganchos/preference'
 import { initial } from '../primitivas/base'
-import { Icon } from '../primitivas/Icon'
+import { Icon, type IconName } from '../primitivas/Icon'
 import { useWorkspaceAccent } from '../primitivas/workspaceAccent'
 import { FullDisk } from './FullDisk'
-import { LateralList } from './List'
+import { LateralList, type MainMenuItem } from './List'
 import { RangeWithoutConnection } from './RangeWithoutConnection'
 import { RangeWithoutHttps } from './RangeWithoutHttps'
 import { findRoute, orderRoutes, pageOf } from './routes'
@@ -115,7 +115,7 @@ export function Shell({ caminho }: { caminho: string }) {
 
   const page = pageOf(FUNCOES, route)
   const running = Object.values(runs).some((x) => x.estado === 'running' || x.estado === 'queued')
-  const pages = [
+  const menuItems: Omit<MainMenuItem, 'ativo'>[] = [
     { chave: 'inicio', icone: 'inicio', rotulo: t('shell.rail.home'), rota: '' },
     {
       chave: 'caixa',
@@ -135,7 +135,8 @@ export function Shell({ caminho }: { caminho: string }) {
       rota: '/biblioteca',
       vivo: newLibrary,
     },
-  ].map((p) => ({
+  ]
+  const pages = menuItems.map((p) => ({
     ...p,
     ativo: (p.chave === page || (p.chave === 'equipe' && page === 'agentes')) && !phoneList,
   }))
@@ -261,7 +262,7 @@ function RailItem({
   so,
   titulo,
 }: {
-  icone: string
+  icone: IconName
   rotulo: string
   titulo?: string
   ativo: boolean

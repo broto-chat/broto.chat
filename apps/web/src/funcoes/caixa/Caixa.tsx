@@ -17,7 +17,7 @@ import { Broto } from '../../primitivas/Broto'
 import { baseHour, duration, initial } from '../../primitivas/base'
 import { Choice } from '../../primitivas/Choice'
 import { Icon } from '../../primitivas/Icon'
-import { Menu } from '../../primitivas/Menu'
+import { Menu, type MenuItem } from '../../primitivas/Menu'
 import { agentOptions } from '../../primitivas/options'
 import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
@@ -391,7 +391,7 @@ function PedidoRapido() {
               icone: 'arquivo',
               faz: () => campoArquivo.current?.click(),
             },
-            ...habilidades.map((x) => ({
+            ...habilidades.map((x): MenuItem => ({
               rotulo: x.titulo,
               icone: 'raio',
               faz: () => envia(`/${x.nome}`),

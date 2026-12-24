@@ -8,7 +8,7 @@ import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
 import { Button, when } from '../../primitivas/base'
 import { Choice } from '../../primitivas/Choice'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 import { agentOption } from '../../primitivas/options'
 import { dinheiro } from '../../primitivas/People'
 import { AbasDoHistorico } from './AbasDoHistorico'
@@ -230,7 +230,7 @@ export const rotuloDia = (d?: string) => {
     .replace('.', '')
 }
 
-const GRUPOS_AUDITORIA: { chave: string; rotulo: Key; icone: string; prefixos: string[] }[] = [
+const GRUPOS_AUDITORIA: { chave: string; rotulo: Key; icone: IconName; prefixos: string[] }[] = [
   { chave: 'tudo', rotulo: 'settings.audit.group.all', icone: 'historico', prefixos: [] },
   {
     chave: 'aprovacoes',

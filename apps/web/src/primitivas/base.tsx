@@ -3,7 +3,7 @@ import { screenLocale, translate } from '@broto/types'
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useId } from 'react'
 import { flushSync } from 'react-dom'
 import { Broto } from './Broto'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
 type Type = 'principal' | 'secundario' | 'fantasma' | 'perigo'
 
@@ -14,7 +14,7 @@ export function Button({
   children,
   className = '',
   ...resto
-}: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: Type; icone?: string; pequeno?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tipo?: Type; icone?: IconName; pequeno?: boolean }) {
   return (
     <button
       type="button"
@@ -32,7 +32,7 @@ export function IconButton({
   rotulo,
   ativo,
   ...resto
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icone: string; rotulo: string; ativo?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icone: IconName; rotulo: string; ativo?: boolean }) {
   return (
     <button
       type="button"
@@ -48,7 +48,7 @@ export function IconButton({
 
 export type Role = 'atencao' | 'ao-vivo' | 'pronto' | 'risco' | 'erro' | 'ia' | 'agendado' | 'neutro'
 
-export function Label({ papel, icone, children }: { papel: Role; icone?: string; children: ReactNode }) {
+export function Label({ papel, icone, children }: { papel: Role; icone?: IconName; children: ReactNode }) {
   return (
     <span className={`etiqueta papel-${papel}`}>
       {icone && <Icon nome={icone} tamanho={12} />}

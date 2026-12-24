@@ -6,7 +6,7 @@ import { useT } from '../../comum/i18n'
 import { AppIcon } from '../../primitivas/AppIcon'
 import { agentLayers, decideCategory, Effect, inheritance, Rules } from '../../primitivas/Autonomy'
 import { Button, Segmented } from '../../primitivas/base'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 import { AutonomiaAgente } from './AutonomiaAgente'
 import { Salvar, useSalva } from './comum'
 
@@ -23,7 +23,7 @@ const CATEGORIA: Record<string, ActionCategory> = {
   apps: 'apps',
 }
 
-const ICONE: Record<string, string> = {
+const ICONE: Record<string, IconName> = {
   arquivos: 'pasta',
   comandos: 'terminal',
   web: 'globo',

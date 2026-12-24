@@ -245,7 +245,7 @@ export function ListaPessoas() {
                         ? [
                             {
                               rotulo: t('team.people.changeRoles'),
-                              icone: 'escudo',
+                              icone: 'escudo' as const,
                               faz: () => setEditando(m),
                             },
                           ]
@@ -261,7 +261,7 @@ export function ListaPessoas() {
                               rotulo: t('team.people.orgChartOf', {
                                 name: m.nome.split(' ')[0] ?? m.nome,
                               }),
-                              icone: 'grade',
+                              icone: 'grade' as const,
                               faz: () => go(`/w/${ws}/equipe/organograma`),
                             },
                           ]

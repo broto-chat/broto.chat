@@ -2,7 +2,7 @@ import { go } from '../../cliente/route'
 import { useCan, useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
 import { usePreference } from '../../ganchos/preference'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Agentes, type VistaAgentes } from './Agentes'
 import { Governanca } from './Governanca'
@@ -18,7 +18,7 @@ const ABAS: [string, Key][] = [
   ['organograma', 'team.views.orgChart'],
 ]
 
-const MAIS: [string, Key, string][] = [
+const MAIS: [string, Key, IconName][] = [
   ['mapa', 'team.views.map', 'hash'],
   ['pedidos', 'team.views.requests', 'conversa'],
   ['setores', 'team.views.departments', 'pilha'],

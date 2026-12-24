@@ -10,7 +10,7 @@ import { useFocus } from '../ganchos/dom'
 import { useLoad } from '../ganchos/load'
 import { Broto } from '../primitivas/Broto'
 import { when } from '../primitivas/base'
-import { Icon } from '../primitivas/Icon'
+import { Icon, type IconName } from '../primitivas/Icon'
 import { byName, searchFilters, snippetPieces } from './filterSearch'
 
 const GROUPS: Record<string, Key> = {
@@ -21,7 +21,7 @@ const GROUPS: Record<string, Key> = {
   biblioteca: 'shell.search.group.files',
 }
 
-const PAGES: [Key, string, string, Key][] = [
+const PAGES: [Key, string, IconName, Key][] = [
   ['shell.search.page.home', '', 'inicio', 'shell.search.kind.page'],
   ['shell.search.page.agents', '/agentes', 'bot', 'shell.search.kind.page'],
   ['shell.search.page.tasks', '/trabalho/tarefas', 'trabalho', 'shell.search.kind.page'],

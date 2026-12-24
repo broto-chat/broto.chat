@@ -127,7 +127,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
               : [
                   {
                     rotulo: t('settings.apps.detail.reconnect'),
-                    icone: 'reiniciar',
+                    icone: 'reiniciar' as const,
                     faz: () => setJanela('reconectar'),
                   },
                 ]),
@@ -137,7 +137,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
               : [
                   {
                     rotulo: t('settings.apps.detail.addAccount', { nome: c.nome }),
-                    icone: 'mais',
+                    icone: 'mais' as const,
                     faz: () => setJanela('outra'),
                   },
                 ]),

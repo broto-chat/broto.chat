@@ -11,7 +11,7 @@ import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
 import { Button, Segmented } from '../../primitivas/base'
 import { Choice } from '../../primitivas/Choice'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 import { Line } from '../../primitivas/Line'
 import { PageWithNav } from '../../primitivas/Page'
 import { ChooseIcon, profileCode, readProfile } from '../../primitivas/ProfileIcon'
@@ -37,7 +37,9 @@ import { Auditoria, baixaCsv, curto, PrecosProprios, rotuloDia, TetoDoMes } from
 import { VersaoNoRodape } from './VersaoNoRodape'
 import { VisaoGeral } from './VisaoGeral'
 
-const GRUPOS: { titulo: Key; itens: [string, Key, string][] }[] = [
+type ItemDeGrupo = [string, Key, IconName]
+
+const GRUPOS: { titulo: Key; itens: ItemDeGrupo[] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
@@ -171,9 +173,13 @@ export function Ajustes({
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
             ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
-            ...(comServidor ? [['servidor', 'settings.nav.server', 'servidor']] : []),
-            ...(ponteDoApp() ? [['computador', 'settings.nav.thisComputer', 'notebook']] : []),
-          ] as [string, Key, string][],
+            ...(comServidor
+              ? ([['servidor', 'settings.nav.server', 'servidor']] satisfies ItemDeGrupo[])
+              : []),
+            ...(ponteDoApp()
+              ? ([['computador', 'settings.nav.thisComputer', 'notebook']] satisfies ItemDeGrupo[])
+              : []),
+          ] as ItemDeGrupo[],
         },
       ]
         .map((g) => ({
@@ -188,7 +194,11 @@ export function Ajustes({
             ? [
                 {
                   titulo: achados.length ? t('settings.page.found') : t('settings.page.nothingFound'),
-                  itens: achados.map((a) => ({ chave: a.caminho, rotulo: t(a.titulo), icone: 'filtro' })),
+                  itens: achados.map((a) => ({
+                    chave: a.caminho,
+                    rotulo: t(a.titulo),
+                    icone: 'filtro' as const,
+                  })),
                 },
               ]
             : [],

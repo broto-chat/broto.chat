@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { RollbackSummary as Resumo, SummaryItem } from '../../cliente/api'
 import { type Key as ChaveI18n, t, useT } from '../../comum/i18n'
 import { when } from '../../primitivas/base'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 
 const POR_GRUPO = 3
 
@@ -11,7 +11,7 @@ const GRUPOS = [
   { chave: 'esperando', rotulo: 'chat.away.waiting', icone: 'relogio' },
   { chave: 'falhou', rotulo: 'chat.away.failed', icone: 'falhou' },
   { chave: 'feito', rotulo: 'chat.away.done', icone: 'feito' },
-] as const satisfies readonly { chave: string; rotulo: ChaveI18n; icone: string }[]
+] as const satisfies readonly { chave: string; rotulo: ChaveI18n; icone: IconName }[]
 
 type Chave = (typeof GRUPOS)[number]['chave']
 

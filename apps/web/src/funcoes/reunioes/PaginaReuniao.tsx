@@ -17,7 +17,7 @@ import { useNotices } from '../../ganchos/notices'
 import { useAfter } from '../../ganchos/time'
 import { Button, baseHour, IconButton, Segmented } from '../../primitivas/base'
 import { Icon } from '../../primitivas/Icon'
-import { Menu } from '../../primitivas/Menu'
+import { Menu, type MenuItem } from '../../primitivas/Menu'
 import { Confirm } from '../../primitivas/Modal'
 import { noticesNotify } from '../../primitivas/Notices'
 import { clock } from '../../primitivas/recorder'
@@ -388,7 +388,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                       () => noticesNotify(t('meetings.copyFailed'), { erro: true }),
                     ),
                 },
-                ...destinos.map((c, i) => ({
+                ...destinos.map((c, i): MenuItem => ({
                   rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
                   icone: c.tipo === 'channel' ? 'hash' : 'conversa',
                   separa: i === 0,
@@ -412,7 +412,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                   ? [
                       {
                         rotulo: refazendo ? t('meetings.page.redoing') : t('meetings.page.redo'),
-                        icone: 'reiniciar',
+                        icone: 'reiniciar' as const,
                         faz: () => {
                           if (refazendo) return
                           setRefazendo(true)
@@ -428,7 +428,13 @@ export function PaginaReuniao({ id }: { id: string }) {
                     ]
                   : []),
                 ...(r.estado !== 'recording'
-                  ? [{ rotulo: t('meetings.page.fixName'), icone: 'lapis', faz: () => setCorrigindo(true) }]
+                  ? [
+                      {
+                        rotulo: t('meetings.page.fixName'),
+                        icone: 'lapis' as const,
+                        faz: () => setCorrigindo(true),
+                      },
+                    ]
                   : []),
                 {
                   rotulo: t('meetings.page.delete'),

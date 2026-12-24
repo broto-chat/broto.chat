@@ -12,7 +12,7 @@ import { useAfter } from '../../ganchos/time'
 import { Broto, react } from '../../primitivas/Broto'
 import { INFO_STATE, initial, when } from '../../primitivas/base'
 import { CardWithPointer } from '../../primitivas/CardWithPointer'
-import { Icon } from '../../primitivas/Icon'
+import { Icon, type IconName } from '../../primitivas/Icon'
 import { ROLE_NAME } from '../../primitivas/People'
 import { ComputadorAba as Computador } from './ComputadorAba'
 import { ComputadorDoAgente, MiniaturaTela } from './ComputadorDoAgente'
@@ -26,7 +26,7 @@ function Linha({
   valor,
   onClick,
 }: {
-  icone: string
+  icone: IconName
   rotulo: string
   valor: ReactNode
   onClick: () => void
@@ -181,7 +181,7 @@ export function PainelAgente({
                       >
                         {e.estado !== 'ready' && (
                           <Icon
-                            nome={e.estado === 'failed' ? 'failed' : 'relogio'}
+                            nome={e.estado === 'failed' ? 'falhou' : 'relogio'}
                             tamanho={15}
                             className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                           />

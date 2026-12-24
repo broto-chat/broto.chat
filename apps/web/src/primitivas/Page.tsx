@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
 export function TitleHint({ texto }: { texto?: string }) {
   if (!texto) return null
@@ -14,7 +14,7 @@ export function TitleHint({ texto }: { texto?: string }) {
 export interface NavItem {
   chave: string
   rotulo: string
-  icone?: string
+  icone?: IconName
   marca?: ReactNode
   contador?: number
 }

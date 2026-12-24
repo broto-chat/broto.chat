@@ -289,7 +289,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
   const n = agentes.length
   const todosPausados = agentes.every((a) => a.pausado)
   const setores: MenuItem[] = [
-    ...painel.setores.map((s) => ({
+    ...painel.setores.map((s): MenuItem => ({
       rotulo: s.nome,
       icone: 'pilha',
       faz: () =>
@@ -307,11 +307,17 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
         ),
     },
     ...(painel.permissoes.includes('equipe.organizar')
-      ? [{ rotulo: t('team.list.batch.newDepartment'), icone: 'mais', faz: () => setNovoSetor(true) }]
+      ? [
+          {
+            rotulo: t('team.list.batch.newDepartment'),
+            icone: 'mais' as const,
+            faz: () => setNovoSetor(true),
+          },
+        ]
       : []),
   ]
   const pessoas: MenuItem[] = [
-    ...painel.membros.map((m) => ({
+    ...painel.membros.map((m): MenuItem => ({
       rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
       icone: 'usuario',
       faz: () =>
@@ -327,7 +333,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) 
     },
   ]
   const cerebros: MenuItem[] = PROVIDERS.filter((p) => p.id !== 'demo').flatMap((p) =>
-    p.modelos.map((m) => ({
+    p.modelos.map((m): MenuItem => ({
       rotulo: `${modelName(p.id, m)} · ${p.nome}`,
       icone: p.local ? 'computador' : 'ia',
       faz: () =>

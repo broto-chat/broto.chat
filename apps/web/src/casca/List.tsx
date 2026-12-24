@@ -8,7 +8,7 @@ import { paused, rollbackWhen } from '../comum/paused'
 import { FUNCOES } from '../funcoes/indice'
 import { usePreference } from '../ganchos/preference'
 import { Broto } from '../primitivas/Broto'
-import { Icon } from '../primitivas/Icon'
+import { Icon, type IconName } from '../primitivas/Icon'
 import { Menu } from '../primitivas/Menu'
 import { DEFAULT_PROFILE, ProfileIcon, readProfile } from '../primitivas/ProfileIcon'
 import { ItemWithPointer } from '../primitivas/pointer'
@@ -36,7 +36,7 @@ const REQUEST_PHRASE: Record<Pedido, Key> = {
 
 export interface MainMenuItem {
   chave: string
-  icone: string
+  icone: IconName
   rotulo: string
   rota: string
   ativo: boolean
@@ -221,7 +221,7 @@ export function LateralList({
               ? [
                   {
                     rotulo: t('shell.list.markRead'),
-                    icone: 'ok',
+                    icone: 'ok' as const,
                     faz: async () => {
                       await api.lida(ws, c.id).catch(() => {})
                       reload()
@@ -234,17 +234,19 @@ export function LateralList({
               icone: 'arquivo',
               faz: () => toggleConversation('arquivadas', i.chave),
             },
-            ...(a ? [{ rotulo: t('shell.list.profile'), icone: 'bot', faz: () => ir(`/a/${a.id}`) }] : []),
+            ...(a
+              ? [{ rotulo: t('shell.list.profile'), icone: 'bot' as const, faz: () => ir(`/a/${a.id}`) }]
+              : []),
             ...(c?.tipo === 'channel' && panel.cargo !== 'member'
               ? [
                   {
                     rotulo: t('shell.list.rename'),
-                    icone: 'lapis',
+                    icone: 'lapis' as const,
                     faz: () => setRename({ id: c.id, nome: c.nome }),
                   },
                   {
                     rotulo: t('shell.list.deleteChannel'),
-                    icone: 'lixo',
+                    icone: 'lixo' as const,
                     perigo: true,
                     faz: () => setDelete(c.id),
                   },

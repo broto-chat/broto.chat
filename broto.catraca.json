@@ -22,7 +22,7 @@
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
   "cor-so-por-token": {
-    "apps/web/src/demo/instala.ts": 13,
+    "apps/web/src/demo/install.ts": 13,
     "apps/web/src/entrada.css": 3,
     "apps/web/src/equipe.css": 3,
     "apps/web/src/estilo.css": 9,

@@ -1,6 +1,7 @@
 import type { Delivery, InboxItem, Run } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, type Inicio as DadosDoInicio, erroDaDecisao, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -10,6 +11,7 @@ import { DA_CAIXA } from '../../comum/contagemDaCaixa'
 import { idiomaAtual, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useEvento } from '../../ganchos/evento'
+import { usePreferencia } from '../../ganchos/preferencia'
 import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
 import { Broto } from '../../primitivas/Broto'
 import { duracao, hora, iniciais } from '../../primitivas/base'
@@ -21,6 +23,7 @@ import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, frase, useCaixa } from './itens'
 import { Petalas } from './Petalas'
+import { PrimeiroUso } from './PrimeiroUso'
 import { curto, ha } from './tempo'
 
 const DIA = 86_400_000
@@ -56,6 +59,19 @@ export function Inicio() {
     },
     [ws],
   )
+
+  const [primeiroUso, setPrimeiroUso] = usePreferencia<'novo' | 'aberto' | 'fechado'>(
+    `primeiro-uso:${ws}`,
+    'novo',
+  )
+  const pronto = {
+    ia: Boolean(painel?.agentes.some((a) => a.provedor !== 'demo')),
+    agente: (painel?.agentes.length ?? 0) > 1,
+  }
+  const semTime = Boolean(painel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente
+  useCarrega(() => {
+    if (primeiroUso === 'novo' && semTime) setPrimeiroUso('aberto')
+  }, [primeiroUso, semTime])
 
   const itens = useMemo(() => agrupaFalhas((caixa?.itens ?? []).filter(DA_CAIXA)), [caixa])
   if (!caixa) return <div className="pagina carregando" />
@@ -94,8 +110,31 @@ export function Inicio() {
     painel?.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel?.agentes[0]
   const ativas = Object.values(execucoes).filter((e) => e.estado === 'running' || e.estado === 'queued')
 
+  const segue = async (passo: number) => {
+    if (passo === 2) return vai(`/w/${ws}/ajustes/ia`)
+    if (passo === 3) return vai(`/w/${ws}/novo`)
+    if (!principal) return
+    setPrimeiroUso('fechado')
+    const c =
+      painel?.conversas.find((x) => x.agenteId === principal.id) ?? (await api.conversaCom(ws, principal.id))
+    vai(`/w/${ws}/c/${c.id}`)
+  }
+
   return (
     <div className="pagina ini">
+      {primeiroUso === 'aberto' &&
+        principal &&
+        painel &&
+        createPortal(
+          <PrimeiroUso
+            workspace={painel.workspace.nome}
+            mascote={{ nome: principal.nome, cor: principal.cor, agenteId: principal.id }}
+            pronto={pronto}
+            segue={segue}
+            depois={() => setPrimeiroUso('fechado')}
+          />,
+          document.body,
+        )}
       <div className="ini-coluna">
         <div className="ini-cabeca">
           <Petalas passo={56} />

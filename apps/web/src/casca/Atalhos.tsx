@@ -10,13 +10,13 @@ const LISTA: [string, Chave][] = [
   ['⌘ F', 'shell.shortcuts.findInChat'],
   ['⌘ B', 'shell.shortcuts.collapseList'],
   ['⌘ .', 'shell.shortcuts.agentPanel'],
-  ['J  K', 'shell.shortcuts.inbox'],
+  ['J K', 'shell.shortcuts.inbox'],
   ['E', 'shell.shortcuts.archive'],
   ['@', 'shell.shortcuts.mention'],
   ['/', 'shell.shortcuts.skill'],
-  ['Enter', 'shell.shortcuts.send'],
-  ['⇧ Enter', 'shell.shortcuts.newLine'],
-  ['Esc', 'shell.shortcuts.close'],
+  ['↵', 'shell.shortcuts.send'],
+  ['⇧ ↵', 'shell.shortcuts.newLine'],
+  ['esc', 'shell.shortcuts.close'],
 ]
 
 export function Atalhos({ fecha }: { fecha: () => void }) {
@@ -25,25 +25,29 @@ export function Atalhos({ fecha }: { fecha: () => void }) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div className="fundo-modal" onMouseDown={(e) => e.target === e.currentTarget && fecha()}>
-      <dialog open className="modal modal-estreito" aria-label={t('shell.shortcuts.title')}>
+      <dialog open className="modal atalhos-janela" aria-label={t('shell.shortcuts.title')}>
         <header className="modal-topo">
           <div>
             <h2>{t('shell.shortcuts.title')}</h2>
           </div>
           <BotaoIcone icone="x" rotulo={t('shell.close')} onClick={fecha} />
         </header>
-        <dl className="atalhos">
-          {LISTA.map(([k, chave]) => (
-            <div key={k}>
-              <dt>
-                {k.split(' ').map((x) => (
-                  <kbd key={x}>{x}</kbd>
-                ))}
-              </dt>
-              <dd>{t(chave)}</dd>
-            </div>
+        <div className="atalhos">
+          {[LISTA.slice(0, 7), LISTA.slice(7)].map((coluna) => (
+            <dl key={coluna[0]?.[0]}>
+              {coluna.map(([k, chave]) => (
+                <div key={k}>
+                  <dt>
+                    {k.split(' ').map((x) => (
+                      <kbd key={x}>{x}</kbd>
+                    ))}
+                  </dt>
+                  <dd>{t(chave)}</dd>
+                </div>
+              ))}
+            </dl>
           ))}
-        </dl>
+        </div>
         <p className="discreto pequeno atalhos-nota">{t('shell.shortcuts.note')}</p>
       </dialog>
     </div>

@@ -155,6 +155,7 @@
 }
 .precisa-fora .escolha-numero {
   display: grid;
+  background: transparent;
   place-items: center;
   width: 20px;
   height: 20px;

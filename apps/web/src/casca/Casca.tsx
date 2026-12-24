@@ -14,6 +14,7 @@ import { Icone, type NomeIcone } from '../primitivas/Icone'
 import { Atalhos } from './Atalhos'
 import { Busca } from './Busca'
 import { DiscoCheio } from './DiscoCheio'
+import { FaixaSemConexao } from './FaixaSemConexao'
 import { FaixaSemHttps } from './FaixaSemHttps'
 import { type ItemDoMenuPrincipal, ListaLateral } from './Lista'
 import { achaRota, paginaDe, rotasEmOrdem } from './rotas'
@@ -221,6 +222,7 @@ export function Casca({ caminho }: { caminho: string }) {
 
       <div className="app-cartao">
         <main className="app-conteudo">
+          <FaixaSemConexao />
           <FaixaSemHttps />
           {FAIXAS.map(({ chave, Faixa }) => (
             <Faixa key={chave} rota={rota} />

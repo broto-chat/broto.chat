@@ -41,12 +41,14 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
       return { texto: chamadas.length ? '' : 'done', chamadas, uso: { entrada: 1, saida: 1 } }
     },
   }
-  const screen = { takenBy: null as Id | null, page: 'Order draft' }
+  const screen = { takenBy: null as Id | null, page: 'Order draft', online: true }
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => true,
+    ligada: () => screen.online,
     assumidaPor: () => screen.takenBy,
-    wait: async () => {},
+    wait: async () => {
+      screen.online = true
+    },
     async pede<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'pagina')
@@ -236,6 +238,20 @@ describe('screen handed back', () => {
     await handBack(other.id)
     await run(() => [click()])
     expect(done('clicar')).toBe(1)
+  })
+
+  test('a machine that is down when checked still waits for a new look', async () => {
+    const { run, handBack, screen, done, results } = prepare()
+    await run(
+      () => [read()],
+      async () => {
+        await handBack()
+        screen.online = false
+        return [click()]
+      },
+    )
+    expect(done('clicar')).toBe(0)
+    expect(results()[1]?.conteudo).toMatch(NOTICE)
   })
 
   test('nothing changes while the person still has the screen', async () => {

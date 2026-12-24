@@ -18,7 +18,7 @@ export const withReread = (parametros: Record<string, unknown>) => ({
 
 function unseenReturn(ctx: Context) {
   const m = ctx.maquina
-  if (!m?.central.ligada(m.id) || m.central.assumidaPor(m.id, ctx.agente.id)) return null
+  if (!m || m.central.assumidaPor(m.id, ctx.agente.id)) return null
   const back = ctx.db.screenReturn(ctx.agente.workspaceId, m.id, ctx.agente.id)
   return back && back.em > lastSeen(screenKey(ctx)) ? back : null
 }

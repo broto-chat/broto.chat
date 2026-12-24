@@ -466,7 +466,7 @@ function QuickRequest() {
 }
 
 function WorkingNow({ ativas }: { ativas: Run[] }) {
-  const { t } = useT()
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const conversations = useEstado((e) => e.painel?.conversas) ?? []
@@ -535,7 +535,7 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
         )}
         <button type="button" className="ini-agora-rodape" onClick={() => go(`/w/${ws}/trabalho/operacao`)}>
           <span className="ini-estica">
-            {[naFila ? t('inbox.now.inQueue', { n: naFila }) : '', t('inbox.now.free', { n: free })]
+            {[naFila ? t('inbox.now.inQueue', { n: naFila }) : '', plural('inbox.now.free', free)]
               .filter(Boolean)
               .join(', ')}
           </span>

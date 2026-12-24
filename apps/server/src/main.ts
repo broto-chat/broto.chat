@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { config } from '@broto/config'
+import { config, loadStdinSecrets } from '@broto/config'
 import { Db } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/engine'
 import { describeError, redact } from '@broto/types'
@@ -10,6 +10,7 @@ import { readDisk } from './health'
 import { ErrorLog } from './observability'
 import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
 
+loadStdinSecrets()
 const c = config()
 
 if (process.argv[2] === 'copia') {

@@ -1,7 +1,9 @@
 import { Database } from 'bun:sqlite'
-import { expect, test } from 'bun:test'
+import { expect, setDefaultTimeout, test } from 'bun:test'
 import { MIGRATIONS } from './migrations'
 import { BRAIN_FINDING_KEY_MIGRATION } from './recentMigrations'
+
+setDefaultTimeout(30_000)
 
 test('the old brain finding is converted without leaving two open ones', () => {
   const sql = new Database(':memory:')

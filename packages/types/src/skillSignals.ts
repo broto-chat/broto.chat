@@ -16,6 +16,7 @@ export interface SkillRequests {
 
 export const SKILL_FILE = 'SKILL.md'
 
+const LICENSE_FILE = /^(licen[sc]e|copying|notice)(\.(txt|md))?$/i
 const DOWNLOAD_COMMAND = /\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i
 const RUNS_OR_SAVES =
   /\|\s*(\w+\s+)?((ba|z|da)?sh|python3?|node|perl|ruby|iex)\b|\s(-o|-O|--output|--remote-name|-outfile)\b|\s>{1,2}\s*[\w./~$"']/i
@@ -94,14 +95,24 @@ export function skillSignals(texts: string[]): SkillSignal[] {
   return PATTERNS.filter(([, asks]) => asks(joined)).map(([signal]) => signal)
 }
 
+function fileSignals(file: SkillAttachment, text: string): SkillSignal[] {
+  const found = PATTERNS.filter(([, asks]) => asks(text)).map(([signal]) => signal)
+  return LICENSE_FILE.test(file.caminho) ? found.filter((s) => s !== 'network') : found
+}
+
 export function skillRequests(files: SkillAttachment[], alsoRead: string[] = []): SkillRequests {
+  const commands = files.map((file) => ({ file, commands: commandsOf(file.conteudo) }))
+  const asked = new Set([
+    ...skillSignals(alsoRead),
+    ...commands.flatMap((c) => fileSignals(c.file, c.commands.map((x) => x.texto).join('\n'))),
+  ])
   return {
-    pede: skillSignals([...alsoRead, ...files.map((f) => f.conteudo)]),
-    linhas: files.flatMap((f) =>
-      commandsOf(f.conteudo).flatMap((c) =>
-        PATTERNS.filter(([, asks]) => asks(`${c.texto}\n`)).map(([sinal]) => ({
+    pede: PATTERNS.map(([signal]) => signal).filter((s) => asked.has(s)),
+    linhas: commands.flatMap(({ file, commands }) =>
+      commands.flatMap((c) =>
+        fileSignals(file, `${c.texto}\n`).map((sinal) => ({
           sinal,
-          caminho: f.caminho,
+          caminho: file.caminho,
           linha: c.linha,
           ate: c.ate,
         })),

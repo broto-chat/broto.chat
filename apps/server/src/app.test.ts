@@ -53,7 +53,7 @@ describe('api', () => {
     expect(r.dados.build === null || /^[0-9a-f]{7}$/.test(r.dados.build.commit)).toBe(true)
   })
 
-  test('signup creates a workspace, #geral and Seiva', async () => {
+  test('signup creates a workspace, #general and Seiva', async () => {
     const r = await request('POST', '/api/account/signup', {
       nome: 'Ana Souza',
       email: 'ana@ex.com',
@@ -63,7 +63,7 @@ describe('api', () => {
     ws = r.dados.workspaces[0].id
     const w = await request('GET', `/api/w/${ws}`)
     expect(w.dados.agentes[0].nome).toBe('Seiva')
-    expect(w.dados.conversas.map((c: { nome: string }) => c.nome).sort()).toEqual(['Seiva', 'geral'])
+    expect(w.dados.conversas.map((c: { nome: string }) => c.nome).sort()).toEqual(['Seiva', 'general'])
   })
 
   test('no session, 401', async () => {
@@ -99,7 +99,7 @@ describe('api', () => {
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
       acessos: { ...seiva.acessos, comandos: 'escrever' },
     })
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     await request('POST', `/api/w/${ws}/conversations/${general.id}/messages`, {
       texto: '@Seiva rode `echo oi-canal`',
     })
@@ -397,7 +397,7 @@ describe('api', () => {
 
   test('inbox: mention and approval show up; seen and archived count', async () => {
     const w = await request('GET', `/api/w/${ws}`)
-    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+    const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     const seiva = w.dados.agentes[0]
     // uma menção vinda de um agente, como o motor faria
     database.createMessage({

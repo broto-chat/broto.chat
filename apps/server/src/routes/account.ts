@@ -57,9 +57,15 @@ export function accountRoutes({
 }: RouteContext) {
   const seed = async (w: Workspace, p: Person, language: WorkspaceLanguage) => {
     const t = (text: string, fields?: Fields) => translateInLanguage(language, text, fields)
-    db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
-      descricao: t('Everyone on the team'),
-    })
+    db.createConversation(
+      w.id,
+      'channel',
+      language === 'pt-BR' ? 'geral' : 'general',
+      [{ tipo: 'person', id: p.id }],
+      {
+        descricao: t('Everyone on the team'),
+      },
+    )
     const brain = await bestBrain({ db, cfg, chaves, ambiente, loginsClaude }, w.id)
     const seiva = db.createAgent(w.id, {
       nome: 'Seiva',
@@ -119,8 +125,9 @@ export function accountRoutes({
       openSession(c, db, p, seguro)
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
-    const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
     const language = requestLanguage(c)
+    const teamName = translateInLanguage(language, "{name}'s team", { name: b.nome.split(' ')[0] as string })
+    const w = db.createWorkspace(b.workspace ?? teamName, p.id)
     if (c.req.header('accept-language')) Object.assign(p, db.updatePerson(p.id, { idioma: language }))
     await seed(w, p, language)
     db.register({

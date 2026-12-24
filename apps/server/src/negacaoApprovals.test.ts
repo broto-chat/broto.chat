@@ -46,7 +46,7 @@ let otherWs = ''
 /** Faz a Seiva pedir um ok (rodar comando) e devolve a aprovação pendente. */
 const generateRequest = async (text: string) => {
   const w = await owner('GET', `/api/w/${ws}`)
-  const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'geral')
+  const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
   await owner('POST', `/api/w/${ws}/conversations/${general.id}/messages`, { texto: text })
   await app.motor.idle()
   const pend = (await owner('GET', `/api/w/${ws}/approvals?estado=pending`)).dados

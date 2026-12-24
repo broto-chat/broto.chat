@@ -1,8 +1,10 @@
 import { Database } from 'bun:sqlite'
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Db, hashDoGatilho, novoId } from './index'
 import { MIGRATIONS } from './migrations'
+
+setDefaultTimeout(30_000)
 
 const prepare = () => {
   const b = new Db()

@@ -5,8 +5,7 @@ import { requestPerson } from '../auth'
 import { RequestError } from './request'
 
 export function ownsServer(db: Db, personId: Id): boolean {
-  const first = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-  return !!first && db.role(first.id, personId) === 'owner'
+  return db.serverOwnerId() === personId
 }
 
 export function requireServerOwner(c: Context, db: Db, refusal: string): Person {

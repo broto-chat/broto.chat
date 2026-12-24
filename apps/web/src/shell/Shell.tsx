@@ -171,7 +171,7 @@ export function Shell({ caminho }: { caminho: string }) {
         />
         <button
           type="button"
-          className={`trilho-item ${moreOpen ? 'ativo' : ''}`}
+          className={`trilho-item trilho-mais ${moreOpen ? 'ativo' : ''}`}
           aria-label={t('shell.rail.morePages')}
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((v) => !v)}

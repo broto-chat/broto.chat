@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { eventsInLanguage } from '../auditLanguage'
 import type { RouteContext } from '../http/context'
+import { requestLanguage } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 
 export function vaultRoutes({ w, db, cifra, avisa, exige, registraMudancaDaTela }: RouteContext) {
@@ -80,7 +82,12 @@ export function vaultRoutes({ w, db, cifra, avisa, exige, registraMudancaDaTela 
   w.get('/vault/:id/history', (c) => {
     const ws = c.get('workspace')
     const it = ofWs(db.vaultItem(c.req.param('id')), ws)
-    return c.json(db.events(ws.id, 100, { tipo: 'cofre.', dado: ['itemId', it.id] }))
+    return c.json(
+      eventsInLanguage(
+        requestLanguage(c),
+        db.events(ws.id, 100, { tipo: 'cofre.', dado: ['itemId', it.id] }),
+      ),
+    )
   })
 
   w.delete('/vault/:id', (c) => {

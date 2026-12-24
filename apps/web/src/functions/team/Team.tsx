@@ -74,9 +74,14 @@ export function Team({ vista, novoAgente }: { vista: string; novoAgente: () => v
         )}
         <span className="tm-folga" />
         {createAgent && (
-          <button type="button" className={`tm-btn ${empty ? '' : 'claro'}`} onClick={novoAgente}>
+          <button
+            type="button"
+            className={`tm-btn ${empty ? '' : 'claro tm-novo'}`}
+            aria-label={t('team.new')}
+            onClick={novoAgente}
+          >
             {!empty && <Icon nome="mais" tamanho={15} />}
-            {t('team.new')}
+            <span>{t('team.new')}</span>
           </button>
         )}
       </header>

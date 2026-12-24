@@ -539,6 +539,17 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.habilidade-pedidos button,
+.habilidade-leitura h4 button {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .habilidade-pedidos .etiqueta {
   max-width: 100%;
   white-space: normal;
@@ -549,15 +560,26 @@
   flex-direction: column;
   gap: 12px;
 }
+.habilidade-leitura h4 button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  overflow-wrap: anywhere;
+}
 .habilidade-leitura h4 {
-  margin: 0 0 6px;
+  margin: 0;
   font-family: var(--fonte-codigo);
   font-size: 12px;
   font-weight: 500;
   color: var(--texto-suave);
 }
 .habilidade-leitura pre {
-  margin: 0;
+  max-height: min(360px, 50vh);
+  overflow: auto;
+  margin: 6px 0 0;
   padding: 12px;
   border: 1px solid var(--linha);
   border-radius: var(--raio-controle);
@@ -578,6 +600,14 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--texto-suave);
+}
+.habilidade-decisao {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px -14px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--linha);
+  background: var(--superficie);
 }
 .habilidade-origem {
   display: flex;

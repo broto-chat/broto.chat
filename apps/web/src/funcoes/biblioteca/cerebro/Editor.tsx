@@ -13,10 +13,10 @@ import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
+import { Texto } from '../../../comum/Texto'
 import { Botao, Campo, quando } from '../../../primitivas/base'
 import { Escolha } from '../../../primitivas/Escolha'
 import { Icone } from '../../../primitivas/Icone'
-import { Texto } from '../../../comum/Texto'
 import { type Autor, ESCRITA, Ponto, tokens } from './comum'
 
 export function Proposta({

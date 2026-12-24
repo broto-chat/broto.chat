@@ -121,4 +121,5 @@ export const texts: Record<string, string> = {
     'o GitHub limitou as consultas agora; tente daqui a pouco',
   'could not find that repository or path; if it is private, connect the GitHub app to the team with access to it':
     'não achei esse repositório ou caminho; se for privado, ligue o app do GitHub ao time com acesso a ele',
+  Server: 'Servidor',
 }

@@ -110,5 +110,6 @@ export const RECENT_MIGRATIONS = [
   `ALTER TABLE runs ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE inbound_events ADD COLUMN outside_origin INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE routines ADD COLUMN trusted_source INTEGER NOT NULL DEFAULT 0;`,
+  'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
   BRAIN_FINDING_KEY_MIGRATION,
 ]

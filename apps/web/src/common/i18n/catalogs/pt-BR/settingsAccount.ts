@@ -60,7 +60,7 @@ export const settingsAccount: Record<keyof typeof en, string> = {
   'settings.data.download': ' Baixar',
   'settings.data.errors.title': 'Relatório de erros',
   'settings.data.errors.hint':
-    'Os erros recentes deste servidor, sem chaves: o motivo de quando um agente não conseguiu terminar.',
+    'Os erros recentes e a saúde do servidor, sem chaves. Para quem é dono do servidor, vão também os ajustes dele.',
   'settings.data.danger': 'Zona de perigo',
   'settings.data.delete.title': 'Apagar {nome}',
   'settings.data.delete.hint':

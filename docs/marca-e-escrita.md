@@ -24,7 +24,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 ### Icon and logo
 
 - **App icon** (Mac, Windows, Linux, iOS and Android): the Broto peeking, tilted, coming out from
-  under the graphite plate (ADR 0125). Sources in `apps/desktop/recursos/` and `apps/mobile/assets/`.
+  under the graphite plate (ADR 0125). Sources in `apps/desktop/resources/` and `apps/mobile/assets/`.
 - **Logo with the name:** the Broto peeking next to "broto.chat" in Inter weight 500, with "chat" in
   gray and the dot shaped like a Broto, in gold (ADR 0127). Two versions in
   [marca/](marca/): `broto-chat-escuro.svg` (for a dark background) and `broto-chat-claro.svg` (for a

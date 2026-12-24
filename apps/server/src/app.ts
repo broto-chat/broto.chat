@@ -128,6 +128,7 @@ export function createApp(d: Dependencias) {
         errors.register('servidor', e, where, wsId)
       },
       maquinaDoTime: (ws) => maquinaDoTime(ws),
+      log,
     })
   const sender = d.enviador ?? createSender(cfg.SMTP_URL, cfg.SMTP_DE)
   fillManagementHooks({

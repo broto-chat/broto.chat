@@ -308,7 +308,7 @@ jobs:
           ASSINADO: ${{ vars.MAC_TEAM_ID != '' }}
         run: |
           if [ "$ASSINADO" = "true" ]; then ARG=--assinado; else ARG=; fi
-          bun run apps/desktop/scripts/notasDeInstalacao.ts "${GITHUB_REF_NAME}" $ARG > notas.md
+          bun run apps/desktop/scripts/installationNotes.ts "${GITHUB_REF_NAME}" $ARG > notas.md
           printf '\n' >> notas.md
           bun scripts/notas-lancamento.ts "${GITHUB_REF_NAME}" >> notas.md
       # signs SHA256SUMS (ADR 0072); without the secret, continues unsigned

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
 import { t } from './i18n'
+import type { Allows } from './networkFilter'
 
 export type PageAction =
   | { acao: 'ler' }
@@ -30,7 +31,22 @@ export interface Browser {
   kill(): void
 }
 
-type ResponseRecord = { id?: number; result?: unknown; error?: { message: string } }
+type ResponseRecord = {
+  id?: number
+  result?: unknown
+  error?: { message: string }
+  method?: string
+  params?: {
+    sessionId?: string
+    waitingForDebugger?: boolean
+    requestId?: string
+    targetInfo?: { targetId: string; type: string }
+    request?: { url: string }
+    responseStatusCode?: number
+    responseHeaders?: { name: string; value: string }[]
+  }
+  sessionId?: string
+}
 
 export const ARGS_DEPURACAO = ['--remote-debugging-pipe']
 
@@ -38,10 +54,13 @@ export function launchBrowser(
   bin: string,
   args: string[],
   env?: Record<string, string | undefined>,
+  allows?: Allows,
 ): Browser {
   if (args.some((a) => a.startsWith('--remote-debugging-port') || a.startsWith('--remote-debugging-address')))
     throw new Error(t('browser.debugPort'))
-  const proc = spawn(bin, [...ARGS_DEPURACAO, ...args], {
+  const first = allows ? args.filter((a) => /^https?:/i.test(a)) : []
+  const launch = args.map((a) => (first.includes(a) ? 'about:blank' : a))
+  const proc = spawn(bin, [...ARGS_DEPURACAO, ...launch], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
     ...(env ? { env: env as NodeJS.ProcessEnv } : {}),
   })
@@ -71,6 +90,7 @@ export function launchBrowser(
         const m = JSON.parse(line) as ResponseRecord
         if (m.id !== undefined) wait.get(m.id)?.(m)
         if (m.id !== undefined) wait.delete(m.id)
+        else if (allows) guard(m, allows)
       } catch {}
       i = rest.indexOf('\0')
     }
@@ -90,7 +110,77 @@ export function launchBrowser(
       })
       enter.write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`)
     })
+  const autoAttach = (sessionId?: string) =>
+    send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sessionId)
+  const guarded = new Map<string, ReturnType<typeof Promise.withResolvers<string>>>()
+  const sessionOf = (targetId: string) => {
+    const known = guarded.get(targetId) ?? Promise.withResolvers<string>()
+    known.promise.catch(() => {})
+    guarded.set(targetId, known)
+    return known
+  }
+  const intercepted = new Map<string, string>()
+  const forget = (session: string) => {
+    for (const [targetId, filtering] of intercepted) if (filtering === session) intercepted.delete(targetId)
+  }
+  const guard = (m: ResponseRecord, allowed: Allows) => {
+    const p = m.params
+    if (m.method === 'Target.detachedFromTarget' && p?.sessionId) forget(p.sessionId)
+    if (m.method === 'Target.attachedToTarget' && p?.sessionId && p.targetInfo) {
+      const session = p.sessionId
+      const { targetId, type } = p.targetInfo
+      if (intercepted.has(targetId) && !p.waitingForDebugger) return
+      intercepted.set(targetId, session)
+      const resume = () => {
+        sessionOf(targetId).resolve(session)
+        send('Runtime.runIfWaitingForDebugger', {}, session).catch(() => {})
+      }
+      Promise.all([send('Fetch.enable', { patterns: INTERCEPT }, session), autoAttach(session)]).then(
+        resume,
+        (e: Error) => {
+          if (FILTERED_BY_THE_PAGE.has(type)) return resume()
+          sessionOf(targetId).reject(new Error(t('browser.noFilter', { reason: e.message })))
+          send('Target.closeTarget', { targetId }).catch(() => {})
+        },
+      )
+    }
+    if (m.method === 'Fetch.requestPaused' && p?.requestId) {
+      const requestId = p.requestId
+      Promise.resolve()
+        .then(() => allowed(nextAddress(p)))
+        .catch(() => false)
+        .then((ok) =>
+          ok
+            ? send('Fetch.continueRequest', { requestId }, m.sessionId)
+            : send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, m.sessionId),
+        )
+        .catch(() => {})
+    }
+  }
+  const openTab = async (url: string) => {
+    const r = await send<{ targetId: string }>('Target.createTarget', { url: allows ? 'about:blank' : url })
+    lastOne = r.targetId
+    if (!allows) return
+    const session = await sessionOf(r.targetId).promise
+    await send('Page.navigate', { url }, session, 30_000).catch(() => {})
+  }
+  const closeBlankTabs = async () => {
+    const { targetInfos } = await send<{ targetInfos: { targetId: string; type: string; url: string }[] }>(
+      'Target.getTargets',
+    )
+    for (const { targetId, type, url } of targetInfos)
+      if (type === 'page' && url === 'about:blank' && targetId !== lastOne)
+        await send('Target.closeTarget', { targetId })
+  }
+  const ready = allows
+    ? autoAttach().then(async () => {
+        for (const url of first) await openTab(url)
+        if (first.length) await closeBlankTabs()
+      })
+    : Promise.resolve()
+  ready.catch(() => proc.kill())
   const inTab = async <T>(method: string, params: object = {}, ms = 10_000): Promise<T> => {
+    await ready
     const { targetInfos } = await send<{ targetInfos: { targetId: string; type: string }[] }>(
       'Target.getTargets',
     )
@@ -112,8 +202,8 @@ export function launchBrowser(
       return open
     },
     async abre(url) {
-      const r = await send<{ targetId: string }>('Target.createTarget', { url })
-      lastOne = r.targetId
+      await ready
+      await openTab(url)
     },
     naAba: inTab,
     async avalia<T>(expression: string, ms = 10_000) {
@@ -135,6 +225,20 @@ export function launchBrowser(
       proc.kill()
     },
   }
+}
+
+const FILTERED_BY_THE_PAGE = new Set(['worker'])
+
+const INTERCEPT = [
+  { urlPattern: '*', requestStage: 'Request' },
+  { urlPattern: '*', requestStage: 'Response' },
+]
+
+function nextAddress(p: NonNullable<ResponseRecord['params']>) {
+  const url = p.request?.url ?? ''
+  const status = p.responseStatusCode ?? 0
+  const location = p.responseHeaders?.find((h) => h.name.toLowerCase() === 'location')?.value
+  return status >= 300 && status < 400 && location ? new URL(location, url).toString() : url
 }
 
 const JS_FIND = `

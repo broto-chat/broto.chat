@@ -57,7 +57,7 @@ function sendMessage(conversation: (typeof conversations)[number], text: string,
   let request = text
   let title: string | undefined
   const bar = text.trim().match(/^\/([a-z0-9-]+)\b\s*([\s\S]*)$/)
-  const h = bar ? skills.find((x) => x.nome === bar[1]) : undefined
+  const h = bar ? skills.find((x) => x.nome === bar[1] && x.estado !== 'proposed') : undefined
   if (h) {
     h.usos++
     notify({ tipo: 'habilidade', habilidade: h })

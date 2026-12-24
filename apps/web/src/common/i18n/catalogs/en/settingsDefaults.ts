@@ -26,4 +26,13 @@ export const settingsDefaults = {
   'settings.agentDefaults.howIDid.label': 'How I did it open',
   'settings.agentDefaults.howIDid.on': '“How I did it” opens by itself',
   'settings.agentDefaults.howIDid.off': '“How I did it” stays collapsed',
+  'settings.agentDefaults.network.title': 'Allowed internal addresses',
+  'settings.agentDefaults.network.hint':
+    'Without this, agents cannot reach this machine or the internal network. Use host or host:port. Only the server owner adds them.',
+  'settings.agentDefaults.network.placeholder': 'localhost:11434',
+  'settings.agentDefaults.network.label': 'Address',
+  'settings.agentDefaults.network.add': 'Allow',
+  'settings.agentDefaults.network.remove': 'Remove {address}',
+  'settings.agentDefaults.network.added': '{address} allowed',
+  'settings.agentDefaults.network.removed': '{address} blocked again',
 } as const

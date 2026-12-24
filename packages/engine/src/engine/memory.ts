@@ -80,7 +80,7 @@ export abstract class MemoryEngine extends ContextEngine {
           }
         }
       } catch (error) {
-        console.error('[motor] curadoria', describeError(error))
+        this.log.error('memory curation failed', { erro: describeError(error) })
       }
     }
     if (merged || removed)

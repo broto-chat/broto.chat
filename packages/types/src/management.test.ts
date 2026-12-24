@@ -61,6 +61,20 @@ describe('cleaning what comes from the model', () => {
     expect(() => clearSettings({ sso: {} })).toThrow('cannot be changed here')
   })
 
+  test('effort takes the new values and converts the old ones', () => {
+    for (const [sent, saved] of [
+      ['low', 'low'],
+      ['medium', 'medium'],
+      ['high', 'high'],
+      ['baixo', 'low'],
+      ['medio', 'medium'],
+      ['alto', 'high'],
+    ] as const)
+      expect(clearAgentData({ esforco: sent })).toEqual({ esforco: saved })
+    for (const wrong of ['maximo', '', null, 3])
+      expect(() => clearAgentData({ esforco: wrong })).toThrow('esforco: one of low, medium, high')
+  })
+
   test('partial autonomy: only what came, the rest stays as it is', () => {
     expect(clearAgentData({ autonomia: { modo: 'tudo' } })).toEqual({ autonomia: { modo: 'tudo' } })
   })

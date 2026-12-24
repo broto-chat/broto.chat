@@ -310,7 +310,7 @@ function ContasDeIa({
                       ) : (
                         <span className="item-sub">{nomes(t, quem)}</span>
                       )}
-                      {uso && <span className="item-sub">{usoDaConta(t, uso.get(c.id))}</span>}
+                      {uso && <span className="item-sub uso-da-conta">{usoDaConta(t, uso.get(c.id))}</span>}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
                       {quem.slice(0, 3).map((a) => (

@@ -307,6 +307,10 @@
   line-height: 18px;
 }
 
+.ajustes-conteudo .uso-da-conta {
+  white-space: normal;
+}
+
 .ajustes-conteudo .segmentado {
   padding: 2px;
   border-radius: var(--raio-controle);

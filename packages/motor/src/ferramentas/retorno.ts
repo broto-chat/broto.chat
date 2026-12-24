@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import { dataHoraNoFuso, type Id, quandoNoFuso } from '@broto/tipos'
+import { dataHoraNoFuso, type Id, quandoNoFuso, vocabularioEmIngles } from '@broto/tipos'
 import {
   type AlvoPagina,
   type CondicaoPagina,
@@ -97,18 +97,18 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'escrever',
     descricao:
       'Schedules you to return to this conversation when something happens, without checking in a loop. ' +
-      '"pagina": checks a page from time to time and returns when a text appears, disappears or when it ' +
+      '"page": checks a page from time to time and returns when a text appears, disappears or when it ' +
       'changes (a deploy going live, a status, a price). "link": creates a unique address that, when someone or a ' +
       'system calls it (CI, payment or form webhook), wakes you here with what arrived. To return ' +
       'at a given time, use agendar_retorno; for the end of a process of yours, processo_iniciar already notifies you.',
     parametros: obj(
       {
-        tipo: { type: 'string', enum: ['pagina', 'link'], description: 'what to watch' },
+        tipo: { type: 'string', enum: ['page', 'link'], description: 'what to watch' },
         motivo: str('what to do when it happens'),
         url: str('pagina: the https address'),
         condicao: {
           type: 'string',
-          enum: ['aparecer', 'sumir', 'mudar'],
+          enum: ['appear', 'disappear', 'change'],
           description: 'pagina: return when the text appears, disappears, or when the page changes',
         },
         texto: str('pagina: the text to look for (for aparecer or sumir)'),
@@ -126,9 +126,9 @@ export const ferramentas: Ferramenta[] = [
     ),
     risco: () => 'low',
     titulo: (a) =>
-      texto(a.tipo) === 'link'
+      vocabularioEmIngles('watchType', texto(a.tipo)) === 'link'
         ? 'Create a return link'
-        : `Return ${descreveCondicao({ condicao: (texto(a.condicao) || 'mudar') as CondicaoPagina, texto: texto(a.texto) })} on ${texto(
+        : `Return ${descreveCondicao({ condicao: (vocabularioEmIngles('watchCondition', texto(a.condicao)) || 'change') as CondicaoPagina, texto: texto(a.texto) })} on ${texto(
             a.url,
           )
             .replace(/^https?:\/\//, '')
@@ -151,7 +151,7 @@ export const ferramentas: Ferramenta[] = [
         expiraEm: Date.now() + horas * 3_600_000,
       }
       const prazo = dataHoraNoFuso(base.expiraEm, fusoDe(ctx))
-      if (texto(a.tipo) === 'link') {
+      if (vocabularioEmIngles('watchType', texto(a.tipo)) === 'link') {
         if (!ctx.urlPublica) throw new Error('this server has no public address to receive calls')
         const g = novoGancho()
         ctx.db.criaVigia({
@@ -169,17 +169,18 @@ export const ferramentas: Ferramenta[] = [
       }
       const url = texto(a.url).trim()
       if (!/^https?:\/\//.test(url)) throw new Error('use an http or https address')
-      const condicao = (texto(a.condicao) || (texto(a.texto) ? 'aparecer' : 'mudar')) as CondicaoPagina
-      if (!['aparecer', 'sumir', 'mudar'].includes(condicao))
-        throw new Error('condition: aparecer, sumir or mudar')
+      const condicao = (vocabularioEmIngles('watchCondition', texto(a.condicao)) ||
+        (texto(a.texto) ? 'appear' : 'change')) as CondicaoPagina
+      if (!['appear', 'disappear', 'change'].includes(condicao))
+        throw new Error('condition: appear, disappear or change')
       const procura = texto(a.texto).trim().slice(0, 300)
-      if (condicao !== 'mudar' && !procura) throw new Error('say the text that should appear or disappear')
+      if (condicao !== 'change' && !procura) throw new Error('say the text that should appear or disappear')
       const aCada = Math.max(MIN_MINUTOS_PAGINA, Math.min(1440, Number(a.a_cada_minutos) || 15))
       const alvo: AlvoPagina = { url, condicao, aCada, ...(procura ? { texto: procura } : {}) }
       const leitura = await lePagina(url, rede(ctx), ctx.sinal)
-      if (condicao === 'mudar') alvo.hash = leitura.hash
+      if (condicao === 'change') alvo.hash = leitura.hash
       else if (condicaoAtendida(alvo, leitura))
-        return `"${procura}" ${condicao === 'aparecer' ? 'already appears' : 'already does not appear'} on the page now; I did not create the watch.`
+        return `"${procura}" ${condicao === 'appear' ? 'already appears' : 'already does not appear'} on the page now; I did not create the watch.`
       const v = ctx.db.criaVigia({
         ...base,
         tipo: 'page',

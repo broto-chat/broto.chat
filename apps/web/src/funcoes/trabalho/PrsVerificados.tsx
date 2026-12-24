@@ -43,7 +43,7 @@ export function PrsVerificados({
           </div>
           {pr.motivo && (
             <p className="operacao-pr-motivo pequeno">
-              {pr.veredito === 'aprova' ? t('work.prs.approved') : t('work.prs.rejected')}: {pr.motivo}
+              {pr.veredito === 'approve' ? t('work.prs.approved') : t('work.prs.rejected')}: {pr.motivo}
             </p>
           )}
         </li>

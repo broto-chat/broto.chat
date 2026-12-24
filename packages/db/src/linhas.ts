@@ -65,6 +65,7 @@ import {
   textoEmIngles,
   type UsoDeConexao,
   type Vigia,
+  vocabularioEmIngles,
   type Workspace,
 } from '@broto/tipos'
 
@@ -686,7 +687,12 @@ export const paraVigia = (l: Record<string, unknown>): Vigia => ({
   threadId: ou(l.thread_id),
   pessoaId: ou(l.person_id),
   tipo: s(l.type) as Vigia['tipo'],
-  alvo: json<Record<string, unknown>>(l.target, {}),
+  alvo: (() => {
+    const a = json<Record<string, unknown>>(l.target, {})
+    return typeof a.condicao === 'string'
+      ? { ...a, condicao: vocabularioEmIngles('watchCondition', a.condicao) }
+      : a
+  })(),
   motivo: s(l.reason),
   estado: s(l.state) as Vigia['estado'],
   proximaEm: n(l.next_at),

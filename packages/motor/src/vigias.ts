@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { htmlParaTexto } from './conteudoDeFora'
 import { buscaSegura, type OpcoesRede } from './destinoSeguro'
 
-export type CondicaoPagina = 'aparecer' | 'sumir' | 'mudar'
+export type CondicaoPagina = 'appear' | 'disappear' | 'change'
 
 export interface AlvoPagina {
   url: string
@@ -32,9 +32,9 @@ export async function lePagina(url: string, rede: OpcoesRede, sinal?: AbortSigna
 }
 
 export function condicaoAtendida(alvo: AlvoPagina, leitura: { texto: string; hash: string }) {
-  if (alvo.condicao === 'mudar') return Boolean(alvo.hash) && alvo.hash !== leitura.hash
+  if (alvo.condicao === 'change') return Boolean(alvo.hash) && alvo.hash !== leitura.hash
   const tem = normaliza(leitura.texto).includes(normaliza(alvo.texto ?? ''))
-  return alvo.condicao === 'aparecer' ? tem : !tem
+  return alvo.condicao === 'appear' ? tem : !tem
 }
 
 export function trechoDaPagina(texto: string, procura?: string, max = 1200) {
@@ -46,8 +46,8 @@ export function trechoDaPagina(texto: string, procura?: string, max = 1200) {
 }
 
 export function descreveCondicao(alvo: Pick<AlvoPagina, 'condicao' | 'texto'>) {
-  if (alvo.condicao === 'mudar') return 'quando mudar'
-  return `quando ${alvo.condicao === 'aparecer' ? 'aparecer' : 'sumir'} "${alvo.texto ?? ''}"`
+  if (alvo.condicao === 'change') return 'when it changes'
+  return `when it ${alvo.condicao === 'appear' ? 'appears' : 'disappears'}: "${alvo.texto ?? ''}"`
 }
 
 export function novoGancho() {

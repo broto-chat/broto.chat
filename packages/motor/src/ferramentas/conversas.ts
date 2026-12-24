@@ -270,7 +270,7 @@ export const ferramentas: Ferramenta[] = [
     descricao:
       `Reacts with an emoji to a message in the conversation (${EMOJIS_DE_REACAO.join(' ')}). Without a message, reacts to the ` +
       'last message from a person here. Use it to confirm you saw it or to say thanks without filling the conversation: if the ' +
-      `reaction is enough, answer only [[silencio]] and nothing else is posted. Calling again with the same emoji removes the reaction.`,
+      `reaction is enough, answer only [[silence]] and nothing else is posted. Calling again with the same emoji removes the reaction.`,
     parametros: obj(
       {
         emoji: { type: 'string', enum: [...EMOJIS_DE_REACAO], description: 'the emoji' },

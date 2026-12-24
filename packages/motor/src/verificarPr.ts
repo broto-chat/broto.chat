@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import type { Id, ProvaTarefa } from '@broto/tipos'
+import { type Id, type ProvaTarefa, vocabularioEmIngles } from '@broto/tipos'
 import { aspas } from '@broto/tipos/contrato'
 import { type PrParaVerificar, voltaAoAutor } from './acionaVerificador'
 import { anotaAutor, autoresDoPr, consultaVeredito } from './autoriaPr'
@@ -112,7 +112,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       {
         pasta: str('the copy of the PR branch, at the tip GitHub has'),
         numero: { type: 'number', description: 'the PR number' },
-        veredito: { type: 'string', enum: ['aprova', 'reprova'], description: 'your verdict' },
+        veredito: { type: 'string', enum: ['approve', 'reject'], description: 'your verdict' },
         motivo: str('why you approve or reject, in a few lines'),
         auditoria: str(
           'what the diff actually does, file by file, and where it differs from the PR description',
@@ -128,7 +128,8 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       const pasta = texto(a.pasta) || '.'
       const numero = Number(a.numero)
       if (!Number.isInteger(numero) || numero <= 0) throw new Error('give the PR number')
-      if (a.veredito !== 'aprova' && a.veredito !== 'reprova') throw new Error('verdict: aprova or reprova')
+      const veredito = vocabularioEmIngles('verdict', texto(a.veredito))
+      if (veredito !== 'approve' && veredito !== 'reject') throw new Error('verdict: approve or reject')
       const motivo = texto(a.motivo).trim()
       const auditoria = texto(a.auditoria).trim()
       const prova = texto(a.prova).trim()
@@ -161,9 +162,9 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         true,
       )
       const falhos = v.portoes.filter((p) => !p.ok).map((p) => p.nome)
-      const aprovado = a.veredito === 'aprova' && v.ok
+      const aprovado = veredito === 'approve' && v.ok
       const motivoFinal =
-        a.veredito === 'aprova' && !v.ok
+        veredito === 'approve' && !v.ok
           ? `the contract did not pass${falhos.length ? ` (${falhos.join(', ')})` : ''}. ${motivo}`
           : motivo
       ctx.db.anotaVereditoPr({
@@ -203,7 +204,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
           papel: 'verificador',
           verificadorId: ctx.agente.id,
           verificador: ctx.agente.nome,
-          veredito: aprovado ? 'aprova' : 'reprova',
+          veredito: aprovado ? 'approve' : 'reject',
           motivo: motivoFinal.slice(0, 500),
           ok: v.ok,
           regras: v.piorou.length,
@@ -216,7 +217,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
           tipo: 'saida',
           titulo: PROVA_DO_VERIFICADOR,
           texto:
-            `PR ${numero} · ${sha.slice(0, 7)} · ${aprovado ? 'aprova' : 'reprova'}\n${motivoFinal}\n\nO que o diff faz:\n${auditoria}\n\nProva:\n${prova}`.slice(
+            `PR ${numero} · ${sha.slice(0, 7)} · ${aprovado ? 'approve' : 'reject'}\n${motivoFinal}\n\nO que o diff faz:\n${auditoria}\n\nProva:\n${prova}`.slice(
               0,
               8000,
             ),

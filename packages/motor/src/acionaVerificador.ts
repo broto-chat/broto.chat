@@ -63,7 +63,7 @@ const instrucoes = (pr: PrParaVerificar) =>
     `1. preparar_copia with repositorio https://github.com/${pr.repositorio}, a branch of your own (such as verifica/pr-${pr.numero}) and base origin/${pr.ramo || '<PR branch>'}.`,
     '2. Read the whole diff (git diff origin/<main>...HEAD) before the PR description and distrust it.',
     '3. Prove the behavior: run the test, open the screen, and note what you saw.',
-    `4. verificar_pr with the copy folder, the number ${pr.numero}, the verdict (aprova or reprova), the reason, the diff audit and the proof.`,
+    `4. verificar_pr with the copy folder, the number ${pr.numero}, the verdict (approve or reject), the reason, the diff audit and the proof.`,
     '5. remover_copia at the end. Do not touch the code or push commits: whoever verifies only gives the verdict.',
   ].join('\n')
 

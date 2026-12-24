@@ -742,7 +742,7 @@ describe('merge on its own only with what GitHub says', () => {
     expect(doVerificador).toMatchObject({
       verificadorId: bia.id,
       verificador: 'Bia',
-      veredito: 'aprova',
+      veredito: 'approve',
       numero: 1,
       ok: true,
       regrasNoContrato: 1,

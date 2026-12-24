@@ -1,5 +1,5 @@
 export const ajustesHistorico = {
-  'settings.history.title': 'Change history',
+  'settings.history.title': 'History',
   'settings.history.hint':
     'Every change made by a person or by the right hand. Undo brings back the previous value. What was deleted from the vault, the apps or the machines does not come back.',
   'settings.history.filter': 'Filter',
@@ -15,4 +15,7 @@ export const ajustesHistorico = {
   'settings.history.onBehalf': ' · on behalf of {nome}',
   'settings.history.byProposal': ' · by proposal',
   'settings.history.undo': 'Undo',
+  'settings.history.tab.changes': 'Changes',
+  'settings.history.today': 'Today',
+  'settings.history.yesterday': 'Yesterday',
 } as const

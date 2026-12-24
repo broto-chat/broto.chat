@@ -41,7 +41,6 @@ export function ClaudeSecao() {
   const comando = `claude mcp add --transport http broto ${endereco}`
   return (
     <>
-      <p className="discreto">{t('settings.claude.hint')}</p>
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
           {!endereco ? (

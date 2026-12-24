@@ -23,7 +23,7 @@ import { Icone } from '../../../primitivas/Icone'
 import { IconeApp } from '../../../primitivas/IconeApp'
 import { ConectarApp, ESTADO } from '../Apps'
 import { GithubAppDetalhe } from '../GithubSecao'
-import { TopoAjustes } from '../TopoAjustes'
+import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
 import { DetalheConexao } from './DetalheConexao'
 import { Integracoes } from './Integracoes'
 import { RotinaSugerida } from './RotinaSugerida'
@@ -86,26 +86,20 @@ export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string |
   const aba = sub === 'acesso' ? 'acesso' : sub === 'integracoes' ? 'integracoes' : 'apps'
   return (
     <>
-      <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')} />
-      <nav className="abas-pagina" aria-label={t('settings.apps.title')}>
-        {(
-          [
-            ['apps', t('settings.apps.title'), ''],
-            ['integracoes', t('settings.apps.tab.integrations'), '/integracoes'],
-            ['acesso', t('settings.apps.tab.access'), '/acesso'],
-          ] as const
-        ).map(([k, nome, r]) => (
-          <button
-            key={k}
-            type="button"
-            className={aba === k ? 'sel' : ''}
-            aria-current={aba === k ? 'page' : undefined}
-            onClick={() => ir(r)}
-          >
-            {nome}
-          </button>
-        ))}
-      </nav>
+      <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')}>
+        <Botao tipo="principal" onClick={() => ir('/loja')}>
+          {t('settings.apps.connectOne')}
+        </Botao>
+      </TopoAjustes>
+      <AbasAjustes
+        rotulo={t('settings.apps.title')}
+        atual={aba}
+        abas={[
+          { chave: 'apps', nome: t('settings.apps.title'), rota: 'apps' },
+          { chave: 'integracoes', nome: t('settings.apps.tab.integrations'), rota: 'apps/integracoes' },
+          { chave: 'acesso', nome: t('settings.apps.tab.access'), rota: 'apps/acesso' },
+        ]}
+      />
       {aba === 'apps' ? (
         <Conectados ir={ir} />
       ) : aba === 'integracoes' ? (
@@ -158,7 +152,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       : null
   const recemConectada = volta.conectado ? (conexoes.find((c) => c.id === volta.conectado) ?? null) : null
   const catalogo = useCatalogo(ws)
-  const vitrine = catalogo.filter((a) => a.destaque).slice(0, 5)
+  const vitrine = catalogo.filter((a) => a.destaque && !conexoes.some((c) => c.app === a.id)).slice(0, 4)
   const githubFalta = github && github.estado !== 'instalado'
   const pendentes = conexoes.filter(semTerminar)
   const quebradas = conexoes.filter(quebrada)
@@ -202,19 +196,6 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   return (
     <>
       {aviso && <p className={`papel-texto-${aviso.papel} margem-baixo`}>{aviso.texto}</p>}
-      <div className="loja-entrada">
-        <span className="pilha-icones" aria-hidden="true">
-          {vitrine.map((a) => (
-            <IconeApp key={a.id} app={a.id} nome={a.nome} tamanho={30} />
-          ))}
-        </span>
-        <strong>{t('settings.apps.store.count', { n: catalogo.length })}</strong>
-        <span className="espaco" />
-        <Botao pequeno tipo="principal" onClick={() => ir('/loja')}>
-          {t('settings.apps.store.open')}
-        </Botao>
-      </div>
-
       {(githubFalta || pendentes.length > 0) && (
         <section className="grupo-apps">
           <h3>{t('settings.apps.setup.title')}</h3>
@@ -369,6 +350,29 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       </section>
       {recemConectada && <RotinaSugerida conexao={recemConectada} />}
       {proprio && <ConectarApp app="mcp" fecha={() => setProprio(false)} />}
+      <section className="grupo-apps">
+        <div className="linha">
+          <h3>{t('settings.apps.suggestions')}</h3>
+          <span className="espaco" />
+          <button type="button" className="link-botao" onClick={() => ir('/loja')}>
+            {t('settings.apps.seeAll', { n: catalogo.length })}
+          </button>
+        </div>
+        <ul className="apps-sugeridos">
+          {vitrine.map((a) => (
+            <li key={a.id}>
+              <IconeApp app={a.id} nome={a.nome} tamanho={32} />
+              <span className="item-textos">
+                <span className="item-nome">{a.nome}</span>
+                <span className="item-sub">{a.descricao}</span>
+              </span>
+              <Botao pequeno onClick={() => ir('/loja')}>
+                {t('settings.apps.connect')}
+              </Botao>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   )
 }

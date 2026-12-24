@@ -145,60 +145,60 @@ export interface RegraDePasta {
 export const REGRAS_DE_PASTA: RegraDePasta[] = [
   {
     id: 'funcao-nao-importa-funcao',
-    de: 'apps/web/src/funcoes/*/',
-    naoImporta: ['apps/web/src/funcoes/*/', 'apps/web/src/casca/'],
+    de: 'apps/web/src/functions/*/',
+    naoImporta: ['apps/web/src/functions/*/', 'apps/web/src/shell/'],
     mensagem:
-      'A function does not import another one or the shell. What both use goes to cliente/ (data), primitivas/ (screen piece), ganchos/ or comum/ (piece with data that more than one function uses).',
+      'A function does not import another one or the shell. What both use goes to client/ (data), primitives/ (screen piece), hooks/ or common/ (piece with data that more than one function uses).',
   },
   {
     id: 'primitiva-nao-importa-cliente-nem-funcao',
-    de: 'apps/web/src/primitivas/',
+    de: 'apps/web/src/primitives/',
     naoImporta: [
-      'apps/web/src/cliente/',
-      'apps/web/src/funcoes/',
-      'apps/web/src/comum/',
-      'apps/web/src/casca/',
+      'apps/web/src/client/',
+      'apps/web/src/functions/',
+      'apps/web/src/common/',
+      'apps/web/src/shell/',
     ],
     mensagem:
       'A primitive is a screen piece without app data: it receives everything by props. The function that uses it fetches the data.',
   },
   {
     id: 'cliente-nao-importa-tela',
-    de: 'apps/web/src/cliente/',
+    de: 'apps/web/src/client/',
     naoImporta: [
-      'apps/web/src/funcoes/',
-      'apps/web/src/primitivas/',
-      'apps/web/src/ganchos/',
-      'apps/web/src/comum/',
-      'apps/web/src/casca/',
+      'apps/web/src/functions/',
+      'apps/web/src/primitives/',
+      'apps/web/src/hooks/',
+      'apps/web/src/common/',
+      'apps/web/src/shell/',
     ],
     mensagem:
       'The client (api, store, route, events) knows neither screens nor React. The screen reads the client.',
   },
   {
     id: 'gancho-nao-importa-tela',
-    de: 'apps/web/src/ganchos/',
+    de: 'apps/web/src/hooks/',
     naoImporta: [
-      'apps/web/src/funcoes/',
-      'apps/web/src/primitivas/',
-      'apps/web/src/comum/',
-      'apps/web/src/casca/',
+      'apps/web/src/functions/',
+      'apps/web/src/primitives/',
+      'apps/web/src/common/',
+      'apps/web/src/shell/',
     ],
     mensagem: 'A hook serves any screen and knows none. What belongs to one function stays in its folder.',
   },
   {
     id: 'comum-nao-importa-funcao',
-    de: 'apps/web/src/comum/',
-    naoImporta: ['apps/web/src/funcoes/', 'apps/web/src/casca/'],
+    de: 'apps/web/src/common/',
+    naoImporta: ['apps/web/src/functions/', 'apps/web/src/shell/'],
     mensagem:
-      'comum/ is what more than one function uses and it knows none. What belongs to a single function stays in its folder; what it needs from the screen arrives by props.',
+      'common/ is what more than one function uses and it knows none. What belongs to a single function stays in its folder; what it needs from the screen arrives by props.',
   },
   {
     id: 'casca-nao-importa-funcao',
-    de: 'apps/web/src/casca/',
-    naoImporta: ['apps/web/src/funcoes/*/'],
+    de: 'apps/web/src/shell/',
+    naoImporta: ['apps/web/src/functions/*/'],
     mensagem:
-      'The shell finds the functions through the generated list (funcoes/indice.ts, bun run funcoes). What a function puts in the shell goes in its rota.tsx (bands, background, useNaCasca); what the shell and a function use goes to comum/.',
+      'The shell finds the functions through the generated list (functions/index.ts, bun run funcoes). What a function puts in the shell goes in its route.tsx (bands, background, useNaCasca); what the shell and a function use goes to common/.',
   },
   {
     id: 'funcao-nao-importa-funcao-no-celular',

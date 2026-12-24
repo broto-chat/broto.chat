@@ -1,5 +1,11 @@
 import { openRegistration } from '@broto/config'
-import { type Person, READY_SKILLS, type Workspace, type WorkspaceLanguage } from '@broto/types'
+import {
+  inLanguage,
+  type Person,
+  READY_SKILLS,
+  type Workspace,
+  type WorkspaceLanguage,
+} from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -71,7 +77,8 @@ export function accountRoutes({
       responsavelId: p.id,
     })
     db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
-    for (const h of READY_SKILLS.slice(0, 3)) db.createSkill({ workspaceId: w.id, ...h })
+    const skills = inLanguage(language, () => READY_SKILLS.slice(0, 3).map((h) => ({ ...h })))
+    for (const h of skills) db.createSkill({ workspaceId: w.id, ...h })
     const dm = motor.direct(w.id, p.id, seiva)
     db.createMessage({
       conversaId: dm.id,
@@ -118,7 +125,9 @@ export function accountRoutes({
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
     const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
-    await seed(w, p, requestLanguage(c))
+    const language = requestLanguage(c)
+    if (c.req.header('accept-language')) Object.assign(p, db.updatePerson(p.id, { idioma: language }))
+    await seed(w, p, language)
     db.register({
       workspaceId: w.id,
       tipo: 'workspace.criado',

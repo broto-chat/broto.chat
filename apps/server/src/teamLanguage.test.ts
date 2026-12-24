@@ -1,0 +1,69 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { rmSync } from 'node:fs'
+import { config } from '@broto/config'
+import { Db } from '@broto/db'
+import { temporaryFolder } from '@broto/types/temporary'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+
+const dir = temporaryFolder('broto-team-language-')
+const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
+let app: ReturnType<typeof createApp>
+const db = new Db()
+
+beforeAll(async () => {
+  app = createApp({ config: cfg, db, cifra: await createCipher('y'.repeat(32)) })
+})
+afterAll(() => {
+  app.encerra()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+type Named = { nome: string }
+type Panel = { grupos: Named[]; provedores: Named[] }
+
+const team = async (language: string, email: string) => {
+  let cookie = ''
+  const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const r = await app.app.request(path, {
+      method,
+      headers: { 'content-type': 'application/json', 'accept-language': language, cookie },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    })
+    cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie
+    return (await r.json()) as T
+  }
+  const signed = await request<{ workspaces: { id: string }[] }>('POST', '/api/account/signup', {
+    nome: 'Rita',
+    email,
+    senha: '12345678',
+  })
+  const id = signed.workspaces[0]?.id ?? ''
+  const workspace = await request<Panel>('GET', `/api/w/${id}`)
+  const inbox = await request<unknown>('GET', `/api/w/${id}/inbox`)
+  return {
+    inbox: JSON.stringify(inbox),
+    skills: db.skills(id).map((s) => [s.titulo, s.descricao].join(' | ')),
+    tools: workspace.grupos.map((g) => g.nome),
+    providers: workspace.provedores.map((p) => p.nome),
+  }
+}
+
+describe('team language', () => {
+  test('a Portuguese team has no English system texts, and English stays English', async () => {
+    const pt = await team('pt-BR', 'pt@example.com')
+    const en = await team('en', 'en@example.com')
+    const again = await team('pt-BR', 'pt2@example.com')
+    expect(pt.skills.join()).toContain('Ata de reunião')
+    expect(pt.skills.join()).not.toContain('Meeting minutes')
+    expect(en.skills.join()).toContain('Meeting minutes')
+    expect(pt.tools).not.toContain('Memory')
+    expect(en.tools).toContain('Memory')
+    expect(pt.providers).not.toContain('Demo (no AI)')
+    expect(en.providers).toContain('Demo (no AI)')
+    expect(pt.inbox).toContain('Mensagem direta')
+    expect(pt.inbox).not.toContain('Direct message')
+    expect(en.inbox).toContain('Direct message')
+    expect(again.tools).toEqual(pt.tools)
+  })
+})

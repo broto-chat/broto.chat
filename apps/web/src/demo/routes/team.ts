@@ -51,28 +51,28 @@ export function teamRoutes(p: RequestRecord): ResponseRecord | undefined {
   switch (r2) {
     case 'team-templates': {
       if (m === 'GET') return [200, { names: agents.map((a) => a.nome) }]
-      const modelo = TEAM_MODELS.find((x) => x.id === r3)
-      if (!modelo) throw new RequestError(404, 'Template not found.')
-      const escolhas = b.members as { template: string; name: string; role?: string }[]
+      const model = TEAM_MODELS.find((x) => x.id === r3)
+      if (!model) throw new RequestError(404, 'Template not found.')
+      const choices = b.members as { template: string; name: string; role?: string }[]
       const nome = String(b.department)
-      const setor = departments.find((s) => s.nome.toLowerCase() === nome.toLowerCase())
-      const itens = teamItems(
-        modelo,
-        { nome: setor?.nome ?? nome, exists: Boolean(setor) },
-        escolhas.map((x) => ({ modelo: x.template, nome: x.name, funcao: x.role })),
+      const department = departments.find((s) => s.nome.toLowerCase() === nome.toLowerCase())
+      const items = teamItems(
+        model,
+        { nome: department?.nome ?? nome, exists: Boolean(department) },
+        choices.map((x) => ({ modelo: x.template, nome: x.name, funcao: x.role })),
       )
-      for (const item of itens) {
+      for (const item of items) {
         if (item.tipo === 'criar_agente') {
           const { setorNome, ...dados } = item.dados
-          const setorId = departments.find((s) => s.nome === setorNome)?.id ?? null
+          const departmentId = departments.find((s) => s.nome === setorNome)?.id ?? null
           applyDemo(
-            { tipo: 'criar_agente', dados: { ...dados, setorId } },
+            { tipo: 'criar_agente', dados: { ...dados, setorId: departmentId } },
             { tipo: 'person', id: eu.id },
             null,
           )
         } else applyDemo(item, { tipo: 'person', id: eu.id }, null)
       }
-      return [201, { names: escolhas.map((x) => x.name) }]
+      return [201, { names: choices.map((x) => x.name) }]
     }
     case 'setores': {
       if (r3 === 'ordem' && m === 'POST') {

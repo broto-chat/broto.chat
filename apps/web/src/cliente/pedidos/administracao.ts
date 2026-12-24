@@ -24,6 +24,7 @@ import type {
   VaultItem,
   WikiPage,
 } from '@broto/types'
+import type { LinhaDeUso } from '../../funcoes/ajustes/ia/usoPorConta'
 import {
   type Caixa,
   type DadosHabilidade,
@@ -64,6 +65,8 @@ export const apiAdministracao = {
       ),
     ),
   usoPlano: (ws: string) => pede<UsoDoPlano>('GET', w(ws, '/usage/plan')),
+  usoAgregado: (ws: string, dias = 7) =>
+    pede<{ linhas: LinhaDeUso[] }>('GET', w(ws, `/usage/aggregate?dias=${dias}`)),
   usoDiario: (ws: string, dias = 30) => pede<UsoDia[]>('GET', w(ws, `/usage/daily?dias=${dias}`)),
 
   mudancas: (ws: string, alvo?: string) =>

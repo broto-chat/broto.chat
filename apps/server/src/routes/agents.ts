@@ -1,6 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { dentro, pastaDoAgente } from '@broto/engine'
-import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/types'
+import {
+  type Access,
+  type Agent,
+  automaticAppearance,
+  automaticExpression,
+  effectiveAccess,
+  type Workspace,
+} from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { fileHeaders } from '../http/file'
@@ -40,10 +47,14 @@ export function agentsRoutes({
     }
   }
 
+  const grantsManagement = (next: Access | undefined, current: Access = 'nenhum') =>
+    !!next && next !== 'nenhum' && next !== current
+
   w.post('/agents', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await body(c, agentSchema)
+    if (grantsManagement(b.acessos?.gestao)) exige(c, 'workspace.ajustes')
     if (db.agentByName(ws.id, b.nome))
       throw new RequestError(409, 'An agent named {name} already exists.', { name: b.nome })
     if (b.setorId) ofWs(db.department(b.setorId), ws)
@@ -113,6 +124,8 @@ export function agentsRoutes({
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent)) as Partial<Agent>
     if (changes.autonomia) exige(c, 'autonomia.gerenciar')
+    const management = effectiveAccess(before, 'gestao', ws.ajustes.principalId)
+    if (grantsManagement(changes.acessos?.gestao, management)) exige(c, 'workspace.ajustes')
     if (
       changes.nome &&
       changes.nome.toLowerCase() !== before.nome.toLowerCase() &&
@@ -173,6 +186,7 @@ export function agentsRoutes({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const a = ofWs(db.agent(c.req.param('id')), ws)
+    if (grantsManagement(a.acessos.gestao)) exige(c, 'workspace.ajustes')
     let n = `${a.nome} 2`
     for (let i = 3; db.agentByName(ws.id, n); i++) n = `${a.nome} ${i}`
     const fresh = db.createAgent(ws.id, {

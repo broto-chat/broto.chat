@@ -23,12 +23,14 @@ export interface OpcoesMaquina {
   computador?: boolean
   usa?: (agente: string, acao: string) => void
   atualiza?: { arquivo: string; reinicia: () => void }
+  recusada?: () => void
 }
 
 const LIMITE_SAIDA = 20_000
 const INTERVALO_ENTRE_RETRATOS_MS = 30_000
 const ESPERA_PARA_A_RESPOSTA_SAIR_MS = 50
 const CODIGO_TOKEN_RECUSADO = 4001
+const MOTIVO_MAQUINA_REMOVIDA = 'removida'
 const ws = (http: string) => http.replace(/^http/, 'ws').replace(/\/$/, '')
 
 async function rodaComandoNaPasta(
@@ -310,6 +312,7 @@ export function conectaMaquina(op: OpcoesMaquina) {
       } else if (m.t === 'tchau') {
         log(t('conn.shutdown', { motivo: m.motivo }))
         para()
+        if (m.motivo === MOTIVO_MAQUINA_REMOVIDA) op.recusada?.()
       }
     }
     s.onclose = (e) => {
@@ -320,7 +323,8 @@ export function conectaMaquina(op: OpcoesMaquina) {
       if (!eraAtual) return
       if (e.code === CODIGO_TOKEN_RECUSADO) {
         log(t('conn.tokenRefused'))
-        parado = true
+        para()
+        op.recusada?.()
         return
       }
       tentativa = setTimeout(liga, espera)

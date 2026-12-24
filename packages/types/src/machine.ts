@@ -2,6 +2,7 @@ import type { SearchOptions } from './code'
 import type { Id } from './id'
 
 export const PROTOCOL_VERSION = 1
+export const MACHINE_REFUSED_EXIT_CODE = 77
 
 export type Order =
   | {

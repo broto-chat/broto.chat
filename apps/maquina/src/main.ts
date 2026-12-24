@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { redact, screenLanguage } from '@broto/types'
+import { MACHINE_REFUSED_EXIT_CODE, redact, screenLanguage } from '@broto/types'
 import { restauraSeTravou } from './atualiza'
 import { conectaMaquina } from './conecta'
 import { defineIdioma, t } from './i18n'
@@ -56,6 +56,7 @@ const m = conectaMaquina({
         },
       }
     : undefined,
+  recusada: () => process.exit(MACHINE_REFUSED_EXIT_CODE),
   log: (s) => console.log(`[broto-maquina] ${redact(s)}`),
 })
 const sai = () => {

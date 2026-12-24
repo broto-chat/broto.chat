@@ -121,8 +121,6 @@ function turnFor(side: -1 | 1): (t: number) => PoseReaction {
   }
 }
 
-const NOTICE_ANGLE = (-42 * Math.PI) / 180
-
 export const REACTIONS: DefReaction[] = [
   /* ------------------------------------------------------------ olhar */
   {
@@ -579,7 +577,7 @@ export const REACTIONS: DefReaction[] = [
     pose: (t, wearingHat) => {
       const glance = window(t, 0.15, 0.3, 1.2, 1.6)
       const q = clamp((t - 0.12) / 0.4)
-      const [px, py] = wearingHat ? [1.23 * R, -0.33 * R] : [Math.cos(NOTICE_ANGLE) * R, Math.sin(NOTICE_ANGLE) * R]
+      const [px, py] = wearingHat ? [1.23 * R, -0.33 * R] : [Math.cos((-42 * Math.PI) / 180) * R, Math.sin((-42 * Math.PI) / 180) * R]
       return {
         corpo: hop(t, 0, 0.38, 0.07),
         olhar: look(0.32 * glance, -0.24 * glance),

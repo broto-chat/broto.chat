@@ -22,6 +22,7 @@ import {
   outsideMachineReason,
   safeEnvironment,
 } from '@broto/types'
+import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Failure } from './failure'
@@ -515,8 +516,8 @@ export class CentralMachines implements MaquinasDoMotor {
 
   enableInServer(m: Machine, token: string) {
     this.filhas.get(m.id)?.kill()
-    const { cmd, env } = this.serverCommand(m, token)
-    const filha = Bun.spawn(cmd, { stdout: 'inherit', stderr: 'inherit', env })
+    const { cmd, env, input } = this.serverCommand(m, token)
+    const filha = Bun.spawn(cmd, { stdin: Buffer.from(input), stdout: 'inherit', stderr: 'inherit', env })
     this.filhas.set(m.id, filha)
     return filha
   }
@@ -525,13 +526,13 @@ export class CentralMachines implements MaquinasDoMotor {
     m: Machine,
     token: string,
     origin: Record<string, string | undefined> = Bun.env,
-  ): { cmd: string[]; env: Record<string, string> } {
+  ): { cmd: string[]; env: Record<string, string>; input: string } {
     const root = join(resolve(this.o.dataDir), 'maquinas', m.id)
     const args = ['--servidor', this.o.enderecoInterno(), '--raiz', root]
     const cmd = this.o.programaMaquina
       ? [this.o.programaMaquina, ...args]
       : [process.execPath, resolve(import.meta.dir, '../../maquina/src/main.ts'), ...args]
-    return { cmd, env: { ...safeEnvironment(origin), BROTO_TOKEN: token } }
+    return { cmd, ...moveSecretsToStdin({ ...safeEnvironment(origin), BROTO_TOKEN: token }) }
   }
 
   dockerEnvironment(

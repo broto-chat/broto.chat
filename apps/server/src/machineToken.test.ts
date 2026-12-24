@@ -13,11 +13,12 @@ describe('machine "on this server" (#550)', () => {
   const m = { id: 'maq-1' } as Machine
   const token = 'token-secreto-da-maquina'
 
-  test('the token goes through the environment, never in the arguments', () => {
-    const { cmd, env } = central.serverCommand(m, token)
+  test('the token goes on stdin, never in the arguments or the environment', () => {
+    const { cmd, env, input } = central.serverCommand(m, token)
     expect(cmd.join(' ')).not.toContain(token)
     expect(cmd).not.toContain('--token')
-    expect(env.BROTO_TOKEN).toBe(token)
+    expect(JSON.stringify(env)).not.toContain(token)
+    expect(JSON.parse(input)).toEqual({ BROTO_TOKEN: token })
   })
 
   test('the server environment does not leak a secret to the machine (#716)', () => {
@@ -33,7 +34,12 @@ describe('machine "on this server" (#550)', () => {
       GITHUB_TOKEN: 'gh',
     }
     const { env } = central.serverCommand(m, token, origin)
-    expect(env).toEqual({ PATH: '/usr/bin', HOME: '/home/broto', LC_ALL: 'pt_BR.UTF-8', BROTO_TOKEN: token })
+    expect(env).toEqual({
+      PATH: '/usr/bin',
+      HOME: '/home/broto',
+      LC_ALL: 'pt_BR.UTF-8',
+      BROTO_STDIN_SECRETS: '1',
+    })
     expect(JSON.stringify(env)).not.toContain('sk-')
   })
 

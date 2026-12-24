@@ -23,7 +23,7 @@ const PERMITIDOS: RegExp[] = [
   /New secret saved in \$\{r\.guardadoEm\}/,
   /Keep the old secret until you check/,
   /e instanceof RotationError \? e\.message/,
-  /@uso \$\{JSON\.stringify\(\{ agente, acao, em: Date\.now\(\) \}\)\}/,
+  /@uso \$\{JSON\.stringify\(\{ agente: agent, acao: action, em: Date\.now\(\) \}\)\}/,
 ]
 
 function arquivos(dir: string): string[] {

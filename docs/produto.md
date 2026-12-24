@@ -75,34 +75,33 @@ The values live in `packages/tokens`, with a dark (default) and a light theme. T
 
 The structure has a familiar layout and way of use, with our own code and identity (see ADR 0026, which replaces 0009). The look is its own: warm paper, the person's message highlighted and the accent only for focus:
 
-- **Frame**: a darker background around everything. On top, the **tab bar**: collapse the
-  list (⌘B), one tab per open conversation (Broto, name · role), + to open another (⌘K); on the
-  right, the **agent's brain** (model and effort, switched there) and the panel (⌘.).
-- **Page rail** (left), each icon with its name below: Conversations, Home, Inbox,
-  Work, Team and Library; below, the Brotos of agents working now (amber when
-  they wait for you), and at the bottom Settings and the team's Broto (team state and the account). Usage lives in
-  Settings › AI and usage. The top tabs are for conversations only.
+- **Frame**: a darker background around everything, with one sidebar on the left and the content in
+  a card with rounded corners (see ADR 0217).
+- **Sidebar**: workspace and collapse (⌘B), search or ask (⌘K) and new, the pages by name (Home,
+  Inbox, Work, Meetings, Team, Library), then the agents and channels, and at the bottom the account
+  and Settings. Usage lives in Settings › AI and usage.
 - **A single number** for "needs you" (open approvals and reviews): the same on the Inbox
   badge, on Home, in the team menu and in the Inbox filter. The rest is just a news dot.
 - **One page, one header**: title, the page's sentence and the actions on the right; tabs right below
   (Work, Library, Store, agent profile). The same column on all pages.
 - **Neutral cards**: state goes in a badge with an icon; amber is only for what waits for you, and green
   disappears from what simply worked.
-- **Card** with rounded corners, and inside it:
-  - **Conversation list**: search, + (new agent, new channel, ready-made agents), All / Unread,
-    "Needs you" on top and the rest by activity. Each item: Broto, name, role as a
-    badge, date and the last message (or the step it is doing). Collapsed, only the Brotos.
-  - **Conversation**: your messages on the right, highlighted, the others' on the left on a neutral surface; in a channel,
-    the Broto and the name in its color. Steps in a card that opens, files with download and open.
-    At the bottom, stacked: "so-and-so needs you" (allow, reject, always allow),
-    "Working" and the pill field (+, send or stop).
-  - **Agent panel** (right): Broto with a pencil, name, role and how it works (saved on leaving
-    the field); Brain; Appearance; Rules (permissions, memory, routines, computer), each one
-    in a subpage of the panel itself.
+- **Inside the sidebar and the card**:
+  - **Agents**: pinned, "Needs you", "Working", then each sector and the channels. Each item: Broto,
+    name and one line (what it asks, what it is doing, or its role), with a gold dot when it waits for
+    you and a blue one while it works. Collapsed, only the Brotos.
+  - **Conversation**: a header with the Broto, name, role, search, more and Details. Your messages on
+    the right, highlighted, the others' on the left on a neutral surface, in a centered column; in a
+    channel, the Broto and the name in its color. Steps in a card that opens, files with download and
+    open. At the bottom, stacked: "so-and-so needs you" (allow, reject, always allow), "Working", the
+    pill field (+, send or stop) and the model and effort.
+  - **Agent panel** (right, closed until you ask, ⌘.): Broto with a pencil, name, role and how it
+    works (saved on leaving the field); Brain; Appearance; Rules (permissions, memory, routines,
+    computer), each one in a subpage of the panel itself.
 - **Pages with their own navigation** (Store, Library, Work, Settings): menu on the left
   and a central column.
-- **Phone** (below 64rem): one column; the rail becomes the bottom bar and the list opens from the
-  menu. It is a phone layout, not the squeezed desktop.
+- **Phone** (below 64rem): one column; a bottom bar with Chats, Inbox, Work and More, and the
+  agent list opens from Chats. It is a phone layout, not the squeezed desktop.
 - **Visual rules**: tables in messages scroll sideways instead of widening the conversation; state
   never by color alone (the usage bar also says it in text); what appears on mouse hover appears
   on keyboard focus too; a control without permission shows the value without inviting a click.
@@ -187,8 +186,6 @@ broto-chat-mascot engine draws and animates (ADR 0052): the app decides when, ne
   thinks in a bubble with ellipses before replying; the empty conversation starts with a hello.
 - **Sign-in:** the Broto looks at the field you are filling in, looks away from the password, gets sad at an
   error and waves when you get in.
-- **Rail:** the logo's Broto summarizes the team: waiting for your ok, working, or sleeping at
-  night.
 - **Cost:** small Brotos (up to 40 px) draw without blur and at 30 frames; off screen they
   stop drawing. With reduced motion there are no jumps.
 

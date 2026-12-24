@@ -124,7 +124,7 @@ const daOrigem = (url: string) => {
 
 const fundo = '#0e0e0e'
 const comBarra = mac
-  ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 13 } }
+  ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 22 } }
   : { autoHideMenuBar: true }
 const icone = () => nativeImage.createFromPath(join(recursos, 'icone.png'))
 

@@ -305,9 +305,9 @@ export function Bolha({
     <article
       className={`msg ${minha ? 'msg-minha' : 'msg-outra'} ${agrupada ? 'agrupada' : ''} ${canal ? 'no-canal' : ''}`}
     >
-      {canal && !minha && (
+      {!minha && (canal || agente) && (
         <span className="msg-avatar">
-          {!agrupada && <AvatarAutor tipo={m.autorTipo} id={m.autorId} tamanho={36} />}
+          {!agrupada && <AvatarAutor tipo={m.autorTipo} id={m.autorId} tamanho={28} />}
         </span>
       )}
       <div className="msg-coluna">

@@ -541,10 +541,6 @@ button.avatar-pessoa {
     opacity: 0.6;
   }
 }
-.trilho-conta {
-  position: relative;
-  margin-top: 6px;
-}
 .menu-conta {
   left: 44px;
   bottom: 0;
@@ -594,11 +590,6 @@ kbd {
   border: 1px solid var(--linha);
   border-radius: 5px;
   padding: 1px 5px;
-}
-.lista-rolagem {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
 }
 .lista ul,
 .lista-simples {
@@ -2271,12 +2262,6 @@ kbd {
 }
 .ponto-estado.papel-fundo-neutro {
   background: var(--texto-fraco);
-}
-.estrela-principal {
-  display: inline-flex;
-  margin-left: 5px;
-  color: var(--atencao);
-  vertical-align: -1px;
 }
 
 .pedido-atalhos {
@@ -6325,11 +6310,6 @@ kbd {
 }
 .avatar-pessoa:has(> .icone-perfil) {
   overflow: hidden;
-  background: none;
-}
-.trilho-time:has(> .icone-perfil) {
-  overflow: hidden;
-  padding: 0;
   background: none;
 }
 .escolha-perfil {

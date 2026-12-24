@@ -13,7 +13,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Home and inbox"
+              "nome": "Home"
             }
           },
           {
@@ -74,7 +74,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Seiva Right hand"
+              "nome": "Seiva Waiting for your review"
             }
           },
           {
@@ -283,7 +283,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tasks and routines"
+              "nome": "Work"
             }
           },
           {
@@ -326,7 +326,7 @@
           {
             "clicar": {
               "papel": "button",
-              "nome": "Tasks and routines"
+              "nome": "Work"
             }
           },
           {

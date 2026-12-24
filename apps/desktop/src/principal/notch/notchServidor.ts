@@ -177,7 +177,7 @@ export class ServidorDoNotch {
       const [ra, rg, re, rw] = await Promise.all([
         this.busca(this.url(`${base}/approvals?estado=pending`)),
         this.busca(this.url(`${base}/agents`)),
-        this.busca(this.url(`${base}/runs?estados=na_fila,rodando,esperando`)),
+        this.busca(this.url(`${base}/runs?estados=queued,running,waiting`)),
         this.busca(this.url(base)),
       ])
       if (ra.status !== 200 || rg.status !== 200 || re.status !== 200)

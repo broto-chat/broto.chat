@@ -1067,13 +1067,6 @@ body {
 .vazio-cinza {
   color: var(--texto-fraco);
 }
-.palavra-viva {
-  font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  font-style: italic;
-  font-weight: 600;
-  color: var(--acento);
-  letter-spacing: 0;
-}
 .vazio-agente > p {
   max-width: 440px;
   font-size: 15px;
@@ -1271,67 +1264,6 @@ body {
   color: var(--texto);
   text-decoration: underline;
 }
-.pilha-cartao.precisa {
-  background: color-mix(in srgb, var(--atencao) 5%, var(--superficie));
-}
-.pedido-aberto {
-  padding: 4px 16px 12px;
-}
-.pedido + .pedido-aberto {
-  border-top: 1px solid color-mix(in srgb, var(--texto) 6%, transparent);
-  padding-top: 12px;
-}
-.pedido-erro {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0 16px 12px;
-  color: var(--texto);
-}
-.pedido-erro .icone {
-  color: var(--erro);
-  flex: none;
-}
-.pedido-aberto-titulo {
-  font-weight: 600;
-  font-size: 14.5px;
-}
-.selo-espera {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--atencao) 40%, transparent);
-  color: var(--atencao);
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-.selo-espera .girando {
-  border-color: color-mix(in srgb, var(--atencao) 30%, transparent);
-  border-top-color: var(--atencao);
-}
-.selo-espera.risco {
-  border-color: color-mix(in srgb, var(--erro) 45%, transparent);
-  color: var(--erro);
-}
-.pedido-aberto-resumo {
-  margin: 10px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--fundo);
-  border: 1px solid color-mix(in srgb, var(--texto) 6%, transparent);
-  font-family: var(--fonte-codigo);
-  font-size: 12.5px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 180px;
-  overflow: auto;
-}
-.pedido-aberto-acoes {
-  gap: 6px;
-}
 .botao.botao-claro {
   background: var(--principal);
   color: var(--sobre-principal);
@@ -1342,23 +1274,6 @@ body {
 }
 .botao.botao-claro:hover:not(:disabled) {
   background: color-mix(in srgb, var(--principal) 88%, var(--texto-suave));
-}
-.pedido-aberto-acoes .botao-fantasma {
-  border-radius: 999px;
-}
-@media (max-width: 64rem) {
-  .pedido-aberto-acoes {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .pedido-aberto-acoes .espaco {
-    display: none;
-  }
-  .pedido-aberto-acoes .botao,
-  .pedido-aberto-acoes .link-botao {
-    min-height: 44px;
-    justify-content: center;
-  }
 }
 
 .campo-mensagem {
@@ -3776,9 +3691,6 @@ button.painel-linha {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.caixa .pedido {
-  margin-bottom: 12px;
-}
 .caixa .pedido-atalhos {
   margin-bottom: 22px;
 }
@@ -4949,7 +4861,6 @@ form.convite-form select {
   border-color: var(--erro);
 }
 .busca-campo input,
-.pedido input,
 .composer textarea,
 .busca-loja input {
   box-shadow: none;

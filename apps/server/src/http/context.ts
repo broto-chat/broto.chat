@@ -15,26 +15,26 @@ import type {
   Workspace,
 } from '@broto/types'
 import type { Context, Hono } from 'hono'
-import type { AgendaGoogle } from '../agendaGoogle'
-import type { Atualizador } from '../atualizacao'
-import type { Cifra } from '../cifra'
-import type { Enviador } from '../email'
-import type { Central } from '../eventos'
+import type { Cipher } from '../cipher'
+import type { Clocks } from '../clocks'
+import type { CloudProvider } from '../cloud'
+import type { DiskLock } from '../diskLock'
+import type { Sender } from '../email'
+import type { Central } from '../events'
 import type { GithubApp } from '../githubApp'
-import type { BloqueioTotp, Limitador } from '../limite'
+import type { GoogleCalendar } from '../googleCalendar'
+import type { readDisk } from '../health'
+import type { Limitador, TotpBlock } from '../limit'
+import type { LinkPreviews } from '../linkPreview'
+import type { LocalVoice } from '../localVoice'
 import type { LoginsClaude } from '../loginClaude'
-import type { CentralMaquinas } from '../maquinas'
-import type { ProvedorNuvem } from '../nuvem'
-import type { Log, Metricas, RegistroErros } from '../observabilidade'
-import type { PreviasDeLink } from '../previaLink'
-import type { PedidosDeSenha } from '../recuperaSenha'
-import type { Relogios } from '../relogios'
-import type { lerDisco } from '../saude'
-import type { PonteTelegram } from '../telegram'
-import type { TravaDeDisco } from '../travaDeDisco'
-import type { MotorEscolhido } from '../voz'
-import type { VozLocal } from '../vozLocal'
-import type { AvisoPush, Inscricao } from '../webpush'
+import type { CentralMachines } from '../machines'
+import type { ErrorLog, Log, Metricas } from '../observabilidade'
+import type { PasswordRequests } from '../recoverPassword'
+import type { TelegramBridge } from '../telegram'
+import type { Updater } from '../update'
+import type { ChosenEngine } from '../voice'
+import type { Inscricao, PushNotice } from '../webpush'
 import type { createPermissions } from './permissions'
 import type { Vars } from './request'
 
@@ -47,48 +47,48 @@ export interface RouteContext extends Permissions {
   w: Roteador
   cfg: Config
   db: Db
-  cifra: Cifra
+  cifra: Cipher
   log: Log
-  erros: RegistroErros
+  erros: ErrorLog
   avisa: (ws: Id, a: Notice) => void
   motor: Motor
   eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
-  empurraPush: (devices: Inscricao[], notice: AvisoPush) => Promise<number>
-  enviador: Enviador | null
+  empurraPush: (devices: Inscricao[], notice: PushNotice) => Promise<number>
+  enviador: Sender | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>
   ambiente: Record<string, string | undefined>
   voz: {
-    local: VozLocal
+    local: LocalVoice
     situacao: (ws: Workspace) => VoiceSituation
-    motorDoWs: (ws: Workspace) => MotorEscolhido | null
+    motorDoWs: (ws: Workspace) => ChosenEngine | null
     transcreve: (ws: Workspace, audio: Uint8Array, mime: string, context?: string) => Promise<string | null>
   }
-  telegram: PonteTelegram
+  telegram: TelegramBridge
   ganchosGestao: GanchosGestao
   precoDe: (ws: Workspace) => (agentId: Id, input: number, output: number) => number
   donoDe: (agentId: Id) => Id | null
   validaOrganizacao: (ws: Workspace, before: Agent, m: Partial<Agent>) => void
   buscaGithub: typeof fetch | undefined
   tokenGithub: (ws: Id) => Promise<string | null>
-  maquinas: CentralMaquinas
-  nuvens: ProvedorNuvem[]
+  maquinas: CentralMachines
+  nuvens: CloudProvider[]
   apps: Apps
   liga: (connection: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
   githubApp: GithubApp
-  relogios: Relogios
+  relogios: Clocks
   loginsClaude: LoginsClaude
   buscaLocal: typeof fetch | undefined
   txt: ((name: string) => Promise<string[][]>) | undefined
   central: Central
   avisoRotinaGithub: (r: Routine, repo: string) => string
-  disco: typeof lerDisco | undefined
-  travaDeDisco: TravaDeDisco
-  agendaGoogle: AgendaGoogle | undefined
+  disco: typeof readDisk | undefined
+  travaDeDisco: DiskLock
+  agendaGoogle: GoogleCalendar | undefined
   seguro: boolean
   ipDe: (c: Context) => string
-  previas: PreviasDeLink
+  previas: LinkPreviews
   usoDaPessoa: (
     ws: Workspace,
     personId: Id,
@@ -102,12 +102,12 @@ export interface RouteContext extends Permissions {
   porTokenIp: Limitador
   doApp: (c: Context) => void
   dirMaquina: string
-  atualizador: Atualizador
+  atualizador: Updater
   porIp: Limitador
   porConta: Limitador
   porVerPareamento: Limitador
-  totp: BloqueioTotp
-  pedidosDeSenha: PedidosDeSenha
+  totp: TotpBlock
+  pedidosDeSenha: PasswordRequests
   metricas: Metricas
   entregaGithub: (ws: Id, e: GithubEvent) => void
   ligaFerramentasGithub: (ws: Id, who: Id) => void

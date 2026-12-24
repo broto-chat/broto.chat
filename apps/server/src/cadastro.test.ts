@@ -3,11 +3,11 @@ import { rmSync } from 'node:fs'
 import { config, openRegistration } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dirs: string[] = []
-const apps: ReturnType<typeof criaApp>[] = []
+const apps: ReturnType<typeof createApp>[] = []
 afterAll(() => {
   for (const a of apps) a.encerra()
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
@@ -16,10 +16,10 @@ afterAll(() => {
 const sobe = async (env: Record<string, string>) => {
   const dir = temporaryFolder('broto-cadastro-')
   dirs.push(dir)
-  const a = criaApp({
+  const a = createApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', ...env }),
     db: new Db(),
-    cifra: await criaCifra('c'.repeat(32)),
+    cifra: await createCipher('c'.repeat(32)),
   })
   apps.push(a)
   const pede = (caminho: string, corpo: unknown, cookie = '') =>

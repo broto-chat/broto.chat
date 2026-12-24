@@ -4,32 +4,32 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Hono } from 'hono'
-import { criaApp } from './app'
-import { codigoTotp } from './auth'
-import { criaCifra } from './cifra'
-import { BloqueioTotp, ipDoPedido, Limitador, limitaPorIp } from './limite'
+import { createApp } from './app'
+import { totpCode } from './auth'
+import { createCipher } from './cipher'
+import { Limitador, limitByIp, requestIp, TotpBlock } from './limit'
 
 describe('Limitador', () => {
   test('blocks after the maximum of failures and frees when the window passes', () => {
     let t = 0
     const l = new Limitador(3, 1000, () => t)
-    for (let i = 0; i < 3; i++) l.falhou('a')
-    expect(l.espera('a')).toBe(1)
-    expect(l.espera('b')).toBe(0)
+    for (let i = 0; i < 3; i++) l.failed('a')
+    expect(l.wait('a')).toBe(1)
+    expect(l.wait('b')).toBe(0)
     t = 1001
-    expect(l.espera('a')).toBe(0)
+    expect(l.wait('a')).toBe(0)
   })
   test('a success resets', () => {
     const l = new Limitador(1, 1000)
-    l.falhou('a')
+    l.failed('a')
     l.acertou('a')
-    expect(l.espera('a')).toBe(0)
+    expect(l.wait('a')).toBe(0)
   })
 })
 
-describe('ipDoPedido', () => {
+describe('requestIp', () => {
   const ipVisto = async (confiaNoProxy: boolean, headers: Record<string, string>, env?: { ip: string }) => {
-    const app = new Hono().get('/', (c) => c.text(ipDoPedido(c, confiaNoProxy)))
+    const app = new Hono().get('/', (c) => c.text(requestIp(c, confiaNoProxy)))
     return (await app.request('/', { headers }, env)).text()
   }
   const forjados = { 'x-forwarded-for': '6.6.6.6', 'x-real-ip': '5.5.5.5' }
@@ -49,11 +49,11 @@ describe('ipDoPedido', () => {
   })
 })
 
-describe('limitaPorIp', () => {
+describe('limitByIp', () => {
   const montaApp = (contaTudo: boolean) => {
     const l = new Limitador(2, 60_000)
     const app = new Hono()
-      .use(limitaPorIp(l, () => 'ip', contaTudo))
+      .use(limitByIp(l, () => 'ip', contaTudo))
       .get('/:status', (c) => c.body(null, Number(c.req.param('status')) as 200))
     return async (status: number) => (await app.request(`/${status}`)).status
   }
@@ -80,18 +80,18 @@ describe('limitaPorIp', () => {
   })
 })
 
-describe('BloqueioTotp', () => {
+describe('TotpBlock', () => {
   test('blocks from 5 failures and grows', () => {
     let t = 0
-    const b = new BloqueioTotp(5, () => t)
-    for (let i = 0; i < 4; i++) b.falhou('a')
-    expect(b.espera('a')).toBe(0)
-    b.falhou('a')
-    expect(b.espera('a')).toBe(30)
+    const b = new TotpBlock(5, () => t)
+    for (let i = 0; i < 4; i++) b.failed('a')
+    expect(b.wait('a')).toBe(0)
+    b.failed('a')
+    expect(b.wait('a')).toBe(30)
     t = 31_000
-    expect(b.espera('a')).toBe(0)
-    b.falhou('a')
-    expect(b.espera('a')).toBe(60)
+    expect(b.wait('a')).toBe(0)
+    b.failed('a')
+    expect(b.wait('a')).toBe(60)
   })
 })
 
@@ -103,9 +103,9 @@ describe('login with TOTP and IP behind a proxy', () => {
     TRUST_PROXY: 'true',
     LIMITE_TENTATIVAS: '50',
   })
-  let app: ReturnType<typeof criaApp>
+  let app: ReturnType<typeof createApp>
   beforeAll(async () => {
-    app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('w'.repeat(32)) })
+    app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('w'.repeat(32)) })
   })
   afterAll(() => {
     app.encerra()
@@ -133,7 +133,7 @@ describe('login with TOTP and IP behind a proxy', () => {
     const lig = await app.app.request('/api/account/two-factor/enable', {
       method: 'POST',
       headers: { cookie, 'content-type': 'application/json' },
-      body: JSON.stringify({ segredo, codigo: codigoTotp(segredo) }),
+      body: JSON.stringify({ segredo, codigo: totpCode(segredo) }),
     })
     expect(lig.status).toBe(200)
     const entra = (codigo: string, ip: string) =>
@@ -144,7 +144,7 @@ describe('login with TOTP and IP behind a proxy', () => {
       )
     // cada tentativa de um IP diferente: o bloqueio é da conta, não do IP
     for (let i = 0; i < 5; i++) expect((await entra('000000', `1.1.1.${i}`)).status).toBe(401)
-    const r = await entra(codigoTotp(segredo), '2.2.2.2')
+    const r = await entra(totpCode(segredo), '2.2.2.2')
     expect(r.status).toBe(429)
     expect(Number(r.headers.get('retry-after'))).toBeGreaterThan(0)
   }, 30_000)

@@ -2,18 +2,18 @@ import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { HousekeepingTable } from '@broto/db/housekeeping'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const db = new Db()
-const { app, encerra } = criaApp({
+const { app, encerra } = createApp({
   config: config({
     DATA_DIR: '/tmp/broto-zeladoria',
     OLLAMA_URL: 'http://127.0.0.1:1',
     CADASTRO_ABERTO: 'true',
   }),
   db,
-  cifra: await criaCifra('z'.repeat(32)),
+  cifra: await createCipher('z'.repeat(32)),
 })
 afterAll(() => encerra())
 

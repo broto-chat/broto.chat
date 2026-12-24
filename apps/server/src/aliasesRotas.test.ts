@@ -4,8 +4,8 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { currentPath, legacyPath, RENAMED_ROUTES } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-aliases-')
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -25,15 +25,15 @@ const SO_LEITURA_AUTENTICADA = [
 ]
 const ROTAS_DE_WEBSOCKET = ['/api/machine/channel', '/api/machine/screen']
 
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', CADASTRO_ABERTO: 'true' }),
     db: new Db(),
-    cifra: await criaCifra('a'.repeat(32)),
+    cifra: await createCipher('a'.repeat(32)),
   })
   const r = await app.app.request('/api/account/signup', {
     method: 'POST',

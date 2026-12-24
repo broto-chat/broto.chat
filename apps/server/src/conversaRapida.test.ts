@@ -3,17 +3,17 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-rapida-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('x'.repeat(32)) })
+  app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('x'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()

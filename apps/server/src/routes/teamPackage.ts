@@ -8,11 +8,11 @@ import {
   snippetPackage,
 } from '@broto/types'
 import { z } from 'zod'
-import { exportaTime } from '../exportaTime'
+import { exportaTime } from '../exportTeam'
+import { githubFiles, readGithubLink, withTokenIfNeeded } from '../githubSkills'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
-import { aplica, cerebroDosImportados, contagem, planeja } from '../importaTime'
-import { arquivosDoGithub, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
+import { apply, count, importedBrain, planeja } from '../importTeam'
 
 export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: RouteContext) {
   const teamSchema = z.object({
@@ -57,19 +57,19 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
       pacote: snippetPackage(r.pacote),
       itens: items,
       deFora: r.pacote.deFora,
-      cerebro: cerebroDosImportados(db, ws),
+      cerebro: importedBrain(db, ws),
     })
   })
 
   w.post('/team/claude-code/github', async (c) => {
     exige(c, 'agentes.criar')
     const b = await body(c, z.object({ url: z.string().trim().min(1).max(500) }))
-    const link = leLinkDoGithub(b.url)
+    const link = readGithubLink(b.url)
     if (!link) throw new RequestError(400, 'Paste the link to a GitHub repository (github.com/owner/repo).')
-    let read: Awaited<ReturnType<typeof arquivosDoGithub>> & { comAppDoGithub: boolean }
+    let read: Awaited<ReturnType<typeof githubFiles>> & { comAppDoGithub: boolean }
     try {
-      read = await comTokenSePreciso(
-        (token) => arquivosDoGithub(link, claudeCodePath, 300, buscaGithub ?? fetch, token),
+      read = await withTokenIfNeeded(
+        (token) => githubFiles(link, claudeCodePath, 300, buscaGithub ?? fetch, token),
         () => tokenGithub(c.get('workspace').id),
       )
     } catch (error) {
@@ -95,12 +95,12 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
     const ws = c.get('workspace')
     const b = await body(c, teamSchema)
     const r = readTeam(b.arquivo)
-    const items = aplica(depsImport, ws, c.get('pessoa').id, {
+    const items = apply(depsImport, ws, c.get('pessoa').id, {
       pacote: r.pacote,
       escolha: b.escolha,
       cerebro: b.cerebro,
     })
-    return c.json({ itens: items, contagem: contagem(items) })
+    return c.json({ itens: items, contagem: count(items) })
   })
 
   w.get('/team/imported', (c) => {

@@ -8,42 +8,37 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
+import { domainWorkspaces } from '../addSsoRoutes'
 import {
-  abreSessao,
-  abreSessaoDoApp,
-  confereSenha,
-  fechaSessao,
-  hashDaSessao,
-  hashDoToken,
-  hashSenha,
+  browserName,
+  checkPassword,
+  closeSession,
+  hashOfToken,
+  hashPassword,
   linkTotp,
-  nomeDoNavegador,
-  novoSegredoTotp,
-  novoTokenPessoal,
-  passoTotp,
-  pessoaDoPedido,
+  newPersonalToken,
+  newTotpSecret,
+  openAppSession,
+  openSession,
+  requestPerson,
+  sessionHash,
+  totpStep,
 } from '../auth'
-import {
-  Bilhetes,
-  DURACAO_ENTRADA_LOCAL_MS,
-  entradaLocalLigada,
-  pedidoDoProprioComputador,
-  VALIDADE_TICKET_MS,
-} from '../entradaLocal'
-import type { Campos } from '../falha'
+import type { Fields } from '../failure'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr, translateInLanguage } from '../http/language'
 import { body, RequestError, requireJson } from '../http/request'
 import { name } from '../http/schemas'
-import { recusaComEspera } from '../limite'
+import { rejectWithWait } from '../limit'
 import {
-  BilhetesDePareamento,
-  DURACAO_SESSAO_CELULAR_MS,
-  enderecoDoPareamento,
-  VALIDADE_PAREAMENTO_MS,
-} from '../pareamento'
-import { workspacesDoDominio } from '../rotasSso'
-import { urlInsegura } from '../urlSegura'
+  LOCAL_SIGN_IN_DURATION_MS,
+  localSignInEnabled,
+  ownComputerRequest,
+  TICKET_VALIDITY_MS,
+  Tickets,
+} from '../localInput'
+import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
+import { urlInsegura } from '../safeUrl'
 
 export function accountRoutes({
   app,
@@ -62,7 +57,7 @@ export function accountRoutes({
   pedidosDeSenha,
 }: RouteContext) {
   const seed = async (w: Workspace, p: Person, language: WorkspaceLanguage) => {
-    const t = (text: string, fields?: Campos) => translateInLanguage(language, text, fields)
+    const t = (text: string, fields?: Fields) => translateInLanguage(language, text, fields)
     db.createConversation(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
@@ -125,7 +120,7 @@ export function accountRoutes({
     if (!invite && db.countPeople() > 0 && !openRegistration(cfg))
       throw new RequestError(403, 'This server only accepts new accounts by invitation.')
     if (db.personByEmail(b.email)) throw new RequestError(409, 'An account with that email already exists.')
-    const p = db.createPerson(b.email, b.nome, await hashSenha(b.senha))
+    const p = db.createPerson(b.email, b.nome, await hashPassword(b.senha))
     if (invite) {
       db.acceptInvite(invite.token, p.id)
       db.register({
@@ -136,7 +131,7 @@ export function accountRoutes({
         resumo: `${p.nome} joined the workspace`,
         dados: { conviteId: invite.id },
       })
-      abreSessao(c, db, p, seguro)
+      openSession(c, db, p, seguro)
       return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
     }
     const w = db.createWorkspace(b.workspace ?? `Time de ${b.nome.split(' ')[0]}`, p.id)
@@ -149,23 +144,23 @@ export function accountRoutes({
       resumo: `Created the workspace ${w.nome}`,
       dados: {},
     })
-    abreSessao(c, db, p, seguro)
+    openSession(c, db, p, seguro)
     return c.json({ pessoa: p, workspaces: db.workspacesOf(p.id) }, 201)
   })
 
   app.post('/api/account/sign-in', async (c) => {
     requireJson(c)
     const b = await body(c, z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }))
-    if (workspacesDoDominio(db, b.email).some((w) => w.ajustes.sso.exigir))
+    if (domainWorkspaces(db, b.email).some((w) => w.ajustes.sso.exigir))
       throw new RequestError(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
     const ipKey = ipDe(c)
     const emailKey = b.email.trim().toLowerCase()
-    const wait = Math.max(porIp.espera(ipKey), porConta.espera(emailKey), totp.espera(emailKey))
-    if (wait) return recusaComEspera(c, wait)
+    const wait = Math.max(porIp.wait(ipKey), porConta.wait(emailKey), totp.wait(emailKey))
+    if (wait) return rejectWithWait(c, wait)
     const p = db.personByEmail(b.email)
-    if (!p || !(await confereSenha(b.senha, p.senhaHash))) {
-      porIp.falhou(ipKey)
-      porConta.falhou(emailKey)
+    if (!p || !(await checkPassword(b.senha, p.senhaHash))) {
+      porIp.failed(ipKey)
+      porConta.failed(emailKey)
       throw new RequestError(401, 'Email or password is incorrect.')
     }
     if (p.totp) {
@@ -175,10 +170,10 @@ export function accountRoutes({
           401,
         )
       const secret = await cifra.decifra(p.totp).catch(() => '')
-      const step = passoTotp(secret, b.codigo, Date.now(), p.totpUltimoPasso)
+      const step = totpStep(secret, b.codigo, Date.now(), p.totpUltimoPasso)
       if (step === null || !db.spendTotpStep(p.id, step)) {
-        totp.falhou(emailKey)
-        porIp.falhou(ipKey)
+        totp.failed(emailKey)
+        porIp.failed(ipKey)
         return c.json(
           { erro: tr(c, 'That code is incorrect. Use the latest one.'), precisaCodigo: true },
           401,
@@ -188,7 +183,7 @@ export function accountRoutes({
     }
     porConta.acertou(emailKey)
     const { senhaHash: _, totp: __, ...pessoa } = p
-    abreSessao(c, db, pessoa, seguro)
+    openSession(c, db, pessoa, seguro)
     return c.json({ pessoa, workspaces: db.workspacesOf(p.id) })
   })
 
@@ -222,12 +217,12 @@ export function accountRoutes({
   ) => {
     const ipKey = ipDe(c)
     const emailKey = p.email.trim().toLowerCase()
-    const wait = Math.max(porIp.espera(ipKey), porConta.espera(emailKey), totp.espera(emailKey))
-    if (wait) return recusaComEspera(c, wait)
+    const wait = Math.max(porIp.wait(ipKey), porConta.wait(emailKey), totp.wait(emailKey))
+    if (wait) return rejectWithWait(c, wait)
     const credential = db.credentials(p.id)
-    if (!credential || !(await confereSenha(password, credential.senhaHash))) {
-      porIp.falhou(ipKey)
-      porConta.falhou(emailKey)
+    if (!credential || !(await checkPassword(password, credential.senhaHash))) {
+      porIp.failed(ipKey)
+      porConta.failed(emailKey)
       throw new RequestError(403, error)
     }
     if (code !== undefined && credential.totp) {
@@ -237,10 +232,10 @@ export function accountRoutes({
           401,
         )
       const secret = await cifra.decifra(credential.totp).catch(() => '')
-      const step = passoTotp(secret, code, Date.now(), credential.totpUltimoPasso)
+      const step = totpStep(secret, code, Date.now(), credential.totpUltimoPasso)
       if (step === null || !db.spendTotpStep(p.id, step)) {
-        totp.falhou(emailKey)
-        porIp.falhou(ipKey)
+        totp.failed(emailKey)
+        porIp.failed(ipKey)
         return c.json(
           { erro: tr(c, 'That code is incorrect. Use the latest one.'), precisaCodigo: true },
           401,
@@ -252,7 +247,7 @@ export function accountRoutes({
     return null
   }
 
-  const pairings = new BilhetesDePareamento()
+  const pairings = new PairingTickets()
   app.post('/api/account/password', async (c) => {
     const p = eu(c)
     const b = await body(
@@ -266,10 +261,10 @@ export function accountRoutes({
     )
     const reject = await checkAgain(c, p, b.atual, 'The current password is incorrect.', b.codigo ?? '')
     if (reject) return reject
-    db.updatePerson(p.id, { senhaHash: await hashSenha(b.nova) })
-    pedidosDeSenha.esquece(p.id)
-    pairings.cancelaDe(p.id)
-    db.closeOtherSessions(p.id, hashDaSessao(c))
+    db.updatePerson(p.id, { senhaHash: await hashPassword(b.nova) })
+    pedidosDeSenha.forget(p.id)
+    pairings.cancelFor(p.id)
+    db.closeOtherSessions(p.id, sessionHash(c))
     const deletedTokens = b.apagarTokens ? db.deleteTokens(p.id) : 0
     return c.json({ ok: true, tokensApagados: deletedTokens, tokensMantidos: db.tokensAccount(p.id) })
   })
@@ -316,14 +311,14 @@ export function accountRoutes({
         },
         409,
       )
-    pedidosDeSenha.esquece(p.id)
-    fechaSessao(c, db)
+    pedidosDeSenha.forget(p.id)
+    closeSession(c, db)
     return c.json({ ok: true })
   })
 
   app.get('/api/account/sessions', (c) => {
     const p = eu(c)
-    return c.json(db.sessionsOf(p.id, hashDaSessao(c)))
+    return c.json(db.sessionsOf(p.id, sessionHash(c)))
   })
 
   app.delete('/api/account/sessions/:id', (c) => {
@@ -335,14 +330,14 @@ export function accountRoutes({
   app.post('/api/account/tokens', async (c) => {
     const p = eu(c)
     const b = await body(c, z.object({ nome: z.string().trim().min(1).max(80) }))
-    const token = novoTokenPessoal()
-    db.createSession(hashDoToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
+    const token = newPersonalToken()
+    db.createSession(hashOfToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
     return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
   })
 
   app.post('/api/account/two-factor/start', (c) => {
     const p = eu(c)
-    const secret = novoSegredoTotp()
+    const secret = newTotpSecret()
     return c.json({ segredo: secret, link: linkTotp(secret, p.email) })
   })
 
@@ -352,17 +347,17 @@ export function accountRoutes({
     if (db.credentials(p.id)?.totp)
       throw new RequestError(409, '2FA is already on. Turn it off before changing the authenticator.')
     const key = p.email.trim().toLowerCase()
-    const wait = totp.espera(key)
-    if (wait) return recusaComEspera(c, wait)
-    const step = passoTotp(b.segredo, b.codigo)
+    const wait = totp.wait(key)
+    if (wait) return rejectWithWait(c, wait)
+    const step = totpStep(b.segredo, b.codigo)
     if (step === null) {
-      totp.falhou(key)
+      totp.failed(key)
       throw new RequestError(400, 'That code is incorrect. Try the next one.')
     }
     totp.acertou(key)
     db.updatePerson(p.id, { totp: await cifra.cifra(b.segredo) })
     db.spendTotpStep(p.id, step)
-    pairings.cancelaDe(p.id)
+    pairings.cancelFor(p.id)
     return c.json(db.person(p.id))
   })
 
@@ -371,7 +366,7 @@ export function accountRoutes({
     const b = await body(c, z.object({ senha: z.string(), codigo: z.string().max(20).optional() }))
     const reject = await checkAgain(c, p, b.senha, 'The password is incorrect.', b.codigo ?? '')
     if (reject) return reject
-    pairings.cancelaDe(p.id)
+    pairings.cancelFor(p.id)
     return c.json(db.updatePerson(p.id, { totp: null }))
   })
 
@@ -391,26 +386,26 @@ export function accountRoutes({
     return c.json(w, 201)
   })
 
-  const tickets = new Bilhetes()
-  const openLocalSignIn = (c: Context) => entradaLocalLigada(cfg) && pedidoDoProprioComputador(c)
+  const tickets = new Tickets()
+  const openLocalSignIn = (c: Context) => localSignInEnabled(cfg) && ownComputerRequest(c)
   app.post('/api/system/local-sign-in', (c) => {
     doApp(c)
     if (!openLocalSignIn(c)) throw new RequestError(404, 'Not found.')
-    return c.json({ bilhete: tickets.emite(), validadeS: VALIDADE_TICKET_MS / 1000 })
+    return c.json({ bilhete: tickets.issue(), validadeS: TICKET_VALIDITY_MS / 1000 })
   })
   app.get('/api/account/sign-in-this-computer', (c) => c.json({ disponivel: openLocalSignIn(c) }))
   app.post('/api/account/sign-in-this-computer', async (c) => {
     if (!openLocalSignIn(c)) throw new RequestError(404, 'Not found.')
     const ipKey = ipDe(c)
-    const wait = porIp.espera(ipKey)
-    if (wait) return recusaComEspera(c, wait)
+    const wait = porIp.wait(ipKey)
+    if (wait) return rejectWithWait(c, wait)
     const b = await body(c, z.object({ bilhete: z.string().min(1).max(200) }))
-    const owner = tickets.gasta(b.bilhete) ? db.oldestPerson() : null
+    const owner = tickets.spend(b.bilhete) ? db.oldestPerson() : null
     if (!owner) {
-      porIp.falhou(ipKey)
+      porIp.failed(ipKey)
       throw new RequestError(401, 'Invalid or expired ticket.')
     }
-    abreSessao(c, db, owner, seguro, { duracaoMs: DURACAO_ENTRADA_LOCAL_MS, nome: 'Este computador' })
+    openSession(c, db, owner, seguro, { duracaoMs: LOCAL_SIGN_IN_DURATION_MS, nome: 'Este computador' })
     for (const w of db.workspacesOf(owner.id))
       db.register({
         workspaceId: w.id,
@@ -420,7 +415,7 @@ export function accountRoutes({
         resumo: `${owner.nome} signed in on this computer, without a password`,
         dados: {
           origem: 'loopback',
-          validadeH: DURACAO_ENTRADA_LOCAL_MS / 3600_000,
+          validadeH: LOCAL_SIGN_IN_DURATION_MS / 3600_000,
           ...(owner.doisFatores ? { totpPulado: true } : {}),
         },
       })
@@ -428,40 +423,40 @@ export function accountRoutes({
   })
 
   app.post('/api/account/pair-phone', (c) => {
-    const p = pessoaDoPedido(c, db)
-    if (!p || !hashDaSessao(c)) throw new RequestError(401, 'Sign in to your account.')
-    const ticket = pairings.emite(p.id)
+    const p = requestPerson(c, db)
+    if (!p || !sessionHash(c)) throw new RequestError(401, 'Sign in to your account.')
+    const ticket = pairings.issue(p.id)
     return c.json({
       bilhete: ticket,
-      url: enderecoDoPareamento(cfg.PUBLIC_URL, ticket),
-      validadeS: VALIDADE_PAREAMENTO_MS / 1000,
+      url: pairingAddress(cfg.PUBLIC_URL, ticket),
+      validadeS: PAIRING_VALIDITY_MS / 1000,
     })
   })
   app.post('/api/account/pair-phone/view', async (c) => {
     requireJson(c)
     const ipKey = ipDe(c)
-    const wait = Math.max(porIp.espera(ipKey), porVerPareamento.espera(ipKey))
-    if (wait) return recusaComEspera(c, wait)
-    porVerPareamento.falhou(ipKey)
+    const wait = Math.max(porIp.wait(ipKey), porVerPareamento.wait(ipKey))
+    if (wait) return rejectWithWait(c, wait)
+    porVerPareamento.failed(ipKey)
     const b = await body(c, z.object({ bilhete: z.string().min(1).max(200) }))
-    const v = pairings.espia(b.bilhete)
+    const v = pairings.spy(b.bilhete)
     const person = v ? db.person(v.pessoaId) : null
     if (!v || !person) {
-      porIp.falhou(ipKey)
+      porIp.failed(ipKey)
       throw new RequestError(401, 'Invalid or expired ticket.')
     }
     return c.json({
       nome: person.nome,
-      dispositivo: nomeDoNavegador(c.req.header('user-agent') ?? ''),
+      dispositivo: browserName(c.req.header('user-agent') ?? ''),
       restaS: v.restaS,
-      validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000,
+      validadeDias: PHONE_SESSION_DURATION_MS / 86_400_000,
     })
   })
   app.post('/api/account/pair-phone/sign-in', async (c) => {
     requireJson(c)
     const ipKey = ipDe(c)
-    const wait = porIp.espera(ipKey)
-    if (wait) return recusaComEspera(c, wait)
+    const wait = porIp.wait(ipKey)
+    if (wait) return rejectWithWait(c, wait)
     const b = await body(
       c,
       z.object({
@@ -470,24 +465,24 @@ export function accountRoutes({
         aparelho: z.string().trim().max(60).optional(),
       }),
     )
-    const owner = pairings.gasta(b.bilhete)
+    const owner = pairings.spend(b.bilhete)
     const person = owner ? db.person(owner) : null
     if (!person) {
-      porIp.falhou(ipKey)
+      porIp.failed(ipKey)
       throw new RequestError(401, 'Invalid or expired ticket.')
     }
     const session = b.app
-      ? abreSessaoDoApp(
+      ? openAppSession(
           db,
           person,
-          DURACAO_SESSAO_CELULAR_MS,
+          PHONE_SESSION_DURATION_MS,
           `broto app: ${[...(b.aparelho ?? '')].filter((ch) => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127).join('') || 'phone'}`,
         )
       : null
     if (!session)
-      abreSessao(c, db, person, seguro, {
-        duracaoMs: DURACAO_SESSAO_CELULAR_MS,
-        nome: `Celular: ${nomeDoNavegador(c.req.header('user-agent') ?? '')}`,
+      openSession(c, db, person, seguro, {
+        duracaoMs: PHONE_SESSION_DURATION_MS,
+        nome: `Celular: ${browserName(c.req.header('user-agent') ?? '')}`,
       })
     for (const w of db.workspacesOf(person.id))
       db.register({
@@ -496,7 +491,7 @@ export function accountRoutes({
         atorTipo: 'person',
         atorId: person.id,
         resumo: `${person.nome} paired a phone by QR`,
-        dados: { validadeDias: DURACAO_SESSAO_CELULAR_MS / 86_400_000, app: !!session },
+        dados: { validadeDias: PHONE_SESSION_DURATION_MS / 86_400_000, app: !!session },
       })
     return c.json({
       pessoa: person,
@@ -506,14 +501,14 @@ export function accountRoutes({
   })
 
   app.post('/api/account/sign-out', (c) => {
-    const who = pessoaDoPedido(c, db)
-    if (who) pairings.cancelaDe(who.id)
-    fechaSessao(c, db)
+    const who = requestPerson(c, db)
+    if (who) pairings.cancelFor(who.id)
+    closeSession(c, db)
     return c.json({ ok: true })
   })
 
   app.get('/api/account', (c) => {
-    const p = pessoaDoPedido(c, db)
+    const p = requestPerson(c, db)
     if (!p) return c.json({ pessoa: null, primeiroAcesso: db.countPeople() === 0 })
     const workspaces = db.workspacesOf(p.id)
     const withoutHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')

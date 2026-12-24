@@ -1,0 +1,11 @@
+export const SECRETS = [
+  'ANTHROPIC_API_KEY',
+  'OPENAI_API_KEY',
+  'OPENAI_BASE_URL',
+  'OLLAMA_URL',
+  'VOZ_URL',
+  'VOZ_API_KEY',
+  'VOZ_MODELO',
+  'BRAVE_API_KEY',
+  'SEARXNG_URL',
+] as const

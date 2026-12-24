@@ -2,12 +2,12 @@ import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { Motor } from '@broto/engine'
 import { describeError } from '@broto/types'
-import type { Central } from '../eventos'
-import type { CentralMaquinas } from '../maquinas'
+import type { Clocks } from '../clocks'
+import { DiskLock, inGb, lockText } from '../diskLock'
+import type { Central } from '../events'
+import type { readDisk } from '../health'
+import type { CentralMachines } from '../machines'
 import type { Log } from '../observabilidade'
-import type { Relogios } from '../relogios'
-import type { lerDisco } from '../saude'
-import { emGb, TravaDeDisco, textoDaTrava } from '../travaDeDisco'
 
 export interface DiskLockDeps {
   db: Db
@@ -15,9 +15,9 @@ export interface DiskLockDeps {
   central: Central
   log: Log
   motor: Motor
-  maquinas: CentralMaquinas
-  relogios: Relogios
-  disco?: typeof lerDisco
+  maquinas: CentralMachines
+  relogios: Clocks
+  disco?: typeof readDisk
 }
 
 export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogios, disco }: DiskLockDeps) {
@@ -42,10 +42,10 @@ export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogio
         }
       }
   }
-  const diskLock = new TravaDeDisco({
+  const diskLock = new DiskLock({
     ler: () => disco?.(cfg.DATA_DIR) ?? null,
     aoTravar: (free) => {
-      const stopped = motor.lock(textoDaTrava(free))
+      const stopped = motor.lock(lockText(free))
       log.warn('disco quase cheio: agentes parados', { livre: free, paradas: stopped.length })
       for (const w of db.allWorkspaces()) {
         db.register({
@@ -53,10 +53,10 @@ export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogio
           tipo: 'servidor.disco_travado',
           atorTipo: 'system',
           atorId: null,
-          resumo: `Disk almost full (${emGb(free)} free): agents stopped until space is freed`,
+          resumo: `Disk almost full (${inGb(free)} free): agents stopped until space is freed`,
           dados: { livre: free, paradas: stopped.filter((e) => e.workspaceId === w.id).length },
         })
-        central.avisa(w.id, { tipo: 'disco', ...diskLock.estado })
+        central.notify(w.id, { tipo: 'disco', ...diskLock.estado })
       }
       toProcessesInDisk().catch((e) =>
         log.warn('stop processes on the disk lock', { erro: describeError(e) }),
@@ -70,15 +70,15 @@ export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogio
           tipo: 'servidor.disco_destravado',
           atorTipo: 'system',
           atorId: null,
-          resumo: `Space is back (${emGb(free)} free): agents resume from where they stopped`,
+          resumo: `Space is back (${inGb(free)} free): agents resume from where they stopped`,
           dados: { livre: free },
         })
-        central.avisa(w.id, { tipo: 'disco', ...diskLock.estado })
+        central.notify(w.id, { tipo: 'disco', ...diskLock.estado })
       }
       motor.unlock()
     },
   })
-  diskLock.confere()
-  relogios.aCada(() => diskLock.confere(), 30_000)
+  diskLock.check()
+  relogios.aCada(() => diskLock.check(), 30_000)
   return diskLock
 }

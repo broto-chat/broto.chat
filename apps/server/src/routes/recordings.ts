@@ -1,10 +1,10 @@
 import { filterSteps, redact, STEP_TYPES, stepInstruction } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { laco } from '../enderecoLocal'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
 import { skillSchema } from '../http/schemas'
+import { loop } from '../localAddress'
 
 export function recordingsRoutes({ w, cfg, db, avisa }: RouteContext) {
   const localOnly = () => {
@@ -12,7 +12,7 @@ export function recordingsRoutes({ w, cfg, db, avisa }: RouteContext) {
     try {
       host = new URL(cfg.PUBLIC_URL).hostname
     } catch {}
-    if (!laco(host)) throw new RequestError(403, "Recording a task only works on this machine's server.")
+    if (!loop(host)) throw new RequestError(403, "Recording a task only works on this machine's server.")
   }
 
   const recordingSchema = z.object({

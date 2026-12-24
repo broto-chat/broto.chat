@@ -4,17 +4,17 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import type { Notice } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { avisoVisivel, type VisaoDoAviso } from './avisoVisivel'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { type NoticeView, visibleNotice } from './visibleNotice'
 
 const dir = temporaryFolder('broto-eventos-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -97,7 +97,7 @@ describe('/events only delivers what the person sees (#593)', () => {
 
     const r = await ana('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'SEGREDO-DA-DM' })
     expect(r.status).toBeLessThan(300)
-    app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: dm.agenteId ?? 'ag' })
+    app.central.notify(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: dm.agenteId ?? 'ag' })
     // um canal com todos: a Bia recebe esse aviso, então tudo o que veio antes já passou pela fila dela
     expect((await ana('POST', `/api/w/${ws}/conversations`, { nome: 'geral-dois' })).status).toBe(201)
 
@@ -147,8 +147,8 @@ describe('/events only delivers what the person sees (#593)', () => {
     const sseAna = await ana.ouve(ws)
     await sseBia.le('pronto')
     await sseAna.le('pronto')
-    app.central.avisa(ws, { tipo: 'execucao', execucao: e })
-    app.central.avisa(ws, { tipo: 'aprovacao', aprovacao: ap })
+    app.central.notify(ws, { tipo: 'execucao', execucao: e })
+    app.central.notify(ws, { tipo: 'aprovacao', aprovacao: ap })
     const daAna = await sseAna.le('RESUMO-SECRETO')
     const daBia = await sseBia.le(`"id":"${ap.id}"`)
     await sseAna.fecha()
@@ -257,7 +257,7 @@ describe('/events only delivers what the person sees (#593)', () => {
     const dm = estado.conversas.find((c: Json) => c.tipo !== 'channel')
     const sse = await bia.ouve(ws)
     await sse.le('pronto')
-    app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
+    app.central.notify(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
     const geral = await ana('POST', `/api/w/${ws}/conversations`, { nome: 'canal-retoma-1' })
     expect(geral.status).toBe(201)
     const vistos = await sse.le('canal-retoma-1')
@@ -266,7 +266,7 @@ describe('/events only delivers what the person sees (#593)', () => {
     const id1 = /^id: (\S+)$/m.exec(bloco)?.[1] ?? ''
     expect(id1).not.toBe('')
     // a Bia "caiu" depois do canal 1; enquanto isso saem um aviso reservado e um canal 2
-    app.central.avisa(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
+    app.central.notify(ws, { tipo: 'escopo', conversaId: dm.id, agenteId: 'ag' })
     expect((await ana('POST', `/api/w/${ws}/conversations`, { nome: 'canal-retoma-2' })).status).toBe(201)
     const volta = await bia.ouve(ws, id1)
     const texto = await volta.le('canal-retoma-2')
@@ -304,7 +304,7 @@ describe('/events only delivers what the person sees (#593)', () => {
 })
 
 describe('avisoVisivel', () => {
-  const restrita: VisaoDoAviso = {
+  const restrita: NoticeView = {
     pessoaId: 'p1',
     tudo: false,
     ve: (id) => id === 'ag-meu',
@@ -319,10 +319,10 @@ describe('avisoVisivel', () => {
   const com = (tipo: string, chave: string, x: object) => ({ tipo, [chave]: x }) as unknown as Notice
 
   test('message and conversation only for whoever takes part', () => {
-    expect(avisoVisivel(msg('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
-    expect(avisoVisivel(msg('c-outra'), restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(msg('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
+    expect(visibleNotice(msg('c-outra'), restrita, participa, semExecucao)).toBeNull()
     expect(
-      avisoVisivel(
+      visibleNotice(
         com('conversa', 'conversa', { id: 'c-outra', nome: 'x' }),
         restrita,
         participa,
@@ -330,7 +330,7 @@ describe('avisoVisivel', () => {
       ),
     ).toBeNull()
     expect(
-      avisoVisivel(com('conversa', 'conversa', { id: 'c-minha' }), restrita, participa, semExecucao),
+      visibleNotice(com('conversa', 'conversa', { id: 'c-minha' }), restrita, participa, semExecucao),
     ).not.toBeNull()
   })
 
@@ -340,12 +340,12 @@ describe('avisoVisivel', () => {
       removida: true,
       conversa: { id: 'c-apagada', nome: 'segredo', descricao: 'd' },
     }
-    const r = avisoVisivel(a as unknown as Notice, restrita, participa, semExecucao) as Json
+    const r = visibleNotice(a as unknown as Notice, restrita, participa, semExecucao) as Json
     expect(r.conversa.id).toBe('c-apagada')
     expect(JSON.stringify(r)).not.toContain('segredo')
     // removida de uma conversa que ainda existe e a pessoa não participa: nada
     expect(
-      avisoVisivel(
+      visibleNotice(
         { ...a, conversa: { id: 'c-outra' } } as unknown as Notice,
         restrita,
         participa,
@@ -356,11 +356,11 @@ describe('avisoVisivel', () => {
 
   test('conversation scope only for whoever takes part', () => {
     const esc = (conversaId: string) => ({ tipo: 'escopo', conversaId, agenteId: 'ag-meu' }) as Notice
-    expect(avisoVisivel(esc('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
-    expect(avisoVisivel(esc('c-outra'), restrita, participa, semExecucao)).toBeNull()
-    expect(avisoVisivel(esc('c-apagada'), restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(esc('c-minha'), restrita, participa, semExecucao)).not.toBeNull()
+    expect(visibleNotice(esc('c-outra'), restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(esc('c-apagada'), restrita, participa, semExecucao)).toBeNull()
     const deOutroAgente = { tipo: 'escopo', conversaId: 'c-minha', agenteId: 'ag-outro' } as Notice
-    expect(avisoVisivel(deOutroAgente, restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(deOutroAgente, restrita, participa, semExecucao)).toBeNull()
   })
 
   test('the rest follows the agent scope, like the routes', () => {
@@ -383,7 +383,7 @@ describe('avisoVisivel', () => {
       [{ tipo: 'membros' }, true],
     ]
     for (const [a, ok] of casos)
-      expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, ok])
+      expect([a.tipo, visibleNotice(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, ok])
   })
 
   test('run and request of another person conversation go out reserved; whoever decides sees the request (#662)', () => {
@@ -399,18 +399,18 @@ describe('avisoVisivel', () => {
       erro: 'X-SEGREDO',
       estado: 'running',
     }
-    const r = avisoVisivel(com('execucao', 'execucao', ex), restrita, participa, semExecucao) as Json
+    const r = visibleNotice(com('execucao', 'execucao', ex), restrita, participa, semExecucao) as Json
     expect(r.execucao).toMatchObject({ id: 'e1', agenteId: 'ag-meu', estado: 'running', reservada: true })
     expect(JSON.stringify(r)).not.toContain('SEGREDO')
     expect(JSON.stringify(r)).not.toContain('c-outra')
-    const minha = avisoVisivel(
+    const minha = visibleNotice(
       com('execucao', 'execucao', { ...ex, conversaId: 'c-minha' }),
       restrita,
       participa,
       semExecucao,
     ) as Json
     expect(minha.execucao.pedido).toBe('X-SEGREDO')
-    const semConversa = avisoVisivel(
+    const semConversa = visibleNotice(
       com('execucao', 'execucao', { ...ex, conversaId: null }),
       restrita,
       participa,
@@ -430,17 +430,17 @@ describe('avisoVisivel', () => {
       motivo: 'X-SEGREDO',
       estado: 'pending',
     }
-    const ra = avisoVisivel(com('aprovacao', 'aprovacao', ap), restrita, participa, semExecucao) as Json
+    const ra = visibleNotice(com('aprovacao', 'aprovacao', ap), restrita, participa, semExecucao) as Json
     expect(ra.aprovacao).toMatchObject({ id: 'a1', agenteId: 'ag-meu', estado: 'pending', reservada: true })
     expect(JSON.stringify(ra)).not.toContain('SEGREDO')
-    const decide: VisaoDoAviso = { ...restrita, decide: (id) => id === 'ag-outro' || id === 'ag-meu' }
+    const decide: NoticeView = { ...restrita, decide: (id) => id === 'ag-outro' || id === 'ag-meu' }
     expect(
-      (avisoVisivel(com('aprovacao', 'aprovacao', ap), decide, participa, semExecucao) as Json).aprovacao
+      (visibleNotice(com('aprovacao', 'aprovacao', ap), decide, participa, semExecucao) as Json).aprovacao
         .resumo,
     ).toBe('X-SEGREDO')
     // quem decide recebe o pedido mesmo de agente fora do escopo dele
     expect(
-      avisoVisivel(
+      visibleNotice(
         com('aprovacao', 'aprovacao', { ...ap, agenteId: 'ag-outro' }),
         decide,
         participa,
@@ -450,7 +450,7 @@ describe('avisoVisivel', () => {
   })
 
   test('scheduled message only for who wrote it; meeting and its notices only for who recorded it', () => {
-    const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
+    const tudo: NoticeView = { ...restrita, tudo: true, ve: () => true, auditoria: true }
     const de = (pessoaId: string): Notice[] => [
       com('agendada', 'agendada', { pessoaId, conversaId: 'c-minha' }),
       com('reuniao', 'reuniao', { pessoaId }),
@@ -459,9 +459,9 @@ describe('avisoVisivel', () => {
       { tipo: 'reuniao-comecando', pessoaId, evento: {} } as unknown as Notice,
     ]
     for (const a of de('p1'))
-      expect([a.tipo, avisoVisivel(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, true])
+      expect([a.tipo, visibleNotice(a, restrita, participa, semExecucao) !== null]).toEqual([a.tipo, true])
     for (const a of de('p2'))
-      expect([a.tipo, avisoVisivel(a, tudo, participa, semExecucao) !== null]).toEqual([a.tipo, false])
+      expect([a.tipo, visibleNotice(a, tudo, participa, semExecucao) !== null]).toEqual([a.tipo, false])
   })
 
   test('deleted department goes to everyone with only the id; live department only to whoever sees it', () => {
@@ -473,7 +473,7 @@ describe('avisoVisivel', () => {
       responsavelId: 'p9',
       criadoEm: 1,
     }
-    const r = avisoVisivel(
+    const r = visibleNotice(
       { tipo: 'setor', removido: true, setor } as unknown as Notice,
       restrita,
       participa,
@@ -481,27 +481,27 @@ describe('avisoVisivel', () => {
     ) as Json
     expect(r.setor).toMatchObject({ id: 's2', nome: '', responsavelId: null })
     expect(JSON.stringify(r)).not.toContain('SEGREDO')
-    expect(avisoVisivel(com('setor', 'setor', setor), restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(com('setor', 'setor', setor), restrita, participa, semExecucao)).toBeNull()
     expect(
-      avisoVisivel(com('setor', 'setor', { ...setor, id: 's1' }), restrita, participa, semExecucao),
+      visibleNotice(com('setor', 'setor', { ...setor, id: 's1' }), restrita, participa, semExecucao),
     ).not.toBeNull()
   })
 
   test('the disk lock reaches everyone', () => {
     const disco = { tipo: 'disco', travado: true, desde: 1, livre: 0, total: 1, destravaCom: 1 } as Notice
-    expect(avisoVisivel(disco, restrita, participa, semExecucao)).toBe(disco)
+    expect(visibleNotice(disco, restrita, participa, semExecucao)).toBe(disco)
   })
 
   test('type outside the list is not delivered', () => {
     const estranho = { tipo: 'broto-prefs', pessoaId: 'p1', prefs: {} } as unknown as Notice
-    expect(avisoVisivel(estranho, restrita, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(estranho, restrita, participa, semExecucao)).toBeNull()
   })
 
   test('scope all sees the agents, but not other people conversations', () => {
-    const tudo: VisaoDoAviso = { ...restrita, tudo: true, ve: () => true, auditoria: true }
+    const tudo: NoticeView = { ...restrita, tudo: true, ve: () => true, auditoria: true }
     expect(
-      avisoVisivel(com('memoria', 'memoria', { agenteId: 'ag-outro' }), tudo, participa, semExecucao),
+      visibleNotice(com('memoria', 'memoria', { agenteId: 'ag-outro' }), tudo, participa, semExecucao),
     ).not.toBeNull()
-    expect(avisoVisivel(msg('c-outra'), tudo, participa, semExecucao)).toBeNull()
+    expect(visibleNotice(msg('c-outra'), tudo, participa, semExecucao)).toBeNull()
   })
 })

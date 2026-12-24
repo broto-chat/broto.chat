@@ -2,11 +2,11 @@ import { AttachmentTable } from '@broto/db/skillAttachments'
 import { nomeDeHabilidade } from '@broto/engine'
 import { forSkillMd, type Id, ofSkillMd } from '@broto/types'
 import { z } from 'zod'
+import { findSkills, readGithubLink, withTokenIfNeeded } from '../githubSkills'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { skillSchema } from '../http/schemas'
-import { achaSkills, comTokenSePreciso, leLinkDoGithub } from '../skillsDoGithub'
 
 export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteContext) {
   w.get('/skills', (c) => c.json(db.skills(c.get('workspace').id, true)))
@@ -64,7 +64,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
   })
 
   const skillsLink = (url: string) => {
-    const link = leLinkDoGithub(url)
+    const link = readGithubLink(url)
     if (!link)
       throw new RequestError(
         400,
@@ -75,8 +75,8 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
   const findInGithub = async (url: string, ws: Id) => {
     const link = skillsLink(url)
     try {
-      return await comTokenSePreciso(
-        (token) => achaSkills(link, buscaGithub ?? fetch, token),
+      return await withTokenIfNeeded(
+        (token) => findSkills(link, buscaGithub ?? fetch, token),
         () => tokenGithub(ws),
       )
     } catch (error) {

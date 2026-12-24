@@ -8,14 +8,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { type Cifra, criaCifra } from './cifra'
+import { createApp } from './app'
+import { type Cipher, createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-cabecalhos-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
-let cifra: Cifra
+let app: ReturnType<typeof createApp>
+let cifra: Cipher
 let cookie = ''
 let ws = ''
 
@@ -38,9 +38,9 @@ const pede = async (
 }
 
 beforeAll(async () => {
-  cifra = await criaCifra('x'.repeat(32))
+  cifra = await createCipher('x'.repeat(32))
   // sem rede: abrir a conexão falha na hora, a conexão fica criada em erro
-  app = criaApp({
+  app = createApp({
     config: cfg,
     db: banco,
     cifra,

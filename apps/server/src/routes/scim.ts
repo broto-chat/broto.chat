@@ -9,10 +9,10 @@ import {
   type TeamMember,
 } from '@broto/types'
 import type { Context, Env, Hono } from 'hono'
-import { hashSenha } from '../auth'
+import { hashPassword } from '../auth'
 import type { RouteContext } from '../http/context'
-import { hashTokenScim, novoTokenScim } from '../scim'
-import { aleatorio, dominioDe } from '../sso'
+import { hashTokenScim, newTokenScim } from '../scim'
+import { domainOf, random } from '../sso'
 
 type Json = Record<string, unknown>
 
@@ -255,14 +255,14 @@ function addScimRoutes<E extends Env>(d: {
       const existing = db.personByEmail(email)
       if (existing && db.member(ws.id, existing.id))
         throw new ScimError(409, 'That person is already on the team.', 'uniqueness')
-      if (existing && db.ssoDomainOwner(dominioDe(email)) !== ws.id)
+      if (existing && db.ssoDomainOwner(domainOf(email)) !== ws.id)
         throw new ScimError(
           403,
           'That account already exists and this workspace has not proven the email domain.',
         )
       const p = existing
         ? (db.person(existing.id) as Person)
-        : db.createPerson(email, nameOf(b, email), await hashSenha(aleatorio(32)))
+        : db.createPerson(email, nameOf(b, email), await hashPassword(random(32)))
       if (!existing) db.enableSso(ws.id, p.id, { origem: '', sujeito: '', dona: true })
       if (b.active !== false) enable(ws.id, p)
       return scim(c, user(ws.id, p, db.member(ws.id, p.id)), 201)
@@ -455,7 +455,7 @@ export function scimRoutes({ app, w, cfg, db, exige, avisa }: RouteContext) {
   w.post('/scim/token', (c) => {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
-    const token = novoTokenScim()
+    const token = newTokenScim()
     db.setTokenScim(ws.id, hashTokenScim(token))
     db.register({
       workspaceId: ws.id,

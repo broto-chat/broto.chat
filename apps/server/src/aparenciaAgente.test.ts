@@ -8,17 +8,17 @@ import {
   BROTO_COLORS,
   BROTO_HATS,
 } from '@broto/types'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
-const { app, encerra } = criaApp({
+const { app, encerra } = createApp({
   config: config({
     DATA_DIR: '/tmp/broto-aparencia',
     OLLAMA_URL: 'http://127.0.0.1:1',
     CADASTRO_ABERTO: 'true',
   }),
   db: new Db(),
-  cifra: await criaCifra('q'.repeat(32)),
+  cifra: await createCipher('q'.repeat(32)),
 })
 afterAll(() => encerra())
 

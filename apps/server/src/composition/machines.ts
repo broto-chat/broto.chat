@@ -2,11 +2,11 @@ import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { Motor } from '@broto/engine'
 import { canApprove, describeError, type Id, type Notice, permissionsOf, type Workspace } from '@broto/types'
-import type { Cifra } from '../cifra'
-import { laco } from '../enderecoLocal'
-import type { Central } from '../eventos'
+import type { Cipher } from '../cipher'
+import type { Central } from '../events'
 import type { Permissions } from '../http/context'
-import { CentralMaquinas, hashToken, novoToken } from '../maquinas'
+import { loop } from '../localAddress'
+import { CentralMachines, hashToken, newToken } from '../machines'
 import type { Log } from '../observabilidade'
 
 export function createAgentDecider(db: Db, contextOf: Permissions['contextoDe']) {
@@ -32,9 +32,9 @@ export interface DepsMachines {
 }
 
 export function createMachines({ db, cfg, central, log, motor, quemDecideAgente }: DepsMachines) {
-  return new CentralMaquinas({
+  return new CentralMachines({
     db,
-    avisa: (ws, a) => central.avisa(ws, a),
+    avisa: (ws, a) => central.notify(ws, a),
     enderecoInterno: () => cfg.ENDERECO_INTERNO ?? `http://localhost:${cfg.PORT}`,
     dataDir: cfg.DATA_DIR,
     programaMaquina: cfg.MAQUINA_BIN,
@@ -58,7 +58,7 @@ export function createMachines({ db, cfg, central, log, motor, quemDecideAgente 
         return (
           o.origin === new URL(cfg.PUBLIC_URL).origin ||
           (host !== null && o.host === host) ||
-          (laco(new URL(cfg.PUBLIC_URL).hostname) && laco(o.hostname))
+          (loop(new URL(cfg.PUBLIC_URL).hostname) && loop(o.hostname))
         )
       } catch {
         return false
@@ -70,9 +70,9 @@ export function createMachines({ db, cfg, central, log, motor, quemDecideAgente 
 export interface TeamDepsMachine {
   db: Db
   cfg: Config
-  cifra: Cifra
+  cifra: Cipher
   log: Log
-  maquinas: CentralMaquinas
+  maquinas: CentralMachines
   avisa: (ws: Id, a: Notice) => void
 }
 
@@ -81,14 +81,14 @@ export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: Team
   const createServerMachine = async (wsId: Id): Promise<Id | null> => {
     let m = db.machines(wsId).find((x) => x.tipo === 'server')
     if (!m) {
-      const token = novoToken()
+      const token = newToken()
       const fresh = db.createMachine(
         { workspaceId: wsId, nome: 'Este servidor', tipo: 'server' },
         hashToken(token),
       )
       try {
         db.saveSecret(wsId, `maquina:${fresh.id}`, await cifra.cifra(token))
-        maquinas.ligaNoServidor(fresh, token)
+        maquinas.enableInServer(fresh, token)
       } catch (e) {
         db.deleteMachine(fresh.id)
         log.warn('team machine', { erro: describeError(e) })
@@ -126,7 +126,7 @@ export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: Team
       for (const m of db.machines(w.id)) {
         if (m.tipo !== 'server') continue
         const t = db.secret(w.id, `maquina:${m.id}`)
-        if (t) maquinas.ligaNoServidor(m, await cifra.decifra(t))
+        if (t) maquinas.enableInServer(m, await cifra.decifra(t))
       }
   }
   return { maquinaDoTime: teamMachine, religaMaquinas: reconnectMachines }

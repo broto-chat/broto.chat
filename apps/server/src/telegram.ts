@@ -1,30 +1,25 @@
 import type { Db } from '@broto/db'
 import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/types'
-import { hashDoToken, novoTokenPessoal } from './auth'
-import type { Campos } from './falha'
+import { hashOfToken, newPersonalToken } from './auth'
+import type { Fields } from './failure'
 import { personLanguage, translateInLanguage } from './http/language'
 
-type Cifra = { cifra(t: string): Promise<string>; decifra(t: string): Promise<string> }
+type Cipher = { cifra(t: string): Promise<string>; decifra(t: string): Promise<string> }
 
 export interface DepsTelegram {
   db: Db
-  cifra: Cifra
-  chamaApi: (
-    metodo: string,
-    caminho: string,
-    tokenPessoalDaPessoa: string,
-    corpo?: unknown,
-  ) => Promise<Response>
+  cifra: Cipher
+  chamaApi: (method: string, path: string, personPersonalToken: string, body?: unknown) => Promise<Response>
   publicUrl: string
   fetch?: typeof fetch
   pausaEntreTentativasMs?: number
 }
 
-const SEGREDO = 'telegram:bot'
-const VALIDADE_CODIGO = 15 * 60_000
-const LIMITE_TEXTO = 3900
+const SECRET = 'telegram:bot'
+const CODE_VALIDITY = 15 * 60_000
+const TEXT_LIMIT = 3900
 
-interface Atualizacao {
+interface Update {
   update_id: number
   message?: {
     chat: { id: number; type: string; title?: string; first_name?: string; username?: string }
@@ -39,32 +34,32 @@ interface Atualizacao {
   }
 }
 
-export function pedacos(t: string, max = LIMITE_TEXTO): string[] {
+export function pieces(t: string, max = TEXT_LIMIT): string[] {
   const r: string[] = []
-  let resto = t.trim()
-  while (resto.length > max) {
-    let corte = resto.lastIndexOf('\n', max)
-    if (corte < max / 2) corte = resto.lastIndexOf(' ', max)
-    if (corte < max / 2) corte = max
-    r.push(resto.slice(0, corte).trimEnd())
-    resto = resto.slice(corte).trimStart()
+  let rest = t.trim()
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf('\n', max)
+    if (cut < max / 2) cut = rest.lastIndexOf(' ', max)
+    if (cut < max / 2) cut = max
+    r.push(rest.slice(0, cut).trimEnd())
+    rest = rest.slice(cut).trimStart()
   }
-  if (resto) r.push(resto)
+  if (rest) r.push(rest)
   return r
 }
 
-export const decideNoTelegram = (a: Pick<Approval, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
+export const telegramDecide = (a: Pick<Approval, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
   !a.irreversivel &&
   !a.reservada &&
   !['cofre_pedir', 'perguntar', 'pedir_ajuda_na_tela'].includes(a.ferramenta)
 
-export class PonteTelegram {
+export class TelegramBridge {
   private bots = new Map<Id, { token: string; usuario: string; para: AbortController }>()
-  private t(pessoaId: Id | null, lingua: string | undefined, texto: string, campos?: Campos) {
-    const idioma = pessoaId
-      ? personLanguage(this.d.db.person(pessoaId))
+  private t(personId: Id | null, lingua: string | undefined, text: string, fields?: Fields) {
+    const language = personId
+      ? personLanguage(this.d.db.person(personId))
       : screenFirstLanguage(lingua ? [lingua] : [])
-    return translateInLanguage(idioma, texto, campos)
+    return translateInLanguage(language, text, fields)
   }
 
   private codigos = new Map<string, { ws: Id; pessoaId: Id; agenteId: Id; ate: number }>()
@@ -74,122 +69,122 @@ export class PonteTelegram {
     this.busca = d.fetch ?? fetch
   }
 
-  private async chama<T>(
+  private async call<T>(
     token: string,
-    metodo: string,
+    method: string,
     params: Record<string, unknown> = {},
-    sinal?: AbortSignal,
+    signal?: AbortSignal,
   ) {
-    const r = await this.busca(`https://api.telegram.org/bot${token}/${metodo}`, {
+    const r = await this.busca(`https://api.telegram.org/bot${token}/${method}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(params),
-      ...(sinal ? { signal: sinal } : {}),
+      ...(signal ? { signal: signal } : {}),
     })
     const j = (await r.json().catch(() => ({}))) as { ok?: boolean; result?: T; description?: string }
     if (!j.ok) throw new Error(j.description ?? `Telegram respondeu ${r.status}`)
     return j.result as T
   }
 
-  estado(ws: Id) {
+  state(ws: Id) {
     const b = this.bots.get(ws)
     return b ? { usuario: b.usuario } : null
   }
 
-  async configura(ws: Id, token: string) {
-    const eu = await this.chama<{ username: string }>(token, 'getMe')
-    this.d.db.saveSecret(ws, SEGREDO, await this.d.cifra.cifra(token))
-    this.para(ws)
-    this.comeca(ws, token, eu.username)
+  async configure(ws: Id, token: string) {
+    const eu = await this.call<{ username: string }>(token, 'getMe')
+    this.d.db.saveSecret(ws, SECRET, await this.d.cifra.cifra(token))
+    this.target(ws)
+    this.start(ws, token, eu.username)
     return { usuario: eu.username }
   }
 
   remove(ws: Id) {
-    this.para(ws)
-    this.d.db.deleteSecret(ws, SEGREDO)
-    for (const c of this.d.db.telegramChats(ws)) this.desliga(c)
+    this.target(ws)
+    this.d.db.deleteSecret(ws, SECRET)
+    for (const c of this.d.db.telegramChats(ws)) this.disable(c)
   }
 
-  async religa() {
+  async reconnect() {
     for (const w of this.d.db.allWorkspaces()) {
-      const cifrado = this.d.db.secret(w.id, SEGREDO)
-      if (!cifrado || this.bots.has(w.id)) continue
-      const token = await this.d.cifra.decifra(cifrado).catch(() => '')
+      const encrypted = this.d.db.secret(w.id, SECRET)
+      if (!encrypted || this.bots.has(w.id)) continue
+      const token = await this.d.cifra.decifra(encrypted).catch(() => '')
       if (!token) continue
-      const eu = await this.chama<{ username: string }>(token, 'getMe').catch(() => null)
-      if (eu) this.comeca(w.id, token, eu.username)
+      const eu = await this.call<{ username: string }>(token, 'getMe').catch(() => null)
+      if (eu) this.start(w.id, token, eu.username)
     }
   }
 
-  para(ws: Id) {
+  target(ws: Id) {
     this.bots.get(ws)?.para.abort()
     this.bots.delete(ws)
   }
 
   encerra() {
-    for (const ws of [...this.bots.keys()]) this.para(ws)
+    for (const ws of [...this.bots.keys()]) this.target(ws)
   }
 
-  codigo(ws: Id, pessoaId: Id, agenteId: Id) {
+  code(ws: Id, personId: Id, agentId: Id) {
     const b = this.bots.get(ws)
     if (!b) return null
-    const codigo = Buffer.from(crypto.getRandomValues(new Uint8Array(12))).toString('base64url')
-    const agora = Date.now()
-    for (const [k, v] of this.codigos) if (v.ate < agora) this.codigos.delete(k)
-    this.codigos.set(codigo, { ws, pessoaId, agenteId, ate: agora + VALIDADE_CODIGO })
-    return { link: `https://t.me/${b.usuario}?start=${codigo}`, expiraEm: agora + VALIDADE_CODIGO }
+    const code = Buffer.from(crypto.getRandomValues(new Uint8Array(12))).toString('base64url')
+    const now = Date.now()
+    for (const [k, v] of this.codigos) if (v.ate < now) this.codigos.delete(k)
+    this.codigos.set(code, { ws, pessoaId: personId, agenteId: agentId, ate: now + CODE_VALIDITY })
+    return { link: `https://t.me/${b.usuario}?start=${code}`, expiraEm: now + CODE_VALIDITY }
   }
 
-  desliga(c: Pick<ChatTelegram, 'id'> & { tokenHash: string }) {
+  disable(c: Pick<ChatTelegram, 'id'> & { tokenHash: string }) {
     this.d.db.deleteSession(c.tokenHash)
     this.d.db.disableTelegram(c.id)
   }
 
-  private comeca(ws: Id, token: string, usuario: string) {
-    const para = new AbortController()
-    this.bots.set(ws, { token, usuario, para })
-    void this.leEmLongPolling(ws, token, para.signal)
+  private start(ws: Id, token: string, user: string) {
+    const target = new AbortController()
+    this.bots.set(ws, { token, usuario: user, para: target })
+    void this.readInLongPolling(ws, token, target.signal)
   }
 
-  private async leEmLongPolling(ws: Id, token: string, sinal: AbortSignal) {
-    let desde = 0
-    while (!sinal.aborted) {
+  private async readInLongPolling(ws: Id, token: string, signal: AbortSignal) {
+    let since = 0
+    while (!signal.aborted) {
       try {
-        const lote = await this.chama<Atualizacao[]>(
+        const batch = await this.call<Update[]>(
           token,
           'getUpdates',
-          { offset: desde, timeout: 25, allowed_updates: ['message', 'callback_query'] },
-          sinal,
+          { offset: since, timeout: 25, allowed_updates: ['message', 'callback_query'] },
+          signal,
         )
-        for (const u of lote) {
-          desde = u.update_id + 1
+        for (const u of batch) {
+          since = u.update_id + 1
           await this.trata(ws, token, u).catch(() => {})
         }
       } catch {
-        if (sinal.aborted) return
+        if (signal.aborted) return
         await new Promise((r) => setTimeout(r, this.d.pausaEntreTentativasMs ?? 5000))
       }
     }
   }
 
-  private envia(token: string, chatId: string | number, texto: string, extra: Record<string, unknown> = {}) {
-    return this.chama(token, 'sendMessage', { chat_id: chatId, text: texto, ...extra })
+  private send(token: string, chatId: string | number, text: string, extra: Record<string, unknown> = {}) {
+    return this.call(token, 'sendMessage', { chat_id: chatId, text: text, ...extra })
   }
 
-  async trata(ws: Id, token: string, u: Atualizacao) {
+  async trata(ws: Id, token: string, u: Update) {
     if (u.callback_query) {
       if (u.callback_query.message?.chat.type !== 'private') return
-      return this.botao(ws, token, u.callback_query)
+      return this.button(ws, token, u.callback_query)
     }
     const msg = u.message
     if (!msg?.text || msg.chat.type !== 'private') return
     const chatId = String(msg.chat.id)
-    const texto = msg.text.trim()
-    const inicio = /^\/start(?:@\w+)?\s+([\w-]{8,40})$/.exec(texto)
-    if (inicio) return this.liga(ws, token, chatId, msg.chat, inicio[1] as string, msg.from?.language_code)
+    const text = msg.text.trim()
+    const start = /^\/start(?:@\w+)?\s+([\w-]{8,40})$/.exec(text)
+    if (start) return this.enable(ws, token, chatId, msg.chat, start[1] as string, msg.from?.language_code)
     const chat = this.d.db.telegramChats(ws).find((c) => c.chatId === chatId)
     if (!chat) {
-      await this.envia(
+      await this.send(
         token,
         chatId,
         this.t(
@@ -200,28 +195,28 @@ export class PonteTelegram {
       )
       return
     }
-    if (/^\/start\b/.test(texto)) {
-      const ag = this.d.db.agent(chat.agenteId)
-      await this.envia(
+    if (/^\/start\b/.test(text)) {
+      const agentEntry = this.d.db.agent(chat.agenteId)
+      await this.send(
         token,
         chatId,
         this.t(chat.pessoaId, undefined, 'You are talking to {agent}. Just write.', {
-          agent: ag?.nome ?? this.t(chat.pessoaId, undefined, 'the agent'),
+          agent: agentEntry?.nome ?? this.t(chat.pessoaId, undefined, 'the agent'),
         }),
       )
       return
     }
-    const tokenPessoal = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
-    void this.chama(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
+    const personalToken = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
+    void this.call(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => {})
     const r = await this.d.chamaApi(
       'POST',
       `/api/w/${ws}/conversations/${chat.conversaId}/messages`,
-      tokenPessoal,
-      { texto },
+      personalToken,
+      { texto: text },
     )
     if (!r.ok) {
-      const erro = ((await r.json().catch(() => ({}))) as { erro?: string }).erro
-      await this.envia(
+      const error = ((await r.json().catch(() => ({}))) as { erro?: string }).erro
+      await this.send(
         token,
         chatId,
         r.status === 401
@@ -231,105 +226,105 @@ export class PonteTelegram {
               'This chat link was undone in broto.chat. Generate a new link to connect again.',
             )
           : this.t(chat.pessoaId, undefined, 'Could not send: {reason}', {
-              reason: erro ?? this.t(chat.pessoaId, undefined, 'error {status}', { status: r.status }),
+              reason: error ?? this.t(chat.pessoaId, undefined, 'error {status}', { status: r.status }),
             }),
       )
     }
   }
 
-  private async liga(
+  private async enable(
     ws: Id,
     token: string,
     chatId: string,
-    chat: NonNullable<Atualizacao['message']>['chat'],
-    codigo: string,
+    chat: NonNullable<Update['message']>['chat'],
+    code: string,
     lingua?: string,
   ) {
-    const c = this.codigos.get(codigo)
-    const t = (texto: string, campos?: Campos) => this.t(c?.pessoaId ?? null, lingua, texto, campos)
-    this.codigos.delete(codigo)
+    const c = this.codigos.get(code)
+    const t = (text: string, fields?: Fields) => this.t(c?.pessoaId ?? null, lingua, text, fields)
+    this.codigos.delete(code)
     if (!c || c.ws !== ws || c.ate < Date.now()) {
-      await this.envia(
+      await this.send(
         token,
         chatId,
         t('This link has expired or was already used. Generate another in broto.chat.'),
       )
       return
     }
-    const agente = this.d.db.agent(c.agenteId)
-    if (!agente || agente.arquivado) {
-      await this.envia(token, chatId, t('That agent is no longer available.'))
+    const agent = this.d.db.agent(c.agenteId)
+    if (!agent || agent.arquivado) {
+      await this.send(token, chatId, t('That agent is no longer available.'))
       return
     }
-    const tokenPessoal = novoTokenPessoal()
-    const tokenHash = hashDoToken(tokenPessoal)
+    const personalToken = newPersonalToken()
+    const tokenHash = hashOfToken(personalToken)
     this.d.db.createSession(tokenHash, c.pessoaId, 100 * 365 * 86_400_000, 'token', 'Telegram')
-    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agents/${agente.id}/conversation`, tokenPessoal)
+    const r = await this.d.chamaApi('POST', `/api/w/${ws}/agents/${agent.id}/conversation`, personalToken)
     if (!r.ok) {
       this.d.db.deleteSession(tokenHash)
-      await this.envia(token, chatId, t('You cannot talk to {agent}.', { agent: agente.nome }))
+      await this.send(token, chatId, t('You cannot talk to {agent}.', { agent: agent.nome }))
       return
     }
-    const conversa = (await r.json()) as { id: Id }
-    for (const velho of this.d.db.telegramChats(ws).filter((x) => x.chatId === chatId)) this.desliga(velho)
+    const conversation = (await r.json()) as { id: Id }
+    for (const old of this.d.db.telegramChats(ws).filter((x) => x.chatId === chatId)) this.disable(old)
     this.d.db.enableTelegram({
       workspaceId: ws,
       pessoaId: c.pessoaId,
-      agenteId: agente.id,
-      conversaId: conversa.id,
+      agenteId: agent.id,
+      conversaId: conversation.id,
       chatId,
       nomeChat: chat.title ?? chat.first_name ?? chat.username ?? '',
-      tokenCifrado: await this.d.cifra.cifra(tokenPessoal),
+      tokenCifrado: await this.d.cifra.cifra(personalToken),
       tokenHash,
     })
-    await this.envia(
+    await this.send(
       token,
       chatId,
       t(
         'Done! This chat talks to {agent}. Whatever you write here goes to your conversation with {agent} in broto.chat, and the reply comes back here.',
-        { agent: agente.nome },
+        { agent: agent.nome },
       ),
     )
   }
 
-  private async botao(ws: Id, token: string, q: NonNullable<Atualizacao['callback_query']>) {
+  private async button(ws: Id, token: string, q: NonNullable<Update['callback_query']>) {
     const m = /^ap:([\w-]+):([ar])$/.exec(q.data ?? '')
     const chatId = String(q.message?.chat.id ?? '')
     const chat = this.d.db.telegramChats(ws).find((c) => c.chatId === chatId)
     if (!m || !chat) {
-      await this.chama(token, 'answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
+      await this.call(token, 'answerCallbackQuery', { callback_query_id: q.id }).catch(() => {})
       return
     }
-    const ap = this.d.db.approval(m[1] as string)
-    const tokenPessoal = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
-    let aviso = ''
-    const t = (texto: string) => this.t(chat.pessoaId, undefined, texto)
-    if (!ap || ap.workspaceId !== ws || ap.estado !== 'pending')
-      aviso = t('This request has already been decided.')
-    else if (!decideNoTelegram(ap)) aviso = t('This request can only be decided in broto.chat.')
+    const approval = this.d.db.approval(m[1] as string)
+    const personalToken = await this.d.cifra.decifra(chat.tokenCifrado).catch(() => '')
+    let notice = ''
+    const t = (text: string) => this.t(chat.pessoaId, undefined, text)
+    if (!approval || approval.workspaceId !== ws || approval.estado !== 'pending')
+      notice = t('This request has already been decided.')
+    else if (!telegramDecide(approval)) notice = t('This request can only be decided in broto.chat.')
     else {
-      const decisao = m[2] === 'a' ? 'approved' : 'declined'
-      const r = await this.d.chamaApi('POST', `/api/w/${ws}/approvals/${ap.id}`, tokenPessoal, {
-        decisao,
+      const decision = m[2] === 'a' ? 'approved' : 'declined'
+      const r = await this.d.chamaApi('POST', `/api/w/${ws}/approvals/${approval.id}`, personalToken, {
+        decisao: decision,
         onde: 'telegram',
         metodo: 'tap',
-        ...(ap.versao ? { versao: ap.versao } : {}),
+        ...(approval.versao ? { versao: approval.versao } : {}),
       })
       if (r.ok) {
-        aviso = decisao === 'approved' ? t('Approved.') : t('Declined.')
+        notice = decision === 'approved' ? t('Approved.') : t('Declined.')
         if (q.message)
-          await this.chama(token, 'editMessageReplyMarkup', {
+          await this.call(token, 'editMessageReplyMarkup', {
             chat_id: q.message.chat.id,
             message_id: q.message.message_id,
             reply_markup: { inline_keyboard: [] },
           }).catch(() => {})
-      } else aviso = ((await r.json().catch(() => ({}))) as { erro?: string }).erro ?? t('Could not decide.')
+      } else notice = ((await r.json().catch(() => ({}))) as { erro?: string }).erro ?? t('Could not decide.')
     }
-    await this.chama(token, 'answerCallbackQuery', { callback_query_id: q.id, text: aviso }).catch(() => {})
-    if (q.message) await this.envia(token, chatId, aviso).catch(() => {})
+    await this.call(token, 'answerCallbackQuery', { callback_query_id: q.id, text: notice }).catch(() => {})
+    if (q.message) await this.send(token, chatId, notice).catch(() => {})
   }
 
-  aviso(ws: Id, a: Notice) {
+  notice(ws: Id, a: Notice) {
     const b = this.bots.get(ws)
     if (!b) return
     if (a.tipo === 'mensagem') {
@@ -339,31 +334,31 @@ export class PonteTelegram {
         .telegramChats(ws)
         .filter((x) => x.conversaId === a.conversaId && x.agenteId === m.autorId))
         void (async () => {
-          for (const p of pedacos(m.texto)) await this.envia(b.token, c.chatId, p)
+          for (const p of pieces(m.texto)) await this.send(b.token, c.chatId, p)
         })().catch(() => {})
       return
     }
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending' && a.aprovacao.conversaId) {
-      const ap = a.aprovacao
-      const ag = this.d.db.agent(ap.agenteId)
-      const link = `${this.d.publicUrl.replace(/\/$/, '')}/w/${ws}/c/${ap.conversaId}`
-      for (const c of this.d.db.telegramChats(ws).filter((x) => x.conversaId === ap.conversaId)) {
-        const t = (texto: string, campos?: Campos) => this.t(c.pessoaId, undefined, texto, campos)
-        const texto = `${t('{agent} is asking for your ok: {title}', { agent: ag?.nome ?? t('The agent'), title: ap.titulo })}${ap.resumo ? `\n${ap.resumo}` : ''}`
-        const teclado = decideNoTelegram(ap)
+      const approval = a.aprovacao
+      const agentEntry = this.d.db.agent(approval.agenteId)
+      const link = `${this.d.publicUrl.replace(/\/$/, '')}/w/${ws}/c/${approval.conversaId}`
+      for (const c of this.d.db.telegramChats(ws).filter((x) => x.conversaId === approval.conversaId)) {
+        const t = (text: string, fields?: Fields) => this.t(c.pessoaId, undefined, text, fields)
+        const text = `${t('{agent} is asking for your ok: {title}', { agent: agentEntry?.nome ?? t('The agent'), title: approval.titulo })}${approval.resumo ? `\n${approval.resumo}` : ''}`
+        const teclado = telegramDecide(approval)
           ? {
               inline_keyboard: [
                 [
-                  { text: t('Approve'), callback_data: `ap:${ap.id}:a` },
-                  { text: t('Decline'), callback_data: `ap:${ap.id}:r` },
+                  { text: t('Approve'), callback_data: `ap:${approval.id}:a` },
+                  { text: t('Decline'), callback_data: `ap:${approval.id}:r` },
                 ],
               ],
             }
           : link.startsWith('https://')
             ? { inline_keyboard: [[{ text: t('Open in broto.chat'), url: link }]] }
             : null
-        const corpo = teclado ? texto : `${texto}\n\n${t('Decide in broto.chat:')} ${link}`
-        void this.envia(b.token, c.chatId, corpo, teclado ? { reply_markup: teclado } : {}).catch(() => {})
+        const body = teclado ? text : `${text}\n\n${t('Decide in broto.chat:')} ${link}`
+        void this.send(b.token, c.chatId, body, teclado ? { reply_markup: teclado } : {}).catch(() => {})
       }
     }
   }

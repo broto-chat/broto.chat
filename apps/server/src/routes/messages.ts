@@ -9,7 +9,7 @@ import {
   whoReplyWithoutMark,
 } from '@broto/types'
 import { z } from 'zod'
-import type { Campos } from '../falha'
+import type { Fields } from '../failure'
 import type { RouteContext } from '../http/context'
 import { personLanguage, translateInLanguage } from '../http/language'
 import { body, RequestError, type Vars, type WithWho } from '../http/request'
@@ -300,7 +300,7 @@ export function messagesRoutes({
     if (travaDeDisco.travado) return
     for (const a of db.scheduledExpired(Date.now())) {
       if (!db.changeScheduled(a.id, 'scheduled', { estado: 'sent', enviadaEm: Date.now() })) continue
-      const failure = (key: string, parameters?: Campos) => {
+      const failure = (key: string, parameters?: Fields) => {
         const reason = translateInLanguage(personLanguage(db.person(a.pessoaId)), key, parameters)
         if (!db.scheduled(a.id)?.mensagemId)
           db.changeScheduled(a.id, 'sent', { estado: 'failed', motivo: reason.slice(0, 300) })

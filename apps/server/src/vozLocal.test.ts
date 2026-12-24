@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { LocalVoiceCatalog } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { type AddonSherpa, lePcm, plataformaSherpa, VozLocal } from './vozLocal'
+import { type AddonSherpa, LocalVoice, plataformaSherpa, readPcm } from './localVoice'
 
 /** WAV PCM de 16 bits com estas amostras inteiras. */
 function wav(amostras: number[], taxa = 16000, canais = 1) {
@@ -35,17 +35,17 @@ function wav(amostras: number[], taxa = 16000, canais = 1) {
 
 describe('WAV audio', () => {
   test('reads 16-bit PCM and mixes the channels into one', () => {
-    const mono = lePcm(wav([0, 16384, -32768]))
+    const mono = readPcm(wav([0, 16384, -32768]))
     expect(mono?.taxa).toBe(16000)
     expect([...(mono?.amostras ?? [])]).toEqual([0, 0.5, -1])
-    const estereo = lePcm(wav([16384, 0, -16384, -16384], 48000, 2))
+    const estereo = readPcm(wav([16384, 0, -16384, -16384], 48000, 2))
     expect(estereo?.taxa).toBe(48000)
     expect([...(estereo?.amostras ?? [])]).toEqual([0.25, -0.5])
   })
 
   test('what is not PCM WAV does not pass', () => {
-    expect(lePcm(new Uint8Array([1, 2, 3]))).toBeNull()
-    expect(lePcm(new TextEncoder().encode(`OggS${'x'.repeat(60)}`))).toBeNull()
+    expect(readPcm(new Uint8Array([1, 2, 3]))).toBeNull()
+    expect(readPcm(new TextEncoder().encode(`OggS${'x'.repeat(60)}`))).toBeNull()
   })
 })
 
@@ -74,7 +74,7 @@ const catalogo: LocalVoiceCatalog[] = [
 const pacote = new TextEncoder().encode('pacote nativo')
 const sha512 = createHash('sha512').update(pacote).digest('base64')
 
-/** Um VozLocal com rede, binário e tar falsos. */
+/** Um LocalVoice com rede, binário e tar falsos. */
 function cria(
   o: {
     estraga?: string
@@ -98,7 +98,7 @@ function cria(
     writeFileSync(join(destino, 'package', 'sherpa-onnx.node'), 'binário')
   }
   const carregados: string[] = []
-  const v = new VozLocal({
+  const v = new LocalVoice({
     dataDir: dir,
     busca,
     extrai,
@@ -115,24 +115,24 @@ function cria(
   return { v, dir, pedidos, carregados }
 }
 
-const espera = async (v: VozLocal) => {
-  for (let i = 0; i < 100 && v.situacao('parakeet-tdt-v3').estado === 'baixando'; i++) await Bun.sleep(5)
+const espera = async (v: LocalVoice) => {
+  for (let i = 0; i < 100 && v.situation('parakeet-tdt-v3').estado === 'baixando'; i++) await Bun.sleep(5)
 }
 
 describe('downloading the model', () => {
   test('downloads the binary and the pinned-version files and gets ready', async () => {
     const { v, pedidos } = cria()
-    expect(v.situacao('parakeet-tdt-v3')).toEqual({ estado: 'ausente' })
-    v.baixa('parakeet-tdt-v3')
-    expect(v.situacao('parakeet-tdt-v3').estado).toBe('baixando')
+    expect(v.situation('parakeet-tdt-v3')).toEqual({ estado: 'ausente' })
+    v.download('parakeet-tdt-v3')
+    expect(v.situation('parakeet-tdt-v3').estado).toBe('baixando')
     await espera(v)
-    expect(v.situacao('parakeet-tdt-v3')).toEqual({ estado: 'pronto' })
+    expect(v.situation('parakeet-tdt-v3')).toEqual({ estado: 'pronto' })
     expect(pedidos[0]).toBe(
       'https://registry.npmjs.org/sherpa-onnx-teste-x64/-/sherpa-onnx-teste-x64-2.0.4.tgz',
     )
     expect(pedidos).toContain('https://huggingface.co/teste/parakeet/resolve/r1/encoder')
     // já pronto, pedir de novo não baixa nada
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     expect(pedidos).toHaveLength(5)
   })
 
@@ -142,29 +142,29 @@ describe('downloading the model', () => {
       solta = ok
     })
     const { v } = cria({ pacoteEstimado: 999, segura })
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     // o pacote nativo já veio; os arquivos do modelo esperam
     for (
       let i = 0;
-      i < 100 && (v.situacao('parakeet-tdt-v3') as { feitos?: number }).feitos !== pacote.length;
+      i < 100 && (v.situation('parakeet-tdt-v3') as { feitos?: number }).feitos !== pacote.length;
       i++
     )
       await Bun.sleep(2)
-    expect(v.situacao('parakeet-tdt-v3')).toEqual({
+    expect(v.situation('parakeet-tdt-v3')).toEqual({
       estado: 'baixando',
       feitos: pacote.length,
       total: pacote.length + 4 * conteudo.length,
     })
     solta()
     await espera(v)
-    expect(v.pronto('parakeet-tdt-v3')).toBe(true)
+    expect(v.ready('parakeet-tdt-v3')).toBe(true)
   })
 
   test('a file that does not match the hash is deleted and becomes an error', async () => {
     const { v, dir } = cria({ estraga: '/decoder' })
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     await espera(v)
-    expect(v.situacao('parakeet-tdt-v3')).toEqual({
+    expect(v.situation('parakeet-tdt-v3')).toEqual({
       estado: 'erro',
       motivo: 'The downloaded file does not match. Try again.',
     })
@@ -175,17 +175,17 @@ describe('downloading the model', () => {
 
   test('deleting removes the files from disk', async () => {
     const { v, dir } = cria()
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     await espera(v)
-    await v.apaga('parakeet-tdt-v3')
+    await v.remove('parakeet-tdt-v3')
     expect(existsSync(join(dir, 'voz', 'modelos', 'parakeet-tdt-v3'))).toBe(false)
-    expect(v.situacao('parakeet-tdt-v3').estado).toBe('ausente')
+    expect(v.situation('parakeet-tdt-v3').estado).toBe('ausente')
   })
 
   test('without a native package for this machine, it does not download', () => {
-    const v = new VozLocal({ dataDir: tmpdir(), plataforma: null })
+    const v = new LocalVoice({ dataDir: tmpdir(), plataforma: null })
     expect(v.disponivel).toBe(false)
-    expect(() => v.baixa('parakeet-tdt-v3')).toThrow('does not run local voice models')
+    expect(() => v.download('parakeet-tdt-v3')).toThrow('does not run local voice models')
   })
 })
 
@@ -215,15 +215,15 @@ describe('transcribing', () => {
 
   test('without the downloaded model, it refuses', async () => {
     const { v } = cria()
-    await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('has not been downloaded yet')
+    await expect(v.transcribe('parakeet-tdt-v3', pcm)).rejects.toThrow('has not been downloaded yet')
   })
 
   test('loads once, one transcription at a time, and cleans the spaces', async () => {
     const { addon, chamadas } = addonFalso()
     const { v, carregados, dir } = cria({ addon })
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     await espera(v)
-    const r = await Promise.all([v.transcreve('parakeet-tdt-v3', pcm), v.transcreve('parakeet-tdt-v3', pcm)])
+    const r = await Promise.all([v.transcribe('parakeet-tdt-v3', pcm), v.transcribe('parakeet-tdt-v3', pcm)])
     expect(r).toEqual(['Oi Teo, revisa o PR', 'Oi Teo, revisa o PR'])
     expect(chamadas.carregou).toBe(1)
     expect(chamadas.decodificou).toBe(2)
@@ -236,19 +236,19 @@ describe('transcribing', () => {
   test('idle, the model leaves memory and loads again later', async () => {
     const { addon, chamadas } = addonFalso()
     const { v } = cria({ addon, ociosoMs: 10 })
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     await espera(v)
-    await v.transcreve('parakeet-tdt-v3', pcm)
+    await v.transcribe('parakeet-tdt-v3', pcm)
     await Bun.sleep(30)
-    await v.transcreve('parakeet-tdt-v3', pcm)
+    await v.transcribe('parakeet-tdt-v3', pcm)
     expect(chamadas.carregou).toBe(2)
   })
 
   test('a binary that does not load fails this time without jamming the queue', async () => {
     const { v } = cria()
-    v.baixa('parakeet-tdt-v3')
+    v.download('parakeet-tdt-v3')
     await espera(v)
-    await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('sem binário')
-    await expect(v.transcreve('parakeet-tdt-v3', pcm)).rejects.toThrow('sem binário')
+    await expect(v.transcribe('parakeet-tdt-v3', pcm)).rejects.toThrow('sem binário')
+    await expect(v.transcribe('parakeet-tdt-v3', pcm)).rejects.toThrow('sem binário')
   })
 })

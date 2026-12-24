@@ -6,13 +6,13 @@ import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
 import { conectaMaquina } from '../../maquina/src/conecta'
 import { filtroSomenteVer, recursos } from '../../maquina/src/tela'
-import { criaApp } from './app'
-import { hashSenha } from './auth'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { hashPassword } from './auth'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-maq-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let srv: ReturnType<typeof Bun.serve>
 let base = ''
 let cookie = ''
@@ -47,7 +47,7 @@ const ate = async (f: () => boolean | Promise<boolean>, ms = 8000) => {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('y'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('y'.repeat(32)) })
   srv = Bun.serve({
     port: 0,
     fetch(req, s) {
@@ -169,7 +169,7 @@ describe('machines', () => {
         maquina: { id: maq.id, central: app.maquinas },
         cofre: async (id) => {
           const v = banco.vaultValue(id)
-          return v ? (await criaCifra('y'.repeat(32))).decifra(v) : null
+          return v ? (await createCipher('y'.repeat(32))).decifra(v) : null
         },
       },
       { comando: 'echo "o token é $TOKEN_X"', segredos: ['TOKEN_X'] },
@@ -295,7 +295,7 @@ describe('machines', () => {
     async () => {
       const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
       const seiva = (await pede('GET', `/api/w/${ws}`)).dados.agentes[0]
-      const t = await app.maquinas.tela(id, seiva.id)
+      const t = await app.maquinas.screen(id, seiva.id)
       expect(Buffer.from(t.png, 'base64').subarray(1, 4).toString()).toBe('PNG')
       const foto = await fetch(`${base}/api/w/${ws}/machines/${id}/screen/${seiva.id}/photo`, {
         headers: { cookie },
@@ -429,7 +429,7 @@ describe('machines', () => {
   test('taking over the screen: only whoever looks after the agent or manages machines; watching, any member (ADR 0059)', async () => {
     const id = (await pede('GET', `/api/w/${ws}/machines`)).dados[0].id
     const ag = banco.agents(ws)[0]?.id ?? ''
-    const bia = banco.createPerson('bia-maq@ex.com', 'Bia', await hashSenha('12345678'))
+    const bia = banco.createPerson('bia-maq@ex.com', 'Bia', await hashPassword('12345678'))
     banco.addMember(ws, bia.id, 'member')
     const entrou = await fetch(`${base}/api/account/sign-in`, {
       method: 'POST',

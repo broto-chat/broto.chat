@@ -17,34 +17,34 @@ import {
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
-import { AgendaDesligada, AgendaGoogle, ehReuniao, type LigacaoGoogle } from '../agendaGoogle'
-import { apagaAudios, guardaAudio, leAudio } from '../audiosDeReuniao'
-import { Falha } from '../falha'
+import { Failure } from '../failure'
+import { CalendarDisabled, GoogleCalendar, type GoogleCall, isMeeting } from '../googleCalendar'
 import type { RouteContext } from '../http/context'
 import { personLanguage, tr, translateInLanguage, trError } from '../http/language'
 import { body, RequestError, type Vars } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
+import { deleteAudios, readAudio, saveAudio } from '../meetingAudios'
 import {
-  corrigeNome,
   cruzam,
-  extraiAcoes,
-  leResumoAntes,
-  marcaAcaoNoResumo,
-  materialDaReuniao,
-  materialDeVarias,
-  notasDoResumoAntes,
-  pedidoAntesDaReuniao,
-  pedidoDePergunta,
-  pedidoDeResumo,
-  resumoSemIa,
-  separaTitulo,
-  sistemaAntesDaReuniao,
-  sistemaDaPergunta,
-  sistemaDoResumo,
-  sistemaMudaNotas,
-  transcricaoEmTexto,
-} from '../reunioes'
-import { contextoDoLado, limpaTranscricao, tiraEco, valeTrocar } from '../transcricaoDaReuniao'
+  extractActions,
+  fixName,
+  meetingMaterial,
+  meetingRequestBefore,
+  meetingSystemBefore,
+  questionRequest,
+  questionSystem,
+  readSummaryBefore,
+  severalMaterial,
+  splitTitle,
+  summaryActionMark,
+  summaryBeforeNotes,
+  summaryRequest,
+  summarySystem,
+  summaryWithoutAi,
+  systemChangeNotes,
+  textTranscript,
+} from '../meetings'
+import { clearTranscript, sideContext, stripEcho, worthRotating } from '../meetingTranscript'
 
 export function meetingsRoutes({
   app,
@@ -62,18 +62,18 @@ export function meetingsRoutes({
 }: RouteContext) {
   const schedule =
     agendaGoogle ??
-    new AgendaGoogle({
+    new GoogleCalendar({
       clienteId: cfg.GOOGLE_CLIENT_ID,
       segredo: cfg.GOOGLE_CLIENT_SECRET,
       publicUrl: cfg.PUBLIC_URL,
     })
   const calendarSecret = (personId: Id) => `agenda-google:${personId}`
   const calendarCookie = (state: string) => `broto_agenda_${state.slice(0, 10)}`
-  const callOf = async (wsId: Id, personId: Id): Promise<LigacaoGoogle | null> => {
+  const callOf = async (wsId: Id, personId: Id): Promise<GoogleCall | null> => {
     const v = db.secret(wsId, calendarSecret(personId))
     if (!v) return null
     try {
-      return JSON.parse(await cifra.decifra(v)) as LigacaoGoogle
+      return JSON.parse(await cifra.decifra(v)) as GoogleCall
     } catch {
       return null
     }
@@ -87,15 +87,15 @@ export function meetingsRoutes({
       c.redirect(ws ? `/w/${ws}/reunioes?agenda=erro&motivo=${encodeURIComponent(m)}` : '/')
     if (!state || stuck !== state) return error(null, tr(c, 'The connection expired.'))
     const code = c.req.query('code')
-    const returnTo = schedule.ondeVolta(state)
+    const returnTo = schedule.returnTo(state)
     try {
       if (!code)
-        throw new Falha(
+        throw new Failure(
           c.req.query('error') === 'access_denied'
             ? 'You did not authorize the calendar.'
             : 'Google refused the connection.',
         )
-      const { workspaceId, pessoaId, ligacao } = await schedule.termina(state, code)
+      const { workspaceId, pessoaId, ligacao } = await schedule.finish(state, code)
       db.saveSecret(workspaceId, calendarSecret(pessoaId), await cifra.cifra(JSON.stringify(ligacao)))
       db.register({
         workspaceId,
@@ -113,7 +113,7 @@ export function meetingsRoutes({
   })
 
   const meetingTranscript = (r: Meeting) =>
-    transcricaoEmTexto(db.snippetsOf(r.id), db.person(r.pessoaId)?.nome ?? 'Eu')
+    textTranscript(db.snippetsOf(r.id), db.person(r.pessoaId)?.nome ?? 'Eu')
   const summariesBefore = new Map<string, { ate: number; resumo: SummaryBefore | null }>()
 
   const myMeeting = (c: Context<{ Variables: Vars }>) => {
@@ -157,16 +157,16 @@ export function meetingsRoutes({
       try {
         const text = await requestOnMain(
           ws,
-          sistemaDoResumo(r.modelo, personLanguage(db.person(r.pessoaId))),
-          pedidoDeResumo(r, snippets, name, db.voiceDictionary(wsId)),
+          summarySystem(r.modelo, personLanguage(db.person(r.pessoaId))),
+          summaryRequest(r, snippets, name, db.voiceDictionary(wsId)),
         )
         if (text === null)
-          return change({ estado: 'ready', erro: null, resumo: resumoSemIa(r, snippets, name) })
-        const { resumo, titulo } = separaTitulo(text)
+          return change({ estado: 'ready', erro: null, resumo: summaryWithoutAi(r, snippets, name) })
+        const { resumo, titulo } = splitTitle(text)
         if (!resumo) throw new Error('empty summary')
         const automatico = /^(Reunião de|Meeting on) \d{2}\/\d{2}/.test(r.titulo)
         db.saveSummary(id, r.modelo, resumo)
-        db.swapMeetingActions(r, extraiAcoes(resumo))
+        db.swapMeetingActions(r, extractActions(resumo))
         change({ estado: 'ready', erro: null, resumo, ...(titulo && automatico ? { titulo } : {}) })
       } catch (e) {
         log.warn('meeting summary failed', { erro: String(e) })
@@ -180,7 +180,7 @@ export function meetingsRoutes({
   const personEvents = async (wsId: Id, personId: Id): Promise<EventSchedule[]> => {
     const l = await callOf(wsId, personId)
     if (!l || !schedule.disponivel) return []
-    return schedule.eventos(l).catch(() => [])
+    return schedule.events(l).catch(() => [])
   }
 
   w.get('/calendar', async (c) => {
@@ -202,12 +202,12 @@ export function meetingsRoutes({
           .filter((r) => r.evento)
           .map((r) => [r.evento?.id, r.id]),
       )
-      const events = (await schedule.eventos(l)).map((e) => ({ ...e, reuniaoId: gravadas.get(e.id) ?? null }))
+      const events = (await schedule.events(l)).map((e) => ({ ...e, reuniaoId: gravadas.get(e.id) ?? null }))
       return c.json({ ...base, eventos: events })
     } catch (e) {
       return c.json({
         ...base,
-        erro: e instanceof AgendaDesligada ? trError(c, e) : tr(c, 'The calendar did not respond just now.'),
+        erro: e instanceof CalendarDisabled ? trError(c, e) : tr(c, 'The calendar did not respond just now.'),
       })
     }
   })
@@ -215,7 +215,7 @@ export function meetingsRoutes({
   w.post('/calendar/google/connect', async (c) => {
     if (!schedule.disponivel)
       throw new RequestError(409, 'This server does not have the Google app configured yet.')
-    const { url, state } = await schedule.comeca(c.get('workspace').id, c.get('pessoa').id)
+    const { url, state } = await schedule.start(c.get('workspace').id, c.get('pessoa').id)
     setCookie(c, calendarCookie(state), state, {
       httpOnly: true,
       sameSite: 'Lax',
@@ -230,7 +230,7 @@ export function meetingsRoutes({
     const ws = c.get('workspace')
     const person = c.get('pessoa')
     const l = await callOf(ws.id, person.id)
-    if (l) await schedule.desliga(l)
+    if (l) await schedule.disable(l)
     db.deleteSecret(ws.id, calendarSecret(person.id))
     return c.body(null, 204)
   })
@@ -246,7 +246,7 @@ export function meetingsRoutes({
         .map((n) => n.slice('agenda-google:'.length))
       for (const personId of people) {
         const next = (await personEvents(ws.id, personId)).filter(
-          (e) => ehReuniao(e) && e.inicio - MEETING_NOTICE_BEFORE_MS <= now && now < e.inicio + 5 * 60_000,
+          (e) => isMeeting(e) && e.inicio - MEETING_NOTICE_BEFORE_MS <= now && now < e.inicio + 5 * 60_000,
         )
         if (!next.length) continue
         const gravadas = new Set(db.meetingsOf(ws.id, personId, 50).map((r) => r.evento?.id))
@@ -292,13 +292,13 @@ export function meetingsRoutes({
     if (previous.length) {
       const text = await requestOnMain(
         ws,
-        sistemaAntesDaReuniao(personLanguage(person)),
-        pedidoAntesDaReuniao(ev.titulo, previous),
+        meetingSystemBefore(personLanguage(person)),
+        meetingRequestBefore(ev.titulo, previous),
       ).catch((e) => {
         log.warn('pre-meeting summary failed', { erro: String(e) })
         return null
       })
-      const read = text ? leResumoAntes(text) : null
+      const read = text ? readSummaryBefore(text) : null
       if (read)
         summary = { ...read, de: previous.map((r) => ({ id: r.id, titulo: r.titulo, inicio: r.inicio })) }
     }
@@ -329,7 +329,7 @@ export function meetingsRoutes({
         : null,
       serie: series,
       ...(model && MEETING_MODELS.some((m) => m.id === model) ? { modelo: model as MeetingModel } : {}),
-      ...(before ? { notas: notasDoResumoAntes(before) } : {}),
+      ...(before ? { notas: summaryBeforeNotes(before) } : {}),
     })
     avisa(ws.id, { tipo: 'reuniao', reuniao: r })
     return c.json(r, 201)
@@ -350,7 +350,7 @@ export function meetingsRoutes({
     db.changeAction(a.id, { feita: b.feita })
     const r = db.meeting(a.reuniaoId)
     if (r?.resumo) {
-      const fresh = db.changeMeeting(r.id, { resumo: marcaAcaoNoResumo(r.resumo, a.texto, b.feita) })
+      const fresh = db.changeMeeting(r.id, { resumo: summaryActionMark(r.resumo, a.texto, b.feita) })
       if (fresh) avisa(r.workspaceId, { tipo: 'reuniao', reuniao: fresh })
     }
     return c.json({ ...a, feita: b.feita })
@@ -405,7 +405,7 @@ export function meetingsRoutes({
     try {
       const text = await requestOnMain(
         c.get('workspace'),
-        sistemaMudaNotas(personLanguage(c.get('pessoa'))),
+        systemChangeNotes(personLanguage(c.get('pessoa'))),
         material,
       )
       if (!text?.trim())
@@ -426,15 +426,15 @@ export function meetingsRoutes({
     )
     let swap = 0
     for (const t of db.snippetsOf(r.id)) {
-      const created = corrigeNome(t.texto, b.de, b.para)
+      const created = fixName(t.texto, b.de, b.para)
       if (created !== t.texto) {
         db.changeSnippetText(t.id, created)
         swap++
       }
     }
     const fresh = db.changeMeeting(r.id, {
-      notas: corrigeNome(r.notas, b.de, b.para),
-      ...(r.resumo ? { resumo: corrigeNome(r.resumo, b.de, b.para) } : {}),
+      notas: fixName(r.notas, b.de, b.para),
+      ...(r.resumo ? { resumo: fixName(r.resumo, b.de, b.para) } : {}),
     }) as Meeting
     db.putInDictionary(r.workspaceId, b.para)
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: fresh })
@@ -452,7 +452,7 @@ export function meetingsRoutes({
       }),
     )
     const fresh = db.changeMeeting(r.id, b) as Meeting
-    if (b.resumo !== undefined) db.swapMeetingActions(r, extraiAcoes(b.resumo))
+    if (b.resumo !== undefined) db.swapMeetingActions(r, extractActions(b.resumo))
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: fresh })
     return c.json(fresh)
   })
@@ -460,13 +460,13 @@ export function meetingsRoutes({
   w.delete('/meetings/:id', (c) => {
     const r = myMeeting(c)
     db.deleteMeeting(r.id)
-    apagaAudios(cfg.DATA_DIR, r.id)
+    deleteAudios(cfg.DATA_DIR, r.id)
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: r, removida: true })
     return c.body(null, 204)
   })
 
   const registerText = (r: Meeting, a: MeetingAudio, raw: string) => {
-    let text = limpaTranscricao(raw)
+    let text = clearTranscript(raw)
     if (!text) {
       db.changeMeetingAudio(a.id, { estado: 'empty' })
       return null
@@ -474,7 +474,7 @@ export function meetingsRoutes({
     const hourRange = { inicioMs: a.inicioMs, fimMs: a.fimMs }
     const other = db.snippetsOf(r.id).filter((t) => t.quem !== a.quem && cruzam(hourRange, t))
     if (a.quem === 'eu' && other.length) {
-      const withoutEcho = tiraEco(text, other.map((t) => t.texto).join(' '))
+      const withoutEcho = stripEcho(text, other.map((t) => t.texto).join(' '))
       if (!withoutEcho) {
         db.changeMeetingAudio(a.id, { estado: 'done' })
         return null
@@ -492,7 +492,7 @@ export function meetingsRoutes({
       const system = [snippet, ...other.filter((t) => t.quem === 'outros')]
       for (const t of other) {
         if (t.quem !== 'eu') continue
-        const withoutEcho = tiraEco(
+        const withoutEcho = stripEcho(
           t.texto,
           system
             .filter((x) => cruzam(x, t))
@@ -528,7 +528,7 @@ export function meetingsRoutes({
     const m = voz.motorDoWs(ws)
     if (!m)
       return 'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.'
-    if (m.tipo === 'local' && !voz.local.pronto(m.modelo))
+    if (m.tipo === 'local' && !voz.local.ready(m.modelo))
       return 'The voice model is still downloading. Try again shortly.'
     return null
   }
@@ -537,14 +537,14 @@ export function meetingsRoutes({
   const transcribeAudio = async (r: Meeting, a: MeetingAudio) => {
     const ws = db.workspace(r.workspaceId)
     if (!ws || inTranscript.has(a.id)) return 'pendente' as const
-    const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
+    const bytes = readAudio(cfg.DATA_DIR, r.id, a.id)
     if (!bytes) {
       db.changeMeetingAudio(a.id, { estado: 'failed', erro: 'o arquivo sumiu' })
       return null
     }
     inTranscript.add(a.id)
     try {
-      const context = contextoDoLado(db.snippetsOf(r.id), a.quem, a.inicioMs)
+      const context = sideContext(db.snippetsOf(r.id), a.quem, a.inicioMs)
       const text = ((await voz.transcreve(ws, bytes, a.tipo, context)) ?? '').trim()
       return registerText(r, a, text)
     } catch (e) {
@@ -581,7 +581,7 @@ export function meetingsRoutes({
 
   const forgetOldAudios = () => {
     for (const id of db.meetingsWithOldAudio(Date.now() - MEETING_AUDIO_DAYS * 86_400_000)) {
-      apagaAudios(cfg.DATA_DIR, id)
+      deleteAudios(cfg.DATA_DIR, id)
       db.forgetMeetingAudios(id)
     }
   }
@@ -618,7 +618,7 @@ export function meetingsRoutes({
       fimMs: q.data.fim,
       tipo: type,
     })
-    guardaAudio(cfg.DATA_DIR, r.id, a.id, audio)
+    saveAudio(cfg.DATA_DIR, r.id, a.id, audio)
     const snippet = await transcribeAudio(r, a)
     if (snippet === 'pendente') return c.json({ trecho: null, pendente: true }, 202)
     return c.json({ trecho: snippet }, snippet ? 201 : 200)
@@ -641,10 +641,10 @@ export function meetingsRoutes({
       const audios = db.meetingAudios(r.id).filter((a) => a.estado !== 'pending')
       const fresh: Omit<MeetingSnippet, 'id'>[] = []
       for (const a of audios) {
-        const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
+        const bytes = readAudio(cfg.DATA_DIR, r.id, a.id)
         if (!bytes) continue
-        const context = contextoDoLado(fresh, a.quem, a.inicioMs)
-        const text = limpaTranscricao(((await voz.transcreve(ws, bytes, a.tipo, context)) ?? '').trim())
+        const context = sideContext(fresh, a.quem, a.inicioMs)
+        const text = clearTranscript(((await voz.transcreve(ws, bytes, a.tipo, context)) ?? '').trim())
         if (text)
           fresh.push({ reuniaoId: r.id, quem: a.quem, inicioMs: a.inicioMs, fimMs: a.fimMs, texto: text })
       }
@@ -652,11 +652,11 @@ export function meetingsRoutes({
         if (t.quem !== 'eu') return [t]
         const system = fresh.filter((x) => x.quem === 'outros' && cruzam(x, t))
         if (!system.length) return [t]
-        const withoutEcho = tiraEco(t.texto, system.map((x) => x.texto).join(' '))
+        const withoutEcho = stripEcho(t.texto, system.map((x) => x.texto).join(' '))
         return withoutEcho ? [{ ...t, texto: withoutEcho }] : []
       })
       const old = db.snippetsOf(r.id)
-      if (!valeTrocar(old, clean))
+      if (!worthRotating(old, clean))
         return end(
           null,
           trOwner('The new transcript came out much smaller than the old one: the old one was kept.'),
@@ -707,8 +707,8 @@ export function meetingsRoutes({
     try {
       const response = await requestOnMain(
         c.get('workspace'),
-        sistemaDaPergunta(personLanguage(c.get('pessoa'))),
-        pedidoDePergunta(material, b.historico, b.pergunta),
+        questionSystem(personLanguage(c.get('pessoa'))),
+        questionRequest(material, b.historico, b.pergunta),
       )
       return c.json({
         pergunta: b.pergunta,
@@ -722,12 +722,12 @@ export function meetingsRoutes({
   }
   w.post('/meetings/:id/ask', (c) => {
     const r = myMeeting(c)
-    return reply(c, materialDaReuniao(r, db.snippetsOf(r.id), c.get('pessoa').nome))
+    return reply(c, meetingMaterial(r, db.snippetsOf(r.id), c.get('pessoa').nome))
   })
   w.post('/meetings/ask', (c) =>
     reply(
       c,
-      materialDeVarias(
+      severalMaterial(
         db.meetingsOf(c.get('workspace').id, c.get('pessoa').id, 30).filter((r) => r.estado !== 'recording'),
       ),
     ),

@@ -3,21 +3,21 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-sso-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 /** DNS de mentira para a prova de domínio: nome → registros TXT */
 const dns = new Map<string, string[][]>()
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     config: cfg,
     db: banco,
-    cifra: await criaCifra('z'.repeat(32)),
+    cifra: await createCipher('z'.repeat(32)),
     txt: async (nome) => dns.get(nome) ?? [],
   })
 })

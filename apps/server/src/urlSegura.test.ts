@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { urlInsegura } from './urlSegura'
+import { urlInsegura } from './safeUrl'
 
 describe('urlInsegura', () => {
   test('https and local machine are safe', () => {

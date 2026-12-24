@@ -7,7 +7,7 @@ import {
   permissaoParaDesfazer,
 } from '@broto/engine'
 import type { Notice, Proposal, Workspace } from '@broto/types'
-import { Falha } from '../falha'
+import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { RequestError } from '../http/request'
 
@@ -89,7 +89,7 @@ export function changesRoutes({
     try {
       db.transaction(() => {
         if (!db.decideProposal(p.id, 'applied', person.id))
-          throw new Falha('this proposal has already been decided')
+          throw new Failure('this proposal has already been decided')
         for (const item of p.itens) {
           const current = db.workspace(ws.id) as Workspace
           confereItem(db, current, item, person.id)

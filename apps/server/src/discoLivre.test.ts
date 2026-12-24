@@ -2,17 +2,17 @@ import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
-const { app, encerra } = criaApp({
+const { app, encerra } = createApp({
   config: config({
     DATA_DIR: temporaryFolder('broto-disco-livre-'),
     OLLAMA_URL: 'http://127.0.0.1:1',
     CADASTRO_ABERTO: 'true',
   }),
   db: new Db(),
-  cifra: await criaCifra('d'.repeat(32)),
+  cifra: await createCipher('d'.repeat(32)),
 })
 afterAll(() => encerra())
 

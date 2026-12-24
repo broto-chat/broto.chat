@@ -6,7 +6,7 @@ import {
   type WorkspaceLanguage,
 } from '@broto/types'
 import { z } from 'zod'
-import { type Campos, Falha } from '../falha'
+import { Failure, type Fields } from '../failure'
 import { ptBR } from '../messages'
 import { BodyError, type RequestError } from './request'
 
@@ -39,13 +39,13 @@ export function requestLanguage(c: WithRequest): WorkspaceLanguage {
 export const personLanguage = (person: Person | null | undefined): WorkspaceLanguage =>
   screenFirstLanguage(person?.idioma ? [person.idioma] : [])
 
-export function translateInLanguage(language: WorkspaceLanguage, text: string, parameters?: Campos): string {
+export function translateInLanguage(language: WorkspaceLanguage, text: string, parameters?: Fields): string {
   const { t } = translatorOf(language)
   if (!parameters) return t(text)
   const translated = Object.fromEntries(
     Object.entries(parameters).map(([name, value]) => [
       name,
-      value instanceof Falha
+      value instanceof Failure
         ? translateInLanguage(language, value.chave, value.parametros)
         : value instanceof Error
           ? t(value.message)
@@ -57,11 +57,11 @@ export function translateInLanguage(language: WorkspaceLanguage, text: string, p
   return t(text, translated)
 }
 
-export const tr = (c: WithRequest, text: string, parameters?: Campos) =>
+export const tr = (c: WithRequest, text: string, parameters?: Fields) =>
   translateInLanguage(requestLanguage(c), text, parameters)
 
 export const trError = (c: WithRequest, error: unknown) =>
-  error instanceof Falha
+  error instanceof Failure
     ? tr(c, error.chave, error.parametros)
     : tr(c, error instanceof Error ? error.message : String(error))
 

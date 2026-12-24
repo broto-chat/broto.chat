@@ -7,14 +7,14 @@ import { Db } from '@broto/db'
 import { FERRAMENTAS } from '@broto/engine'
 import type { Part } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-escolhas-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
@@ -33,7 +33,7 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
   const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@escolhas.test',

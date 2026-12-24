@@ -15,11 +15,11 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
+import { buildHealth, type LastCopy, type VersionState } from '../health'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr } from '../http/language'
 import { body, RequestError, type Vars } from '../http/request'
 import { withDescription } from '../http/schemas'
-import { type EstadoVersao, montaSaude, type UltimaCopia } from '../saude'
 
 export function inboxRoutes({
   w,
@@ -78,13 +78,13 @@ export function inboxRoutes({
   }
 
   const healthOf = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
-    montaSaude(
+    buildHealth(
       {
         versao: VERSION,
         canal: cfg.CANAL,
         publicUrl: cfg.PUBLIC_URL,
-        versaoRegistrada: db.serverState<EstadoVersao>('versao')?.valor ?? null,
-        copia: db.serverState<UltimaCopia>('copia')?.valor ?? null,
+        versaoRegistrada: db.serverState<VersionState>('versao')?.valor ?? null,
+        copia: db.serverState<LastCopy>('copia')?.valor ?? null,
         disco: disco?.(cfg.DATA_DIR) ?? null,
         maquinas: db.machines(ws.id),
         agora: Date.now(),

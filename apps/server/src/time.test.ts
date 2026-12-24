@@ -10,16 +10,16 @@ import { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
 import type { TeamPackage, TeamPlanItem } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-time-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('x'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()

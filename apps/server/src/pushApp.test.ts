@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test'
-import { enviaPushApp, tokenDoAppValido } from './pushApp'
+import { sendPushApp, validAppToken } from './pushApp'
 
 const T1 = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]'
 const T2 = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]'
 
 test('app token: only the Expo format', () => {
-  expect(tokenDoAppValido(T1)).toBe(true)
-  expect(tokenDoAppValido('ExpoPushToken[cccccccccccc]')).toBe(true)
-  expect(tokenDoAppValido('https://fcm.googleapis.com/x')).toBe(false)
-  expect(tokenDoAppValido('ExponentPushToken[a b]')).toBe(false)
+  expect(validAppToken(T1)).toBe(true)
+  expect(validAppToken('ExpoPushToken[cccccccccccc]')).toBe(true)
+  expect(validAppToken('https://fcm.googleapis.com/x')).toBe(false)
+  expect(validAppToken('ExponentPushToken[a b]')).toBe(false)
 })
 
 test('delivers through Expo and returns the device that no longer exists', async () => {
@@ -19,7 +19,7 @@ test('delivers through Expo and returns the device that no longer exists', async
       data: [{ status: 'ok' }, { status: 'error', details: { error: 'DeviceNotRegistered' } }],
     })
   }
-  const mortos = await enviaPushApp(
+  const mortos = await sendPushApp(
     [`expo:${T1}`, `expo:${T2}`, 'expo:lixo'],
     { titulo: 'Sol pede seu ok', texto: 'Mandar e-mail', url: '/w/w1/caixa', etiqueta: 'aprovacoes' },
     busca,
@@ -39,7 +39,7 @@ test('delivers through Expo and returns the device that no longer exists', async
 })
 
 test('without network, nobody is deleted', async () => {
-  const mortos = await enviaPushApp([`expo:${T1}`], { titulo: 'a', texto: 'b', url: '/' }, async () => {
+  const mortos = await sendPushApp([`expo:${T1}`], { titulo: 'a', texto: 'b', url: '/' }, async () => {
     throw new Error('sem rede')
   })
   expect(mortos).toEqual([])

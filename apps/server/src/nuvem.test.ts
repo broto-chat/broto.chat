@@ -3,9 +3,9 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { criaNuvens, nomeDeHost } from './nuvem'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { createClouds, hostName } from './cloud'
 
 const dir = temporaryFolder('broto-nuvem-')
 const banco = new Db()
@@ -42,7 +42,7 @@ const falso: typeof fetch = (async (url: string | URL | Request, init?: RequestI
   return Response.json({ droplet: { networks: { v4: [{ type: 'public', ip_address: '203.0.113.7' }] } } })
 }) as typeof fetch
 
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
@@ -63,7 +63,12 @@ beforeAll(async () => {
     OLLAMA_URL: 'http://127.0.0.1:1',
     PUBLIC_URL: 'https://broto.exemplo.com',
   })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)), nuvens: criaNuvens(falso) })
+  app = createApp({
+    config: cfg,
+    db: banco,
+    cifra: await createCipher('z'.repeat(32)),
+    nuvens: createClouds(falso),
+  })
   const r = await pede('POST', '/api/account/signup', {
     nome: 'Rita',
     email: 'rita@ex.com',
@@ -128,7 +133,7 @@ describe('cloud machines', () => {
     expect(r.dados.token).toBeUndefined()
     const cria = chamadas.find((c) => c.metodo === 'POST')
     expect(cria?.auth).toBe('Bearer dop_v1_teste')
-    expect(cria?.corpo.name).toBe(nomeDeHost('Máquina da Seiva', r.dados.maquina.id))
+    expect(cria?.corpo.name).toBe(hostName('Máquina da Seiva', r.dados.maquina.id))
     expect(cria?.corpo.user_data).toContain('https://broto.exemplo.com/api/machine/install.sh')
     expect(cria?.corpo.user_data).toContain('--tela --dev --servico')
     const del = await pede('DELETE', `/api/w/${ws}/machines/${r.dados.maquina.id}`)
@@ -139,7 +144,7 @@ describe('cloud machines', () => {
   test('the price of each size comes from the provider, only for the sizes the screen offers', async () => {
     // sem a chave no cofre, sem preço (e sem erro)
     expect((await pede('GET', `/api/w/${ws}/clouds/hetzner/prices`)).dados).toEqual({})
-    const [digital, hetzner] = criaNuvens(falso)
+    const [digital, hetzner] = createClouds(falso)
     expect(await digital?.precoMensalEmDolar('t')).toMatchObject({ 's-2vcpu-4gb': 24, 's-4vcpu-8gb': 48 })
     // na Hetzner o preço muda pela região: fica o menor
     expect((await hetzner?.precoMensalEmDolar('t'))?.cpx21).toBe(8.49)
@@ -151,6 +156,6 @@ describe('cloud machines', () => {
   })
 
   test('the VPS name only has letters, numbers and hyphen', () => {
-    expect(nomeDeHost('Máquina  da Seiva!', 'abc123XYZ')).toBe('broto-maquina-da-seiva-123xyz')
+    expect(hostName('Máquina  da Seiva!', 'abc123XYZ')).toBe('broto-maquina-da-seiva-123xyz')
   })
 })

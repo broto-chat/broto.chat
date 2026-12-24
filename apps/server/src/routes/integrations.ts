@@ -1,6 +1,6 @@
 import type { Id } from '@broto/types'
 import { z } from 'zod'
-import { hashDoToken } from '../auth'
+import { hashOfToken } from '../auth'
 import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 
@@ -38,7 +38,7 @@ export function integrationsRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
         prefixo: token.slice(0, 9),
         criadoPor: c.get('pessoa').id,
       },
-      hashDoToken(token),
+      hashOfToken(token),
     )
     db.register({
       workspaceId: ws.id,

@@ -6,9 +6,9 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { type GithubEvent, leEventoGithub } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { VigiaGithub } from './vigiaGithub'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { GithubWatcher } from './githubWatcher'
 
 setDefaultTimeout(30_000)
 
@@ -44,7 +44,7 @@ describe('event reader', () => {
   test('the first read only marks; afterwards it delivers what is new, from oldest to newest', async () => {
     let agora = 0
     const entregues: GithubEvent[] = []
-    const v = new VigiaGithub({
+    const v = new GithubWatcher({
       busca: falso,
       repos: () => new Map([['ws1', new Set(['time/app'])]]),
       token: async () => 'tok',
@@ -52,46 +52,46 @@ describe('event reader', () => {
       agora: () => agora,
     })
     eventos = [pr('100', 1)]
-    await v.passo()
+    await v.step()
     expect(entregues).toEqual([])
     // antes do intervalo, não lê de novo
     eventos = [pr('102', 3), pr('101', 2), pr('100', 1)]
     etag = 'e1'
-    await v.passo()
+    await v.step()
     expect(entregues).toEqual([])
     agora += 61_000
-    await v.passo()
+    await v.step()
     expect(entregues.map((e) => e.chave)).toEqual(['pr.aberto:time/app:2', 'pr.aberto:time/app:3'])
     // nada mudou: 304, nada entregue
     agora += 61_000
-    await v.passo()
+    await v.step()
     expect(entregues.length).toBe(2)
     expect(pedidos.every((p) => p.startsWith('https://api.github.com/'))).toBe(true)
   })
 
   test('repository that does not open leaves the reason for the screen', async () => {
-    const v = new VigiaGithub({
+    const v = new GithubWatcher({
       busca: falso,
       repos: () => new Map([['ws1', new Set(['time/sumiu'])]]),
       token: async () => null,
       entrega: () => {},
     })
-    await v.passo()
-    expect(v.estado('ws1', 'time/sumiu')?.erro).toContain('private')
+    await v.step()
+    expect(v.state('ws1', 'time/sumiu')?.erro).toContain('private')
   })
 })
 
 describe('routes and trigger', () => {
   const dir = temporaryFolder('broto-rotina-github-')
   const banco = new Db()
-  let app: ReturnType<typeof criaApp>
+  let app: ReturnType<typeof createApp>
   let cookie = ''
   let ws = ''
   beforeAll(async () => {
-    app = criaApp({
+    app = createApp({
       config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' }),
       db: banco,
-      cifra: await criaCifra('g'.repeat(32)),
+      cifra: await createCipher('g'.repeat(32)),
       buscaGithub: falso,
     })
     const r = await app.app.request('http://localhost/api/account/signup', {
@@ -139,7 +139,7 @@ describe('routes and trigger', () => {
     // a primeira leitura marca; o PR novo entra; o mesmo PR de novo não entra de novo
     eventos = [pr('200', 10)]
     etag = 'x1'
-    await app.vigiaGithub.passo()
+    await app.vigiaGithub.step()
     const antes = banco.runs(ws, { rotinaId: r.id, limite: 10 }).length
     const ev = await import('@broto/types').then((t) =>
       t.leEventoGithub('PullRequestEvent', pr('201', 11).payload, 'time/app'),
@@ -185,7 +185,7 @@ describe('routes and trigger', () => {
     app.entregaGithub(ws, fato(50))
     expect(await rodou()).toBe(0)
     const lidos = pedidos.length
-    await app.vigiaGithub.passo()
+    await app.vigiaGithub.step()
     expect(pedidos.length).toBe(lidos)
     expect(await aviso()).toBe('the agent has no access to GitHub')
 
@@ -204,7 +204,7 @@ describe('routes and trigger', () => {
     banco.updateAgent(agente.id, { acessos: { ...agente.acessos, [`app:${c.id}`]: 'ler' } })
     app.entregaGithub(ws, fato(51))
     expect(await rodou()).toBe(1)
-    await app.vigiaGithub.passo()
+    await app.vigiaGithub.step()
     expect(await aviso()).toContain('public repository')
 
     // passou do teto por hora: o resto fica de fora e a lista conta

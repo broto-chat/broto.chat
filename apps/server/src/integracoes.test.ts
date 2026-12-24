@@ -8,8 +8,8 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
@@ -22,7 +22,7 @@ const cfg = config({
   LIMITE_TENTATIVAS: '1000',
 })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
@@ -47,7 +47,7 @@ let vendas = ''
 const comoDona = (m: string, c: string, b?: unknown) => pede(m, c, b, { cookie })
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('i'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('i'.repeat(32)) })
   const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@int.test',

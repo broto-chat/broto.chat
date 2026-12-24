@@ -3,8 +3,8 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 // #678: o token colado para um endereço não segue para outro endereço da mesma conexão.
 
@@ -16,7 +16,7 @@ const cfg = config({
   CONEXOES_REDE_INTERNA: '127.0.0.1',
 })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
@@ -56,7 +56,7 @@ const pede = async (
 }
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('x'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('x'.repeat(32)) })
   const r = await pede('POST', '/api/account/signup', {
     nome: 'Ana Souza',
     email: 'ana@ex.com',

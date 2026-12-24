@@ -4,14 +4,14 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { demo, Motor, type Provedor } from '@broto/engine'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { emFluxo } from './mcp'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { inFlow } from './mcp'
 
 const dir = temporaryFolder('broto-mcp-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
 type Json = any
 const vistoPelaPonte: string[] = []
@@ -57,7 +57,7 @@ beforeAll(async () => {
     juntaMs: 0,
     enderecoPonte: () => 'http://localhost:3000',
   })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)), motor })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)), motor })
 })
 afterAll(() => {
   app.encerra()
@@ -165,7 +165,7 @@ describe('streaming MCP', () => {
     const resposta = new Promise((r) => {
       solta = r
     })
-    const r = emFluxo(() => resposta, undefined, 10)
+    const r = inFlow(() => resposta, undefined, 10)
     expect(r.headers.get('content-type')).toBe('text/event-stream')
     const leitor = (r.body as ReadableStream<Uint8Array>).getReader()
     const dec = new TextDecoder()
@@ -183,7 +183,7 @@ describe('streaming MCP', () => {
   })
 
   test('if the reply fails, the error goes with a fixed message, without the exception text', async () => {
-    const r = emFluxo(() => Promise.reject(new Error('senha-do-banco-123')), undefined, 1000)
+    const r = inFlow(() => Promise.reject(new Error('senha-do-banco-123')), undefined, 1000)
     const texto = await new Response(r.body).text()
     expect(texto).not.toContain('senha-do-banco-123')
     expect(texto).toContain('internal error while replying')

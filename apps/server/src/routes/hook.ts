@@ -1,11 +1,11 @@
 import type { Context } from 'hono'
-import { hashDoToken } from '../auth'
+import { hashOfToken } from '../auth'
 import type { RouteContext } from '../http/context'
 import { RequestError } from '../http/request'
 
 export function hookRoutes({ app, db, motor }: RouteContext) {
   const callHook = async (c: Context) => {
-    const v = db.tokenWatcher(hashDoToken(c.req.param('token') ?? ''))
+    const v = db.tokenWatcher(hashOfToken(c.req.param('token') ?? ''))
     if (v?.tipo !== 'hook' || v.estado !== 'active' || v.expiraEm <= Date.now())
       throw new RequestError(404, 'Link not found or expired.')
     const body =

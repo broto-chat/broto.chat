@@ -2,16 +2,16 @@ import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { CodigoErroConta, ErroDeConta, EscolhaDeConta } from '@broto/engine'
 import type { Agent, AiAccount, Id, Notice } from '@broto/types'
-import { SEGREDOS } from '../chaves'
-import type { Cifra } from '../cifra'
-import { recusaEnderecoLocal } from '../enderecoLocal'
-import { type LoginsClaude, pastaDaConta } from '../loginClaude'
+import type { Cipher } from '../cipher'
+import { SECRETS } from '../keys'
+import { rejectLocalAddress } from '../localAddress'
+import { accountFolder, type LoginsClaude } from '../loginClaude'
 import type { Log } from '../observabilidade'
 
-export function createKeys(db: Db, cipher: Cifra) {
+export function createKeys(db: Db, cipher: Cipher) {
   const keys = new Map<string, string>()
   const loadKeys = async (ws: Id) => {
-    for (const n of SEGREDOS) {
+    for (const n of SECRETS) {
       const v = db.secret(ws, n)
       if (v) keys.set(`${ws}:${n}`, await cipher.decifra(v).catch(() => ''))
       else keys.delete(`${ws}:${n}`)
@@ -70,7 +70,7 @@ export function createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa }: 
       apelido: x.apelido,
       chave: login(x) ? '' : keyOf(x.id),
       ...(x.enderecoBase ? { enderecoBase: x.enderecoBase } : {}),
-      ...(login(x) ? { pasta: pastaDaConta(cfg.DATA_DIR, x.id) } : {}),
+      ...(login(x) ? { pasta: accountFolder(cfg.DATA_DIR, x.id) } : {}),
     })
     const pin = agent.contaIaId ? accounts.find((x) => x.id === agent.contaIaId) : undefined
     if (pin)
@@ -93,7 +93,7 @@ export function createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa }: 
       log.warn('AI account stopped', { contaId: accountId, codigo: code, bruto: error.bruto.slice(0, 600) })
     const limit = code === 'limite_esgotado' || code === 'credito_esgotado'
     if (!limit && account.provedor === 'claude-code') {
-      void loginsClaude.status(pastaDaConta(cfg.DATA_DIR, account.id)).then((st) => {
+      void loginsClaude.status(accountFolder(cfg.DATA_DIR, account.id)).then((st) => {
         if (st.logado) {
           log.warn('Claude account failed but is still signed in; not marked as refused', {
             contaId: accountId,
@@ -141,7 +141,7 @@ export function createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa }: 
           x.provedor === 'ollama' &&
           x.estado === 'active' &&
           x.enderecoBase &&
-          !recusaEnderecoLocal(x.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA }),
+          !rejectLocalAddress(x.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA }),
       )
     return account?.enderecoBase?.replace(/\/v1\/?$/, '')
   }

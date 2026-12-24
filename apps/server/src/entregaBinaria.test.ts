@@ -7,18 +7,18 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/engine'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-entrega-binaria-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('b'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('b'.repeat(32)) })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

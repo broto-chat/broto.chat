@@ -5,14 +5,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-busca-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
@@ -24,7 +24,7 @@ const pede = async (caminho: string) => {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

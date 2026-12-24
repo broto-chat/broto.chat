@@ -6,23 +6,23 @@ import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
-import { abreSessao, hashSenha, pessoaDoPedido } from '../auth'
-import type { Cifra } from '../cifra'
-import { Falha } from '../falha'
+import { domainWorkspaces, SSO_SECRET } from '../addSsoRoutes'
+import { hashPassword, openSession, requestPerson } from '../auth'
+import type { Cipher } from '../cipher'
+import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
-import { SEGREDO_SSO, workspacesDoDominio } from '../rotasSso'
-import { aleatorio, descobre, dominioDe, Pendentes, pkce, verificaIdToken } from '../sso'
+import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
 
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
-  const pending = new Pendentes()
+  const pending = new PendingStore()
   const ligandoSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
   const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
 
   const accountOwner = (ws: Workspace, email: string) => {
-    const d = dominioDe(email.trim().toLowerCase())
+    const d = domainOf(email.trim().toLowerCase())
     return !!d && db.ssoDomainOwner(d) === ws.id
   }
 
@@ -35,16 +35,16 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const enabled = db.ssoPerson(ws.id, who.origem, who.sujeito)
     let person: Person | null = enabled ? db.person(enabled) : null
     if (person && !accountOwner(ws, person.email))
-      throw new Falha('the domain of {email} no longer belongs to this workspace', { email: person.email })
+      throw new Failure('the domain of {email} no longer belongs to this workspace', { email: person.email })
     if (!person) {
-      const domain = dominioDe(email)
+      const domain = domainOf(email)
       if (!sso.dominios.includes(domain))
-        throw new Falha('{email} is not from a domain of this workspace', { email })
+        throw new Failure('{email} is not from a domain of this workspace', { email })
       if (db.ssoDomainOwner(domain) !== ws.id)
-        throw new Falha('the domain {domain} has not been proven by this workspace yet', { domain: domain })
+        throw new Failure('the domain {domain} has not been proven by this workspace yet', { domain: domain })
       const existing = db.personByEmail(email)
       if (existing) {
-        if (!db.ssoAccount(ws.id, existing.id)?.dona) throw new Falha(LIGUE_O_SSO)
+        if (!db.ssoAccount(ws.id, existing.id)?.dona) throw new Failure(LIGUE_O_SSO)
         person = {
           id: existing.id,
           email: existing.email,
@@ -53,17 +53,17 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         }
         db.enableSso(ws.id, person.id, { origem: who.origem, sujeito: who.sujeito, dona: true })
       } else {
-        if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
+        if (!sso.provisionar) throw new Failure('Ask whoever manages the workspace for an invitation.')
         person = db.createPerson(
           email,
           who.nome || email.split('@')[0] || email,
-          await hashSenha(aleatorio(32)),
+          await hashPassword(random(32)),
         )
         db.enableSso(ws.id, person.id, { origem: who.origem, sujeito: who.sujeito, dona: true })
       }
     }
     if (!db.role(ws.id, person.id)) {
-      if (!sso.provisionar) throw new Falha('Ask whoever manages the workspace for an invitation.')
+      if (!sso.provisionar) throw new Failure('Ask whoever manages the workspace for an invitation.')
       db.addMember(ws.id, person.id, sso.cargoPadrao)
       db.register({
         workspaceId: ws.id,
@@ -93,14 +93,14 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
 
   const enable = (ws: Workspace, personId: Id, who: { email: string; origem: string; sujeito: string }) => {
     const p = db.person(personId)
-    if (!p || !db.role(ws.id, p.id)) throw new Falha('You are not in this workspace.')
-    if (!accountOwner(ws, p.email)) throw new Falha(DOMAIN_ONLY)
+    if (!p || !db.role(ws.id, p.id)) throw new Failure('You are not in this workspace.')
+    if (!accountOwner(ws, p.email)) throw new Failure(DOMAIN_ONLY)
     if (p.email.toLowerCase() !== who.email.trim().toLowerCase())
-      throw new Falha('the provider confirmed {providerEmail}, but your account is {accountEmail}', {
+      throw new Failure('the provider confirmed {providerEmail}, but your account is {accountEmail}', {
         providerEmail: who.email,
         accountEmail: p.email,
       })
-    if (!who.origem || !who.sujeito) throw new Falha('the provider did not say who you are')
+    if (!who.origem || !who.sujeito) throw new Failure('the provider did not say who you are')
     db.enableSso(ws.id, p.id, { origem: who.origem, sujeito: who.sujeito, dona: false })
     db.register({
       workspaceId: ws.id,
@@ -114,7 +114,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   const whoEnables = (c: Context, ws: Workspace) => {
     const site = c.req.header('sec-fetch-site')
     if (site && site !== 'same-origin') throw new ErrorEnable(403, 'Ask from the broto screen.')
-    const p = pessoaDoPedido(c, db)
+    const p = requestPerson(c, db)
     if (!p || !db.role(ws.id, p.id))
       throw new ErrorEnable(401, 'Sign in with your password before turning on SSO.')
     if (!accountOwner(ws, p.email)) throw new ErrorEnable(403, DOMAIN_ONLY)
@@ -162,7 +162,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   })
 
   const startSaml = async (c: Context, ws: Workspace, personId?: Id) => {
-    const t = aleatorio(24)
+    const t = random(24)
     let relay = `entrar:${t}`
     if (personId) {
       const now = Date.now()
@@ -196,9 +196,9 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     try {
       const form = await c.req.parseBody()
       const response = typeof form.SAMLResponse === 'string' ? form.SAMLResponse : ''
-      if (!response) throw new Falha('the provider did not send the response')
+      if (!response) throw new Failure('the provider did not send the response')
       const { profile } = await samlOf(ws).validatePostResponseAsync({ SAMLResponse: response })
-      if (!profile) throw new Falha('response without a user')
+      if (!profile) throw new Failure('response without a user')
       const attr = (profile.attributes ?? {}) as Record<string, unknown>
       const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : [])
       const um = (...names: string[]) => names.map((n) => list(attr[n] ?? profile[n])[0]).find(Boolean) ?? ''
@@ -219,12 +219,12 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       const stuck = t ? (getCookie(c, cookieSaml(t)) ?? '') : ''
       if (t) deleteCookie(c, cookieSaml(t), { path: `/api/sso/${ws.id}/saml` })
       if (!stuck || !equal(stuck, t) || (type !== 'entrar' && type !== 'ligar'))
-        throw new Falha('the sign-in did not start in this browser. Start again from the sign-in screen')
+        throw new Failure('the sign-in did not start in this browser. Start again from the sign-in screen')
       if (type === 'ligar') {
         const l = ligandoSaml.get(t)
         ligandoSaml.delete(t)
         if (!l || l.ate < Date.now() || l.workspaceId !== ws.id)
-          throw new Falha('the request to connect expired')
+          throw new Failure('the request to connect expired')
         enable(ws, l.pessoaId, { email, origem: origin, sujeito: subject })
         return c.redirect(screenEnabled(ws.id))
       }
@@ -236,7 +236,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         origem: origin,
         sujeito: subject,
       })
-      abreSessao(c, db, person, seguro)
+      openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
       return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
@@ -246,16 +246,16 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   app.get('/api/sso/discover', (c) => {
     const email = c.req.query('email') ?? ''
     return c.json(
-      workspacesDoDominio(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
+      domainWorkspaces(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
     )
   })
 
   const startOidc = async (c: Context, ws: Workspace, personId?: Id) => {
     const sso = ws.ajustes.sso
-    const d = await descobre(sso.emissor)
+    const d = await discover(sso.emissor)
     const { verificador, desafio } = await pkce()
-    const nonce = aleatorio(16)
-    const state = pending.guarda({
+    const nonce = random(16)
+    const state = pending.save({
       workspaceId: ws.id,
       verificador,
       nonce,
@@ -316,7 +316,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     if (!state || !stuck || !equal(stuck, state))
       return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
     deleteCookie(c, cookieSso(c.req.query('state') ?? ''), { path: '/api/sso' })
-    const p = pending.pega(state)
+    const p = pending.get(state)
     if (!p || p.workspaceId !== c.req.param('ws'))
       return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
     if (c.req.query('error'))
@@ -325,8 +325,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const sso = ws?.ajustes.sso
     if (!ws || !sso?.ativo) return c.redirect(screenError(tr(c, 'SSO is not turned on.')))
     try {
-      const d = await descobre(sso.emissor)
-      const encrypted = db.secret(ws.id, SEGREDO_SSO)
+      const d = await discover(sso.emissor)
+      const encrypted = db.secret(ws.id, SSO_SECRET)
       const secret = encrypted ? await cifra.decifra(encrypted) : ''
       const r = await fetch(d.token_endpoint, {
         method: 'POST',
@@ -342,10 +342,10 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         signal: AbortSignal.timeout(10_000),
       })
       if (!r.ok)
-        throw new Falha('the provider answered {status} when exchanging the code', { status: r.status })
+        throw new Failure('the provider answered {status} when exchanging the code', { status: r.status })
       const { id_token } = (await r.json()) as { id_token?: string }
-      if (!id_token) throw new Falha('the provider did not send the id_token')
-      const who = await verificaIdToken(id_token, {
+      if (!id_token) throw new Failure('the provider did not send the id_token')
+      const who = await verifyIdToken(id_token, {
         descoberta: d,
         clienteId: sso.clienteId,
         nonce: p.nonce,
@@ -363,7 +363,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         origem: origin,
         sujeito: who.sub ?? '',
       })
-      abreSessao(c, db, person, seguro)
+      openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
       return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
@@ -374,7 +374,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
 interface SsoOptions<E extends Env> {
   app: Hono<E>
   db: Db
-  cifra: Cifra
+  cifra: Cipher
   publico: string
   seguro: boolean
   avisa: (ws: Id, a: { tipo: 'membros' }) => void
@@ -399,7 +399,7 @@ const equal = (a: string, b: string) => {
 
 const DOMAIN_ONLY = 'Only the workspace that proved your email domain can turn on SSO for your account.'
 
-class ErrorEnable extends Falha {
+class ErrorEnable extends Failure {
   constructor(
     readonly status: 401 | 403,
     key: string,
@@ -415,7 +415,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     return c.json({
-      segredoGuardado: Boolean(db.secret(ws.id, SEGREDO_SSO)),
+      segredoGuardado: Boolean(db.secret(ws.id, SSO_SECRET)),
       volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/volta`,
       entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
@@ -426,7 +426,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
   const txtQuery = txt ?? ((name: string) => resolveTxt(name))
   const ssoDomains = (ws: Workspace) =>
     ws.ajustes.sso.dominios.map((domain) => {
-      const x = db.ssoDomain(ws.id, domain, () => aleatorio(16))
+      const x = db.ssoDomain(ws.id, domain, () => random(16))
       return {
         dominio: x.dominio,
         registro: domainRecord(x.dominio),
@@ -509,8 +509,8 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await body(c, z.object({ valor: z.string().max(2000) }))
-    if (b.valor) db.saveSecret(ws.id, SEGREDO_SSO, await cifra.cifra(b.valor))
-    else db.deleteSecret(ws.id, SEGREDO_SSO)
+    if (b.valor) db.saveSecret(ws.id, SSO_SECRET, await cifra.cifra(b.valor))
+    else db.deleteSecret(ws.id, SSO_SECRET)
     db.register({
       workspaceId: ws.id,
       tipo: 'sso.segredo',
@@ -526,7 +526,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
     exige(c, 'workspace.ajustes')
     const b = await body(c, z.object({ emissor: z.url() }))
     try {
-      const d = await descobre(b.emissor)
+      const d = await discover(b.emissor)
       return c.json({ ok: true, emissor: d.issuer, autorizacao: d.authorization_endpoint })
     } catch (e) {
       return c.json({ ok: false, erro: trError(c, e) })

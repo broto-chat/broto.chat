@@ -7,19 +7,19 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import type { Meeting, MeetingSnippet } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 import {
-  corrigeNome,
-  ehEco,
-  extraiAcoes,
-  leResumoAntes,
-  marcaAcaoNoResumo,
-  marcaDeTempo,
-  pedidoDeResumo,
-  separaTitulo,
-  transcricaoEmTexto,
-} from './reunioes'
+  extractActions,
+  fixName,
+  isEcho,
+  readSummaryBefore,
+  splitTitle,
+  summaryActionMark,
+  summaryRequest,
+  textTranscript,
+  timeMark,
+} from './meetings'
 
 setDefaultTimeout(30_000)
 
@@ -41,20 +41,20 @@ describe('the meeting text', () => {
       'O lançamento fica para a próxima quinta-feira, combinado?',
     )
     expect(
-      ehEco(trecho('eu', 10_300, 14_200, 'lançamento fica para próxima quinta feira combinado'), outros),
+      isEcho(trecho('eu', 10_300, 14_200, 'lançamento fica para próxima quinta feira combinado'), outros),
     ).toBe(true)
     // a mesma frase, mas bem depois: é a pessoa repetindo, não eco
-    expect(ehEco(trecho('eu', 30_000, 33_000, 'lançamento fica para próxima quinta feira'), outros)).toBe(
+    expect(isEcho(trecho('eu', 30_000, 33_000, 'lançamento fica para próxima quinta feira'), outros)).toBe(
       false,
     )
     // ao mesmo tempo, mas outra fala
-    expect(ehEco(trecho('eu', 11_000, 13_000, 'Combinado, eu aviso o time de vendas hoje'), outros)).toBe(
+    expect(isEcho(trecho('eu', 11_000, 13_000, 'Combinado, eu aviso o time de vendas hoje'), outros)).toBe(
       false,
     )
   })
 
   test('the transcript joins consecutive speech and marks the time', () => {
-    const t = transcricaoEmTexto(
+    const t = textTranscript(
       [
         trecho('outros', 65_000, 68_000, 'E o orçamento?'),
         trecho('eu', 0, 3000, 'Bom dia.'),
@@ -63,16 +63,16 @@ describe('the meeting text', () => {
       'Ana',
     )
     expect(t).toBe('[0:00] Ana: Bom dia. Vamos começar.\n[1:05] Others: E o orçamento?')
-    expect(marcaDeTempo(3_725_000)).toBe('1:02:05')
+    expect(timeMark(3_725_000)).toBe('1:02:05')
   })
 
   test('the suggested title comes from the last line', () => {
-    expect(separaTitulo('Abertura.\n\n### Decisões\n- X\n\nTítulo: Planejamento do Q1')).toEqual({
+    expect(splitTitle('Abertura.\n\n### Decisões\n- X\n\nTítulo: Planejamento do Q1')).toEqual({
       resumo: 'Abertura.\n\n### Decisões\n- X',
       titulo: 'Planejamento do Q1',
     })
-    expect(separaTitulo('Só o resumo').titulo).toBeNull()
-    expect(separaTitulo('Resumo\n**Título:** "Daily"').titulo).toBe('Daily')
+    expect(splitTitle('Só o resumo').titulo).toBeNull()
+    expect(splitTitle('Resumo\n**Título:** "Daily"').titulo).toBe('Daily')
   })
 
   test('the request carries notes, participants and transcript', () => {
@@ -88,7 +88,7 @@ describe('the meeting text', () => {
         participantes: [{ nome: 'Beto', email: 'b@x.com' }],
       },
     } as Meeting
-    const p = pedidoDeResumo(r, [trecho('outros', 0, 1000, 'Entrego sexta.')], 'Ana')
+    const p = summaryRequest(r, [trecho('outros', 0, 1000, 'Entrego sexta.')], 'Ana')
     expect(p).toContain('Invited participants: Beto <b@x.com>')
     expect(p).toContain('Duration: 15:00')
     expect(p).toContain('## Notes from the person\n- prazo do relatório')
@@ -98,7 +98,7 @@ describe('the meeting text', () => {
 
 const dir = temporaryFolder('broto-reunioes-')
 const banco = new Db(join(dir, 'b.db'))
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let cookieBeto = ''
 let ws = ''
@@ -133,7 +133,7 @@ beforeAll(async () => {
     }
     return Response.json({ text: ouvidos.shift() ?? '' })
   }) as unknown as typeof fetch
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), buscaVoz })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)), buscaVoz })
   const ana = await cadastra('Ana', 'ana@reuniao.test')
   cookie = ana.cookie
   ws = ana.ws
@@ -381,29 +381,29 @@ describe('the notes as data', () => {
   ].join('\n')
 
   test('the next steps become actions with owner, due date and done', () => {
-    expect(extraiAcoes(resumo)).toEqual([
+    expect(extractActions(resumo)).toEqual([
       { texto: 'mandar a proposta', dono: 'Ana', prazo: 'sexta', feita: false },
       { texto: 'Revisar o contrato', dono: null, prazo: null, feita: true },
     ])
   })
 
   test('marking an action changes only its line', () => {
-    expect(marcaAcaoNoResumo(resumo, 'mandar a proposta', true)).toContain('- [x] Ana: mandar a proposta')
-    expect(marcaAcaoNoResumo(resumo, 'Revisar o contrato', false)).toContain('- [ ] Revisar o contrato')
+    expect(summaryActionMark(resumo, 'mandar a proposta', true)).toContain('- [x] Ana: mandar a proposta')
+    expect(summaryActionMark(resumo, 'Revisar o contrato', false)).toContain('- [ ] Revisar o contrato')
   })
 
   test('fixing a name swaps only the whole word', () => {
-    expect(corrigeNome('O Lodi e o lodinho falaram com LODI.', 'Lodi', 'Rodi')).toBe(
+    expect(fixName('O Lodi e o lodinho falaram com LODI.', 'Lodi', 'Rodi')).toBe(
       'O Rodi e o lodinho falaram com Rodi.',
     )
   })
 
   test('the earlier summary comes from the JSON, even with text around it', () => {
-    expect(leResumoAntes('Aqui: {"abertura":"Proposta pendente","pontos":["a","b","c","d"]}')).toEqual({
+    expect(readSummaryBefore('Aqui: {"abertura":"Proposta pendente","pontos":["a","b","c","d"]}')).toEqual({
       abertura: 'Proposta pendente',
       pontos: ['a', 'b', 'c'],
     })
-    expect(leResumoAntes('sem json')).toBeNull()
+    expect(readSummaryBefore('sem json')).toBeNull()
   })
 
   test('with earlier notes, the request separates what was written during', () => {
@@ -415,7 +415,7 @@ describe('the notes as data', () => {
       evento: null,
       fim: null,
     }
-    const p = pedidoDeResumo(r, [], 'Ana', ['Broto', 'Seiva'])
+    const p = summaryRequest(r, [], 'Ana', ['Broto', 'Seiva'])
     expect(p).toContain('Correct names: Broto, Seiva')
     expect(p).toContain('## Notes from before the meeting\n### Antes da reunião\n- pauta')
     expect(p).toContain('## Notes from the person during the meeting\n- falar do contrato')

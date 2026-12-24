@@ -3,18 +3,18 @@ import { descobreRuntimes, testaCapacidade } from '@broto/engine'
 import type { AiAccount, Id } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import {
-  ehMotivoDoEndereco,
-  MOTIVO_ENDERECO_CONTA,
-  recusaEnderecoLocal,
-  recusaEnderecoNuvem,
-} from '../enderecoLocal'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
-import { type Entrada, pastaDaConta } from '../loginClaude'
-import { loginsCodexDe } from '../loginCodex'
+import {
+  ACCOUNT_ADDRESS_REASON,
+  isAddressReason,
+  rejectCloudAddress,
+  rejectLocalAddress,
+} from '../localAddress'
+import { accountFolder, type LoginAttempt } from '../loginClaude'
+import { loginsCodexOf } from '../loginCodex'
 
 export function aiAccountsRoutes({
   w,
@@ -29,23 +29,23 @@ export function aiAccountsRoutes({
   exige,
 }: RouteContext) {
   const ACCOUNT_PROVIDERS = ['anthropic', 'openai', 'ollama', 'claude-code', 'codex'] as const
-  const loginsCodex = () => loginsCodexDe({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
+  const loginsCodex = () => loginsCodexOf({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
   const accountSecretName = (id: Id) => `conta-ia:${id}`
   const ACCOUNT_ROLLBACK_MS = 10 * 60_000
   const purgeAccounts = () => {
     for (const old of db.purgeRemovedAiAccounts(Date.now() - ACCOUNT_ROLLBACK_MS)) {
       db.deleteSecret(old.workspaceId, accountSecretName(old.id))
-      if (old.provedor === 'claude-code') void loginsClaude.remove(pastaDaConta(cfg.DATA_DIR, old.id))
-      if (old.provedor === 'codex') void loginsCodex().remove(pastaDaConta(cfg.DATA_DIR, old.id))
+      if (old.provedor === 'claude-code') void loginsClaude.remove(accountFolder(cfg.DATA_DIR, old.id))
+      if (old.provedor === 'codex') void loginsCodex().remove(accountFolder(cfg.DATA_DIR, old.id))
     }
   }
   const checkAiAccountAddresses = (ws: Id) => {
     for (const account of db.aiAccounts(ws)) {
       if (account.provedor !== 'openai' || !account.enderecoBase || account.estado === 'disabled') continue
-      const reject = recusaEnderecoNuvem(account.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
-      const nossa = account.estado === 'invalid' && ehMotivoDoEndereco(account.motivo)
+      const reject = rejectCloudAddress(account.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
+      const nossa = account.estado === 'invalid' && isAddressReason(account.motivo)
       if (reject && account.estado !== 'invalid') {
-        db.updateAiAccount(account.id, { estado: 'invalid', limiteAte: null, motivo: MOTIVO_ENDERECO_CONTA })
+        db.updateAiAccount(account.id, { estado: 'invalid', limiteAte: null, motivo: ACCOUNT_ADDRESS_REASON })
         db.register({
           workspaceId: ws,
           tipo: 'conta_ia.endereco_recusado',
@@ -68,7 +68,7 @@ export function aiAccountsRoutes({
       if (!login || account.estado === 'disabled') continue
       if (Date.now() - (checkedAt.get(account.id) ?? 0) < 10 * 60_000) continue
       checkedAt.set(account.id, Date.now())
-      const folder = pastaDaConta(cfg.DATA_DIR, account.id)
+      const folder = accountFolder(cfg.DATA_DIR, account.id)
       const check: Promise<{ logado: boolean; incerto?: boolean; motivo?: string }> =
         account.provedor === 'codex' ? loginsCodex().status(folder) : loginsClaude.status(folder)
       void check.then((st) => {
@@ -114,7 +114,7 @@ export function aiAccountsRoutes({
     enderecoBase: z.string().trim().max(500).optional(),
     modelo: z.string().trim().max(120).optional(),
   })
-  const rejectAddress = (v: string) => recusaEnderecoLocal(v, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
+  const rejectAddress = (v: string) => rejectLocalAddress(v, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
 
   w.get('/ai-accounts', (c) => {
     exige(c, 'chaves.ia')
@@ -133,7 +133,7 @@ export function aiAccountsRoutes({
       if (account.removidaEm || account.provedor !== 'claude-code') throw new RequestError(404, 'Not found.')
     } else requireAccountSlot(ws.id)
     try {
-      const e = await loginsClaude.comeca(ws.id, c.get('pessoa').id, b.contaId ?? null)
+      const e = await loginsClaude.start(ws.id, c.get('pessoa').id, b.contaId ?? null)
       return c.json({ id: e.id, url: e.url, estado: e.estado }, 201)
     } catch (error) {
       throw RequestError.from(409, error)
@@ -141,7 +141,7 @@ export function aiAccountsRoutes({
   })
 
   const inputOf = (c: Context<{ Variables: Vars }>) => {
-    const e = loginsClaude.entrada(c.req.param('entrada') ?? '')
+    const e = loginsClaude.input(c.req.param('entrada') ?? '')
     if (!e || e.workspaceId !== c.get('workspace').id || e.pessoaId !== c.get('pessoa').id)
       throw new RequestError(404, 'That sign-in no longer exists. Start again.')
     return e
@@ -155,7 +155,7 @@ export function aiAccountsRoutes({
 
   w.delete('/ai-accounts/claude/logins/:entrada', (c) => {
     exige(c, 'chaves.ia')
-    loginsClaude.cancela(inputOf(c).id)
+    loginsClaude.cancel(inputOf(c).id)
     return c.json({ ok: true })
   })
 
@@ -167,9 +167,9 @@ export function aiAccountsRoutes({
       c,
       z.object({ codigo: z.string().min(1).max(2000), apelido: z.string().trim().min(1).max(80).optional() }),
     )
-    let done: Entrada
+    let done: LoginAttempt
     try {
-      done = await loginsClaude.codigo(e.id, b.codigo)
+      done = await loginsClaude.code(e.id, b.codigo)
     } catch (error) {
       throw RequestError.from(400, error)
     }
@@ -188,7 +188,7 @@ export function aiAccountsRoutes({
       : undefined
     if (repetida) {
       if (!done.contaId) await loginsClaude.remove(done.pasta)
-      loginsClaude.fecha(e.id)
+      loginsClaude.close(e.id)
       throw new RequestError(409, 'That Claude account is already connected as {name}.', {
         name: repetida.apelido,
       })
@@ -226,10 +226,10 @@ export function aiAccountsRoutes({
         ultimos4: '',
         criadoPor: c.get('pessoa').id,
       })
-      loginsClaude.fixaPasta(e.id, account.id)
+      loginsClaude.pinFolder(e.id, account.id)
       accountEvent(c, 'conta_ia.criada', `Connected the Claude account ${account.apelido}`, account.id)
     }
-    loginsClaude.fecha(e.id)
+    loginsClaude.close(e.id)
     checkedAt.set(account.id, Date.now())
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json(account, done.contaId ? 200 : 201)
@@ -248,7 +248,7 @@ export function aiAccountsRoutes({
   w.post('/ai-accounts/local/test', async (c) => {
     exige(c, 'chaves.ia')
     const b = await body(c, localTestSchema)
-    if (recusaEnderecoLocal(b.base, { redePrivada: false }))
+    if (rejectLocalAddress(b.base, { redePrivada: false }))
       throw new RequestError(400, 'The test only works for a model on this machine (127.0.0.1).')
     const capacity = await testaCapacidade(b.base, b.modelo, buscaLocal ? { busca: buscaLocal } : {})
     return c.json({ capacidade: capacity })
@@ -270,7 +270,7 @@ export function aiAccountsRoutes({
       const reject = rejectAddress(b.enderecoBase)
       if (reject) throw new RequestError(400, reject)
     } else if (b.provedor === 'openai' && b.enderecoBase) {
-      const reject = recusaEnderecoNuvem(b.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
+      const reject = rejectCloudAddress(b.enderecoBase, { redePrivada: cfg.CONTAS_IA_REDE_PRIVADA })
       if (reject) throw new RequestError(400, reject)
       if (b.runtime || b.modelo)
         throw new RequestError(400, 'Runtime and model only apply to a local account.')
@@ -333,8 +333,8 @@ export function aiAccountsRoutes({
         .some((x) => x.id !== account.id && x.apelido.toLowerCase() === b.apelido?.toLowerCase())
     )
       throw new RequestError(409, 'An account named {name} already exists.', { name: b.apelido })
-    if (b.estado === 'active' && account.estado === 'invalid' && ehMotivoDoEndereco(account.motivo))
-      throw new RequestError(409, MOTIVO_ENDERECO_CONTA)
+    if (b.estado === 'active' && account.estado === 'invalid' && isAddressReason(account.motivo))
+      throw new RequestError(409, ACCOUNT_ADDRESS_REASON)
     if (b.estado === 'active' && account.estado === 'invalid')
       throw new RequestError(
         409,

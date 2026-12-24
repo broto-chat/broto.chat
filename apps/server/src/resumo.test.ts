@@ -3,22 +3,22 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-resumo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let ws = ''
 let pessoaId = ''
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     disco: () => ({ livre: 50 * 1024 ** 3, total: 100 * 1024 ** 3 }),
     config: cfg,
     db: banco,
-    cifra: await criaCifra('r'.repeat(32)),
+    cifra: await createCipher('r'.repeat(32)),
   })
 })
 afterAll(() => {

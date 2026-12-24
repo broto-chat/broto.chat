@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { Db } from '@broto/db'
 import type { Machine } from '@broto/types'
-import { CentralMaquinas } from './maquinas'
+import { CentralMachines } from './machines'
 
 describe('machine "on this server" (#550)', () => {
-  const central = new CentralMaquinas({
+  const central = new CentralMachines({
     db: new Db(),
     avisa: () => {},
     enderecoInterno: () => 'http://127.0.0.1:3000',
@@ -14,7 +14,7 @@ describe('machine "on this server" (#550)', () => {
   const token = 'token-secreto-da-maquina'
 
   test('the token goes through the environment, never in the arguments', () => {
-    const { cmd, env } = central.comandoNoServidor(m, token)
+    const { cmd, env } = central.serverCommand(m, token)
     expect(cmd.join(' ')).not.toContain(token)
     expect(cmd).not.toContain('--token')
     expect(env.BROTO_TOKEN).toBe(token)
@@ -32,13 +32,13 @@ describe('machine "on this server" (#550)', () => {
       ANTHROPIC_API_KEY: 'sk-2',
       GITHUB_TOKEN: 'gh',
     }
-    const { env } = central.comandoNoServidor(m, token, origem)
+    const { env } = central.serverCommand(m, token, origem)
     expect(env).toEqual({ PATH: '/usr/bin', HOME: '/home/broto', LC_ALL: 'pt_BR.UTF-8', BROTO_TOKEN: token })
     expect(JSON.stringify(env)).not.toContain('sk-')
   })
 
   test('the docker client finds the daemon, but without a server secret', () => {
-    const env = central.ambienteDoDocker(token, {
+    const env = central.dockerEnvironment(token, {
       PATH: '/usr/bin',
       DOCKER_HOST: 'unix:///run/docker.sock',
       DOCKER_CONTEXT: 'colima',
@@ -54,14 +54,14 @@ describe('machine "on this server" (#550)', () => {
   })
 
   test('with the compiled program too', () => {
-    const outra = new CentralMaquinas({
+    const outra = new CentralMachines({
       db: new Db(),
       avisa: () => {},
       enderecoInterno: () => 'http://127.0.0.1:3000',
       dataDir: '/tmp/broto-teste',
       programaMaquina: '/opt/broto/maquina',
     })
-    const { cmd } = outra.comandoNoServidor(m, token)
+    const { cmd } = outra.serverCommand(m, token)
     expect(cmd[0]).toBe('/opt/broto/maquina')
     expect(cmd.join(' ')).not.toContain(token)
   })

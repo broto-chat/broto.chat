@@ -7,15 +7,15 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import type { Meeting, Notice, SituationSchedule } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { AgendaGoogle, ehReuniao, paraEvento } from './agendaGoogle'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { GoogleCalendar, isMeeting, toEvent } from './googleCalendar'
 
 setDefaultTimeout(30_000)
 
 describe('Google event into broto event', () => {
   test('finds the call link, who was invited and who declined', () => {
-    const meet = paraEvento({
+    const meet = toEvent({
       id: 'e1',
       summary: ' Daily ',
       start: { dateTime: '2026-12-17T12:00:00Z' },
@@ -38,9 +38,9 @@ describe('Google event into broto event', () => {
       recusado: false,
       diaInteiro: false,
     })
-    expect(meet && ehReuniao(meet)).toBe(true)
+    expect(meet && isMeeting(meet)).toBe(true)
     // Zoom no local
-    const zoom = paraEvento({
+    const zoom = toEvent({
       id: 'e2',
       start: { dateTime: '2026-12-17T13:00:00Z' },
       end: { dateTime: '2026-12-17T14:00:00Z' },
@@ -49,24 +49,24 @@ describe('Google event into broto event', () => {
     expect(zoom?.link).toBe('https://acme.zoom.us/j/123456?pwd=x')
     expect(zoom?.titulo).toBe('Untitled')
     // recusado, dia inteiro e sozinho sem link: sem aviso
-    const recusado = paraEvento({
+    const recusado = toEvent({
       id: 'e3',
       start: { dateTime: '2026-12-17T15:00:00Z' },
       end: { dateTime: '2026-12-17T16:00:00Z' },
       hangoutLink: 'https://meet.google.com/x',
       attendees: [{ email: 'ana@x.com', self: true, responseStatus: 'declined' }],
     })
-    expect(recusado && ehReuniao(recusado)).toBe(false)
-    const feriado = paraEvento({ id: 'e4', start: { date: '2026-12-25' }, end: { date: '2026-12-26' } })
+    expect(recusado && isMeeting(recusado)).toBe(false)
+    const feriado = toEvent({ id: 'e4', start: { date: '2026-12-25' }, end: { date: '2026-12-26' } })
     expect(feriado?.diaInteiro).toBe(true)
-    expect(feriado && ehReuniao(feriado)).toBe(false)
-    const foco = paraEvento({
+    expect(feriado && isMeeting(feriado)).toBe(false)
+    const foco = toEvent({
       id: 'e5',
       start: { dateTime: '2026-12-17T17:00:00Z' },
       end: { dateTime: '2026-12-17T18:00:00Z' },
     })
-    expect(foco && ehReuniao(foco)).toBe(false)
-    expect(paraEvento({ id: 'e6', status: 'cancelled', start: { dateTime: 'x' } })).toBeNull()
+    expect(foco && isMeeting(foco)).toBe(false)
+    expect(toEvent({ id: 'e6', status: 'cancelled', start: { dateTime: 'x' } })).toBeNull()
   })
 })
 
@@ -79,40 +79,40 @@ describe('the connection state', () => {
       id_token: `x.${Buffer.from('{"email":"ana@x.com"}').toString('base64url')}.y`,
     })) as unknown as typeof fetch
   const agenda = () =>
-    new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: tokenFalso })
+    new GoogleCalendar({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: tokenFalso })
 
   test('valid only once: the second return with the same state is refused', async () => {
     const a = agenda()
-    const { state } = await a.comeca('w1', 'p1')
-    expect((await a.termina(state, 'codigo')).ligacao).toEqual({ refresh: 'r', email: 'ana@x.com' })
-    await expect(a.termina(state, 'codigo')).rejects.toThrow('expired')
+    const { state } = await a.start('w1', 'p1')
+    expect((await a.finish(state, 'codigo')).ligacao).toEqual({ refresh: 'r', email: 'ana@x.com' })
+    await expect(a.finish(state, 'codigo')).rejects.toThrow('expired')
   })
 
   test('asking which workspace it is does not spend the state', async () => {
     const a = agenda()
-    const { state } = await a.comeca('w1', 'p1')
-    expect(a.ondeVolta(state)).toBe('w1')
-    expect(a.ondeVolta(state)).toBe('w1')
-    expect((await a.termina(state, 'codigo')).workspaceId).toBe('w1')
-    expect(a.ondeVolta(state)).toBeNull()
+    const { state } = await a.start('w1', 'p1')
+    expect(a.returnTo(state)).toBe('w1')
+    expect(a.returnTo(state)).toBe('w1')
+    expect((await a.finish(state, 'codigo')).workspaceId).toBe('w1')
+    expect(a.returnTo(state)).toBeNull()
   })
 
   test('unknown state connects nothing', async () => {
-    await expect(agenda().termina('inventado', 'codigo')).rejects.toThrow('expired')
+    await expect(agenda().finish('inventado', 'codigo')).rejects.toThrow('expired')
   })
 
   test('without permission to read the calendar, it does not connect', async () => {
     const semAgenda = (async () =>
       Response.json({ refresh_token: 'r', scope: 'openid email' })) as unknown as typeof fetch
-    const a = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: semAgenda })
-    const { state } = await a.comeca('w1', 'p1')
-    await expect(a.termina(state, 'codigo')).rejects.toThrow('No permission')
+    const a = new GoogleCalendar({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: semAgenda })
+    const { state } = await a.start('w1', 'p1')
+    await expect(a.finish(state, 'codigo')).rejects.toThrow('No permission')
   })
 })
 
 const dir = temporaryFolder('broto-agenda-')
 const banco = new Db(join(dir, 'b.db'))
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 /** o que o Google falso viu: os pedidos de token e de eventos */
@@ -164,13 +164,13 @@ const google = (async (u: string, init?: RequestInit) => {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  const agendaGoogle = new AgendaGoogle({
+  const agendaGoogle = new GoogleCalendar({
     clienteId: 'cliente.apps.googleusercontent.com',
     segredo: 'segredo-do-app',
     publicUrl: 'http://localhost',
     busca: google,
   })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), agendaGoogle })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)), agendaGoogle })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -268,9 +268,9 @@ describe('connect the calendar and follow the meetings', () => {
   })
 
   test('key revoked at Google becomes a notice to reconnect; disconnecting deletes the key', async () => {
-    const outra = new AgendaGoogle({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: google })
+    const outra = new GoogleCalendar({ clienteId: 'c', segredo: 's', publicUrl: 'http://x', busca: google })
     googleRecusa = true
-    await expect(outra.eventos({ refresh: 'velha', email: '' })).rejects.toThrow('Connect again')
+    await expect(outra.events({ refresh: 'velha', email: '' })).rejects.toThrow('Connect again')
     googleRecusa = false
     expect((await pede('DELETE', `/w/${ws}/calendar/google`)).status).toBe(204)
     expect(pedidos.some((p) => p.url.startsWith('https://oauth2.googleapis.com/revoke'))).toBe(true)

@@ -1,38 +1,38 @@
 import { expect, test } from 'bun:test'
-import { VersoesClaudeCode, versaoDoTexto } from './versaoClaudeCode'
+import { ClaudeCodeVersions, textVersion } from './claudeCodeVersion'
 
 const resposta = (corpo: unknown, ok = true) => Promise.resolve({ ok, json: () => Promise.resolve(corpo) })
 
 test('reads the version from the claude --version text', () => {
-  expect(versaoDoTexto('2.1.348 (Claude Code)')).toBe('2.1.348')
-  expect(versaoDoTexto('no version')).toBeNull()
+  expect(textVersion('2.1.348 (Claude Code)')).toBe('2.1.348')
+  expect(textVersion('no version')).toBeNull()
 })
 
 test('installed behind the newest is outdated', async () => {
-  const v = new VersoesClaudeCode(
+  const v = new ClaudeCodeVersions(
     'claude',
     async () => ({ codigo: 0, saida: '2.1.348 (Claude Code)' }),
     () => resposta({ latest: '2.1.352' }),
   )
-  expect(await v.estado()).toEqual({ instalada: '2.1.348', maisNova: '2.1.352', atrasada: true })
+  expect(await v.state()).toEqual({ instalada: '2.1.348', maisNova: '2.1.352', atrasada: true })
 })
 
 test('without claude installed, nothing to update', async () => {
-  const v = new VersoesClaudeCode(
+  const v = new ClaudeCodeVersions(
     'claude',
     async () => {
       throw new Error('does not exist')
     },
     () => resposta({ latest: '2.1.352' }),
   )
-  expect(await v.estado()).toEqual({ instalada: null, maisNova: '2.1.352', atrasada: false })
+  expect(await v.state()).toEqual({ instalada: null, maisNova: '2.1.352', atrasada: false })
 })
 
 test('registry down keeps the last known version and queries again only after 6 h', async () => {
   let agora = 0
   let buscas = 0
   let fora = false
-  const v = new VersoesClaudeCode(
+  const v = new ClaudeCodeVersions(
     'claude',
     async () => ({ codigo: 0, saida: '2.1.352' }),
     () => {
@@ -41,19 +41,19 @@ test('registry down keeps the last known version and queries again only after 6 
     },
     () => agora,
   )
-  await v.estado()
-  await v.estado()
+  await v.state()
+  await v.state()
   expect(buscas).toBe(1)
   fora = true
   agora = 7 * 3_600_000
-  expect((await v.estado()).maisNova).toBe('2.1.352')
+  expect((await v.state()).maisNova).toBe('2.1.352')
   expect(buscas).toBe(2)
 })
 
 test('updating runs claude update and rereads the version', async () => {
   const comandos: string[][] = []
   let versao = '2.1.348'
-  const v = new VersoesClaudeCode(
+  const v = new ClaudeCodeVersions(
     'claude',
     async (argv) => {
       comandos.push(argv)
@@ -62,13 +62,13 @@ test('updating runs claude update and rereads the version', async () => {
     },
     () => resposta({ latest: '2.1.352' }),
   )
-  expect((await v.estado()).atrasada).toBe(true)
-  expect(await v.atualiza()).toMatchObject({ instalada: '2.1.352', atrasada: false })
+  expect((await v.state()).atrasada).toBe(true)
+  expect(await v.update()).toMatchObject({ instalada: '2.1.352', atrasada: false })
   expect(comandos.map((c) => c[1])).toEqual(['--version', 'update', '--version'])
 })
 
 test('failing update returns the end of the output as an error', async () => {
-  const v = new VersoesClaudeCode(
+  const v = new ClaudeCodeVersions(
     'claude',
     async (argv) =>
       argv[1] === 'update'
@@ -76,5 +76,5 @@ test('failing update returns the end of the output as an error', async () => {
         : { codigo: 0, saida: '2.1.348' },
     () => resposta({ latest: '2.1.352' }),
   )
-  await expect(v.atualiza()).rejects.toThrow('no permission on the folder')
+  await expect(v.update()).rejects.toThrow('no permission on the folder')
 })

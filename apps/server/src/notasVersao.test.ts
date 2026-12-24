@@ -1,14 +1,14 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { notasDaVersao, notasDesde } from './notasVersao'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { notesSince, versionNotes } from './versionNotes'
 
-const { app, encerra } = criaApp({
+const { app, encerra } = createApp({
   config: config({ DATA_DIR: '/tmp/broto-notas', OLLAMA_URL: 'http://127.0.0.1:1', CADASTRO_ABERTO: 'true' }),
   db: new Db(),
-  cifra: await criaCifra('n'.repeat(32)),
+  cifra: await createCipher('n'.repeat(32)),
 })
 afterAll(() => encerra())
 
@@ -26,8 +26,8 @@ const cadastra = async (email: string) =>
   ).split(';')[0] as string
 
 test('the version in use has notes', () => {
-  expect(notasDaVersao(VERSION).length).toBeGreaterThan(0)
-  expect(notasDaVersao('9.9.9')).toEqual([])
+  expect(versionNotes(VERSION).length).toBeGreaterThan(0)
+  expect(versionNotes('9.9.9')).toEqual([])
 })
 
 test('notes of the current version: no login 401; after seeing, only who saw is marked as seen', async () => {
@@ -59,7 +59,7 @@ const PASSOS = {
 }
 
 test('whoever skipped versions sees the notes of all, newest to oldest', () => {
-  expect(notasDesde('0.1.0', '0.3.0', NOTAS, PASSOS).versoes).toEqual([
+  expect(notesSince('0.1.0', '0.3.0', NOTAS, PASSOS).versoes).toEqual([
     { versao: '0.3.0', notas: ['d'] },
     { versao: '0.2.1', notas: ['c'] },
     { versao: '0.2.0', notas: ['b'] },
@@ -67,18 +67,18 @@ test('whoever skipped versions sees the notes of all, newest to oldest', () => {
 })
 
 test('new person sees only the current version', () => {
-  expect(notasDesde(null, '0.2.1', NOTAS, PASSOS).versoes).toEqual([{ versao: '0.2.1', notas: ['c'] }])
+  expect(notesSince(null, '0.2.1', NOTAS, PASSOS).versoes).toEqual([{ versao: '0.2.1', notas: ['c'] }])
 })
 
 test('steps of the same type keep only the newest version one', () => {
-  expect(notasDesde('0.1.0', '0.3.0', NOTAS, PASSOS).passos).toEqual([
+  expect(notesSince('0.1.0', '0.3.0', NOTAS, PASSOS).passos).toEqual([
     { tipo: 'servidor', texto: 'Atualize o servidor para a 0.3.0.' },
     { tipo: 'chave', texto: 'Cole de novo a chave SSH.', ir: 'ajustes/cofre' },
   ])
 })
 
 test('version later than the current does not enter', () => {
-  expect(notasDesde('0.2.0', '0.2.1', NOTAS, PASSOS).versoes.map((v) => v.versao)).toEqual(['0.2.1'])
+  expect(notesSince('0.2.0', '0.2.1', NOTAS, PASSOS).versoes.map((v) => v.versao)).toEqual(['0.2.1'])
 })
 
 test('the route gathers the versions the person has not seen', async () => {

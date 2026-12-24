@@ -4,16 +4,16 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-equipe-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()

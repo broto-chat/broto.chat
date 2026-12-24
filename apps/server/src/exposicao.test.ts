@@ -9,8 +9,8 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-exposicao-')
 const APP_TOKEN = 'a'.repeat(40)
@@ -20,10 +20,10 @@ const cfg = config({
   APP_TOKEN,
   PUBLIC_URL: 'https://mac.tailnet.ts.net',
 })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -189,14 +189,14 @@ describe('headers, body and Origin (#38)', () => {
 
   test('without https in the address, no HSTS', async () => {
     const d = temporaryFolder('broto-sem-hsts-')
-    const a = criaApp({
+    const a = createApp({
       config: config({
         DATA_DIR: d,
         OLLAMA_URL: 'http://127.0.0.1:1',
         PUBLIC_URL: 'http://broto.exemplo.com',
       }),
       db: new Db(),
-      cifra: await criaCifra('z'.repeat(32)),
+      cifra: await createCipher('z'.repeat(32)),
     })
     try {
       const r = await a.app.request('/api/health')
@@ -221,10 +221,10 @@ describe('headers, body and Origin (#38)', () => {
 describe('"server without HTTPS" banner (#460)', () => {
   const abre = async (publicUrl: string) => {
     const d = temporaryFolder('broto-semhttps-')
-    const a = criaApp({
+    const a = createApp({
       config: config({ DATA_DIR: d, OLLAMA_URL: 'http://127.0.0.1:1', APP_TOKEN, PUBLIC_URL: publicUrl }),
       db: new Db(),
-      cifra: await criaCifra('z'.repeat(32)),
+      cifra: await createCipher('z'.repeat(32)),
     })
     const r = await a.app.request('/api/account/signup', {
       method: 'POST',
@@ -259,7 +259,7 @@ describe('"server without HTTPS" banner (#460)', () => {
 
   test('whoever is not the owner does not get it', async () => {
     const d = temporaryFolder('broto-semhttps-membro-')
-    const a = criaApp({
+    const a = createApp({
       config: config({
         DATA_DIR: d,
         OLLAMA_URL: 'http://127.0.0.1:1',
@@ -267,7 +267,7 @@ describe('"server without HTTPS" banner (#460)', () => {
         PUBLIC_URL: 'http://broto.exemplo.com',
       }),
       db: new Db(),
-      cifra: await criaCifra('z'.repeat(32)),
+      cifra: await createCipher('z'.repeat(32)),
     })
     const post = (url: string, corpo: unknown, cookie = '') =>
       a.app.request(url, {

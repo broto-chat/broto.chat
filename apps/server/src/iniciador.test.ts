@@ -3,14 +3,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
 type Json = any
 const dir = temporaryFolder('broto-inic-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 let agenteId = ''
@@ -25,7 +25,7 @@ const evento = (tipo: string, atorTipo: 'person' | 'agent' | 'system', atorId: s
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)) })
   const r = await app.app.request('/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

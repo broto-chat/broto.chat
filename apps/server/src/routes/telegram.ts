@@ -7,7 +7,7 @@ export function telegramRoutes({ w, db, telegram, permissoes, exige, exigeFalar 
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     return c.json({
-      bot: telegram.estado(ws.id),
+      bot: telegram.state(ws.id),
       podeConfigurar: permissoes(c).has('workspace.ajustes'),
       chats: db
         .telegramChats(ws.id)
@@ -29,7 +29,7 @@ export function telegramRoutes({ w, db, telegram, permissoes, exige, exigeFalar 
       }),
     )
     try {
-      const r = await telegram.configura(ws.id, b.token)
+      const r = await telegram.configure(ws.id, b.token)
       db.register({
         workspaceId: ws.id,
         tipo: 'telegram.bot',
@@ -67,7 +67,7 @@ export function telegramRoutes({ w, db, telegram, permissoes, exige, exigeFalar 
     const b = await body(c, z.object({ agenteId: z.string().min(1) }))
     const a = ofWs(db.agent(b.agenteId), ws)
     exigeFalar(c, a)
-    const r = telegram.codigo(ws.id, c.get('pessoa').id, a.id)
+    const r = telegram.code(ws.id, c.get('pessoa').id, a.id)
     if (!r) throw new RequestError(409, 'The workspace does not have a Telegram bot yet.')
     return c.json(r)
   })
@@ -76,7 +76,7 @@ export function telegramRoutes({ w, db, telegram, permissoes, exige, exigeFalar 
     const ws = c.get('workspace')
     const chat = db.telegramChats(ws.id).find((x) => x.id === c.req.param('id'))
     if (!chat || chat.pessoaId !== c.get('pessoa').id) throw new RequestError(404, 'Chat not found.')
-    telegram.desliga(chat)
+    telegram.disable(chat)
     return c.json({ ok: true })
   })
 }

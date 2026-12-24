@@ -4,21 +4,21 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { DEFAULT_PREFERENCES } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 import type { Email } from './email'
 
 const dir = temporaryFolder('broto-email-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 const enviados: Email[] = []
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     config: cfg,
     db: banco,
-    cifra: await criaCifra('z'.repeat(32)),
+    cifra: await createCipher('z'.repeat(32)),
     enviador: async (e) => {
       enviados.push(e)
     },

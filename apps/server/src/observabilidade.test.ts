@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { caminhoSeguro, criaLog } from './observabilidade'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { createLog, safePath } from './observabilidade'
 
 const TOKEN_PESSOAL = `brt_${'A1b2C3d4'.repeat(5)}`
 const METRICAS = 'm'.repeat(40)
@@ -11,8 +11,8 @@ const METRICAS = 'm'.repeat(40)
 async function sobe(extra: Record<string, string> = {}) {
   const linhas: string[] = []
   const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1', ...extra })
-  const log = criaLog('debug', 'json', (l) => linhas.push(l))
-  const r = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('z'.repeat(32)), log })
+  const log = createLog('debug', 'json', (l) => linhas.push(l))
+  const r = createApp({ config: cfg, db: new Db(), cifra: await createCipher('z'.repeat(32)), log })
   return { ...r, linhas }
 }
 
@@ -23,7 +23,7 @@ test('brt_ token, Bearer and sensitive fields do not show in the log', async () 
     headers: { authorization: `Bearer ${TOKEN_PESSOAL}` },
   })
   await app.request(`/api/mcp/${TOKEN_PESSOAL}?token=${TOKEN_PESSOAL}`)
-  const log = criaLog('debug', 'json', (l) => linhas.push(l))
+  const log = createLog('debug', 'json', (l) => linhas.push(l))
   log.info(`falhou com ${TOKEN_PESSOAL}`, {
     senha: 'hunter2',
     aninhado: { api_key: 'x', texto: `Bearer ${TOKEN_PESSOAL}` },
@@ -81,24 +81,24 @@ test('metrics: closed without a configured token, without the right token, open 
 
 test('minimum level filters what does not matter', () => {
   const l: string[] = []
-  const log = criaLog('warn', 'texto', (x) => l.push(x))
+  const log = createLog('warn', 'texto', (x) => l.push(x))
   log.info('a')
   log.warn('b', { k: 1 })
   expect(l).toHaveLength(1)
   expect(l[0]).toContain('WARN b k=1')
 })
 
-test('caminhoSeguro hides the person connector token, even without the brt_ prefix', () => {
-  expect(caminhoSeguro('/api/mcp/person/abc123semprefixo')).toBe('/api/mcp/person/[oculto]')
-  expect(caminhoSeguro('/api/mcp/outroToken')).toBe('/api/mcp/[oculto]')
-  expect(caminhoSeguro('/api/trigger/xyz789')).toBe('/api/trigger/[oculto]')
-  expect(caminhoSeguro('/api/invite/xyz789')).toBe('/api/invite/[oculto]')
-  expect(caminhoSeguro('/api/mcp/person')).toBe('/api/mcp/person')
+test('safePath hides the person connector token, even without the brt_ prefix', () => {
+  expect(safePath('/api/mcp/person/abc123semprefixo')).toBe('/api/mcp/person/[oculto]')
+  expect(safePath('/api/mcp/outroToken')).toBe('/api/mcp/[oculto]')
+  expect(safePath('/api/trigger/xyz789')).toBe('/api/trigger/[oculto]')
+  expect(safePath('/api/invite/xyz789')).toBe('/api/invite/[oculto]')
+  expect(safePath('/api/mcp/person')).toBe('/api/mcp/person')
 })
 
 test('text log escapes line breaks', () => {
   const l: string[] = []
-  const log = criaLog('info', 'texto', (x) => l.push(x))
+  const log = createLog('info', 'texto', (x) => l.push(x))
   log.info('a\nWARN forjada', { k: 'x\r\ny' })
   expect(l).toHaveLength(1)
   expect(l[0]).not.toMatch(/[\r\n]/)

@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
-import { instalaCodex, VERSAO_DO_CODEX } from './ferramentaCodex'
+import { CODEX_VERSION, installCodex } from './codexTool'
 
 test('installs the pinned Codex version in the data folder, with no root needed', async () => {
   if (!Bun.which('npm')) return
   const chamadas: string[][] = []
-  await instalaCodex('/dados', async (argv) => {
+  await installCodex('/dados', async (argv) => {
     chamadas.push(argv)
     return { codigo: 0, saida: '' }
   })
@@ -15,13 +15,13 @@ test('installs the pinned Codex version in the data folder, with no root needed'
     '/dados/ferramentas/codex',
     '--no-fund',
     '--no-audit',
-    `@openai/codex@${VERSAO_DO_CODEX}`,
+    `@openai/codex@${CODEX_VERSION}`,
   ])
 })
 
 test('failing npm becomes an error with the end of the output', async () => {
   if (!Bun.which('npm')) return
   await expect(
-    instalaCodex('/dados', async () => ({ codigo: 1, saida: 'npm ERR! no space left on disk' })),
+    installCodex('/dados', async () => ({ codigo: 1, saida: 'npm ERR! no space left on disk' })),
   ).rejects.toThrow('no space left on disk')
 })

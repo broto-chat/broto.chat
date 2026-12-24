@@ -8,8 +8,8 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
@@ -23,10 +23,10 @@ const cfg = config({
   MAX_CONTAS_IA: '5',
 })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -442,10 +442,10 @@ describe('local runtimes (#254)', () => {
 
   const comFalso = async () => {
     const dir2 = temporaryFolder('broto-locais-')
-    const a = criaApp({
+    const a = createApp({
       config: config({ DATA_DIR: dir2, PUBLIC_URL: 'http://broto.test', CADASTRO_ABERTO: 'true' }),
       db: new Db(),
-      cifra: await criaCifra('s'.repeat(32)),
+      cifra: await createCipher('s'.repeat(32)),
       buscaLocal: falso,
     })
     return { a, dir2 }

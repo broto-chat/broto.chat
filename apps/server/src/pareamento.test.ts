@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { BilhetesDePareamento, enderecoDoPareamento } from './pareamento'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { PairingTickets, pairingAddress } from './pairing'
 
 const J = { 'content-type': 'application/json' }
 const real = Date.now
@@ -16,7 +16,7 @@ afterEach(() => {
 async function monta(extra: Record<string, string> = {}) {
   const cfg = config({ DATA_DIR: '/tmp/broto-pareamento', OLLAMA_URL: 'http://127.0.0.1:1', ...extra })
   const db = new Db()
-  const { app, encerra } = criaApp({ config: cfg, db, cifra: await criaCifra('e'.repeat(32)) })
+  const { app, encerra } = createApp({ config: cfg, db, cifra: await createCipher('e'.repeat(32)) })
   montados.push(encerra)
   const r = await app.request('/api/account/signup', {
     method: 'POST',
@@ -90,17 +90,17 @@ test('fake ticket does not get in', async () => {
 })
 
 test("ticket is single use and cancelling drops the person's ones", () => {
-  const b = new BilhetesDePareamento()
-  const t = b.emite('p1')
-  expect(b.gasta(t)).toBe('p1')
-  expect(b.gasta(t)).toBeNull()
-  const a = b.emite('p1')
-  b.cancelaDe('p1')
-  expect(b.gasta(a)).toBeNull()
+  const b = new PairingTickets()
+  const t = b.issue('p1')
+  expect(b.spend(t)).toBe('p1')
+  expect(b.spend(t)).toBeNull()
+  const a = b.issue('p1')
+  b.cancelFor('p1')
+  expect(b.spend(a)).toBeNull()
 })
 
 test('the QR uses the public address: the tailnet one with HTTPS when Tailscale is active', async () => {
-  expect(enderecoDoPareamento('https://mac.tail1234.ts.net/', 'pc_x')).toBe(
+  expect(pairingAddress('https://mac.tail1234.ts.net/', 'pc_x')).toBe(
     'https://mac.tail1234.ts.net/parear#bilhete=pc_x',
   )
   const { emite } = await monta({ PUBLIC_URL: 'https://mac.tail1234.ts.net' })
@@ -237,28 +237,28 @@ test('the phone app gets the session in the body, without a cookie, and uses it 
 })
 
 test('the ticket is stored only by hash, never by value', () => {
-  const b = new BilhetesDePareamento()
-  const t = b.emite('p1')
+  const b = new PairingTickets()
+  const t = b.issue('p1')
   const guardado = JSON.stringify([...(b as unknown as { porHash: Map<string, unknown> }).porHash])
   expect(guardado).not.toContain(t)
   expect(guardado).not.toContain(t.slice(3))
-  expect(b.espia(t)?.pessoaId).toBe('p1')
+  expect(b.spy(t)?.pessoaId).toBe('p1')
 })
 
 test('the ticket goes in the address fragment, which does not reach server or proxy logs', () => {
-  const u = new URL(enderecoDoPareamento('https://broto.test', 'pc_segredo'))
+  const u = new URL(pairingAddress('https://broto.test', 'pc_segredo'))
   expect(u.pathname).toBe('/parear')
   expect(u.search).toBe('')
   expect(u.hash).toBe('#bilhete=pc_segredo')
 })
 
 test("only the person's latest QR is valid: generating another drops the previous one", () => {
-  const b = new BilhetesDePareamento()
-  const antigo = b.emite('p1')
-  const deOutra = b.emite('p2')
-  const novo = b.emite('p1')
-  expect(b.espia(antigo)).toBeNull()
-  expect(b.gasta(antigo)).toBeNull()
-  expect(b.gasta(deOutra)).toBe('p2')
-  expect(b.gasta(novo)).toBe('p1')
+  const b = new PairingTickets()
+  const antigo = b.issue('p1')
+  const deOutra = b.issue('p2')
+  const novo = b.issue('p1')
+  expect(b.spy(antigo)).toBeNull()
+  expect(b.spend(antigo)).toBeNull()
+  expect(b.spend(deOutra)).toBe('p2')
+  expect(b.spend(novo)).toBe('p1')
 })

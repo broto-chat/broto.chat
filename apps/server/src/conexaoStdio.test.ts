@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 // #691: conexão por comando local roda no processo do servidor. Num servidor exposto, nenhuma
 // conta (nem a dona de um workspace que ela mesma criou) consegue criar ou trocar uma.
@@ -20,10 +20,10 @@ const sobe = async (env: Record<string, string>) => {
   const dir = temporaryFolder('broto-stdio-')
   pastas.push(dir)
   const banco = new Db()
-  const app = criaApp({
+  const app = createApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', ...env }),
     db: banco,
-    cifra: await criaCifra('x'.repeat(32)),
+    cifra: await createCipher('x'.repeat(32)),
   })
   let cookie = ''
   const pede = async (

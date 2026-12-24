@@ -9,9 +9,9 @@ import { join } from 'node:path'
 import { config, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { Atualizador, COMANDO_DOCKER, COMANDO_VPS, novidadeDe, UNIDADE_ATUALIZADOR } from './atualizacao'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { DOCKER_COMMAND, newsOf, UPDATER_UNIT, Updater, VPS_COMMAND } from './update'
 
 setDefaultTimeout(30_000)
 
@@ -35,18 +35,18 @@ const busca = (async (url: string) => {
   return new Response(JSON.stringify(resposta), { status: 200 })
 }) as unknown as typeof fetch
 
-describe('novidadeDe', () => {
+describe('newsOf', () => {
   test('only a higher version counts, with the server package and the checksum', () => {
-    expect(novidadeDe(release(`v${NOVA}`), VERSION, true)?.versao).toBe(NOVA)
-    expect(novidadeDe(release(`v${VELHA}`), VERSION, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { assets: [{ name: 'SHA256SUMS' }] }), VERSION, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { assets: [] }), VERSION, false)?.versao).toBe(NOVA)
-    expect(novidadeDe(release('nova; rm -rf /'), VERSION, true)).toBeNull()
-    expect(novidadeDe(release(`v${NOVA}`, { draft: true }), VERSION, true)).toBeNull()
+    expect(newsOf(release(`v${NOVA}`), VERSION, true)?.versao).toBe(NOVA)
+    expect(newsOf(release(`v${VELHA}`), VERSION, true)).toBeNull()
+    expect(newsOf(release(`v${NOVA}`, { assets: [{ name: 'SHA256SUMS' }] }), VERSION, true)).toBeNull()
+    expect(newsOf(release(`v${NOVA}`, { assets: [] }), VERSION, false)?.versao).toBe(NOVA)
+    expect(newsOf(release('nova; rm -rf /'), VERSION, true)).toBeNull()
+    expect(newsOf(release(`v${NOVA}`, { draft: true }), VERSION, true)).toBeNull()
   })
 
   test('address outside the repository becomes the release one', () => {
-    const n = novidadeDe(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSION, true)
+    const n = newsOf(release(`v${NOVA}`, { html_url: 'https://mal.exemplo/x' }), VERSION, true)
     expect(n?.endereco).toBe(`https://github.com/broto-chat/broto.chat/releases/tag/v${NOVA}`)
   })
 })
@@ -59,7 +59,7 @@ describe('Atualizador', () => {
   let comAtualizador = true
   const db = new Db()
   const novo = (modo: 'vps' | 'docker' | 'nenhum' = 'vps') =>
-    new Atualizador({
+    new Updater({
       db,
       dataDir: dir,
       versao: VERSION,
@@ -68,35 +68,35 @@ describe('Atualizador', () => {
       busca,
       agora: () => agora,
       hora: () => hora,
-      existe: (c) => c === UNIDADE_ATUALIZADOR && comAtualizador,
+      existe: (c) => c === UPDATER_UNIT && comAtualizador,
     })
 
   test('without a known installation, it does not look', async () => {
     chamadas = []
-    const e = await novo('nenhum').procura()
+    const e = await novo('nenhum').lookup()
     expect(chamadas).toEqual([])
     expect(e.nova).toBeNull()
   })
 
   test('docker shows the command and has no button', async () => {
-    const e = await novo('docker').procura()
+    const e = await novo('docker').lookup()
     expect(e.nova?.versao).toBe(NOVA)
     expect(e.podeAplicar).toBe(false)
-    expect(e.comando).toBe(COMANDO_DOCKER)
+    expect(e.comando).toBe(DOCKER_COMMAND)
   })
 
   test('VPS without the updater installed shows the command', () => {
     comAtualizador = false
-    const e = novo().estado()
+    const e = novo().state()
     expect(e.podeAplicar).toBe(false)
-    expect(e.comando).toBe(COMANDO_VPS)
-    expect(() => novo().pede()).toThrow('Run the command')
+    expect(e.comando).toBe(VPS_COMMAND)
+    expect(() => novo().request()).toThrow('Run the command')
     comAtualizador = true
   })
 
   test('the request is only a trigger in the data folder', () => {
     const a = novo()
-    const e = a.pede()
+    const e = a.request()
     expect(e.atualizandoDesde).toBe(agora)
     const conteudo = JSON.parse(readFileSync(a.pedido, 'utf8'))
     expect(Object.keys(conteudo)).toEqual(['em'])
@@ -111,7 +111,7 @@ describe('Atualizador', () => {
       a.arquivoResultado,
       JSON.stringify({ ok: false, versao: NOVA, erro: 'did not start', em: agora / 1000 }),
     )
-    const e = a.estado()
+    const e = a.state()
     expect(e.atualizandoDesde).toBeNull()
     expect(e.resultado).toMatchObject({ ok: false, erro: 'did not start' })
   })
@@ -119,9 +119,9 @@ describe('Atualizador', () => {
   test('at dawn it does not retry the version that failed; the button does', async () => {
     const a = novo()
     agora += 21 * 3_600_000
-    await a.tique()
+    await a.tick()
     expect(existsSync(a.pedido)).toBe(false)
-    expect(a.pede().atualizandoDesde).toBe(agora)
+    expect(a.request().atualizandoDesde).toBe(agora)
     rmSync(a.pedido, { force: true })
   })
 
@@ -130,10 +130,10 @@ describe('Atualizador', () => {
     rmSync(join(dir, 'atualizar.resultado'), { force: true })
     const a = novo()
     hora = 3
-    await a.tique()
+    await a.tick()
     expect(existsSync(a.pedido)).toBe(false)
     hora = 4
-    await a.tique()
+    await a.tick()
     expect(existsSync(a.pedido)).toBe(true)
     rmSync(a.pedido, { force: true })
   })
@@ -141,14 +141,14 @@ describe('Atualizador', () => {
   test('with automatic off, it only warns', async () => {
     db.setServerState('atualizacao', { pedidoEm: null, recusada: null })
     const a = novo()
-    a.mudaAutomatica(false)
-    await a.tique()
+    a.changeAutomatic(false)
+    await a.tick()
     expect(existsSync(a.pedido)).toBe(false)
-    expect(a.estado().nova?.versao).toBe(NOVA)
+    expect(a.state().nova?.versao).toBe(NOVA)
   })
 
   test('GitHub error stays in the state, without breaking anything', async () => {
-    const a = new Atualizador({
+    const a = new Updater({
       db: new Db(),
       dataDir: dir,
       versao: VERSION,
@@ -156,7 +156,7 @@ describe('Atualizador', () => {
       modo: 'vps',
       busca: (async () => new Response('x', { status: 503 })) as unknown as typeof fetch,
     })
-    const e = await a.procura()
+    const e = await a.lookup()
     expect(e.erro).toContain('503')
     expect(e.nova).toBeNull()
   })
@@ -172,7 +172,7 @@ describe('routes', () => {
     LIMITE_TENTATIVAS: '1000',
     BROTO_INSTALACAO: 'vps',
   })
-  let app: ReturnType<typeof criaApp>
+  let app: ReturnType<typeof createApp>
   // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect
   type Json = any
   const pede = async (metodo: string, caminho: string, cookie = '', corpo?: unknown) => {
@@ -189,12 +189,12 @@ describe('routes', () => {
 
   beforeAll(async () => {
     resposta = release(`v${NOVA}`)
-    app = criaApp({
+    app = createApp({
       config: cfg,
       db: new Db(),
-      cifra: await criaCifra('a'.repeat(32)),
+      cifra: await createCipher('a'.repeat(32)),
       buscaAtualizacao: busca,
-      existeArquivo: (c) => c === UNIDADE_ATUALIZADOR,
+      existeArquivo: (c) => c === UPDATER_UNIT,
     })
     const cad = (nome: string, email: string) =>
       pede('POST', '/api/account/signup', '', { nome, email, senha: 'senha-bem-longa-1' })

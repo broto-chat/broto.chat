@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { textoParaFalar } from './textoFalado'
-import { lePcm } from './vozLocal'
-import { escreveWav } from './wav'
+import { textForSpeak } from './faladoText'
+import { readPcm } from './localVoice'
+import { writeWav } from './wav'
 
 test('speech skips code, links, tables and bullets', () => {
   const md = [
@@ -17,14 +17,14 @@ test('speech skips code, links, tables and bullets', () => {
     '> quote',
     'Link solto: https://broto.chat/x',
   ].join('\n')
-  expect(textoParaFalar(md)).toBe(
+  expect(textForSpeak(md)).toBe(
     'Pronto\nSubi o PR com o fix. Veja o PR.\nprimeiro item\nsegundo item\nquote\nLink solto:',
   )
 })
 
 test('the written WAV comes back the same through reading', () => {
   const amostras = new Float32Array([0, 0.5, -0.5, 1, -1])
-  const pcm = lePcm(escreveWav(amostras, 24000))
+  const pcm = readPcm(writeWav(amostras, 24000))
   expect(pcm?.taxa).toBe(24000)
   expect([...(pcm?.amostras ?? [])].map((x) => Math.round(x * 100) / 100)).toEqual([0, 0.5, -0.5, 1, -1])
 })

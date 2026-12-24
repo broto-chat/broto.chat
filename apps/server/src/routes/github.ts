@@ -2,27 +2,27 @@ import type { Db } from '@broto/db'
 import type { Id } from '@broto/types'
 import { leEventoGithub } from '@broto/types'
 import type { Context } from 'hono'
-import type { Cifra } from '../cifra'
+import type { Cipher } from '../cipher'
 import {
   API,
-  assinaturaValida,
-  type Credenciais,
-  type EstadoGithubApp,
-  Estados,
-  EVENTOS_GITHUB,
+  APP_GITHUB_SECRET,
+  type AppGithubState,
+  appJwt,
+  type Credentials,
+  GITHUB_EVENTS,
+  GITHUB_PERMISSIONS,
   HEADERS_API,
-  type Instalacao,
-  jwtDoApp,
-  PERMISSOES_GITHUB,
-  SEGREDO_GITHUB_APP,
-  SEGREDO_GITHUB_INSTALACAO,
-  urlPublicaValida,
+  INSTALLATION_GITHUB_SECRET,
+  type Installation,
+  publicUrlValidate,
+  States,
+  signatureValidate,
 } from '../githubApp'
 import type { Roteador, RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { RequestError, type Vars } from '../http/request'
-import { Limitador, recusaComEspera } from '../limite'
-import { aleatorio } from '../sso'
+import { Limitador, rejectWithWait } from '../limit'
+import { random } from '../sso'
 
 const WEBHOOK_CEILING = 1_000_000
 
@@ -32,7 +32,7 @@ interface AppGithubOptions {
   app: Routes
   w: Routes
   db: Db
-  cifra: Cifra
+  cifra: Cipher
   publico: string
   buscaGithub: typeof fetch
   ipDe?: (c: Context) => string
@@ -45,7 +45,7 @@ function appGithubRoutes(o: AppGithubOptions) {
   const { app, w, db, cifra, publico, erro: HttpError } = o
   const gh = o.buscaGithub
   const base = publico.replace(/\/$/, '')
-  const pending = new Estados()
+  const pending = new States()
   const errors = new Map<Id, string>()
   const tokens = new Map<Id, { token: string; ate: number }>()
   const webhookLimit = new Limitador(20, 60_000)
@@ -58,7 +58,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     if (c.get('cargo') !== 'owner') throw new HttpError(403, "Only this server's owner can connect GitHub.")
   }
   const requirePublicUrl = () => {
-    if (!urlPublicaValida(publico))
+    if (!publicUrlValidate(publico))
       throw new HttpError(
         400,
         'GitHub needs to call this server: set PUBLIC_URL to a public https address. Meanwhile, use the gh on your machine through the Claude Code bridge.',
@@ -74,13 +74,13 @@ function appGithubRoutes(o: AppGithubOptions) {
       dados: data,
     })
 
-  const credentials = async (ws: Id): Promise<Credenciais | null> => {
-    const v = db.secret(ws, SEGREDO_GITHUB_APP)
-    return v ? (JSON.parse(await cifra.decifra(v)) as Credenciais) : null
+  const credentials = async (ws: Id): Promise<Credentials | null> => {
+    const v = db.secret(ws, APP_GITHUB_SECRET)
+    return v ? (JSON.parse(await cifra.decifra(v)) as Credentials) : null
   }
-  const installation = async (ws: Id): Promise<Instalacao | null> => {
-    const v = db.secret(ws, SEGREDO_GITHUB_INSTALACAO)
-    return v ? (JSON.parse(await cifra.decifra(v)) as Instalacao) : null
+  const installation = async (ws: Id): Promise<Installation | null> => {
+    const v = db.secret(ws, INSTALLATION_GITHUB_SECRET)
+    return v ? (JSON.parse(await cifra.decifra(v)) as Installation) : null
   }
 
   const requestGithub = async (path: string, init: RequestInit & { jwt?: string; token?: string }) => {
@@ -114,7 +114,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     if (!credential || !inst) throw new HttpError(409, 'GitHub is not connected to this workspace yet.')
     const r = await requestGithub(`/app/installations/${inst.id}/access_tokens`, {
       method: 'POST',
-      jwt: jwtDoApp(credential.appId, credential.pem),
+      jwt: appJwt(credential.appId, credential.pem),
     })
     if (!r.ok) {
       errors.set(ws, 'GitHub refused to issue the token. Check that the app is still installed.')
@@ -133,10 +133,10 @@ function appGithubRoutes(o: AppGithubOptions) {
     return j.token
   }
 
-  const stateOf = async (ws: Id, t: (text: string) => string = (x) => x): Promise<EstadoGithubApp> => {
+  const stateOf = async (ws: Id, t: (text: string) => string = (x) => x): Promise<AppGithubState> => {
     const credential = await credentials(ws)
     const inst = await installation(ws)
-    const publicOk = urlPublicaValida(publico)
+    const publicOk = publicUrlValidate(publico)
     const currentError = errors.get(ws) ? t(errors.get(ws) as string) : null
     return {
       estado: currentError ? 'erro' : inst ? 'instalado' : credential ? 'criado' : 'nao_criado',
@@ -166,9 +166,9 @@ function appGithubRoutes(o: AppGithubOptions) {
     if (org && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(org))
       throw new HttpError(400, 'The organization name does not look right.')
     const who = c.get('pessoa').id
-    const state = pending.guarda({ pessoaId: who, workspaceId: ws.id, tipo: 'manifest' })
+    const state = pending.save({ pessoaId: who, workspaceId: ws.id, tipo: 'manifest' })
     const manifest = {
-      name: `broto-${aleatorio(4)
+      name: `broto-${random(4)
         .toLowerCase()
         .replace(/[^a-z0-9]/g, 'x')}`.slice(0, 34),
       url: base,
@@ -176,8 +176,8 @@ function appGithubRoutes(o: AppGithubOptions) {
       setup_url: `${base}/api/w/${ws.id}/github-app/installed`,
       hook_attributes: { url: `${base}/api/github-app/${ws.id}/webhook`, active: true },
       public: false,
-      default_permissions: PERMISSOES_GITHUB,
-      default_events: [...EVENTOS_GITHUB],
+      default_permissions: GITHUB_PERMISSIONS,
+      default_events: [...GITHUB_EVENTS],
     }
     trace(ws.id, 'github.manifest_criado', 'Started connecting GitHub (manifest built)', who)
     return c.json({
@@ -193,7 +193,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     const ws = c.get('workspace')
     const who = c.get('pessoa').id
     const code = c.req.query('code') ?? ''
-    const p = pending.pega(c.req.query('state') ?? '')
+    const p = pending.get(c.req.query('state') ?? '')
     if (!p || p.tipo !== 'manifest' || p.pessoaId !== who || p.workspaceId !== ws.id || !code) {
       trace(ws.id, 'github.state_recusado', 'Refused a GitHub return with an invalid state', who, {
         etapa: 'callback',
@@ -220,7 +220,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     }
     if (!j.id || !j.slug || !j.pem)
       return c.redirect(rollback(ws.id, false, tr(c, 'GitHub answered incompletely.')), 302)
-    const credential: Credenciais = {
+    const credential: Credentials = {
       appId: j.id,
       slug: j.slug,
       clientId: j.client_id ?? '',
@@ -228,7 +228,7 @@ function appGithubRoutes(o: AppGithubOptions) {
       pem: j.pem,
       webhookSecret: j.webhook_secret ?? '',
     }
-    db.saveSecret(ws.id, SEGREDO_GITHUB_APP, await cifra.cifra(JSON.stringify(credential)))
+    db.saveSecret(ws.id, APP_GITHUB_SECRET, await cifra.cifra(JSON.stringify(credential)))
     errors.delete(ws.id)
     trace(ws.id, 'github.app_criado', `Created the app ${credential.slug} on GitHub`, who, {
       appId: credential.appId,
@@ -246,7 +246,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     const ws = c.get('workspace')
     const credential = await credentials(ws.id)
     if (!credential) throw new HttpError(409, 'Create the app before installing.')
-    const state = pending.guarda({ pessoaId: c.get('pessoa').id, workspaceId: ws.id, tipo: 'instalar' })
+    const state = pending.save({ pessoaId: c.get('pessoa').id, workspaceId: ws.id, tipo: 'instalar' })
     return c.json({ acao: `https://github.com/apps/${credential.slug}/installations/new?state=${state}` })
   })
 
@@ -254,7 +254,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     requireOwner(c)
     const ws = c.get('workspace')
     const who = c.get('pessoa').id
-    const p = pending.pega(c.req.query('state') ?? '')
+    const p = pending.get(c.req.query('state') ?? '')
     const id = Number(c.req.query('installation_id'))
     if (
       !p ||
@@ -276,7 +276,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     if (!credential)
       return c.redirect(rollback(ws.id, false, tr(c, 'Create the app before installing.')), 302)
     const r = await requestGithub(`/app/installations/${id}`, {
-      jwt: jwtDoApp(credential.appId, credential.pem),
+      jwt: appJwt(credential.appId, credential.pem),
     })
     if (!r.ok)
       return c.redirect(rollback(ws.id, false, tr(c, 'GitHub did not confirm the installation.')), 302)
@@ -291,7 +291,11 @@ function appGithubRoutes(o: AppGithubOptions) {
       )
     }
     const account = j.account?.login ?? ''
-    db.saveSecret(ws.id, SEGREDO_GITHUB_INSTALACAO, await cifra.cifra(JSON.stringify({ id, conta: account })))
+    db.saveSecret(
+      ws.id,
+      INSTALLATION_GITHUB_SECRET,
+      await cifra.cifra(JSON.stringify({ id, conta: account })),
+    )
     tokens.delete(ws.id)
     errors.delete(ws.id)
     trace(ws.id, 'github.instalado', `Installed the app on ${account || 'an account'}`, who, {
@@ -320,10 +324,10 @@ function appGithubRoutes(o: AppGithubOptions) {
     if (credential && inst)
       await requestGithub(`/app/installations/${inst.id}`, {
         method: 'DELETE',
-        jwt: jwtDoApp(credential.appId, credential.pem),
+        jwt: appJwt(credential.appId, credential.pem),
       }).catch(() => null)
-    db.deleteSecret(ws.id, SEGREDO_GITHUB_APP)
-    db.deleteSecret(ws.id, SEGREDO_GITHUB_INSTALACAO)
+    db.deleteSecret(ws.id, APP_GITHUB_SECRET)
+    db.deleteSecret(ws.id, INSTALLATION_GITHUB_SECRET)
     tokens.delete(ws.id)
     errors.delete(ws.id)
     trace(ws.id, 'github.desconectado', 'Disconnected GitHub and deleted the credentials', c.get('pessoa').id)
@@ -333,10 +337,10 @@ function appGithubRoutes(o: AppGithubOptions) {
   app.post('/api/github-app/:ws/webhook', async (c) => {
     const ws = c.req.param('ws')
     const ip = o.ipDe?.(c) ?? 'local'
-    const wait = webhookLimit.espera(ip)
-    if (wait) return recusaComEspera(c, wait)
+    const wait = webhookLimit.wait(ip)
+    if (wait) return rejectWithWait(c, wait)
     const reject = (status: 401 | 413, error: string) => {
-      webhookLimit.falhou(ip)
+      webhookLimit.failed(ip)
       const now = Date.now()
       if (db.workspace(ws) && now - (rejectIn.get(ws) ?? 0) > 60_000) {
         rejectIn.set(ws, now)
@@ -352,7 +356,7 @@ function appGithubRoutes(o: AppGithubOptions) {
     const credential = await credentials(ws)
     if (
       !credential?.webhookSecret ||
-      !assinaturaValida(credential.webhookSecret, raw, c.req.header('x-hub-signature-256'))
+      !signatureValidate(credential.webhookSecret, raw, c.req.header('x-hub-signature-256'))
     )
       return reject(401, 'Invalid signature.')
     const delivery = c.req.header('x-github-delivery')
@@ -378,7 +382,7 @@ function appGithubRoutes(o: AppGithubOptions) {
       if (j.action === 'deleted') {
         const current = await installation(ws)
         if (current && j.installation?.id === current.id) {
-          db.deleteSecret(ws, SEGREDO_GITHUB_INSTALACAO)
+          db.deleteSecret(ws, INSTALLATION_GITHUB_SECRET)
           tokens.delete(ws)
           trace(ws, 'github.instalacao_removida', 'The app was uninstalled on GitHub', null, {
             instalacaoId: j.installation?.id,

@@ -1,20 +1,20 @@
 import type { Db } from '@broto/db'
 import type { Context, Env, Hono } from 'hono'
 import { z } from 'zod'
-import { hashSenha } from '../auth'
-import type { Enviador } from '../email'
-import type { Campos } from '../falha'
+import { hashPassword } from '../auth'
+import type { Sender } from '../email'
+import type { Fields } from '../failure'
 import type { RouteContext } from '../http/context'
 import { personLanguage, tr, translateInLanguage } from '../http/language'
-import { Limitador, recusaComEspera } from '../limite'
-import type { PedidosDeSenha } from '../recuperaSenha'
+import { Limitador, rejectWithWait } from '../limit'
+import type { PasswordRequests } from '../recoverPassword'
 
 interface PasswordOptions<E extends Env> {
   app: Hono<E>
   db: Db
-  enviador: Enviador | null
+  enviador: Sender | null
   publico: string
-  pedidos: PedidosDeSenha
+  pedidos: PasswordRequests
   ip: (c: Context) => string
   tentativas: number
   janelaMs: number
@@ -33,14 +33,14 @@ function addPasswordRoutes<E extends Env>(o: PasswordOptions<E>) {
     if (!b.success || !b.data.email.includes('@')) return c.json({ erro: tr(c, 'Enter your email.') }, 400)
     const ip = o.ip(c)
     const email = b.data.email.toLowerCase()
-    const wait = Math.max(byIp.espera(ip), byEmail.espera(email))
-    if (wait) return recusaComEspera(c, wait)
-    byIp.falhou(ip)
-    byEmail.falhou(email)
+    const wait = Math.max(byIp.wait(ip), byEmail.wait(email))
+    if (wait) return rejectWithWait(c, wait)
+    byIp.failed(ip)
+    byEmail.failed(email)
     const p = o.enviador ? o.db.personByEmail(email) : null
     if (p && o.enviador) {
-      const token = o.pedidos.cria(p.id)
-      const t = (text: string, fields?: Campos) => translateInLanguage(personLanguage(p), text, fields)
+      const token = o.pedidos.create(p.id)
+      const t = (text: string, fields?: Fields) => translateInLanguage(personLanguage(p), text, fields)
       o.enviador({
         para: p.email,
         assunto: t('Your new password on broto.chat'),
@@ -66,14 +66,14 @@ function addPasswordRoutes<E extends Env>(o: PasswordOptions<E>) {
       .safeParse(await c.req.json().catch(() => ({})))
     if (!b.success) return c.json({ erro: tr(c, b.error.issues[0]?.message ?? 'Invalid request.') }, 400)
     const ip = o.ip(c)
-    const wait = tokenByIp.espera(ip)
-    if (wait) return recusaComEspera(c, wait)
-    const personId = o.pedidos.gasta(b.data.token)
+    const wait = tokenByIp.wait(ip)
+    if (wait) return rejectWithWait(c, wait)
+    const personId = o.pedidos.spend(b.data.token)
     if (!personId || !o.db.person(personId)) {
-      tokenByIp.falhou(ip)
+      tokenByIp.failed(ip)
       return c.json({ erro: tr(c, 'That link has expired or was already used. Ask for another.') }, 400)
     }
-    o.db.updatePerson(personId, { senhaHash: await hashSenha(b.data.senha) })
+    o.db.updatePerson(personId, { senhaHash: await hashPassword(b.data.senha) })
     o.db.closeOtherSessions(personId, null)
     return c.json({ ok: true })
   })

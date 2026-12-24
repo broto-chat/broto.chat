@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { LocalSpeechCatalog } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { type AddonSherpa, VozLocal } from './vozLocal'
+import { type AddonSherpa, LocalVoice } from './localVoice'
 
 const conteudo = new TextEncoder().encode('modelo de mentira')
 const pacote = new TextEncoder().encode('pacote nativo')
@@ -34,7 +34,7 @@ const catalogoFala: LocalSpeechCatalog = {
 function cria(addon: Partial<AddonSherpa>) {
   const dir = temporaryFolder('broto-falalocal-')
   const pedidos: string[] = []
-  const v = new VozLocal({
+  const v = new LocalVoice({
     dataDir: dir,
     catalogo: [],
     catalogoFala,
@@ -54,23 +54,23 @@ function cria(addon: Partial<AddonSherpa>) {
   return { v, pedidos }
 }
 
-const espera = async (v: VozLocal) => {
-  for (let i = 0; i < 100 && v.situacao(v.modeloFala).estado === 'baixando'; i++) await Bun.sleep(5)
+const espera = async (v: LocalVoice) => {
+  for (let i = 0; i < 100 && v.situation(v.modeloFala).estado === 'baixando'; i++) await Bun.sleep(5)
 }
 
 test('the spoken voice downloads the same way as the transcription models', async () => {
   const { v, pedidos } = cria({})
-  expect(v.situacao('supertonic-3')).toEqual({ estado: 'ausente' })
-  v.baixa('supertonic-3')
+  expect(v.situation('supertonic-3')).toEqual({ estado: 'ausente' })
+  v.download('supertonic-3')
   await espera(v)
-  expect(v.pronto('supertonic-3')).toBe(true)
+  expect(v.ready('supertonic-3')).toBe(true)
   expect(pedidos).toContain('https://huggingface.co/teste/supertonic/resolve/r1/voice.bin')
   expect(v.modelos).toEqual([])
 })
 
 test('speaking before downloading refuses', async () => {
   const { v } = cria({})
-  await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
+  await expect(v.speech('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
     'has not been downloaded yet',
   )
 })
@@ -88,10 +88,10 @@ test('speaks with the requested voice, speed and language, and loads the model o
       return { samples: new Float32Array([0, 0.1]), sampleRate: 44100 }
     },
   })
-  v.baixa('supertonic-3')
+  v.download('supertonic-3')
   await espera(v)
-  const r = await v.fala('Olá', { voz: 3, velocidade: 1.25, lingua: 'pt', passos: 5 })
-  await v.fala('De novo', { voz: 3, velocidade: 1, lingua: 'pt', passos: 8 })
+  const r = await v.speech('Olá', { voz: 3, velocidade: 1.25, lingua: 'pt', passos: 5 })
+  await v.speech('De novo', { voz: 3, velocidade: 1, lingua: 'pt', passos: 8 })
   expect(r.taxa).toBe(44100)
   expect(configs).toHaveLength(1)
   expect(JSON.stringify(configs[0])).toContain('voice.bin')
@@ -105,9 +105,9 @@ test('speaks with the requested voice, speed and language, and loads the model o
 
 test('binary without speech warns instead of breaking', async () => {
   const { v } = cria({})
-  v.baixa('supertonic-3')
+  v.download('supertonic-3')
   await espera(v)
-  await expect(v.fala('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
+  await expect(v.speech('oi', { voz: 0, velocidade: 1, lingua: 'pt', passos: 5 })).rejects.toThrow(
     'cannot speak',
   )
 })

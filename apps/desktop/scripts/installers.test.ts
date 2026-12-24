@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { podeSeTrocar } from '../src/main/update/swapFolder'
-import { controlDeb, nomesDosInstaladores, scriptNsis } from './installers'
-import { notasDeInstalacao } from './installationNotes'
+import { canSwap } from '../src/main/update/swapFolder'
+import { installationNotes } from './installationNotes'
+import { controlDeb, installerNames, scriptNsis } from './installers'
 
 describe('instaladores', () => {
   test('names the release and the instructions use', () => {
-    const n = nomesDosInstaladores('0.2.17')
+    const n = installerNames('0.2.17')
     expect(n.windows).toBe('broto.chat-0.2.17-windows-x64-setup.exe')
     expect(n.mac('arm64')).toBe('broto.chat-0.2.17-mac-arm64.dmg')
     expect(n.linux).toBe('broto.chat-0.2.17-linux-amd64.deb')
@@ -50,22 +50,22 @@ describe('instaladores', () => {
   })
 
   test('notes: right files and the Mac step only without notarization', () => {
-    const sem = notasDeInstalacao('v0.2.17', false)
-    expect(sem).toContain('broto.chat-0.2.17-mac-arm64.dmg')
-    expect(sem).toContain('broto.chat-0.2.17-windows-x64-setup.exe')
-    expect(sem).toContain('sudo apt install ./broto.chat-0.2.17-linux-amd64.deb')
-    expect(sem).toContain('Open Anyway')
-    expect(sem).not.toContain('—')
-    const com = notasDeInstalacao('v0.2.17', true)
-    expect(com).not.toContain('Open Anyway')
+    const without = installationNotes('v0.2.17', false)
+    expect(without).toContain('broto.chat-0.2.17-mac-arm64.dmg')
+    expect(without).toContain('broto.chat-0.2.17-windows-x64-setup.exe')
+    expect(without).toContain('sudo apt install ./broto.chat-0.2.17-linux-amd64.deb')
+    expect(without).toContain('Open Anyway')
+    expect(without).not.toContain('—')
+    const using = installationNotes('v0.2.17', true)
+    expect(using).not.toContain('Open Anyway')
   })
 })
 
 describe('the update only replaces a folder that belongs to the person', () => {
   test('a writable folder can; a folder that does not exist cannot', () => {
     const d = temporaryFolder('broto-troca-')
-    expect(podeSeTrocar(d)).toBe(true)
-    expect(podeSeTrocar(join(d, 'nao', 'existe'))).toBe(false)
+    expect(canSwap(d)).toBe(true)
+    expect(canSwap(join(d, 'nao', 'existe'))).toBe(false)
     rmSync(d, { recursive: true, force: true })
   })
 })

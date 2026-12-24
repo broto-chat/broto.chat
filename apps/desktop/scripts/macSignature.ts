@@ -2,97 +2,97 @@ import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { $ } from 'bun'
 
-export type TipoPeca = 'pacote' | 'biblioteca' | 'executavel'
-export interface Peca {
+export type PieceType = 'pacote' | 'biblioteca' | 'executavel'
+export interface Piece {
   caminho: string
-  tipo: TipoPeca
+  tipo: PieceType
 }
 
-export const AJUDANTE_NOTCH = 'broto-notch'
-export const AJUDANTE_SOM = 'broto-som'
+export const NOTCH_HELPER = 'broto-notch'
+export const SOUND_HELPER = 'broto-som'
 
-const PACOTES = ['.app', '.framework', '.appex', '.xpc', '.bundle']
-const MAGICOS_MACH_O_E_UNIVERSAL = new Set([
+const PACKAGES = ['.app', '.framework', '.appex', '.xpc', '.bundle']
+const O_MACH_MAGICS_AND_UNIVERSAL = new Set([
   0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca,
 ])
 
-const ehPacote = (nome: string) => PACOTES.some((ext) => nome.endsWith(ext))
+const isPackage = (name: string) => PACKAGES.some((ext) => name.endsWith(ext))
 
-function ehMachO(arquivo: string): boolean {
-  const fd = openSync(arquivo, 'r')
+function isMachO(file: string): boolean {
+  const fd = openSync(file, 'r')
   try {
     const b = Buffer.alloc(4)
     if (readSync(fd, b, 0, 4, 0) < 4) return false
-    return MAGICOS_MACH_O_E_UNIVERSAL.has(b.readUInt32BE(0))
+    return O_MACH_MAGICS_AND_UNIVERSAL.has(b.readUInt32BE(0))
   } finally {
     closeSync(fd)
   }
 }
 
-function ehPrincipalDoPacote(arquivo: string): boolean {
-  const pasta = dirname(arquivo)
-  if (basename(pasta) === 'MacOS' && basename(dirname(pasta)) === 'Contents') return true
-  const versoes = dirname(pasta)
-  if (basename(versoes) !== 'Versions') return false
-  return basename(dirname(versoes)) === `${basename(arquivo)}.framework`
+function isPackageMain(file: string): boolean {
+  const folder = dirname(file)
+  if (basename(folder) === 'MacOS' && basename(dirname(folder)) === 'Contents') return true
+  const versions = dirname(folder)
+  if (basename(versions) !== 'Versions') return false
+  return basename(dirname(versions)) === `${basename(file)}.framework`
 }
 
-export function pecasDoApp(app: string): Peca[] {
-  const pecas: Peca[] = []
-  const anda = (pasta: string) => {
-    for (const nome of readdirSync(pasta)) {
-      const caminho = join(pasta, nome)
-      const info = lstatSync(caminho)
+export function appPieces(app: string): Piece[] {
+  const pieces: Piece[] = []
+  const anda = (folder: string) => {
+    for (const name of readdirSync(folder)) {
+      const path = join(folder, name)
+      const info = lstatSync(path)
       if (info.isSymbolicLink()) continue
       if (info.isDirectory()) {
-        anda(caminho)
-        if (ehPacote(nome)) pecas.push({ caminho, tipo: 'pacote' })
-      } else if (info.isFile() && ehMachO(caminho) && !ehPrincipalDoPacote(caminho)) {
-        pecas.push({
-          caminho,
-          tipo: nome.endsWith('.dylib') || nome.endsWith('.so') ? 'biblioteca' : 'executavel',
+        anda(path)
+        if (isPackage(name)) pieces.push({ caminho: path, tipo: 'pacote' })
+      } else if (info.isFile() && isMachO(path) && !isPackageMain(path)) {
+        pieces.push({
+          caminho: path,
+          tipo: name.endsWith('.dylib') || name.endsWith('.so') ? 'biblioteca' : 'executavel',
         })
       }
     }
   }
   anda(join(app, 'Contents'))
-  return ordemDeAssinatura(app, pecas)
+  return signatureOrder(app, pieces)
 }
 
-export function ordemDeAssinatura(app: string, pecas: Peca[]): Peca[] {
-  const fundura = (p: Peca) => relative(app, p.caminho).split(sep).length
-  const ordenadas = pecas
+export function signatureOrder(app: string, pieces: Piece[]): Piece[] {
+  const fundura = (p: Piece) => relative(app, p.caminho).split(sep).length
+  const sorted = pieces
     .filter((p) => p.caminho !== app)
     .sort((a, b) => fundura(b) - fundura(a) || a.caminho.localeCompare(b.caminho))
-  return [...ordenadas, { caminho: app, tipo: 'pacote' }]
+  return [...sorted, { caminho: app, tipo: 'pacote' }]
 }
 
-export function levaEntitlements(p: Peca): boolean {
+export function takesEntitlements(p: Piece): boolean {
   if (p.tipo === 'biblioteca') return false
   if (p.tipo === 'pacote' && p.caminho.endsWith('.framework')) return false
-  return basename(p.caminho) !== AJUDANTE_NOTCH
+  return basename(p.caminho) !== NOTCH_HELPER
 }
 
-export function entitlementsPara(recursos: string, identidade: string): string {
-  return join(recursos, identidade === '-' ? 'entitlements.mac.plist' : 'entitlements.mac.devid.plist')
+export function entitlementsFor(resources: string, identity: string): string {
+  return join(resources, identity === '-' ? 'entitlements.mac.plist' : 'entitlements.mac.devid.plist')
 }
 
-export interface OpcoesAssinatura {
+export interface SignatureOptions {
   identidade: string
   entitlements: string
 }
 
-export async function assinaApp(app: string, { identidade, entitlements }: OpcoesAssinatura) {
+export async function signApp(app: string, { identidade, entitlements }: SignatureOptions) {
   const adhoc = identidade === '-'
-  const pecas = pecasDoApp(app)
-  for (const p of pecas) {
-    const extras = [
-      ...(levaEntitlements(p) ? ['--entitlements', entitlements] : []),
+  const pieces = appPieces(app)
+  for (const p of pieces) {
+    const extra = [
+      ...(takesEntitlements(p) ? ['--entitlements', entitlements] : []),
       ...(adhoc ? [] : ['--timestamp']),
     ]
-    await $`codesign --force --options runtime --sign ${identidade} ${extras} ${p.caminho}`.quiet()
+    await $`codesign --force --options runtime --sign ${identidade} ${extra} ${p.caminho}`.quiet()
   }
-  console.log(`  ${pecas.length} pieces signed, inside out`)
+  console.log(`  ${pieces.length} pieces signed, inside out`)
   await $`codesign --verify --deep --strict --verbose=2 ${app}`
   if (!adhoc) await $`spctl --assess --type execute --verbose ${app}`
 }

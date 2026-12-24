@@ -9,36 +9,36 @@ import {
   readNotchInput,
   writeNotch,
 } from '@broto/types'
-import { localeAtual, tr } from '../i18n'
+import { currentLocale, tr } from '../i18n'
 
-export type AcaoNaPagina =
+export type PageAction =
   { tipo: 'gravar'; eventoId?: string; titulo?: string } | { tipo: 'terminar' } | { tipo: 'abrir' }
 
-export interface EstadoDaPagina {
+export interface PageState {
   reuniao: NotchMeeting | null
   microfone: boolean
   pronta?: string
 }
 
-export interface DepsReuniaoNotch {
+export interface NotchMeetingDeps {
   envia: (m: NotchInput) => void
-  pagina: (a: AcaoNaPagina) => void
+  pagina: (a: PageAction) => void
   abreLink: (url: string) => void
   abreJanela: () => void
-  registra: (texto: string) => void
+  registra: (text: string) => void
   ignorados?: () => string[]
   ignora?: (app: MicrophoneApp) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
 
-export const CHAMADA_APOS_MS = 15_000
-export const SILENCIO_CHAMADA_MS = 10 * 60_000
-export const FIM_APOS_MS = 5000
-export const PARA_SOZINHO_MS = 30_000
-const EVENTO_PERTO_MS = 15 * 60_000
+export const AFTER_CALL_MS = 15_000
+export const CALL_SILENCE_MS = 10 * 60_000
+export const AFTER_END_MS = 5000
+export const STOPS_ALONE_MS = 30_000
+const NEAR_EVENT_MS = 15 * 60_000
 
-export const NAO_SAO_CHAMADA = [
+export const NOT_CALL = [
   'com.apple.siri',
   'corespeechd',
   'com.apple.voicememos',
@@ -59,15 +59,15 @@ export const NAO_SAO_CHAMADA = [
   'raycast',
   'audacity',
 ]
-const naoEChamada = (a: MicrophoneApp) => {
+const isNotCall = (a: MicrophoneApp) => {
   const x = `${a.id} ${a.nome}`.toLowerCase()
-  return NAO_SAO_CHAMADA.some((p) => x.includes(p))
+  return NOT_CALL.some((p) => x.includes(p))
 }
-export const CONVITE_ATE_DEPOIS_MS = 10 * 60_000
+export const INVITE_UNTIL_AFTER_MS = 10 * 60_000
 
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
 
-const curto = (t: string, max: number) => {
+const short = (t: string, max: number) => {
   let s = ''
   for (const c of t.replace(/\s+/g, ' ').trim()) {
     const n = c.charCodeAt(0)
@@ -76,10 +76,10 @@ const curto = (t: string, max: number) => {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s
 }
 
-const hora = (t: number) =>
-  new Date(t).toLocaleTimeString(localeAtual(), { hour: '2-digit', minute: '2-digit' })
+const hour = (t: number) =>
+  new Date(t).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
 
-export class ReuniaoNoNotch {
+export class MeetingInNotch {
   private convite: { c: NotchInvite; evento: EventSchedule | null } | null = null
   private gravando = false
   private microfoneDaPagina = false
@@ -100,7 +100,7 @@ export class ReuniaoNoNotch {
   private readonly agora: () => number
   private readonly espera: (ms: number, fn: () => void) => () => void
 
-  constructor(private readonly d: DepsReuniaoNotch) {
+  constructor(private readonly d: NotchMeetingDeps) {
     this.agora = d.agora ?? Date.now
     this.espera =
       d.espera ??
@@ -114,14 +114,14 @@ export class ReuniaoNoNotch {
     return this.gravando
   }
 
-  estadoDaPagina(e: EstadoDaPagina) {
+  pageState(e: PageState) {
     const r = e.reuniao
       ? {
           ...e.reuniao,
-          titulo: curto(e.reuniao.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
+          titulo: short(e.reuniao.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
           falas: e.reuniao.falas
             .slice(-NOTCH_LIMITS.falasReuniao)
-            .map((f) => ({ eu: f.eu, texto: curto(f.texto, NOTCH_LIMITS.texto) }))
+            .map((f) => ({ eu: f.eu, texto: short(f.texto, NOTCH_LIMITS.texto) }))
             .filter((f) => f.texto),
         }
       : null
@@ -132,20 +132,20 @@ export class ReuniaoNoNotch {
     }
     this.microfoneDaPagina = e.microfone
     const comecou = !this.gravando && r !== null
-    const parou = this.gravando && r === null
+    const stopped = this.gravando && r === null
     this.gravando = r !== null
     if (comecou) {
-      this.tiraConvite()
+      this.takeInvite()
       this.appsDaGravacao = new Set(this.appsNoMic.map((a) => a.id))
       this.naoPerguntaFim = false
     }
-    if (parou) {
+    if (stopped) {
       this.appsDaGravacao.clear()
       this.cancelaFim?.()
       this.cancelaFim = null
       this.cancelaParada?.()
       this.cancelaParada = null
-      if (this.convite?.c.motivo === 'fim') this.tiraConvite()
+      if (this.convite?.c.motivo === 'fim') this.takeInvite()
     }
     this.d.envia(m)
     if (e.pronta)
@@ -154,44 +154,44 @@ export class ReuniaoNoNotch {
         tipo: 'reacao',
         agente: 'broto',
         reacao: 'entrega',
-        texto: curto(`Notas prontas: ${e.pronta}`, NOTCH_LIMITS.texto),
+        texto: short(`Notas prontas: ${e.pronta}`, NOTCH_LIMITS.texto),
       })
   }
 
-  eventoComecando(e: EventSchedule) {
+  startingEvent(e: EventSchedule) {
     this.eventos.set(`${e.id}:${e.inicio}`, e)
-    for (const [k, ev] of this.eventos) if (ev.fim < this.agora() - EVENTO_PERTO_MS) this.eventos.delete(k)
+    for (const [k, ev] of this.eventos) if (ev.fim < this.agora() - NEAR_EVENT_MS) this.eventos.delete(k)
     if (this.gravando || this.dispensados.has(`${e.id}:${e.inicio}`)) return
     const id = ID.test(e.id) ? e.id : `evt-${Math.abs(hash(e.id))}`
-    const pessoas =
+    const people =
       e.participantes.length > 1 ? ` · ${tr('meeting.people', { n: e.participantes.length })}` : ''
-    this.poeConvite(
+    this.putInvite(
       {
         id,
         motivo: 'agenda',
-        titulo: curto(e.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
-        detalhe: curto(
-          `${e.inicio > this.agora() ? tr('meeting.startsAt', { hora: hora(e.inicio) }) : tr('meeting.started')}${pessoas}`,
+        titulo: short(e.titulo, NOTCH_LIMITS.nome) || tr('meeting.title'),
+        detalhe: short(
+          `${e.inicio > this.agora() ? tr('meeting.startsAt', { hora: hour(e.inicio) }) : tr('meeting.started')}${people}`,
           NOTCH_LIMITS.nome,
         ),
         link: Boolean(e.link),
       },
       e,
-      Math.max(0, e.inicio + CONVITE_ATE_DEPOIS_MS - this.agora()),
+      Math.max(0, e.inicio + INVITE_UNTIL_AFTER_MS - this.agora()),
     )
   }
 
-  saida(m: NotchOutput) {
+  output(m: NotchOutput) {
     switch (m.tipo) {
       case 'gravar': {
         if (this.gravando) return
         const c = this.convite
         if (m.id !== null && c?.c.id !== m.id) return this.d.registra(tr('notch.log.inviteNotInNotch'))
-        const evento = m.id !== null ? (c?.evento ?? null) : null
-        this.tiraConvite()
-        if (m.entrar && evento?.link) this.d.abreLink(evento.link)
+        const event = m.id !== null ? (c?.evento ?? null) : null
+        this.takeInvite()
+        if (m.entrar && event?.link) this.d.abreLink(event.link)
         this.d.pagina(
-          evento ? { tipo: 'gravar', eventoId: evento.id, titulo: evento.titulo } : { tipo: 'gravar' },
+          event ? { tipo: 'gravar', eventoId: event.id, titulo: event.titulo } : { tipo: 'gravar' },
         )
         return
       }
@@ -206,13 +206,13 @@ export class ReuniaoNoNotch {
         const c = this.convite
         if (c?.c.id !== m.id) return
         this.dispensados.add(c.evento ? `${c.evento.id}:${c.evento.inicio}` : m.id)
-        if (c.c.motivo === 'chamada') this.silencioAte = this.agora() + SILENCIO_CHAMADA_MS
+        if (c.c.motivo === 'chamada') this.silencioAte = this.agora() + CALL_SILENCE_MS
         if (c.c.motivo === 'fim') {
           this.naoPerguntaFim = true
           this.cancelaParada?.()
           this.cancelaParada = null
         }
-        this.tiraConvite()
+        this.takeInvite()
         return
       }
       case 'ignorar': {
@@ -220,118 +220,118 @@ export class ReuniaoNoNotch {
         if (this.convite?.c.id !== m.id || !app) return
         this.d.ignora?.(app)
         this.d.registra(tr('notch.log.mute', { nome: app.nome }))
-        this.tiraConvite()
+        this.takeInvite()
         return
       }
       case 'microfone':
-        return this.microfone(m.emUso, m.apps)
+        return this.microphone(m.emUso, m.apps)
     }
   }
 
-  private microfone(emUso: boolean, apps?: MicrophoneApp[]) {
-    this.microfoneEmUso = emUso
+  private microphone(inUsage: boolean, apps?: MicrophoneApp[]) {
+    this.microfoneEmUso = inUsage
     if (apps !== undefined) this.sabeApps = true
     const ignorados = new Set(this.d.ignorados?.() ?? [])
-    this.appsNoMic = emUso ? (apps ?? []).filter((a) => !ignorados.has(a.id) && !naoEChamada(a)) : []
-    if (this.gravando) return this.confereFim()
+    this.appsNoMic = inUsage ? (apps ?? []).filter((a) => !ignorados.has(a.id) && !isNotCall(a)) : []
+    if (this.gravando) return this.checkEnd()
     this.cancelaChamada?.()
     this.cancelaChamada = null
-    const candidato = () =>
+    const candidate = () =>
       this.sabeApps
         ? this.appsNoMic.find((a) => (this.silencioDoApp.get(a.id) ?? 0) <= this.agora())
         : this.microfoneEmUso && !this.microfoneDaPagina
           ? null
           : undefined
-    if (!this.microfoneEmUso || candidato() === undefined) {
-      if (this.convite?.c.motivo === 'chamada') this.tiraConvite()
+    if (!this.microfoneEmUso || candidate() === undefined) {
+      if (this.convite?.c.motivo === 'chamada') this.takeInvite()
       return
     }
-    this.cancelaChamada = this.espera(CHAMADA_APOS_MS, () => {
+    this.cancelaChamada = this.espera(AFTER_CALL_MS, () => {
       this.cancelaChamada = null
-      const app = candidato()
+      const app = candidate()
       if (app === undefined || this.gravando || this.convite) return
       if (this.agora() < this.silencioAte) return
-      if (app) this.silencioDoApp.set(app.id, this.agora() + SILENCIO_CHAMADA_MS)
-      const evento = this.eventoPerto()
-      const titulo = evento
-        ? tr('meeting.areYouIn', { titulo: evento.titulo })
+      if (app) this.silencioDoApp.set(app.id, this.agora() + CALL_SILENCE_MS)
+      const event = this.nearEvent()
+      const title = event
+        ? tr('meeting.areYouIn', { titulo: event.titulo })
         : app
           ? tr('meeting.callIn', { nome: app.nome })
           : tr('meeting.call')
-      this.poeConvite(
+      this.putInvite(
         {
           id: `chamada-${this.agora()}`,
           motivo: 'chamada',
-          titulo: curto(titulo, NOTCH_LIMITS.nome),
+          titulo: short(title, NOTCH_LIMITS.nome),
           link: false,
-          ...(app ? { app: curto(app.nome, NOTCH_LIMITS.nome) } : {}),
+          ...(app ? { app: short(app.nome, NOTCH_LIMITS.nome) } : {}),
         },
-        evento,
+        event,
         null,
       )
       this.appDoConvite = app ?? null
     })
   }
 
-  private eventoPerto(): EventSchedule | null {
-    const agora = this.agora()
-    let melhor: EventSchedule | null = null
+  private nearEvent(): EventSchedule | null {
+    const now = this.agora()
+    let best: EventSchedule | null = null
     for (const e of this.eventos.values())
       if (
-        Math.abs(e.inicio - agora) <= EVENTO_PERTO_MS &&
-        (!melhor || Math.abs(e.inicio - agora) < Math.abs(melhor.inicio - agora))
+        Math.abs(e.inicio - now) <= NEAR_EVENT_MS &&
+        (!best || Math.abs(e.inicio - now) < Math.abs(best.inicio - now))
       )
-        melhor = e
-    return melhor
+        best = e
+    return best
   }
 
-  private confereFim() {
+  private checkEnd() {
     if (!this.appsDaGravacao.size) for (const a of this.appsNoMic) this.appsDaGravacao.add(a.id)
     if (!this.sabeApps || !this.appsDaGravacao.size || this.naoPerguntaFim) return
-    const ainda = this.appsNoMic.some((a) => this.appsDaGravacao.has(a.id))
-    if (ainda) {
+    const still = this.appsNoMic.some((a) => this.appsDaGravacao.has(a.id))
+    if (still) {
       this.cancelaFim?.()
       this.cancelaFim = null
       if (this.convite?.c.motivo === 'fim') {
         this.cancelaParada?.()
         this.cancelaParada = null
-        this.tiraConvite()
+        this.takeInvite()
       }
       return
     }
     if (this.cancelaFim || this.convite?.c.motivo === 'fim') return
-    this.cancelaFim = this.espera(FIM_APOS_MS, () => {
+    this.cancelaFim = this.espera(AFTER_END_MS, () => {
       this.cancelaFim = null
       if (!this.gravando || this.appsNoMic.some((a) => this.appsDaGravacao.has(a.id))) return
       const id = `fim-${this.agora()}`
-      this.poeConvite(
+      this.putInvite(
         { id, motivo: 'fim', titulo: tr('meeting.ended'), detalhe: tr('meeting.stopIn'), link: false },
         null,
         null,
       )
-      this.cancelaParada = this.espera(PARA_SOZINHO_MS, () => {
+      this.cancelaParada = this.espera(STOPS_ALONE_MS, () => {
         this.cancelaParada = null
         if (!this.gravando || this.convite?.c.id !== id) return
-        this.tiraConvite()
+        this.takeInvite()
         this.d.registra(tr('notch.log.callEnded'))
         this.d.pagina({ tipo: 'terminar' })
       })
     })
   }
 
-  private poeConvite(c: NotchInvite, evento: EventSchedule | null, duraMs: number | null) {
+  private putInvite(c: NotchInvite, event: EventSchedule | null, duraMs: number | null) {
     this.cancelaConvite?.()
-    this.convite = { c, evento }
+    this.convite = { c, evento: event }
     this.d.envia({ v: 1, tipo: 'convite', convite: c })
     this.cancelaConvite =
       duraMs === null
         ? null
         : this.espera(duraMs, () => {
-            if (this.convite?.c.id === c.id) this.tiraConvite()
+            if (this.convite?.c.id === c.id) this.takeInvite()
           })
   }
 
-  private tiraConvite() {
+  private takeInvite() {
     this.cancelaConvite?.()
     this.cancelaConvite = null
     this.appDoConvite = null

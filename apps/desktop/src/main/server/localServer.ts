@@ -8,62 +8,62 @@ import type { VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
 import { tr } from '../i18n'
-import { teamIdDe } from '../security/appSignature'
-import { fonteDoSegredo } from './secretSource'
-import { listaDoPs, listaDoTasklist, orfaos, type Processo } from './orphans'
-import { confiaNoProxy, entradaLocalLigada } from './proxy'
+import { teamIdOf } from '../security/appSignature'
+import { orphans, type Process, psList, tasklistList } from './orphans'
+import { localSignInEnabled, trustProxy } from './proxy'
+import { secretSource } from './secretSource'
 
-export const PORTA_PREFERIDA = 47821
+export const PREFERRED_PORT = 47821
 
 const empacotado = app.isPackaged
-const pastaDoApp = app.getAppPath()
-export const recursos = empacotado ? process.resourcesPath : join(pastaDoApp, 'resources')
-export const raizRepo = join(pastaDoApp, '..', '..')
-export const dados = join(app.getPath('userData'), 'dados')
-export const registros = app.getPath('logs')
+const appFolder = app.getAppPath()
+export const resources = empacotado ? process.resourcesPath : join(appFolder, 'resources')
+export const repoRoot = join(appFolder, '..', '..')
+export const data = join(app.getPath('userData'), 'dados')
+export const records = app.getPath('logs')
 const exe = process.platform === 'win32' ? '.exe' : ''
 
-export function programa(nome: 'broto-servidor' | 'broto-maquina', codigo: string): [string, string[]] {
+export function program(name: 'broto-servidor' | 'broto-maquina', code: string): [string, string[]] {
   return empacotado
-    ? [join(recursos, 'servidor', `${nome}${exe}`), []]
-    : ['bun', [join(raizRepo, 'apps', codigo, 'src', 'main.ts')]]
+    ? [join(resources, 'servidor', `${name}${exe}`), []]
+    : ['bun', [join(repoRoot, 'apps', code, 'src', 'main.ts')]]
 }
 
-const arquivoDosProcessos = () => join(app.getPath('userData'), 'processos.json')
+const processFile = () => join(app.getPath('userData'), 'processos.json')
 
 function anotados(): Set<number> {
   try {
-    return new Set(JSON.parse(readFileSync(arquivoDosProcessos(), 'utf8')) as number[])
+    return new Set(JSON.parse(readFileSync(processFile(), 'utf8')) as number[])
   } catch {
     return new Set()
   }
 }
 
-function guardaAnotados(pids: Set<number>) {
+function saveAnotados(pids: Set<number>) {
   try {
-    writeFileSync(arquivoDosProcessos(), JSON.stringify([...pids]))
+    writeFileSync(processFile(), JSON.stringify([...pids]))
   } catch {}
 }
 
-export function anota(pid: number | undefined) {
+export function note(pid: number | undefined) {
   if (!pid) return
-  guardaAnotados(anotados().add(pid))
+  saveAnotados(anotados().add(pid))
 }
 
-export function tira(pid: number | undefined) {
+export function take(pid: number | undefined) {
   const pids = anotados()
-  if (pid && pids.delete(pid)) guardaAnotados(pids)
+  if (pid && pids.delete(pid)) saveAnotados(pids)
 }
 
-const listaProcessos = () =>
-  new Promise<Processo[]>((ok) => {
+const processList = () =>
+  new Promise<Process[]>((ok) => {
     if (process.platform === 'win32')
-      execFile('tasklist', ['/FO', 'CSV', '/NH'], (e, saida) => ok(e ? [] : listaDoTasklist(saida)))
+      execFile('tasklist', ['/FO', 'CSV', '/NH'], (e, output) => ok(e ? [] : tasklistList(output)))
     else
-      execFile('ps', ['-x', '-ww', '-o', 'pid=,ppid=,command='], (e, saida) => ok(e ? [] : listaDoPs(saida)))
+      execFile('ps', ['-x', '-ww', '-o', 'pid=,ppid=,command='], (e, output) => ok(e ? [] : psList(output)))
   })
 
-const vivo = (pid: number) => {
+const alive = (pid: number) => {
   try {
     process.kill(pid, 0)
     return true
@@ -72,10 +72,10 @@ const vivo = (pid: number) => {
   }
 }
 
-export async function encerraOrfaos(): Promise<number> {
+export async function endOrphans(): Promise<number> {
   if (!empacotado) return 0
-  const pids = orfaos(await listaProcessos(), {
-    pasta: join(recursos, 'servidor'),
+  const pids = orphans(await processList(), {
+    pasta: join(resources, 'servidor'),
     eu: process.pid,
     anotados: anotados(),
   })
@@ -83,64 +83,64 @@ export async function encerraOrfaos(): Promise<number> {
     try {
       process.kill(pid, 'SIGTERM')
     } catch {}
-  const fim = Date.now() + 5000
-  while (pids.some(vivo) && Date.now() < fim) await new Promise((ok) => setTimeout(ok, 200))
-  for (const pid of pids.filter(vivo))
+  const end = Date.now() + 5000
+  while (pids.some(alive) && Date.now() < end) await new Promise((ok) => setTimeout(ok, 200))
+  for (const pid of pids.filter(alive))
     try {
       process.kill(pid, 'SIGKILL')
     } catch {}
-  guardaAnotados(new Set())
+  saveAnotados(new Set())
   return pids.length
 }
 
-let limpeza: Promise<number> | null = null
-export const limpaOrfaos = () => {
-  limpeza ??= encerraOrfaos()
-  return limpeza
+let cleanup: Promise<number> | null = null
+export const clearOrphans = () => {
+  cleanup ??= endOrphans()
+  return cleanup
 }
 
-let servidor: ChildProcess | null = null
-let porta = 0
-let saindo = false
+let server: ChildProcess | null = null
+let port = 0
+let leaving = false
 let quedas = 0
-const ESPERA_DO_SERVIDOR_LOCAL_MS = 10 * 60_000
-export const tokenDoApp = randomBytes(32).toString('base64url')
+const LOCAL_SERVER_WAIT_MS = 10 * 60_000
+export const appToken = randomBytes(32).toString('base64url')
 
-export const endereco = () => (porta ? `http://localhost:${porta}` : '')
-export const rodando = () => Boolean(servidor)
+export const address = () => (port ? `http://localhost:${port}` : '')
+export const running = () => Boolean(server)
 
-export function enderecoPublico(): string {
+export function publicAddress(): string {
   const a = config().alcance
   if (a.tipo === 'endereco') return a.endereco.replace(/\/$/, '')
-  if ((a.tipo === 'tailscale' || a.tipo === 'funnel') && enderecoTailscale) return enderecoTailscale
-  return endereco()
+  if ((a.tipo === 'tailscale' || a.tipo === 'funnel') && tailscaleAddress) return tailscaleAddress
+  return address()
 }
-let enderecoTailscale = ''
-export const defineEnderecoTailscale = (e: string) => {
-  enderecoTailscale = e
+let tailscaleAddress = ''
+export const setTailscaleAddress = (e: string) => {
+  tailscaleAddress = e
 }
 
-function portaLivre(preferida: number): Promise<number> {
-  const tenta = (p: number) =>
-    new Promise<number>((ok, falha) => {
+function freePort(preferred: number): Promise<number> {
+  const attempt = (p: number) =>
+    new Promise<number>((ok, failure) => {
       const s = createServer()
-      s.once('error', falha)
+      s.once('error', failure)
       s.listen(p, '127.0.0.1', () => {
         const q = (s.address() as { port: number }).port
         s.close(() => ok(q))
       })
     })
-  return tenta(preferida).catch(() => tenta(0))
+  return attempt(preferred).catch(() => attempt(0))
 }
 
 let pathCache = ''
-export function pathDoTerminal(): Promise<string> {
+export function terminalPath(): Promise<string> {
   if (pathCache) return Promise.resolve(pathCache)
   if (process.platform === 'win32') {
     pathCache = process.env.PATH ?? ''
     return Promise.resolve(pathCache)
   }
-  const extras = [
+  const extra = [
     '/opt/homebrew/bin',
     '/opt/homebrew/sbin',
     '/usr/local/bin',
@@ -148,43 +148,43 @@ export function pathDoTerminal(): Promise<string> {
     join(homedir(), '.local', 'bin'),
     join(homedir(), '.npm-global', 'bin'),
   ]
-  const junta = (...listas: string[]) =>
-    [...new Set(listas.flatMap((l) => l.split(delimiter)).filter(Boolean))].join(delimiter)
+  const merge = (...lists: string[]) =>
+    [...new Set(lists.flatMap((l) => l.split(delimiter)).filter(Boolean))].join(delimiter)
   return new Promise((ok) => {
     const sh = process.env.SHELL || '/bin/zsh'
-    execFile(sh, ['-ilc', 'printf "%s" "$PATH"'], { timeout: 4000 }, (erro, saida) => {
-      pathCache = junta(
-        erro ? '' : (String(saida).trim().split('\n').pop() ?? ''),
+    execFile(sh, ['-ilc', 'printf "%s" "$PATH"'], { timeout: 4000 }, (error, output) => {
+      pathCache = merge(
+        error ? '' : (String(output).trim().split('\n').pop() ?? ''),
         process.env.PATH ?? '',
-        extras.join(delimiter),
+        extra.join(delimiter),
       )
       ok(pathCache)
     })
   })
 }
 
-async function segredoMestre(): Promise<string | undefined> {
-  const guardado = join(app.getPath('userData'), 'segredo.keychain')
+async function masterSecret(): Promise<string | undefined> {
+  const saved = join(app.getPath('userData'), 'segredo.keychain')
   const adhoc =
-    process.platform === 'darwin' && (await teamIdDe(join(process.execPath, '..', '..', '..'))) === null
-  const fonte = fonteDoSegredo({
-    temArquivo: existsSync(join(dados, 'segredo')),
-    temKeychain: existsSync(guardado),
+    process.platform === 'darwin' && (await teamIdOf(join(process.execPath, '..', '..', '..'))) === null
+  const source = secretSource({
+    temArquivo: existsSync(join(data, 'segredo')),
+    temKeychain: existsSync(saved),
     adhoc,
     cofreDisponivel: () => safeStorage.isEncryptionAvailable(),
   })
-  if (fonte === 'keychain-ler') return safeStorage.decryptString(readFileSync(guardado))
-  if (fonte === 'keychain-novo') {
-    const novo = randomBytes(32).toString('base64url')
-    writeFileSync(guardado, safeStorage.encryptString(novo), { mode: 0o600 })
-    return novo
+  if (source === 'keychain-ler') return safeStorage.decryptString(readFileSync(saved))
+  if (source === 'keychain-novo') {
+    const fresh = randomBytes(32).toString('base64url')
+    writeFileSync(saved, safeStorage.encryptString(fresh), { mode: 0o600 })
+    return fresh
   }
-  if (fonte === 'migrar') {
+  if (source === 'migrar') {
     try {
-      writeFileSync(join(dados, 'segredo'), safeStorage.decryptString(readFileSync(guardado)), {
+      writeFileSync(join(data, 'segredo'), safeStorage.decryptString(readFileSync(saved)), {
         mode: 0o600,
       })
-      renameSync(guardado, `${guardado}.migrado`)
+      renameSync(saved, `${saved}.migrado`)
     } catch (e) {
       console.error('could not migrate the secret from the Keychain; the server creates a new one', e)
     }
@@ -192,96 +192,96 @@ async function segredoMestre(): Promise<string | undefined> {
   return undefined
 }
 
-export async function ligaServidor(aoCair: (erro: string) => void): Promise<string> {
-  if (servidor) await paraServidor()
-  await limpaOrfaos()
-  saindo = false
-  mkdirSync(dados, { recursive: true })
-  mkdirSync(registros, { recursive: true })
-  porta = await portaLivre(porta || PORTA_PREFERIDA)
-  const segredo = await segredoMestre()
+export async function enableServer(onFall: (error: string) => void): Promise<string> {
+  if (server) await toServer()
+  await clearOrphans()
+  leaving = false
+  mkdirSync(data, { recursive: true })
+  mkdirSync(records, { recursive: true })
+  port = await freePort(port || PREFERRED_PORT)
+  const secret = await masterSecret()
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    PATH: await pathDoTerminal(),
+    PATH: await terminalPath(),
     NODE_ENV: 'production',
-    PORT: String(porta),
+    PORT: String(port),
     HOST: config().alcance.tipo === 'endereco' ? '0.0.0.0' : '127.0.0.1',
-    PUBLIC_URL: enderecoPublico(),
-    ...(confiaNoProxy(config().alcance.tipo) ? { TRUST_PROXY: 'true' } : {}),
-    ENTRAR_NESTE_COMPUTADOR: entradaLocalLigada(config().alcance.tipo) ? 'ligado' : 'desligado',
-    ENDERECO_INTERNO: endereco(),
-    DATA_DIR: dados,
-    APP_TOKEN: tokenDoApp,
-    ...(empacotado ? { MAQUINA_BIN: join(recursos, 'servidor', `broto-maquina${exe}`) } : {}),
-    WEB_DIR: empacotado ? join(recursos, 'web') : join(raizRepo, 'apps', 'web', 'dist'),
-    ...(segredo ? { BROTO_SECRET: segredo } : {}),
+    PUBLIC_URL: publicAddress(),
+    ...(trustProxy(config().alcance.tipo) ? { TRUST_PROXY: 'true' } : {}),
+    ENTRAR_NESTE_COMPUTADOR: localSignInEnabled(config().alcance.tipo) ? 'ligado' : 'desligado',
+    ENDERECO_INTERNO: address(),
+    DATA_DIR: data,
+    APP_TOKEN: appToken,
+    ...(empacotado ? { MAQUINA_BIN: join(resources, 'servidor', `broto-maquina${exe}`) } : {}),
+    WEB_DIR: empacotado ? join(resources, 'web') : join(repoRoot, 'apps', 'web', 'dist'),
+    ...(secret ? { BROTO_SECRET: secret } : {}),
   }
-  const [cmd, args] = programa('broto-servidor', 'server')
-  const log = createWriteStream(join(registros, 'servidor.log'), { flags: 'a' })
-  log.write(`\n--- ${new Date().toISOString()} ligando em ${endereco()}\n`)
+  const [cmd, args] = program('broto-servidor', 'server')
+  const log = createWriteStream(join(records, 'servidor.log'), { flags: 'a' })
+  log.write(`\n--- ${new Date().toISOString()} ligando em ${address()}\n`)
   const s = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-  servidor = s
-  anota(s.pid)
+  server = s
+  note(s.pid)
   s.stdout?.pipe(log, { end: false })
   s.stderr?.pipe(log, { end: false })
-  s.on('exit', (codigo, sinal) => {
-    tira(s.pid)
-    log.write(`--- server exited (code ${codigo}, signal ${sinal})\n`)
-    if (servidor === s) servidor = null
-    if (saindo) return
+  s.on('exit', (code, signal) => {
+    take(s.pid)
+    log.write(`--- server exited (code ${code}, signal ${signal})\n`)
+    if (server === s) server = null
+    if (leaving) return
     quedas++
     if (quedas > 5) {
-      aoCair(tr('server.crashed', { quedas, log: join(registros, 'servidor.log') }))
+      onFall(tr('server.crashed', { quedas, log: join(records, 'servidor.log') }))
       return
     }
-    setTimeout(() => ligaServidor(aoCair).catch((e) => aoCair((e as Error).message)), 1000 * quedas)
+    setTimeout(() => enableServer(onFall).catch((e) => onFall((e as Error).message)), 1000 * quedas)
   })
-  await esperaPronto(endereco(), ESPERA_DO_SERVIDOR_LOCAL_MS)
+  await waitReady(address(), LOCAL_SERVER_WAIT_MS)
   quedas = 0
-  return endereco()
+  return address()
 }
 
-export async function esperaPronto(base: string, limiteMs = 30_000) {
-  const fim = Date.now() + limiteMs
-  while (Date.now() < fim) {
+export async function waitReady(base: string, limitMs = 30_000) {
+  const end = Date.now() + limitMs
+  while (Date.now() < end) {
     try {
       const r = await fetch(`${base}/api/health`)
       if (r.ok) return
     } catch {}
-    if (!servidor) throw new Error(tr('server.noStart'))
+    if (!server) throw new Error(tr('server.noStart'))
     await new Promise((r) => setTimeout(r, 200))
   }
   throw new Error(tr('server.slow'))
 }
 
-export function paraServidor(): Promise<void> {
-  saindo = true
-  const s = servidor
+export function toServer(): Promise<void> {
+  leaving = true
+  const s = server
   if (!s) return Promise.resolve()
   return new Promise((ok) => {
-    const prazo = setTimeout(() => {
+    const deadline = setTimeout(() => {
       s.kill('SIGKILL')
       ok()
     }, 5000)
     s.once('exit', () => {
-      clearTimeout(prazo)
+      clearTimeout(deadline)
       ok()
     })
     s.kill('SIGTERM')
   })
 }
 
-export async function sistema<T>(caminho: string, corpo?: unknown): Promise<T> {
-  const r = await fetch(`${endereco()}/api/system/${caminho}`, {
-    method: corpo ? 'POST' : 'GET',
-    headers: { 'x-broto-app': tokenDoApp, ...(corpo ? { 'content-type': 'application/json' } : {}) },
-    ...(corpo ? { body: JSON.stringify(corpo) } : {}),
+export async function system<T>(path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`${address()}/api/system/${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-broto-app': appToken, ...(body ? { 'content-type': 'application/json' } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
   })
   if (!r.ok) throw new Error(tr('server.refused', { status: r.status }))
   return (await r.json()) as T
 }
 
-export async function ehBroto(base: string, ms = 2500): Promise<string | null> {
+export async function isBroto(base: string, ms = 2500): Promise<string | null> {
   try {
     const r = await fetch(`${base.replace(/\/$/, '')}/api/health`, { signal: AbortSignal.timeout(ms) })
     if (!r.ok) return null
@@ -292,7 +292,7 @@ export async function ehBroto(base: string, ms = 2500): Promise<string | null> {
   }
 }
 
-export async function saudeDoBroto(base: string, ms = 2500): Promise<VersionsHealthServer | null> {
+export async function brotoHealth(base: string, ms = 2500): Promise<VersionsHealthServer | null> {
   try {
     const r = await fetch(`${base.replace(/\/$/, '')}/api/health`, { signal: AbortSignal.timeout(ms) })
     if (!r.ok) return null

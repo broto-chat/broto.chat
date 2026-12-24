@@ -1,8 +1,8 @@
-import { nomesDosInstaladores } from './installers'
+import { installerNames } from './installers'
 
-export function notasDeInstalacao(tag: string, macAssinado: boolean): string {
+export function installationNotes(tag: string, macAssinado: boolean): string {
   const v = tag.replace(/^v/, '')
-  const n = nomesDosInstaladores(v)
+  const n = installerNames(v)
   const mac = macAssinado
     ? `**Mac**: download \`${n.mac('arm64')}\` (Apple Silicon, M1 and later) or \`${n.mac('x64')}\` (Intel). Open the file, drag broto.chat to Applications and open it.`
     : `**Mac**: download \`${n.mac('arm64')}\` (Apple Silicon, M1 and later) or \`${n.mac('x64')}\` (Intel).
@@ -36,5 +36,5 @@ The \`.zip\` files are the ones the app downloads by itself to update. To check 
 if (import.meta.main) {
   const tag = process.argv[2]
   if (!tag) throw new Error('usage: notasDeInstalacao.ts <tag> [--assinado]')
-  process.stdout.write(notasDeInstalacao(tag, process.argv.includes('--assinado')))
+  process.stdout.write(installationNotes(tag, process.argv.includes('--assinado')))
 }

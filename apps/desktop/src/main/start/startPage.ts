@@ -1,9 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
-export function ehPaginaDoInicio(url: string, caminho: string) {
+export function isStartPage(url: string, path: string) {
   if (!url.startsWith('file:')) return false
   try {
-    return fileURLToPath(url) === caminho
+    return fileURLToPath(url) === path
   } catch {
     return false
   }

@@ -1,16 +1,16 @@
 import { expect, test } from 'bun:test'
-import { confiaNoProxy, entradaLocalLigada } from './proxy'
+import { localSignInEnabled, trustProxy } from './proxy'
 
 test('trusts the proxy only on tailscale and funnel', () => {
-  expect(confiaNoProxy('tailscale')).toBe(true)
-  expect(confiaNoProxy('funnel')).toBe(true)
-  expect(confiaNoProxy('local')).toBe(false)
-  expect(confiaNoProxy('endereco')).toBe(false)
+  expect(trustProxy('tailscale')).toBe(true)
+  expect(trustProxy('funnel')).toBe(true)
+  expect(trustProxy('local')).toBe(false)
+  expect(trustProxy('endereco')).toBe(false)
 })
 
 test('signing in on this computer turns on only at local scope', () => {
-  expect(entradaLocalLigada('local')).toBe(true)
-  expect(entradaLocalLigada('tailscale')).toBe(false)
-  expect(entradaLocalLigada('funnel')).toBe(false)
-  expect(entradaLocalLigada('endereco')).toBe(false)
+  expect(localSignInEnabled('local')).toBe(true)
+  expect(localSignInEnabled('tailscale')).toBe(false)
+  expect(localSignInEnabled('funnel')).toBe(false)
+  expect(localSignInEnabled('endereco')).toBe(false)
 })

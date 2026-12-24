@@ -4,12 +4,12 @@ import type { NotchSize } from '@broto/types'
 import { type UpdateChannel, validChannel } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 
-export type Modo = 'local' | 'servidor' | 'nuvem'
+export type Mode = 'local' | 'servidor' | 'nuvem'
 
-export type Alcance =
+export type Scope =
   { tipo: 'local' } | { tipo: 'tailscale' } | { tipo: 'funnel' } | { tipo: 'endereco'; endereco: string }
 
-export interface MaquinaDoApp {
+export interface AppMachine {
   servidor: string
   workspaceId: string
   workspaceNome: string
@@ -19,10 +19,10 @@ export interface MaquinaDoApp {
 }
 
 export interface ConfigApp {
-  modo: Modo | null
+  modo: Mode | null
   endereco: string
   servidores: string[]
-  alcance: Alcance
+  alcance: Scope
   copias: { ligadas: boolean; hora: number; ultima: number | null; outraPasta: string | null }
   atualizacao: {
     automatica: boolean
@@ -37,10 +37,10 @@ export interface ConfigApp {
   notchTelas: number[] | null
   notchTamanho?: NotchSize | null
   appsSemChamada: string[]
-  maquinas: MaquinaDoApp[]
+  maquinas: AppMachine[]
 }
 
-const PADRAO: ConfigApp = {
+const DEFAULT: ConfigApp = {
   modo: null,
   endereco: '',
   servidores: [],
@@ -61,47 +61,45 @@ const PADRAO: ConfigApp = {
   maquinas: [],
 }
 
-const arquivo = () => join(app.getPath('userData'), 'app.json')
-let atual: ConfigApp | null = null
+const file = () => join(app.getPath('userData'), 'app.json')
+let current: ConfigApp | null = null
 
 export function config(): ConfigApp {
-  if (atual) return atual
+  if (current) return current
   try {
-    const lido = existsSync(arquivo())
-      ? (JSON.parse(readFileSync(arquivo(), 'utf8')) as Partial<ConfigApp>)
-      : {}
-    atual = {
-      ...PADRAO,
-      ...lido,
-      copias: { ...PADRAO.copias, ...lido.copias },
-      atualizacao: { ...PADRAO.atualizacao, ...lido.atualizacao },
+    const read = existsSync(file()) ? (JSON.parse(readFileSync(file(), 'utf8')) as Partial<ConfigApp>) : {}
+    current = {
+      ...DEFAULT,
+      ...read,
+      copias: { ...DEFAULT.copias, ...read.copias },
+      atualizacao: { ...DEFAULT.atualizacao, ...read.atualizacao },
     }
   } catch {
-    atual = structuredClone(PADRAO)
+    current = structuredClone(DEFAULT)
   }
-  if (!validChannel(atual.atualizacao.canal)) atual.atualizacao.canal = 'estavel'
-  const r = atual.atualizacao.recusadas
-  atual.atualizacao.recusadas = Array.isArray(r) ? r.filter((v) => typeof v === 'string') : []
-  const s = atual.servidores
-  atual.servidores = Array.isArray(s) ? s.filter((v) => typeof v === 'string') : []
-  if (atual.modo === null && existsSync(join(app.getPath('userData'), 'dados', 'broto.db')))
-    atual.modo = 'local'
-  return atual
+  if (!validChannel(current.atualizacao.canal)) current.atualizacao.canal = 'estavel'
+  const r = current.atualizacao.recusadas
+  current.atualizacao.recusadas = Array.isArray(r) ? r.filter((v) => typeof v === 'string') : []
+  const s = current.servidores
+  current.servidores = Array.isArray(s) ? s.filter((v) => typeof v === 'string') : []
+  if (current.modo === null && existsSync(join(app.getPath('userData'), 'dados', 'broto.db')))
+    current.modo = 'local'
+  return current
 }
 
-export function salva(muda: Partial<ConfigApp>): ConfigApp {
-  atual = { ...config(), ...muda }
-  const tmp = `${arquivo()}.novo`
-  writeFileSync(tmp, JSON.stringify(atual, null, 2), { mode: 0o600 })
-  renameSync(tmp, arquivo())
-  return atual
+export function save(change: Partial<ConfigApp>): ConfigApp {
+  current = { ...config(), ...change }
+  const tmp = `${file()}.novo`
+  writeFileSync(tmp, JSON.stringify(current, null, 2), { mode: 0o600 })
+  renameSync(tmp, file())
+  return current
 }
 
-export const cifra = (t: string) =>
+export const cipher = (t: string) =>
   safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(t).toString('base64') : `claro:${t}`
 
-export const decifra = (t: string) =>
+export const decrypt = (t: string) =>
   t.startsWith('claro:') ? t.slice(6) : safeStorage.decryptString(Buffer.from(t, 'base64'))
 
-export const horaDasCopias = (hora: unknown): { hora?: number } =>
-  Number.isInteger(hora) && (hora as number) >= 0 && (hora as number) < 24 ? { hora: hora as number } : {}
+export const copyHour = (hour: unknown): { hora?: number } =>
+  Number.isInteger(hour) && (hour as number) >= 0 && (hour as number) < 24 ? { hora: hour as number } : {}

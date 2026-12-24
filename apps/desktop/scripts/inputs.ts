@@ -1,4 +1,4 @@
-export const ENTRADAS_DO_APP = [
+export const APP_INPUTS = [
   ['main/start/main', 'main'],
   ['preload/app', 'preload'],
   ['preload/notch', 'preloadNotch'],

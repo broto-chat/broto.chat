@@ -17,10 +17,10 @@ import {
   writeNotch,
 } from '@broto/types'
 
-export type VistaNotch = 'recolhido' | 'aviso' | 'aberto'
-export type AbaNotch = 'pede' | 'conversa' | 'reuniao'
+export type SeenNotch = 'recolhido' | 'aviso' | 'aberto'
+export type NotchTab = 'pede' | 'conversa' | 'reuniao'
 
-export const MEDIDAS_FLUTUANTE = {
+export const FLOATING_MEASURES = {
   janela: { w: 900, h: 320 },
   topo: 10,
   recolhido: { w: 150, h: 32 },
@@ -28,18 +28,18 @@ export const MEDIDAS_FLUTUANTE = {
   aberto: { w: 660, h: 290 },
 } as const
 
-export const DURACAO_AVISO_MS = 3000
-export const FECHA_SOZINHO_MS = 15_000
-export const ESPERA_DA_SAIDA_MS = 600
-export const ESPERA_DA_ENTRADA_MS = 300
-export const QUADROS_RECOLHIDO = 4
+export const NOTICE_DURATION_MS = 3000
+export const CLOSE_ALONE_MS = 15_000
+export const OUTPUT_WAIT_MS = 600
+export const INPUT_WAIT_MS = 300
+export const COLLAPSED_BOARDS = 4
 
-export type PedidoDaPagina =
+export type PageRequest =
   | { tipo: 'permitir' | 'recusar'; id: string }
   | { tipo: 'abrir'; id: string | null }
   | { tipo: 'responder'; id: string; opcao: number }
   | { tipo: 'fechar' }
-  | { tipo: 'aba'; aba: AbaNotch }
+  | { tipo: 'aba'; aba: NotchTab }
   | { tipo: 'foco'; sim: boolean }
   | { tipo: 'texto'; tem: boolean }
   | { tipo: 'abreNotch' }
@@ -54,7 +54,7 @@ export type PedidoDaPagina =
 
 const ID = /^[A-Za-z0-9_.:-]{1,128}$/
 
-export function lePedidoDaPagina(x: unknown): PedidoDaPagina | null {
+export function readPageRequest(x: unknown): PageRequest | null {
   if (typeof x !== 'object' || x === null || Array.isArray(x)) return null
   const o = x as Record<string, unknown>
   const id = typeof o.id === 'string' && ID.test(o.id) ? o.id : undefined
@@ -115,14 +115,14 @@ export interface AreaNotch {
   h: number
 }
 
-export interface DepsAjudante {
-  saida: (linha: string) => void
+export interface HelperDeps {
+  saida: (line: string) => void
   muda: () => void
   telas?: (ids: number[] | null) => void
   espera?: (ms: number, fn: () => void) => () => void
 }
 
-export class AjudanteNotch {
+export class NotchHelper {
   time: NotchAgent[] = []
   pedeVoce = 0
   pedidos: NotchRequest[] = []
@@ -135,7 +135,7 @@ export class AjudanteNotch {
   ultimaReacao: { agente: string; reacao: NotchReaction; texto: string } | null = null
   decidindo = new Set<string>()
   ultimoResultado: { id: string; resultado: NotchDecisionResult } | null = null
-  aba: AbaNotch = 'pede'
+  aba: NotchTab = 'pede'
   conversa: { eu: boolean; texto: string }[] = []
   falando: number | null = null
   ultimaFalha: NotchSpeechState | null = null
@@ -155,7 +155,7 @@ export class AjudanteNotch {
   private fichaAberto = 0
   private readonly espera: (ms: number, fn: () => void) => () => void
 
-  constructor(private readonly deps: DepsAjudante) {
+  constructor(private readonly deps: HelperDeps) {
     this.espera =
       deps.espera ??
       ((ms, fn) => {
@@ -164,12 +164,12 @@ export class AjudanteNotch {
       })
   }
 
-  inicio() {
+  start() {
     this.deps.saida(writeNotch({ v: 1, tipo: 'pronto', versoes: [NOTCH_VERSION] }))
-    this.muda()
+    this.change()
   }
 
-  get vista(): VistaNotch {
+  get vista(): SeenNotch {
     if (this.aberto) return 'aberto'
     return this.avisoAtivo || this.convite ? 'aviso' : 'recolhido'
   }
@@ -178,9 +178,9 @@ export class AjudanteNotch {
     return this.aberto && this.digitando && this.temTexto
   }
 
-  recebe(linha: string) {
-    if (!linha.trim()) return
-    const r = readNotchInput(linha)
+  receive(line: string) {
+    if (!line.trim()) return
+    const r = readNotchInput(line)
     if (!r.ok) {
       const e: NotchOutput =
         r.recebida === undefined
@@ -189,11 +189,11 @@ export class AjudanteNotch {
       this.deps.saida(writeNotch(e))
       return
     }
-    this.aplica(r.mensagem)
-    this.muda()
+    this.apply(r.mensagem)
+    this.change()
   }
 
-  private aplica(m: NotchInput) {
+  private apply(m: NotchInput) {
     switch (m.tipo) {
       case 'estado':
         this.time = m.time
@@ -214,10 +214,10 @@ export class AjudanteNotch {
         this.ultimaReacao = { agente: m.agente, reacao: m.reacao, texto: m.texto }
         this.avisoAtivo = true
         const seq = ++this.avisoSeq
-        this.espera(DURACAO_AVISO_MS, () => {
+        this.espera(NOTICE_DURATION_MS, () => {
           if (seq !== this.avisoSeq || !this.avisoAtivo) return
           this.avisoAtivo = false
-          this.muda()
+          this.change()
         })
         return
       }
@@ -226,7 +226,7 @@ export class AjudanteNotch {
         this.nivelReacoes = m.reacoes
         this.escala = m.escala ?? 1
         this.idioma = m.idioma ?? 'en'
-        this.muda()
+        this.change()
         return
       case 'braco': {
         const { v: _v, tipo: _t, ...b } = m
@@ -241,7 +241,7 @@ export class AjudanteNotch {
       case 'fala':
         if (m.n !== this.falando) return
         if (m.estado === 'enviando') return
-        if (m.estado === 'respondeu' && m.texto) this.anota(false, m.texto)
+        if (m.estado === 'respondeu' && m.texto) this.note(false, m.texto)
         if (m.estado === 'recusada' || m.estado === 'erro') {
           if (this.conversa.at(-1)?.eu) this.conversa.pop()
           this.ultimaFalha = m.estado
@@ -272,18 +272,18 @@ export class AjudanteNotch {
     }
   }
 
-  private anota(eu: boolean, texto: string) {
-    this.conversa.push({ eu, texto })
+  private note(eu: boolean, text: string) {
+    this.conversa.push({ eu, texto: text })
     if (this.conversa.length > 6) this.conversa.splice(0, this.conversa.length - 6)
   }
 
-  age(p: PedidoDaPagina, quem = 'principal') {
+  age(p: PageRequest, who = 'principal') {
     switch (p.tipo) {
       case 'mouse':
-        return this.mouse(p.dentro, quem)
+        return this.mouse(p.dentro, who)
       case 'abreNotch': {
         const ficha = ++this.fichaAberto
-        return this.abre(quem, ficha)
+        return this.doOpen(who, ficha)
       }
       case 'texto':
         if (p.tem === this.temTexto || (p.tem && !this.aberto)) return
@@ -292,163 +292,163 @@ export class AjudanteNotch {
       case 'fechar':
         this.fichaAberto++
         this.digitando = false
-        this.mudaAberto(false)
+        this.changeOpen(false)
         return
       case 'aba':
         if (p.aba !== this.aba) {
           this.aba = p.aba
-          this.muda()
+          this.change()
         }
         return
       case 'foco':
         if (p.sim === this.digitando || (p.sim && !this.aberto)) return
         this.digitando = p.sim
-        this.muda()
+        this.change()
         return
       case 'falar':
-        return this.falar(p.texto)
+        return this.speak(p.texto)
       case 'gravar': {
         if (this.reuniao) return
-        if (p.id === null) return this.manda({ v: 1, tipo: 'gravar', id: null, entrar: false })
+        if (p.id === null) return this.send({ v: 1, tipo: 'gravar', id: null, entrar: false })
         const c = this.convite
         if (c?.id !== p.id) return
         this.convite = null
-        this.muda()
-        return this.manda({ v: 1, tipo: 'gravar', id: p.id, entrar: p.entrar && c.link })
+        this.change()
+        return this.send({ v: 1, tipo: 'gravar', id: p.id, entrar: p.entrar && c.link })
       }
       case 'terminar':
         if (this.reuniao?.estado !== 'gravando') return
-        return this.manda({ v: 1, tipo: 'terminar' })
+        return this.send({ v: 1, tipo: 'terminar' })
       case 'abrirReuniao':
         if (!this.reuniao) return
-        return this.manda({ v: 1, tipo: 'abrirReuniao' })
+        return this.send({ v: 1, tipo: 'abrirReuniao' })
       case 'esconder':
-        return this.manda({ v: 1, tipo: 'esconder' })
+        return this.send({ v: 1, tipo: 'esconder' })
       case 'dispensar':
         if (this.convite?.id !== p.id) return
         this.convite = null
-        this.muda()
-        return this.manda({ v: 1, tipo: 'dispensar', id: p.id })
+        this.change()
+        return this.send({ v: 1, tipo: 'dispensar', id: p.id })
       case 'ignorar':
         if (this.convite?.id !== p.id || !this.convite.app) return
         this.convite = null
-        this.muda()
-        return this.manda({ v: 1, tipo: 'ignorar', id: p.id })
+        this.change()
+        return this.send({ v: 1, tipo: 'ignorar', id: p.id })
       case 'abrir':
         if (p.id !== null && !this.pedidos.some((x) => x.id === p.id)) return
-        return this.manda({ v: 1, tipo: 'abrir', id: p.id })
+        return this.send({ v: 1, tipo: 'abrir', id: p.id })
       case 'responder': {
         const x = this.pedidos.find((y) => y.id === p.id)
         if (x?.tipo !== 'pergunta' || p.opcao >= (x.opcoes?.length ?? 0) || this.decidindo.has(p.id)) return
         this.decidindo.add(p.id)
-        this.muda()
-        return this.manda({ v: 1, tipo: 'responder', id: p.id, opcao: p.opcao })
+        this.change()
+        return this.send({ v: 1, tipo: 'responder', id: p.id, opcao: p.opcao })
       }
       case 'permitir':
       case 'recusar': {
         const x = this.pedidos.find((y) => y.id === p.id)
         if (!x) return
-        const tipo = x.tipo ?? 'aprovacao'
-        if (tipo === 'pergunta') return
-        if (tipo === 'abrir' || (p.tipo === 'permitir' && x.risco === 'alto'))
-          return this.manda({ v: 1, tipo: 'abrir', id: p.id })
+        const type = x.tipo ?? 'aprovacao'
+        if (type === 'pergunta') return
+        if (type === 'abrir' || (p.tipo === 'permitir' && x.risco === 'alto'))
+          return this.send({ v: 1, tipo: 'abrir', id: p.id })
         if (this.decidindo.has(p.id)) return
         this.decidindo.add(p.id)
-        this.muda()
-        return this.manda({ v: 1, tipo: p.tipo, id: p.id, versao: x.versao })
+        this.change()
+        return this.send({ v: 1, tipo: p.tipo, id: p.id, versao: x.versao })
       }
     }
   }
 
-  private falar(texto: string) {
-    const t = texto.trim()
-    let semControle = true
+  private speak(text: string) {
+    const t = text.trim()
+    let withoutControl = true
     for (let i = 0; i < t.length; i++) {
       const c = t.charCodeAt(i)
-      if (c < 0x20 || c === 0x7f) semControle = false
+      if (c < 0x20 || c === 0x7f) withoutControl = false
     }
-    if (this.falando !== null || !this.braco || !t || t.length > NOTCH_LIMITS.falar || !semControle) return
+    if (this.falando !== null || !this.braco || !t || t.length > NOTCH_LIMITS.falar || !withoutControl) return
     this.ultimoN = this.ultimoN >= NOTCH_LIMITS.n ? 1 : this.ultimoN + 1
     this.falando = this.ultimoN
     this.ultimaFalha = null
     this.temTexto = false
-    this.anota(true, t)
+    this.note(true, t)
     this.aba = 'conversa'
-    this.muda()
-    this.manda({ v: 1, tipo: 'falar', n: this.ultimoN, texto: t })
+    this.change()
+    this.send({ v: 1, tipo: 'falar', n: this.ultimoN, texto: t })
   }
 
-  mouse(dentro: boolean, quem = 'principal') {
+  mouse(inside: boolean, who = 'principal') {
     const ficha = ++this.fichaAberto
-    if (dentro)
-      this.espera(ESPERA_DA_ENTRADA_MS, () => {
-        if (ficha === this.fichaAberto) this.abre(quem, ficha)
+    if (inside)
+      this.espera(INPUT_WAIT_MS, () => {
+        if (ficha === this.fichaAberto) this.doOpen(who, ficha)
       })
-    else this.recolheSeLivre(ficha, ESPERA_DA_SAIDA_MS)
+    else this.collapseIfFree(ficha, OUTPUT_WAIT_MS)
   }
 
-  private abre(quem: string, ficha: number) {
-    const mudouDeTela = this.dono !== quem
-    this.dono = quem
-    if (this.aberto && mudouDeTela) this.muda()
-    this.mudaAberto(true)
-    this.recolheSeLivre(ficha, FECHA_SOZINHO_MS)
+  private doOpen(who: string, ficha: number) {
+    const screenChanged = this.dono !== who
+    this.dono = who
+    if (this.aberto && screenChanged) this.change()
+    this.changeOpen(true)
+    this.collapseIfFree(ficha, CLOSE_ALONE_MS)
   }
 
-  private recolheSeLivre(ficha: number, ms: number) {
+  private collapseIfFree(ficha: number, ms: number) {
     this.espera(ms, () => {
       if (ficha !== this.fichaAberto) return
-      if (this.prendeAberto) return this.recolheSeLivre(ficha, ms)
-      this.mudaAberto(false)
+      if (this.prendeAberto) return this.collapseIfFree(ficha, ms)
+      this.changeOpen(false)
     })
   }
 
-  private mudaAberto(a: boolean) {
+  private changeOpen(a: boolean) {
     if (a === this.aberto) return
     this.aberto = a
     if (!a) {
       this.digitando = false
       this.temTexto = false
     }
-    this.muda()
+    this.change()
   }
 
-  mudaReduz(r: boolean) {
+  changeReduce(r: boolean) {
     if (r === this.reduz) return
     this.reduz = r
-    this.muda()
+    this.change()
   }
 
-  podeDecidir(id: string) {
+  canDecide(id: string) {
     return this.pedidos.some((p) => p.id === id) && !this.decidindo.has(id)
   }
 
-  vistaDe(quem: string): VistaNotch {
+  seenOf(who: string): SeenNotch {
     const v = this.vista
-    if (v !== 'aberto' || quem === this.dono) return v
+    if (v !== 'aberto' || who === this.dono) return v
     return this.avisoAtivo || this.convite ? 'aviso' : 'recolhido'
   }
 
-  area(quem = this.dono ?? 'principal'): AreaNotch {
-    const M = MEDIDAS_FLUTUANTE
-    const vista = this.vistaDe(quem)
+  area(who = this.dono ?? 'principal'): AreaNotch {
+    const M = FLOATING_MEASURES
+    const seen = this.seenOf(who)
     const t =
-      vista === 'aberto'
+      seen === 'aberto'
         ? { w: Math.round(M.aberto.w * this.escala), h: M.aberto.h }
-        : vista === 'aviso'
+        : seen === 'aviso'
           ? M.aviso
           : M.recolhido
     return { x: Math.round((M.janela.w - t.w) / 2), y: M.topo, w: t.w, h: t.h }
   }
 
-  cena(quem = this.dono ?? 'principal'): Record<string, unknown> {
-    const vista = this.vistaDe(quem)
+  scene(who = this.dono ?? 'principal'): Record<string, unknown> {
+    const seen = this.seenOf(who)
     const c: Record<string, unknown> = {
-      vista,
+      vista: seen,
       movimento: this.reduz
         ? { tipo: 'parado' }
-        : vista === 'recolhido'
-          ? { tipo: 'quadros', fps: QUADROS_RECOLHIDO }
+        : seen === 'recolhido'
+          ? { tipo: 'quadros', fps: COLLAPSED_BOARDS }
           : { tipo: 'cheio' },
       reduz: this.reduz,
       pedeVoce: this.pedeVoce,
@@ -465,14 +465,14 @@ export class AjudanteNotch {
         ...(p.cor ? { cor: p.cor } : {}),
         ...(p.chapeu ? { chapeu: p.chapeu } : {}),
         podePermitir: p.risco !== 'alto' && (p.tipo ?? 'aprovacao') === 'aprovacao',
-        podeDecidir: this.podeDecidir(p.id),
+        podeDecidir: this.canDecide(p.id),
       })),
       execucoes: this.execucoes,
       aba: this.aba,
       conversa: this.conversa,
       falando: this.falando !== null,
     }
-    if (this.avisoAtivo && vista !== 'recolhido' && this.ultimaReacao) c.aviso = this.ultimaReacao
+    if (this.avisoAtivo && seen !== 'recolhido' && this.ultimaReacao) c.aviso = this.ultimaReacao
     if (this.braco) c.braco = this.braco
     if (this.ultimaFalha) c.falha = this.ultimaFalha
     if (this.ultimoResultado) c.resultado = this.ultimoResultado
@@ -481,24 +481,24 @@ export class AjudanteNotch {
     return c
   }
 
-  private manda(m: NotchOutput) {
+  private send(m: NotchOutput) {
     this.deps.saida(writeNotch(m))
   }
 
-  geo(quem = this.dono ?? 'principal'): Record<string, unknown> {
+  geo(who = this.dono ?? 'principal'): Record<string, unknown> {
     return {
-      area: this.area(quem),
-      ilha: { w: MEDIDAS_FLUTUANTE.recolhido.w, h: MEDIDAS_FLUTUANTE.recolhido.h },
+      area: this.area(who),
+      ilha: { w: FLOATING_MEASURES.recolhido.w, h: FLOATING_MEASURES.recolhido.h },
       temNotch: false,
       solta: true,
     }
   }
 
-  teclado(quem: string) {
-    return this.digitando && this.aberto && quem === this.dono
+  keyboard(who: string) {
+    return this.digitando && this.aberto && who === this.dono
   }
 
-  private muda() {
+  private change() {
     this.deps.muda()
   }
 }

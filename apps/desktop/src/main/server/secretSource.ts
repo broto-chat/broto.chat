@@ -1,14 +1,14 @@
-export type FonteDoSegredo =
+export type SecretSource =
   'arquivo' | 'migrar' | 'servidor' | 'keychain-ler' | 'keychain-novo' | 'indisponivel'
 
-export interface EstadoDoSegredo {
+export interface SecretState {
   temArquivo: boolean
   temKeychain: boolean
   adhoc: boolean
   cofreDisponivel: () => boolean
 }
 
-export function fonteDoSegredo(e: EstadoDoSegredo): FonteDoSegredo {
+export function secretSource(e: SecretState): SecretSource {
   if (e.temArquivo) return 'arquivo'
   if (e.adhoc) return e.temKeychain ? 'migrar' : 'servidor'
   if (!e.cofreDisponivel()) return 'indisponivel'

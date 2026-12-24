@@ -1,27 +1,27 @@
 import { expect, test } from 'bun:test'
-import { listaDoPs, listaDoTasklist, orfaos } from './orphans'
+import { orphans, psList, tasklistList } from './orphans'
 
-const PASTA = '/Applications/broto.chat.app/Contents/Resources/servidor'
+const FOLDER = '/Applications/broto.chat.app/Contents/Resources/servidor'
 
 const ps = [
-  `  100     1 ${PASTA}/broto-servidor`,
-  `  101   100 ${PASTA}/broto-maquina --servidor http://localhost:47821 --raiz /x`,
-  `  200     1 ${PASTA}/broto-maquina --servidor http://localhost:58559 --raiz /x`,
-  `  300   900 ${PASTA}/broto-servidor`,
+  `  100     1 ${FOLDER}/broto-servidor`,
+  `  101   100 ${FOLDER}/broto-maquina --servidor http://localhost:47821 --raiz /x`,
+  `  200     1 ${FOLDER}/broto-maquina --servidor http://localhost:58559 --raiz /x`,
+  `  300   900 ${FOLDER}/broto-servidor`,
   '  400     1 /Applications/Other.app/Contents/Resources/servidor/broto-servidor',
-  `  500     1 ${PASTA}/broto-notch`,
+  `  500     1 ${FOLDER}/broto-notch`,
   '  600     1 /usr/bin/broto-servidor-of-something-else',
 ].join('\n')
 
 test('what was left from a previous launch goes; the children of this app and the rest do not', () => {
-  const lista = listaDoPs(ps)
-  expect(lista).toHaveLength(7)
-  expect(orfaos(lista, { pasta: PASTA, eu: 900, anotados: new Set() })).toEqual([100, 101, 200])
+  const list = psList(ps)
+  expect(list).toHaveLength(7)
+  expect(orphans(list, { pasta: FOLDER, eu: 900, anotados: new Set() })).toEqual([100, 101, 200])
 })
 
 test('another installation, another program in the folder and the app itself stay', () => {
-  const lista = listaDoPs(ps)
-  const pids = orfaos(lista, { pasta: `${PASTA}/`, eu: 900, anotados: new Set() })
+  const list = psList(ps)
+  const pids = orphans(list, { pasta: `${FOLDER}/`, eu: 900, anotados: new Set() })
   expect(pids).not.toContain(300)
   expect(pids).not.toContain(400)
   expect(pids).not.toContain(500)
@@ -29,7 +29,7 @@ test('another installation, another program in the folder and the app itself sta
 })
 
 test('on Windows, with no path: only what the app recorded and still has our name', () => {
-  const lista = listaDoTasklist(
+  const list = tasklistList(
     [
       '"broto-servidor.exe","1200","Console","1","90.000 K"',
       '"broto-maquina.exe","1300","Console","1","30.000 K"',
@@ -38,6 +38,6 @@ test('on Windows, with no path: only what the app recorded and still has our nam
     ].join('\r\n'),
   )
   expect(
-    orfaos(lista, { pasta: 'C:\\broto\\servidor', eu: 1, anotados: new Set([1200, 1300, 1400]) }),
+    orphans(list, { pasta: 'C:\\broto\\servidor', eu: 1, anotados: new Set([1200, 1300, 1400]) }),
   ).toEqual([1200, 1300])
 })

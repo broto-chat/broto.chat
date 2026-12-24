@@ -12,57 +12,51 @@ import {
   type NotchRun,
   type Run,
 } from '@broto/types'
-import { localeAtual, tr } from '../i18n'
-import {
-  type FotoDoNotch,
-  linha,
-  notchAppearance,
-  pedidoDoNotch,
-  type ServidorDoNotch,
-} from './notchServer'
+import { currentLocale, tr } from '../i18n'
+import { line, type NotchPhoto, type NotchServer, notchAppearance, notchRequest } from './notchServer'
 
 export const JUNCAO_MS = 250
-export const ESPERAS_MS = [1000, 2000, 4000, 8000, 15_000, 30_000] as const
-export const SEM_DADO_MS = 70_000
+export const WAITS_MS = [1000, 2000, 4000, 8000, 15_000, 30_000] as const
+export const WITHOUT_DATA_MS = 70_000
 export const ESTAVEL_MS = 30_000
-export const EXECUCOES_MAX = 3
-export const AVISO_MIN_MS = 45_000
-export const CAIXA_MS = 1500
-export const FALA_MS = 180_000
-export const MOTIVO_MS = 3000
-const PESO_AVISO: Record<NotchReaction, number> = { pedido: 0, falha: 1, entrega: 2 }
+export const MAX_RUNS = 3
+export const MIN_NOTICE_MS = 45_000
+export const INBOX_MS = 1500
+export const SPEECH_MS = 180_000
+export const REASON_MS = 3000
+const NOTICE_WEIGHT: Record<NotchReaction, number> = { pedido: 0, falha: 1, entrega: 2 }
 
-const ATIVAS = new Set(['queued', 'running', 'waiting'])
+const ACTIVE = new Set(['queued', 'running', 'waiting'])
 
-export type AbreFluxo = (
+export type OpenFlow = (
   url: string,
   init: { signal: AbortSignal; headers: Record<string, string> },
 ) => Promise<{ status: number; body: ReadableStream<Uint8Array> | null }>
 
 export interface DepsAssinante {
-  servidor: () => ServidorDoNotch | null
-  fluxo: AbreFluxo
+  servidor: () => NotchServer | null
+  fluxo: OpenFlow
   envia: (m: NotchInput) => void
-  registra: (texto: string) => void
+  registra: (text: string) => void
   aoReuniaoComecando?: (evento: EventSchedule) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
 
-export class LeitorSse {
+export class SseReader {
   private resto = ''
   private evento = 'message'
   private dado: string[] = []
 
-  constructor(private readonly aoEvento: (evento: string, dado: string) => void) {}
+  constructor(private readonly aoEvento: (evento: string, data: string) => void) {}
 
-  empurra(pedaco: string) {
-    this.resto += pedaco
+  push(piece: string) {
+    this.resto += piece
     for (;;) {
-      const fim = this.resto.indexOf('\n')
-      if (fim === -1) return
-      const l = this.resto.slice(0, fim).replace(/\r$/, '')
-      this.resto = this.resto.slice(fim + 1)
+      const end = this.resto.indexOf('\n')
+      if (end === -1) return
+      const l = this.resto.slice(0, end).replace(/\r$/, '')
+      this.resto = this.resto.slice(end + 1)
       if (l === '') {
         if (this.dado.length) this.aoEvento(this.evento, this.dado.join('\n'))
         this.evento = 'message'
@@ -73,9 +67,9 @@ export class LeitorSse {
   }
 }
 
-type Marca = 'estado' | 'pedidos' | 'execucoes' | 'braco'
+type Mark = 'estado' | 'pedidos' | 'execucoes' | 'braco'
 
-interface Novidade {
+interface News {
   reacao: NotchReaction
   texto: string
 }
@@ -89,7 +83,7 @@ export class AssinanteNotch {
   private cancelaJuncao: (() => void) | null = null
   private cancelaMorto: (() => void) | null = null
 
-  private servidor: ServidorDoNotch | null = null
+  private servidor: NotchServer | null = null
   private agentes = new Map<Id, { nome: string; pausado: boolean; cor?: string; chapeu?: string; ws: Id }>()
   private pedidos = new Map<Id, { ws: Id; p: NotchRequest }>()
   private execucoes = new Map<Id, Run>()
@@ -102,11 +96,11 @@ export class AssinanteNotch {
   private falaPendente: { n: number; conversaId: Id; cancela: () => void } | null = null
   private cancelaMotivo: (() => void) | null = null
 
-  private sujo = new Set<Marca>()
-  private novidades: Novidade[] = []
+  private sujo = new Set<Mark>()
+  private novidades: News[] = []
   private ultimoAviso = Number.NEGATIVE_INFINITY
   private cancelaAviso: (() => void) | null = null
-  private ultimoEnvio = new Map<Marca, string>()
+  private ultimoEnvio = new Map<Mark, string>()
   private bracoMostrado: string | null = null
   private ultimaJuncao = Number.NEGATIVE_INFINITY
 
@@ -127,20 +121,20 @@ export class AssinanteNotch {
     return this.ativo
   }
 
-  get servidorAtual(): ServidorDoNotch | null {
+  get servidorAtual(): NotchServer | null {
     return this.ativo ? this.servidor : null
   }
 
-  liga() {
+  enable() {
     if (this.ativo) return
     this.ativo = true
-    this.recomeca()
+    this.restart()
   }
 
-  desliga() {
+  disable() {
     this.ativo = false
     this.geracao++
-    this.para()
+    this.target()
     this.cancelaJuncao?.()
     this.cancelaJuncao = null
     this.servidor = null
@@ -153,7 +147,7 @@ export class AssinanteNotch {
     this.workspaces = []
     this.bracos.clear()
     this.conversaRapida = null
-    this.encerraFala()
+    this.endSpeech()
     this.sujo.clear()
     this.novidades = []
     this.cancelaAviso?.()
@@ -162,16 +156,16 @@ export class AssinanteNotch {
     this.bracoMostrado = null
   }
 
-  mudaWorkspace(id: Id | null) {
+  changeWorkspace(id: Id | null) {
     if (id === this.escolhido) return
-    const antes = this.ws
+    const before = this.ws
     this.escolhido = id
-    if (this.ws === antes) return
+    if (this.ws === before) return
     this.conversaRapida = null
-    this.encerraFala('erro')
+    this.endSpeech('erro')
     this.novidades = []
     for (const m of ['estado', 'pedidos', 'execucoes', 'braco'] as const) this.sujo.add(m)
-    if (this.ativo) this.agenda()
+    if (this.ativo) this.schedule()
   }
 
   get ws(): Id | null {
@@ -181,60 +175,60 @@ export class AssinanteNotch {
 
   private get braco(): { workspaceId: Id; agenteId: Id } | null {
     const ws = this.ws
-    const agenteId = ws ? this.bracos.get(ws) : undefined
-    return ws && agenteId ? { workspaceId: ws, agenteId } : null
+    const agentId = ws ? this.bracos.get(ws) : undefined
+    return ws && agentId ? { workspaceId: ws, agenteId: agentId } : null
   }
 
-  private encerraFala(estado?: 'erro', texto?: string) {
+  private endSpeech(state?: 'erro', text?: string) {
     const f = this.falaPendente
     this.cancelaMotivo?.()
     this.cancelaMotivo = null
     if (!f) return
     f.cancela()
     this.falaPendente = null
-    if (texto) this.deps.envia({ v: 1, tipo: 'fala', n: f.n, estado: 'respondeu', texto })
-    else if (estado) this.deps.envia({ v: 1, tipo: 'fala', n: f.n, estado })
+    if (text) this.deps.envia({ v: 1, tipo: 'fala', n: f.n, estado: 'respondeu', texto: text })
+    else if (state) this.deps.envia({ v: 1, tipo: 'fala', n: f.n, estado: state })
   }
 
-  async falar(n: number, texto: string) {
-    const responde = (estado: 'enviando' | 'recusada' | 'erro') =>
-      this.deps.envia({ v: 1, tipo: 'fala', n, estado })
-    if (looksLikeSecret(texto)) return responde('recusada')
-    const braco = this.braco
-    const servidor = this.servidor
-    if (!this.ativo || !braco || !servidor || this.falaPendente) return responde('erro')
-    responde('enviando')
+  async speak(n: number, text: string) {
+    const reply = (state: 'enviando' | 'recusada' | 'erro') =>
+      this.deps.envia({ v: 1, tipo: 'fala', n, estado: state })
+    if (looksLikeSecret(text)) return reply('recusada')
+    const arm = this.braco
+    const server = this.servidor
+    if (!this.ativo || !arm || !server || this.falaPendente) return reply('erro')
+    reply('enviando')
     const g = this.geracao
-    const conversa = await servidor.fala(braco.workspaceId, texto)
-    if (!this.vale(g)) return
-    if (!conversa) return responde('erro')
-    this.conversaRapida = conversa
-    const cancela = this.espera(FALA_MS, () => {
+    const conversation = await server.speech(arm.workspaceId, text)
+    if (!this.valid(g)) return
+    if (!conversation) return reply('erro')
+    this.conversaRapida = conversation
+    const cancel = this.espera(SPEECH_MS, () => {
       if (this.falaPendente?.n !== n) return
       this.falaPendente = null
       this.cancelaMotivo?.()
       this.cancelaMotivo = null
-      responde('erro')
+      reply('erro')
     })
-    this.falaPendente = { n, conversaId: conversa, cancela }
+    this.falaPendente = { n, conversaId: conversation, cancela: cancel }
   }
 
-  async recarrega() {
-    const servidor = this.servidor
-    if (!servidor || !this.ativo) return
-    for (const ws of [...this.daCaixa.keys()]) await this.leCaixa(servidor, ws)
+  async reload() {
+    const server = this.servidor
+    if (!server || !this.ativo) return
+    for (const ws of [...this.daCaixa.keys()]) await this.readInbox(server, ws)
   }
 
   acordou() {
     if (!this.ativo) return
-    this.recomeca()
+    this.restart()
   }
 
-  private vale(g: number) {
+  private valid(g: number) {
     return this.ativo && g === this.geracao
   }
 
-  private para() {
+  private target() {
     this.aborta?.abort()
     this.aborta = null
     this.cancelaEspera?.()
@@ -246,40 +240,40 @@ export class AssinanteNotch {
     s?.()
   }
 
-  private recomeca() {
+  private restart() {
     this.geracao++
-    this.para()
-    void this.ciclo(this.geracao)
+    this.target()
+    void this.cycle(this.geracao)
   }
 
-  private async ciclo(g: number) {
-    let falhas = 0
-    while (this.vale(g)) {
+  private async cycle(g: number) {
+    let failures = 0
+    while (this.valid(g)) {
       let estavel = false
       try {
-        const servidor = this.deps.servidor()
-        if (!servidor) throw new Error('no server address')
-        const foto = await servidor.foto()
-        if (!this.vale(g)) return
-        this.servidor = servidor
-        this.aplicaFoto(foto)
-        const desde = this.agora()
-        const motivo = await this.escuta(g, servidor, foto.workspaces)
-        estavel = this.agora() - desde >= ESTAVEL_MS
-        if (motivo === 'recarregar') this.deps.registra(tr('notch.log.serverReload'))
-      } catch (erro) {
-        if (!this.vale(g)) return
-        this.deps.registra(tr('notch.log.noServer', { erro: (erro as Error).message }))
+        const server = this.deps.servidor()
+        if (!server) throw new Error('no server address')
+        const photo = await server.photo()
+        if (!this.valid(g)) return
+        this.servidor = server
+        this.applyPhoto(photo)
+        const since = this.agora()
+        const reason = await this.escuta(g, server, photo.workspaces)
+        estavel = this.agora() - since >= ESTAVEL_MS
+        if (reason === 'recarregar') this.deps.registra(tr('notch.log.serverReload'))
+      } catch (error) {
+        if (!this.valid(g)) return
+        this.deps.registra(tr('notch.log.noServer', { erro: (error as Error).message }))
       }
-      if (!this.vale(g)) return
-      falhas = estavel ? 0 : falhas + 1
-      await this.dorme(g, ESPERAS_MS[Math.min(Math.max(falhas - 1, 0), ESPERAS_MS.length - 1)] ?? 30_000)
+      if (!this.valid(g)) return
+      failures = estavel ? 0 : failures + 1
+      await this.sleep(g, WAITS_MS[Math.min(Math.max(failures - 1, 0), WAITS_MS.length - 1)] ?? 30_000)
     }
   }
 
-  private dorme(g: number, ms: number): Promise<void> {
+  private sleep(g: number, ms: number): Promise<void> {
     return new Promise((ok) => {
-      if (!this.vale(g)) return ok()
+      if (!this.valid(g)) return ok()
       this.solta = ok
       this.cancelaEspera = this.espera(ms, () => {
         this.cancelaEspera = null
@@ -289,151 +283,152 @@ export class AssinanteNotch {
     })
   }
 
-  private escuta(g: number, servidor: ServidorDoNotch, workspaces: Id[]): Promise<'caiu' | 'recarregar'> {
+  private escuta(g: number, server: NotchServer, workspaces: Id[]): Promise<'caiu' | 'recarregar'> {
     const ac = new AbortController()
     this.aborta = ac
     return new Promise((ok) => {
-      let fim = false
-      const acaba = (motivo: 'caiu' | 'recarregar') => {
-        if (fim) return
-        fim = true
+      let end = false
+      const finish = (reason: 'caiu' | 'recarregar') => {
+        if (end) return
+        end = true
         this.cancelaMorto?.()
         this.cancelaMorto = null
         ac.abort()
-        ok(motivo)
+        ok(reason)
       }
-      const vigia = () => {
+      const watcher = () => {
         this.cancelaMorto?.()
-        this.cancelaMorto = this.espera(SEM_DADO_MS, () => {
+        this.cancelaMorto = this.espera(WITHOUT_DATA_MS, () => {
           this.deps.registra(tr('notch.log.serverSilent'))
-          acaba('caiu')
+          finish('caiu')
         })
       }
-      vigia()
-      if (!workspaces.length) return acaba('caiu')
+      watcher()
+      if (!workspaces.length) return finish('caiu')
       for (const ws of workspaces) {
-        void this.fluxo(g, servidor, ws, ac.signal, vigia, acaba)
+        void this.flow(g, server, ws, ac.signal, watcher, finish)
       }
     })
   }
 
-  private async fluxo(
+  private async flow(
     g: number,
-    servidor: ServidorDoNotch,
+    server: NotchServer,
     ws: Id,
     signal: AbortSignal,
-    vigia: () => void,
-    acaba: (m: 'caiu' | 'recarregar') => void,
+    watcher: () => void,
+    finish: (m: 'caiu' | 'recarregar') => void,
   ) {
     try {
-      const r = await this.deps.fluxo(servidor.urlApi(`/w/${encodeURIComponent(ws)}/events`), {
+      const r = await this.deps.fluxo(server.urlApi(`/w/${encodeURIComponent(ws)}/events`), {
         signal,
         headers: { accept: 'text/event-stream' },
       })
       if (r.status !== 200 || !r.body) throw new Error(`eventos ${r.status}`)
-      vigia()
-      const leitor = new LeitorSse((evento, dado) => {
-        if (!this.vale(g)) return
-        if (evento === 'recarregar') return acaba('recarregar')
-        if (evento === 'aviso') this.aviso(ws, dado)
+      watcher()
+      const leitor = new SseReader((evento, data) => {
+        if (!this.valid(g)) return
+        if (evento === 'recarregar') return finish('recarregar')
+        if (evento === 'aviso') this.notice(ws, data)
       })
       const dec = new TextDecoder()
       const reader = r.body.getReader()
       for (;;) {
         const { done, value } = await reader.read()
         if (done) break
-        vigia()
-        leitor.empurra(dec.decode(value, { stream: true }))
+        watcher()
+        leitor.push(dec.decode(value, { stream: true }))
       }
-      if (this.vale(g)) acaba('caiu')
-    } catch (erro) {
-      if (signal.aborted || !this.vale(g)) return
-      this.deps.registra(tr('notch.log.connDropped', { erro: (erro as Error).message }))
-      acaba('caiu')
+      if (this.valid(g)) finish('caiu')
+    } catch (error) {
+      if (signal.aborted || !this.valid(g)) return
+      this.deps.registra(tr('notch.log.connDropped', { erro: (error as Error).message }))
+      finish('caiu')
     }
   }
 
-  private aplicaFoto(f: FotoDoNotch) {
+  private applyPhoto(f: NotchPhoto) {
     this.agentes = new Map(
       f.agentes.map((a) => [
         a.id,
         { nome: a.nome, pausado: Boolean(a.pausado), cor: a.cor, chapeu: a.chapeu, ws: a.workspaceId },
       ]),
     )
-    const deQual = (id: Id) => this.servidor?.workspaceDe(id) ?? f.workspaces[0] ?? ''
-    this.pedidos = new Map(f.pedidos.map((p) => [p.id, { ws: deQual(p.id), p }]))
-    this.execucoes = new Map(f.execucoes.filter((e) => ATIVAS.has(e.estado)).map((e) => [e.id, e]))
+    const ofWhich = (id: Id) => this.servidor?.workspaceOf(id) ?? f.workspaces[0] ?? ''
+    this.pedidos = new Map(f.pedidos.map((p) => [p.id, { ws: ofWhich(p.id), p }]))
+    this.execucoes = new Map(f.execucoes.filter((e) => ACTIVE.has(e.estado)).map((e) => [e.id, e]))
     this.daCaixa = new Map(f.daCaixa)
     this.workspaces = [...f.workspaces]
     this.bracos = new Map(f.bracos)
     this.novidades = []
     for (const m of ['estado', 'pedidos', 'execucoes', 'braco'] as const) this.sujo.add(m)
-    this.agenda()
+    this.schedule()
   }
 
-  private agendaCaixa(ws: Id) {
+  private scheduleInbox(ws: Id) {
     if (this.releCaixa.has(ws)) return
-    const servidor = this.servidor
-    if (!servidor) return
+    const server = this.servidor
+    if (!server) return
     this.releCaixa.set(
       ws,
-      this.espera(CAIXA_MS, () => {
+      this.espera(INBOX_MS, () => {
         this.releCaixa.delete(ws)
-        void this.leCaixa(servidor, ws)
+        void this.readInbox(server, ws)
       }),
     )
   }
 
-  private async leCaixa(servidor: ServidorDoNotch, ws: Id) {
+  private async readInbox(server: NotchServer, ws: Id) {
     const g = this.geracao
-    const nomes = new Map(
+    const names = new Map(
       [...this.agentes].map(([id, a]) => [id, { nome: a.nome, cor: a.cor, chapeu: a.chapeu }]),
     )
-    const lista = await servidor.daCaixa(ws, nomes)
-    if (!this.vale(g) || !lista) return
-    const antes = new Set((this.daCaixa.get(ws) ?? []).map((p) => p.id))
-    this.daCaixa.set(ws, lista)
-    for (const p of lista) if (!antes.has(p.id)) this.conta('pedido', `${p.agente} pergunta: ${p.texto}`)
+    const list = await server.ofInbox(ws, names)
+    if (!this.valid(g) || !list) return
+    const before = new Set((this.daCaixa.get(ws) ?? []).map((p) => p.id))
+    this.daCaixa.set(ws, list)
+    for (const p of list) if (!before.has(p.id)) this.account('pedido', `${p.agente} pergunta: ${p.texto}`)
     this.sujo.add('pedidos').add('estado')
-    this.agenda()
+    this.schedule()
   }
 
-  private mensagem(ws: Id, conversaId: Id | undefined, m: Message | undefined, nova: boolean) {
-    this.agendaCaixa(ws)
-    if (!nova || !m || !conversaId || (m.autorTipo !== 'agent' && m.autorTipo !== 'system')) return
-    const erro = (m.partes ?? []).find((p) => p.tipo === 'error') as { texto?: string } | undefined
-    const texto = linha(
-      m.texto || (erro?.texto ? tr('notch.cannotReply', { texto: erro.texto }) : ''),
+  private message(ws: Id, conversationId: Id | undefined, m: Message | undefined, fresh: boolean) {
+    this.scheduleInbox(ws)
+    if (!fresh || !m || !conversationId || (m.autorTipo !== 'agent' && m.autorTipo !== 'system')) return
+    const error = (m.partes ?? []).find((p) => p.tipo === 'error') as { texto?: string } | undefined
+    const text = line(
+      m.texto || (error?.texto ? tr('notch.cannotReply', { texto: error.texto }) : ''),
       NOTCH_LIMITS.fala,
     )
-    if (!texto) return
+    if (!text) return
     const f = this.falaPendente
-    if (f && f.conversaId === conversaId) {
-      this.encerraFala(undefined, texto)
+    if (f && f.conversaId === conversationId) {
+      this.endSpeech(undefined, text)
       return
     }
     if (m.autorTipo !== 'agent') return
-    if (conversaId === this.conversaRapida && m.autorId === this.braco?.agenteId) this.conta('entrega', texto)
+    if (conversationId === this.conversaRapida && m.autorId === this.braco?.agenteId)
+      this.account('entrega', text)
   }
 
-  private aviso(ws: Id, dado: string) {
+  private notice(ws: Id, data: string) {
     let a: { tipo?: string } & Record<string, unknown>
     try {
-      a = JSON.parse(dado)
+      a = JSON.parse(data)
     } catch {
       return
     }
     switch (a.tipo) {
       case 'agente': {
-        const ag = a.agente as
+        const agentEntry = a.agente as
           | { id?: Id; nome?: string; pausado?: boolean; cor?: string; chapeu?: string }
           | undefined
-        if (!ag?.id || !ag.nome) return
-        this.agentes.set(ag.id, {
-          nome: ag.nome,
-          pausado: Boolean(ag.pausado),
-          cor: ag.cor,
-          chapeu: ag.chapeu,
+        if (!agentEntry?.id || !agentEntry.nome) return
+        this.agentes.set(agentEntry.id, {
+          nome: agentEntry.nome,
+          pausado: Boolean(agentEntry.pausado),
+          cor: agentEntry.cor,
+          chapeu: agentEntry.chapeu,
           ws,
         })
         this.sujo.add('estado')
@@ -442,18 +437,18 @@ export class AssinanteNotch {
       case 'execucao': {
         const e = a.execucao as Run | undefined
         if (!e?.id) return
-        this.execucao(e)
+        this.getRun(e)
         break
       }
       case 'aprovacao': {
-        const ap = a.aprovacao as Approval | undefined
-        if (!ap?.id) return
-        this.aprovacao(ws, ap)
+        const approval = a.aprovacao as Approval | undefined
+        if (!approval?.id) return
+        this.approval(ws, approval)
         break
       }
       case 'mensagem':
       case 'mensagem-alterada':
-        this.mensagem(
+        this.message(
           ws,
           a.conversaId as Id | undefined,
           a.mensagem as Message | undefined,
@@ -461,7 +456,7 @@ export class AssinanteNotch {
         )
         break
       case 'proposta':
-        this.agendaCaixa(ws)
+        this.scheduleInbox(ws)
         return
       case 'reuniao-comecando':
         if (a.evento) this.deps.aoReuniaoComecando?.(a.evento as EventSchedule)
@@ -469,216 +464,214 @@ export class AssinanteNotch {
       default:
         return
     }
-    this.agenda()
+    this.schedule()
   }
 
-  private nome(agenteId: Id) {
-    return this.agentes.get(agenteId)?.nome ?? 'Agente'
+  private name(agentId: Id) {
+    return this.agentes.get(agentId)?.nome ?? 'Agente'
   }
 
-  private execucao(e: Run) {
-    const antes = this.execucoes.get(e.id)
-    if (ATIVAS.has(e.estado)) this.execucoes.set(e.id, e)
+  private getRun(e: Run) {
+    const before = this.execucoes.get(e.id)
+    if (ACTIVE.has(e.estado)) this.execucoes.set(e.id, e)
     else this.execucoes.delete(e.id)
     this.sujo.add('estado')
     this.sujo.add('execucoes')
     const f = this.falaPendente
     if (f && e.conversaId === f.conversaId && (e.estado === 'failed' || e.estado === 'stopped')) {
-      if (e.estado === 'stopped') this.encerraFala('erro')
+      if (e.estado === 'stopped') this.endSpeech('erro')
       else
-        this.cancelaMotivo ??= this.espera(MOTIVO_MS, () => {
+        this.cancelaMotivo ??= this.espera(REASON_MS, () => {
           this.cancelaMotivo = null
-          this.encerraFala('erro')
+          this.endSpeech('erro')
         })
     }
-    if (!antes || e.workspaceId !== this.ws) return
-    if (e.estado === 'ready') this.reage(e.agenteId, 'entrega', e.titulo || tr('notch.done'))
-    else if (e.estado === 'failed') this.reage(e.agenteId, 'falha', e.titulo || tr('notch.failed'))
+    if (!before || e.workspaceId !== this.ws) return
+    if (e.estado === 'ready') this.react(e.agenteId, 'entrega', e.titulo || tr('notch.done'))
+    else if (e.estado === 'failed') this.react(e.agenteId, 'falha', e.titulo || tr('notch.failed'))
   }
 
-  private aprovacao(ws: Id, ap: Approval) {
-    const havia = this.pedidos.has(ap.id)
+  private approval(ws: Id, approval: Approval) {
+    const havia = this.pedidos.has(approval.id)
     const p =
-      ap.estado === 'pending'
-        ? pedidoDoNotch(ap, this.nome(ap.agenteId), this.agentes.get(ap.agenteId))
+      approval.estado === 'pending'
+        ? notchRequest(approval, this.name(approval.agenteId), this.agentes.get(approval.agenteId))
         : null
     if (!p) {
-      if (this.pedidos.delete(ap.id)) this.sujo.add('pedidos').add('estado')
+      if (this.pedidos.delete(approval.id)) this.sujo.add('pedidos').add('estado')
       return
     }
-    this.pedidos.set(ap.id, { ws, p })
-    this.servidor?.lembra(ap.id, ws)
+    this.pedidos.set(approval.id, { ws, p })
+    this.servidor?.remember(approval.id, ws)
     this.sujo.add('pedidos').add('estado')
-    if (!havia && ws === this.ws) this.reage(ap.agenteId, 'pedido', p.texto)
+    if (!havia && ws === this.ws) this.react(approval.agenteId, 'pedido', p.texto)
   }
 
-  private reage(agenteId: Id, reacao: NotchReaction, texto: string) {
-    const nome = this.nome(agenteId)
-    const t = linha(texto, NOTCH_LIMITS.texto)
+  private react(agentId: Id, reaction: NotchReaction, text: string) {
+    const name = this.name(agentId)
+    const t = line(text, NOTCH_LIMITS.texto)
     if (!t) return
-    const frase =
-      reacao === 'pedido'
-        ? tr('notch.asks', { nome, texto: t })
-        : reacao === 'falha'
-          ? tr('notch.stuck', { nome, texto: t })
-          : tr('notch.finished', { nome, texto: t })
-    this.conta(reacao, frase)
+    const phrase =
+      reaction === 'pedido'
+        ? tr('notch.asks', { nome: name, texto: t })
+        : reaction === 'falha'
+          ? tr('notch.stuck', { nome: name, texto: t })
+          : tr('notch.finished', { nome: name, texto: t })
+    this.account(reaction, phrase)
   }
 
-  private conta(reacao: NotchReaction, texto: string) {
-    this.novidades.push({ reacao, texto })
+  private account(reaction: NotchReaction, text: string) {
+    this.novidades.push({ reacao: reaction, texto: text })
     if (this.novidades.length > 50) this.novidades.shift()
   }
 
-  private avisa() {
+  private notify() {
     if (!this.novidades.length) return
-    const falta = AVISO_MIN_MS - (this.agora() - this.ultimoAviso)
-    if (falta > 0) {
-      this.cancelaAviso ??= this.espera(falta, () => {
+    const miss = MIN_NOTICE_MS - (this.agora() - this.ultimoAviso)
+    if (miss > 0) {
+      this.cancelaAviso ??= this.espera(miss, () => {
         this.cancelaAviso = null
-        this.agenda()
+        this.schedule()
       })
       return
     }
-    const lista = this.novidades
+    const list = this.novidades
     this.novidades = []
-    let escolhida = lista[0] as Novidade
-    for (const n of lista) if (PESO_AVISO[n.reacao] <= PESO_AVISO[escolhida.reacao]) escolhida = n
-    const mais = lista.length - 1
-    const texto = mais
-      ? `${escolhida.texto} (+${mais} ${mais === 1 ? 'novidade' : 'novidades'})`
+    let escolhida = list[0] as News
+    for (const n of list) if (NOTICE_WEIGHT[n.reacao] <= NOTICE_WEIGHT[escolhida.reacao]) escolhida = n
+    const more = list.length - 1
+    const text = more
+      ? `${escolhida.texto} (+${more} ${more === 1 ? 'novidade' : 'novidades'})`
       : escolhida.texto
     this.ultimoAviso = this.agora()
     this.deps.envia({
       v: 1,
       tipo: 'reacao',
-      agente: linha(this.nomeDoBraco(), NOTCH_LIMITS.nome),
+      agente: line(this.armName(), NOTCH_LIMITS.nome),
       reacao: escolhida.reacao,
-      texto: linha(texto, NOTCH_LIMITS.texto),
+      texto: line(text, NOTCH_LIMITS.texto),
     })
   }
 
-  private nomeDoBraco() {
-    return this.braco ? this.nome(this.braco.agenteId) : 'Seiva'
+  private armName() {
+    return this.braco ? this.name(this.braco.agenteId) : 'Seiva'
   }
 
-  private montaBraco(): NotchInput | null {
+  private buildArm(): NotchInput | null {
     const b = this.braco
     const a = b ? this.agentes.get(b.agenteId) : undefined
-    const nome = a ? linha(a.nome, NOTCH_LIMITS.nome) : ''
-    if (!b || !nome) return null
-    const trabalhando = new Set<Id>()
-    for (const e of this.execucoesDaqui()) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
+    const name = a ? line(a.nome, NOTCH_LIMITS.nome) : ''
+    if (!b || !name) return null
+    const working = new Set<Id>()
+    for (const e of this.runsFromHere()) if (e.estado !== 'waiting') working.add(e.agenteId)
     return {
       v: 1,
       tipo: 'braco',
-      nome,
+      nome: name,
       ...notchAppearance(a),
-      trabalhando: Math.min(trabalhando.size, 9999),
+      trabalhando: Math.min(working.size, 9999),
     }
   }
 
-  private todosPedidos(): NotchRequest[] {
+  private allRequests(): NotchRequest[] {
     const ws = this.ws
-    const lista = [...this.pedidos.values()].filter((x) => x.ws === ws).map((x) => x.p)
-    lista.push(...((ws && this.daCaixa.get(ws)) || []))
-    return lista
+    const list = [...this.pedidos.values()].filter((x) => x.ws === ws).map((x) => x.p)
+    list.push(...((ws && this.daCaixa.get(ws)) || []))
+    return list
   }
 
-  private execucoesDaqui(): Run[] {
+  private runsFromHere(): Run[] {
     const ws = this.ws
     return [...this.execucoes.values()].filter((e) => e.workspaceId === ws)
   }
 
-  private agenda() {
+  private schedule() {
     if (this.cancelaJuncao) return
-    const falta = JUNCAO_MS - (this.agora() - this.ultimaJuncao)
-    if (falta <= 0) return this.junta()
-    this.cancelaJuncao = this.espera(falta, () => {
+    const miss = JUNCAO_MS - (this.agora() - this.ultimaJuncao)
+    if (miss <= 0) return this.merge()
+    this.cancelaJuncao = this.espera(miss, () => {
       this.cancelaJuncao = null
-      this.junta()
+      this.merge()
     })
   }
 
-  private junta() {
+  private merge() {
     this.ultimaJuncao = this.agora()
-    const sujo = this.sujo
+    const dirty = this.sujo
     this.sujo = new Set()
-    if (sujo.has('braco') || sujo.has('estado')) {
-      const b = this.montaBraco()
-      const quem = this.braco ? `${this.braco.workspaceId}|${this.braco.agenteId}` : null
-      if (b && quem !== this.bracoMostrado) {
+    if (dirty.has('braco') || dirty.has('estado')) {
+      const b = this.buildArm()
+      const who = this.braco ? `${this.braco.workspaceId}|${this.braco.agenteId}` : null
+      if (b && who !== this.bracoMostrado) {
         if (this.bracoMostrado) this.deps.envia({ v: 1, tipo: 'esquecer' })
-        this.bracoMostrado = quem
+        this.bracoMostrado = who
       }
-      if (b) this.manda('braco', b)
+      if (b) this.send('braco', b)
     }
-    if (sujo.has('estado')) this.manda('estado', this.montaEstado())
-    if (sujo.has('pedidos'))
-      this.manda('pedidos', {
+    if (dirty.has('estado')) this.send('estado', this.buildState())
+    if (dirty.has('pedidos'))
+      this.send('pedidos', {
         v: 1,
         tipo: 'pedidos',
-        lista: this.todosPedidos().slice(0, NOTCH_LIMITS.pedidos),
+        lista: this.allRequests().slice(0, NOTCH_LIMITS.pedidos),
       })
-    if (sujo.has('execucoes')) this.manda('execucoes', this.montaExecucoes())
-    this.avisa()
+    if (dirty.has('execucoes')) this.send('execucoes', this.buildRuns())
+    this.notify()
   }
 
-  private manda(marca: Marca, m: NotchInput) {
+  private send(mark: Mark, m: NotchInput) {
     const s = JSON.stringify(m)
-    if (this.ultimoEnvio.get(marca) === s) return
-    this.ultimoEnvio.set(marca, s)
+    if (this.ultimoEnvio.get(mark) === s) return
+    this.ultimoEnvio.set(mark, s)
     this.deps.envia(m)
   }
 
-  private montaEstado(): NotchInput {
-    const daqui = this.execucoesDaqui()
-    const comPedido = new Set<Id>()
-    for (const e of daqui) if (e.estado === 'waiting') comPedido.add(e.agenteId)
-    const trabalhando = new Set<Id>()
-    for (const e of daqui) if (e.estado !== 'waiting') trabalhando.add(e.agenteId)
+  private buildState(): NotchInput {
+    const fromHere = this.runsFromHere()
+    const withRequest = new Set<Id>()
+    for (const e of fromHere) if (e.estado === 'waiting') withRequest.add(e.agenteId)
+    const working = new Set<Id>()
+    for (const e of fromHere) if (e.estado !== 'waiting') working.add(e.agenteId)
     const ws = this.ws
-    const peso = { trabalhando: 0, esperando: 1, dormindo: 2 } as const
+    const weight = { trabalhando: 0, esperando: 1, dormindo: 2 } as const
     const time: NotchAgent[] = []
     for (const [id, a] of this.agentes) {
       if (a.pausado || a.ws !== ws) continue
-      const nome = linha(a.nome, NOTCH_LIMITS.nome)
-      if (!nome) continue
-      const estado = trabalhando.has(id) ? 'trabalhando' : comPedido.has(id) ? 'esperando' : 'dormindo'
-      time.push({ id, nome, estado, ...notchAppearance(a) })
+      const name = line(a.nome, NOTCH_LIMITS.nome)
+      if (!name) continue
+      const state = working.has(id) ? 'trabalhando' : withRequest.has(id) ? 'esperando' : 'dormindo'
+      time.push({ id, nome: name, estado: state, ...notchAppearance(a) })
     }
-    time.sort((x, y) => peso[x.estado] - peso[y.estado] || x.nome.localeCompare(y.nome, localeAtual()))
+    time.sort((x, y) => weight[x.estado] - weight[y.estado] || x.nome.localeCompare(y.nome, currentLocale()))
     return {
       v: 1,
       tipo: 'estado',
       time: time.slice(0, NOTCH_LIMITS.time),
-      pedeVoce: Math.min(this.todosPedidos().length, 9999),
+      pedeVoce: Math.min(this.allRequests().length, 9999),
     }
   }
 
-  private montaExecucoes(): NotchInput {
-    const porAgente = new Map<Id, Run>()
-    for (const e of this.execucoesDaqui()) {
+  private buildRuns(): NotchInput {
+    const byAgent = new Map<Id, Run>()
+    for (const e of this.runsFromHere()) {
       if (e.estado !== 'running') continue
-      const atual = porAgente.get(e.agenteId)
-      if (!atual || e.atualizadoEm > atual.atualizadoEm) porAgente.set(e.agenteId, e)
+      const current = byAgent.get(e.agenteId)
+      if (!current || e.atualizadoEm > current.atualizadoEm) byAgent.set(e.agenteId, e)
     }
-    const lista: NotchRun[] = [...porAgente.values()]
+    const list: NotchRun[] = [...byAgent.values()]
       .sort((a, b) => b.atualizadoEm - a.atualizadoEm)
-      .slice(0, EXECUCOES_MAX)
+      .slice(0, MAX_RUNS)
       .map((e) => ({
         id: e.id,
-        agente: linha(this.nome(e.agenteId), NOTCH_LIMITS.nome) || 'Agente',
-        passo: passoAtual(e),
+        agente: line(this.name(e.agenteId), NOTCH_LIMITS.nome) || 'Agente',
+        passo: currentStep(e),
       }))
-    return { v: 1, tipo: 'execucoes', lista }
+    return { v: 1, tipo: 'execucoes', lista: list }
   }
 }
 
-export function passoAtual(e: Pick<Run, 'passos' | 'titulo'>): string {
-  const passos = e.passos ?? []
-  const p = [...passos].reverse().find((x) => x.estado === 'rodando') ?? passos[passos.length - 1]
-  return (
-    linha(p?.texto ?? '', NOTCH_LIMITS.passo) || linha(e.titulo ?? '', NOTCH_LIMITS.passo) || 'Trabalhando'
-  )
+export function currentStep(e: Pick<Run, 'passos' | 'titulo'>): string {
+  const steps = e.passos ?? []
+  const p = [...steps].reverse().find((x) => x.estado === 'rodando') ?? steps[steps.length - 1]
+  return line(p?.texto ?? '', NOTCH_LIMITS.passo) || line(e.titulo ?? '', NOTCH_LIMITS.passo) || 'Trabalhando'
 }

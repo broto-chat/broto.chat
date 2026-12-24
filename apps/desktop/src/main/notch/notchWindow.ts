@@ -1,53 +1,53 @@
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, screen, systemPreferences } from 'electron'
-import type { ProcessoNotch } from './notch'
-import { AjudanteNotch, lePedidoDaPagina, MEDIDAS_FLUTUANTE } from './notchHelper'
+import type { NotchProcess } from './notch'
+import { FLOATING_MEASURES, NotchHelper, readPageRequest } from './notchHelper'
 
-export function processoDaJanela(pastaWeb: string, preload: string): ProcessoNotch {
-  let leitor: (pedaco: string) => void = () => {}
-  let aoSair: () => void = () => {}
-  let saiu = false
-  const pendentes: string[] = []
-  const saida = (linha: string) => {
-    if (saiu) return
-    pendentes.push(linha)
+export function windowProcess(webFolder: string, preload: string): NotchProcess {
+  let reader: (piece: string) => void = () => {}
+  let onExit: () => void = () => {}
+  let left = false
+  const pending: string[] = []
+  const output = (line: string) => {
+    if (left) return
+    pending.push(line)
     queueMicrotask(() => {
-      while (pendentes.length) leitor(pendentes.shift() as string)
+      while (pending.length) reader(pending.shift() as string)
     })
   }
 
-  const { w, h } = MEDIDAS_FLUTUANTE.janela
-  const ilhas = new Map<string, Ilha>()
-  interface Ilha {
+  const { w, h } = FLOATING_MEASURES.janela
+  const islands = new Map<string, Island>()
+  interface Island {
     janela: BrowserWindow
     carregada: boolean
     teclado: boolean
     ultima: string | null
   }
 
-  const desenhaEm = (quem: string) => {
-    const i = ilhas.get(quem)
+  const drawIn = (who: string) => {
+    const i = islands.get(who)
     if (!i || i.janela.isDestroyed()) return
-    i.ultima = `window.brotoNotch && window.brotoNotch.aplica(${JSON.stringify(ajudante.cena(quem))}, ${JSON.stringify(ajudante.geo(quem))})`
+    i.ultima = `window.brotoNotch && window.brotoNotch.aplica(${JSON.stringify(helper.scene(who))}, ${JSON.stringify(helper.geo(who))})`
     if (i.carregada) void i.janela.webContents.executeJavaScript(i.ultima, true).catch(() => {})
-    const teclado = ajudante.teclado(quem)
-    if (teclado !== i.teclado) {
-      i.teclado = teclado
-      i.janela.setFocusable(teclado)
-      if (teclado) i.janela.focus()
+    const keyboard = helper.keyboard(who)
+    if (keyboard !== i.teclado) {
+      i.teclado = keyboard
+      i.janela.setFocusable(keyboard)
+      if (keyboard) i.janela.focus()
       else i.janela.blur()
     }
   }
 
-  const ajudante = new AjudanteNotch({
-    saida,
+  const helper = new NotchHelper({
+    saida: output,
     muda: () => {
-      for (const quem of ilhas.keys()) desenhaEm(quem)
+      for (const who of islands.keys()) drawIn(who)
     },
-    telas: () => refaz(),
+    telas: () => redo(),
   })
 
-  const criaIlha = (quem: string) => {
+  const createIsland = (who: string) => {
     const janela = new BrowserWindow({
       width: w,
       height: h,
@@ -77,90 +77,92 @@ export function processoDaJanela(pastaWeb: string, preload: string): ProcessoNot
     janela.setIgnoreMouseEvents(true, { forward: true })
     janela.webContents.on('will-navigate', (e) => e.preventDefault())
     janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-    const ilha: Ilha = { janela, carregada: false, teclado: false, ultima: null }
-    ilhas.set(quem, ilha)
+    const island: Island = { janela, carregada: false, teclado: false, ultima: null }
+    islands.set(who, island)
     janela.webContents.once('did-finish-load', () => {
-      ilha.carregada = true
-      desenhaEm(quem)
+      island.carregada = true
+      drawIn(who)
       janela.showInactive()
     })
     janela.on('closed', () => {
-      if (ilhas.get(quem) === ilha) ilhas.delete(quem)
+      if (islands.get(who) === island) islands.delete(who)
     })
-    void janela.loadFile(join(pastaWeb, 'notch.html'))
+    void janela.loadFile(join(webFolder, 'notch.html'))
   }
 
-  const recebe = (e: Electron.IpcMainEvent, m: unknown) => {
-    const quem = [...ilhas].find(([, i]) => !i.janela.isDestroyed() && i.janela.webContents === e.sender)?.[0]
-    if (quem === undefined) return
-    const p = lePedidoDaPagina(m)
+  const receive = (e: Electron.IpcMainEvent, m: unknown) => {
+    const who = [...islands].find(
+      ([, i]) => !i.janela.isDestroyed() && i.janela.webContents === e.sender,
+    )?.[0]
+    if (who === undefined) return
+    const p = readPageRequest(m)
     if (!p) return
-    const janela = (ilhas.get(quem) as Ilha).janela
+    const janela = (islands.get(who) as Island).janela
     if (p.tipo === 'mouse') janela.setIgnoreMouseEvents(!p.dentro, { forward: true })
-    ajudante.age(p, quem)
+    helper.age(p, who)
   }
-  ipcMain.on('broto:notch:acao', recebe)
+  ipcMain.on('broto:notch:acao', receive)
 
-  const refaz = () => {
-    if (saiu) return
-    const escolhidas = ajudante.telas
-    const telas = screen.getAllDisplays().filter((d) => escolhidas === null || escolhidas.includes(d.id))
-    const querem = new Set(telas.map((d) => String(d.id)))
-    for (const [quem, i] of ilhas)
-      if (!querem.has(quem)) {
-        ilhas.delete(quem)
+  const redo = () => {
+    if (left) return
+    const chosen = helper.telas
+    const screens = screen.getAllDisplays().filter((d) => chosen === null || chosen.includes(d.id))
+    const want = new Set(screens.map((d) => String(d.id)))
+    for (const [who, i] of islands)
+      if (!want.has(who)) {
+        islands.delete(who)
         if (!i.janela.isDestroyed()) i.janela.close()
       }
-    for (const d of telas) {
-      const quem = String(d.id)
-      if (!ilhas.has(quem)) criaIlha(quem)
-      const { janela } = ilhas.get(quem) as Ilha
+    for (const d of screens) {
+      const who = String(d.id)
+      if (!islands.has(who)) createIsland(who)
+      const { janela } = islands.get(who) as Island
       const area = d.workArea
       janela.setBounds({ x: Math.round(area.x + (area.width - w) / 2), y: area.y, width: w, height: h })
     }
   }
-  refaz()
-  screen.on('display-metrics-changed', refaz)
-  screen.on('display-added', refaz)
-  screen.on('display-removed', refaz)
+  redo()
+  screen.on('display-metrics-changed', redo)
+  screen.on('display-added', redo)
+  screen.on('display-removed', redo)
 
-  const reduz = () =>
-    ajudante.mudaReduz(systemPreferences.getAnimationSettings().prefersReducedMotion === true)
+  const reduce = () =>
+    helper.changeReduce(systemPreferences.getAnimationSettings().prefersReducedMotion === true)
 
-  const fechaTudo = () => {
-    for (const i of ilhas.values()) if (!i.janela.isDestroyed()) i.janela.close()
-    ilhas.clear()
+  const closeEverything = () => {
+    for (const i of islands.values()) if (!i.janela.isDestroyed()) i.janela.close()
+    islands.clear()
   }
-  const sai = () => {
-    if (saiu) return
-    saiu = true
-    ipcMain.removeListener('broto:notch:acao', recebe)
-    screen.removeListener('display-metrics-changed', refaz)
-    screen.removeListener('display-added', refaz)
-    screen.removeListener('display-removed', refaz)
-    fechaTudo()
-    aoSair()
+  const exit = () => {
+    if (left) return
+    left = true
+    ipcMain.removeListener('broto:notch:acao', receive)
+    screen.removeListener('display-metrics-changed', redo)
+    screen.removeListener('display-added', redo)
+    screen.removeListener('display-removed', redo)
+    closeEverything()
+    onExit()
   }
 
   queueMicrotask(() => {
-    reduz()
-    ajudante.inicio()
+    reduce()
+    helper.start()
   })
 
   return {
-    escreve: (texto) => {
-      for (const linha of texto.split('\n')) {
-        ajudante.recebe(linha)
-        if (ajudante.encerrado) sai()
+    write: (text) => {
+      for (const line of text.split('\n')) {
+        helper.receive(line)
+        if (helper.encerrado) exit()
       }
     },
-    aoLer: (fn) => {
-      leitor = fn
+    onRead: (fn) => {
+      reader = fn
     },
-    aoSair: (fn) => {
-      aoSair = fn
-      if (saiu) fn()
+    onExit: (fn) => {
+      onExit = fn
+      if (left) fn()
     },
-    encerra: sai,
+    encerra: exit,
   }
 }

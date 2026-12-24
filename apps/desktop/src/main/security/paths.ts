@@ -1,8 +1,8 @@
 import { realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-function normaliza(caminho: string): string {
-  const absoluto = resolve(caminho)
+function normalize(path: string): string {
+  const absoluto = resolve(path)
   try {
     return realpathSync(absoluto)
   } catch {
@@ -10,9 +10,9 @@ function normaliza(caminho: string): string {
   }
 }
 
-export function pastaPermitida(caminho: unknown, permitidas: string[]): string | null {
-  if (typeof caminho !== 'string' || !caminho || caminho.includes('\0')) return null
-  const pedido = normaliza(caminho)
-  for (const pasta of permitidas) if (normaliza(pasta) === pedido) return pasta
+export function allowedFolder(path: unknown, allowed: string[]): string | null {
+  if (typeof path !== 'string' || !path || path.includes('\0')) return null
+  const request = normalize(path)
+  for (const folder of allowed) if (normalize(folder) === request) return folder
   return null
 }

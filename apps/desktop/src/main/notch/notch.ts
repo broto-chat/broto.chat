@@ -10,54 +10,54 @@ import {
   writeNotch,
 } from '@broto/types'
 import { tr } from '../i18n'
-import { VERSAO_AUSENTE } from './notchServer'
+import { ABSENT_VERSION } from './notchServer'
 
-export const RELIGA_MAX = 3
-export const RELIGA_ESPERAS_MS = [1000, 2000, 4000] as const
-export const DE_PE_MS = 60_000
+export const RECONNECT_MAX = 3
+export const RECONNECT_WAITS_MS = [1000, 2000, 4000] as const
+export const STANDING_MS = 60_000
 
-export type AcaoNotch =
+export type NotchAction =
   | { tipo: 'permitir' | 'recusar'; id: string; versao: string }
   | { tipo: 'responder'; id: string; opcao: number }
   | { tipo: 'falar'; n: number; texto: string }
   | { tipo: 'abrir'; id: string | null }
   | { tipo: 'esconder' }
 
-export type EstadoPonte = 'desligada' | 'ligando' | 'pronta' | 'esperando' | 'desistiu'
+export type BridgeState = 'desligada' | 'ligando' | 'pronta' | 'esperando' | 'desistiu'
 
-export interface ProcessoNotch {
-  escreve(texto: string): void
-  aoLer(fn: (pedaco: string) => void): void
-  aoSair(fn: () => void): void
+export interface NotchProcess {
+  write(text: string): void
+  onRead(fn: (piece: string) => void): void
+  onExit(fn: () => void): void
   encerra(): void
 }
 
-export interface DepsPonte {
-  inicia: () => ProcessoNotch
-  registra: (texto: string) => void
-  aoAgir: (acao: AcaoNotch) => void
+export interface BridgeDeps {
+  inicia: () => NotchProcess
+  registra: (text: string) => void
+  aoAgir: (action: NotchAction) => void
   aoReuniao?: (m: NotchOutput) => void
   agora?: () => number
   espera?: (ms: number, fn: () => void) => () => void
 }
 
-export class LeitorDeLinhas {
+export class LineReader {
   private resto = ''
   private descartando = false
 
   constructor(
-    private readonly aoLinha: (linha: string) => void,
+    private readonly aoLinha: (line: string) => void,
     private readonly aoLonga: () => void,
     private readonly max = NOTCH_MAX_LINE,
   ) {}
 
-  empurra(pedaco: string) {
-    let texto = pedaco
+  push(piece: string) {
+    let text = piece
     for (;;) {
-      const fim = texto.indexOf('\n')
-      if (fim === -1) {
+      const end = text.indexOf('\n')
+      if (end === -1) {
         if (this.descartando) return
-        this.resto += texto
+        this.resto += text
         if (this.resto.length > this.max) {
           this.resto = ''
           this.descartando = true
@@ -65,26 +65,26 @@ export class LeitorDeLinhas {
         }
         return
       }
-      const parte = texto.slice(0, fim)
-      texto = texto.slice(fim + 1)
+      const part = text.slice(0, end)
+      text = text.slice(end + 1)
       if (this.descartando) {
         this.descartando = false
         continue
       }
-      const linha = (this.resto + parte).replace(/\r$/, '')
+      const line = (this.resto + part).replace(/\r$/, '')
       this.resto = ''
-      if (linha.length > this.max) {
+      if (line.length > this.max) {
         this.aoLonga()
         continue
       }
-      if (linha.trim()) this.aoLinha(linha)
+      if (line.trim()) this.aoLinha(line)
     }
   }
 }
 
-export class PonteNotch {
-  private processo: ProcessoNotch | null = null
-  private estadoAtual: EstadoPonte = 'desligada'
+export class NotchBridge {
+  private processo: NotchProcess | null = null
+  private estadoAtual: BridgeState = 'desligada'
   private quedas = 0
   private ligadoEm = 0
   private cancelaEspera: (() => void) | null = null
@@ -98,7 +98,7 @@ export class PonteNotch {
   private readonly agora: () => number
   private readonly espera: (ms: number, fn: () => void) => () => void
 
-  constructor(private readonly deps: DepsPonte) {
+  constructor(private readonly deps: BridgeDeps) {
     this.agora = deps.agora ?? Date.now
     this.espera =
       deps.espera ??
@@ -108,19 +108,19 @@ export class PonteNotch {
       })
   }
 
-  get estado(): EstadoPonte {
+  get estado(): BridgeState {
     return this.estadoAtual
   }
 
-  liga() {
+  enable() {
     this.quedas = 0
     this.cancelaEspera?.()
     this.cancelaEspera = null
     if (this.processo) return
-    this.inicia()
+    this.start()
   }
 
-  desliga() {
+  disable() {
     this.cancelaEspera?.()
     this.cancelaEspera = null
     this.estadoAtual = 'desligada'
@@ -128,13 +128,13 @@ export class PonteNotch {
     this.processo = null
     if (p) {
       try {
-        p.escreve(writeNotch({ v: 1, tipo: 'encerrar' }))
+        p.write(writeNotch({ v: 1, tipo: 'encerrar' }))
       } catch {}
       p.encerra()
     }
   }
 
-  envia(m: NotchInput) {
+  send(m: NotchInput) {
     if (m.tipo === 'pedidos') {
       this.pedidos = new Map(m.lista.map((p) => [p.id, p]))
       for (const id of this.decidindo) if (!this.pedidos.has(id)) this.decidindo.delete(id)
@@ -150,69 +150,69 @@ export class PonteNotch {
     )
       this.ultimas.set(m.tipo, m)
     if (m.tipo === 'fala' && m.n === this.falando && m.estado !== 'enviando') this.falando = null
-    if (m.tipo === 'encerrar') return this.desliga()
+    if (m.tipo === 'encerrar') return this.disable()
     if (this.estadoAtual !== 'pronta') return
-    this.escreve(m)
+    this.write(m)
   }
 
-  resultado(id: string, resultado: NotchDecisionResult) {
+  result(id: string, result: NotchDecisionResult) {
     if (!this.decidindo.delete(id)) return
-    if (this.estadoAtual === 'pronta') this.escreve({ v: 1, tipo: 'decisao', id, resultado })
+    if (this.estadoAtual === 'pronta') this.write({ v: 1, tipo: 'decisao', id, resultado: result })
   }
 
-  private escreve(m: NotchInput) {
+  private write(m: NotchInput) {
     try {
-      this.processo?.escreve(writeNotch(m))
+      this.processo?.write(writeNotch(m))
     } catch {}
   }
 
-  private inicia() {
+  private start() {
     this.estadoAtual = 'ligando'
     this.ligadoEm = this.agora()
-    let p: ProcessoNotch
+    let p: NotchProcess
     try {
       p = this.deps.inicia()
-    } catch (erro) {
-      this.deps.registra(tr('notch.log.helperNoOpen', { erro: (erro as Error).message }))
+    } catch (error) {
+      this.deps.registra(tr('notch.log.helperNoOpen', { erro: (error as Error).message }))
       this.processo = null
-      this.caiu()
+      this.fell()
       return
     }
     this.processo = p
-    const leitor = new LeitorDeLinhas(
-      (linha) => this.recebe(linha),
+    const reader = new LineReader(
+      (line) => this.receive(line),
       () => this.deps.registra(tr('notch.log.longLine')),
     )
-    p.aoLer((pedaco) => {
-      if (this.processo === p) leitor.empurra(pedaco)
+    p.onRead((piece) => {
+      if (this.processo === p) reader.push(piece)
     })
-    p.aoSair(() => {
+    p.onExit(() => {
       if (this.processo !== p) return
       this.processo = null
-      this.caiu()
+      this.fell()
     })
   }
 
-  private caiu() {
+  private fell() {
     if (this.estadoAtual === 'desligada' || this.estadoAtual === 'desistiu') return
-    if (this.agora() - this.ligadoEm >= DE_PE_MS) this.quedas = 0
-    if (this.quedas >= RELIGA_MAX) {
+    if (this.agora() - this.ligadoEm >= STANDING_MS) this.quedas = 0
+    if (this.quedas >= RECONNECT_MAX) {
       this.estadoAtual = 'desistiu'
       this.deps.registra(tr('notch.log.helperDownAgain'))
       return
     }
-    const ms = RELIGA_ESPERAS_MS[this.quedas] ?? 4000
+    const ms = RECONNECT_WAITS_MS[this.quedas] ?? 4000
     this.quedas++
     this.estadoAtual = 'esperando'
-    this.deps.registra(tr('notch.log.helperDown', { quedas: this.quedas, max: RELIGA_MAX }))
+    this.deps.registra(tr('notch.log.helperDown', { quedas: this.quedas, max: RECONNECT_MAX }))
     this.cancelaEspera = this.espera(ms, () => {
       this.cancelaEspera = null
-      if (this.estadoAtual === 'esperando') this.inicia()
+      if (this.estadoAtual === 'esperando') this.start()
     })
   }
 
-  private recebe(linha: string) {
-    const r = readNotchOutput(linha)
+  private receive(line: string) {
+    const r = readNotchOutput(line)
     if (!r.ok) {
       this.deps.registra(
         r.motivo === 'versao_desconhecida'
@@ -226,12 +226,12 @@ export class PonteNotch {
       case 'pronto':
         if (!m.versoes.includes(NOTCH_VERSION)) {
           this.deps.registra(tr('notch.log.noVersion', { versao: NOTCH_VERSION }))
-          this.desliga()
+          this.disable()
           return
         }
         this.estadoAtual = 'pronta'
         this.falando = null
-        for (const u of this.ultimas.values()) this.escreve(u)
+        for (const u of this.ultimas.values()) this.write(u)
         return
       case 'erro':
         this.deps.registra(
@@ -249,16 +249,17 @@ export class PonteNotch {
         this.deps.aoReuniao?.(m)
         return
       case 'abrir':
-        if (m.id !== null && !this.pedidos.has(m.id)) return this.ignora(m.tipo)
+        if (m.id !== null && !this.pedidos.has(m.id)) return this.ignore(m.tipo)
         this.deps.aoAgir({ tipo: 'abrir', id: m.id })
         return
       case 'esconder':
         this.deps.aoAgir({ tipo: 'esconder' })
         return
       case 'responder': {
-        const pedido = this.pedidos.get(m.id)
-        if (!pedido) return this.ignora(m.tipo)
-        if (pedido.tipo !== 'pergunta' || m.opcao >= (pedido.opcoes?.length ?? 0)) return this.ignora(m.tipo)
+        const request = this.pedidos.get(m.id)
+        if (!request) return this.ignore(m.tipo)
+        if (request.tipo !== 'pergunta' || m.opcao >= (request.opcoes?.length ?? 0))
+          return this.ignore(m.tipo)
         if (this.decidindo.has(m.id)) {
           this.deps.registra(tr('notch.log.replyBusy'))
           return
@@ -277,18 +278,19 @@ export class PonteNotch {
         return
       case 'permitir':
       case 'recusar': {
-        const pedido = this.pedidos.get(m.id)
-        if (!pedido) return this.ignora(m.tipo)
-        if (m.versao !== pedido.versao) {
+        const request = this.pedidos.get(m.id)
+        if (!request) return this.ignore(m.tipo)
+        if (m.versao !== request.versao) {
           this.deps.registra(tr('notch.log.staleRequest', { tipo: m.tipo }))
-          const atual = this.ultimas.get('pedidos')
-          if (atual) this.escreve(atual)
+          const current = this.ultimas.get('pedidos')
+          if (current) this.write(current)
           return
         }
-        if ((pedido.tipo ?? 'aprovacao') !== 'aprovacao') return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
-        if (m.tipo === 'permitir' && pedido.risco === 'alto')
+        if ((request.tipo ?? 'aprovacao') !== 'aprovacao')
           return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
-        if (pedido.versao === VERSAO_AUSENTE) return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
+        if (m.tipo === 'permitir' && request.risco === 'alto')
+          return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
+        if (request.versao === ABSENT_VERSION) return this.deps.aoAgir({ tipo: 'abrir', id: m.id })
         if (this.decidindo.has(m.id)) {
           this.deps.registra(tr('notch.log.decisionBusy', { tipo: m.tipo }))
           return
@@ -300,37 +302,37 @@ export class PonteNotch {
     }
   }
 
-  private ignora(tipo: string) {
-    this.deps.registra(tr('notch.log.notInNotch', { tipo }))
+  private ignore(type: string) {
+    this.deps.registra(tr('notch.log.notInNotch', { tipo: type }))
   }
 }
 
-export interface DepsDecisao {
-  decide: (id: string, decisao: 'approved' | 'declined', versao: string) => Promise<NotchDecisionResult>
-  responde: (id: string, opcao: number) => Promise<NotchDecisionResult>
-  fala: (n: number, texto: string) => Promise<void>
-  resultado: (id: string, resultado: NotchDecisionResult) => void
+export interface DecisionDeps {
+  decide: (id: string, decision: 'approved' | 'declined', version: string) => Promise<NotchDecisionResult>
+  responde: (id: string, option: number) => Promise<NotchDecisionResult>
+  fala: (n: number, text: string) => Promise<void>
+  resultado: (id: string, result: NotchDecisionResult) => void
   recarrega: () => Promise<void>
   abre: (id: string | null) => void
   esconde?: () => void
-  registra: (texto: string) => void
+  registra: (text: string) => void
 }
 
-export async function levaAcaoDoNotch(
-  acao: AcaoNotch,
-  deps: DepsDecisao,
+export async function takesNotchAction(
+  action: NotchAction,
+  deps: DecisionDeps,
 ): Promise<NotchDecisionResult | null> {
-  if (acao.tipo === 'abrir') {
-    deps.abre(acao.id)
+  if (action.tipo === 'abrir') {
+    deps.abre(action.id)
     return null
   }
-  if (acao.tipo === 'esconder') {
+  if (action.tipo === 'esconder') {
     deps.esconde?.()
     return null
   }
-  if (acao.tipo === 'falar') {
+  if (action.tipo === 'falar') {
     try {
-      await deps.fala(acao.n, acao.texto)
+      await deps.fala(action.n, action.texto)
     } catch {
       deps.registra(tr('notch.log.speakFailed'))
     }
@@ -339,17 +341,17 @@ export async function levaAcaoDoNotch(
   let r: NotchDecisionResult
   try {
     r =
-      acao.tipo === 'responder'
-        ? await deps.responde(acao.id, acao.opcao)
-        : await deps.decide(acao.id, acao.tipo === 'permitir' ? 'approved' : 'declined', acao.versao)
+      action.tipo === 'responder'
+        ? await deps.responde(action.id, action.opcao)
+        : await deps.decide(action.id, action.tipo === 'permitir' ? 'approved' : 'declined', action.versao)
   } catch {
     r = 'erro'
   }
-  deps.resultado(acao.id, r)
+  deps.resultado(action.id, r)
   if (r === 'mudou') deps.registra(tr('notch.log.requestChanged'))
   if (r === 'erro') {
     deps.registra(tr('notch.log.decisionRefused'))
-    deps.abre(acao.id)
+    deps.abre(action.id)
   }
   try {
     await deps.recarrega()
@@ -359,38 +361,38 @@ export async function levaAcaoDoNotch(
   return r
 }
 
-export function processoDoAjudante(caminho: string): ProcessoNotch {
-  const filho = spawn(caminho, [], { stdio: ['pipe', 'pipe', 'ignore'], env: {}, shell: false })
-  let saiu = false
-  let aoSair: () => void = () => {}
-  const sai = () => {
-    if (saiu) return
-    saiu = true
-    aoSair()
+export function helperProcess(path: string): NotchProcess {
+  const child = spawn(path, [], { stdio: ['pipe', 'pipe', 'ignore'], env: {}, shell: false })
+  let left = false
+  let onExit: () => void = () => {}
+  const exit = () => {
+    if (left) return
+    left = true
+    onExit()
   }
-  filho.on('error', sai)
-  filho.on('exit', sai)
-  filho.stdin.on('error', () => {})
-  filho.stdout.setEncoding('utf8')
+  child.on('error', exit)
+  child.on('exit', exit)
+  child.stdin.on('error', () => {})
+  child.stdout.setEncoding('utf8')
   return {
-    escreve: (texto) => {
-      if (!saiu && filho.stdin.writable) filho.stdin.write(texto)
+    write: (text) => {
+      if (!left && child.stdin.writable) child.stdin.write(text)
     },
-    aoLer: (fn) => {
-      filho.stdout.on('data', fn)
+    onRead: (fn) => {
+      child.stdout.on('data', fn)
     },
-    aoSair: (fn) => {
-      aoSair = fn
-      if (saiu) fn()
+    onExit: (fn) => {
+      onExit = fn
+      if (left) fn()
     },
     encerra: () => {
-      filho.stdin.end()
-      filho.kill()
+      child.stdin.end()
+      child.kill()
     },
   }
 }
 
-export function notchLigado(o: {
+export function enabledNotch(o: {
   plataforma: string
   temAjudante: boolean
   escolha: boolean | null
@@ -402,31 +404,31 @@ export function notchLigado(o: {
   return false
 }
 
-export async function perguntaTemNotch(
-  caminho: string,
-  roda: (
-    caminho: string,
+export async function questionHasNotch(
+  path: string,
+  exec: (
+    path: string,
     args: string[],
-    opcoes: { timeout: number; env: Record<string, string> },
+    options: { timeout: number; env: Record<string, string> },
   ) => Promise<string> = (c, a, o) =>
-    new Promise((ok, falha) =>
-      execFile(c, a, { ...o, encoding: 'utf8' }, (erro, saida) => (erro ? falha(erro) : ok(saida))),
+    new Promise((ok, failure) =>
+      execFile(c, a, { ...o, encoding: 'utf8' }, (error, output) => (error ? failure(error) : ok(output))),
     ),
 ): Promise<boolean> {
   try {
-    return (await roda(caminho, ['--tem-notch'], { timeout: 3000, env: {} })).trim() === '1'
+    return (await exec(path, ['--tem-notch'], { timeout: 3000, env: {} })).trim() === '1'
   } catch {
     return false
   }
 }
 
-export function criaPonteNotch(
-  caminho: string,
-  deps: Omit<DepsPonte, 'inicia'>,
-  plataforma: string = process.platform,
-  janela?: () => ProcessoNotch,
-): PonteNotch | null {
-  if (plataforma === 'darwin') return new PonteNotch({ ...deps, inicia: () => processoDoAjudante(caminho) })
-  if (plataforma === 'win32' && janela) return new PonteNotch({ ...deps, inicia: janela })
+export function createNotchBridge(
+  path: string,
+  deps: Omit<BridgeDeps, 'inicia'>,
+  platform: string = process.platform,
+  window?: () => NotchProcess,
+): NotchBridge | null {
+  if (platform === 'darwin') return new NotchBridge({ ...deps, inicia: () => helperProcess(path) })
+  if (platform === 'win32' && window) return new NotchBridge({ ...deps, inicia: window })
   return null
 }

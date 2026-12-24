@@ -2,74 +2,71 @@ import type { AppSettings } from '@broto/types'
 import { compareSemver, type UpdateChannel, validChannel } from '@broto/types/versions'
 import type { ConfigApp } from '../config/config'
 
-export function maisNova(a: string, b: string) {
+export function newer(a: string, b: string) {
   return compareSemver(a, b) > 0
 }
 
-const VERSAO_SEGURA = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
+const SAFE_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/
 
-export function versaoSegura(v: string) {
-  if (!VERSAO_SEGURA.test(v)) throw new Error('versão inválida')
+export function safeVersion(v: string) {
+  if (!SAFE_VERSION.test(v)) throw new Error('versão inválida')
   return v
 }
 
-const limpa = (v: string) => v.replace(/^v/, '')
-const MAXIMO = 10
+const clear = (v: string) => v.replace(/^v/, '')
+const MAXIMUM = 10
 
-export function valeInstalar(versao: string, atual: string, recusadas: readonly string[]) {
-  return maisNova(versao, atual) && !recusadas.map(limpa).includes(limpa(versao))
+export function validInstall(version: string, current: string, declined: readonly string[]) {
+  return newer(version, current) && !declined.map(clear).includes(clear(version))
 }
 
-export function recusa(recusadas: readonly string[], versao: string) {
-  const v = limpa(versao)
-  return [...recusadas.map(limpa).filter((x) => x !== v), v].slice(-MAXIMO)
+export function reject(declined: readonly string[], version: string) {
+  const v = clear(version)
+  return [...declined.map(clear).filter((x) => x !== v), v].slice(-MAXIMUM)
 }
 
-export function aceitaDeNovo(recusadas: readonly string[], versao: string) {
-  const v = limpa(versao)
-  return recusadas.map(limpa).filter((x) => x !== v)
+export function acceptAgain(declined: readonly string[], version: string) {
+  const v = clear(version)
+  return declined.map(clear).filter((x) => x !== v)
 }
 
-export function recusasValendo(recusadas: readonly string[], atual: string) {
-  return recusadas.map(limpa).filter((x) => maisNova(x, atual))
+export function rejectValid(declined: readonly string[], current: string) {
+  return declined.map(clear).filter((x) => newer(x, current))
 }
 
-export function desfeitaDepoisDeTentar<T extends { de: string }>(desfeita: T | null, versao: string) {
-  return desfeita && limpa(desfeita.de) === limpa(versao) ? null : desfeita
+export function undoneAfterTrying<T extends { de: string }>(undone: T | null, version: string) {
+  return undone && clear(undone.de) === clear(version) ? null : undone
 }
 
-interface LancamentoGithub {
+interface GithubRelease {
   tag_name?: unknown
   draft?: unknown
   prerelease?: unknown
 }
 
-export function escolheLancamento<T extends LancamentoGithub>(
-  lista: readonly T[],
-  canal: UpdateChannel,
-): T | null {
-  let melhor: T | null = null
-  for (const r of lista) {
+export function chooseRelease<T extends GithubRelease>(list: readonly T[], channel: UpdateChannel): T | null {
+  let best: T | null = null
+  for (const r of list) {
     if (r.draft === true || typeof r.tag_name !== 'string') continue
     if (!/^v?\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(r.tag_name)) continue
-    if (canal !== 'beta' && (r.prerelease === true || r.tag_name.includes('-'))) continue
-    if (!melhor || compareSemver(r.tag_name, String(melhor.tag_name)) > 0) melhor = r
+    if (channel !== 'beta' && (r.prerelease === true || r.tag_name.includes('-'))) continue
+    if (!best || compareSemver(r.tag_name, String(best.tag_name)) > 0) best = r
   }
-  return melhor
+  return best
 }
 
-export function ajustaAtualizacao(
-  atual: ConfigApp['atualizacao'],
-  pedido: NonNullable<AppSettings['atualizacao']>,
+export function adjustUpdate(
+  current: ConfigApp['atualizacao'],
+  request: NonNullable<AppSettings['atualizacao']>,
 ): ConfigApp['atualizacao'] {
-  const novoCanal = validChannel(pedido.canal) ? pedido.canal : atual.canal
+  const newChannel = validChannel(request.canal) ? request.canal : current.canal
   return {
-    ...atual,
-    canal: novoCanal,
-    ...(typeof pedido.automatica === 'boolean' ? { automatica: pedido.automatica } : {}),
-    ...(novoCanal !== atual.canal ? { disponivel: null } : {}),
-    ...(pedido.desfeitaAvisada === true && atual.desfeita
-      ? { desfeita: { ...atual.desfeita, avisada: true } }
+    ...current,
+    canal: newChannel,
+    ...(typeof request.automatica === 'boolean' ? { automatica: request.automatica } : {}),
+    ...(newChannel !== current.canal ? { disponivel: null } : {}),
+    ...(request.desfeitaAvisada === true && current.desfeita
+      ? { desfeita: { ...current.desfeita, avisada: true } }
       : {}),
   }
 }

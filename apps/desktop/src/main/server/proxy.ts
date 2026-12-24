@@ -1,7 +1,7 @@
-export function confiaNoProxy(tipo: string): boolean {
-  return tipo === 'tailscale' || tipo === 'funnel'
+export function trustProxy(type: string): boolean {
+  return type === 'tailscale' || type === 'funnel'
 }
 
-export function entradaLocalLigada(tipo: string): boolean {
-  return tipo === 'local'
+export function localSignInEnabled(type: string): boolean {
+  return type === 'local'
 }

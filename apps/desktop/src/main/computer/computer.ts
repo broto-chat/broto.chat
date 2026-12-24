@@ -4,21 +4,21 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
-import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
+import { type AppMachine, config, decrypt, save } from '../config/config'
 import { tr } from '../i18n'
-import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../server/localServer'
+import { clearOrphans, note, program, take, terminalPath } from '../server/localServer'
 
-export type EstadoPermissao = 'sim' | 'nao' | 'talvez'
+export type PermissionState = 'sim' | 'nao' | 'talvez'
 
-export interface Permissao {
+export interface Permission {
   id: string
   nome: string
   para: string
-  estado: EstadoPermissao
+  estado: PermissionState
   dica?: string
 }
 
-export interface Atividade {
+export interface Activity {
   em: number
   tipo: 'app' | 'uso' | 'servidor' | 'copia' | 'atualizacao' | 'erro'
   texto: string
@@ -26,19 +26,19 @@ export interface Atividade {
   workspaceId?: string
 }
 
-const atividade: Atividade[] = []
-let avisaPagina: () => void = () => {}
-export const aoMudar = (f: () => void) => {
-  avisaPagina = f
+const activity: Activity[] = []
+let notifyPage: () => void = () => {}
+export const onChange = (f: () => void) => {
+  notifyPage = f
 }
-export function registra(a: Omit<Atividade, 'em'>) {
-  atividade.unshift({ ...a, em: Date.now() })
-  atividade.length = Math.min(atividade.length, 300)
-  avisaPagina()
+export function register(a: Omit<Activity, 'em'>) {
+  activity.unshift({ ...a, em: Date.now() })
+  activity.length = Math.min(activity.length, 300)
+  notifyPage()
 }
-export const atividadeRecente = () => atividade.slice(0, 200)
+export const recentActivity = () => activity.slice(0, 200)
 
-const MAC_AJUSTES: Record<string, string> = {
+const MAC_SETTINGS: Record<string, string> = {
   tela: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
   audio: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture',
   acessibilidade: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
@@ -48,10 +48,10 @@ const MAC_AJUSTES: Record<string, string> = {
   login: 'x-apple.systempreferences:com.apple.preferences.users',
 }
 
-const status = (s: string): EstadoPermissao =>
+const status = (s: string): PermissionState =>
   s === 'granted' ? 'sim' : s === 'not-determined' ? 'talvez' : 'nao'
 
-function temDisco(): EstadoPermissao {
+function hasDisk(): PermissionState {
   try {
     readdirSync(join(homedir(), 'Library', 'Safari'))
     return 'sim'
@@ -60,27 +60,27 @@ function temDisco(): EstadoPermissao {
   }
 }
 
-const ajudanteSom = () => join(process.resourcesPath ?? '', 'broto-som')
+const soundHelper = () => join(process.resourcesPath ?? '', 'broto-som')
 
-let audioLido: { em: number; estado: EstadoPermissao | null } | null = null
-function temAudioDoSistema(fresco = false): EstadoPermissao | null {
-  if (!fresco && audioLido && Date.now() - audioLido.em < 10_000) return audioLido.estado
-  const bin = ajudanteSom()
-  let estado: EstadoPermissao | null = null
+let readAudio: { em: number; estado: PermissionState | null } | null = null
+function hasSystemAudio(fresco = false): PermissionState | null {
+  if (!fresco && readAudio && Date.now() - readAudio.em < 10_000) return readAudio.estado
+  const bin = soundHelper()
+  let state: PermissionState | null = null
   if (existsSync(bin))
     try {
       const r = execFileSync(bin, ['--permissao'], { timeout: 2000, encoding: 'utf8' }).trim()
-      estado = r === 'permitido' ? 'sim' : r === 'negado' ? 'nao' : 'talvez'
+      state = r === 'permitido' ? 'sim' : r === 'negado' ? 'nao' : 'talvez'
     } catch {
-      estado = null
+      state = null
     }
-  audioLido = { em: Date.now(), estado }
-  return estado
+  readAudio = { em: Date.now(), estado: state }
+  return state
 }
 
-function provaAudioDoSistema(): Promise<void> {
+function systemAudioProof(): Promise<void> {
   return new Promise((ok) => {
-    const bin = ajudanteSom()
+    const bin = soundHelper()
     if (!existsSync(bin)) return ok()
     const p = spawn(bin, [], { stdio: 'pipe' })
     p.on('error', () => ok())
@@ -94,8 +94,8 @@ function provaAudioDoSistema(): Promise<void> {
   })
 }
 
-let ferramentas: { nome: string; caminho: string | null }[] = []
-const PROGRAMAS = [
+let tools: { nome: string; caminho: string | null }[] = []
+const PROGRAMS = [
   'claude',
   'codex',
   'git',
@@ -110,9 +110,9 @@ const PROGRAMAS = [
   'import',
 ]
 
-export async function atualizaFerramentas() {
-  const path = await pathDoTerminal()
-  const acha = (p: string) =>
+export async function updateTools() {
+  const path = await terminalPath()
+  const find = (p: string) =>
     new Promise<string | null>((ok) =>
       execFile(
         process.platform === 'win32' ? 'where' : 'which',
@@ -121,14 +121,14 @@ export async function atualizaFerramentas() {
         (e, s) => ok(e ? null : String(s).trim().split(/\r?\n/)[0] || null),
       ),
     )
-  const lista = PROGRAMAS.filter((p) => process.platform === 'linux' || !['xdotool', 'import'].includes(p))
-  ferramentas = await Promise.all(lista.map(async (nome) => ({ nome, caminho: await acha(nome) })))
-  return ferramentas
+  const list = PROGRAMS.filter((p) => process.platform === 'linux' || !['xdotool', 'import'].includes(p))
+  tools = await Promise.all(list.map(async (name) => ({ nome: name, caminho: await find(name) })))
+  return tools
 }
-export const ferramentasConhecidas = () => ferramentas
+export const knownTools = () => tools
 
-export function permissoes(): Permissao[] {
-  const audio = process.platform === 'darwin' ? temAudioDoSistema() : null
+export function permissions(): Permission[] {
+  const audio = process.platform === 'darwin' ? hasSystemAudio() : null
   if (process.platform === 'darwin')
     return [
       {
@@ -147,7 +147,7 @@ export function permissoes(): Permissao[] {
         id: 'disco',
         nome: tr('perm.disco.nome'),
         para: tr('perm.disco.para'),
-        estado: temDisco(),
+        estado: hasDisk(),
       },
       {
         id: 'notificacoes',
@@ -174,7 +174,7 @@ export function permissoes(): Permissao[] {
     ]
   if (process.platform === 'linux') {
     const x11 = Boolean(process.env.DISPLAY) && process.env.XDG_SESSION_TYPE !== 'wayland'
-    const tem = (n: string) => Boolean(ferramentas.find((f) => f.nome === n)?.caminho)
+    const has = (n: string) => Boolean(tools.find((f) => f.nome === n)?.caminho)
     return [
       {
         id: 'x11',
@@ -187,7 +187,7 @@ export function permissoes(): Permissao[] {
         id: 'xdotool',
         nome: tr('perm.xdo.nome'),
         para: tr('perm.xdo.para'),
-        estado: tem('xdotool') && tem('import') ? 'sim' : 'nao',
+        estado: has('xdotool') && has('import') ? 'sim' : 'nao',
         dica: 'sudo apt install xdotool imagemagick',
       },
     ]
@@ -195,138 +195,140 @@ export function permissoes(): Permissao[] {
   return []
 }
 
-export async function pedePermissao(id: string) {
+export async function requestPermission(id: string) {
   if (process.platform !== 'darwin') return
   if (id === 'tela') {
     await desktopCapturer
       .getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } })
       .catch(() => {})
     if (systemPreferences.getMediaAccessStatus('screen') !== 'granted')
-      await shell.openExternal(MAC_AJUSTES.tela as string)
+      await shell.openExternal(MAC_SETTINGS.tela as string)
   } else if (id === 'acessibilidade') {
     if (!systemPreferences.isTrustedAccessibilityClient(true))
-      await shell.openExternal(MAC_AJUSTES.acessibilidade as string)
+      await shell.openExternal(MAC_SETTINGS.acessibilidade as string)
   } else if (id === 'microfone') {
     const ok = await systemPreferences.askForMediaAccess('microphone')
-    if (!ok) await shell.openExternal(MAC_AJUSTES.microfone as string)
+    if (!ok) await shell.openExternal(MAC_SETTINGS.microfone as string)
   } else if (id === 'audio') {
-    await provaAudioDoSistema()
-    if (temAudioDoSistema(true) !== 'sim') await shell.openExternal(MAC_AJUSTES.audio as string)
+    await systemAudioProof()
+    if (hasSystemAudio(true) !== 'sim') await shell.openExternal(MAC_SETTINGS.audio as string)
   } else if (id === 'notificacoes') {
     new Notification({ title: 'broto.chat', body: tr('perm.notif.test') }).show()
-  } else if (MAC_AJUSTES[id]) await shell.openExternal(MAC_AJUSTES[id] as string)
-  registra({
+  } else if (MAC_SETTINGS[id]) await shell.openExternal(MAC_SETTINGS[id] as string)
+  register({
     tipo: 'app',
-    texto: tr('perm.log.asked', { nome: permissoes().find((p) => p.id === id)?.nome ?? id }),
+    texto: tr('perm.log.asked', { nome: permissions().find((p) => p.id === id)?.nome ?? id }),
   })
 }
 
-export const abreAjustesDoSistema = (id: string) =>
-  process.platform === 'darwin' && MAC_AJUSTES[id] ? shell.openExternal(MAC_AJUSTES[id] as string) : undefined
+export const openSystemSettings = (id: string) =>
+  process.platform === 'darwin' && MAC_SETTINGS[id]
+    ? shell.openExternal(MAC_SETTINGS[id] as string)
+    : undefined
 
-const conectores = new Map<string, ChildProcess>()
-const ultimoUso = new Map<string, { agente: string; acao: string; em: number }>()
-const chave = (m: Pick<MaquinaDoApp, 'servidor' | 'workspaceId'>) => `${m.servidor}|${m.workspaceId}`
-const raizComputador = () => join(app.getPath('userData'), 'computador')
+const connectors = new Map<string, ChildProcess>()
+const lastUsage = new Map<string, { agente: string; acao: string; em: number }>()
+const key = (m: Pick<AppMachine, 'servidor' | 'workspaceId'>) => `${m.servidor}|${m.workspaceId}`
+const computerRoot = () => join(app.getPath('userData'), 'computador')
 
-export function emUso() {
-  const agora = Date.now()
-  return [...ultimoUso.entries()]
-    .filter(([, u]) => agora - u.em < 15_000)
+export function inUsage() {
+  const now = Date.now()
+  return [...lastUsage.entries()]
+    .filter(([, u]) => now - u.em < 15_000)
     .map(([k, u]) => ({ workspaceId: k.split('|')[1] as string, ...u }))
 }
 
-export async function ligaConector(m: MaquinaDoApp) {
-  desligaConector(m)
-  const raiz = raizComputador()
-  mkdirSync(raiz, { recursive: true })
-  const [cmd, base] = programa('broto-maquina', 'maquina')
-  const p = spawn(cmd, [...base, '--servidor', m.servidor, '--raiz', raiz, '--computador'], {
-    env: { ...process.env, PATH: await pathDoTerminal(), BROTO_TOKEN: decifra(m.token) },
+export async function enableConnector(m: AppMachine) {
+  disableConnector(m)
+  const root = computerRoot()
+  mkdirSync(root, { recursive: true })
+  const [cmd, base] = program('broto-maquina', 'maquina')
+  const p = spawn(cmd, [...base, '--servidor', m.servidor, '--raiz', root, '--computador'], {
+    env: { ...process.env, PATH: await terminalPath(), BROTO_TOKEN: decrypt(m.token) },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   })
-  conectores.set(chave(m), p)
-  anota(p.pid)
-  const linhas = createInterface({ input: p.stdout as NodeJS.ReadableStream })
-  linhas.on('line', (l) => {
+  connectors.set(key(m), p)
+  note(p.pid)
+  const lines = createInterface({ input: p.stdout as NodeJS.ReadableStream })
+  lines.on('line', (l) => {
     if (!l.startsWith('@uso ')) return
     try {
       const u = JSON.parse(l.slice(5)) as { agente: string; acao: string; em: number }
-      ultimoUso.set(chave(m), u)
-      registra({ tipo: 'uso', texto: u.acao, agente: u.agente, workspaceId: m.workspaceId })
+      lastUsage.set(key(m), u)
+      register({ tipo: 'uso', texto: u.acao, agente: u.agente, workspaceId: m.workspaceId })
     } catch {}
   })
   p.stderr?.on('data', (d) => {
     const t = String(d).trim()
     if (t)
-      registra({
+      register({
         tipo: 'erro',
         texto: tr('machine.log.output', { nome: m.workspaceNome, texto: t.slice(0, 200) }),
       })
   })
-  p.on('exit', (codigo) => {
-    tira(p.pid)
-    if (conectores.get(chave(m)) !== p) return
-    conectores.delete(chave(m))
-    registra({
+  p.on('exit', (code) => {
+    take(p.pid)
+    if (connectors.get(key(m)) !== p) return
+    connectors.delete(key(m))
+    register({
       tipo: 'app',
-      texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: codigo ?? '?' }),
+      texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: code ?? '?' }),
     })
     setTimeout(() => {
-      const atual = config().maquinas.find((x) => chave(x) === chave(m))
-      if (atual?.ligada && !conectores.has(chave(m))) ligaConector(atual).catch(() => {})
+      const current = config().maquinas.find((x) => key(x) === key(m))
+      if (current?.ligada && !connectors.has(key(m))) enableConnector(current).catch(() => {})
     }, 10_000)
   })
-  registra({ tipo: 'app', texto: tr('machine.log.allowed', { nome: m.workspaceNome }) })
+  register({ tipo: 'app', texto: tr('machine.log.allowed', { nome: m.workspaceNome }) })
 }
 
-export function desligaConector(m: Pick<MaquinaDoApp, 'servidor' | 'workspaceId'>) {
-  const p = conectores.get(chave(m))
-  conectores.delete(chave(m))
-  ultimoUso.delete(chave(m))
+export function disableConnector(m: Pick<AppMachine, 'servidor' | 'workspaceId'>) {
+  const p = connectors.get(key(m))
+  connectors.delete(key(m))
+  lastUsage.delete(key(m))
   p?.kill()
 }
 
-export const conectorLigado = (m: MaquinaDoApp) => conectores.has(chave(m))
+export const enabledConnector = (m: AppMachine) => connectors.has(key(m))
 
-export async function ligaMaquinasSalvas() {
-  await limpaOrfaos()
-  for (const m of config().maquinas) if (m.ligada) await ligaConector(m).catch(() => {})
+export async function enableSavedMachines() {
+  await clearOrphans()
+  for (const m of config().maquinas) if (m.ligada) await enableConnector(m).catch(() => {})
 }
 
-export function paraTodas() {
+export function toAll() {
   const ms = config().maquinas.map((m) => ({ ...m, ligada: false }))
-  for (const m of ms) desligaConector(m)
-  salva({ maquinas: ms })
-  registra({ tipo: 'app', texto: tr('machine.log.stoppedByYou') })
+  for (const m of ms) disableConnector(m)
+  save({ maquinas: ms })
+  register({ tipo: 'app', texto: tr('machine.log.stoppedByYou') })
 }
 
-export function guardaMaquina(m: MaquinaDoApp) {
-  const outras = config().maquinas.filter((x) => chave(x) !== chave(m))
-  salva({ maquinas: [...outras, m] })
-  if (m.ligada) return ligaConector(m)
-  desligaConector(m)
+export function saveMachine(m: AppMachine) {
+  const other = config().maquinas.filter((x) => key(x) !== key(m))
+  save({ maquinas: [...other, m] })
+  if (m.ligada) return enableConnector(m)
+  disableConnector(m)
   return Promise.resolve()
 }
 
-export function esqueceMaquina(servidor: string, workspaceId: string) {
-  desligaConector({ servidor, workspaceId })
-  salva({ maquinas: config().maquinas.filter((x) => chave(x) !== chave({ servidor, workspaceId })) })
+export function forgetMachine(server: string, workspaceId: string) {
+  disableConnector({ servidor: server, workspaceId })
+  save({ maquinas: config().maquinas.filter((x) => key(x) !== key({ servidor: server, workspaceId })) })
 }
 
-export const encerraConectores = () => {
-  for (const p of conectores.values()) p.kill()
-  conectores.clear()
+export const endConnectors = () => {
+  for (const p of connectors.values()) p.kill()
+  connectors.clear()
 }
 
-let bloqueio: number | null = null
-export function naoDorme(trabalhando: boolean) {
-  const quer = config().naoDormir && (trabalhando || emUso().length > 0)
-  if (quer && bloqueio === null) bloqueio = powerSaveBlocker.start('prevent-app-suspension')
-  else if (!quer && bloqueio !== null) {
-    powerSaveBlocker.stop(bloqueio)
-    bloqueio = null
+let block: number | null = null
+export function preventSleep(working: boolean) {
+  const wants = config().naoDormir && (working || inUsage().length > 0)
+  if (wants && block === null) block = powerSaveBlocker.start('prevent-app-suspension')
+  else if (!wants && block !== null) {
+    powerSaveBlocker.stop(block)
+    block = null
   }
 }
-export const acordado = () => bloqueio !== null
+export const awake = () => block !== null

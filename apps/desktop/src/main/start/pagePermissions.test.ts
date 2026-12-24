@@ -6,8 +6,8 @@ import { join } from 'node:path'
 // "display-capture". Denied here, the meeting only hears the microphone and macOS never even asks.
 test('the Broto page can request system audio (display-capture)', () => {
   const main = readFileSync(join(import.meta.dir, 'main.ts'), 'utf8')
-  const lista = main.match(/const PERMISSOES_DA_PAGINA: string\[\] = \[([^\]]*)\]/)?.[1] ?? ''
-  expect(lista).toContain("'display-capture'")
-  expect(lista).toContain("'media'")
-  expect(main).toContain('PERMISSOES_DA_PAGINA.includes(permissao)')
+  const list = main.match(/const PAGE_PERMISSIONS: string\[\] = \[([^\]]*)\]/)?.[1] ?? ''
+  expect(list).toContain("'display-capture'")
+  expect(list).toContain("'media'")
+  expect(main).toContain('PAGE_PERMISSIONS.includes(permission)')
 })

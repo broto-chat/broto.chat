@@ -10,24 +10,24 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { $ } from 'bun'
-import { ARCHS_MAC, chaveDaNotarizacao } from './notarizaMac'
+import { ARCHS_MAC, notarizationKey } from './notarizaMac'
 
-const aqui = resolve(import.meta.dir, '..')
-const build = join(aqui, 'build')
-const recursos = join(aqui, 'resources')
-const pkg = JSON.parse(readFileSync(join(aqui, 'package.json'), 'utf8')) as {
+const here = resolve(import.meta.dir, '..')
+const build = join(here, 'build')
+const resources = join(here, 'resources')
+const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8')) as {
   version: string
   productName: string
   description: string
 }
 
-export const nomesDosInstaladores = (versao: string) => ({
-  windows: `broto.chat-${versao}-windows-x64-setup.exe`,
-  mac: (arch: string) => `broto.chat-${versao}-mac-${arch}.dmg`,
-  linux: `broto.chat-${versao}-linux-amd64.deb`,
+export const installerNames = (version: string) => ({
+  windows: `broto.chat-${version}-windows-x64-setup.exe`,
+  mac: (arch: string) => `broto.chat-${version}-mac-${arch}.dmg`,
+  linux: `broto.chat-${version}-linux-amd64.deb`,
 })
 
-const entreAspasNsis = (t: string) => `"${t.replace(/\$/g, '$$$$').replace(/"/g, '$\\"')}"`
+const nsisQuoted = (t: string) => `"${t.replace(/\$/g, '$$$$').replace(/"/g, '$\\"')}"`
 
 export function scriptNsis(o: {
   versao: string
@@ -35,28 +35,28 @@ export function scriptNsis(o: {
   icone: string
   saida: string
 }): string {
-  const nome = 'broto.chat'
-  const chave = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\broto.chat'
-  const versaoComQuatroNumeros = `${o.versao.split('-')[0]}.0`
+  const name = 'broto.chat'
+  const key = 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\broto.chat'
+  const versionWithFourNumbers = `${o.versao.split('-')[0]}.0`
   return `Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
 RequestExecutionLevel user
-Name ${entreAspasNsis(nome)}
-OutFile ${entreAspasNsis(o.saida)}
+Name ${nsisQuoted(name)}
+OutFile ${nsisQuoted(o.saida)}
 InstallDir "$LOCALAPPDATA\\Programs\\broto.chat"
-BrandingText ${entreAspasNsis(`${nome} ${o.versao}`)}
-VIProductVersion ${entreAspasNsis(versaoComQuatroNumeros)}
-VIAddVersionKey "ProductName" ${entreAspasNsis(nome)}
-VIAddVersionKey "ProductVersion" ${entreAspasNsis(o.versao)}
-VIAddVersionKey "FileVersion" ${entreAspasNsis(o.versao)}
-VIAddVersionKey "FileDescription" ${entreAspasNsis(`${nome} installer`)}
-VIAddVersionKey "CompanyName" ${entreAspasNsis(nome)}
-VIAddVersionKey "LegalCopyright" ${entreAspasNsis('broto.chat · AGPL-3.0')}
+BrandingText ${nsisQuoted(`${name} ${o.versao}`)}
+VIProductVersion ${nsisQuoted(versionWithFourNumbers)}
+VIAddVersionKey "ProductName" ${nsisQuoted(name)}
+VIAddVersionKey "ProductVersion" ${nsisQuoted(o.versao)}
+VIAddVersionKey "FileVersion" ${nsisQuoted(o.versao)}
+VIAddVersionKey "FileDescription" ${nsisQuoted(`${name} installer`)}
+VIAddVersionKey "CompanyName" ${nsisQuoted(name)}
+VIAddVersionKey "LegalCopyright" ${nsisQuoted('broto.chat · AGPL-3.0')}
 
 !include "MUI2.nsh"
-!define MUI_ICON ${entreAspasNsis(o.icone)}
-!define MUI_UNICON ${entreAspasNsis(o.icone)}
+!define MUI_ICON ${nsisQuoted(o.icone)}
+!define MUI_UNICON ${nsisQuoted(o.icone)}
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\\app\\broto.chat.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "$(RunNow)"
@@ -87,21 +87,21 @@ Section "broto.chat" principal
   RMDir /r "$INSTDIR\\app.anterior"
   RMDir /r "$INSTDIR\\app.quebrada"
   SetOutPath "$INSTDIR\\app"
-  File /r ${entreAspasNsis(`${o.pastaDoAppEmpacotado}${o.pastaDoAppEmpacotado.includes('/') ? '/' : '\\'}*`)}
+  File /r ${nsisQuoted(`${o.pastaDoAppEmpacotado}${o.pastaDoAppEmpacotado.includes('/') ? '/' : '\\'}*`)}
   SetOutPath "$INSTDIR"
-  File /oname=broto.ico ${entreAspasNsis(o.icone)}
+  File /oname=broto.ico ${nsisQuoted(o.icone)}
   WriteUninstaller "$INSTDIR\\Desinstalar broto.chat.exe"
   CreateShortcut "$SMPROGRAMS\\broto.chat.lnk" "$INSTDIR\\app\\broto.chat.exe" "" "$INSTDIR\\broto.ico" 0
   CreateShortcut "$DESKTOP\\broto.chat.lnk" "$INSTDIR\\app\\broto.chat.exe" "" "$INSTDIR\\broto.ico" 0
-  WriteRegStr HKCU "${chave}" "DisplayName" ${entreAspasNsis(nome)}
-  WriteRegStr HKCU "${chave}" "DisplayVersion" ${entreAspasNsis(o.versao)}
-  WriteRegStr HKCU "${chave}" "Publisher" ${entreAspasNsis(nome)}
-  WriteRegStr HKCU "${chave}" "DisplayIcon" "$INSTDIR\\broto.ico"
-  WriteRegStr HKCU "${chave}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${chave}" "UninstallString" '"$INSTDIR\\Desinstalar broto.chat.exe"'
-  WriteRegStr HKCU "${chave}" "URLInfoAbout" "https://github.com/broto-chat/broto.chat"
-  WriteRegDWORD HKCU "${chave}" "NoModify" 1
-  WriteRegDWORD HKCU "${chave}" "NoRepair" 1
+  WriteRegStr HKCU "${key}" "DisplayName" ${nsisQuoted(name)}
+  WriteRegStr HKCU "${key}" "DisplayVersion" ${nsisQuoted(o.versao)}
+  WriteRegStr HKCU "${key}" "Publisher" ${nsisQuoted(name)}
+  WriteRegStr HKCU "${key}" "DisplayIcon" "$INSTDIR\\broto.ico"
+  WriteRegStr HKCU "${key}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${key}" "UninstallString" '"$INSTDIR\\Desinstalar broto.chat.exe"'
+  WriteRegStr HKCU "${key}" "URLInfoAbout" "https://github.com/broto-chat/broto.chat"
+  WriteRegDWORD HKCU "${key}" "NoModify" 1
+  WriteRegDWORD HKCU "${key}" "NoRepair" 1
 SectionEnd
 
 ; uninstalling removes the program and the shortcuts; the data (%APPDATA%\\broto.chat) stays
@@ -115,20 +115,20 @@ Section "Uninstall"
   Delete "$INSTDIR\\broto.ico"
   Delete "$INSTDIR\\Desinstalar broto.chat.exe"
   RMDir "$INSTDIR"
-  DeleteRegKey HKCU "${chave}"
+  DeleteRegKey HKCU "${key}"
 SectionEnd
 `
 }
 
-export function controlDeb(versao: string, tamanhoKb: number): string {
+export function controlDeb(version: string, sizeKb: number): string {
   return `Package: broto-chat
-Version: ${versao}
+Version: ${version}
 Section: utils
 Priority: optional
 Architecture: amd64
 Maintainer: broto.chat <noreply@broto.chat>
 Homepage: https://github.com/broto-chat/broto.chat
-Installed-Size: ${tamanhoKb}
+Installed-Size: ${sizeKb}
 Depends: libgtk-3-0 | libgtk-3-0t64, libnss3, libxss1, libxtst6, libgbm1, libasound2 | libasound2t64, xdg-utils
 Recommends: libsecret-1-0, xdotool, imagemagick
 Description: ${pkg.description}
@@ -150,24 +150,29 @@ StartupWMClass=broto.chat
 `
 
 async function windows() {
-  const versao = pkg.version
-  const pasta = join(build, 'pacote', 'broto.chat-win32-x64')
-  if (!existsSync(join(pasta, 'broto.chat.exe')))
+  const version = pkg.version
+  const folder = join(build, 'pacote', 'broto.chat-win32-x64')
+  if (!existsSync(join(folder, 'broto.chat.exe')))
     throw new Error('missing the Windows app: run PLATAFORMA=windows ARCH=x64 bun run scripts/empacota.ts')
-  const saida = join(build, nomesDosInstaladores(versao).windows)
+  const output = join(build, installerNames(version).windows)
   const nsi = join(build, 'instalador-windows.nsi')
   writeFileSync(
     nsi,
-    scriptNsis({ versao, pastaDoAppEmpacotado: pasta, icone: join(recursos, 'broto.ico'), saida }),
+    scriptNsis({
+      versao: version,
+      pastaDoAppEmpacotado: folder,
+      icone: join(resources, 'broto.ico'),
+      saida: output,
+    }),
   )
-  rmSync(saida, { force: true })
+  rmSync(output, { force: true })
   await $`makensis -V2 -INPUTCHARSET UTF8 ${nsi}`
-  console.log(`pronto: ${saida}`)
+  console.log(`pronto: ${output}`)
 }
 
-async function mac(identidade: string) {
-  const versao = pkg.version
-  const chave = identidade !== '-' ? chaveDaNotarizacao() : null
+async function mac(identity: string) {
+  const version = pkg.version
+  const key = identity !== '-' ? notarizationKey() : null
   for (const arch of ARCHS_MAC) {
     const app = join(build, 'pacote', `broto.chat-darwin-${arch}`, 'broto.chat.app')
     if (!existsSync(app)) throw new Error(`missing the Mac app ${arch}: run empacota.ts`)
@@ -176,13 +181,13 @@ async function mac(identidade: string) {
     mkdirSync(palco, { recursive: true })
     await $`ditto ${app} ${join(palco, 'broto.chat.app')}`
     symlinkSync('/Applications', join(palco, 'Applications'))
-    const dmg = join(build, nomesDosInstaladores(versao).mac(arch))
+    const dmg = join(build, installerNames(version).mac(arch))
     rmSync(dmg, { force: true })
     await $`hdiutil create -volname broto.chat -srcfolder ${palco} -fs HFS+ -format UDZO -ov ${dmg}`
     rmSync(palco, { recursive: true, force: true })
-    if (identidade !== '-') await $`codesign --force --sign ${identidade} --timestamp ${dmg}`
-    if (chave) {
-      const r = await $`xcrun notarytool submit ${dmg} ${chave} --wait --timeout 1h --output-format json`
+    if (identity !== '-') await $`codesign --force --sign ${identity} --timestamp ${dmg}`
+    if (key) {
+      const r = await $`xcrun notarytool submit ${dmg} ${key} --wait --timeout 1h --output-format json`
         .nothrow()
         .quiet()
       if (!r.stdout.toString().includes('"Accepted"'))
@@ -195,24 +200,24 @@ async function mac(identidade: string) {
 }
 
 async function linux() {
-  const versao = pkg.version
-  const pasta = join(build, 'pacote', 'broto.chat-linux-x64')
-  if (!existsSync(join(pasta, 'broto.chat')))
+  const version = pkg.version
+  const folder = join(build, 'pacote', 'broto.chat-linux-x64')
+  if (!existsSync(join(folder, 'broto.chat')))
     throw new Error('missing the Linux app: run PLATAFORMA=linux ARCH=x64 bun run scripts/empacota.ts')
-  const raiz = join(build, 'deb')
-  rmSync(raiz, { recursive: true, force: true })
-  cpSync(pasta, join(raiz, 'opt', 'broto.chat'), { recursive: true, verbatimSymlinks: true })
-  mkdirSync(join(raiz, 'usr', 'bin'), { recursive: true })
-  symlinkSync('/opt/broto.chat/broto.chat', join(raiz, 'usr', 'bin', 'broto.chat'))
-  mkdirSync(join(raiz, 'usr', 'share', 'applications'), { recursive: true })
-  writeFileSync(join(raiz, 'usr', 'share', 'applications', 'broto.chat.desktop'), DESKTOP)
-  const icones = join(raiz, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps')
-  mkdirSync(icones, { recursive: true })
-  cpSync(join(recursos, 'icon.png'), join(icones, 'broto.chat.png'))
-  const tamanho = Number((await $`du -sk ${raiz}`.text()).split(/\s+/)[0]) || 0
-  mkdirSync(join(raiz, 'DEBIAN'), { recursive: true })
-  writeFileSync(join(raiz, 'DEBIAN', 'control'), controlDeb(versao, tamanho))
-  const postinst = join(raiz, 'DEBIAN', 'postinst')
+  const root = join(build, 'deb')
+  rmSync(root, { recursive: true, force: true })
+  cpSync(folder, join(root, 'opt', 'broto.chat'), { recursive: true, verbatimSymlinks: true })
+  mkdirSync(join(root, 'usr', 'bin'), { recursive: true })
+  symlinkSync('/opt/broto.chat/broto.chat', join(root, 'usr', 'bin', 'broto.chat'))
+  mkdirSync(join(root, 'usr', 'share', 'applications'), { recursive: true })
+  writeFileSync(join(root, 'usr', 'share', 'applications', 'broto.chat.desktop'), DESKTOP)
+  const icons = join(root, 'usr', 'share', 'icons', 'hicolor', '512x512', 'apps')
+  mkdirSync(icons, { recursive: true })
+  cpSync(join(resources, 'icon.png'), join(icons, 'broto.chat.png'))
+  const size = Number((await $`du -sk ${root}`.text()).split(/\s+/)[0]) || 0
+  mkdirSync(join(root, 'DEBIAN'), { recursive: true })
+  writeFileSync(join(root, 'DEBIAN', 'control'), controlDeb(version, size))
+  const postinst = join(root, 'DEBIAN', 'postinst')
   writeFileSync(
     postinst,
     `#!/bin/sh
@@ -227,19 +232,19 @@ exit 0
 `,
   )
   chmodSync(postinst, 0o755)
-  const deb = join(build, nomesDosInstaladores(versao).linux)
+  const deb = join(build, installerNames(version).linux)
   rmSync(deb, { force: true })
-  await $`dpkg-deb --root-owner-group --build ${raiz} ${deb}`
-  rmSync(raiz, { recursive: true, force: true })
+  await $`dpkg-deb --root-owner-group --build ${root} ${deb}`
+  rmSync(root, { recursive: true, force: true })
   console.log(`pronto: ${deb}`)
 }
 
 if (import.meta.main) {
-  const qual = process.argv[2]
-  if (qual === 'windows') await windows()
-  else if (qual === 'mac') {
+  const which = process.argv[2]
+  if (which === 'windows') await windows()
+  else if (which === 'mac') {
     const i = process.argv.indexOf('--identidade')
     await mac((i > 0 && process.argv[i + 1]) || '-')
-  } else if (qual === 'linux') await linux()
+  } else if (which === 'linux') await linux()
   else throw new Error('usage: bun run scripts/instaladores.ts windows|mac|linux')
 }

@@ -1,27 +1,27 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
-import { localeAtual, tr } from '../i18n'
+import { currentLocale, tr } from '../i18n'
 
-export type EstadoSom = 'ouvindo' | 'religando' | 'sem-permissao' | 'indisponivel'
+export type SoundState = 'ouvindo' | 'religando' | 'sem-permissao' | 'indisponivel'
 
-export type LinhaSom =
-  | { tipo: 'estado'; estado: EstadoSom; fone: boolean; motivo?: string }
+export type SoundLine =
+  | { tipo: 'estado'; estado: SoundState; fone: boolean; motivo?: string }
   | { tipo: 'audio'; ms: number; pcm: Buffer }
 
-const ESTADOS: EstadoSom[] = ['ouvindo', 'religando', 'sem-permissao', 'indisponivel']
+const STATES: SoundState[] = ['ouvindo', 'religando', 'sem-permissao', 'indisponivel']
 
-export function leLinhaSom(linha: string): LinhaSom | null {
+export function readSoundLine(line: string): SoundLine | null {
   let o: unknown
   try {
-    o = JSON.parse(linha)
+    o = JSON.parse(line)
   } catch {
     return null
   }
   if (typeof o !== 'object' || o === null) return null
   const x = o as Record<string, unknown>
-  if (x.tipo === 'estado' && ESTADOS.includes(x.estado as EstadoSom))
+  if (x.tipo === 'estado' && STATES.includes(x.estado as SoundState))
     return {
       tipo: 'estado',
-      estado: x.estado as EstadoSom,
+      estado: x.estado as SoundState,
       fone: x.fone === true,
       ...(typeof x.motivo === 'string' ? { motivo: x.motivo.slice(0, 200) } : {}),
     }
@@ -33,37 +33,37 @@ export function leLinhaSom(linha: string): LinhaSom | null {
   return null
 }
 
-export interface OpcoesSom {
+export interface SoundOptions {
   liga: () => ChildProcessWithoutNullStreams | null
-  aoEstado: (e: Extract<LinhaSom, { tipo: 'estado' }>) => void
+  aoEstado: (e: Extract<SoundLine, { tipo: 'estado' }>) => void
   aoAudio: (ms: number, pcm: Buffer) => void
 }
 
-export class SomDoSistema {
+export class SystemSound {
   private proc: ChildProcessWithoutNullStreams | null = null
   private sobra = ''
 
-  constructor(private readonly o: OpcoesSom) {}
+  constructor(private readonly o: SoundOptions) {}
 
   get ligado() {
     return this.proc !== null
   }
 
-  comeca(): boolean {
+  start(): boolean {
     if (this.proc) return true
     const p = this.o.liga()
     if (!p) return false
     this.proc = p
     this.sobra = ''
     p.stdout.setEncoding('utf8')
-    p.stdout.on('data', (pedaco: string) => {
-      this.sobra += pedaco
+    p.stdout.on('data', (piece: string) => {
+      this.sobra += piece
       if (this.sobra.length > 1_000_000 && !this.sobra.includes('\n')) this.sobra = ''
       let i = this.sobra.indexOf('\n')
       while (i >= 0) {
-        const linha = this.sobra.slice(0, i)
+        const line = this.sobra.slice(0, i)
         this.sobra = this.sobra.slice(i + 1)
-        const l = leLinhaSom(linha)
+        const l = readSoundLine(line)
         if (l?.tipo === 'estado') this.o.aoEstado(l)
         else if (l?.tipo === 'audio') this.o.aoAudio(l.ms, l.pcm)
         i = this.sobra.indexOf('\n')
@@ -82,11 +82,11 @@ export class SomDoSistema {
     })
     p.on('error', () => {})
     p.stdin.on('error', () => {})
-    p.stdin.write(`${JSON.stringify({ tipo: 'comeca', idioma: localeAtual() })}\n`)
+    p.stdin.write(`${JSON.stringify({ tipo: 'comeca', idioma: currentLocale() })}\n`)
     return true
   }
 
-  para() {
+  target() {
     const p = this.proc
     if (!p) return
     this.proc = null

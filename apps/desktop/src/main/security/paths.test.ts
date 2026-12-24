@@ -2,43 +2,43 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { pastaPermitida } from './paths'
+import { allowedFolder } from './paths'
 
-const raiz = temporaryFolder('broto-caminhos-')
-const dados = join(raiz, 'dados')
-const registros = join(raiz, 'registros')
-mkdirSync(dados)
-mkdirSync(registros)
-const permitidas = [dados, registros]
-afterAll(() => rmSync(raiz, { recursive: true, force: true }))
+const root = temporaryFolder('broto-caminhos-')
+const data = join(root, 'dados')
+const records = join(root, 'registros')
+mkdirSync(data)
+mkdirSync(records)
+const allowed = [data, records]
+afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 describe('pastaPermitida', () => {
   test('accepts the app folders', () => {
-    expect(pastaPermitida(dados, permitidas)).toBe(dados)
-    expect(pastaPermitida(`${registros}/`, permitidas)).toBe(registros)
+    expect(allowedFolder(data, allowed)).toBe(data)
+    expect(allowedFolder(`${records}/`, allowed)).toBe(records)
   })
   test('rejects ../ that leaves the folder', () => {
-    expect(pastaPermitida(`${dados}/../../../../Applications/Calculator.app`, permitidas)).toBeNull()
-    expect(pastaPermitida(`${dados}/../registros/../../x`, permitidas)).toBeNull()
+    expect(allowedFolder(`${data}/../../../../Applications/Calculator.app`, allowed)).toBeNull()
+    expect(allowedFolder(`${data}/../registros/../../x`, allowed)).toBeNull()
   })
   test('rejects a sibling folder with the same prefix', () => {
-    mkdirSync(`${dados}-mal`)
-    expect(pastaPermitida(`${dados}-mal`, permitidas)).toBeNull()
+    mkdirSync(`${data}-mal`)
+    expect(allowedFolder(`${data}-mal`, allowed)).toBeNull()
   })
   test('rejects a file or subfolder inside the folder', () => {
-    expect(pastaPermitida(join(dados, 'script.command'), permitidas)).toBeNull()
+    expect(allowedFolder(join(data, 'script.command'), allowed)).toBeNull()
   })
   test('rejects a symlink pointing outside', () => {
-    const fora = join(raiz, 'outside')
-    mkdirSync(fora)
-    const link = join(raiz, 'link')
-    symlinkSync(fora, link)
-    expect(pastaPermitida(link, permitidas)).toBeNull()
+    const outside = join(root, 'outside')
+    mkdirSync(outside)
+    const link = join(root, 'link')
+    symlinkSync(outside, link)
+    expect(allowedFolder(link, allowed)).toBeNull()
   })
   test('rejects values that are not text or have a null byte', () => {
-    expect(pastaPermitida(undefined, permitidas)).toBeNull()
-    expect(pastaPermitida(42, permitidas)).toBeNull()
-    expect(pastaPermitida('', permitidas)).toBeNull()
-    expect(pastaPermitida(`${dados}\0`, permitidas)).toBeNull()
+    expect(allowedFolder(undefined, allowed)).toBeNull()
+    expect(allowedFolder(42, allowed)).toBeNull()
+    expect(allowedFolder('', allowed)).toBeNull()
+    expect(allowedFolder(`${data}\0`, allowed)).toBeNull()
   })
 })

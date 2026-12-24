@@ -1,19 +1,19 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
-import { registra } from '../computer/computer'
-import { config, salva } from '../config/config'
+import { register } from '../computer/computer'
+import { config, save } from '../config/config'
 import { tr } from '../i18n'
-import { dados, sistema } from './localServer'
+import { data, system } from './localServer'
 
-export const pastaDasCopias = () => join(app.getPath('userData'), 'copias')
-const MANTER = 14
+export const copyFolder = () => join(app.getPath('userData'), 'copias')
+const KEEP = 14
 
-const nomeDe = (d = new Date()) =>
+const nameOf = (d = new Date()) =>
   `broto-${d.toISOString().slice(0, 19).replace('T', '_').replaceAll(':', '-')}.db`
 
-export function copias() {
-  const p = pastaDasCopias()
+export function copies() {
+  const p = copyFolder()
   if (!existsSync(p)) return []
   return readdirSync(p)
     .filter((n) => n.startsWith('broto-') && n.endsWith('.db'))
@@ -26,50 +26,53 @@ export function copias() {
     .sort((a, b) => b.em - a.em)
 }
 
-export async function copiaAgora(motivo: 'noite' | 'pedido' = 'pedido') {
-  mkdirSync(pastaDasCopias(), { recursive: true })
-  const destino = join(pastaDasCopias(), nomeDe())
-  await sistema('backup', { destino })
-  const outra = config().copias.outraPasta
-  if (outra) {
+export async function copyNow(reason: 'noite' | 'pedido' = 'pedido') {
+  mkdirSync(copyFolder(), { recursive: true })
+  const destination = join(copyFolder(), nameOf())
+  await system('backup', { destino: destination })
+  const other = config().copias.outraPasta
+  if (other) {
     try {
-      mkdirSync(outra, { recursive: true })
-      copyFileSync(destino, join(outra, 'broto-ultima.db'))
+      mkdirSync(other, { recursive: true })
+      copyFileSync(destination, join(other, 'broto-ultima.db'))
     } catch (e) {
-      registra({ tipo: 'erro', texto: tr('backup.log.copyFailed', { outra, erro: (e as Error).message }) })
+      register({
+        tipo: 'erro',
+        texto: tr('backup.log.copyFailed', { outra: other, erro: (e as Error).message }),
+      })
     }
   }
-  for (const velha of copias().slice(MANTER)) rmSync(velha.caminho, { force: true })
-  salva({ copias: { ...config().copias, ultima: Date.now() } })
-  registra({ tipo: 'copia', texto: motivo === 'noite' ? tr('backup.log.nightly') : tr('backup.log.now') })
-  return destino
+  for (const old of copies().slice(KEEP)) rmSync(old.caminho, { force: true })
+  save({ copias: { ...config().copias, ultima: Date.now() } })
+  register({ tipo: 'copia', texto: reason === 'noite' ? tr('backup.log.nightly') : tr('backup.log.now') })
+  return destination
 }
 
-export function restaura(caminho: string) {
-  if (!existsSync(caminho)) throw new Error(tr('backup.gone'))
-  const banco = join(dados, 'broto.db')
-  mkdirSync(pastaDasCopias(), { recursive: true })
-  if (existsSync(banco)) renameSync(banco, join(pastaDasCopias(), `antes-de-restaurar-${nomeDe()}`))
-  for (const extra of ['-wal', '-shm']) rmSync(`${banco}${extra}`, { force: true })
-  copyFileSync(caminho, banco)
-  registra({
+export function restore(path: string) {
+  if (!existsSync(path)) throw new Error(tr('backup.gone'))
+  const database = join(data, 'broto.db')
+  mkdirSync(copyFolder(), { recursive: true })
+  if (existsSync(database)) renameSync(database, join(copyFolder(), `antes-de-restaurar-${nameOf()}`))
+  for (const extra of ['-wal', '-shm']) rmSync(`${database}${extra}`, { force: true })
+  copyFileSync(path, database)
+  register({
     tipo: 'copia',
-    texto: tr('backup.log.restored', { nome: caminho.split(/[\\/]/).pop() ?? caminho }),
+    texto: tr('backup.log.restored', { nome: path.split(/[\\/]/).pop() ?? path }),
   })
 }
 
-export function agendaCopias(podeCopiar: () => boolean) {
-  const confere = () => {
+export function scheduleCopies(canCopy: () => boolean) {
+  const check = () => {
     const c = config().copias
-    if (!c.ligadas || !podeCopiar()) return
-    const agora = new Date()
-    const hoje = new Date(agora)
-    hoje.setHours(c.hora, 0, 0, 0)
-    if (agora >= hoje && (c.ultima ?? 0) < hoje.getTime())
-      copiaAgora('noite').catch((e) =>
-        registra({ tipo: 'erro', texto: tr('backup.log.nightlyFailed', { erro: (e as Error).message }) }),
+    if (!c.ligadas || !canCopy()) return
+    const now = new Date()
+    const today = new Date(now)
+    today.setHours(c.hora, 0, 0, 0)
+    if (now >= today && (c.ultima ?? 0) < today.getTime())
+      copyNow('noite').catch((e) =>
+        register({ tipo: 'erro', texto: tr('backup.log.nightlyFailed', { erro: (e as Error).message }) }),
       )
   }
-  setTimeout(confere, 60_000)
-  return setInterval(confere, 10 * 60_000)
+  setTimeout(check, 60_000)
+  return setInterval(check, 10 * 60_000)
 }

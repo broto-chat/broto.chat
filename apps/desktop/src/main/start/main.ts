@@ -29,87 +29,87 @@ import {
   shell,
   Tray,
 } from 'electron'
-import * as atualiza from '../update/update'
-import { ajustaAtualizacao } from '../update/versions'
 import {
-  abreAjustesDoSistema,
-  acordado,
-  aoMudar,
-  atividadeRecente,
-  atualizaFerramentas,
-  conectorLigado,
-  emUso,
-  encerraConectores,
-  esqueceMaquina,
-  ferramentasConhecidas,
-  guardaMaquina,
-  ligaMaquinasSalvas,
-  naoDorme,
-  paraTodas,
-  pedePermissao,
-  permissoes,
-  registra,
+  awake,
+  enabledConnector,
+  enableSavedMachines,
+  endConnectors,
+  forgetMachine,
+  inUsage,
+  knownTools,
+  onChange,
+  openSystemSettings,
+  permissions,
+  preventSleep,
+  recentActivity,
+  register,
+  requestPermission,
+  saveMachine,
+  toAll,
+  updateTools,
 } from '../computer/computer'
-import { cifra, config, horaDasCopias, salva } from '../config/config'
-import { lembra, normaliza, servidoresConhecidos } from '../config/servers'
-import { defineIdioma, localeAtual, tr, traduzPlural } from '../i18n'
+import { cipher, config, copyHour, save } from '../config/config'
+import { knownServers, normalize, remember } from '../config/servers'
+import { currentLocale, setLanguage, tr, translatePlural } from '../i18n'
 import {
-  criaPonteNotch,
-  levaAcaoDoNotch,
-  notchLigado,
-  type PonteNotch,
-  perguntaTemNotch,
+  createNotchBridge,
+  enabledNotch,
+  type NotchBridge,
+  questionHasNotch,
+  takesNotchAction,
 } from '../notch/notch'
 import { AssinanteNotch } from '../notch/notchEvents'
-import { processoDaJanela } from '../notch/notchWindow'
-import { ServidorDoNotch } from '../notch/notchServer'
-import { type AcaoNaPagina, type EstadoDaPagina, ReuniaoNoNotch } from '../notch/notchMeeting'
-import { SomDoSistema } from '../notch/systemSound'
-import { ESCALA_DO_NOTCH, idsDasTelas, mensagensDasTelas } from '../notch/notchScreens'
-import { pastaPermitida } from '../security/paths'
+import { MeetingInNotch, type PageAction, type PageState } from '../notch/notchMeeting'
+import { NOTCH_SCALE, screenIds, screenMessages, validScreens } from '../notch/notchScreens'
+import { NotchServer } from '../notch/notchServer'
+import { windowProcess } from '../notch/notchWindow'
+import { SystemSound } from '../notch/systemSound'
+import { allowedFolder } from '../security/paths'
+import { copies, copyFolder, copyNow, restore, scheduleCopies } from '../server/copies'
+import {
+  address,
+  brotoHealth,
+  data,
+  enableServer,
+  isBroto,
+  PREFERRED_PORT,
+  publicAddress,
+  records,
+  resources,
+  running,
+  setTailscaleAddress,
+  system,
+  toServer,
+} from '../server/localServer'
 import {
   DOWNLOAD_TAILSCALE,
-  desligaTailscale,
-  estadoTailscale,
-  ligaTailscale,
-  servidoresNaRede,
+  disableTailscale,
+  enableTailscale,
+  networkServers,
+  tailscaleState,
 } from '../server/scope'
-import { agendaCopias, copiaAgora, copias, pastaDasCopias, restaura } from '../server/copies'
-import {
-  dados,
-  defineEnderecoTailscale,
-  ehBroto,
-  endereco,
-  enderecoPublico,
-  ligaServidor,
-  PORTA_PREFERIDA,
-  paraServidor,
-  recursos,
-  registros,
-  rodando,
-  saudeDoBroto,
-  sistema,
-} from '../server/localServer'
-import { ehPaginaDoInicio } from './startPage'
+import * as atualiza from '../update/update'
+import { adjustUpdate } from '../update/versions'
+import { isStartPage } from './startPage'
 
-const NOME = 'broto.chat'
-const NUVEM = process.env.BROTO_NUVEM ?? 'https://nuvem.broto.chat'
+const NAME = 'broto.chat'
+const CLOUD = process.env.BROTO_NUVEM ?? 'https://nuvem.broto.chat'
 const mac = process.platform === 'darwin'
 
-app.setName(NOME)
+app.setName(NAME)
 if (!app.requestSingleInstanceLock()) app.quit()
 
-const pastaDoApp = app.getAppPath()
+const appFolder = app.getAppPath()
 let janela: BrowserWindow | null = null
-let bandeja: Tray | null = null
-let saindo = false
-let erroDoInicio = ''
+let tray: Tray | null = null
+let leaving = false
+let startError = ''
 
-function origem(): string {
+function origin(): string {
   const c = config()
-  return c.modo === 'local' ? endereco() : c.endereco.replace(/\/$/, '')
+  return c.modo === 'local' ? address() : c.endereco.replace(/\/$/, '')
 }
-const PERMISSOES_DA_PAGINA: string[] = [
+const PAGE_PERMISSIONS: string[] = [
   'media',
   'display-capture',
   'notifications',
@@ -117,31 +117,31 @@ const PERMISSOES_DA_PAGINA: string[] = [
   'fullscreen',
 ]
 
-const daOrigem = (url: string) => {
-  const o = origem()
+const ofOrigin = (url: string) => {
+  const o = origin()
   return Boolean(o) && (url === o || url.startsWith(`${o}/`))
 }
 
-const fundo = '#0e0e0e'
-const comBarra = mac
+const background = '#0e0e0e'
+const withBar = mac
   ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 16, y: 22 } }
   : { autoHideMenuBar: true }
-const icone = () => nativeImage.createFromPath(join(recursos, 'icon.png'))
+const icon = () => nativeImage.createFromPath(join(resources, 'icon.png'))
 
-const paginaDoInicio = () => join(recursos, 'start', 'index.html')
-const ehInicio = (url: string) => ehPaginaDoInicio(url, paginaDoInicio())
-const naInicio = () => Boolean(janela && !janela.isDestroyed() && ehInicio(janela.webContents.getURL()))
+const startPage = () => join(resources, 'start', 'index.html')
+const isStart = (url: string) => isStartPage(url, startPage())
+const inStart = () => Boolean(janela && !janela.isDestroyed() && isStart(janela.webContents.getURL()))
 
-function criaJanela(tamanho: { width: number; height: number }) {
+function createWindow(size: { width: number; height: number }) {
   const j = new BrowserWindow({
-    ...tamanho,
-    title: NOME,
+    ...size,
+    title: NAME,
     show: false,
-    backgroundColor: fundo,
-    icon: icone(),
-    ...comBarra,
+    backgroundColor: background,
+    icon: icon(),
+    ...withBar,
     webPreferences: {
-      preload: join(pastaDoApp, 'dist', 'preload.cjs'),
+      preload: join(appFolder, 'dist', 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -150,219 +150,218 @@ function criaJanela(tamanho: { width: number; height: number }) {
   })
   j.once('ready-to-show', () => j.show())
   j.webContents.setWindowOpenHandler(({ url }) => {
-    if (!naInicio() && daOrigem(url)) return { action: 'allow' }
+    if (!inStart() && ofOrigin(url)) return { action: 'allow' }
     if (/^https?:|^mailto:/.test(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
   j.webContents.on('will-navigate', (e, url) => {
-    if (naInicio()) return e.preventDefault()
-    if (daOrigem(url) || url.startsWith('file:')) return
+    if (inStart()) return e.preventDefault()
+    if (ofOrigin(url) || url.startsWith('file:')) return
     if (/^https:/.test(url)) return
     e.preventDefault()
   })
-  j.webContents.on('did-navigate', (_e, url) => segueWorkspace(url))
-  j.webContents.on('did-navigate-in-page', (_e, url) => segueWorkspace(url))
+  j.webContents.on('did-navigate', (_e, url) => followWorkspace(url))
+  j.webContents.on('did-navigate-in-page', (_e, url) => followWorkspace(url))
   j.on('close', (e) => {
-    if (saindo || !config().modo) return
+    if (leaving || !config().modo) return
     e.preventDefault()
     j.hide()
   })
   j.on('closed', () => {
     janela = null
-    if (!saindo && !config().modo) app.quit()
+    if (!leaving && !config().modo) app.quit()
   })
   janela = j
   return j
 }
 
-function abreInicio(erro = '') {
-  erroDoInicio = erro
-  const nova = !janela
-  const j = janela ?? criaJanela({ width: 1120, height: 760 })
+function openStart(error = '') {
+  startError = error
+  const fresh = !janela
+  const j = janela ?? createWindow({ width: 1120, height: 760 })
   j.setMinimumSize(720, 560)
-  if (nova) {
-    j.loadFile(paginaDoInicio())
+  if (fresh) {
+    j.loadFile(startPage())
     return
   }
-  if (naInicio()) j.webContents.reload()
-  else j.loadFile(paginaDoInicio())
+  if (inStart()) j.webContents.reload()
+  else j.loadFile(startPage())
   if (j.isMinimized()) j.restore()
   j.show()
 }
 
-function abreJanela() {
-  if (!config().modo) return abreInicio()
-  if (janela && !naInicio()) {
+function openWindow() {
+  if (!config().modo) return openStart()
+  if (janela && !inStart()) {
     if (janela.isMinimized()) janela.restore()
     janela.show()
     janela.focus()
     return
   }
-  const j = janela ?? criaJanela({ width: 1320, height: 860 })
+  const j = janela ?? createWindow({ width: 1320, height: 860 })
   j.setMinimumSize(760, 520)
-  if (origem()) j.loadURL(origem())
-  else j.loadFile(join(recursos, 'start', 'loading.html'))
+  if (origin()) j.loadURL(origin())
+  else j.loadFile(join(resources, 'start', 'loading.html'))
   if (j.isVisible()) j.focus()
 }
 
-const carrega = () => {
-  if (janela && origem() && !naInicio()) janela.loadURL(origem())
+const load = () => {
+  if (janela && origin() && !inStart()) janela.loadURL(origin())
 }
 
-async function liga() {
+async function enable() {
   const c = config()
   if (c.modo === 'local') {
     if (c.alcance.tipo === 'tailscale' || c.alcance.tipo === 'funnel') {
-      const t = await estadoTailscale()
-      if (t.nome) defineEnderecoTailscale(`https://${t.nome}`)
+      const t = await tailscaleState()
+      if (t.nome) setTailscaleAddress(`https://${t.nome}`)
     }
-    await ligaServidor((erro) => {
-      registra({ tipo: 'erro', texto: erro })
-      dialog.showErrorBox(tr('app.stopped'), erro)
+    await enableServer((error) => {
+      register({ tipo: 'erro', texto: error })
+      dialog.showErrorBox(tr('app.stopped'), error)
     })
-    registra({ tipo: 'servidor', texto: tr('app.log.serverOn', { endereco: endereco() }) })
+    register({ tipo: 'servidor', texto: tr('app.log.serverOn', { endereco: address() }) })
   } else if (c.modo) {
-    const versao = await ehBroto(c.endereco, 8000)
-    if (!versao) throw new Error(tr('app.unreachable', { endereco: c.endereco }))
-    registra({ tipo: 'app', texto: tr('app.log.connected', { endereco: c.endereco }) })
-    const aviso = versionNotice(app.getVersion(), (await saudeDoBroto(c.endereco, 8000)) ?? {})
-    if (aviso) {
-      registra({ tipo: 'erro', texto: aviso.texto })
+    const version = await isBroto(c.endereco, 8000)
+    if (!version) throw new Error(tr('app.unreachable', { endereco: c.endereco }))
+    register({ tipo: 'app', texto: tr('app.log.connected', { endereco: c.endereco }) })
+    const notice = versionNotice(app.getVersion(), (await brotoHealth(c.endereco, 8000)) ?? {})
+    if (notice) {
+      register({ tipo: 'erro', texto: notice.texto })
       void dialog.showMessageBox({
         type: 'warning',
-        title: aviso.quem === 'app' ? tr('app.needsUpdate') : tr('app.serverNeedsUpdate'),
-        message: aviso.texto,
+        title: notice.quem === 'app' ? tr('app.needsUpdate') : tr('app.serverNeedsUpdate'),
+        message: notice.texto,
       })
     }
   }
-  carrega()
-  await ligaMaquinasSalvas()
+  load()
+  await enableSavedMachines()
   atualiza.confirma()
-  atualizaBandeja()
+  updateTray()
 }
 
-async function reiniciaServidor() {
+async function restartServer() {
   if (config().modo !== 'local') return
-  await paraServidor()
-  await ligaServidor((erro) => dialog.showErrorBox(tr('app.stopped'), erro))
-  registra({ tipo: 'servidor', texto: tr('app.log.serverRestarted') })
-  carrega()
+  await toServer()
+  await enableServer((error) => dialog.showErrorBox(tr('app.stopped'), error))
+  register({ tipo: 'servidor', texto: tr('app.log.serverRestarted') })
+  load()
 }
 
-async function trocaModo() {
-  encerraConectores()
-  await paraServidor()
-  salva({ modo: null })
-  abreInicio()
-  atualizaBandeja()
+async function swapMode() {
+  endConnectors()
+  await toServer()
+  save({ modo: null })
+  openStart()
+  updateTray()
 }
 
 let trocando = false
-async function trocaServidor(alvo: unknown): Promise<{ ok: boolean; erro?: string }> {
-  if (typeof alvo !== 'string' || !alvo.trim()) return { ok: false, erro: tr('app.pickTarget') }
+async function swapServer(target: unknown): Promise<{ ok: boolean; erro?: string }> {
+  if (typeof target !== 'string' || !target.trim()) return { ok: false, erro: tr('app.pickTarget') }
   if (trocando) return { ok: false, erro: tr('app.switching') }
   const c = config()
-  const local = alvo === 'local'
-  const e = local ? '' : normaliza(alvo.slice(0, 300))
+  const local = target === 'local'
+  const e = local ? '' : normalize(target.slice(0, 300))
   if (local ? c.modo === 'local' : c.modo === 'servidor' && c.endereco === e) return { ok: true }
-  if (!local && !(await ehBroto(e, 8000))) return { ok: false, erro: tr('app.notFound', { e }) }
+  if (!local && !(await isBroto(e, 8000))) return { ok: false, erro: tr('app.notFound', { e }) }
   trocando = true
-  const antes = { modo: c.modo, endereco: c.endereco }
+  const before = { modo: c.modo, endereco: c.endereco }
   try {
-    encerraConectores()
-    if (!local) await paraServidor()
-    salva(local ? { modo: 'local' } : { modo: 'servidor', endereco: e, servidores: lembra(c.servidores, e) })
-    registra({ tipo: 'app', texto: local ? tr('app.log.switchedLocal') : tr('app.log.switched', { e }) })
-    await liga()
+    endConnectors()
+    if (!local) await toServer()
+    save(local ? { modo: 'local' } : { modo: 'servidor', endereco: e, servidores: remember(c.servidores, e) })
+    register({ tipo: 'app', texto: local ? tr('app.log.switchedLocal') : tr('app.log.switched', { e }) })
+    await enable()
     return { ok: true }
   } catch (x) {
-    registra({ tipo: 'erro', texto: (x as Error).message })
-    encerraConectores()
-    if (local) await paraServidor()
-    salva(antes)
-    await liga().catch(() => {})
+    register({ tipo: 'erro', texto: (x as Error).message })
+    endConnectors()
+    if (local) await toServer()
+    save(before)
+    await enable().catch(() => {})
     return { ok: false, erro: local ? tr('app.localNoStart') : (x as Error).message }
   } finally {
     trocando = false
-    atualizaBandeja()
+    updateTray()
   }
 }
 
-function servidoresDoApp() {
+function appServers() {
   const c = config()
   return {
     atual: c.modo === 'local' ? 'local' : c.modo === 'servidor' ? c.endereco : null,
-    lista: servidoresConhecidos(c),
+    lista: knownServers(c),
   }
 }
 
-function abreAoLigar(): boolean {
+function openOnEnable(): boolean {
   if (process.platform === 'linux')
     return existsSync(join(homedir(), '.config', 'autostart', 'broto.chat.desktop'))
   return app.getLoginItemSettings().openAtLogin
 }
-function mudaAbreAoLigar(ligado: boolean) {
+function changeOpenOnEnable(enabled: boolean) {
   if (process.platform === 'linux') {
-    const arq = join(homedir(), '.config', 'autostart', 'broto.chat.desktop')
-    if (!ligado) return rmSync(arq, { force: true })
+    const file = join(homedir(), '.config', 'autostart', 'broto.chat.desktop')
+    if (!enabled) return rmSync(file, { force: true })
     mkdirSync(join(homedir(), '.config', 'autostart'), { recursive: true })
     writeFileSync(
-      arq,
+      file,
       `[Desktop Entry]\nType=Application\nName=broto.chat\nExec="${process.execPath}" --escondido\nX-GNOME-Autostart-enabled=true\n`,
     )
     return
   }
-  app.setLoginItemSettings({ openAtLogin: ligado, args: ['--escondido'] })
+  app.setLoginItemSettings({ openAtLogin: enabled, args: ['--escondido'] })
 }
-const abertoEscondido = () =>
-  app.getLoginItemSettings().wasOpenedAtLogin || process.argv.includes('--escondido')
+const openHidden = () => app.getLoginItemSettings().wasOpenedAtLogin || process.argv.includes('--escondido')
 
-function atualizaBandeja() {
-  if (!bandeja) {
-    const img = nativeImage.createFromPath(join(recursos, mac ? 'trayTemplate.png' : 'icon.png'))
-    if (mac) img.setTemplateImage(true)
-    bandeja = new Tray(mac ? img : img.resize({ width: 16, height: 16 }))
-    bandeja.setToolTip(NOME)
-    if (!mac) bandeja.on('click', () => abreJanela())
+function updateTray() {
+  if (!tray) {
+    const image = nativeImage.createFromPath(join(resources, mac ? 'trayTemplate.png' : 'icon.png'))
+    if (mac) image.setTemplateImage(true)
+    tray = new Tray(mac ? image : image.resize({ width: 16, height: 16 }))
+    tray.setToolTip(NAME)
+    if (!mac) tray.on('click', () => openWindow())
   }
   const c = config()
-  const usando = emUso()
-  const onde =
+  const using = inUsage()
+  const where =
     c.modo === 'local'
-      ? `${tr('tray.thisComputer')} · ${rodando() ? tr('tray.on') : tr('tray.off')}`
+      ? `${tr('tray.thisComputer')} · ${running() ? tr('tray.on') : tr('tray.off')}`
       : c.modo
         ? tr('tray.at', { endereco: c.endereco.replace(/^https?:\/\//, '') })
         : tr('tray.pick')
-  bandeja.setContextMenu(
+  tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: onde, enabled: false },
-      ...(usando.length
+      { label: where, enabled: false },
+      ...(using.length
         ? [
             {
-              label: traduzPlural('tray.agentsUsing', usando.length),
+              label: translatePlural('tray.agentsUsing', using.length),
               enabled: false,
             },
             {
               label: tr('tray.stopAgents'),
               click: () => {
-                paraTodas()
-                atualizaBandeja()
+                toAll()
+                updateTray()
               },
             },
           ]
         : []),
       { type: 'separator' },
-      { label: tr('tray.open'), click: () => abreJanela() },
-      { label: tr('tray.pc'), enabled: c.modo !== null, click: () => vai('ajustes/computador') },
-      { label: tr('tray.web'), enabled: Boolean(origem()), click: () => shell.openExternal(origem()) },
+      { label: tr('tray.open'), click: () => openWindow() },
+      { label: tr('tray.pc'), enabled: c.modo !== null, click: () => go('ajustes/computador') },
+      { label: tr('tray.web'), enabled: Boolean(origin()), click: () => shell.openExternal(origin()) },
       { type: 'separator' },
       {
         label: mac ? tr('tray.loginMac') : tr('tray.loginPc'),
         type: 'checkbox',
-        checked: abreAoLigar(),
+        checked: openOnEnable(),
         click: (item) => {
-          mudaAbreAoLigar(item.checked)
-          atualizaBandeja()
+          changeOpenOnEnable(item.checked)
+          updateTray()
         },
       },
       ...(c.modo === 'local' || c.modo === 'servidor'
@@ -371,13 +370,13 @@ function atualizaBandeja() {
               label: tr('tray.goTo'),
               submenu: [
                 { label: tr('tray.thisComputerShort'), value: 'local' },
-                ...servidoresConhecidos(c).map((e) => ({ label: e.replace(/^https?:\/\//, ''), value: e })),
+                ...knownServers(c).map((e) => ({ label: e.replace(/^https?:\/\//, ''), value: e })),
               ].map((o) => ({
                 label: o.label,
                 type: 'radio' as const,
-                checked: servidoresDoApp().atual === o.value,
+                checked: appServers().atual === o.value,
                 click: () => {
-                  void trocaServidor(o.value).then((r) => {
+                  void swapServer(o.value).then((r) => {
                     if (!r.ok && r.erro) dialog.showErrorBox(tr('tray.switchFailed'), r.erro)
                   })
                 },
@@ -385,37 +384,37 @@ function atualizaBandeja() {
             },
           ]
         : []),
-      { label: tr('tray.switchWhere'), click: () => trocaModo() },
+      { label: tr('tray.switchWhere'), click: () => swapMode() },
       { type: 'separator' },
       { label: tr('menu.quit'), accelerator: mac ? 'Command+Q' : 'Ctrl+Q', click: () => app.quit() },
     ]),
   )
 }
 
-function vai(rota: string) {
-  abreJanela()
+function go(route: string) {
+  openWindow()
   janela?.webContents.executeJavaScript(
-    `window.dispatchEvent(new CustomEvent('broto:ir', { detail: ${JSON.stringify(rota)} }))`,
+    `window.dispatchEvent(new CustomEvent('broto:ir', { detail: ${JSON.stringify(route)} }))`,
   )
 }
 
-function montaMenu() {
-  const ajuda = [
-    { label: tr('tray.web'), click: () => origem() && shell.openExternal(origem()) },
-    { label: tr('tray.showData'), click: () => shell.openPath(dados) },
-    { label: tr('tray.showLog'), click: () => shell.openPath(join(registros, 'servidor.log')) },
+function buildMenu() {
+  const help = [
+    { label: tr('tray.web'), click: () => origin() && shell.openExternal(origin()) },
+    { label: tr('tray.showData'), click: () => shell.openPath(data) },
+    { label: tr('tray.showLog'), click: () => shell.openPath(join(records, 'servidor.log')) },
   ]
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(mac
         ? [
             {
-              label: NOME,
+              label: NAME,
               submenu: [
                 { role: 'about' as const, label: tr('menu.about') },
                 { type: 'separator' as const },
-                { label: tr('menu.settings'), accelerator: 'Command+,', click: () => vai('ajustes') },
-                { label: tr('tray.pc'), click: () => vai('ajustes/computador') },
+                { label: tr('menu.settings'), accelerator: 'Command+,', click: () => go('ajustes') },
+                { label: tr('tray.pc'), click: () => go('ajustes/computador') },
                 { type: 'separator' as const },
                 { role: 'hide' as const, label: tr('menu.hide') },
                 { role: 'hideOthers' as const, label: tr('menu.hideOthers') },
@@ -429,8 +428,8 @@ function montaMenu() {
             {
               label: tr('menu.file'),
               submenu: [
-                { label: tr('menu.settings'), accelerator: 'Ctrl+,', click: () => vai('ajustes') },
-                { label: tr('tray.pc'), click: () => vai('ajustes/computador') },
+                { label: tr('menu.settings'), accelerator: 'Ctrl+,', click: () => go('ajustes') },
+                { label: tr('tray.pc'), click: () => go('ajustes/computador') },
                 { type: 'separator' as const },
                 { role: 'quit' as const, label: tr('menu.quitShort') },
               ],
@@ -470,26 +469,26 @@ function montaMenu() {
           { role: 'close', label: tr('menu.closeWindow') },
         ],
       },
-      { role: 'help', label: tr('menu.help'), submenu: ajuda },
+      { role: 'help', label: tr('menu.help'), submenu: help },
     ]),
   )
 }
 
-const progresso = (p: string) => {
-  if (naInicio()) janela?.webContents.send('broto:inicio:progresso', p)
+const progress = (p: string) => {
+  if (inStart()) janela?.webContents.send('broto:inicio:progresso', p)
 }
 
-async function encontrados() {
-  const achados: { nome: string; endereco: string; aqui?: boolean }[] = []
-  for (const p of [PORTA_PREFERIDA, 3000]) {
+async function found() {
+  const findings: { nome: string; endereco: string; aqui?: boolean }[] = []
+  for (const p of [PREFERRED_PORT, 3000]) {
     const e = `http://localhost:${p}`
-    if (e !== endereco() && (await ehBroto(e, 800)))
-      achados.push({ nome: tr('tray.thisComputerShort'), endereco: e, aqui: true })
+    if (e !== address() && (await isBroto(e, 800)))
+      findings.push({ nome: tr('tray.thisComputerShort'), endereco: e, aqui: true })
   }
-  return [...achados, ...(await servidoresNaRede().catch(() => []))]
+  return [...findings, ...(await networkServers().catch(() => []))]
 }
 
-function infoDoBuild(): ComputerState['build'] {
+function buildInfo(): ComputerState['build'] {
   try {
     const b = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).build
     return typeof b?.commit === 'string' && typeof b?.data === 'string'
@@ -500,77 +499,81 @@ function infoDoBuild(): ComputerState['build'] {
   }
 }
 
-const pedidoDoInicio = (canal: string, f: (...a: never[]) => unknown) =>
-  ipcMain.handle(`broto:inicio:${canal}`, async (e, ...args) => {
-    if (!janela || e.sender !== janela.webContents || !ehInicio(e.senderFrame?.url ?? ''))
+const startRequest = (channel: string, f: (...a: never[]) => unknown) =>
+  ipcMain.handle(`broto:inicio:${channel}`, async (e, ...args) => {
+    if (!janela || e.sender !== janela.webContents || !isStart(e.senderFrame?.url ?? ''))
       throw new Error('request from outside the welcome page')
     return f(...(args as never[]))
   })
 
-pedidoDoInicio('info', async () => ({
+startRequest('info', async () => ({
   versao: app.getVersion(),
   nome: hostname().replace(/\.local$/, ''),
   plataforma: process.platform,
   comando: INSTALL_SERVER,
   jeitos: ACCESS_WAYS,
-  erro: erroDoInicio,
+  erro: startError,
   anterior: config().endereco,
-  temDados: existsSync(join(dados, 'broto.db')),
+  temDados: existsSync(join(data, 'broto.db')),
 }))
 
-pedidoDoInicio('comando', (jeito: unknown, dominio: unknown) => {
-  const j = ACCESS_WAYS.find((x) => x.id === jeito)?.id ?? 'dominio'
-  const d = typeof dominio === 'string' ? dominio.slice(0, 300) : ''
+startRequest('comando', (way: unknown, domain: unknown) => {
+  const j = ACCESS_WAYS.find((x) => x.id === way)?.id ?? 'dominio'
+  const d = typeof domain === 'string' ? domain.slice(0, 300) : ''
   return { ...installCommand(j, d), instrucoes: installInstructions(j, d) }
 })
 
-pedidoDoInicio('local', async () => {
+startRequest('local', async () => {
   try {
-    progresso('pasta')
-    salva({ modo: 'local' })
-    progresso('servidor')
-    await liga()
-    progresso('pronto')
-    abreJanela()
+    progress('pasta')
+    save({ modo: 'local' })
+    progress('servidor')
+    await enable()
+    progress('pronto')
+    openWindow()
     return { ok: true }
   } catch (e) {
-    salva({ modo: null })
+    save({ modo: null })
     return { ok: false, erro: (e as Error).message }
   }
 })
 
-async function entraEm(modo: 'servidor' | 'nuvem', bruto: string) {
-  const e = normaliza(bruto)
-  if (!(await ehBroto(e, 8000)))
+async function enterIn(mode: 'servidor' | 'nuvem', raw: string) {
+  const e = normalize(raw)
+  if (!(await isBroto(e, 8000)))
     return {
       ok: false,
-      erro: modo === 'nuvem' ? tr('app.cloudSoon') : tr('app.notFoundLong', { e }),
+      erro: mode === 'nuvem' ? tr('app.cloudSoon') : tr('app.notFoundLong', { e }),
     }
-  salva({ modo, endereco: e, ...(modo === 'servidor' ? { servidores: lembra(config().servidores, e) } : {}) })
-  await liga().catch(() => {})
-  abreJanela()
+  save({
+    modo: mode,
+    endereco: e,
+    ...(mode === 'servidor' ? { servidores: remember(config().servidores, e) } : {}),
+  })
+  await enable().catch(() => {})
+  openWindow()
   return { ok: true }
 }
 
-pedidoDoInicio('entra', (endereco: string) => entraEm('servidor', String(endereco)))
-pedidoDoInicio('nuvem', () => entraEm('nuvem', NUVEM))
-pedidoDoInicio('nuvem-aberta', () => ehBroto(normaliza(NUVEM), 4000).catch(() => false))
-pedidoDoInicio('procura', () => encontrados())
-pedidoDoInicio('copia', (t: string) => clipboard.writeText(String(t)))
-pedidoDoInicio('link', (url: string) => {
+startRequest('entra', (address: string) => enterIn('servidor', String(address)))
+startRequest('nuvem', () => enterIn('nuvem', CLOUD))
+startRequest('nuvem-aberta', () => isBroto(normalize(CLOUD), 4000).catch(() => false))
+startRequest('procura', () => found())
+startRequest('copia', (t: string) => clipboard.writeText(String(t)))
+startRequest('link', (url: string) => {
   if (/^https:\/\//.test(String(url))) shell.openExternal(String(url))
 })
 
-function daPagina(e: IpcMainInvokeEvent) {
-  if (!janela || e.sender !== janela.webContents || !daOrigem(e.senderFrame?.url ?? ''))
+function ofPage(e: IpcMainInvokeEvent) {
+  if (!janela || e.sender !== janela.webContents || !ofOrigin(e.senderFrame?.url ?? ''))
     throw new Error('request from outside broto.chat')
 }
-const trata = (canal: string, f: (...a: never[]) => unknown) =>
-  ipcMain.handle(`broto:pc:${canal}`, async (e, ...args) => {
-    daPagina(e)
+const handle = (channel: string, f: (...a: never[]) => unknown) =>
+  ipcMain.handle(`broto:pc:${channel}`, async (e, ...args) => {
+    ofPage(e)
     return f(...(args as never[]))
   })
-const tenta = async (f: () => Promise<unknown>) => {
+const attempt = async (f: () => Promise<unknown>) => {
   try {
     const r = await f()
     return { ok: true, ...(r && typeof r === 'object' ? r : {}) }
@@ -578,93 +581,93 @@ const tenta = async (f: () => Promise<unknown>) => {
     return { ok: false, erro: (e as Error).message }
   }
 }
-const avisa = () => janela?.webContents.send('broto:pc:mudou')
+const notify = () => janela?.webContents.send('broto:pc:mudou')
 
-trata('entrada-local-bilhete', async () => {
-  if (!endereco()) return null
+handle('entrada-local-bilhete', async () => {
+  if (!address()) return null
   try {
-    const r = await sistema<{ bilhete?: unknown }>('local-sign-in', {})
+    const r = await system<{ bilhete?: unknown }>('local-sign-in', {})
     return typeof r.bilhete === 'string' && r.bilhete ? r.bilhete : null
   } catch {
     return null
   }
 })
-aoMudar(() => {
-  avisa()
-  atualizaBandeja()
+onChange(() => {
+  notify()
+  updateTray()
 })
 
-async function estado(): Promise<ComputerState> {
+async function state(): Promise<ComputerState> {
   const c = config()
-  const ts = await estadoTailscale()
-  const perms = permissoes()
-  const usando = c.maquinas.some((m) => m.ligada)
+  const ts = await tailscaleState()
+  const permissionSet = permissions()
+  const using = c.maquinas.some((m) => m.ligada)
   return {
     plataforma: process.platform as ComputerState['plataforma'],
     versao: app.getVersion(),
-    build: infoDoBuild(),
+    build: buildInfo(),
     nome: hostname().replace(/\.local$/, ''),
     modo: c.modo ?? 'local',
-    endereco: origem(),
+    endereco: origin(),
     servidor:
       c.modo === 'local'
         ? {
-            rodando: rodando(),
-            porta: Number(endereco().split(':').pop()) || null,
-            publico: enderecoPublico(),
-            registro: join(registros, 'servidor.log'),
+            rodando: running(),
+            porta: Number(address().split(':').pop()) || null,
+            publico: publicAddress(),
+            registro: join(records, 'servidor.log'),
           }
         : null,
-    permissoes: perms,
-    pendencias: usando
-      ? perms.filter((p) => p.estado === 'nao' && !['disco', 'microfone'].includes(p.id)).length
+    permissoes: permissionSet,
+    pendencias: using
+      ? permissionSet.filter((p) => p.estado === 'nao' && !['disco', 'microfone'].includes(p.id)).length
       : 0,
     alcance: c.alcance,
     tailscale: { ...ts, download: DOWNLOAD_TAILSCALE },
-    abreAoLigar: abreAoLigar(),
-    copias: { ...c.copias, lista: c.modo === 'local' ? copias() : [] },
+    abreAoLigar: openOnEnable(),
+    copias: { ...c.copias, lista: c.modo === 'local' ? copies() : [] },
     atualizacao: { ...c.atualizacao, baixando: atualiza.baixandoAgora() },
     naoDormir: c.naoDormir,
-    acordado: acordado(),
+    acordado: awake(),
     notch: {
-      disponivel: temAjudante,
-      temNotch: temNotch(),
-      ligado: notchAgora(),
-      telas: telasDoNotch(),
+      disponivel: hasHelper,
+      temNotch: hasNotch(),
+      ligado: notchNow(),
+      telas: notchScreens(),
       escolhidas: c.notchTelas,
       tamanho: c.notchTamanho ?? 'padrao',
       semChamada: c.appsSemChamada ?? [],
     },
     maquinas: c.maquinas
-      .filter((m) => m.servidor === origem())
-      .map(({ token: _, ...m }) => ({ ...m, conectada: conectorLigado({ ...m, token: '' }) })),
-    emUso: emUso(),
-    ferramentas: ferramentasConhecidas(),
-    pastas: pastasDoApp(c.modo === 'local'),
-    atividade: atividadeRecente(),
+      .filter((m) => m.servidor === origin())
+      .map(({ token: _, ...m }) => ({ ...m, conectada: enabledConnector({ ...m, token: '' }) })),
+    emUso: inUsage(),
+    ferramentas: knownTools(),
+    pastas: appFolders(c.modo === 'local'),
+    atividade: recentActivity(),
   }
 }
 
-function pastasDoApp(local: boolean) {
+function appFolders(local: boolean) {
   return {
-    dados: local ? dados : null,
-    registros,
-    copias: pastaDasCopias(),
+    dados: local ? data : null,
+    registros: records,
+    copias: copyFolder(),
     agentes: join(app.getPath('userData'), 'computador', 'agentes'),
   }
 }
 
-trata('estado', estado)
-trata('permissao', (id: string) => pedePermissao(String(id)).then(avisa))
-trata('ajustes-sistema', (id: string) => abreAjustesDoSistema(String(id)))
-function mudaAjustes(a: AppSettings) {
+handle('estado', state)
+handle('permissao', (id: string) => requestPermission(String(id)).then(notify))
+handle('ajustes-sistema', (id: string) => openSystemSettings(String(id)))
+function changeSettings(a: AppSettings) {
   const c = config()
-  if (typeof a.abreAoLigar === 'boolean') mudaAbreAoLigar(a.abreAoLigar)
-  salva({
+  if (typeof a.abreAoLigar === 'boolean') changeOpenOnEnable(a.abreAoLigar)
+  save({
     ...(typeof a.naoDormir === 'boolean' ? { naoDormir: a.naoDormir } : {}),
-    ...(typeof a.notch === 'boolean' && temAjudante ? { notch: a.notch } : {}),
-    ...(a.notchTelas !== undefined ? { notchTelas: telasValidas(a.notchTelas) } : {}),
-    ...(a.notchTamanho && a.notchTamanho in ESCALA_DO_NOTCH ? { notchTamanho: a.notchTamanho } : {}),
+    ...(typeof a.notch === 'boolean' && hasHelper ? { notch: a.notch } : {}),
+    ...(a.notchTelas !== undefined ? { notchTelas: validScreens(a.notchTelas) } : {}),
+    ...(a.notchTamanho && a.notchTamanho in NOTCH_SCALE ? { notchTamanho: a.notchTamanho } : {}),
     ...(Array.isArray(a.appsSemChamada)
       ? { appsSemChamada: (c.appsSemChamada ?? []).filter((id) => a.appsSemChamada?.includes(id)) }
       : {}),
@@ -673,291 +676,286 @@ function mudaAjustes(a: AppSettings) {
           copias: {
             ...c.copias,
             ...(typeof a.copias.ligadas === 'boolean' ? { ligadas: a.copias.ligadas } : {}),
-            ...horaDasCopias(a.copias.hora),
+            ...copyHour(a.copias.hora),
           },
         }
       : {}),
-    ...(a.atualizacao ? { atualizacao: ajustaAtualizacao(c.atualizacao, a.atualizacao) } : {}),
+    ...(a.atualizacao ? { atualizacao: adjustUpdate(c.atualizacao, a.atualizacao) } : {}),
   })
-  if (typeof a.notch === 'boolean') aplicaNotch()
-  if (a.notchTelas !== undefined || a.notchTamanho) mandaTelas()
-  avisa()
-  atualizaBandeja()
+  if (typeof a.notch === 'boolean') applyNotch()
+  if (a.notchTelas !== undefined || a.notchTamanho) sendScreens()
+  notify()
+  updateTray()
 }
-trata('muda', mudaAjustes)
-trata('alcance', (a: AppScope) =>
-  tenta(async () => {
+handle('muda', changeSettings)
+handle('alcance', (a: AppScope) =>
+  attempt(async () => {
     if (config().modo !== 'local') throw new Error(tr('app.localOnly'))
-    const antes = config().alcance
+    const before = config().alcance
     if (a.tipo === 'tailscale' || a.tipo === 'funnel') {
-      const porta = Number(endereco().split(':').pop())
-      if (antes.tipo === 'tailscale' || antes.tipo === 'funnel') await desligaTailscale()
-      const e = await ligaTailscale(porta, a.tipo === 'funnel')
-      defineEnderecoTailscale(e)
-      salva({ alcance: { tipo: a.tipo } })
-      registra({
+      const port = Number(address().split(':').pop())
+      if (before.tipo === 'tailscale' || before.tipo === 'funnel') await disableTailscale()
+      const e = await enableTailscale(port, a.tipo === 'funnel')
+      setTailscaleAddress(e)
+      save({ alcance: { tipo: a.tipo } })
+      register({
         tipo: 'servidor',
         texto: a.tipo === 'funnel' ? tr('reach.log.funnel', { e }) : tr('reach.log.tailscale', { e }),
       })
     } else if (a.tipo === 'endereco') {
-      const e = normaliza(a.endereco)
+      const e = normalize(a.endereco)
       if (!e.startsWith('https://')) throw new Error(tr('reach.needsHttps'))
-      salva({ alcance: { tipo: 'endereco', endereco: e } })
-      registra({ tipo: 'servidor', texto: tr('reach.log.address', { e }) })
+      save({ alcance: { tipo: 'endereco', endereco: e } })
+      register({ tipo: 'servidor', texto: tr('reach.log.address', { e }) })
     } else {
-      salva({ alcance: { tipo: 'local' } })
-      registra({ tipo: 'servidor', texto: tr('reach.log.local') })
+      save({ alcance: { tipo: 'local' } })
+      register({ tipo: 'servidor', texto: tr('reach.log.local') })
     }
-    const tsAntes = antes.tipo === 'tailscale' || antes.tipo === 'funnel'
-    if (tsAntes && a.tipo !== 'tailscale' && a.tipo !== 'funnel') await desligaTailscale()
-    await reiniciaServidor()
-    avisa()
-    return { endereco: enderecoPublico() }
+    const tsBefore = before.tipo === 'tailscale' || before.tipo === 'funnel'
+    if (tsBefore && a.tipo !== 'tailscale' && a.tipo !== 'funnel') await disableTailscale()
+    await restartServer()
+    notify()
+    return { endereco: publicAddress() }
   }),
 )
-trata('copia', () => tenta(() => copiaAgora('pedido').then(avisa)))
-trata('restaura', (caminho: string) =>
-  tenta(async () => {
-    if (!copias().some((x) => x.caminho === caminho)) throw new Error(tr('backup.notHere'))
-    const ocupados = await trabalhando().catch(() => false)
+handle('copia', () => attempt(() => copyNow('pedido').then(notify)))
+handle('restaura', (path: string) =>
+  attempt(async () => {
+    if (!copies().some((x) => x.caminho === path)) throw new Error(tr('backup.notHere'))
+    const busy = await working().catch(() => false)
     const { response } = await dialog.showMessageBox(janela as BrowserWindow, {
       type: 'warning',
       buttons: [tr('backup.restore'), tr('common.cancel')],
       defaultId: 1,
       cancelId: 1,
       message: tr('backup.restoreAsk'),
-      detail: `${tr('backup.restoreDetail')}${ocupados ? '\n\n' + tr('backup.restoreBusy') : ''}`,
+      detail: `${tr('backup.restoreDetail')}${busy ? '\n\n' + tr('backup.restoreBusy') : ''}`,
     })
     if (response !== 0) throw new Error('cancelled')
-    encerraConectores()
-    await paraServidor()
-    restaura(caminho)
-    await ligaServidor((erro) => dialog.showErrorBox(tr('app.stopped'), erro))
-    await ligaMaquinasSalvas()
-    carrega()
+    endConnectors()
+    await toServer()
+    restore(path)
+    await enableServer((error) => dialog.showErrorBox(tr('app.stopped'), error))
+    await enableSavedMachines()
+    load()
   }),
 )
-trata('outra-pasta', async () => {
+handle('outra-pasta', async () => {
   const r = await dialog.showOpenDialog(janela as BrowserWindow, {
     title: tr('backup.otherFolder'),
     properties: ['openDirectory', 'createDirectory'],
   })
-  if (!r.canceled && r.filePaths[0]) salva({ copias: { ...config().copias, outraPasta: r.filePaths[0] } })
-  avisa()
+  if (!r.canceled && r.filePaths[0]) save({ copias: { ...config().copias, outraPasta: r.filePaths[0] } })
+  notify()
 })
-trata('procura-atualizacao', async () => {
+handle('procura-atualizacao', async () => {
   try {
     const l = await atualiza.procura({ manual: true })
-    avisa()
+    notify()
     return { versao: l?.versao ?? null }
   } catch (e) {
     return { versao: null, erro: (e as Error).message }
   }
 })
-trata('atualiza', () =>
-  tenta(async () => {
+handle('atualiza', () =>
+  attempt(async () => {
     const l = await atualiza.procura({ manual: true })
     if (!l) throw new Error(tr('update.latest'))
-    await atualiza.instala(l, avisa)
+    await atualiza.instala(l, notify)
   }),
 )
-trata('tenta-de-novo', (versao: string) =>
-  tenta(async () => {
-    const v = String(versao).replace(/^v/, '')
+handle('tenta-de-novo', (version: string) =>
+  attempt(async () => {
+    const v = String(version).replace(/^v/, '')
     if (!config().atualizacao.recusadas.includes(v)) throw new Error(tr('update.notRolledBack'))
     atualiza.tentaDeNovo(v)
     const l = await atualiza.procura({ manual: true })
-    avisa()
+    notify()
     if (!l) throw new Error(tr('update.latest'))
-    await atualiza.instala(l, avisa)
+    await atualiza.instala(l, notify)
   }),
 )
-trata('reinicia', reiniciaServidor)
-trata(
+handle('reinicia', restartServer)
+handle(
   'liga-maquina',
   (m: { workspaceId: string; workspaceNome: string; maquinaId: string; token?: string; ligada: boolean }) =>
-    tenta(async () => {
-      const servidor = origem()
-      const ja = config().maquinas.find((x) => x.servidor === servidor && x.workspaceId === m.workspaceId)
-      const token = m.token ? cifra(String(m.token)) : ja?.token
+    attempt(async () => {
+      const server = origin()
+      const already = config().maquinas.find((x) => x.servidor === server && x.workspaceId === m.workspaceId)
+      const token = m.token ? cipher(String(m.token)) : already?.token
       if (!token) throw new Error(tr('machine.noToken'))
-      await guardaMaquina({
-        servidor,
+      await saveMachine({
+        servidor: server,
         workspaceId: String(m.workspaceId),
         workspaceNome: String(m.workspaceNome).slice(0, 80),
         maquinaId: String(m.maquinaId),
         token,
         ligada: Boolean(m.ligada),
       })
-      avisa()
+      notify()
     }),
 )
-trata('esquece-maquina', (workspaceId: string) => {
-  esqueceMaquina(origem(), String(workspaceId))
-  avisa()
+handle('esquece-maquina', (workspaceId: string) => {
+  forgetMachine(origin(), String(workspaceId))
+  notify()
 })
-trata('para-todas', () => {
-  paraTodas()
-  avisa()
+handle('para-todas', () => {
+  toAll()
+  notify()
 })
-trata('troca-modo', trocaModo)
-trata('servidores', servidoresDoApp)
-trata('troca-servidor', (alvo: unknown) => trocaServidor(alvo))
-trata('abre', (caminho: unknown) => {
-  const permitidas = Object.values(pastasDoApp(config().modo === 'local')).filter((p): p is string =>
-    Boolean(p),
-  )
-  const pasta = pastaPermitida(caminho, permitidas)
-  if (pasta) return shell.openPath(pasta)
+handle('troca-modo', swapMode)
+handle('servidores', appServers)
+handle('troca-servidor', (target: unknown) => swapServer(target))
+handle('abre', (path: unknown) => {
+  const allowed = Object.values(appFolders(config().modo === 'local')).filter((p): p is string => Boolean(p))
+  const folder = allowedFolder(path, allowed)
+  if (folder) return shell.openPath(folder)
   console.warn('[abre] caminho recusado: fora das pastas do app')
 })
 
-const ajudanteNotch = join(recursos, 'broto-notch')
-const paginaNotch = join(recursos, 'notch-web')
-const temAjudante = mac
-  ? existsSync(ajudanteNotch)
-  : process.platform === 'win32' && existsSync(join(paginaNotch, 'notch.html'))
-let temNotchCache = false
-const temNotch = () => temNotchCache
-let ponteNotch: PonteNotch | null = null
+const notchHelper = join(resources, 'broto-notch')
+const notchPage = join(resources, 'notch-web')
+const hasHelper = mac
+  ? existsSync(notchHelper)
+  : process.platform === 'win32' && existsSync(join(notchPage, 'notch.html'))
+let hasNotchCache = false
+const hasNotch = () => hasNotchCache
+let notchBridge: NotchBridge | null = null
 let assinanteNotch: AssinanteNotch | null = null
 
-async function naPagina(a: AcaoNaPagina) {
-  if (!janela || janela.isDestroyed()) abreJanela()
+async function inPage(a: PageAction) {
+  if (!janela || janela.isDestroyed()) openWindow()
   for (let i = 0; i < 60; i++) {
     const w = janela
     if (w && !w.isDestroyed() && !w.webContents.isLoading()) {
-      const pronta = await w.webContents
-        .executeJavaScript('Boolean(window.__brotoReuniao)')
-        .catch(() => false)
-      if (pronta) {
+      const ready = await w.webContents.executeJavaScript('Boolean(window.__brotoReuniao)').catch(() => false)
+      if (ready) {
         const arg = a.tipo === 'gravar' ? JSON.stringify({ eventoId: a.eventoId, titulo: a.titulo }) : ''
         await w.webContents.executeJavaScript(`window.__brotoReuniao.${a.tipo}(${arg})`, true).catch((e) => {
-          registra({ tipo: 'app', texto: tr('notch.log.meetingNoStart', { erro: String(e).slice(0, 120) }) })
+          register({ tipo: 'app', texto: tr('notch.log.meetingNoStart', { erro: String(e).slice(0, 120) }) })
         })
         return
       }
     }
     await new Promise((ok) => setTimeout(ok, 250))
   }
-  registra({ tipo: 'app', texto: tr('notch.log.pageSlow') })
+  register({ tipo: 'app', texto: tr('notch.log.pageSlow') })
 }
 
-const reuniaoNotch = new ReuniaoNoNotch({
-  envia: (m) => ponteNotch?.envia(m),
-  pagina: (a) => void naPagina(a),
+const notchMeeting = new MeetingInNotch({
+  envia: (m) => notchBridge?.send(m),
+  pagina: (a) => void inPage(a),
   abreLink: (url) => {
     if (/^https:\/\//.test(url)) void shell.openExternal(url)
   },
-  abreJanela: () => abreJanela(),
-  registra: (texto) => console.warn(`[notch] ${texto}`),
+  abreJanela: () => openWindow(),
+  registra: (text) => console.warn(`[notch] ${text}`),
   ignorados: () => config().appsSemChamada ?? [],
   ignora: (a) => {
-    const atuais = config().appsSemChamada ?? []
-    if (!atuais.includes(a.id)) salva({ appsSemChamada: [...atuais, a.id].slice(-50) })
+    const current = config().appsSemChamada ?? []
+    if (!current.includes(a.id)) save({ appsSemChamada: [...current, a.id].slice(-50) })
   },
 })
-const notchAgora = () =>
-  notchLigado({ plataforma: process.platform, temAjudante, escolha: config().notch, temNotch: temNotch() })
+const notchNow = () =>
+  enabledNotch({
+    plataforma: process.platform,
+    temAjudante: hasHelper,
+    escolha: config().notch,
+    temNotch: hasNotch(),
+  })
 
-function telasDoNotch() {
-  const principal = screen.getPrimaryDisplay().id
+function notchScreens() {
+  const main = screen.getPrimaryDisplay().id
   return screen.getAllDisplays().map((d, i) => ({
     id: d.id,
     nome: (d.label || `Tela ${i + 1}`).slice(0, 80),
-    principal: d.id === principal,
+    principal: d.id === main,
   }))
 }
 
-function telasValidas(v: unknown): number[] | null {
-  if (!Array.isArray(v)) return null
-  const ids = [...new Set(v.filter((x): x is number => Number.isInteger(x) && x >= 0 && x <= 0xffffffff))]
-  return ids.length ? ids.slice(0, 16) : null
+function sendScreens() {
+  for (const m of screenMessages(config(), screenIds(), currentLocale())) notchBridge?.send(m)
 }
 
-function mandaTelas() {
-  for (const m of mensagensDasTelas(config(), idsDasTelas(), localeAtual())) ponteNotch?.envia(m)
-}
-
-let workspaceDaJanela: string | null = null
-function segueWorkspace(url: string) {
+let windowWorkspace: string | null = null
+function followWorkspace(url: string) {
   let ws: string | null = null
   try {
-    if (daOrigem(url)) ws = /^\/w\/([^/]+)/.exec(new URL(url).pathname)?.[1] ?? null
+    if (ofOrigin(url)) ws = /^\/w\/([^/]+)/.exec(new URL(url).pathname)?.[1] ?? null
   } catch {
     ws = null
   }
   if (!ws) return
-  workspaceDaJanela = decodeURIComponent(ws)
-  assinanteNotch?.mudaWorkspace(workspaceDaJanela)
+  windowWorkspace = decodeURIComponent(ws)
+  assinanteNotch?.changeWorkspace(windowWorkspace)
 }
 
-function aplicaNotch() {
-  if (!notchAgora()) {
-    if (ponteNotch && ponteNotch.estado !== 'desligada') {
-      ponteNotch.desliga()
-      registra({ tipo: 'app', texto: tr('notch.log.off') })
+function applyNotch() {
+  if (!notchNow()) {
+    if (notchBridge && notchBridge.estado !== 'desligada') {
+      notchBridge.disable()
+      register({ tipo: 'app', texto: tr('notch.log.off') })
     }
-    assinanteNotch?.desliga()
+    assinanteNotch?.disable()
     return
   }
-  ponteNotch ??= criaPonteNotch(
-    ajudanteNotch,
+  notchBridge ??= createNotchBridge(
+    notchHelper,
     {
-      registra: (texto) => console.warn(`[notch] ${texto}`),
-      aoReuniao: (m) => reuniaoNotch.saida(m),
-      aoAgir: (acao) =>
-        void levaAcaoDoNotch(acao, {
-          decide: async (id, decisao, versao) =>
-            (await assinanteNotch?.servidorAtual?.decide(id, decisao, versao)) ?? 'erro',
-          responde: async (id, opcao) => (await assinanteNotch?.servidorAtual?.responde(id, opcao)) ?? 'erro',
-          fala: async (n, texto) => {
-            if (assinanteNotch) await assinanteNotch.falar(n, texto)
-            else ponteNotch?.envia({ v: 1, tipo: 'fala', n, estado: 'erro' })
+      registra: (text) => console.warn(`[notch] ${text}`),
+      aoReuniao: (m) => notchMeeting.output(m),
+      aoAgir: (action) =>
+        void takesNotchAction(action, {
+          decide: async (id, decision, version) =>
+            (await assinanteNotch?.servidorAtual?.decide(id, decision, version)) ?? 'erro',
+          responde: async (id, option) => (await assinanteNotch?.servidorAtual?.reply(id, option)) ?? 'erro',
+          fala: async (n, text) => {
+            if (assinanteNotch) await assinanteNotch.speak(n, text)
+            else notchBridge?.send({ v: 1, tipo: 'fala', n, estado: 'erro' })
           },
-          resultado: (id, r) => ponteNotch?.resultado(id, r),
+          resultado: (id, r) => notchBridge?.result(id, r),
           recarrega: async () => {
-            await assinanteNotch?.recarrega()
+            await assinanteNotch?.reload()
           },
-          abre: () => abreJanela(),
-          esconde: () => mudaAjustes({ notch: false }),
-          registra: (texto) => console.warn(`[notch] ${texto}`),
+          abre: () => openWindow(),
+          esconde: () => changeSettings({ notch: false }),
+          registra: (text) => console.warn(`[notch] ${text}`),
         }),
     },
     process.platform,
-    () => processoDaJanela(paginaNotch, join(pastaDoApp, 'dist', 'preloadNotch.cjs')),
+    () => windowProcess(notchPage, join(appFolder, 'dist', 'preloadNotch.cjs')),
   )
-  if (ponteNotch && (ponteNotch.estado === 'desligada' || ponteNotch.estado === 'desistiu')) {
-    ponteNotch.liga()
-    registra({ tipo: 'app', texto: tr('notch.log.on') })
+  if (notchBridge && (notchBridge.estado === 'desligada' || notchBridge.estado === 'desistiu')) {
+    notchBridge.enable()
+    register({ tipo: 'app', texto: tr('notch.log.on') })
   }
-  const ponte = ponteNotch
-  if (!ponte) return
-  mandaTelas()
+  const bridge = notchBridge
+  if (!bridge) return
+  sendScreens()
   assinanteNotch ??= new AssinanteNotch({
     servidor: () =>
-      origem() ? new ServidorDoNotch(origem(), (url, init) => session.defaultSession.fetch(url, init)) : null,
+      origin() ? new NotchServer(origin(), (url, init) => session.defaultSession.fetch(url, init)) : null,
     fluxo: (url, init) => session.defaultSession.fetch(url, init),
-    envia: (m) => ponte.envia(m),
-    registra: (texto) => console.warn(`[notch] ${texto}`),
-    aoReuniaoComecando: (evento) => reuniaoNotch.eventoComecando(evento),
+    envia: (m) => bridge.send(m),
+    registra: (text) => console.warn(`[notch] ${text}`),
+    aoReuniaoComecando: (event) => notchMeeting.startingEvent(event),
   })
-  assinanteNotch.mudaWorkspace(workspaceDaJanela)
-  assinanteNotch.liga()
+  assinanteNotch.changeWorkspace(windowWorkspace)
+  assinanteNotch.enable()
 }
 
 powerMonitor.on('resume', () => assinanteNotch?.acordou())
 powerMonitor.on('suspend', () => {
-  if (reuniaoNotch.gravandoAgora) void naPagina({ tipo: 'terminar' })
+  if (notchMeeting.gravandoAgora) void inPage({ tipo: 'terminar' })
 })
 
-app.on('second-instance', () => abreJanela())
-app.on('activate', () => abreJanela())
+app.on('second-instance', () => openWindow())
+app.on('activate', () => openWindow())
 app.on('window-all-closed', () => {})
-let saiDaReuniao = false
+let exitFromMeeting = false
 app.on('before-quit', (e) => {
-  if (saindo) return
-  if (!saiDaReuniao && reuniaoNotch.gravandoAgora && janela) {
+  if (leaving) return
+  if (!exitFromMeeting && notchMeeting.gravandoAgora && janela) {
     e.preventDefault()
     void dialog
       .showMessageBox(janela, {
@@ -970,42 +968,43 @@ app.on('before-quit', (e) => {
       })
       .then(async ({ response }) => {
         if (response !== 0) return
-        saiDaReuniao = true
-        void naPagina({ tipo: 'terminar' })
-        const ate = Date.now() + 15_000
-        while (reuniaoNotch.gravandoAgora && Date.now() < ate) await new Promise((ok) => setTimeout(ok, 300))
+        exitFromMeeting = true
+        void inPage({ tipo: 'terminar' })
+        const until = Date.now() + 15_000
+        while (notchMeeting.gravandoAgora && Date.now() < until)
+          await new Promise((ok) => setTimeout(ok, 300))
         app.quit()
       })
     return
   }
-  saindo = true
+  leaving = true
   e.preventDefault()
-  encerraConectores()
-  somDoSistema.para()
-  assinanteNotch?.desliga()
-  ponteNotch?.desliga()
-  paraServidor().then(() => app.quit())
+  endConnectors()
+  systemSound.target()
+  assinanteNotch?.disable()
+  notchBridge?.disable()
+  toServer().then(() => app.quit())
 })
 
-const ajudanteSom = join(recursos, 'broto-som')
-const somDoSistema = new SomDoSistema({
-  liga: () => (mac && existsSync(ajudanteSom) ? spawn(ajudanteSom, [], { stdio: 'pipe' }) : null),
+const soundHelper = join(resources, 'broto-som')
+const systemSound = new SystemSound({
+  liga: () => (mac && existsSync(soundHelper) ? spawn(soundHelper, [], { stdio: 'pipe' }) : null),
   aoEstado: (e) => janela?.webContents.send('broto:som:estado', e),
   aoAudio: (ms, pcm) => janela?.webContents.send('broto:som:audio', ms, pcm),
 })
-const daJanelaDoBroto = (e: Electron.IpcMainInvokeEvent) =>
-  !!janela && e.sender === janela.webContents && daOrigem(e.senderFrame?.url ?? '')
-ipcMain.handle('broto:som:comeca', (e) => daJanelaDoBroto(e) && somDoSistema.comeca())
+const ofBrotoWindow = (e: Electron.IpcMainInvokeEvent) =>
+  !!janela && e.sender === janela.webContents && ofOrigin(e.senderFrame?.url ?? '')
+ipcMain.handle('broto:som:comeca', (e) => ofBrotoWindow(e) && systemSound.start())
 ipcMain.handle('broto:som:para', (e) => {
-  if (daJanelaDoBroto(e)) somDoSistema.para()
+  if (ofBrotoWindow(e)) systemSound.target()
 })
 
-ipcMain.on('broto:reuniao:estado', (e, estado: unknown) => {
-  if (!janela || e.sender !== janela.webContents || !daOrigem(e.senderFrame?.url ?? '')) return
-  if (typeof estado !== 'object' || estado === null) return
-  const x = estado as Partial<EstadoDaPagina>
-  reuniaoNotch.estadoDaPagina({
-    reuniao: (x.reuniao ?? null) as EstadoDaPagina['reuniao'],
+ipcMain.on('broto:reuniao:estado', (e, state: unknown) => {
+  if (!janela || e.sender !== janela.webContents || !ofOrigin(e.senderFrame?.url ?? '')) return
+  if (typeof state !== 'object' || state === null) return
+  const x = state as Partial<PageState>
+  notchMeeting.pageState({
+    reuniao: (x.reuniao ?? null) as PageState['reuniao'],
     microfone: x.microfone === true,
     ...(typeof x.pronta === 'string' ? { pronta: x.pronta } : {}),
   })
@@ -1017,119 +1016,120 @@ ipcMain.on('broto:marca', (_e, n: unknown) => {
   else app.setBadgeCount(total)
 })
 
-async function trabalhando(): Promise<boolean> {
-  if (config().modo !== 'local' || !rodando()) return emUso().length > 0
+async function working(): Promise<boolean> {
+  if (config().modo !== 'local' || !running()) return inUsage().length > 0
   try {
-    return (await sistema<{ trabalhando: number }>('state')).trabalhando > 0
+    return (await system<{ trabalhando: number }>('state')).trabalhando > 0
   } catch {
     return false
   }
 }
 
 app.whenReady().then(async () => {
-  defineIdioma(app.getLocale())
-  const telasMudaram = () => {
-    mandaTelas()
-    avisa()
+  setLanguage(app.getLocale())
+  const changedScreens = () => {
+    sendScreens()
+    notify()
   }
-  screen.on('display-added', telasMudaram)
-  screen.on('display-removed', telasMudaram)
+  screen.on('display-added', changedScreens)
+  screen.on('display-removed', changedScreens)
   atualiza.confereAoAbrir()
   app.setAboutPanelOptions({
-    applicationName: NOME,
+    applicationName: NAME,
     applicationVersion: app.getVersion(),
     copyright: 'AGPL-3.0',
     credits: tr('about.credits'),
   })
-  session.defaultSession.setPermissionRequestHandler((wc, permissao, ok) => {
-    ok(daOrigem(wc.getURL()) && PERMISSOES_DA_PAGINA.includes(permissao))
+  session.defaultSession.setPermissionRequestHandler((wc, permission, ok) => {
+    ok(ofOrigin(wc.getURL()) && PAGE_PERMISSIONS.includes(permission))
   })
-  session.defaultSession.setDisplayMediaRequestHandler(async (pedido, responde) => {
-    if (!daOrigem(pedido.frame?.url ?? '') || !pedido.audioRequested) return responde({})
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, reply) => {
+    if (!ofOrigin(request.frame?.url ?? '') || !request.audioRequested) return reply({})
     try {
       const [tela] = await desktopCapturer.getSources({
         types: ['screen'],
         thumbnailSize: { width: 0, height: 0 },
       })
-      responde(tela ? { video: tela, audio: 'loopback' } : {})
+      reply(tela ? { video: tela, audio: 'loopback' } : {})
     } catch {
-      responde({})
+      reply({})
     }
   })
-  montaMenu()
-  atualizaBandeja()
-  if (temAjudante)
-    perguntaTemNotch(ajudanteNotch).then((sim) => {
-      temNotchCache = sim
-      aplicaNotch()
+  buildMenu()
+  updateTray()
+  if (hasHelper)
+    questionHasNotch(notchHelper).then((yes) => {
+      hasNotchCache = yes
+      applyNotch()
     })
-  else aplicaNotch()
-  atualizaFerramentas().then(avisa)
-  agendaCopias(() => config().modo === 'local' && rodando())
+  else applyNotch()
+  updateTools().then(notify)
+  scheduleCopies(() => config().modo === 'local' && running())
   atualiza.agendaAtualizacao(
-    async () => !(await trabalhando()),
-    (versao) => {
-      avisa()
+    async () => !(await working()),
+    (version) => {
+      notify()
       if (Notification.isSupported())
         new Notification({
           title: tr('update.newTitle'),
-          body: tr('update.newBody', { versao }),
+          body: tr('update.newBody', { versao: version }),
         }).show()
     },
   )
   setInterval(async () => {
-    naoDorme(await trabalhando())
-    atualizaBandeja()
+    preventSleep(await working())
+    updateTray()
   }, 20_000)
 
-  if (!config().modo) return abreInicio()
-  if (!abertoEscondido()) abreJanela()
+  if (!config().modo) return openStart()
+  if (!openHidden()) openWindow()
   try {
-    await liga()
-  } catch (erro) {
-    registra({ tipo: 'erro', texto: (erro as Error).message })
+    await enable()
+  } catch (error) {
+    register({ tipo: 'erro', texto: (error as Error).message })
     if (config().modo === 'local') {
-      let motivo = (erro as Error).message
+      let reason = (error as Error).message
       for (;;) {
-        const ultima = copias()[0]
-        const botoes = [
+        const lastOne = copies()[0]
+        const buttons = [
           { id: 'retry', label: tr('boot.retry') },
-          ...(ultima ? [{ id: 'restore', label: tr('boot.restore') }] : []),
+          ...(lastOne ? [{ id: 'restore', label: tr('boot.restore') }] : []),
           { id: 'log', label: tr('boot.openLog') },
           { id: 'quit', label: tr('menu.quitShort') },
         ]
         const { response } = await dialog.showMessageBox({
           type: 'error',
           message: tr('boot.failed'),
-          detail: `${motivo}${
-            ultima
-              ? '\n\n' + tr('boot.lastBackup', { quando: new Date(ultima.em).toLocaleString(localeAtual()) })
+          detail: `${reason}${
+            lastOne
+              ? '\n\n' +
+                tr('boot.lastBackup', { quando: new Date(lastOne.em).toLocaleString(currentLocale()) })
               : ''
           }`,
-          buttons: botoes.map((b) => b.label),
+          buttons: buttons.map((b) => b.label),
           defaultId: 0,
-          cancelId: botoes.length - 1,
+          cancelId: buttons.length - 1,
         })
-        const escolha = botoes[response]?.id
-        if (escolha === 'log') {
-          await shell.openPath(join(registros, 'servidor.log'))
+        const choice = buttons[response]?.id
+        if (choice === 'log') {
+          await shell.openPath(join(records, 'servidor.log'))
           continue
         }
-        if (escolha === 'quit' || escolha === undefined) {
-          saindo = true
+        if (choice === 'quit' || choice === undefined) {
+          leaving = true
           app.quit()
           return
         }
         try {
-          if (escolha === 'restore' && ultima) restaura(ultima.caminho)
-          await liga()
+          if (choice === 'restore' && lastOne) restore(lastOne.caminho)
+          await enable()
           return
         } catch (e) {
-          registra({ tipo: 'erro', texto: (e as Error).message })
-          motivo = (e as Error).message
+          register({ tipo: 'erro', texto: (e as Error).message })
+          reason = (e as Error).message
         }
       }
     }
-    abreInicio(tr('boot.unreachable', { endereco: config().endereco }))
+    openStart(tr('boot.unreachable', { endereco: config().endereco }))
   }
 })

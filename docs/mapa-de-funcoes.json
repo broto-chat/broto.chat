@@ -207,21 +207,9 @@
       "rota": "/equipe/setores",
       "oQue": "Start a ready-made team: pick a template, review and create.",
       "pilotagem": {
-        "comoChegar": ["Team in the left bar", "Departments", "Use a template"],
-        "partida": "/",
+        "comoChegar": ["Team in the left bar", "More", "Departments", "Use a template"],
+        "partida": "/equipe/setores",
         "passos": [
-          {
-            "clicar": {
-              "papel": "button",
-              "nome": "Team"
-            }
-          },
-          {
-            "clicar": {
-              "papel": "button",
-              "nome": "Departments"
-            }
-          },
           {
             "clicar": {
               "papel": "button",

@@ -304,7 +304,11 @@ export function CampoMensagem({
                 <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
                 <strong>{a.nome}</strong>
                 <span className="sugestao-funcao">{a.funcao}</span>
-                {sel === i && <kbd aria-hidden="true">↵</kbd>}
+                {sel === i && (
+                  <span className="sugestao-enter" aria-hidden="true">
+                    ↵
+                  </span>
+                )}
               </button>
             </Fragment>
           ))}

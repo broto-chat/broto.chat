@@ -1,6 +1,6 @@
-import { type AlvoPiloto, problemasNoAlvo } from './contrato'
+import { type PilotTarget, targetProblems } from './contract'
 
-export const MEDIDAS_DESEMPENHO = [
+export const PERFORMANCE_MEASURES = [
   'abertura-ms',
   'digitacao-ms',
   'memoria-js-bytes',
@@ -8,32 +8,32 @@ export const MEDIDAS_DESEMPENHO = [
   'bundle-gzip-bytes',
 ] as const
 
-export type MedidaDesempenho = (typeof MEDIDAS_DESEMPENHO)[number]
+export type PerformanceMetric = (typeof PERFORMANCE_MEASURES)[number]
 
-export type Medidas = Record<MedidaDesempenho, number>
+export type Measures = Record<PerformanceMetric, number>
 
-export interface ReferenciaDesempenho {
+export interface PerformanceReference {
   referencia: number
   folga: number
 }
 
-export interface AmbienteDesempenho {
+export interface PerformanceEnvironment {
   aviso?: boolean
-  medidas: Partial<Record<MedidaDesempenho, ReferenciaDesempenho>>
+  medidas: Partial<Record<PerformanceMetric, PerformanceReference>>
 }
 
-export interface CatracaDesempenho {
+export interface PerformanceRatchet {
   versao: 1
   rodadas: number
-  abertura: { rota: string; pronta: AlvoPiloto }
-  conversaLonga: { rota: string; campo: AlvoPiloto; teclas: number }
+  abertura: { rota: string; pronta: PilotTarget }
+  conversaLonga: { rota: string; campo: PilotTarget; teclas: number }
   bundle: { construir: string; pasta: string }
-  medidas: Record<MedidaDesempenho, ReferenciaDesempenho>
-  ambientes?: Record<string, AmbienteDesempenho>
+  medidas: Record<PerformanceMetric, PerformanceReference>
+  ambientes?: Record<string, PerformanceEnvironment>
 }
 
-export interface Comparacao {
-  medida: MedidaDesempenho
+export interface PerformanceComparison {
+  medida: PerformanceMetric
   referencia: number
   medido: number
   limite: number
@@ -41,136 +41,143 @@ export interface Comparacao {
   melhorou: boolean
 }
 
-const ehTexto = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
-const ehPositivo = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const isPositive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 
-export function mediana(valores: number[]): number {
-  const v = valores.filter((x) => Number.isFinite(x)).sort((a, b) => a - b)
+export function median(values: number[]): number {
+  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b)
   if (!v.length) return Number.NaN
-  const meio = Math.floor(v.length / 2)
-  return v.length % 2 ? (v[meio] as number) : ((v[meio - 1] as number) + (v[meio] as number)) / 2
+  const middle = Math.floor(v.length / 2)
+  return v.length % 2 ? (v[middle] as number) : ((v[middle - 1] as number) + (v[middle] as number)) / 2
 }
 
-export function variacao(valores: number[]): { min: number; max: number; espalhamento: number } {
-  const v = valores.filter((x) => Number.isFinite(x))
+export function variation(values: number[]): { min: number; max: number; espalhamento: number } {
+  const v = values.filter((x) => Number.isFinite(x))
   if (!v.length) return { min: Number.NaN, max: Number.NaN, espalhamento: Number.NaN }
   const min = Math.min(...v)
   const max = Math.max(...v)
-  const m = mediana(v)
+  const m = median(v)
   return { min, max, espalhamento: m > 0 ? (max - min) / m : 0 }
 }
 
-export function validaCatracaDesempenho(
-  bruto: unknown,
-): { ok: true; catraca: CatracaDesempenho } | { ok: false; erros: string[] } {
-  const erros: string[] = []
-  const b = (bruto ?? {}) as Record<string, unknown>
-  if (b.versao !== 1) erros.push('versao must be 1')
+export function validatePerformanceRatchet(
+  raw: unknown,
+): { ok: true; catraca: PerformanceRatchet } | { ok: false; erros: string[] } {
+  const errors: string[] = []
+  const b = (raw ?? {}) as Record<string, unknown>
+  if (b.versao !== 1) errors.push('versao must be 1')
   if (!(Number.isInteger(b.rodadas) && (b.rodadas as number) >= 1))
-    erros.push('rodadas is an integer from 1 up')
-  const abertura = (b.abertura ?? {}) as Record<string, unknown>
-  if (!ehTexto(abertura.rota) || !abertura.rota.startsWith('/')) erros.push('abertura.rota starts with /')
-  erros.push(...problemasNoAlvo(abertura.pronta, 'abertura.pronta'))
-  const conversa = (b.conversaLonga ?? {}) as Record<string, unknown>
-  if (!ehTexto(conversa.rota) || !conversa.rota.startsWith('/'))
-    erros.push('conversaLonga.rota starts with /')
-  erros.push(...problemasNoAlvo(conversa.campo, 'conversaLonga.campo'))
-  if (!(Number.isInteger(conversa.teclas) && (conversa.teclas as number) >= 5))
-    erros.push('conversaLonga.teclas is an integer from 5 up')
+    errors.push('rodadas is an integer from 1 up')
+  const opening = (b.abertura ?? {}) as Record<string, unknown>
+  if (!isText(opening.rota) || !opening.rota.startsWith('/')) errors.push('abertura.rota starts with /')
+  errors.push(...targetProblems(opening.pronta, 'abertura.pronta'))
+  const conversation = (b.conversaLonga ?? {}) as Record<string, unknown>
+  if (!isText(conversation.rota) || !conversation.rota.startsWith('/'))
+    errors.push('conversaLonga.rota starts with /')
+  errors.push(...targetProblems(conversation.campo, 'conversaLonga.campo'))
+  if (!(Number.isInteger(conversation.teclas) && (conversation.teclas as number) >= 5))
+    errors.push('conversaLonga.teclas is an integer from 5 up')
   const bundle = (b.bundle ?? {}) as Record<string, unknown>
-  if (!ehTexto(bundle.construir)) erros.push('bundle.construir needs the command that builds the app')
-  if (!ehTexto(bundle.pasta)) erros.push('bundle.pasta needs the folder with the built files')
-  erros.push(...problemasNasMedidas(b.medidas, 'medidas', true))
+  if (!isText(bundle.construir)) errors.push('bundle.construir needs the command that builds the app')
+  if (!isText(bundle.pasta)) errors.push('bundle.pasta needs the folder with the built files')
+  errors.push(...measureProblems(b.medidas, 'medidas', true))
   if (b.ambientes !== undefined) {
     if (typeof b.ambientes !== 'object' || b.ambientes === null || Array.isArray(b.ambientes))
-      erros.push('ambientes is an object with one environment per name')
+      errors.push('ambientes is an object with one environment per name')
     else
-      for (const [nome, bruto] of Object.entries(b.ambientes as Record<string, unknown>)) {
-        const a = (bruto ?? {}) as Record<string, unknown>
-        if (!/^[a-z][a-z0-9-]*$/.test(nome)) erros.push(`ambientes.${nome}: lowercase name, like ci`)
+      for (const [name, raw] of Object.entries(b.ambientes as Record<string, unknown>)) {
+        const a = (raw ?? {}) as Record<string, unknown>
+        if (!/^[a-z][a-z0-9-]*$/.test(name)) errors.push(`ambientes.${name}: lowercase name, like ci`)
         if (a.aviso !== undefined && typeof a.aviso !== 'boolean')
-          erros.push(`ambientes.${nome}.aviso is true or false`)
-        erros.push(...problemasNasMedidas(a.medidas, `ambientes.${nome}.medidas`, false))
+          errors.push(`ambientes.${name}.aviso is true or false`)
+        errors.push(...measureProblems(a.medidas, `ambientes.${name}.medidas`, false))
       }
   }
-  if (erros.length) return { ok: false, erros }
-  return { ok: true, catraca: b as unknown as CatracaDesempenho }
+  if (errors.length) return { ok: false, erros: errors }
+  return { ok: true, catraca: b as unknown as PerformanceRatchet }
 }
 
-function problemasNasMedidas(bruto: unknown, onde: string, todas: boolean): string[] {
-  const erros: string[] = []
-  const medidas = (bruto ?? {}) as Record<string, unknown>
-  for (const id of MEDIDAS_DESEMPENHO) {
-    if (!todas && medidas[id] === undefined) continue
-    const m = (medidas[id] ?? {}) as Record<string, unknown>
-    if (!ehPositivo(m.referencia)) erros.push(`${onde}.${id}.referencia must be a positive number`)
+function measureProblems(raw: unknown, where: string, all: boolean): string[] {
+  const errors: string[] = []
+  const measures = (raw ?? {}) as Record<string, unknown>
+  for (const id of PERFORMANCE_MEASURES) {
+    if (!all && measures[id] === undefined) continue
+    const m = (measures[id] ?? {}) as Record<string, unknown>
+    if (!isPositive(m.referencia)) errors.push(`${where}.${id}.referencia must be a positive number`)
     if (!(typeof m.folga === 'number' && m.folga >= 0 && m.folga <= 1))
-      erros.push(`${onde}.${id}.folga is a fraction from 0 to 1`)
+      errors.push(`${where}.${id}.folga is a fraction from 0 to 1`)
   }
-  for (const id of Object.keys(medidas))
-    if (!(MEDIDAS_DESEMPENHO as readonly string[]).includes(id)) erros.push(`${onde}.${id}: unknown measure`)
-  return erros
+  for (const id of Object.keys(measures))
+    if (!(PERFORMANCE_MEASURES as readonly string[]).includes(id))
+      errors.push(`${where}.${id}: unknown measure`)
+  return errors
 }
 
-export function catracaDoAmbiente(
-  catraca: CatracaDesempenho,
-  ambiente: string | undefined,
-): { catraca: CatracaDesempenho; aviso: boolean } {
-  if (!ambiente) return { catraca, aviso: false }
-  const a = catraca.ambientes?.[ambiente]
+export function environmentRatchet(
+  ratchet: PerformanceRatchet,
+  environment: string | undefined,
+): { catraca: PerformanceRatchet; aviso: boolean } {
+  if (!environment) return { catraca: ratchet, aviso: false }
+  const a = ratchet.ambientes?.[environment]
   if (!a)
     throw new Error(
-      `ambiente ${ambiente} fora de broto.desempenho.json; os que existem: ${Object.keys(catraca.ambientes ?? {}).join(', ') || 'nenhum'}`,
+      `ambiente ${environment} fora de broto.desempenho.json; os que existem: ${Object.keys(ratchet.ambientes ?? {}).join(', ') || 'nenhum'}`,
     )
-  return { catraca: { ...catraca, medidas: { ...catraca.medidas, ...a.medidas } }, aviso: !!a.aviso }
+  return { catraca: { ...ratchet, medidas: { ...ratchet.medidas, ...a.medidas } }, aviso: !!a.aviso }
 }
 
-export function desceNoAmbiente(
-  catraca: CatracaDesempenho,
-  ambiente: string | undefined,
-  medidas: Partial<Medidas>,
-): CatracaDesempenho {
-  const a = ambiente ? catraca.ambientes?.[ambiente] : undefined
-  if (!ambiente || !a) return desceDesempenho(catraca, medidas)
-  const proprias = Object.keys(a.medidas) as MedidaDesempenho[]
-  const desceAqui = Object.fromEntries(proprias.flatMap((m) => (m in medidas ? [[m, medidas[m]]] : [])))
-  const resto = Object.fromEntries(
-    Object.entries(medidas).filter(([m]) => !proprias.includes(m as MedidaDesempenho)),
+export function lowerInEnvironment(
+  ratchet: PerformanceRatchet,
+  environment: string | undefined,
+  measures: Partial<Measures>,
+): PerformanceRatchet {
+  const a = environment ? ratchet.ambientes?.[environment] : undefined
+  if (!environment || !a) return lowerPerformance(ratchet, measures)
+  const own = Object.keys(a.medidas) as PerformanceMetric[]
+  const lowerHere = Object.fromEntries(own.flatMap((m) => (m in measures ? [[m, measures[m]]] : [])))
+  const rest = Object.fromEntries(
+    Object.entries(measures).filter(([m]) => !own.includes(m as PerformanceMetric)),
   )
-  const efetiva = catracaDoAmbiente(catraca, ambiente).catraca
-  const descida = desceDesempenho(efetiva, desceAqui)
-  const novas = Object.fromEntries(proprias.map((m) => [m, descida.medidas[m]]))
-  const raiz = desceDesempenho(catraca, resto)
-  return { ...raiz, ambientes: { ...catraca.ambientes, [ambiente]: { ...a, medidas: novas } } }
+  const effective = environmentRatchet(ratchet, environment).catraca
+  const descent = lowerPerformance(effective, lowerHere)
+  const fresh = Object.fromEntries(own.map((m) => [m, descent.medidas[m]]))
+  const root = lowerPerformance(ratchet, rest)
+  return { ...root, ambientes: { ...ratchet.ambientes, [environment]: { ...a, medidas: fresh } } }
 }
 
-export const limiteDaMedida = (r: ReferenciaDesempenho) => r.referencia * (1 + r.folga)
+export const measureLimit = (r: PerformanceReference) => r.referencia * (1 + r.folga)
 
-export function comparaDesempenho(catraca: CatracaDesempenho, medidas: Partial<Medidas>): Comparacao[] {
-  return MEDIDAS_DESEMPENHO.flatMap((medida) => {
-    const medido = medidas[medida]
-    if (medido === undefined || !Number.isFinite(medido)) return []
-    const r = catraca.medidas[medida]
-    const limite = limiteDaMedida(r)
+export function comparePerformance(
+  ratchet: PerformanceRatchet,
+  measures: Partial<Measures>,
+): PerformanceComparison[] {
+  return PERFORMANCE_MEASURES.flatMap((measure) => {
+    const measured = measures[measure]
+    if (measured === undefined || !Number.isFinite(measured)) return []
+    const r = ratchet.medidas[measure]
+    const limit = measureLimit(r)
     return [
       {
-        medida,
+        medida: measure,
         referencia: r.referencia,
-        medido,
-        limite,
-        piorou: medido > limite,
-        melhorou: medido < r.referencia,
+        medido: measured,
+        limite: limit,
+        piorou: measured > limit,
+        melhorou: measured < r.referencia,
       },
     ]
   })
 }
 
-export function desceDesempenho(catraca: CatracaDesempenho, medidas: Partial<Medidas>): CatracaDesempenho {
-  const novas = { ...catraca.medidas }
-  for (const c of comparaDesempenho(catraca, medidas))
-    if (c.melhorou) novas[c.medida] = { ...novas[c.medida], referencia: arredonda(c.medida, c.medido) }
-  return { ...catraca, medidas: novas }
+export function lowerPerformance(
+  ratchet: PerformanceRatchet,
+  measures: Partial<Measures>,
+): PerformanceRatchet {
+  const fresh = { ...ratchet.medidas }
+  for (const c of comparePerformance(ratchet, measures))
+    if (c.melhorou) fresh[c.medida] = { ...fresh[c.medida], referencia: round(c.medida, c.medido) }
+  return { ...ratchet, medidas: fresh }
 }
 
-export const arredonda = (medida: MedidaDesempenho, valor: number) =>
-  medida.endsWith('-ms') ? Math.round(valor * 100) / 100 : Math.round(valor)
+export const round = (measure: PerformanceMetric, value: number) =>
+  measure.endsWith('-ms') ? Math.round(value * 100) / 100 : Math.round(value)

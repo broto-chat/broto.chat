@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { apagaAudios, guardaAudio, leAudio } from './audiosDeReuniao'
 
 test('stores, reads and deletes the audio of a meeting; id that would leave the folder is refused', () => {
-  const dir = pastaTemporaria('broto-audios-')
+  const dir = temporaryFolder('broto-audios-')
   try {
     guardaAudio(dir, 'r1', 'a1', new Uint8Array([1, 2, 3]))
     expect([...(leAudio(dir, 'r1', 'a1') ?? [])]).toEqual([1, 2, 3])

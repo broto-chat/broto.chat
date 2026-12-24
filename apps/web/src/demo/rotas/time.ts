@@ -1,4 +1,4 @@
-import { lePacote, pacoteDoClaudeCode } from '@broto/tipos'
+import { claudeCodePackage, readPackage } from '@broto/tipos'
 import {
   agentes,
   cofre,
@@ -26,7 +26,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [
           200,
           {
-            pacote: pacoteDoClaudeCode(
+            pacote: claudeCodePackage(
               [
                 {
                   caminho: '.claude/agents/code-reviewer.md',
@@ -49,7 +49,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           },
         ]
       if (r3 === 'previa' || r3 === 'importar') {
-        const lido = lePacote((b as { arquivo?: unknown }).arquivo)
+        const lido = readPackage((b as { arquivo?: unknown }).arquivo)
         if (!lido.ok) throw new ErroPedido(400, lido.erro)
         const pk = lido.pacote
         const itens = [

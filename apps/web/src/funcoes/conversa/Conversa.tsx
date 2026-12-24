@@ -1,12 +1,12 @@
 import {
-  type Aprovacao,
-  type Conversa as Conv,
-  type Mensagem as Msg,
-  type Participante,
-  podeFalar,
-  podeNoCanal,
+  type Approval,
+  type Conversation as Conv,
+  canInChannel,
+  canSpeak,
+  type Message as Msg,
+  type Participant,
 } from '@broto/tipos'
-import { pedidoDeRegra } from '@broto/tipos/contrato'
+import { ruleRequest } from '@broto/tipos/contract'
 import { corAgente } from '@broto/tokens'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { api, ErroApi } from '../../cliente/api'
@@ -74,9 +74,9 @@ export function Conversa({
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const execucoes = useEstado((e) => e.execucoes)
   const [conversa, setConversa] = useState<Conv | null>(null)
-  const [participantes, setParticipantes] = useState<Participante[]>([])
+  const [participantes, setParticipantes] = useState<Participant[]>([])
   const [mensagens, setMensagens] = useState<Msg[] | null>(null)
-  const [aprovacoes, setAprovacoes] = useState<Aprovacao[]>([])
+  const [aprovacoes, setAprovacoes] = useState<Approval[]>([])
   const [digitando, setDigitando] = useState(false)
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
@@ -322,10 +322,10 @@ export function Conversa({
     canal || new Set(mensagens.filter((x) => x.autorTipo === 'agent').map((x) => x.autorId)).size > 1
   const ctx = meuContexto(painel, eu)
   const podeCanal = (acao: 'enviar' | 'chamar') =>
-    !canal || podeNoCanal(acao, eu, ctx, conversa.permissoes ?? []).pode
+    !canal || canInChannel(acao, eu, ctx, conversa.permissoes ?? []).pode
   const podeEnviar = podeCanal('enviar')
   const podeChamar = podeCanal('chamar')
-  const podeFalarAqui = !agente || podeFalar(eu, agente, ctx)
+  const podeFalarAqui = !agente || canSpeak(eu, agente, ctx)
   const nomeConversa = canal ? `#${conversa.nome}` : (agente?.nome ?? conversa.nome)
   const corDoFundo = !canal && agente ? (corAgente[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
@@ -531,7 +531,7 @@ export function Conversa({
                     refaz={m.id === ultimaDoAgente?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
                       conversa.tipo === 'direct' && agente?.acessos.comandos === 'escrever'
-                        ? (t) => api.envia(ws, id, pedidoDeRegra(t)).catch(() => {})
+                        ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})
                         : undefined
                     }
                     link={memoriaDeRota ? undefined : linkDaMensagem(location.origin, ws, id, m.id)}
@@ -659,7 +659,7 @@ function Thread({
   conversaId: string
   threadId: string
   anuncia: (texto: string) => void
-  aprovacoes: Aprovacao[]
+  aprovacoes: Approval[]
   canal: boolean
   fecha: () => void
 }) {

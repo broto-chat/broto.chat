@@ -1,4 +1,4 @@
-import { arquivoDeConfianca, aspas, NOMES_DOS_NIVEIS, prontidao } from '@broto/tipos/contrato'
+import { confidenceFile, LEVEL_NAMES, quotes, readiness } from '@broto/tipos/contract'
 import { acionaVerificador } from '../acionaVerificador'
 import { anotaAutor } from '../autoriaPr'
 import { avisoDeEstouro } from '../comando'
@@ -114,12 +114,12 @@ async function podeJuntar(
     .map((e) => (e.dados as { ok?: boolean }).ok === true)
   const tarefa = ctx.execucao.tarefaId ? ctx.db.tarefa(ctx.execucao.tarefaId) : null
   const temProva = !!tarefa?.provas.some((p) => !verificador.PROVAS_DO_BROTO.has(p.titulo))
-  const r = prontidao(nivel, principal, { ...remoto.historico, verificacoes: recentes }, temProva)
+  const r = readiness(nivel, principal, { ...remoto.historico, verificacoes: recentes }, temProva)
   if (!r.pode)
-    return `The PR was not merged: ${r.motivos.join('; ')}. ${chamar} The trust level (${NOMES_DOS_NIVEIS[nivel]}) only changes in the broto.json of the main branch, by a person.`
+    return `The PR was not merged: ${r.motivos.join('; ')}. ${chamar} The trust level (${LEVEL_NAMES[nivel]}) only changes in the broto.json of the main branch, by a person.`
   if (remoto.pr.base !== remoto.principal)
     return `The PR was not merged: it goes to ${remoto.pr.base}, not to ${remoto.principal}. ${chamar}`
-  const sensiveis = [...new Set(remoto.pr.arquivos.filter((a) => arquivoDeConfianca(a, principal)))]
+  const sensiveis = [...new Set(remoto.pr.arquivos.filter((a) => confidenceFile(a, principal)))]
   if (sensiveis.length)
     return `The PR was not merged: it changes what defines the project trust (${sensiveis.slice(0, 5).join(', ')}). Whoever changes the contract does not approve it. ${chamar}`
   const falta = verificador.faltaVeredito({
@@ -157,7 +157,7 @@ export async function portaoAntesDoPr(
     const pasta = pastaDoComando(comando)
     const onde = await rodaNoAgente(
       ctx,
-      `cd ${aspas(pasta)} && git rev-parse --show-toplevel HEAD && git rev-parse --abbrev-ref HEAD && (git remote get-url origin 2>/dev/null || echo)`,
+      `cd ${quotes(pasta)} && git rev-parse --show-toplevel HEAD && git rev-parse --abbrev-ref HEAD && (git remote get-url origin 2>/dev/null || echo)`,
     ).catch(() => null)
     if (onde?.codigo !== 0) return null
     const [raiz = '', sha = '', ramoAtual = '', remoto = ''] = onde.saida.split('\n').map((l) => l.trim())
@@ -269,7 +269,7 @@ export const ferramentas: Ferramenta[] = [
       const pasta = texto(a.pasta) || '.'
       const r = await rodaNoAgente(
         ctx,
-        `cd ${aspas(pasta)} && echo "REPO $(git remote get-url origin 2>/dev/null)" && git fetch -q origin 2>/dev/null; ` +
+        `cd ${quotes(pasta)} && echo "REPO $(git remote get-url origin 2>/dev/null)" && git fetch -q origin 2>/dev/null; ` +
           'for ref in origin/HEAD origin/main origin/master HEAD; do git ls-tree --name-only "$ref" docs/adr/ 2>/dev/null && break; done; ' +
           "gh pr list --state open --limit 50 --json files --jq '.[].files[].path' 2>/dev/null; true",
       )
@@ -366,18 +366,19 @@ export const ferramentas: Ferramenta[] = [
       const destino = `trabalhos/${ctx.execucao.id.slice(0, 8)}-${ramo.replace(/[^A-Za-z0-9._-]+/g, '-')}`
       const passos = [
         remoto
-          ? `if [ -d ${aspas(`${espelho}/.git`)} ]; then git -C ${aspas(espelho)} fetch -q --prune origin; else mkdir -p compartilhada/repos && git clone -q ${aspas(repo)} ${aspas(espelho)}; fi`
-          : `git -C ${aspas(espelho)} fetch -q --prune origin`,
-        `base=${texto(a.base).trim() ? aspas(texto(a.base).trim()) : `"$(git -C ${aspas(espelho)} symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)"`}`,
-        `git -C ${aspas(espelho)} worktree prune`,
-        `git -C ${aspas(espelho)} worktree add -q -b ${aspas(ramo)} "$PWD/${destino}" "$base"`,
+          ? `if [ -d ${quotes(`${espelho}/.git`)} ]; then git -C ${quotes(espelho)} fetch -q --prune origin; else mkdir -p compartilhada/repos && git clone -q ${quotes(repo)} ${quotes(espelho)}; fi`
+          : `git -C ${quotes(espelho)} fetch -q --prune origin`,
+        `base=${texto(a.base).trim() ? quotes(texto(a.base).trim()) : `"$(git -C ${quotes(espelho)} symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)"`}`,
+        `git -C ${quotes(espelho)} worktree prune`,
+        `git -C ${quotes(espelho)} worktree add -q -b ${quotes(ramo)} "$PWD/${destino}" "$base"`,
         `echo "ready: ${destino} (branch ${ramo}, from $base)"`,
       ]
       const r = await rodaNoAgente(ctx, passos.join(' && '), { segundos: 300 })
       if (r.codigo !== 0) throw new Error(r.saida.slice(-1500) || 'could not prepare the copy')
       const origem = remoto
         ? repo
-        : (await rodaNoAgente(ctx, `git -C ${aspas(espelho)} remote get-url origin`).catch(() => null))?.saida
+        : (await rodaNoAgente(ctx, `git -C ${quotes(espelho)} remote get-url origin`).catch(() => null))
+            ?.saida
       const doRemoto = repositorioDoRemoto(origem ?? '')
       if (doRemoto)
         anotaAutor(ctx.db, 'created_branch', {
@@ -387,7 +388,7 @@ export const ferramentas: Ferramenta[] = [
           ramo,
         })
       const semContrato =
-        doRemoto && (await rodaNoAgente(ctx, `test -f ${aspas(`${destino}/broto.json`)}`)).codigo !== 0
+        doRemoto && (await rodaNoAgente(ctx, `test -f ${quotes(`${destino}/broto.json`)}`)).codigo !== 0
       return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destino}. Run verificar_projeto with pasta "${destino}" before the PR.${semContrato ? contractNudge(ctx.db, quemDe(ctx), doRemoto) : ''}`
     },
   },
@@ -410,7 +411,7 @@ export const ferramentas: Ferramenta[] = [
       const pasta = texto(a.pasta).trim().replace(/\/+$/, '')
       if (!/^trabalhos\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(pasta) || pasta.includes('..'))
         throw new Error('I only remove copies in trabalhos/, one folder at a time and without ..')
-      const p = aspas(pasta)
+      const p = quotes(pasta)
       if (a.forcar !== true) {
         const pendente = await rodaNoAgente(
           ctx,

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { DISCO_DESTRAVA, DISCO_TRAVA, deveTravar, passaTravado, TravaDeDisco } from './travaDeDisco'
@@ -64,7 +64,7 @@ describe('when to lock', () => {
 })
 
 describe('the server with an almost full disk', () => {
-  const dir = pastaTemporaria('broto-disco-')
+  const dir = temporaryFolder('broto-disco-')
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
   let livre = 50 * GB
   let app: ReturnType<typeof criaApp>
@@ -134,7 +134,7 @@ describe('the server with an almost full disk', () => {
 
 describe('the server without the disk reading', () => {
   test('does not lock by the disk of the machine running the test', async () => {
-    const dir = pastaTemporaria('broto-disco-sem-')
+    const dir = temporaryFolder('broto-disco-sem-')
     const app = criaApp({
       config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' }),
       db: new Banco(),

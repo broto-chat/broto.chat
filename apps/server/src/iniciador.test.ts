@@ -2,13 +2,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
 type Json = any
-const dir = pastaTemporaria('broto-inic-')
+const dir = temporaryFolder('broto-inic-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''

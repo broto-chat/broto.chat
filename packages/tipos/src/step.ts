@@ -1,4 +1,4 @@
-export interface Passo {
+export interface Step {
   texto: string
   estado: 'feito' | 'rodando' | 'falhou' | 'esperando'
   em: number

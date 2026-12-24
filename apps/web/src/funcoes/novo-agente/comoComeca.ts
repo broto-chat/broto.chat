@@ -1,4 +1,4 @@
-import type { Acesso } from '@broto/tipos'
+import type { Access } from '@broto/tipos'
 import { type Chave, t } from '../../comum/i18n'
 
 const FRASES: Record<string, { ler?: Chave; escrever: Chave }> = {
@@ -17,7 +17,7 @@ const FRASES: Record<string, { ler?: Chave; escrever: Chave }> = {
 export interface GrupoAcesso {
   id: string
   nome: string
-  padrao: Acesso
+  padrao: Access
 }
 
 export interface ComoComeca {
@@ -25,7 +25,7 @@ export interface ComoComeca {
   aindaNao: string[]
 }
 
-export function comoComeca(grupos: GrupoAcesso[], ajustes?: Record<string, Acesso> | undefined): ComoComeca {
+export function comoComeca(grupos: GrupoAcesso[], ajustes?: Record<string, Access> | undefined): ComoComeca {
   const jaPode: string[] = []
   const aindaNao: string[] = [t('newAgent.not.apps')]
   for (const g of grupos) {

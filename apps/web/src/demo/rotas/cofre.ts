@@ -1,4 +1,4 @@
-import type { ItemCofre } from '@broto/tipos'
+import type { VaultItem } from '@broto/tipos'
 import { criaItemCofreDemo, registra } from '../criadores'
 import { agora, avisa, cofre, ErroPedido, eu, eventos } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
@@ -18,7 +18,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (cofre.some((x) => x.nome.toLowerCase() === nome.toLowerCase()))
             throw new ErroPedido(409, `${nome} already exists in the vault.`)
           const it = criaItemCofreDemo({
-            ...(b as Partial<ItemCofre>),
+            ...(b as Partial<VaultItem>),
             tipo: b.tipo === 'login' ? 'login' : 'chave',
             nome,
           })
@@ -30,7 +30,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'historico')
         return [200, eventos.filter((e) => e.tipo.startsWith('cofre.') && e.dados.itemId === it.id)]
       if (m === 'PATCH') {
-        const { valor, ...resto } = b as Partial<ItemCofre> & { valor?: string }
+        const { valor, ...resto } = b as Partial<VaultItem> & { valor?: string }
         Object.assign(it, resto, { atualizadoEm: agora() })
         registra(
           'cofre.alterado',

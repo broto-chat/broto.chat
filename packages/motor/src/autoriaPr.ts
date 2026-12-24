@@ -1,9 +1,9 @@
 import type { Banco } from '@broto/db'
-import type { Id, PapelAutoria, VereditoPr } from '@broto/tipos'
+import type { AuthorshipRole, Id, PrVerdict } from '@broto/tipos'
 
 export type ConsultaVeredito =
-  | { ok: true; veredito: VereditoPr }
-  | { ok: false; falta: 'nenhum' | 'autor' | 'reprovado'; veredito?: VereditoPr }
+  | { ok: true; veredito: PrVerdict }
+  | { ok: false; falta: 'nenhum' | 'autor' | 'reprovado'; veredito?: PrVerdict }
 
 export interface OndeNoPr {
   workspaceId: Id
@@ -14,7 +14,7 @@ export interface OndeNoPr {
   numero?: number | null
 }
 
-export function anotaAutor(db: Banco, papel: PapelAutoria, d: OndeNoPr) {
+export function anotaAutor(db: Banco, papel: AuthorshipRole, d: OndeNoPr) {
   if (!d.repositorio || (!d.ramo && !d.patchId)) return
   db.anotaAutoria({ ...d, papel })
 }

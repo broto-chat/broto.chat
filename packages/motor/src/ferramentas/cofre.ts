@@ -1,4 +1,4 @@
-import { mascaraValores } from '@broto/tipos'
+import { valueMask } from '@broto/tipos'
 import { confereConsulta, consultaSoLeitura, formataLinhas } from '../bancoLeitura'
 import { comTunelSePreciso } from '../tunelDoBanco'
 import {
@@ -113,7 +113,7 @@ export const ferramentas: Ferramenta[] = [
           campo: tipo,
           ...(site ? { site } : {}),
         })
-        const esconde = mascaraValores([valor], 3)
+        const esconde = valueMask([valor], 3)
         const resposta = `Put ${qual} of "${it.nome}" in the field "${alvo}"${a.enviar ? ' and submitted' : ''}.\n\n${esconde(descrevePagina(r.pagina, 2000))}`
         return tipo === 'senha' ? resposta : comFoto(ctx, resposta)
       }

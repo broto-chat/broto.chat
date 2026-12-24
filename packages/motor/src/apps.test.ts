@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { type Aviso, chaveApp, kitDaExecucao } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { appKey, type Notice, runKit } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
@@ -51,12 +51,12 @@ function servidorDeTeste() {
 }
 
 function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof Motor>[0]> = {}) {
-  const dataDir = pastaTemporaria('broto-apps-')
+  const dataDir = temporaryFolder('broto-apps-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
   const w = db.criaWorkspace('Time', p.id)
-  const avisos: Aviso[] = []
+  const avisos: Notice[] = []
   const { s, apagados } = servidorDeTeste()
   const cofre = new Map<string, string>()
   const apps = new Apps({
@@ -104,7 +104,7 @@ function prepara(roteiro: Provedor, extra: Partial<ConstructorParameters<typeof 
     provedor: 'demo',
     modelo: 'demo',
     responsavelId: p.id,
-    acessos: { [chaveApp(conexao.id)]: 'escrever' },
+    acessos: { [appKey(conexao.id)]: 'escrever' },
   })
   const conversa = motor.direta(w.id, p.id, agente)
   const pede = (texto: string) => {
@@ -205,11 +205,11 @@ describe('apps (MCP)', () => {
     const nomes = () => apps.ferramentasPara(db.agente(agente.id) as never).map((f) => f.nome)
     expect(nomes()).toEqual(['issues__buscar', 'issues__apagar'])
     // a anotação do servidor não libera o acesso "ler": só a marcação da pessoa
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(conexao.id)]: 'ler' } })
+    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'ler' } })
     expect(nomes()).toEqual([])
     apps.marcaLeitura(ligada, 'buscar', true)
     expect(nomes()).toEqual(['issues__buscar'])
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(conexao.id)]: 'nenhum' } })
+    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'nenhum' } })
     expect(nomes()).toEqual([])
     await apps.encerra()
   })
@@ -437,7 +437,7 @@ describe('apps (MCP)', () => {
     }
     // limite 1: as ferramentas do app ficam adiadas
     const { db, apps, motor, conexao, agente, pede } = prepara(roteiro, { limiteFerramentas: 1 })
-    db.atualizaAgente(agente.id, { acessos: { [chaveApp(conexao.id)]: 'ler' } })
+    db.atualizaAgente(agente.id, { acessos: { [appKey(conexao.id)]: 'ler' } })
     const ligada = await apps.testa(conexao)
     apps.marcaLeitura(ligada, 'buscar', true)
     const e = pede('ache e apague a issue 42')
@@ -457,7 +457,7 @@ describe('apps (MCP)', () => {
     })
     expect(JSON.stringify(passos)).not.toContain('Busca issues pelo texto')
     const ex = db.execucao(e.id)
-    expect(ex && kitDaExecucao(ex)).toEqual({ carregadas: expect.any(Number), sobDemanda: 1 })
+    expect(ex && runKit(ex)).toEqual({ carregadas: expect.any(Number), sobDemanda: 1 })
     expect(passos.filter((p) => p.kit)).toHaveLength(1)
     await apps.encerra()
   })
@@ -476,24 +476,24 @@ describe('apps (MCP)', () => {
       },
     }
     const { db, apps, motor, conexao, agente, pede } = prepara(roteiro, { limiteFerramentas: 1 })
-    db.atualizaAgente(agente.id, { acessos: { [chaveApp(conexao.id)]: 'escrever' } })
+    db.atualizaAgente(agente.id, { acessos: { [appKey(conexao.id)]: 'escrever' } })
     await apps.testa(conexao)
     const e = pede('ache algo')
     await motor.ocioso()
     const passos = db.execucao(e.id)?.passos ?? []
     expect(passos.find((p) => p.busca)?.busca).toEqual({ consulta: 'zzz qqq', liberadas: [] })
-    expect(kitDaExecucao({ passos })?.sobDemanda).toBe(2)
+    expect(runKit({ passos })?.sobDemanda).toBe(2)
 
     // limite alto: nada adiado, nenhum passo de kit
     const outro = prepara({
       responde: async () => ({ texto: 'ok', chamadas: [], uso: { entrada: 1, saida: 1 } }),
     })
-    outro.db.atualizaAgente(outro.agente.id, { acessos: { [chaveApp(outro.conexao.id)]: 'escrever' } })
+    outro.db.atualizaAgente(outro.agente.id, { acessos: { [appKey(outro.conexao.id)]: 'escrever' } })
     await outro.apps.testa(outro.conexao)
     const e2 = outro.pede('oi')
     await outro.motor.ocioso()
     const ex2 = outro.db.execucao(e2.id)
-    expect(ex2 && kitDaExecucao(ex2)).toBeNull()
+    expect(ex2 && runKit(ex2)).toBeNull()
     await apps.encerra()
     await outro.apps.encerra()
   })
@@ -810,7 +810,7 @@ describe('apps oficiais (ADR 0061)', () => {
       args: [],
       autenticacao: 'none',
     })
-    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [chaveApp(gh.id)]: 'escrever' } })
+    db.atualizaAgente(agente.id, { acessos: { ...agente.acessos, [appKey(gh.id)]: 'escrever' } })
     await apps.testa(gh)
     const e = pede('procure')
     await motor.ocioso()
@@ -841,7 +841,7 @@ describe('git credential (ADR 0062)', () => {
     const c = nova(db, agente.workspaceId)
     cofre.set(`conexao:${c.id}:token`, 'Bearer ghp_abc123')
     const com = (acesso: 'ler' | 'escrever') =>
-      ({ ...agente, acessos: { ...agente.acessos, [chaveApp(c.id)]: acesso } }) as never
+      ({ ...agente, acessos: { ...agente.acessos, [appKey(c.id)]: acesso } }) as never
     expect(await apps.credencialGit(com('escrever'))).toBe('ghp_abc123')
     expect(await apps.credencialGit(com('ler'))).toBeNull()
     cofre.set(`conexao:${c.id}:token`, 'Basic ZW1haWw6dG9rZW4=')
@@ -849,7 +849,7 @@ describe('git credential (ADR 0062)', () => {
     const falso = nova(db, agente.workspaceId, { slug: 'gh2', url: 'https://mal.exemplo/mcp/' })
     cofre.set(`conexao:${falso.id}:token`, 'ghp_falso')
     expect(
-      await apps.credencialGit({ ...agente, acessos: { [chaveApp(falso.id)]: 'escrever' } } as never),
+      await apps.credencialGit({ ...agente, acessos: { [appKey(falso.id)]: 'escrever' } } as never),
     ).toBeNull()
   })
 
@@ -857,13 +857,13 @@ describe('git credential (ADR 0062)', () => {
     const { db, apps, agente } = prepara(chamaUmaVez('x', {}))
     const c = nova(db, agente.workspaceId)
     const com = (acesso?: 'nenhum' | 'ler' | 'escrever') =>
-      ({ ...agente, acessos: acesso ? { [chaveApp(c.id)]: acesso } : {} }) as never
+      ({ ...agente, acessos: acesso ? { [appKey(c.id)]: acesso } : {} }) as never
     expect(apps.agenteLeGithub(com())).toBe(false)
     expect(apps.agenteLeGithub(com('nenhum'))).toBe(false)
     expect(apps.agenteLeGithub(com('ler'))).toBe(true)
     expect(apps.agenteLeGithub(com('escrever'))).toBe(true)
     const falso = nova(db, agente.workspaceId, { slug: 'gh2', url: 'https://mal.exemplo/mcp/' })
-    expect(apps.agenteLeGithub({ ...agente, acessos: { [chaveApp(falso.id)]: 'escrever' } } as never)).toBe(
+    expect(apps.agenteLeGithub({ ...agente, acessos: { [appKey(falso.id)]: 'escrever' } } as never)).toBe(
       false,
     )
   })

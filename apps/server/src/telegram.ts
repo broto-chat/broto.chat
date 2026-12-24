@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import { type Aprovacao, type Aviso, type ChatTelegram, type Id, primeiroIdiomaDaTela } from '@broto/tipos'
+import { type Approval, type ChatTelegram, type Id, type Notice, screenFirstLanguage } from '@broto/tipos'
 import { hashDoToken, novoTokenPessoal } from './auth'
 import type { Campos } from './falha'
 import { idiomaDaPessoa, traduzNoIdioma } from './http/idioma'
@@ -53,7 +53,7 @@ export function pedacos(t: string, max = LIMITE_TEXTO): string[] {
   return r
 }
 
-export const decideNoTelegram = (a: Pick<Aprovacao, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
+export const decideNoTelegram = (a: Pick<Approval, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
   !a.irreversivel &&
   !a.reservada &&
   !['cofre_pedir', 'perguntar', 'pedir_ajuda_na_tela'].includes(a.ferramenta)
@@ -63,7 +63,7 @@ export class PonteTelegram {
   private t(pessoaId: Id | null, lingua: string | undefined, texto: string, campos?: Campos) {
     const idioma = pessoaId
       ? idiomaDaPessoa(this.d.db.pessoa(pessoaId))
-      : primeiroIdiomaDaTela(lingua ? [lingua] : [])
+      : screenFirstLanguage(lingua ? [lingua] : [])
     return traduzNoIdioma(idioma, texto, campos)
   }
 
@@ -329,7 +329,7 @@ export class PonteTelegram {
     if (q.message) await this.envia(token, chatId, aviso).catch(() => {})
   }
 
-  aviso(ws: Id, a: Aviso) {
+  aviso(ws: Id, a: Notice) {
     const b = this.bots.get(ws)
     if (!b) return
     if (a.tipo === 'mensagem') {

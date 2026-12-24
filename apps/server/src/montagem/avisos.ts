@@ -1,13 +1,13 @@
 import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
 import {
-  type Aviso,
-  descreveErro,
-  destinoDoPedido,
-  horaNoFuso,
+  describeError,
   type Id,
-  type Preferencias,
-  permissoesDe,
+  type Notice,
+  type Preferences,
+  permissionsOf,
+  requestDestination,
+  timezoneHour,
   type Workspace,
 } from '@broto/tipos'
 import { entregaVisivel } from '../avisoVisivel'
@@ -32,19 +32,19 @@ export interface DepsAvisos {
   buscaPush?: (url: string, init: RequestInit) => Promise<Response>
 }
 
-const emSilencio = (p: Preferencias, fuso: string) => {
+const emSilencio = (p: Preferences, fuso: string) => {
   const sil = p.notificacoes.silencio
   if (!sil) return false
-  const agora = horaNoFuso(Date.now(), fuso)
+  const agora = timezoneHour(Date.now(), fuso)
   return sil.de <= sil.ate ? agora >= sil.de && agora < sil.ate : agora >= sil.de || agora < sil.ate
 }
 
 export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes, buscaPush }: DepsAvisos) {
   const { contextoDe, leitorDe, conversaDaExecucao, visaoDe } = permissoes
-  const porEmail = (wsId: Id, a: Aviso) => {
+  const porEmail = (wsId: Id, a: Notice) => {
     const ws = db.workspace(wsId)
     if (!ws) return
-    let tipo: keyof Preferencias['notificacoes']['tipos'] | null = null
+    let tipo: keyof Preferences['notificacoes']['tipos'] | null = null
     let assunto: (t: Traduz) => string = () => ''
     let texto: (t: Traduz) => string = () => ''
     let so: Id | null = null
@@ -52,7 +52,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     let caminho = `/w/${wsId}`
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
       const ag = db.agente(a.aprovacao.agenteId)
-      if (ag) para = destinoDoPedido(ag, db.setores(wsId))
+      if (ag) para = requestDestination(ag, db.setores(wsId))
       tipo = 'aprovacoes'
       caminho = `/w/${wsId}/caixa`
       assunto = (t) => t('{agent} is asking for your ok', { agent: ag?.nome ?? t('An agent') })
@@ -109,7 +109,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
       const textoDe = texto(t)
       if (porMail && enviador)
         enviador({ para: m.email, assunto: assuntoDe, texto: textoDe }).catch((e) =>
-          log.error('e-mail', { erro: descreveErro(e) }),
+          log.error('e-mail', { erro: describeError(e) }),
         )
       if (aparelhos.length > 0)
         void empurra(aparelhos, {
@@ -117,7 +117,7 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
           texto: textoDe.split('\n')[0] ?? '',
           url: caminho,
           etiqueta: tipo,
-        }).catch((e) => log.error('push', { erro: descreveErro(e) }))
+        }).catch((e) => log.error('push', { erro: describeError(e) }))
     }
   }
   const empurra = async (aparelhos: Inscricao[], aviso: AvisoPush) => {
@@ -139,13 +139,13 @@ export function criaAvisosForaDoApp({ db, cfg, cifra, enviador, log, permissoes,
     }
     return enviados
   }
-  const emailVisivel = (ws: Workspace, pessoaId: Id, a: Aviso) => {
+  const emailVisivel = (ws: Workspace, pessoaId: Id, a: Notice) => {
     if (a.tipo === 'execucao') {
       if (!visaoDe(ws, pessoaId).ve(a.execucao.agenteId)) return false
-      return leitorDe(ws, pessoaId, permissoesDe(contextoDe(ws, pessoaId))).trabalho(a.execucao)
+      return leitorDe(ws, pessoaId, permissionsOf(contextoDe(ws, pessoaId))).trabalho(a.execucao)
     }
     if (a.tipo === 'entrega') {
-      const l = leitorDe(ws, pessoaId, permissoesDe(contextoDe(ws, pessoaId)))
+      const l = leitorDe(ws, pessoaId, permissionsOf(contextoDe(ws, pessoaId)))
       return entregaVisivel(
         a.entrega,
         { ve: visaoDe(ws, pessoaId).ve, decide: l.decide },

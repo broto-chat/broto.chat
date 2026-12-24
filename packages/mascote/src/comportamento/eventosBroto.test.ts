@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Aviso, Execucao, Passo } from '@broto/tipos'
+import type { Notice, Run, Step } from '@broto/tipos'
 import { criarEventos } from './eventosBroto'
 
 function monta(aberta: string | null = null) {
@@ -23,7 +23,7 @@ function monta(aberta: string | null = null) {
   }
 }
 
-const exec = (o: Partial<Execucao>): Aviso =>
+const exec = (o: Partial<Run>): Notice =>
   ({
     tipo: 'execucao',
     execucao: {
@@ -34,10 +34,10 @@ const exec = (o: Partial<Execucao>): Aviso =>
       estado: 'running',
       passos: [],
       ...o,
-    } as Execucao,
-  }) as Aviso
+    } as Run,
+  }) as Notice
 
-const passos = (n: number, falhou = false): Passo[] =>
+const passos = (n: number, falhou = false): Step[] =>
   Array.from({ length: n }, (_, i) => ({
     texto: `p${i}`,
     estado: falhou && i === 0 ? 'falhou' : 'feito',
@@ -51,7 +51,7 @@ describe('event map', () => {
       tipo: 'mensagem',
       conversaId: 'c1',
       mensagem: { id: 'm1', autorTipo: 'person', threadId: null },
-    } as Aviso
+    } as Notice
     ev.processa(a)
     ev.processa(a)
     expect(vistas).toEqual(['ag:chegou-mensagem'])
@@ -62,13 +62,13 @@ describe('event map', () => {
       tipo: 'mensagem',
       conversaId: 'c1',
       mensagem: { id: 'm1', autorTipo: 'person', threadId: null },
-    } as Aviso)
+    } as Notice)
     const b = monta()
     b.ev.processa({
       tipo: 'mensagem',
       conversaId: 'c1',
       mensagem: { id: 'm2', autorTipo: 'agent', threadId: null },
-    } as Aviso)
+    } as Notice)
     expect(vistas.length + b.vistas.length).toBe(0)
   })
   test('execution starts: short and long request', () => {
@@ -122,7 +122,7 @@ describe('event map', () => {
       { tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado: 'done' } },
       { tipo: 'entrega', entrega: { id: 'e', agenteId: 'ag' } },
       { tipo: 'delegacao', delegacao: { id: 'd', paraAgenteId: 'outro' } },
-    ] as unknown as Aviso[]
+    ] as unknown as Notice[]
     for (const a of avisos) ev.processa(a)
     for (const a of avisos) ev.processa(a)
     expect(vistas).toEqual([
@@ -146,7 +146,7 @@ describe('event map', () => {
   test('reopened task: completing again reacts and peeks again', () => {
     const { ev, vistas, espiou } = monta()
     const tarefa = (estado: string) =>
-      ({ tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado } }) as unknown as Aviso
+      ({ tipo: 'tarefa', tarefa: { id: 't', agenteId: 'ag', estado } }) as unknown as Notice
     ev.processa(tarefa('done'))
     ev.processa(tarefa('done'))
     ev.processa(tarefa('aberta'))

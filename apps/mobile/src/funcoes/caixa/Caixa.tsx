@@ -1,4 +1,4 @@
-import { type Aprovacao, type ItemCaixa, SEGURAR_MIN_MS } from '@broto/tipos'
+import { type Approval, HOLD_MIN_MS, type InboxItem } from '@broto/tipos'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -19,7 +19,7 @@ import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitivas/Ti
 import { useCores } from '@/primitivas/tema'
 import { Vazio } from '@/primitivas/Vazio'
 
-const ICONE: Partial<Record<ItemCaixa['tipo'], React.ComponentProps<typeof Ionicons>['name']>> = {
+const ICONE: Partial<Record<InboxItem['tipo'], React.ComponentProps<typeof Ionicons>['name']>> = {
   falha: 'alert-circle-outline',
   entrega: 'document-text-outline',
   revisao: 'checkmark-done-outline',
@@ -38,7 +38,7 @@ export default function Caixa() {
   const time = useEstado((e) => e.nomeDoTime)
   const agentes = useEstado((e) => e.agentes)
   const aprovacoes = useEstado((e) => e.aprovacoes)
-  const [itens, setItens] = useState<ItemCaixa[] | null>(null)
+  const [itens, setItens] = useState<InboxItem[] | null>(null)
   const [relendo, setRelendo] = useState(false)
   const [erro, setErro] = useState('')
   const [decidindo, setDecidindo] = useState<string | null>(null)
@@ -63,7 +63,7 @@ export default function Caixa() {
   const pedidosEEstados = aprovacoes.map((a) => `${a.id}:${a.estado}`).join()
   useCarrega(() => le(), [pedidosEEstados])
 
-  const decide = async (ap: Aprovacao, decisao: 'approved' | 'declined', segurouMs?: number) => {
+  const decide = async (ap: Approval, decisao: 'approved' | 'declined', segurouMs?: number) => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId) return
     setDecidindo(ap.id)
@@ -84,7 +84,7 @@ export default function Caixa() {
     }
   }
 
-  const abre = (i: ItemCaixa) => {
+  const abre = (i: InboxItem) => {
     if (i.alvo.tela === 'conversa')
       router.push({ pathname: '/conversa/[id]', params: { id: i.alvo.conversaId } })
     else if (i.alvo.tela === 'tarefa')
@@ -221,7 +221,7 @@ export default function Caixa() {
                   {ap.irreversivel ? (
                     <BotaoSegurar
                       rotulo={t('inbox.holdApprove')}
-                      ms={SEGURAR_MIN_MS}
+                      ms={HOLD_MIN_MS}
                       desligado={decidindo === ap.id}
                       aoCompletar={(ms) => void decide(ap, 'approved', ms)}
                     />

@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { achaSkills, arquivosDoGithub, comTokenSePreciso, leLinkDoGithub } from './skillsDoGithub'
@@ -163,7 +163,7 @@ describe('private repository', () => {
 })
 
 describe('routes', () => {
-  const dir = pastaTemporaria('broto-skills-github-')
+  const dir = temporaryFolder('broto-skills-github-')
   let app: ReturnType<typeof criaApp>
   let cifra: Awaited<ReturnType<typeof criaCifra>>
   const banco = new Banco()

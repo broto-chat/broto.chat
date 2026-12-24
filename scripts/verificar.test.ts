@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { comparaCatraca, contaAchados } from '../packages/tipos/src/contrato'
+import { compareRatchet, countFindings } from '../packages/tipos/src/contract'
 import { leCatraca, leContrato, provaRegras, rodaRegras } from './verificar'
 
 const RAIZ = join(import.meta.dir, '..')
@@ -14,7 +14,7 @@ test('the repository broto.json is valid and has gates and rules', () => {
 test('the code does not exceed the ratchet, and the ratchet does not sit above the code', () => {
   const c = leContrato(RAIZ)
   const achados = rodaRegras(RAIZ, c)
-  const comp = comparaCatraca(leCatraca(RAIZ, c), contaAchados(c.regras, achados))
+  const comp = compareRatchet(leCatraca(RAIZ, c), countFindings(c.regras, achados))
   expect(comp.piorou).toEqual([])
   expect(comp.melhorou).toEqual([])
 })

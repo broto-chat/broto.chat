@@ -1,26 +1,26 @@
 import {
-  ARQUIVO_CONTRATO,
-  achadosDaSaida,
-  aspas,
-  CATRACA_PADRAO,
-  type Catraca,
-  type ContratoProjeto,
-  comandoDaProva,
-  comandoDaRegra,
-  comPathDoAmbiente,
-  comparaCatraca,
-  contaAchados,
-  exemplosObrigatorios,
-  falhasDaProva,
-  type Mudanca,
-  PRAZO_DOS_EXEMPLOS,
-  pathDoAmbiente,
-  type RegraContrato,
-  relatorioDasRegras,
-  scriptDoAmbiente,
-  validaContrato,
-} from '@broto/tipos/contrato'
-import { COMANDO_DAS_EXTENSOES, linguagensDoProjeto } from '@broto/tipos/contratoInicial'
+  CONTRACT_FILE,
+  type ContractChange,
+  type ContractRule,
+  compareRatchet,
+  countFindings,
+  DEFAULT_RATCHET,
+  EXAMPLE_DEADLINE,
+  environmentPath,
+  environmentScript,
+  environmentWithPath,
+  outputFindings,
+  type ProjectContract,
+  proofCommand,
+  proofFailures,
+  quotes,
+  type Ratchet,
+  requiredExamples,
+  ruleCommand,
+  ruleReport,
+  validateContract,
+} from '@broto/tipos/contract'
+import { EXTENSIONS_COMMAND, projectLanguages } from '@broto/tipos/initialContract'
 import { leArquivoInteiro } from './leArquivoInteiro'
 import { patchId } from './patchId'
 
@@ -40,10 +40,10 @@ export interface Verificacao {
   sha: string
   repositorio: string | null
   ramo: string
-  contrato: ContratoProjeto | null
+  contrato: ProjectContract | null
   errosDoContrato: string[]
-  piorou: Mudanca[]
-  melhorou: Mudanca[]
+  piorou: ContractChange[]
+  melhorou: ContractChange[]
   relatorioRegras: string
   falhasDosExemplos: string[]
   semExemplos: string[]
@@ -71,35 +71,35 @@ export function separaPorMarca(saida: string, marca: string): Map<string, string
 }
 
 export async function linguagensDaRaiz(rodar: Rodar, raiz: string) {
-  const ext = await rodar(`cd ${aspas(raiz)} && ${COMANDO_DAS_EXTENSOES}`, 60)
-  return linguagensDoProjeto(ext.saida)
+  const ext = await rodar(`cd ${quotes(raiz)} && ${EXTENSIONS_COMMAND}`, 60)
+  return projectLanguages(ext.saida)
 }
 
 export async function regrasProvadas(
   rodar: Rodar,
-  candidatas: RegraContrato[],
-): Promise<{ regras: RegraContrato[]; semProva: string[] }> {
+  candidatas: ContractRule[],
+): Promise<{ regras: ContractRule[]; semProva: string[] }> {
   if (!candidatas.length) return { regras: [], semProva: [] }
   const provas = await rodar(
-    candidatas.map((r) => `echo ${aspas(MARCA_DA_PROVA + r.id)}; ${comandoDaProva(r)}`).join('; '),
+    candidatas.map((r) => `echo ${quotes(MARCA_DA_PROVA + r.id)}; ${proofCommand(r)}`).join('; '),
     120,
   )
   const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
-  const provada = (r: RegraContrato) => !falhasDaProva(r, porProva.get(r.id) ?? '').length
+  const provada = (r: ContractRule) => !proofFailures(r, porProva.get(r.id) ?? '').length
   return {
     regras: candidatas.filter(provada),
     semProva: candidatas.filter((r) => !provada(r)).map((r) => r.id),
   }
 }
 
-export async function achadosDasRegras(rodar: Rodar, raiz: string, regras: RegraContrato[]) {
+export async function achadosDasRegras(rodar: Rodar, raiz: string, regras: ContractRule[]) {
   if (!regras.length) return []
   const r = await rodar(
-    `cd ${aspas(raiz)} && ${regras.map((x) => `echo ${aspas(MARCA + x.id)}; ${comandoDaRegra(x)} || true`).join('; ')}`,
+    `cd ${quotes(raiz)} && ${regras.map((x) => `echo ${quotes(MARCA + x.id)}; ${ruleCommand(x)} || true`).join('; ')}`,
     120,
   )
   const porRegra = separaPorMarca(r.saida, MARCA)
-  return regras.flatMap((x) => achadosDaSaida(x, porRegra.get(x.id) ?? ''))
+  return regras.flatMap((x) => outputFindings(x, porRegra.get(x.id) ?? ''))
 }
 
 export function repositorioDoRemoto(url: string): string | null {
@@ -127,7 +127,7 @@ export async function verificaProjeto(
   comPortoes: boolean,
   agora = Date.now(),
 ): Promise<Verificacao> {
-  const cd = `cd ${aspas(pasta)} && `
+  const cd = `cd ${quotes(pasta)} && `
   const git = await rodar(
     `${cd}git rev-parse --show-toplevel && git rev-parse HEAD && git rev-parse --abbrev-ref HEAD && (git remote get-url origin 2>/dev/null || echo)`,
   )
@@ -136,7 +136,7 @@ export async function verificaProjeto(
   const repositorio = repositorioDoRemoto(remoto)
   const diff = repositorio
     ? await rodar(
-        `cd ${aspas(raiz)} && base="$(git merge-base HEAD "$(git symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)")" && git diff --no-color --no-ext-diff -M --src-prefix=a/ --dst-prefix=b/ "$base" HEAD`,
+        `cd ${quotes(raiz)} && base="$(git merge-base HEAD "$(git symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)")" && git diff --no-color --no-ext-diff -M --src-prefix=a/ --dst-prefix=b/ "$base" HEAD`,
         60,
       )
     : null
@@ -156,8 +156,8 @@ export async function verificaProjeto(
     portoes: [],
     ok: true,
   }
-  const naRaiz = `cd ${aspas(raiz)} && `
-  const lido = await leArquivoInteiro(rodar, naRaiz, ARQUIVO_CONTRATO)
+  const naRaiz = `cd ${quotes(raiz)} && `
+  const lido = await leArquivoInteiro(rodar, naRaiz, CONTRACT_FILE)
   if (lido.codigo !== 0 || !lido.saida.trim()) return base
   let bruto: unknown
   try {
@@ -165,7 +165,7 @@ export async function verificaProjeto(
   } catch {
     return { ...base, errosDoContrato: ['broto.json is not valid JSON'], ok: false }
   }
-  const v = validaContrato(bruto, { exigeExemplos: exemplosObrigatorios(agora) })
+  const v = validateContract(bruto, { exigeExemplos: requiredExamples(agora) })
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
   const contrato = v.contrato
 
@@ -173,27 +173,27 @@ export async function verificaProjeto(
   const comExemplos = contrato.regras.filter((r) => r.exemplos)
   const provas = comExemplos.length
     ? await rodar(
-        comExemplos.map((r) => `echo ${aspas(MARCA_DA_PROVA + r.id)}; ${comandoDaProva(r)}`).join('; '),
+        comExemplos.map((r) => `echo ${quotes(MARCA_DA_PROVA + r.id)}; ${proofCommand(r)}`).join('; '),
         120,
       )
     : { saida: '' }
   const porProva = separaPorMarca(provas.saida, MARCA_DA_PROVA)
-  const falhasDosExemplos = comExemplos.flatMap((r) => falhasDaProva(r, porProva.get(r.id) ?? ''))
-  const lidaCatraca = await leArquivoInteiro(rodar, naRaiz, aspas(contrato.catraca ?? CATRACA_PADRAO))
-  let guardada: Catraca = {}
+  const falhasDosExemplos = comExemplos.flatMap((r) => proofFailures(r, porProva.get(r.id) ?? ''))
+  const lidaCatraca = await leArquivoInteiro(rodar, naRaiz, quotes(contrato.catraca ?? DEFAULT_RATCHET))
+  let guardada: Ratchet = {}
   try {
     if (lidaCatraca.codigo === 0 && lidaCatraca.saida.trim())
-      guardada = JSON.parse(lidaCatraca.saida) as Catraca
+      guardada = JSON.parse(lidaCatraca.saida) as Ratchet
   } catch {
     guardada = {}
   }
-  const comp = comparaCatraca(guardada, contaAchados(contrato.regras, achados))
+  const comp = compareRatchet(guardada, countFindings(contrato.regras, achados))
 
   const portoes: PortaoRodado[] = []
   let path: string[] = []
   if (comPortoes && contrato.ambiente) {
-    const r = await rodar(`cd ${aspas(raiz)} || exit 1\n${scriptDoAmbiente(contrato.ambiente)}`, 900)
-    path = pathDoAmbiente(r.saida)
+    const r = await rodar(`cd ${quotes(raiz)} || exit 1\n${environmentScript(contrato.ambiente)}`, 900)
+    path = environmentPath(r.saida)
     if (r.codigo !== 0 || r.estouro)
       portoes.push({
         nome: 'ambiente',
@@ -203,7 +203,7 @@ export async function verificaProjeto(
   }
   if (comPortoes && !portoes.length)
     for (const p of contrato.portoes) {
-      const r = await rodar(`${naRaiz}${comPathDoAmbiente(p.comando, path)}`, p.segundos ?? 600)
+      const r = await rodar(`${naRaiz}${environmentWithPath(p.comando, path)}`, p.segundos ?? 600)
       portoes.push({
         nome: p.nome,
         ok: r.codigo === 0 && !r.estouro,
@@ -217,7 +217,7 @@ export async function verificaProjeto(
     contrato,
     piorou: comp.piorou,
     melhorou: comp.melhorou,
-    relatorioRegras: relatorioDasRegras(contrato.regras, comp, achados),
+    relatorioRegras: ruleReport(contrato.regras, comp, achados),
     falhasDosExemplos,
     semExemplos: contrato.regras.filter((r) => !r.exemplos).map((r) => r.id),
     portoes,
@@ -227,10 +227,10 @@ export async function verificaProjeto(
 }
 
 const textoDoAmbiente = (path: string[]) =>
-  `This project asks for the broto.json environment, which broto prepared. In your commands here, start with: ${comPathDoAmbiente('', path).replace(/ && $/, '')}`
+  `This project asks for the broto.json environment, which broto prepared. In your commands here, start with: ${environmentWithPath('', path).replace(/ && $/, '')}`
 
 const semExemplosTexto = (ids: string[]) =>
-  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "exemplos" with "casa" (what it catches) and "naoCasa" (what it lets through): that is how the rule proves it works. Until ${PRAZO_DOS_EXEMPLOS.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
+  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "exemplos" with "casa" (what it catches) and "naoCasa" (what it lets through): that is how the rule proves it works. Until ${EXAMPLE_DEADLINE.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
 
 export function textoDaVerificacao(v: Verificacao, tentativa: number): string {
   if (v.errosDoContrato.length)
@@ -247,7 +247,7 @@ export function textoDaVerificacao(v: Verificacao, tentativa: number): string {
     if (v.ambiente?.length) partes.push(textoDoAmbiente(v.ambiente))
     if (v.melhorou.length)
       partes.push(
-        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.contrato.catraca ?? CATRACA_PADRAO}).`,
+        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.contrato.catraca ?? DEFAULT_RATCHET}).`,
       )
     return partes.join('\n')
   }

@@ -1,10 +1,10 @@
 import {
-  type LadoDaFala,
-  REUNIAO_MAXIMA_MS,
-  type Reuniao,
-  TRECHO_REUNIAO_ALVO_MS,
-  TRECHO_REUNIAO_MAXIMO_MS,
-  TRECHO_REUNIAO_MINIMO_MS,
+  MAXIMUM_MEETING_MS,
+  MAXIMUM_MEETING_SNIPPET_MS,
+  type Meeting,
+  MINIMUM_MEETING_SNIPPET_MS,
+  type SpeechSide,
+  TARGET_MEETING_SNIPPET_MS,
 } from '@broto/tipos'
 import { useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../cliente/api'
@@ -41,9 +41,9 @@ export interface GravacaoReuniao {
   falas: { eu: boolean; texto: string }[]
   inicio: number
   decorrido: number
-  fontes: Record<LadoDaFala, SituacaoFonte>
+  fontes: Record<SpeechSide, SituacaoFonte>
   pendentes: number
-  niveis: Record<LadoDaFala, number>
+  niveis: Record<SpeechSide, number>
   terminando: boolean
   aviso: string | null
 }
@@ -61,9 +61,9 @@ const novoFatiador = () =>
   new Fatiador({
     pausaMs: 600,
     antesMs: 600,
-    minimoMs: TRECHO_REUNIAO_MINIMO_MS,
-    alvoMs: TRECHO_REUNIAO_ALVO_MS,
-    maximoMs: TRECHO_REUNIAO_MAXIMO_MS,
+    minimoMs: MINIMUM_MEETING_SNIPPET_MS,
+    alvoMs: TARGET_MEETING_SNIPPET_MS,
+    maximoMs: MAXIMUM_MEETING_SNIPPET_MS,
   })
 
 interface ItemDaFila {
@@ -73,7 +73,7 @@ interface ItemDaFila {
   wav: Uint8Array<ArrayBuffer>
 }
 
-function poeNaFila(quem: LadoDaFala, l: Lado, t: { inicio: number; audio: Float32Array }) {
+function poeNaFila(quem: SpeechSide, l: Lado, t: { inicio: number; audio: Float32Array }) {
   const g = atual
   if (!g) return
   const inicio = ((t.inicio + l.deslocamento) / TAXA_DITADO) * 1000
@@ -92,7 +92,7 @@ const novoIdDeTrecho = () =>
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 let atual: GravacaoReuniao | null = null
-const lados: Partial<Record<LadoDaFala, Lado>> = {}
+const lados: Partial<Record<SpeechSide, Lado>> = {}
 let relogio: ReturnType<typeof setInterval> | null = null
 const ouvintes = new Set<() => void>()
 
@@ -118,7 +118,7 @@ export const noAppDoComputador = () => typeof window !== 'undefined' && 'brotoAp
 let discoCheioAte = 0
 let ficouGuardado = false
 
-async function envia(quem: LadoDaFala) {
+async function envia(quem: SpeechSide) {
   const l = lados[quem]
   const g = atual
   if (!l || !g || l.enviando) return
@@ -173,10 +173,10 @@ async function envia(quem: LadoDaFala) {
   }
 }
 
-const niveis: Record<LadoDaFala, number> = { eu: 0, outros: 0 }
+const niveis: Record<SpeechSide, number> = { eu: 0, outros: 0 }
 let mostrouNivel = 0
 
-function ouve(quem: LadoDaFala, cru: Float32Array, taxa: number) {
+function ouve(quem: SpeechSide, cru: Float32Array, taxa: number) {
   const l = lados[quem]
   if (!l || atual?.terminando) return
   let soma = 0
@@ -194,7 +194,7 @@ function ouve(quem: LadoDaFala, cru: Float32Array, taxa: number) {
   }
 }
 
-async function liga(quem: LadoDaFala, stream: MediaStream) {
+async function liga(quem: SpeechSide, stream: MediaStream) {
   const antes = lados[quem]
   const l: Lado = {
     fecha: () => {},
@@ -410,18 +410,18 @@ export function situacaoDoSom(
   return { stream: new MediaStream(audio), situacao: 'ouvindo' }
 }
 
-export function comecaReuniao(ws: string, titulo: string, eventoId?: string): Promise<Reuniao> {
+export function comecaReuniao(ws: string, titulo: string, eventoId?: string): Promise<Meeting> {
   return grava(ws, { titulo, ...(eventoId ? { eventoId } : {}) })
 }
 
-export function continuaReuniao(ws: string, reuniao: Reuniao): Promise<Reuniao> {
+export function continuaReuniao(ws: string, reuniao: Meeting): Promise<Meeting> {
   return grava(ws, { existente: reuniao })
 }
 
 async function grava(
   ws: string,
-  o: { titulo: string; eventoId?: string } | { existente: Reuniao },
-): Promise<Reuniao> {
+  o: { titulo: string; eventoId?: string } | { existente: Meeting },
+): Promise<Meeting> {
   if (atual) throw new Error(t('meetings.record.alreadyRecording'))
   if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
     throw new Error(t('meetings.record.noBrowserAudio'))
@@ -442,7 +442,7 @@ async function grava(
     })
     .catch(() => null)
   if (!mic && !chamada.stream && !nativo) throw new Error(t('meetings.record.noAccess'))
-  let r: Reuniao
+  let r: Meeting
   try {
     r = 'existente' in o ? o.existente : await api.criaReuniao(ws, o.titulo, o.eventoId)
   } catch (e) {
@@ -476,7 +476,7 @@ async function grava(
     if (!atual) return
     const decorrido = Date.now() - atual.inicio
     muda({ decorrido })
-    if (decorrido >= REUNIAO_MAXIMA_MS) void terminaReuniao()
+    if (decorrido >= MAXIMUM_MEETING_MS) void terminaReuniao()
   }, 1000)
   addEventListener('beforeunload', segura)
   paraDeOuvir = ouveAvisos((a) => {

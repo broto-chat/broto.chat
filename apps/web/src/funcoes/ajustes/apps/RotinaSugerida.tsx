@@ -1,4 +1,4 @@
-import type { Conexao } from '@broto/tipos'
+import type { Connection } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -25,7 +25,7 @@ const marcaVista = (id: string) => {
   } catch {}
 }
 
-export function RotinaSugerida({ conexao }: { conexao: Conexao }) {
+export function RotinaSugerida({ conexao }: { conexao: Connection }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)

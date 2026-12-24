@@ -1,4 +1,4 @@
-import type { Agente, Aprovacao, Tarefa } from '@broto/tipos'
+import type { Agent, Approval, Task } from '@broto/tipos'
 import { criaEntrega, criaExecucao, criaRotina, criaTarefa, defineEstado } from '../criadores'
 import {
   aprovacoes,
@@ -40,7 +40,7 @@ export function semeiaTrabalho({
   t0,
   teo,
 }: ReturnType<typeof semeiaTime> & ReturnType<typeof semeiaConversas> & ReturnType<typeof semeiaProduto>) {
-  const tf = (titulo: string, estado: Tarefa['estado'], a: Agente | null, atras: number, descricao = '') => {
+  const tf = (titulo: string, estado: Task['estado'], a: Agent | null, atras: number, descricao = '') => {
     const t = criaTarefa({
       titulo,
       estado,
@@ -52,7 +52,7 @@ export function semeiaTrabalho({
     return t
   }
   tf('Write the beta invitation', 'todo', max, 2 * DIA, 'Direct tone, 3 paragraphs, with the sign-up link.')
-  Object.assign(tarefas[tarefas.length - 1] as Tarefa, {
+  Object.assign(tarefas[tarefas.length - 1] as Task, {
     prazo: new Date(t0 + 2 * DIA).setHours(0, 0, 0, 0),
     prioridade: 'high',
     comentarios: [
@@ -129,7 +129,7 @@ export function semeiaTrabalho({
   })
 
   const rt = (
-    a: Agente,
+    a: Agent,
     nome: string,
     quando: string,
     instrucao: string,
@@ -225,7 +225,7 @@ export function semeiaTrabalho({
     { texto: 'I found the API documentation', estado: 'feito', em: t0 - 11 * MIN },
     { texto: 'Call api.nimbo.dev/v1/planos', estado: 'esperando', em: t0 - 10 * MIN },
   ]
-  const apAna: Aprovacao = {
+  const apAna: Approval = {
     id: novoId('ap'),
     workspaceId: ws.id,
     execucaoId: eAna.id,
@@ -257,7 +257,7 @@ export function semeiaTrabalho({
   ana.atividade = apAna.titulo
   ana.estadoDesde = t0 - 10 * MIN
 
-  const ev = (tipo: string, resumo: string, atras: number, ator: PessoaD | Agente) =>
+  const ev = (tipo: string, resumo: string, atras: number, ator: PessoaD | Agent) =>
     eventos.push({
       id: novoId('ev'),
       workspaceId: ws.id,

@@ -1,11 +1,11 @@
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export type EstadoReuniao = 'recording' | 'summarizing' | 'ready' | 'failed'
+export type MeetingState = 'recording' | 'summarizing' | 'ready' | 'failed'
 
-export type LadoDaFala = 'eu' | 'outros'
+export type SpeechSide = 'eu' | 'outros'
 
-export interface EventoDaReuniao {
+export interface MeetingEvent {
   id: string
   provedor: 'google'
   link: string | null
@@ -13,39 +13,39 @@ export interface EventoDaReuniao {
   serie?: string | null
 }
 
-export interface Reuniao {
+export interface Meeting {
   id: Id
   workspaceId: Id
   pessoaId: Id
   titulo: string
   inicio: number
   fim: number | null
-  estado: EstadoReuniao
+  estado: MeetingState
   notas: string
   notasInicio: string
   serie: string | null
   resumo: string | null
-  modelo: ModeloReuniao
+  modelo: MeetingModel
   erro: string | null
-  evento: EventoDaReuniao | null
+  evento: MeetingEvent | null
   criadaEm: number
 }
 
-export interface TrechoReuniao {
+export interface MeetingSnippet {
   id: Id
   reuniaoId: Id
-  quem: LadoDaFala
+  quem: SpeechSide
   inicioMs: number
   fimMs: number
   texto: string
 }
 
-export const TRECHO_REUNIAO_MINIMO_MS = 3000
-export const TRECHO_REUNIAO_ALVO_MS = 20_000
-export const TRECHO_REUNIAO_MAXIMO_MS = 25_000
-export const REUNIAO_MAXIMA_MS = 4 * 60 * 60_000
+export const MINIMUM_MEETING_SNIPPET_MS = 3000
+export const TARGET_MEETING_SNIPPET_MS = 20_000
+export const MAXIMUM_MEETING_SNIPPET_MS = 25_000
+export const MAXIMUM_MEETING_MS = 4 * 60 * 60_000
 
-export interface EventoAgenda {
+export interface EventSchedule {
   id: string
   titulo: string
   inicio: number
@@ -58,54 +58,54 @@ export interface EventoAgenda {
   serie?: string | null
 }
 
-export interface SituacaoAgenda {
+export interface SituationSchedule {
   disponivel: boolean
   conectada: boolean
   email: string | null
-  eventos: EventoAgenda[]
+  eventos: EventSchedule[]
   erro: string | null
 }
 
-export const AVISO_REUNIAO_ANTES_MS = 5 * 60_000
+export const MEETING_NOTICE_BEFORE_MS = 5 * 60_000
 
-export type ModeloReuniao = 'general' | 'daily' | 'one-on-one' | 'client' | 'interview' | 'planning'
+export type MeetingModel = 'general' | 'daily' | 'one-on-one' | 'client' | 'interview' | 'planning'
 
-export const MODELOS_REUNIAO: { id: ModeloReuniao; nome: string; secoes: string }[] = [
-  comTextos(
+export const MEETING_MODELS: { id: MeetingModel; nome: string; secoes: string }[] = [
+  withTexts(
     { id: 'general' as const },
     { nome: 'meetingTemplates.general.name', secoes: 'meetingTemplates.general.sections' },
   ),
-  comTextos(
+  withTexts(
     { id: 'daily' as const },
     { nome: 'meetingTemplates.daily.name', secoes: 'meetingTemplates.daily.sections' },
   ),
-  comTextos(
+  withTexts(
     { id: 'one-on-one' as const },
     { nome: 'meetingTemplates.oneOnOne.name', secoes: 'meetingTemplates.oneOnOne.sections' },
   ),
-  comTextos(
+  withTexts(
     { id: 'client' as const },
     { nome: 'meetingTemplates.customer.name', secoes: 'meetingTemplates.customer.sections' },
   ),
-  comTextos(
+  withTexts(
     { id: 'interview' as const },
     { nome: 'meetingTemplates.interview.name', secoes: 'meetingTemplates.interview.sections' },
   ),
-  comTextos(
+  withTexts(
     { id: 'planning' as const },
     { nome: 'meetingTemplates.planning.name', secoes: 'meetingTemplates.planning.sections' },
   ),
 ]
 
-export interface PerguntaReuniao {
+export interface MeetingQuestion {
   pergunta: string
   resposta: string
 }
 
-export interface AudioDeReuniao {
+export interface MeetingAudio {
   id: Id
   reuniaoId: Id
-  quem: LadoDaFala
+  quem: SpeechSide
   inicioMs: number
   fimMs: number
   tipo: string
@@ -115,10 +115,10 @@ export interface AudioDeReuniao {
   criadoEm: number
 }
 
-export const TENTATIVAS_DO_TRECHO = 6
-export const DIAS_DO_AUDIO_DA_REUNIAO = 30
+export const SNIPPET_ATTEMPTS = 6
+export const MEETING_AUDIO_DAYS = 30
 
-export interface AcaoDeReuniao {
+export interface MeetingAction {
   id: Id
   reuniaoId: Id
   texto: string
@@ -129,14 +129,14 @@ export interface AcaoDeReuniao {
   criadaEm: number
 }
 
-export interface ResumoDeReuniao {
+export interface MeetingSummary {
   id: Id
-  modelo: ModeloReuniao
+  modelo: MeetingModel
   texto: string
   criadoEm: number
 }
 
-export interface ResumoAntes {
+export interface SummaryBefore {
   abertura: string
   pontos: string[]
   de: { id: Id; titulo: string; inicio: number }[]

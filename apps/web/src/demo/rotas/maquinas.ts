@@ -1,4 +1,4 @@
-import type { EstadoTela, Maquina, Ordem } from '@broto/tipos'
+import type { Machine, Order, ScreenState } from '@broto/tipos'
 import { agente, criaMaquinaDemo, registra } from '../criadores'
 import {
   agentes,
@@ -15,7 +15,7 @@ import {
 } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-const estadoTelaDemo = (maquinaId: string, agenteId: string): EstadoTela => ({
+const estadoTelaDemo = (maquinaId: string, agenteId: string): ScreenState => ({
   maquinaId,
   agenteId,
   assumidaPor: assumidas.get(`${maquinaId}:${agenteId}`) ?? null,
@@ -110,7 +110,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           return [201, { maquina: mq }]
         }
         if (m === 'POST') {
-          const tipo = String(b.tipo ?? 'conectada') as Maquina['tipo']
+          const tipo = String(b.tipo ?? 'conectada') as Machine['tipo']
           const mq = criaMaquinaDemo(String(b.nome ?? '').trim() || 'New machine', tipo, tipo === 'server')
           avisa({ tipo: 'maquina', maquina: mq })
           const token = `bm_${Math.random().toString(36).slice(2, 14)}`
@@ -171,7 +171,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r4 === 'registro') {
         const dela = agentes.filter((a) => a.maquinaId === mq.id)
-        const acoes: [string, Ordem['tipo'], number][] = [
+        const acoes: [string, Order['tipo'], number][] = [
           ['Opened github.com/broto-chat/broto/pulls', 'navegador', 4],
           ['Read the page', 'pagina', 5],
           ['Clicked "Files changed"', 'pagina', 7],

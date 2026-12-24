@@ -1,4 +1,4 @@
-export const FORMAS_DE_ICONE = [
+export const ICON_SHAPES = [
   'mascote',
   'folha',
   'circulo',
@@ -15,9 +15,9 @@ export const FORMAS_DE_ICONE = [
   'sol',
   'nuvem',
 ] as const
-export type FormaDeIcone = (typeof FORMAS_DE_ICONE)[number]
+export type IconShape = (typeof ICON_SHAPES)[number]
 
-export const CORES_DE_ICONE = [
+export const ICON_COLORS = [
   'vert',
   'bleu',
   'turquoise',
@@ -31,51 +31,51 @@ export const CORES_DE_ICONE = [
   'gris',
   'encre',
 ] as const
-export type CorDeIcone = (typeof CORES_DE_ICONE)[number]
+export type IconColor = (typeof ICON_COLORS)[number]
 
-export interface IconeLiso {
-  forma: FormaDeIcone
-  cor: CorDeIcone
+export interface SmoothIcon {
+  forma: IconShape
+  cor: IconColor
 }
 
-export const FORMAS_DE_WORKSPACE = FORMAS_DE_ICONE.slice(1) as [
-  Exclude<FormaDeIcone, 'mascote'>,
-  ...Exclude<FormaDeIcone, 'mascote'>[],
+export const WORKSPACE_SHAPES = ICON_SHAPES.slice(1) as [
+  Exclude<IconShape, 'mascote'>,
+  ...Exclude<IconShape, 'mascote'>[],
 ]
 
-export const codigoDoIcone = (i: IconeLiso) => `icone:${i.forma}:${i.cor}`
+export const iconCode = (i: SmoothIcon) => `icone:${i.forma}:${i.cor}`
 
-export function leIcone(codigo: string | null | undefined): IconeLiso | null {
-  const [tipo, forma = '', cor = ''] = codigo?.split(':') ?? []
-  if (tipo !== 'icone') return null
-  if (!(FORMAS_DE_ICONE as readonly string[]).includes(forma)) return null
-  if (!(CORES_DE_ICONE as readonly string[]).includes(cor)) return null
-  return { forma: forma as FormaDeIcone, cor: cor as CorDeIcone }
+export function readIcon(code: string | null | undefined): SmoothIcon | null {
+  const [type, shape = '', color = ''] = code?.split(':') ?? []
+  if (type !== 'icone') return null
+  if (!(ICON_SHAPES as readonly string[]).includes(shape)) return null
+  if (!(ICON_COLORS as readonly string[]).includes(color)) return null
+  return { forma: shape as IconShape, cor: color as IconColor }
 }
 
-export const simboloDeWorkspaceValido = (codigo: string) => {
-  const i = leIcone(codigo)
+export const validWorkspaceSymbol = (code: string) => {
+  const i = readIcon(code)
   return !!i && i.forma !== 'mascote'
 }
 
-const itemNaFracao = <T>(lista: readonly [T, ...T[]], n: number): T =>
-  lista[Math.floor(n * lista.length) % lista.length] ?? lista[0]
+const fractionItem = <T>(list: readonly [T, ...T[]], n: number): T =>
+  list[Math.floor(n * list.length) % list.length] ?? list[0]
 
-export const simboloAleatorio = (sorteio: () => number = Math.random) =>
-  codigoDoIcone({
-    forma: itemNaFracao(FORMAS_DE_WORKSPACE, sorteio()),
-    cor: itemNaFracao(CORES_DE_ICONE, sorteio()),
+export const randomSymbol = (draw: () => number = Math.random) =>
+  iconCode({
+    forma: fractionItem(WORKSPACE_SHAPES, draw()),
+    cor: fractionItem(ICON_COLORS, draw()),
   })
 
-const hashFnv1a = (texto: string) => {
+const hashFnv1a = (text: string) => {
   let h = 0x811c9dc5
-  for (const ch of texto) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0
   return h
 }
 
-export function simboloDoId(id: string): IconeLiso {
+export function symbolOfId(id: string): SmoothIcon {
   const h = hashFnv1a(id)
-  const forma = (h % FORMAS_DE_WORKSPACE.length) / FORMAS_DE_WORKSPACE.length
-  const cor = (Math.floor(h / FORMAS_DE_WORKSPACE.length) % CORES_DE_ICONE.length) / CORES_DE_ICONE.length
-  return { forma: itemNaFracao(FORMAS_DE_WORKSPACE, forma), cor: itemNaFracao(CORES_DE_ICONE, cor) }
+  const shape = (h % WORKSPACE_SHAPES.length) / WORKSPACE_SHAPES.length
+  const color = (Math.floor(h / WORKSPACE_SHAPES.length) % ICON_COLORS.length) / ICON_COLORS.length
+  return { forma: fractionItem(WORKSPACE_SHAPES, shape), cor: fractionItem(ICON_COLORS, color) }
 }

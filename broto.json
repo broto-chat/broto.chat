@@ -40,14 +40,14 @@
         "apps/*.ts",
         "apps/*.tsx",
         "packages/*.ts",
-        ":!packages/tipos/src/mascaraSegredos.ts",
+        ":!packages/tipos/src/secretMask.ts",
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use mascaraValores de @broto/tipos, que troca o valor e as formas codificadas.",
+      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use valueMask de @broto/tipos, que troca o valor e as formas codificadas.",
       "exemplos": {
         "casa": ["texto.split(valor).join('••••')"],
-        "naoCasa": ["mascaraValores(texto, valores)", "partes.join(', ')"]
+        "naoCasa": ["valueMask(texto, valores)", "partes.join(', ')"]
       }
     },
     {
@@ -71,10 +71,10 @@
       "id": "hora-no-fuso",
       "padrao": "toLocale(Time|Date)?String\\(",
       "arquivos": ["packages/motor/*.ts", "apps/server/*.ts", ":!*.test.ts"],
-      "mensagem": "Times shown to people or agents use the workspace time zone: use horaNoFuso, dataHoraNoFuso, dataNoFuso or quandoNoFuso from @broto/tipos. The server runs in UTC, and the agent kept repeating the wrong time.",
+      "mensagem": "Times shown to people or agents use the workspace time zone: use timezoneHour, dateTimeInTimezone, dateInTimezone or timezoneWhen from @broto/tipos. The server runs in UTC, and the agent kept repeating the wrong time.",
       "exemplos": {
         "casa": ["d.toLocaleTimeString('pt-BR')", "d.toLocaleDateString()", "d.toLocaleString()"],
-        "naoCasa": ["horaNoFuso(d, fuso)", "d.toISOString()"]
+        "naoCasa": ["timezoneHour(d, fuso)", "d.toISOString()"]
       }
     },
     {
@@ -421,13 +421,13 @@
       "id": "temporaria-de-teste",
       "padrao": "mkdtemp(Sync)?\\(",
       "arquivos": ["*.test.ts", "*.test.tsx"],
-      "mensagem": "A temporary folder in a test only through pastaTemporaria('prefixo-') from @broto/tipos/temporaria. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
+      "mensagem": "A temporary folder in a test only through temporaryFolder('prefixo-') from @broto/tipos/temporary. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
       "exemplos": {
         "casa": [
           "const dir = mkdtempSync(join(tmpdir(), 'broto-x-'))",
           "const dir = await mkdtemp(join(tmpdir(), 'x-'))"
         ],
-        "naoCasa": ["const dir = pastaTemporaria('broto-x-')", "import { mkdtempSync } from 'node:fs'"]
+        "naoCasa": ["const dir = temporaryFolder('broto-x-')", "import { mkdtempSync } from 'node:fs'"]
       }
     },
     {

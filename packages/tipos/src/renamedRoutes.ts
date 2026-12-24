@@ -1,8 +1,8 @@
-export const PREFIXO_DO_WORKSPACE = '/api/w/:ws'
+export const WORKSPACE_PREFIX = '/api/w/:ws'
 
-export type ParDeRota = readonly [novo: string, antigo: string]
+export type RoutePair = readonly [novo: string, antigo: string]
 
-const doWorkspace: ParDeRota[] = [
+const ofWorkspace: RoutePair[] = [
   ['/calendar', '/agenda'],
   ['/calendar/:id/before', '/agenda/:id/antes'],
   ['/calendar/google', '/agenda/google'],
@@ -199,7 +199,7 @@ const doWorkspace: ParDeRota[] = [
   ['/housekeeping', '/zeladoria'],
 ]
 
-const gerais: ParDeRota[] = [
+const general: RoutePair[] = [
   ['/api/calendar/google/callback', '/api/agenda/google/volta'],
   ['/api/account', '/api/conta'],
   ['/api/account/signup', '/api/conta/cadastro'],
@@ -257,14 +257,14 @@ const gerais: ParDeRota[] = [
   ['/api/mcp/person/:token', '/api/mcp/pessoa/:token'],
 ]
 
-export const ROTAS_RENOMEADAS: readonly ParDeRota[] = [
-  ...gerais,
-  ...doWorkspace.map(
-    ([novo, antigo]): ParDeRota => [`${PREFIXO_DO_WORKSPACE}${novo}`, `${PREFIXO_DO_WORKSPACE}${antigo}`],
+export const RENAMED_ROUTES: readonly RoutePair[] = [
+  ...general,
+  ...ofWorkspace.map(
+    ([fresh, old]): RoutePair => [`${WORKSPACE_PREFIX}${fresh}`, `${WORKSPACE_PREFIX}${old}`],
   ),
 ]
 
-interface Compilada {
+interface Compiled {
   contagem: number
   antigo: RegExp
   novo: RegExp
@@ -272,41 +272,41 @@ interface Compilada {
   paraAntigo: string[]
 }
 
-const escapa = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const escapeText = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-const comoRegex = (modelo: string) =>
+const regexAs = (model: string) =>
   new RegExp(
-    `^${modelo
+    `^${model
       .split('/')
-      .map((s) => (s.startsWith(':') ? '([^/]+)' : escapa(s)))
+      .map((s) => (s.startsWith(':') ? '([^/]+)' : escapeText(s)))
       .join('/')}$`,
   )
 
-const fixos = (modelo: string) => modelo.split('/').filter((s) => !s.startsWith(':')).length
+const fixed = (model: string) => model.split('/').filter((s) => !s.startsWith(':')).length
 
-const compiladas: Compilada[] = [...ROTAS_RENOMEADAS]
-  .sort((a, b) => fixos(b[1]) - fixos(a[1]))
-  .map(([novo, antigo]) => ({
-    contagem: antigo.split('/').length,
-    antigo: comoRegex(antigo),
-    novo: comoRegex(novo),
-    paraNovo: novo.split('/'),
-    paraAntigo: antigo.split('/'),
+const compiled: Compiled[] = [...RENAMED_ROUTES]
+  .sort((a, b) => fixed(b[1]) - fixed(a[1]))
+  .map(([fresh, old]) => ({
+    contagem: old.split('/').length,
+    antigo: regexAs(old),
+    novo: regexAs(fresh),
+    paraNovo: fresh.split('/'),
+    paraAntigo: old.split('/'),
   }))
 
-function traduz(caminho: string, de: 'antigo' | 'novo') {
-  const partes = caminho.split('/')
-  for (const c of compiladas) {
-    if (c.contagem !== partes.length) continue
-    const m = c[de].exec(caminho)
+function translate(path: string, ofOf: 'antigo' | 'novo') {
+  const parts = path.split('/')
+  for (const c of compiled) {
+    if (c.contagem !== parts.length) continue
+    const m = c[ofOf].exec(path)
     if (!m) continue
-    const alvo = de === 'antigo' ? c.paraNovo : c.paraAntigo
+    const target = ofOf === 'antigo' ? c.paraNovo : c.paraAntigo
     let i = 1
-    return alvo.map((s) => (s.startsWith(':') ? (m[i++] as string) : s)).join('/')
+    return target.map((s) => (s.startsWith(':') ? (m[i++] as string) : s)).join('/')
   }
   return null
 }
 
-export const caminhoAtual = (caminho: string) => traduz(caminho, 'antigo')
+export const currentPath = (path: string) => translate(path, 'antigo')
 
-export const caminhoLegado = (caminho: string) => traduz(caminho, 'novo')
+export const legacyPath = (path: string) => translate(path, 'novo')

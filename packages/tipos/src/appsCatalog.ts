@@ -1,9 +1,9 @@
-import type { AppCatalogo } from './apps'
-import { comTextos } from './textosLazy'
+import type { AppCatalog } from './apps'
+import { withTexts } from './lazyTexts'
 
-export * from './enderecoDoApp'
+export * from './appAddress'
 
-const BASE: AppCatalogo[] = [
+const BASE: AppCatalog[] = [
   {
     id: 'github',
     destaque: true,
@@ -764,18 +764,18 @@ const BASE: AppCatalogo[] = [
   },
 ]
 
-const CAMPOS_TRADUZIDOS = ['nome', 'descricao', 'ajudaToken', 'ajudaOauth', 'precisaCliente'] as const
+const TRANSLATED_FIELDS = ['nome', 'descricao', 'ajudaToken', 'ajudaOauth', 'precisaCliente'] as const
 
-function traduzido(a: AppCatalogo): AppCatalogo {
-  const textos: Partial<Record<(typeof CAMPOS_TRADUZIDOS)[number], string>> = {}
-  for (const campo of CAMPOS_TRADUZIDOS) {
-    const valor = a[campo]
-    if (valor?.startsWith('apps.catalog.')) textos[campo] = valor
+function translated(a: AppCatalog): AppCatalog {
+  const texts: Partial<Record<(typeof TRANSLATED_FIELDS)[number], string>> = {}
+  for (const field of TRANSLATED_FIELDS) {
+    const value = a[field]
+    if (value?.startsWith('apps.catalog.')) texts[field] = value
   }
-  const app = comTextos(a, textos as Record<string, string>)
+  const app = withTexts(a, texts as Record<string, string>)
   if (!a.modosToken) return app
-  const modosToken = a.modosToken.map((m) => comTextos(m, { rotulo: m.rotulo, ajuda: m.ajuda }))
-  return Object.defineProperty(app, 'modosToken', { value: modosToken, enumerable: true, configurable: true })
+  const tokenModes = a.modosToken.map((m) => withTexts(m, { rotulo: m.rotulo, ajuda: m.ajuda }))
+  return Object.defineProperty(app, 'modosToken', { value: tokenModes, enumerable: true, configurable: true })
 }
 
-export const CATALOGO_APPS: AppCatalogo[] = BASE.map(traduzido)
+export const APPS_CATALOG: AppCatalog[] = BASE.map(translated)

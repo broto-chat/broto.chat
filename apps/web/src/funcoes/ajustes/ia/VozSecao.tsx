@@ -1,15 +1,15 @@
 import {
-  type ContaIa,
-  type EstadoModeloVoz,
-  MODELOS_VOZ_LOCAIS,
-  type ModeloVozLocal,
-  type MotorVoz,
-  PROVEDORES_VOZ,
-  type ProvedorVoz,
-  provedorVozDoEndereco,
-  type SituacaoVoz,
-  tamanhoDoModeloVoz,
-  tamanhoLegivel,
+  type AiAccount,
+  addressVoiceProvider,
+  LOCAL_VOICE_MODELS,
+  type LocalVoiceModel,
+  readableSize,
+  VOICE_PROVIDERS,
+  type VoiceEngine,
+  type VoiceModelState,
+  type VoiceProvider,
+  type VoiceSituation,
+  voiceModelSize,
 } from '@broto/tipos'
 import { type FormEvent, useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
@@ -24,29 +24,30 @@ import { Esqueleto, Falha } from '../../../primitivas/Estados'
 import { Icone } from '../../../primitivas/Icone'
 import { detalheDaConta } from './contas'
 
-type Modo = 'auto' | MotorVoz['tipo']
+type Modo = 'auto' | VoiceEngine['tipo']
 
-export function contasQueTranscrevem(contas: ContaIa[]): ContaIa[] {
+export function contasQueTranscrevem(contas: AiAccount[]): AiAccount[] {
   return contas.filter(
     (c) =>
       c.provedor === 'openai' &&
       !c.removidaEm &&
       c.estado !== 'disabled' &&
-      provedorVozDoEndereco(c.enderecoBase) !== null,
+      addressVoiceProvider(c.enderecoBase) !== null,
   )
 }
 
-export const modelosVozDe = (p: ProvedorVoz | null) => PROVEDORES_VOZ.find((x) => x.id === p)?.modelos ?? []
+export const modelosVozDe = (p: VoiceProvider | null) =>
+  VOICE_PROVIDERS.find((x) => x.id === p)?.modelos ?? []
 
-export const porcento = (s: Extract<EstadoModeloVoz, { estado: 'baixando' }>) =>
+export const porcento = (s: Extract<VoiceModelState, { estado: 'baixando' }>) =>
   Math.floor((100 * s.feitos) / Math.max(1, s.total))
 
 export function VozSecao() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pode = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
-  const [situacao, setSituacao] = useState<SituacaoVoz | null>(null)
-  const [contas, setContas] = useState<ContaIa[]>([])
+  const [situacao, setSituacao] = useState<VoiceSituation | null>(null)
+  const [contas, setContas] = useState<AiAccount[]>([])
   const [falhou, setFalhou] = useState(false)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
@@ -79,7 +80,7 @@ export function VozSecao() {
     baixando ? 1000 : null,
   )
 
-  const salva = async (motor: MotorVoz | null, chave?: string | null) => {
+  const salva = async (motor: VoiceEngine | null, chave?: string | null) => {
     setErro('')
     setOcupado(true)
     try {
@@ -92,12 +93,12 @@ export function VozSecao() {
       setOcupado(false)
     }
   }
-  const usaLocal = async (id: ModeloVozLocal) => {
+  const usaLocal = async (id: LocalVoiceModel) => {
     if (!(await salva({ tipo: 'local', modelo: id }))) return
     const s = situacao?.locais.find((l) => l.id === id)?.situacao
     if (s?.estado !== 'pronto') await baixa(id)
   }
-  const baixa = async (id: ModeloVozLocal) => {
+  const baixa = async (id: LocalVoiceModel) => {
     setErro('')
     try {
       setSituacao(await api.baixaVoz(ws, id))
@@ -105,7 +106,7 @@ export function VozSecao() {
       setErro((e as Error).message)
     }
   }
-  const apaga = async (id: ModeloVozLocal) => {
+  const apaga = async (id: LocalVoiceModel) => {
     setErro('')
     try {
       setSituacao(await api.apagaVoz(ws, id))
@@ -157,7 +158,7 @@ export function VozSecao() {
             <>
               <p className="discreto pequeno">{t('settings.voice.localHint')}</p>
               <ul className="lista-apps">
-                {MODELOS_VOZ_LOCAIS.map((m) => {
+                {LOCAL_VOICE_MODELS.map((m) => {
                   const s = situacao.locais.find((l) => l.id === m.id)?.situacao ?? { estado: 'ausente' }
                   const emUso = motor?.tipo === 'local' && motor.modelo === m.id
                   return (
@@ -175,7 +176,7 @@ export function VozSecao() {
                           )}
                         </span>
                         <span className="item-sub">
-                          {m.descricao} {tamanhoLegivel(tamanhoDoModeloVoz(m))}.
+                          {m.descricao} {readableSize(voiceModelSize(m))}.
                         </span>
                         {s.estado === 'erro' && <span className="item-sub erro-texto">{s.motivo}</span>}
                       </span>
@@ -250,7 +251,7 @@ export function VozSecao() {
   )
 }
 
-type Salva = (motor: MotorVoz | null, chave?: string | null) => Promise<boolean>
+type Salva = (motor: VoiceEngine | null, chave?: string | null) => Promise<boolean>
 
 function PorConta({
   contas,
@@ -259,8 +260,8 @@ function PorConta({
   ocupado,
   salva,
 }: {
-  contas: ContaIa[]
-  motor: MotorVoz | null
+  contas: AiAccount[]
+  motor: VoiceEngine | null
   pode: boolean
   ocupado: boolean
   salva: Salva
@@ -270,7 +271,7 @@ function PorConta({
   const atual = motor?.tipo === 'conta' ? motor : null
   const [contaId, setContaId] = useState(atual?.contaId ?? boas[0]?.id ?? '')
   const conta = boas.find((c) => c.id === contaId)
-  const modelos = modelosVozDe(provedorVozDoEndereco(conta?.enderecoBase))
+  const modelos = modelosVozDe(addressVoiceProvider(conta?.enderecoBase))
   const [modelo, setModelo] = useState(atual?.modelo ?? modelos[0] ?? '')
   if (!boas.length) return <p className="discreto pequeno">{t('settings.voice.noAccounts')}</p>
   const envia = (e: FormEvent) => {
@@ -289,7 +290,7 @@ function PorConta({
         muda={(v) => {
           setContaId(v)
           const c = boas.find((x) => x.id === v)
-          setModelo(modelosVozDe(provedorVozDoEndereco(c?.enderecoBase))[0] ?? '')
+          setModelo(modelosVozDe(addressVoiceProvider(c?.enderecoBase))[0] ?? '')
         }}
       />
       <CampoModelo modelos={modelos} valor={modelo} muda={setModelo} desativado={!pode} />
@@ -309,7 +310,7 @@ function PorChave({
   ocupado,
   salva,
 }: {
-  motor: MotorVoz | null
+  motor: VoiceEngine | null
   guardada: boolean
   pode: boolean
   ocupado: boolean
@@ -317,7 +318,7 @@ function PorChave({
 }) {
   const { t } = useT()
   const atual = motor?.tipo === 'chave' ? motor : null
-  const [provedor, setProvedor] = useState<ProvedorVoz>(atual?.provedor ?? 'groq')
+  const [provedor, setProvedor] = useState<VoiceProvider>(atual?.provedor ?? 'groq')
   const [url, setUrl] = useState(atual?.url ?? '')
   const [modelo, setModelo] = useState(atual?.modelo ?? modelosVozDe(atual?.provedor ?? 'groq')[0] ?? '')
   const [chave, setChave] = useState('')
@@ -339,7 +340,7 @@ function PorChave({
         cheia
         desativado={!pode}
         valor={provedor}
-        opcoes={PROVEDORES_VOZ.map((p) => ({ valor: p.id, rotulo: p.nome }))}
+        opcoes={VOICE_PROVIDERS.map((p) => ({ valor: p.id, rotulo: p.nome }))}
         muda={(v) => {
           setProvedor(v)
           setModelo(modelosVozDe(v)[0] ?? '')

@@ -1,4 +1,4 @@
-import { filtraPassos, instrucaoDosPassos, redige, TIPOS_DE_PASSO } from '@broto/tipos'
+import { filterSteps, redact, STEP_TYPES, stepInstruction } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { laco } from '../enderecoLocal'
@@ -20,7 +20,7 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     passos: z
       .array(
         z.object({
-          tipo: z.enum(TIPOS_DE_PASSO),
+          tipo: z.enum(STEP_TYPES),
           alvo: z.string().trim().max(500),
           valor: z.string().max(2000).optional(),
           campo: z.string().max(40).optional(),
@@ -42,11 +42,11 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
     soLocal()
     const ws = c.get('workspace')
     const b = await corpo(c, esquemaGravacao)
-    const passos = filtraPassos(b.passos)
+    const passos = filterSteps(b.passos)
     const g = db.criaGravacao({
       workspaceId: ws.id,
       pessoaId: c.get('pessoa').id,
-      titulo: redige(b.titulo),
+      titulo: redact(b.titulo),
       passos,
     })
     db.registra({
@@ -81,9 +81,9 @@ export function rotas({ w, cfg, db, avisa }: Contexto) {
       throw new ErroPedido(409, 'The skill /{name} already exists.', { name: b.nome })
     const h = db.aprovaGravacao(g.id, {
       nome: b.nome,
-      titulo: redige(b.titulo ?? g.titulo),
-      descricao: redige(b.descricao),
-      instrucao: instrucaoDosPassos(g.passos),
+      titulo: redact(b.titulo ?? g.titulo),
+      descricao: redact(b.descricao),
+      instrucao: stepInstruction(g.passos),
     })
     db.registra({
       workspaceId: ws.id,

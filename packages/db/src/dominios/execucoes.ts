@@ -1,17 +1,17 @@
-import type { Delegacao, EstadoExecucao, Execucao, Id } from '@broto/tipos'
+import type { Delegation, Id, Run, RunState } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { json, novoId, ou, paraDelegacao, paraExecucao } from '../linhas'
 
 export class Execucoes extends BaseBanco {
   criaExecucao(
-    d: Pick<Execucao, 'workspaceId' | 'agenteId' | 'pedido'> &
+    d: Pick<Run, 'workspaceId' | 'agenteId' | 'pedido'> &
       Partial<
         Pick<
-          Execucao,
+          Run,
           'conversaId' | 'threadId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'pessoaId' | 'segundoPlano'
         >
       >,
-  ): Execucao {
+  ): Run {
     const id = novoId()
     const agora = Date.now()
     const pessoaId =
@@ -38,10 +38,10 @@ export class Execucoes extends BaseBanco {
       ou(cerebro?.model),
       d.segundoPlano ? 1 : 0,
     )
-    return this.execucao(id) as Execucao
+    return this.execucao(id) as Run
   }
 
-  execucao(id: Id): Execucao | null {
+  execucao(id: Id): Run | null {
     const l = this.um('SELECT * FROM runs WHERE id = ?', id)
     return l ? paraExecucao(l) : null
   }
@@ -54,7 +54,7 @@ export class Execucoes extends BaseBanco {
     id: Id,
     d: Partial<
       Pick<
-        Execucao,
+        Run,
         | 'estado'
         | 'passos'
         | 'titulo'
@@ -98,8 +98,8 @@ export class Execucoes extends BaseBanco {
 
   execucoes(
     workspaceId: Id,
-    filtro: { estados?: EstadoExecucao[]; agenteId?: Id; rotinaId?: Id; limite?: number } = {},
-  ): Execucao[] {
+    filtro: { estados?: RunState[]; agenteId?: Id; rotinaId?: Id; limite?: number } = {},
+  ): Run[] {
     const cond = ['workspace_id = ?']
     const p: unknown[] = [workspaceId]
     if (filtro.rotinaId) {
@@ -121,7 +121,7 @@ export class Execucoes extends BaseBanco {
     ).map(paraExecucao)
   }
 
-  proximaNaFila(): Execucao | null {
+  proximaNaFila(): Run | null {
     const l = this.um(
       `SELECT * FROM runs e WHERE e.state = 'queued' AND (e.retry_at IS NULL OR e.retry_at <= ?)
          AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.agent_id = e.agent_id AND o.state = 'running')
@@ -133,7 +133,7 @@ export class Execucoes extends BaseBanco {
 
   criaDelegacao(
     d: Pick<
-      Delegacao,
+      Delegation,
       | 'workspaceId'
       | 'deAgenteId'
       | 'paraAgenteId'
@@ -147,7 +147,7 @@ export class Execucoes extends BaseBanco {
       | 'cadeia'
       | 'prazoEm'
     >,
-  ): Delegacao {
+  ): Delegation {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -170,22 +170,22 @@ export class Execucoes extends BaseBanco {
       agora,
       agora,
     )
-    return this.delegacao(id) as Delegacao
+    return this.delegacao(id) as Delegation
   }
 
-  delegacao(id: Id): Delegacao | null {
+  delegacao(id: Id): Delegation | null {
     const l = this.um('SELECT * FROM delegations WHERE id = ?', id)
     return l ? paraDelegacao(l) : null
   }
 
-  delegacoesDaOrigem(execucaoId: Id): Delegacao[] {
+  delegacoesDaOrigem(execucaoId: Id): Delegation[] {
     return this.todos(
       'SELECT * FROM delegations WHERE source_run_id = ? ORDER BY created_at',
       execucaoId,
     ).map(paraDelegacao)
   }
 
-  delegacoes(workspaceId: Id, opcoes: { abertas?: boolean; limite?: number } = {}): Delegacao[] {
+  delegacoes(workspaceId: Id, opcoes: { abertas?: boolean; limite?: number } = {}): Delegation[] {
     return this.todos(
       `SELECT * FROM delegations WHERE workspace_id = ? ${
         opcoes.abertas ? "AND state IN ('sent', 'working', 'needs_info')" : ''
@@ -195,7 +195,7 @@ export class Execucoes extends BaseBanco {
     ).map(paraDelegacao)
   }
 
-  delegacoesVencidas(t = Date.now()): Delegacao[] {
+  delegacoesVencidas(t = Date.now()): Delegation[] {
     return this.todos(
       `SELECT * FROM delegations WHERE state IN ('sent', 'working', 'needs_info') AND deadline_at <= ?`,
       t,
@@ -204,8 +204,8 @@ export class Execucoes extends BaseBanco {
 
   atualizaDelegacao(
     id: Id,
-    d: Partial<Pick<Delegacao, 'estado' | 'resultado' | 'erro' | 'execucaoId' | 'prazoEm'>>,
-  ): Delegacao | null {
+    d: Partial<Pick<Delegation, 'estado' | 'resultado' | 'erro' | 'execucaoId' | 'prazoEm'>>,
+  ): Delegation | null {
     const atual = this.delegacao(id)
     if (!atual) return null
     const v = { ...atual, ...d }

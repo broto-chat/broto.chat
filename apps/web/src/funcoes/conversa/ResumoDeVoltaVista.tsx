@@ -1,4 +1,4 @@
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/tipos'
 import { useState } from 'react'
 import type { ItemResumo, ResumoDeVolta as Resumo } from '../../cliente/api'
 import { type Chave as ChaveI18n, t, useT } from '../../comum/i18n'
@@ -175,7 +175,7 @@ export function ResumoDeVoltaVista({
   )
 }
 
-export const destinoDe = (ws: string, alvo: ItemCaixa['alvo'] | undefined) => {
+export const destinoDe = (ws: string, alvo: InboxItem['alvo'] | undefined) => {
   if (!alvo || alvo.tela === 'aprovar') return `/w/${ws}`
   if (alvo.tela === 'conversa')
     return `/w/${ws}/c/${alvo.conversaId}${alvo.threadId ? `/t/${alvo.threadId}` : ''}`

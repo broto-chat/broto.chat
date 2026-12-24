@@ -1,8 +1,8 @@
-import type { AcaoDeReuniao, EventoAgenda, Reuniao, SituacaoAgenda, TrechoReuniao } from '@broto/tipos'
+import type { EventSchedule, Meeting, MeetingAction, MeetingSnippet, SituationSchedule } from '@broto/tipos'
 import { agora, avisa, DIA, ErroPedido, eu, reunioesDemo, trechosDemo, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-const acoesDemo: AcaoDeReuniao[] = [
+const acoesDemo: MeetingAction[] = [
   {
     id: 'acao-1',
     reuniaoId: 'reuniao-1',
@@ -79,7 +79,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         dur: number,
         link: string | null,
         n: number,
-      ): EventoAgenda => ({
+      ): EventSchedule => ({
         id,
         titulo,
         inicio: daqui(min),
@@ -110,14 +110,14 @@ export function rotas(p: Pedido): Resposta | undefined {
           email: agendaDemo.conectada ? 'voce@exemplo.com' : null,
           erro: null,
           eventos,
-        } satisfies SituacaoAgenda,
+        } satisfies SituationSchedule,
       ]
     }
 
     case 'reunioes': {
       if (!r3) {
         if (m === 'POST') {
-          const r: Reuniao = {
+          const r: Meeting = {
             id: `reuniao-${reunioesDemo.length + 1}`,
             workspaceId: ws.id,
             pessoaId: eu.id,
@@ -187,7 +187,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r4 === 'trechos') {
         if (r.estado !== 'recording') throw new ErroPedido(409, 'This meeting has already ended.')
         const n = trechosDemo.filter((t) => t.reuniaoId === r.id).length
-        const t: TrechoReuniao = {
+        const t: MeetingSnippet = {
           id: `t-${r.id}-${n}`,
           reuniaoId: r.id,
           quem: p.busca.get('quem') === 'outros' ? 'outros' : 'eu',
@@ -201,7 +201,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r4 === 'termina' || r4 === 'resume') {
         if (r4 === 'termina') r.fim = agora()
-        if (typeof b.modelo === 'string') r.modelo = b.modelo as Reuniao['modelo']
+        if (typeof b.modelo === 'string') r.modelo = b.modelo as Meeting['modelo']
         if (r.id === 'reuniao-1') {
           avisa({ tipo: 'reuniao', reuniao: r })
           return [200, r]

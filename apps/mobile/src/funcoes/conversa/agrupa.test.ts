@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test'
-import type { Mensagem } from '@broto/tipos'
+import type { Message } from '@broto/tipos'
 import { agrupa, rotuloDoDia } from './agrupa'
 
 const DIA = 86_400_000
 const agora = new Date(2026, 11, 16, 12).getTime()
-const m = (id: string, autorId: string, em: number): Mensagem => ({
+const m = (id: string, autorId: string, em: number): Message => ({
   id,
   conversaId: 'c',
   threadId: null,

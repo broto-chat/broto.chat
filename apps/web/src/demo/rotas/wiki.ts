@@ -1,18 +1,18 @@
 import {
-  confereSensivel,
-  deMarkdown,
-  type PaginaWiki,
-  paraMarkdown,
-  pontuaNota,
-  saudeDo,
-  trechoDe,
+  checkSensitive,
+  forMarkdown,
+  healthOf,
+  ofMarkdown,
+  scoreNote,
+  snippetOf,
+  type WikiPage,
 } from '@broto/tipos'
 import { criaPagina, nomeDeSlug, ordenaPaginas, registra, slugLivre } from '../criadores'
 import { agora, avisa, ErroPedido, eu, paginas, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
 function confereDemo(b: Record<string, unknown>) {
-  const motivos = confereSensivel(
+  const motivos = checkSensitive(
     [b.titulo, b.resumo, b.corpo].filter((x) => typeof x === 'string').join('\n'),
     ws.ajustes.cerebro.nuncaGuardar,
   )
@@ -90,7 +90,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, { ok: true }]
       }
       if (m === 'PATCH') {
-        const novo = b as Partial<PaginaWiki>
+        const novo = b as Partial<WikiPage>
         if (novo.slug !== undefined) {
           const s = nomeDeSlug(novo.slug)
           if (!s) throw new ErroPedido(400, 'Invalid address.')
@@ -126,20 +126,20 @@ export function rotas(p: Pedido): Resposta | undefined {
           200,
           paginas
             .filter((x) => x.estado !== 'archived' && (!tipo || x.tipo === tipo))
-            .map((x) => ({ x, n: pontuaNota(x, q) }))
+            .map((x) => ({ x, n: scoreNote(x, q) }))
             .filter((y) => y.n > 0)
             .sort((a, b) => b.n - a.n)
             .slice(0, 30)
-            .map(({ x }) => ({ id: x.id, trecho: trechoDe(x.corpo, q) })),
+            .map(({ x }) => ({ id: x.id, trecho: snippetOf(x.corpo, q) })),
         ]
       }
-      if (r3 === 'saude') return [200, saudeDo(paginas, r)]
+      if (r3 === 'saude') return [200, healthOf(paginas, r)]
       if (r3 === 'exportar')
         return [
           200,
           {
             regras: r,
-            arquivos: paginas.filter((x) => x.estado !== 'suggested').map((x) => paraMarkdown(x, r)),
+            arquivos: paginas.filter((x) => x.estado !== 'suggested').map((x) => forMarkdown(x, r)),
           },
         ]
       if (r3 === 'importar' && m === 'POST') {
@@ -148,8 +148,8 @@ export function rotas(p: Pedido): Resposta | undefined {
         const recusadas: { caminho: string; motivo: string }[] = []
         for (const a of (b.arquivos as { caminho: string; conteudo: string }[]) ?? []) {
           if (!/\.md$/i.test(a.caminho)) continue
-          const n = deMarkdown(a.caminho, a.conteudo, r)
-          const motivos = confereSensivel(`${n.titulo}\n${n.resumo}\n${n.corpo}`, r.nuncaGuardar)
+          const n = ofMarkdown(a.caminho, a.conteudo, r)
+          const motivos = checkSensitive(`${n.titulo}\n${n.resumo}\n${n.corpo}`, r.nuncaGuardar)
           if (motivos.length) {
             recusadas.push({ caminho: a.caminho, motivo: motivos.join('; ') })
             continue

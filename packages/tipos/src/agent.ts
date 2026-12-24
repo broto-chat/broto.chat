@@ -1,12 +1,12 @@
-import type { PoliticaAutonomia } from './autonomia'
-import type { QuemFala } from './equipe'
-import type { Acesso } from './ferramentas'
+import type { AutonomyPolicy } from './autonomy'
 import type { Id } from './id'
-import type { Esforco, Provedor } from './provedores'
+import type { Effort, Provider } from './providers'
+import type { WhoSpeaks } from './team'
+import type { Access } from './tools'
 
-export type EstadoAgente = 'idle' | 'thinking' | 'working' | 'waiting' | 'replied' | 'failed' | 'sleeping'
+export type AgentState = 'idle' | 'thinking' | 'working' | 'waiting' | 'replied' | 'failed' | 'sleeping'
 
-export const ESTADO_BROTO: Record<EstadoAgente, string> = {
+export const BROTO_STATE: Record<AgentState, string> = {
   idle: 'idle',
   thinking: 'pensando',
   working: 'trabalhando',
@@ -16,7 +16,7 @@ export const ESTADO_BROTO: Record<EstadoAgente, string> = {
   sleeping: 'dormindo',
 }
 
-export interface Agente {
+export interface Agent {
   id: Id
   workspaceId: Id
   nome: string
@@ -24,26 +24,26 @@ export interface Agente {
   cor: string
   expressao: string
   instrucoes: string
-  provedor: Provedor
+  provedor: Provider
   modelo: string
-  esforco: Esforco
-  reserva: { provedor: Provedor; modelo: string } | null
-  acessos: Record<string, Acesso>
+  esforco: Effort
+  reserva: { provedor: Provider; modelo: string } | null
+  acessos: Record<string, Access>
   sempreAprovado: string[]
-  autonomia: PoliticaAutonomia
-  estado: EstadoAgente
+  autonomia: AutonomyPolicy
+  estado: AgentState
   estadoDesde: number
   atividade: string
   responsavelId: Id | null
   setorId: Id | null
   respondeA: Id | null
-  quemFala: QuemFala
+  quemFala: WhoSpeaks
   chapeu: string
   criadoPor: Id | null
   maquinaId: Id | null
   pausado: boolean
   somenteLocal: boolean
-  modeloReserva: { provedor: Provedor; modelo: string; contaId?: string | null }[]
+  modeloReserva: { provedor: Provider; modelo: string; contaId?: string | null }[]
   contaIaId: Id | null
   politicaTroca: 'ask' | 'automatic' | 'never'
   limiteMensal: number | null

@@ -1,4 +1,9 @@
-export { descreve, interpreta, proxima, valida } from '@broto/tipos/cron'
+export {
+  explain as descreve,
+  interpret as interpreta,
+  next as proxima,
+  validate as valida,
+} from '@broto/tipos/cron'
 export { Apps, type Cofre, type OpcoesApps, STDIO_DESLIGADO, segredosDaConexao } from './apps'
 export * from './barra'
 export { type EscolhaDeConta, type OpcoesContas, provedorComContas } from './contas'

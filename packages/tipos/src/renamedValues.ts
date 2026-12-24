@@ -1,4 +1,4 @@
-export const VALORES_RENOMEADOS = {
+export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
   'tasks.priority': { baixa: 'low', alta: 'high' },
   'routines.trigger_type': { agenda: 'schedule' },
@@ -159,27 +159,27 @@ export const VALORES_RENOMEADOS = {
   'ai_accounts.model': { padrão: 'default' },
 } as const satisfies Record<string, Record<string, string>>
 
-export type CampoDeValor = keyof typeof VALORES_RENOMEADOS
+export type ValueField = keyof typeof RENAMED_VALUES
 
-const antigos = new Map<string, ReadonlyMap<string, string>>(
-  Object.entries(VALORES_RENOMEADOS).map(([campo, valores]) => [campo, new Map(Object.entries(valores))]),
+const old = new Map<string, ReadonlyMap<string, string>>(
+  Object.entries(RENAMED_VALUES).map(([field, values]) => [field, new Map(Object.entries(values))]),
 )
 
-export function valorEmIngles(campo: CampoDeValor, valor: unknown): unknown {
-  if (typeof valor !== 'string') return valor
-  return antigos.get(campo)?.get(valor) ?? valor
+export function englishValue(field: ValueField, value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  return old.get(field)?.get(value) ?? value
 }
 
-export const VOCABULARIO_DOS_AGENTES = {
+export const AGENT_VOCABULARY = {
   verdict: { aprova: 'approve', reprova: 'reject' },
   watchCondition: { aparecer: 'appear', sumir: 'disappear', mudar: 'change' },
   watchType: { pagina: 'page' },
   silence: { '[[silencio]]': '[[silence]]' },
 } as const satisfies Record<string, Record<string, string>>
 
-export const vocabularioEmIngles = (campo: keyof typeof VOCABULARIO_DOS_AGENTES, valor: string): string =>
-  (VOCABULARIO_DOS_AGENTES[campo] as Record<string, string>)[valor] ?? valor
+export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: string): string =>
+  (AGENT_VOCABULARY[field] as Record<string, string>)[value] ?? value
 
-export const cargoEmIngles = (id: string) => textoEmIngles('members.role', id)
+export const englishRole = (id: string) => englishText('members.role', id)
 
-export const textoEmIngles = (campo: CampoDeValor, valor: string) => valorEmIngles(campo, valor) as string
+export const englishText = (field: ValueField, value: string) => englishValue(field, value) as string

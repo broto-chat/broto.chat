@@ -1,29 +1,29 @@
 import { descreve, nomeDeHabilidade } from '@broto/motor'
 import {
-  type AjustesSso,
-  type CampoDeValor,
-  type CategoriaAcao,
-  CHAPEUS_BROTO,
-  CORES_BROTO,
-  descreveQuandoGithub,
-  EXPRESSOES_BROTO,
-  IDS_DE_PROVEDOR,
-  type Permissao,
-  type Rotina,
-  SSO_PADRAO,
-  valorEmIngles,
+  type ActionCategory,
+  BROTO_COLORS,
+  BROTO_EXPRESSIONS,
+  BROTO_HATS,
+  DEFAULT_SSO,
+  describeGithubWhen,
+  englishValue,
+  type Permission,
+  PROVIDER_IDS,
+  type Routine,
+  type SsoSettings,
+  type ValueField,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { ErroPedido } from './pedido'
 
 export const enumeraAceitandoAntigo = <const T extends readonly [string, ...string[]]>(
-  campo: CampoDeValor,
+  campo: ValueField,
   valores: T,
-) => z.preprocess((v) => valorEmIngles(campo, v), z.enum(valores))
+) => z.preprocess((v) => englishValue(campo, v), z.enum(valores))
 
 export const nome = z.string().trim().min(1).max(80)
 
-export const semSegredo = (r: Rotina) => ({ ...r, token: null })
+export const semSegredo = (r: Routine) => ({ ...r, token: null })
 
 export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: T) => ({
   ...r,
@@ -31,7 +31,7 @@ export const comDescricao = <T extends { quando: string; gatilho?: string }>(r: 
     r.gatilho === 'webhook'
       ? 'when the address is called'
       : r.gatilho === 'github'
-        ? descreveQuandoGithub(r.quando)
+        ? describeGithubWhen(r.quando)
         : r.quando === 'once'
           ? 'once'
           : descreve(r.quando),
@@ -49,7 +49,7 @@ export const esquemaPolitica = z.object({
           .string()
           .max(140)
           .regex(/^(cat:[a-z]+|ferramenta:[\w.:-]+)$/) as z.ZodType<
-          `cat:${CategoriaAcao}` | `ferramenta:${string}`
+          `cat:${ActionCategory}` | `ferramenta:${string}`
         >,
         decisao: z.enum(['permitir', 'perguntar', 'negar']),
       }),
@@ -105,25 +105,25 @@ export const esquemaSso = z.object({
   scim: z.boolean().default(false),
 })
 
-export function ssoPublico(s: AjustesSso, perms: Set<Permissao>): AjustesSso {
+export function ssoPublico(s: SsoSettings, perms: Set<Permission>): SsoSettings {
   if (perms.has('workspace.ajustes')) return s
-  return { ...SSO_PADRAO, ativo: s.ativo, dominios: s.dominios, exigir: s.exigir, protocolo: s.protocolo }
+  return { ...DEFAULT_SSO, ativo: s.ativo, dominios: s.dominios, exigir: s.exigir, protocolo: s.protocolo }
 }
 
 export const esquemaAgente = z.object({
   nome,
   funcao: z.string().trim().max(120).default(''),
-  cor: z.enum(CORES_BROTO).default('ouro'),
-  expressao: z.enum(EXPRESSOES_BROTO).optional(),
-  chapeu: z.enum(CHAPEUS_BROTO).optional(),
+  cor: z.enum(BROTO_COLORS).default('ouro'),
+  expressao: z.enum(BROTO_EXPRESSIONS).optional(),
+  chapeu: z.enum(BROTO_HATS).optional(),
   instrucoes: z.string().max(40_000).default(''),
-  provedor: z.enum(IDS_DE_PROVEDOR).default('demo'),
+  provedor: z.enum(PROVIDER_IDS).default('demo'),
   modelo: z.string().trim().min(1).max(120).default('demo'),
   esforco: enumeraAceitandoAntigo('agents.effort', ['low', 'medium', 'high']).default('medium'),
   acessos: z.record(z.string(), z.enum(['nenhum', 'ler', 'escrever'])).optional(),
   reserva: z
     .object({
-      provedor: z.enum(IDS_DE_PROVEDOR),
+      provedor: z.enum(PROVIDER_IDS),
       modelo: z.string().trim().min(1).max(120),
     })
     .nullable()
@@ -143,7 +143,7 @@ export const esquemaAgente = z.object({
   modeloReserva: z
     .array(
       z.object({
-        provedor: z.enum(IDS_DE_PROVEDOR),
+        provedor: z.enum(PROVIDER_IDS),
         modelo: z.string().trim().min(1).max(120),
         contaId: z.string().max(80).nullable().optional(),
       }),

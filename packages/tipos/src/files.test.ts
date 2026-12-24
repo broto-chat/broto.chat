@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { pareceTexto, resumoDeArquivo, resumoEstragado } from './arquivos'
+import { brokenSummary, fileSummary, looksLikeText } from './files'
 
 const bytes = (t: string) => new TextEncoder().encode(t)
 // começos reais: cabeçalho EBML de um webm e o de um zip
@@ -8,24 +8,24 @@ const ZIP = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08
 
 describe('file on the card', () => {
   test('text is text, with accents and emoji', () => {
-    expect(pareceTexto(bytes('Relatório da semana: tudo certo 🎉\nlinha 2'))).toBe(true)
-    expect(resumoDeArquivo('md', bytes('# Relatório\n\nTudo   certo'), 20)).toBe('# Relatório Tudo certo')
+    expect(looksLikeText(bytes('Relatório da semana: tudo certo 🎉\nlinha 2'))).toBe(true)
+    expect(fileSummary('md', bytes('# Relatório\n\nTudo   certo'), 20)).toBe('# Relatório Tudo certo')
   })
 
   test('video and zip become the size, never bytes', () => {
-    expect(pareceTexto(WEBM)).toBe(false)
-    expect(pareceTexto(ZIP)).toBe(false)
-    expect(resumoDeArquivo('webm', WEBM, 3_400_000)).toBe('3,2 MB')
-    expect(resumoDeArquivo('zip', ZIP, 52_000)).toBe('51 KB')
+    expect(looksLikeText(WEBM)).toBe(false)
+    expect(looksLikeText(ZIP)).toBe(false)
+    expect(fileSummary('webm', WEBM, 3_400_000)).toBe('3,2 MB')
+    expect(fileSummary('zip', ZIP, 52_000)).toBe('51 KB')
     // sem extensão conhecida, o conteúdo decide
-    expect(resumoDeArquivo('dat', ZIP, 900)).toBe('900 B')
+    expect(fileSummary('dat', ZIP, 900)).toBe('900 B')
     // extensão de binário vence mesmo se o começo parecer texto
-    expect(resumoDeArquivo('pdf', bytes('%PDF-1.7'), 2048)).toBe('2 KB')
+    expect(fileSummary('pdf', bytes('%PDF-1.7'), 2048)).toBe('2 KB')
   })
 
   test('a spoiled old summary is recognized', () => {
-    expect(resumoEstragado('Eߣ�B��B��webm')).toBe(true)
-    expect(resumoEstragado('PK\u0003\u0004saida/01.png')).toBe(true)
-    expect(resumoEstragado('Relatório da semana · 3 páginas')).toBe(false)
+    expect(brokenSummary('Eߣ�B��B��webm')).toBe(true)
+    expect(brokenSummary('PK\u0003\u0004saida/01.png')).toBe(true)
+    expect(brokenSummary('Relatório da semana · 3 páginas')).toBe(false)
   })
 })

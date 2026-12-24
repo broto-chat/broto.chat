@@ -1,12 +1,12 @@
-import type { Agente } from './agente'
-import type { PoliticaAutonomia } from './autonomia'
-import type { Execucao } from './execucao'
+import type { Agent } from './agent'
+import type { AutonomyPolicy } from './autonomy'
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
-import type { Escopo } from './visibilidade'
-import type { Cargo } from './workspace'
+import { withTexts } from './lazyTexts'
+import type { Run } from './run'
+import type { Scope } from './visibilidade'
+import type { Role } from './workspace'
 
-export type Permissao =
+export type Permission =
   | 'conversas.enviar'
   | 'canais.criar'
   | 'canais.gerenciar'
@@ -31,21 +31,21 @@ export type Permissao =
   | 'auditoria.ver'
   | 'workspace.ajustes'
 
-export interface InfoPermissao {
-  id: Permissao
+export interface PermissionInfo {
+  id: Permission
   titulo: string
   descricao: string
 }
 
-const permissao = (id: Permissao): InfoPermissao =>
-  comTextos({ id }, { titulo: `team.perm.${id}.title`, descricao: `team.perm.${id}.desc` })
+const permission = (id: Permission): PermissionInfo =>
+  withTexts({ id }, { titulo: `team.perm.${id}.title`, descricao: `team.perm.${id}.desc` })
 
-const grupo = (chave: string, ids: Permissao[]): { titulo: string; itens: InfoPermissao[] } =>
-  comTextos({ itens: ids.map(permissao) }, { titulo: `team.perm.group.${chave}` })
+const group = (key: string, ids: Permission[]): { titulo: string; itens: PermissionInfo[] } =>
+  withTexts({ itens: ids.map(permission) }, { titulo: `team.perm.group.${key}` })
 
-export const GRUPOS_PERMISSOES: { titulo: string; itens: InfoPermissao[] }[] = [
-  grupo('conversations', ['conversas.enviar', 'canais.criar', 'canais.gerenciar']),
-  grupo('agents', [
+export const PERMISSION_GROUPS: { titulo: string; itens: PermissionInfo[] }[] = [
+  group('conversations', ['conversas.enviar', 'canais.criar', 'canais.gerenciar']),
+  group('agents', [
     'agentes.conversar',
     'agentes.criar',
     'autonomia.gerenciar',
@@ -55,9 +55,9 @@ export const GRUPOS_PERMISSOES: { titulo: string; itens: InfoPermissao[] }[] = [
     'equipe.organizar',
     'equipe.ver_tudo',
   ]),
-  grupo('appsMachines', ['apps.conectar', 'maquinas.gerenciar', 'cofre.gerenciar', 'chaves.ia']),
-  grupo('wikiMemory', ['wiki.editar', 'memoria.revisar']),
-  grupo('workspace', [
+  group('appsMachines', ['apps.conectar', 'maquinas.gerenciar', 'cofre.gerenciar', 'chaves.ia']),
+  group('wikiMemory', ['wiki.editar', 'memoria.revisar']),
+  group('workspace', [
     'pessoas.convidar',
     'pessoas.gerenciar',
     'cargos.gerenciar',
@@ -67,10 +67,10 @@ export const GRUPOS_PERMISSOES: { titulo: string; itens: InfoPermissao[] }[] = [
   ]),
 ]
 
-export const PERMISSOES: InfoPermissao[] = GRUPOS_PERMISSOES.flatMap((g) => g.itens)
-export const TODAS_PERMISSOES = PERMISSOES.map((p) => p.id)
+export const PERMISSIONS: PermissionInfo[] = PERMISSION_GROUPS.flatMap((g) => g.itens)
+export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.id)
 
-export const PERMISSOES_TODOS_PADRAO: Permissao[] = [
+export const ALL_DEFAULT_PERMISSIONS: Permission[] = [
   'conversas.enviar',
   'canais.criar',
   'agentes.conversar',
@@ -80,84 +80,85 @@ export const PERMISSOES_TODOS_PADRAO: Permissao[] = [
   'memoria.revisar',
 ]
 
-export interface CargoTime {
+export interface TeamRole {
   id: Id
   workspaceId: Id
   nome: string
   cor: string
   descricao: string
-  permissoes: Permissao[]
+  permissoes: Permission[]
   criadoEm: number
 }
 
-export interface MembroEquipe {
+export interface TeamMember {
   id: Id
   nome: string
   email: string
-  cargo: Cargo
+  cargo: Role
   cargos: Id[]
   setores: Id[]
-  escopo: Escopo | null
+  escopo: Scope | null
 }
 
-export interface ContextoPermissao {
-  cargo: Cargo
+export interface PermissionContext {
+  cargo: Role
   cargos: Id[]
-  todos: Permissao[]
-  cargosTime: CargoTime[]
+  todos: Permission[]
+  cargosTime: TeamRole[]
 }
 
-export function permissoesDe(c: ContextoPermissao): Set<Permissao> {
-  if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(TODAS_PERMISSOES)
-  const s = new Set<Permissao>(c.todos)
+export function permissionsOf(c: PermissionContext): Set<Permission> {
+  if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(ALL_PERMISSIONS)
+  const s = new Set<Permission>(c.todos)
   for (const id of c.cargos) for (const p of c.cargosTime.find((x) => x.id === id)?.permissoes ?? []) s.add(p)
   return s
 }
 
-export type AcaoCanal = 'enviar' | 'chamar' | 'gerenciar'
-export type ValorExcecao = 'permitir' | 'negar'
+export type ChannelAction = 'enviar' | 'chamar' | 'gerenciar'
+export type ExceptionValue = 'permitir' | 'negar'
 
-export interface ExcecaoCanal {
+export interface ChannelException {
   alvo: string
-  enviar?: ValorExcecao
-  chamar?: ValorExcecao
-  gerenciar?: ValorExcecao
+  enviar?: ExceptionValue
+  chamar?: ExceptionValue
+  gerenciar?: ExceptionValue
 }
 
-export const ACOES_CANAL: { id: AcaoCanal; titulo: string; descricao: string; padrao: Permissao }[] = [
-  comTextos(
-    { id: 'enviar' as const, padrao: 'conversas.enviar' as const },
-    { titulo: 'team.channel.enviar.title', descricao: 'team.channel.enviar.desc' },
-  ),
-  comTextos(
-    { id: 'chamar' as const, padrao: 'agentes.conversar' as const },
-    { titulo: 'team.channel.chamar.title', descricao: 'team.channel.chamar.desc' },
-  ),
-  comTextos(
-    { id: 'gerenciar' as const, padrao: 'canais.gerenciar' as const },
-    { titulo: 'team.channel.gerenciar.title', descricao: 'team.channel.gerenciar.desc' },
-  ),
-]
+export const CHANNEL_ACTIONS: { id: ChannelAction; titulo: string; descricao: string; padrao: Permission }[] =
+  [
+    withTexts(
+      { id: 'enviar' as const, padrao: 'conversas.enviar' as const },
+      { titulo: 'team.channel.enviar.title', descricao: 'team.channel.enviar.desc' },
+    ),
+    withTexts(
+      { id: 'chamar' as const, padrao: 'agentes.conversar' as const },
+      { titulo: 'team.channel.chamar.title', descricao: 'team.channel.chamar.desc' },
+    ),
+    withTexts(
+      { id: 'gerenciar' as const, padrao: 'canais.gerenciar' as const },
+      { titulo: 'team.channel.gerenciar.title', descricao: 'team.channel.gerenciar.desc' },
+    ),
+  ]
 
-export function podeNoCanal(
-  acao: AcaoCanal,
-  pessoaId: Id,
-  c: ContextoPermissao,
-  excecoes: ExcecaoCanal[],
+export function canInChannel(
+  action: ChannelAction,
+  personId: Id,
+  c: PermissionContext,
+  exceptions: ChannelException[],
 ): { pode: boolean; por: 'dono' | 'pessoa' | 'cargo' | 'todos' | 'padrao' } {
   if (c.cargo === 'owner') return { pode: true, por: 'dono' }
-  const da = (alvo: string) => excecoes.find((e) => e.alvo === alvo)?.[acao]
-  const pessoa = da(`pessoa:${pessoaId}`)
-  if (pessoa) return { pode: pessoa === 'permitir', por: 'pessoa' }
-  const dosCargos = [`cargo:${c.cargo}`, ...c.cargos.map((id) => `cargo:${id}`)].map(da).filter(Boolean)
-  if (dosCargos.length) return { pode: dosCargos.includes('permitir'), por: 'cargo' }
-  const todos = da('todos')
-  if (todos) return { pode: todos === 'permitir', por: 'todos' }
-  const padrao = ACOES_CANAL.find((a) => a.id === acao)?.padrao as Permissao
-  return { pode: permissoesDe(c).has(padrao), por: 'padrao' }
+  const ofOf = (target: string) => exceptions.find((e) => e.alvo === target)?.[action]
+  const person = ofOf(`pessoa:${personId}`)
+  if (person) return { pode: person === 'permitir', por: 'pessoa' }
+  const ofRoles = [`cargo:${c.cargo}`, ...c.cargos.map((id) => `cargo:${id}`)].map(ofOf).filter(Boolean)
+  if (ofRoles.length) return { pode: ofRoles.includes('permitir'), por: 'cargo' }
+  const all = ofOf('todos')
+  if (all) return { pode: all === 'permitir', por: 'todos' }
+  const defaultValue = CHANNEL_ACTIONS.find((a) => a.id === action)?.padrao as Permission
+  return { pode: permissionsOf(c).has(defaultValue), por: 'padrao' }
 }
 
-export interface Setor {
+export interface Department {
   id: Id
   workspaceId: Id
   nome: string
@@ -165,72 +166,78 @@ export interface Setor {
   responsavelId: Id | null
   substitutoId: Id | null
   supervisorId: Id | null
-  autonomia: PoliticaAutonomia
+  autonomia: AutonomyPolicy
   ordem: number
   criadoEm: number
 }
 
-export function quemCuida(a: Pick<Agente, 'responsavelId' | 'setorId'>, setores: Setor[]): Id | null {
+export function whoHandles(
+  a: Pick<Agent, 'responsavelId' | 'setorId'>,
+  departments: Department[],
+): Id | null {
   if (a.responsavelId) return a.responsavelId
-  return setores.find((s) => s.id === a.setorId)?.responsavelId ?? null
+  return departments.find((s) => s.id === a.setorId)?.responsavelId ?? null
 }
 
-export function podeAprovar(
-  pessoaId: Id,
-  a: Pick<Agente, 'responsavelId' | 'setorId'>,
-  setores: Setor[],
-  perms: Set<Permissao>,
+export function canApprove(
+  personId: Id,
+  a: Pick<Agent, 'responsavelId' | 'setorId'>,
+  departments: Department[],
+  permissions: Set<Permission>,
 ): boolean {
-  if (perms.has('agentes.aprovar')) return true
-  if (a.responsavelId === pessoaId) return true
-  const s = setores.find((x) => x.id === a.setorId)
-  return !!s && (s.responsavelId === pessoaId || s.substitutoId === pessoaId)
+  if (permissions.has('agentes.aprovar')) return true
+  if (a.responsavelId === personId) return true
+  const s = departments.find((x) => x.id === a.setorId)
+  return !!s && (s.responsavelId === personId || s.substitutoId === personId)
 }
 
-export function destinoDoPedido(a: Pick<Agente, 'responsavelId' | 'setorId'>, setores: Setor[]): Id[] | null {
-  const s = setores.find((x) => x.id === a.setorId)
+export function requestDestination(
+  a: Pick<Agent, 'responsavelId' | 'setorId'>,
+  departments: Department[],
+): Id[] | null {
+  const s = departments.find((x) => x.id === a.setorId)
   const ids = [a.responsavelId, s?.responsavelId, s?.substitutoId].filter((x): x is Id => !!x)
   return ids.length ? [...new Set(ids)] : null
 }
 
-export const gerenciaAgente = (pessoaId: Id, a: Pick<Agente, 'responsavelId'>, perms: Set<Permissao>) =>
-  a.responsavelId === pessoaId || perms.has('agentes.editar') || perms.has('equipe.organizar')
+export const manageAgent = (personId: Id, a: Pick<Agent, 'responsavelId'>, permissions: Set<Permission>) =>
+  a.responsavelId === personId || permissions.has('agentes.editar') || permissions.has('equipe.organizar')
 
-export function criaCiclo(agenteId: Id, respondeA: Id | null, agentes: Pick<Agente, 'id' | 'respondeA'>[]) {
-  let atual = respondeA
-  const vistos = new Set<Id>()
-  while (atual) {
-    if (atual === agenteId) return true
-    if (vistos.has(atual)) return false
-    vistos.add(atual)
-    atual = agentes.find((x) => x.id === atual)?.respondeA ?? null
+export function createCycle(agentId: Id, replyA: Id | null, agents: Pick<Agent, 'id' | 'respondeA'>[]) {
+  let current = replyA
+  const seen = new Set<Id>()
+  while (current) {
+    if (current === agentId) return true
+    if (seen.has(current)) return false
+    seen.add(current)
+    current = agents.find((x) => x.id === current)?.respondeA ?? null
   }
   return false
 }
 
-export interface QuemFala {
+export interface WhoSpeaks {
   todos: boolean
   cargos: string[]
   pessoas: Id[]
 }
 
-export const QUEM_FALA_PADRAO: QuemFala = { todos: true, cargos: [], pessoas: [] }
+export const DEFAULT_SPEECH_WHO: WhoSpeaks = { todos: true, cargos: [], pessoas: [] }
 
-export function podeFalar(
-  pessoaId: Id,
-  a: Pick<Agente, 'responsavelId' | 'quemFala'>,
-  c: ContextoPermissao,
+export function canSpeak(
+  personId: Id,
+  a: Pick<Agent, 'responsavelId' | 'quemFala'>,
+  c: PermissionContext,
 ): boolean {
   if (c.cargo === 'owner' || c.cargo === 'admin') return true
-  if (!permissoesDe(c).has('agentes.conversar')) return false
-  if (a.responsavelId === pessoaId) return true
-  const q = a.quemFala ?? QUEM_FALA_PADRAO
+  if (!permissionsOf(c).has('agentes.conversar')) return false
+  if (a.responsavelId === personId) return true
+  const q = a.quemFala ?? DEFAULT_SPEECH_WHO
   if (q.todos) return true
-  if (q.pessoas.includes(pessoaId)) return true
+  if (q.pessoas.includes(personId)) return true
   return [c.cargo, ...c.cargos].some((x) => q.cargos.includes(x))
 }
 
-export interface LimitesPessoa {
+export interface PersonLimits {
   padrao: number | null
   porCargo: Record<string, number | null>
   porPessoa: Record<Id, number | null>
@@ -238,7 +245,7 @@ export interface LimitesPessoa {
   aviso80: boolean
 }
 
-export const LIMITES_PADRAO: LimitesPessoa = {
+export const DEFAULT_LIMITS: PersonLimits = {
   padrao: null,
   porCargo: {},
   porPessoa: {},
@@ -246,54 +253,54 @@ export const LIMITES_PADRAO: LimitesPessoa = {
   aviso80: true,
 }
 
-export function limiteDe(
-  m: Pick<MembroEquipe, 'id' | 'cargo' | 'cargos'>,
-  l: LimitesPessoa,
+export function limitOf(
+  m: Pick<TeamMember, 'id' | 'cargo' | 'cargos'>,
+  l: PersonLimits,
 ): { valor: number | null; origem: 'pessoa' | 'cargo' | 'padrao' | 'dono' } {
   if (m.cargo === 'owner') return { valor: null, origem: 'dono' }
   if (m.id in l.porPessoa) return { valor: l.porPessoa[m.id] ?? null, origem: 'pessoa' }
-  const chaves = [m.cargo, ...m.cargos].filter((k) => k in l.porCargo)
-  if (chaves.length) {
-    const vals = chaves.map((k) => l.porCargo[k] ?? null)
-    return { valor: vals.includes(null) ? null : Math.max(...(vals as number[])), origem: 'cargo' }
+  const keys = [m.cargo, ...m.cargos].filter((k) => k in l.porCargo)
+  if (keys.length) {
+    const values = keys.map((k) => l.porCargo[k] ?? null)
+    return { valor: values.includes(null) ? null : Math.max(...(values as number[])), origem: 'cargo' }
   }
   return { valor: l.padrao, origem: 'padrao' }
 }
 
-export interface UsoPessoa {
+export interface PersonUsage {
   pessoaId: Id
   pedidos: number
   gasto: number
   agentes: { agenteId: Id; pedidos: number }[]
 }
 
-export function somaUsoPorPessoa(
-  execs: Pick<Execucao, 'agenteId' | 'pessoaId' | 'tokensEntrada' | 'tokensSaida'>[],
-  preco: (agenteId: Id, entrada: number, saida: number) => number,
-  dono: (agenteId: Id) => Id | null,
-): UsoPessoa[] {
-  const por = new Map<Id, UsoPessoa & { conta: Map<Id, number> }>()
-  for (const e of execs) {
-    const p = e.pessoaId ?? dono(e.agenteId)
+export function usageSumByPerson(
+  runs: Pick<Run, 'agenteId' | 'pessoaId' | 'tokensEntrada' | 'tokensSaida'>[],
+  price: (agentId: Id, input: number, output: number) => number,
+  owner: (agentId: Id) => Id | null,
+): PersonUsage[] {
+  const by = new Map<Id, PersonUsage & { conta: Map<Id, number> }>()
+  for (const e of runs) {
+    const p = e.pessoaId ?? owner(e.agenteId)
     if (!p) continue
-    let u = por.get(p)
+    let u = by.get(p)
     if (!u) {
       u = { pessoaId: p, pedidos: 0, gasto: 0, agentes: [], conta: new Map() }
-      por.set(p, u)
+      by.set(p, u)
     }
     u.pedidos++
-    u.gasto += preco(e.agenteId, e.tokensEntrada, e.tokensSaida)
+    u.gasto += price(e.agenteId, e.tokensEntrada, e.tokensSaida)
     u.conta.set(e.agenteId, (u.conta.get(e.agenteId) ?? 0) + 1)
   }
-  return [...por.values()].map(({ conta, ...u }) => ({
+  return [...by.values()].map(({ conta, ...u }) => ({
     ...u,
     agentes: [...conta.entries()]
-      .map(([agenteId, pedidos]) => ({ agenteId, pedidos }))
+      .map(([agentId, requests]) => ({ agenteId: agentId, pedidos: requests }))
       .sort((a, b) => b.pedidos - a.pedidos),
   }))
 }
 
-export function inicioDoMes(t = Date.now()) {
+export function monthStart(t = Date.now()) {
   const d = new Date(t)
   d.setDate(1)
   d.setHours(0, 0, 0, 0)

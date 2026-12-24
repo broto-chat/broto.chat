@@ -1,26 +1,26 @@
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export const LIMITE_DITADO_MS = 5 * 60_000
+export const DICTATION_LIMIT_MS = 5 * 60_000
 
-export type ModeloVozLocal = 'parakeet-tdt-v3' | 'whisper-small'
+export type LocalVoiceModel = 'parakeet-tdt-v3' | 'whisper-small'
 
-export interface ArquivoModeloVoz {
+export interface VoiceModelFile {
   nome: string
   bytes: number
   sha256: string
 }
 
-export interface CatalogoVozLocal {
-  id: ModeloVozLocal
+export interface LocalVoiceCatalog {
+  id: LocalVoiceModel
   nome: string
   descricao: string
   repositorio: string
   revisao: string
   tipo: 'transducer' | 'whisper'
-  arquivos: ArquivoModeloVoz[]
+  arquivos: VoiceModelFile[]
 }
 
-const MODELOS_VOZ_BASE: Omit<CatalogoVozLocal, 'descricao'>[] = [
+const BASE_VOICE_MODELS: Omit<LocalVoiceCatalog, 'descricao'>[] = [
   {
     id: 'parakeet-tdt-v3',
     nome: 'Parakeet TDT v3',
@@ -76,26 +76,26 @@ const MODELOS_VOZ_BASE: Omit<CatalogoVozLocal, 'descricao'>[] = [
   },
 ]
 
-export const MODELOS_VOZ_LOCAIS: CatalogoVozLocal[] = MODELOS_VOZ_BASE.map((m) =>
-  comTextos(m, { descricao: `voice.local.${m.id}.desc` }),
+export const LOCAL_VOICE_MODELS: LocalVoiceCatalog[] = BASE_VOICE_MODELS.map((m) =>
+  withTexts(m, { descricao: `voice.local.${m.id}.desc` }),
 )
 
-export const tamanhoDoModeloVoz = (m: { arquivos: ArquivoModeloVoz[] }) =>
+export const voiceModelSize = (m: { arquivos: VoiceModelFile[] }) =>
   m.arquivos.reduce((s, a) => s + a.bytes, 0)
 
-export type ModeloFalaLocal = 'supertonic-3'
+export type LocalSpeechModel = 'supertonic-3'
 
-export interface CatalogoFalaLocal {
-  id: ModeloFalaLocal
+export interface LocalSpeechCatalog {
+  id: LocalSpeechModel
   nome: string
   descricao: string
   repositorio: string
   revisao: string
   tipo: 'supertonic'
-  arquivos: ArquivoModeloVoz[]
+  arquivos: VoiceModelFile[]
 }
 
-const MODELO_FALA_BASE: Omit<CatalogoFalaLocal, 'descricao'> = {
+const BASE_SPEECH_MODEL: Omit<LocalSpeechCatalog, 'descricao'> = {
   id: 'supertonic-3',
   nome: 'Supertonic 3',
   repositorio: 'csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11',
@@ -140,16 +140,16 @@ const MODELO_FALA_BASE: Omit<CatalogoFalaLocal, 'descricao'> = {
   ],
 }
 
-export const MODELO_FALA_LOCAL: CatalogoFalaLocal = comTextos(MODELO_FALA_BASE, {
+export const LOCAL_SPEECH_MODEL: LocalSpeechCatalog = withTexts(BASE_SPEECH_MODEL, {
   descricao: 'voice.speech.supertonic-3.desc',
 })
 
-export const VOZES_DA_FALA = 10
-export const LIMITE_FALA_CARACTERES = 1200
+export const SPEECH_VOICES = 10
+export const SPEECH_CHARACTERS_LIMIT = 1200
 
-export type ProvedorVoz = 'openai' | 'groq' | 'outro'
+export type VoiceProvider = 'openai' | 'groq' | 'outro'
 
-export const PROVEDORES_VOZ: { id: ProvedorVoz; nome: string; url: string; modelos: string[] }[] = [
+export const VOICE_PROVIDERS: { id: VoiceProvider; nome: string; url: string; modelos: string[] }[] = [
   {
     id: 'openai',
     nome: 'OpenAI',
@@ -162,10 +162,10 @@ export const PROVEDORES_VOZ: { id: ProvedorVoz; nome: string; url: string; model
     url: 'https://api.groq.com/openai/v1',
     modelos: ['whisper-large-v3-turbo', 'whisper-large-v3'],
   },
-  comTextos({ id: 'outro' as const, url: '', modelos: [] }, { nome: 'voice.provider.outro' }),
+  withTexts({ id: 'outro' as const, url: '', modelos: [] }, { nome: 'voice.provider.outro' }),
 ]
 
-export function provedorVozDoEndereco(url: string | undefined): ProvedorVoz | null {
+export function addressVoiceProvider(url: string | undefined): VoiceProvider | null {
   if (!url) return 'openai'
   if (/openrouter\.ai/.test(url)) return null
   if (/groq\.com/.test(url)) return 'groq'
@@ -173,24 +173,24 @@ export function provedorVozDoEndereco(url: string | undefined): ProvedorVoz | nu
   return 'outro'
 }
 
-export type MotorVoz =
-  | { tipo: 'local'; modelo: ModeloVozLocal }
+export type VoiceEngine =
+  | { tipo: 'local'; modelo: LocalVoiceModel }
   | { tipo: 'conta'; contaId: string; modelo: string }
-  | { tipo: 'chave'; provedor: ProvedorVoz; url?: string; modelo: string }
+  | { tipo: 'chave'; provedor: VoiceProvider; url?: string; modelo: string }
 
-export type EstadoModeloVoz =
+export type VoiceModelState =
   | { estado: 'ausente' }
   | { estado: 'baixando'; feitos: number; total: number }
   | { estado: 'pronto' }
   | { estado: 'erro'; motivo: string }
 
-export interface SituacaoVoz {
+export interface VoiceSituation {
   transcreve: boolean
-  motor: MotorVoz | null
+  motor: VoiceEngine | null
   usando: string | null
   local: boolean
   localDisponivel: boolean
-  locais: { id: ModeloVozLocal; situacao: EstadoModeloVoz }[]
-  fala?: EstadoModeloVoz
+  locais: { id: LocalVoiceModel; situacao: VoiceModelState }[]
+  fala?: VoiceModelState
   chaveGuardada: boolean
 }

@@ -1,4 +1,4 @@
-import type { Agente, Id } from '@broto/tipos'
+import type { Agent, Id } from '@broto/tipos'
 import { type CodigoErroConta, ErroDeConta } from './erroDeConta'
 import type { Pedido, Provedor, Resposta } from './historico'
 
@@ -16,7 +16,7 @@ export type EscolhaDeConta =
   | { tipo: 'fixa'; apelido: string; voltaEm?: number | undefined }
 
 export interface OpcoesContas {
-  contaPara: (agente: Agente, pular: ReadonlySet<Id>) => EscolhaDeConta
+  contaPara: (agente: Agent, pular: ReadonlySet<Id>) => EscolhaDeConta
   marcaConta?:
     | ((contaId: Id, codigo: CodigoErroConta, voltaEm?: number, erro?: ErroDeConta) => void)
     | undefined
@@ -38,7 +38,7 @@ const NOME: Record<string, string> = {
 }
 
 export function provedorComContas(
-  agente: Agente,
+  agente: Agent,
   o: OpcoesContas,
   fabrica: (conta: {
     chave: string

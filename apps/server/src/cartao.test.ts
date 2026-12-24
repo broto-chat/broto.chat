@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco, publicaCartao } from '@broto/db'
-import { validaCartao } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { validateCard } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
@@ -15,7 +15,7 @@ afterAll(() => {
 })
 
 const sobe = async (publica = 'http://localhost:3000') => {
-  const dir = pastaTemporaria('broto-cartao-')
+  const dir = temporaryFolder('broto-cartao-')
   dirs.push(dir)
   const db = new Banco()
   const a = criaApp({
@@ -58,21 +58,21 @@ const tabela = (extra: Record<string, unknown> = {}) => ({
 
 describe('native card: schema (ADR 0032)', () => {
   test('type outside the catalog, limits and version', () => {
-    expect(validaCartao({ tipo: 'html', titulo: 'x' }, 'calculado').ok).toBe(false)
-    expect(validaCartao(tabela({ colunas: Array(9).fill('a') }), 'calculado').ok).toBe(false)
-    expect(validaCartao(tabela({ linhas: Array(51).fill(['a', 'b']) }), 'calculado').ok).toBe(false)
-    expect(validaCartao(tabela({ v: 2 }), 'calculado').ok).toBe(false)
-    expect(validaCartao(tabela({ linhas: [['x'.repeat(5000), 'b']] }), 'calculado').ok).toBe(true)
-    const grande = validaCartao(
+    expect(validateCard({ tipo: 'html', titulo: 'x' }, 'calculado').ok).toBe(false)
+    expect(validateCard(tabela({ colunas: Array(9).fill('a') }), 'calculado').ok).toBe(false)
+    expect(validateCard(tabela({ linhas: Array(51).fill(['a', 'b']) }), 'calculado').ok).toBe(false)
+    expect(validateCard(tabela({ v: 2 }), 'calculado').ok).toBe(false)
+    expect(validateCard(tabela({ linhas: [['x'.repeat(5000), 'b']] }), 'calculado').ok).toBe(true)
+    const grande = validateCard(
       tabela({ linhas: Array(50).fill(['a', 'b']), extra: 'x'.repeat(70_000) }),
       'calculado',
     )
     expect(grande.ok).toBe(false)
     const acoes = Array(9).fill({ acao: 'ver_na_tela', rotulo: 'Ver', alvo: '/x' })
-    expect(validaCartao(tabela({ acoes }), 'calculado').ok).toBe(false)
+    expect(validateCard(tabela({ acoes }), 'calculado').ok).toBe(false)
   })
   test('cell cut at 500, HTML and script stay as text, unknown field disappears', () => {
-    const r = validaCartao(
+    const r = validateCard(
       tabela({ linhas: [['ab '.repeat(300), '<script>alert(1)</script>']], estilo: 'color:red' }),
       'calculado',
     )
@@ -82,7 +82,7 @@ describe('native card: schema (ADR 0032)', () => {
     expect('estilo' in r.cartao).toBe(false)
   })
   test('model origin is ignored and secret is hidden', () => {
-    const r = validaCartao(
+    const r = validateCard(
       tabela({ origem: 'pessoa', linhas: [[`sk-${'x'.repeat(30)}`, '4111 1111 1111 1111']] }),
       'exemplo',
     )
@@ -99,8 +99,8 @@ describe('native card: schema (ADR 0032)', () => {
       { acao: 'abrir', rotulo: 'x', alvo: 'https://u:s@exemplo.com' },
       { acao: 'ver_na_tela', rotulo: 'x', alvo: 'https://exemplo.com' },
     ]
-    for (const a of ruins) expect(validaCartao(tabela({ acoes: [a] }), 'calculado').ok).toBe(false)
-    const ok = validaCartao(
+    for (const a of ruins) expect(validateCard(tabela({ acoes: [a] }), 'calculado').ok).toBe(false)
+    const ok = validateCard(
       tabela({
         acoes: [{ acaoId: 'forjado', acao: 'abrir', rotulo: 'Abrir', alvo: 'https://exemplo.com/a' }],
       }),

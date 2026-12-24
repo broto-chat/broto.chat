@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { realpathSync, rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import fc from 'fast-check'
 import { patchId } from './patchId'
 
-const pasta = realpathSync(pastaTemporaria('broto-patch-fuzz-'))
+const pasta = realpathSync(temporaryFolder('broto-patch-fuzz-'))
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 const env = { PATH: process.env.PATH ?? '', HOME: pasta, GIT_CONFIG_NOSYSTEM: '1' }
 

@@ -1,4 +1,4 @@
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -7,7 +7,7 @@ import { useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
 import { Icone } from '../../primitivas/Icone'
 
-export function AguardandoRespostas({ ativas }: { ativas: Execucao[] }) {
+export function AguardandoRespostas({ ativas }: { ativas: Run[] }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []

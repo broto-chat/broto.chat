@@ -1,11 +1,11 @@
 import {
-  dataHoraNoFuso,
-  EMOJIS_DE_REACAO,
+  dateTimeInTimezone,
   type Id,
-  MAX_CADEIA,
-  marcadosNoTexto,
-  profundidadeDaChave,
-  redige,
+  keyDepth,
+  MAX_CHAIN,
+  REACTION_EMOJIS,
+  redact,
+  textMarked,
 } from '@broto/tipos'
 import { type Ferramenta, fusoDe, obj, str, texto } from './comum'
 
@@ -15,7 +15,7 @@ export function linhaDeAgora(t: string): string | null {
     .replace(/@(?=[\p{L}\d_-])/gu, '')
     .trim()
   if (!linha) return null
-  if (redige(linha) !== linha) return null
+  if (redact(linha) !== linha) return null
   return linha.length > 200 ? `${linha.slice(0, 199).trimEnd()}…` : linha
 }
 
@@ -56,7 +56,7 @@ export const ferramentas: Ferramenta[] = [
       return achadas
         .map(
           (m) =>
-            `${dataHoraNoFuso(m.criadoEm, fusoDe(ctx))} - ${nome(m.autorTipo, m.autorId)}: ${m.texto.slice(0, 600)}`,
+            `${dateTimeInTimezone(m.criadoEm, fusoDe(ctx))} - ${nome(m.autorTipo, m.autorId)}: ${m.texto.slice(0, 600)}`,
         )
         .join('\n')
     },
@@ -176,10 +176,10 @@ export const ferramentas: Ferramenta[] = [
       ctx.partes.push({ tipo: 'speech', conversaId, mensagemId: m.id, onde })
       const eventos = ctx.db.eventosDaExecucao(ctx.execucao.id)
       const daPessoa = eventos.some((ev) => ev.tipo === 'message' && ev.chave?.startsWith('mensagem:'))
-      const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
+      const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => keyDepth(ev.chave)))) + 1
       const marcados: string[] = []
-      if (para.startsWith('#') && ctx.recebe && passo <= MAX_CADEIA)
-        for (const id of marcadosNoTexto(
+      if (para.startsWith('#') && ctx.recebe && passo <= MAX_CHAIN)
+        for (const id of textMarked(
           msg,
           ctx.db.agentes(ws).filter((x) => !x.arquivado),
         )) {
@@ -268,12 +268,12 @@ export const ferramentas: Ferramenta[] = [
     nivel: 'ler',
     categoria: 'agentes',
     descricao:
-      `Reacts with an emoji to a message in the conversation (${EMOJIS_DE_REACAO.join(' ')}). Without a message, reacts to the ` +
+      `Reacts with an emoji to a message in the conversation (${REACTION_EMOJIS.join(' ')}). Without a message, reacts to the ` +
       'last message from a person here. Use it to confirm you saw it or to say thanks without filling the conversation: if the ' +
       `reaction is enough, answer only [[silence]] and nothing else is posted. Calling again with the same emoji removes the reaction.`,
     parametros: obj(
       {
-        emoji: { type: 'string', enum: [...EMOJIS_DE_REACAO], description: 'the emoji' },
+        emoji: { type: 'string', enum: [...REACTION_EMOJIS], description: 'the emoji' },
         mensagem: str('message id; default: the last message from a person in this conversation'),
       },
       ['emoji'],
@@ -284,8 +284,8 @@ export const ferramentas: Ferramenta[] = [
       const conversaId = ctx.execucao.conversaId
       if (!conversaId) return 'Reactions only in a conversation.'
       const emoji = texto(a.emoji)
-      if (!(EMOJIS_DE_REACAO as readonly string[]).includes(emoji))
-        throw new Error(`emoji not in the list: use ${EMOJIS_DE_REACAO.join(' ')}`)
+      if (!(REACTION_EMOJIS as readonly string[]).includes(emoji))
+        throw new Error(`emoji not in the list: use ${REACTION_EMOJIS.join(' ')}`)
       const id = texto(a.mensagem).trim()
       const alvo = id
         ? ctx.db.mensagem(id)

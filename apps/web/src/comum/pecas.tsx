@@ -1,4 +1,4 @@
-import type { Agente, Aprovacao, Mensagem as Msg, Passo } from '@broto/tipos'
+import type { Agent, Approval, Message as Msg, Step } from '@broto/tipos'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { recarrega, useEstado } from '../cliente/store'
 import { useAvisoDeDigitacao } from '../ganchos/digitacao'
@@ -23,7 +23,7 @@ import { nomeDoModelo } from './Modelo'
 
 export const atualiza = () => recarrega().catch(() => {})
 
-export const RISCO: Record<Aprovacao['risco'], string> = {
+export const RISCO: Record<Approval['risco'], string> = {
   get low() {
     return t('common.pieces.asksApproval')
   },
@@ -35,7 +35,7 @@ export const RISCO: Record<Aprovacao['risco'], string> = {
   },
 }
 
-export function Passos({ itens, aberto: inicial }: { itens: Passo[]; aberto: boolean }) {
+export function Passos({ itens, aberto: inicial }: { itens: Step[]; aberto: boolean }) {
   const { plural } = useT()
   const [aberto, setAberto] = useState(inicial)
   const icone = { feito: 'ok', rodando: 'relogio', falhou: 'x', esperando: 'cadeado' }
@@ -107,7 +107,7 @@ export function Autor({
 
 export function nomeDoAutor(
   m: Msg,
-  agentes: Agente[],
+  agentes: Agent[],
   membros: { id: string; nome: string }[],
   integracoes: { id: string; nome: string }[] = [],
 ) {
@@ -128,7 +128,7 @@ export function Mensagem({
   agrupada,
 }: {
   m: Msg
-  aprovacoes: Aprovacao[]
+  aprovacoes: Approval[]
   abreThread?: (id: string) => void
   comoFizAberto: boolean
   agrupada?: boolean
@@ -197,7 +197,7 @@ export function Composer({
 }: {
   para: string
   envia: (t: string) => Promise<void>
-  agente?: Agente | null
+  agente?: Agent | null
   placeholder?: string
   onDigitando?: (sim: boolean) => void
 }) {

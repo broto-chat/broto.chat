@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { caminhoDoAnexo, linhaDeAnexos } from '@broto/motor'
 import {
-  type Agente,
-  type Conversa,
+  type Agent,
+  type Conversation,
   type Id,
-  type MensagemAgendada,
-  marcadosNoTexto,
-  quemRespondeSemMarca,
+  type ScheduledMessage,
+  textMarked,
+  whoReplyWithoutMark,
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Campos } from '../falha'
@@ -30,7 +30,7 @@ export function rotas({
 }: Contexto) {
   const enviaMensagem = async (
     c: ComQuem,
-    conv: Conversa,
+    conv: Conversation,
     b: {
       texto: string
       threadId: string | null
@@ -73,7 +73,7 @@ export function rotas({
     }
     const chamados = [...texto.matchAll(/@([\p{L}\d_-]+)/gu)]
       .map(([, n]) => (n ? db.agentePorNome(ws.id, n) : null))
-      .filter((a): a is Agente => !!a && !a.arquivado)
+      .filter((a): a is Agent => !!a && !a.arquivado)
     if (chamados.length) exigeNoCanal(c, conv, 'chamar')
     if (conv.tipo === 'direct' && conv.agenteId) {
       const a = db.agente(conv.agenteId)
@@ -129,7 +129,7 @@ export function rotas({
       }
     }
 
-    const alvos = new Map<Id, Agente>()
+    const alvos = new Map<Id, Agent>()
     if (conv.tipo === 'direct' && conv.agenteId) {
       const a = db.agente(conv.agenteId)
       if (a && !a.arquivado) alvos.set(a.id, a)
@@ -147,8 +147,8 @@ export function rotas({
         .participantes(conv.id)
         .filter((x) => x.tipo === 'agent')
         .map((x) => db.agente(x.id))
-        .filter((a): a is Agente => !!a && !a.arquivado && a.workspaceId === ws.id && modos[a.id] !== 'nunca')
-      for (const id of marcadosNoTexto(texto, doCanal)) {
+        .filter((a): a is Agent => !!a && !a.arquivado && a.workspaceId === ws.id && modos[a.id] !== 'nunca')
+      for (const id of textMarked(texto, doCanal)) {
         const a = doCanal.find((x) => x.id === id)
         if (a) alvos.set(a.id, a)
       }
@@ -161,7 +161,7 @@ export function rotas({
         }
       }
       if (!alvos.size) {
-        const quem = quemRespondeSemMarca({
+        const quem = whoReplyWithoutMark({
           agora: Date.now(),
           agentesDoCanal: doCanal.map((a) => a.id),
           thread: b.threadId
@@ -211,7 +211,7 @@ export function rotas({
   })
 
   const MAX_AGENDADAS = 100
-  const comConversa = (a: MensagemAgendada) => {
+  const comConversa = (a: ScheduledMessage) => {
     const conv = db.conversa(a.conversaId)
     const agente = conv?.agenteId ? db.agente(conv.agenteId) : null
     return {
@@ -275,7 +275,7 @@ export function rotas({
       !db.mudaAgendada(a.id, 'failed', { estado: 'canceled' })
     )
       throw new ErroPedido(409, 'That message has already been sent or canceled.')
-    const nova = db.agendada(a.id) as MensagemAgendada
+    const nova = db.agendada(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
   })
@@ -287,7 +287,7 @@ export function rotas({
       throw new ErroPedido(404, 'Scheduled message not found.')
     if (!db.mudaAgendada(a.id, 'failed', { estado: 'scheduled', motivo: null, quando: Date.now() + 60_000 }))
       throw new ErroPedido(409, 'Only a message that was not sent can be retried.')
-    const nova = db.agendada(a.id) as MensagemAgendada
+    const nova = db.agendada(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: nova })
     return c.json(comConversa(nova))
   })

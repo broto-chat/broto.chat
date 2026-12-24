@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import { dataHoraNoFuso, type Id, quandoNoFuso, vocabularioEmIngles } from '@broto/tipos'
+import { dateTimeInTimezone, englishVocabulary, type Id, timezoneWhen } from '@broto/tipos'
 import {
   type AlvoPagina,
   type CondicaoPagina,
@@ -87,7 +87,7 @@ export const ferramentas: Ferramenta[] = [
         proximaEm: quando,
       })
       ctx.avisa({ tipo: 'rotina', rotina: r })
-      const hora = quandoNoFuso(quando, fusoDe(ctx))
+      const hora = timezoneWhen(quando, fusoDe(ctx))
       return `I will be back ${/ (às|at) /.test(hora) ? hora : `at ${hora}`} (time zone ${fusoDe(ctx)}).`
     },
   },
@@ -126,9 +126,9 @@ export const ferramentas: Ferramenta[] = [
     ),
     risco: () => 'low',
     titulo: (a) =>
-      vocabularioEmIngles('watchType', texto(a.tipo)) === 'link'
+      englishVocabulary('watchType', texto(a.tipo)) === 'link'
         ? 'Create a return link'
-        : `Return ${descreveCondicao({ condicao: (vocabularioEmIngles('watchCondition', texto(a.condicao)) || 'change') as CondicaoPagina, texto: texto(a.texto) })} on ${texto(
+        : `Return ${descreveCondicao({ condicao: (englishVocabulary('watchCondition', texto(a.condicao)) || 'change') as CondicaoPagina, texto: texto(a.texto) })} on ${texto(
             a.url,
           )
             .replace(/^https?:\/\//, '')
@@ -150,8 +150,8 @@ export const ferramentas: Ferramenta[] = [
         motivo,
         expiraEm: Date.now() + horas * 3_600_000,
       }
-      const prazo = dataHoraNoFuso(base.expiraEm, fusoDe(ctx))
-      if (vocabularioEmIngles('watchType', texto(a.tipo)) === 'link') {
+      const prazo = dateTimeInTimezone(base.expiraEm, fusoDe(ctx))
+      if (englishVocabulary('watchType', texto(a.tipo)) === 'link') {
         if (!ctx.urlPublica) throw new Error('this server has no public address to receive calls')
         const g = novoGancho()
         ctx.db.criaVigia({
@@ -169,7 +169,7 @@ export const ferramentas: Ferramenta[] = [
       }
       const url = texto(a.url).trim()
       if (!/^https?:\/\//.test(url)) throw new Error('use an http or https address')
-      const condicao = (vocabularioEmIngles('watchCondition', texto(a.condicao)) ||
+      const condicao = (englishVocabulary('watchCondition', texto(a.condicao)) ||
         (texto(a.texto) ? 'appear' : 'change')) as CondicaoPagina
       if (!['appear', 'disappear', 'change'].includes(condicao))
         throw new Error('condition: appear, disappear or change')
@@ -209,7 +209,7 @@ export const ferramentas: Ferramenta[] = [
               : v.tipo === 'hook'
                 ? `return link (${Number(v.alvo.chamadas) || 0} calls)`
                 : `process ${String(v.alvo.nome ?? v.alvo.processo)}`
-          const ate = dataHoraNoFuso(v.expiraEm, fusoDe(ctx))
+          const ate = dateTimeInTimezone(v.expiraEm, fusoDe(ctx))
           return `${v.id} · ${o} · until ${ate} · ${v.motivo.slice(0, 120)}`
         })
         .join('\n')

@@ -1,11 +1,11 @@
 import type { Id } from './id'
-import type { Provedor } from './provedores'
+import type { Provider } from './providers'
 
 export type RuntimeLocal = 'ollama' | 'lmstudio' | 'outro'
 
-export type EstadoContaIa = 'active' | 'limit' | 'invalid' | 'disabled'
+export type AiAccountState = 'active' | 'limit' | 'invalid' | 'disabled'
 
-export interface Integracao {
+export interface Integration {
   id: Id
   workspaceId: Id
   nome: string
@@ -18,15 +18,15 @@ export interface Integracao {
   revogadaEm: number | null
 }
 
-export interface ContaIa {
+export interface AiAccount {
   id: Id
   workspaceId: Id
-  provedor: Provedor
+  provedor: Provider
   apelido: string
   email: string
   plano: string
   ordem: number
-  estado: EstadoContaIa
+  estado: AiAccountState
   limiteAte: number | null
   ultimos4: string
   runtime?: RuntimeLocal | ''

@@ -1,12 +1,12 @@
 import {
-  descreveItem,
-  type ItemGestao,
-  type Mudanca,
-  NOME_CAMPO,
-  type Parte,
-  type Proposta,
-  resumoDaMudanca as resumoGeral,
-  valorLegivel,
+  describeItem,
+  FIELD_NAME,
+  type ManagementChange,
+  type ManagementItem,
+  type Part,
+  type Proposal,
+  readableValue,
+  changeSummary as resumoGeral,
 } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../cliente/api'
@@ -18,12 +18,12 @@ import { Botao, Etiqueta, quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { type Chave, idiomaAtual, t, useT } from './i18n'
 
-const decididas = new Map<string, Proposta>()
+const decididas = new Map<string, Proposal>()
 
 function usaProposta(id: string) {
   const ws = useEstado((e) => e.ws) as string
   const aberta = useEstado((e) => e.painel?.propostas?.find((p) => p.id === id))
-  const [outra, setOutra] = useState<Proposta | undefined>(decididas.get(id))
+  const [outra, setOutra] = useState<Proposal | undefined>(decididas.get(id))
   useCarrega(() => {
     if (aberta || outra) return
     api
@@ -45,12 +45,12 @@ function usaProposta(id: string) {
 
 type Nomeia = (id: string) => string
 
-function detalhes(item: ItemGestao, nomeDe: Nomeia) {
+function detalhes(item: ManagementItem, nomeDe: Nomeia) {
   if (!('dados' in item)) return []
   if (item.tipo === 'criar_rotina')
     return [
       t('common.governance.when', { value: item.dados.quando }),
-      t('common.governance.does', { value: valorLegivel(item.dados.instrucao) }),
+      t('common.governance.does', { value: readableValue(item.dados.instrucao) }),
     ]
   const legivel = (k: string, v: unknown) => {
     if (Array.isArray(v) && ['cargos', 'setores', 'agentes'].includes(k))
@@ -60,11 +60,11 @@ function detalhes(item: ItemGestao, nomeDe: Nomeia) {
       return nomeDe(v)
     if (k === 'expiraEm' && typeof v === 'number') return new Date(v).toLocaleDateString(idiomaAtual())
     if (k === 'permissoes' && Array.isArray(v)) return v.join(', ') || t('common.governance.none')
-    return valorLegivel(v)
+    return readableValue(v)
   }
   return Object.entries(item.dados)
     .filter(([k]) => !(item.tipo.startsWith('criar_') && k === 'nome'))
-    .map(([k, v]) => `${NOME_CAMPO[k] ?? k}: ${legivel(k, v)}`)
+    .map(([k, v]) => `${FIELD_NAME[k] ?? k}: ${legivel(k, v)}`)
 }
 
 function usaNomeia(): Nomeia {
@@ -80,7 +80,7 @@ function usaNomeia(): Nomeia {
     ].find((x) => x.id === id)?.nome ?? id
 }
 
-const ESTADO: Record<Proposta['estado'], { texto: Chave; papel: 'atencao' | 'pronto' | 'neutro' | 'erro' }> =
+const ESTADO: Record<Proposal['estado'], { texto: Chave; papel: 'atencao' | 'pronto' | 'neutro' | 'erro' }> =
   {
     open: { texto: 'common.governance.open', papel: 'atencao' },
     applied: { texto: 'common.governance.applied', papel: 'pronto' },
@@ -141,7 +141,7 @@ export function CartaoProposta({ id }: { id: string }) {
                 }
               >
                 <Icone nome={aberto ? 'baixo' : 'direita'} tamanho={12} />
-                <span>{descreveItem(item, nome)}</span>
+                <span>{describeItem(item, nome)}</span>
               </button>
               {aberto && linhas.length > 0 && (
                 <ul className="proposta-detalhes">
@@ -187,7 +187,7 @@ export function DesfazerMudanca({
   parte,
   aoDesfazer,
 }: {
-  parte: Extract<Parte, { tipo: 'change' }>
+  parte: Extract<Part, { tipo: 'change' }>
   aoDesfazer: () => void
 }) {
   const { t } = useT()
@@ -221,6 +221,6 @@ export function DesfazerMudanca({
   )
 }
 
-export function resumoDaMudanca(m: Mudanca) {
+export function resumoDaMudanca(m: ManagementChange) {
   return resumoGeral(m).replace(/^./, (x) => x.toUpperCase())
 }

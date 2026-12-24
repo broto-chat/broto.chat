@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { LIMITES_COMANDO, rodaComLimites } from './comando'
 import { ferramenta } from './ferramentas'
 
-const cwd = pastaTemporaria('broto-cmd-')
+const cwd = temporaryFolder('broto-cmd-')
 process.on('exit', () => rmSync(cwd, { recursive: true, force: true }))
 const env = { PATH: process.env.PATH }
 

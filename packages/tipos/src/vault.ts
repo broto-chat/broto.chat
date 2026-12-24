@@ -1,6 +1,6 @@
 import type { Id } from './id'
 
-export interface ItemCofre {
+export interface VaultItem {
   id: Id
   workspaceId: Id
   tipo: 'login' | 'chave'

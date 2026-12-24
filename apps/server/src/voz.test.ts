@@ -6,8 +6,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { ContaIa, SituacaoVoz } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { AiAccount, VoiceSituation } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { escolheMotorDeVoz, motorDeVoz, transcreve } from './voz'
@@ -60,7 +60,7 @@ describe('which engine transcribes', () => {
 })
 
 describe('the engine chosen in Settings', () => {
-  const conta = (o: Partial<ContaIa>): ContaIa => ({
+  const conta = (o: Partial<AiAccount>): AiAccount => ({
     id: 'c1',
     workspaceId: 'w',
     provedor: 'openai',
@@ -79,7 +79,7 @@ describe('the engine chosen in Settings', () => {
   })
   const escolhe = (
     motor: Parameters<typeof escolheMotorDeVoz>[0]['motor'],
-    o: { contas?: ContaIa[]; segredos?: Record<string, string>; chaveDaConta?: string } = {},
+    o: { contas?: AiAccount[]; segredos?: Record<string, string>; chaveDaConta?: string } = {},
   ) =>
     escolheMotorDeVoz({
       motor,
@@ -134,7 +134,7 @@ describe('the engine chosen in Settings', () => {
   })
 })
 
-const dir = pastaTemporaria('broto-voz-')
+const dir = temporaryFolder('broto-voz-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -311,7 +311,7 @@ describe('dictation and chosen engine', () => {
       chave: 'sk-voz-de-teste-1234',
     })
     expect(r.status).toBe(200)
-    const s = (await r.json()) as SituacaoVoz
+    const s = (await r.json()) as VoiceSituation
     expect(s).toMatchObject({
       transcreve: true,
       chaveGuardada: true,
@@ -331,7 +331,7 @@ describe('dictation and chosen engine', () => {
     expect((await dita(wav())).status).toBe(409)
     expect((await voz('POST', '/local/parakeet-tdt-v3')).status).toBe(202)
     for (let i = 0; i < 100 && !vozLocal.pronto('parakeet-tdt-v3'); i++) await Bun.sleep(5)
-    const s = (await (await voz('GET')).json()) as SituacaoVoz
+    const s = (await (await voz('GET')).json()) as VoiceSituation
     expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, on this server', local: true })
     expect(s.locais.find((x) => x.id === 'parakeet-tdt-v3')?.situacao).toEqual({ estado: 'pronto' })
     const antes = chamadasVoz

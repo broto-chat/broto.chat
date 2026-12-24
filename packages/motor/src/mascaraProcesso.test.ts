@@ -2,14 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { mascaraDoProcesso } from './ferramentas/processos'
 
 const TOKEN = 'ghs_TokenDeMentiraDoTime1234567890'
 
 describe('mascaraDoProcesso', () => {
   test('hides the raw token, in base64 and inside the Basic header', async () => {
-    const dir = pastaTemporaria('broto-mascara-')
+    const dir = temporaryFolder('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))
       const esconde = await mascaraDoProcesso(
@@ -29,7 +29,7 @@ describe('mascaraDoProcesso', () => {
   })
 
   test('unable to fetch the token, returns null and the output is withheld', async () => {
-    const dir = pastaTemporaria('broto-mascara-')
+    const dir = temporaryFolder('broto-mascara-')
     try {
       const db = new Banco(join(dir, 'broto.db'))
       const esconde = await mascaraDoProcesso(

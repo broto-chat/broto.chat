@@ -1,15 +1,15 @@
 import {
-  type Agente,
-  type Aprovacao,
-  DELEGACAO_ABERTA,
-  type Delegacao,
-  type Execucao,
+  type Agent,
+  type Approval,
+  type DecisionMethod,
+  type DecisionPlace,
+  type Delegation,
+  HOLD_MIN_MS,
   type Id,
-  type Idioma,
-  type LugarDecisao,
-  type MetodoDecisao,
-  type Parte,
-  SEGURAR_MIN_MS,
+  OPEN_DELEGATION,
+  type Part,
+  type Run,
+  type WorkspaceLanguage,
 } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { pedeUmaPessoa } from '../ferramentas'
@@ -41,12 +41,12 @@ export abstract class MotorControle extends MotorMemoria {
     const e = this.db.execucao(execucaoId)
     if (!e || ['ready', 'failed', 'stopped'].includes(e.estado)) return e
     this.emCurso.get(execucaoId)?.abort()
-    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'stopped' }) as Execucao
+    const parada = this.db.atualizaExecucao(execucaoId, { estado: 'stopped' }) as Run
     for (const ap of this.db.aprovacoesDaExecucao(execucaoId)) {
       if (ap.estado === 'pending') this.db.decide(ap.id, 'declined', ap.agenteId)
     }
     for (const d of this.db.delegacoesDaOrigem(execucaoId)) {
-      if (!DELEGACAO_ABERTA.includes(d.estado)) continue
+      if (!OPEN_DELEGATION.includes(d.estado)) continue
       const x = this.db.atualizaDelegacao(d.id, { estado: 'canceled', erro: 'whoever asked stopped' })
       if (x) this.avisa(e.workspaceId, { tipo: 'delegacao', delegacao: x })
       if (d.execucaoId) this.para(d.execucaoId)
@@ -102,8 +102,8 @@ export abstract class MotorControle extends MotorMemoria {
     aprovacaoId: Id,
     estado: 'approved' | 'declined',
     pessoaId: Id,
-    onde?: LugarDecisao,
-    como: { metodo?: MetodoDecisao; segurouMs?: number; versao?: string } = {},
+    onde?: DecisionPlace,
+    como: { metodo?: DecisionMethod; segurouMs?: number; versao?: string } = {},
   ) {
     const antes = this.db.aprovacao(aprovacaoId)
     if (!antes) return null
@@ -117,7 +117,7 @@ export abstract class MotorControle extends MotorMemoria {
     }
     if (estado === 'approved' && antes.irreversivel) {
       const segurou =
-        (como.metodo === 'hold' || como.metodo === 'hold_keyboard') && (como.segurouMs ?? 0) >= SEGURAR_MIN_MS
+        (como.metodo === 'hold' || como.metodo === 'hold_keyboard') && (como.segurouMs ?? 0) >= HOLD_MIN_MS
       if (!segurou && como.metodo !== 'two_step')
         throw new ErroDecisao(tradutorNucleo(this.db.pessoa(pessoaId)?.idioma).t('controle.naoVolta'))
     }
@@ -152,7 +152,7 @@ export abstract class MotorControle extends MotorMemoria {
     return ap
   }
 
-  protected acordaSeJaParou(ap: Aprovacao) {
+  protected acordaSeJaParou(ap: Approval) {
     const e = ap.execucaoId ? this.db.execucao(ap.execucaoId) : null
     if (!e || !['ready', 'failed', 'stopped'].includes(e.estado)) return
     const agente = this.db.agente(ap.agenteId)
@@ -178,11 +178,11 @@ export abstract class MotorControle extends MotorMemoria {
   }
 
   protected ignoraDecisao(
-    ap: Aprovacao,
+    ap: Approval,
     estado: 'approved' | 'declined',
     pessoaId: Id,
-    onde: LugarDecisao | undefined,
-    como: { metodo?: MetodoDecisao; versao?: string },
+    onde: DecisionPlace | undefined,
+    como: { metodo?: DecisionMethod; versao?: string },
     motivo: 'ja_resolvida' | 'versao_velha',
   ) {
     this.db.registra({
@@ -213,7 +213,7 @@ export abstract class MotorControle extends MotorMemoria {
     })
   }
 
-  protected delega(e: Execucao, de: Agente, chamadaId: string, p: PedidoDelegacao, partes: Parte[]): Saida {
+  protected delega(e: Run, de: Agent, chamadaId: string, p: PedidoDelegacao, partes: Part[]): Saida {
     const db = this.db
     const nomes = () =>
       db
@@ -238,7 +238,7 @@ export abstract class MotorControle extends MotorMemoria {
       throw new Error(
         `the chain of requests already went through ${MAX_PROFUNDIDADE} agents; solve it with what you have or ask a person`,
       )
-    const abertas = db.delegacoesDaOrigem(e.id).filter((d) => DELEGACAO_ABERTA.includes(d.estado))
+    const abertas = db.delegacoesDaOrigem(e.id).filter((d) => OPEN_DELEGATION.includes(d.estado))
     const chave = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
     const igual = abertas.find((d) => d.paraAgenteId === alvo.id && chave(d.pedido) === chave(p.pedido))
     if (igual) return `I already asked ${alvo.nome} for this; the answer arrives when they finish.`
@@ -294,7 +294,7 @@ export abstract class MotorControle extends MotorMemoria {
       titulo: tradutorNucleo(this.idiomaDaVez(e.pessoaId, alvo)).t('controle.pedidoDe', { nome: de.nome }),
     })
     db.atualizaExecucao(x.id, { delegacaoId: d.id })
-    const ligada = db.atualizaDelegacao(d.id, { execucaoId: x.id }) as Delegacao
+    const ligada = db.atualizaDelegacao(d.id, { execucaoId: x.id }) as Delegation
     db.registra({
       workspaceId: de.workspaceId,
       tipo: 'agente.chamou',
@@ -309,13 +309,13 @@ export abstract class MotorControle extends MotorMemoria {
     })
     this.avisa(de.workspaceId, { tipo: 'delegacao', delegacao: ligada })
     partes.push({ tipo: 'delegation', delegacaoId: d.id })
-    this.enfileira(db.execucao(x.id) as Execucao)
+    this.enfileira(db.execucao(x.id) as Run)
     return p.esperar
       ? { texto: '', aguarda: d.id }
       : `${alvo.nome} will take care of it and reply in the conversation. You will not wait.`
   }
 
-  protected respostaDe(d: Delegacao, c: Chamada): Resultado {
+  protected respostaDe(d: Delegation, c: Chamada): Resultado {
     const nome = this.db.agente(d.paraAgenteId)?.nome ?? 'The other agent'
     const base = { chamadaId: c.id, nome: c.nome }
     if (d.estado === 'completed')
@@ -333,7 +333,7 @@ export abstract class MotorControle extends MotorMemoria {
     }
   }
 
-  protected esperandoQuem(ids: Id[], idioma?: Idioma) {
+  protected esperandoQuem(ids: Id[], idioma?: WorkspaceLanguage) {
     const nomes = ids
       .map((id) => this.db.delegacao(id))
       .map((d) => (d ? this.db.agente(d.paraAgenteId)?.nome : null))
@@ -348,28 +348,24 @@ export abstract class MotorControle extends MotorMemoria {
     const o = this.db.execucao(execucaoId)
     if (!o || o.estado !== 'waiting') return
     if (this.db.aprovacoesDaExecucao(execucaoId).some((a) => a.estado === 'pending')) return
-    if (this.db.delegacoesDaOrigem(execucaoId).some((d) => d.espera && DELEGACAO_ABERTA.includes(d.estado)))
+    if (this.db.delegacoesDaOrigem(execucaoId).some((d) => d.espera && OPEN_DELEGATION.includes(d.estado)))
       return
     const volta = this.db.retomaExecucao(execucaoId)
     if (volta) this.enfileira(volta)
   }
 
-  protected marcaDelegacao(e: Execucao, estado: 'working' | 'needs_info') {
+  protected marcaDelegacao(e: Run, estado: 'working' | 'needs_info') {
     if (!e.delegacaoId) return
     const d = this.db.delegacao(e.delegacaoId)
-    if (!d || !DELEGACAO_ABERTA.includes(d.estado) || d.estado === estado) return
+    if (!d || !OPEN_DELEGATION.includes(d.estado) || d.estado === estado) return
     const x = this.db.atualizaDelegacao(d.id, { estado })
     if (x) this.avisa(e.workspaceId, { tipo: 'delegacao', delegacao: x })
   }
 
-  protected fechaDelegacao(
-    e: Execucao,
-    estado: 'completed' | 'failed' | 'canceled' | 'expired',
-    texto: string,
-  ) {
+  protected fechaDelegacao(e: Run, estado: 'completed' | 'failed' | 'canceled' | 'expired', texto: string) {
     if (!e.delegacaoId) return
     const d = this.db.delegacao(e.delegacaoId)
-    if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
+    if (!d || !OPEN_DELEGATION.includes(d.estado)) return
     const x = this.db.atualizaDelegacao(
       d.id,
       estado === 'completed'

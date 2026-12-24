@@ -1,4 +1,4 @@
-import { LIMITE_DITADO_MS } from '@broto/tipos'
+import { DICTATION_LIMIT_MS } from '@broto/tipos'
 import { type RefObject, useRef } from 'react'
 import { api } from '../cliente/api'
 import { avisa } from '../primitivas/Avisos'
@@ -9,7 +9,7 @@ import { useDitadoAoVivo } from './ditadoAoVivo'
 import { useT } from './i18n'
 
 export async function ouve(ws: string, audio: Blob, duracaoMs: number): Promise<string> {
-  return duracaoMs <= LIMITE_DITADO_MS ? api.dita(ws, await paraWav(audio)) : ''
+  return duracaoMs <= DICTATION_LIMIT_MS ? api.dita(ws, await paraWav(audio)) : ''
 }
 
 type Campo = HTMLTextAreaElement | HTMLInputElement

@@ -1,4 +1,4 @@
-import { aspas } from '@broto/tipos/contrato'
+import { quotes } from '@broto/tipos/contract'
 import { anotaAutor } from './autoriaPr'
 import { pastaDoComando, repositorioDoRemoto } from './contratoProjeto'
 import { type Contexto, rodaNoAgente } from './ferramentas/comum'
@@ -59,7 +59,7 @@ export async function anotaPushes(ctx: Contexto, comando: string) {
     const remoto = p.remoto || 'origin'
     const r = await rodaNoAgente(
       ctx,
-      `cd ${aspas(p.pasta)} && git rev-parse --abbrev-ref HEAD && (git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo) && (git remote get-url ${aspas(remoto)} 2>/dev/null || echo ${aspas(remoto)})`,
+      `cd ${quotes(p.pasta)} && git rev-parse --abbrev-ref HEAD && (git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo) && (git remote get-url ${quotes(remoto)} 2>/dev/null || echo ${quotes(remoto)})`,
     ).catch(() => null)
     if (r?.codigo !== 0) continue
     const [atual = '', upstream = '', url = ''] = r.saida.split('\n').map((l) => l.trim())

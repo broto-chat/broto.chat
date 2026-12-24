@@ -2,8 +2,8 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 import { copyFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { type CampoDeValor, valorEmIngles } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { englishValue, type ValueField } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import mapa from '../nomes-em-ingles.json'
 import { Banco } from './index'
 import { MIGRACAO_NOMES_EM_INGLES } from './migracaoNomes'
@@ -53,7 +53,7 @@ const confere = (antes: ReturnType<typeof retrato>, depois: ReturnType<typeof re
         const novo = depois[t]?.[i]?.[colunaNova(t, col)]
         expect([
           valor,
-          valorEmIngles(`${tabelaNova(t)}.${colunaNova(t, col)}` as CampoDeValor, valor),
+          englishValue(`${tabelaNova(t)}.${colunaNova(t, col)}` as ValueField, valor),
         ]).toContain(novo)
       }
     })
@@ -92,7 +92,7 @@ test('goes from version 1 to the latest without losing data, one migration at a 
 })
 
 test('Banco opens an old file, migrates to the latest version and the data is still there', () => {
-  const dir = pastaTemporaria('broto-mig-')
+  const dir = temporaryFolder('broto-mig-')
   try {
     const caminho = join(dir, 'antigo.db')
     const velho = novoBancoNaVersao1(caminho)
@@ -122,7 +122,7 @@ test('Banco opens an old file, migrates to the latest version and the data is st
 test('rollback: the copy made before migrating restores the database as it was, with no loss', () => {
   // Migrations only move forward. Rolling back means restoring the copy the procedure says to
   // make before upgrading (docs/migracoes.md).
-  const dir = pastaTemporaria('broto-volta-')
+  const dir = temporaryFolder('broto-volta-')
   try {
     const caminho = join(dir, 'broto.db')
     const copia = join(dir, 'broto.antes.db')

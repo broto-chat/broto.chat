@@ -1,7 +1,7 @@
-import { acesso } from './pt-BR/acesso'
+import { access } from './pt-BR/access'
 import { apps } from './pt-BR/apps'
-import { conteudo } from './pt-BR/conteudo'
+import { content } from './pt-BR/content'
 import { time } from './pt-BR/time'
-import { trabalho } from './pt-BR/trabalho'
+import { work } from './pt-BR/work'
 
-export const ptBR = { ...acesso, ...apps, ...conteudo, ...time, ...trabalho }
+export const ptBR = { ...access, ...apps, ...content, ...time, ...work }

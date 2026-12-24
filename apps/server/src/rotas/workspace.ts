@@ -1,10 +1,10 @@
 import {
-  GRUPOS_FERRAMENTAS,
-  IDS_DE_PROVEDOR,
-  type Permissao,
-  PROVEDORES,
-  simboloDeWorkspaceValido,
-  TODAS_PERMISSOES,
+  ALL_PERMISSIONS,
+  type Permission,
+  PROVIDER_IDS,
+  PROVIDERS,
+  TOOL_GROUPS,
+  validWorkspaceSymbol,
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
@@ -58,8 +58,8 @@ export function rotas({
       conexoes: db.conexoes(ws.id),
       integracoes: db.integracoes(ws.id).map((x) => ({ id: x.id, nome: x.nome })),
       maquinas: db.maquinas(ws.id),
-      provedores: PROVEDORES,
-      grupos: GRUPOS_FERRAMENTAS,
+      provedores: PROVIDERS,
+      grupos: TOOL_GROUPS,
     })
   })
 
@@ -85,7 +85,7 @@ export function rotas({
               .string()
               .max(60)
               .refine(
-                simboloDeWorkspaceValido,
+                validWorkspaceSymbol,
                 'pick a shape and a color from the list (the Broto is for people only)',
               )
               .nullable(),
@@ -98,12 +98,12 @@ export function rotas({
             maquinaPadraoId: z.string().nullable(),
             cerebroPadrao: z
               .object({
-                provedor: z.enum(IDS_DE_PROVEDOR),
+                provedor: z.enum(PROVIDER_IDS),
                 modelo: z.string().min(1).max(120),
               })
               .nullable(),
             tetoMensal: z.number().positive().max(1_000_000).nullable(),
-            permissoesTodos: z.array(z.enum(TODAS_PERMISSOES as [Permissao, ...Permissao[]])),
+            permissoesTodos: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])),
             cerebro: z.object({
               tipos: z
                 .array(

@@ -1,19 +1,19 @@
 import {
-  type Achado,
-  aspas,
-  CATRACA_PADRAO,
-  type Catraca,
-  type ContratoProjeto,
-  comandoDaProva,
-  comRegra,
-  contaAchados,
-  type ExemplosDaRegra,
-  type ExemplosDeLinhas,
-  falhasDaProva,
-  type RegraContrato,
-  validaContrato,
-} from '@broto/tipos/contrato'
-import { regrasIniciais } from '@broto/tipos/contratoInicial'
+  type ContractFinding,
+  type ContractRule,
+  contractWithRule,
+  countFindings,
+  DEFAULT_RATCHET,
+  type LineExamples,
+  type ProjectContract,
+  proofCommand,
+  proofFailures,
+  quotes,
+  type Ratchet,
+  type RuleExamples,
+  validateContract,
+} from '@broto/tipos/contract'
+import { initialRules } from '@broto/tipos/initialContract'
 import { PACK_IDS, type PackId, packsFor, type RulePack, type Stack, usesReact } from '@broto/tipos/rulePacks'
 import { quemDe, recordProposed } from '../contractNudge'
 import { achadosDasRegras, linguagensDaRaiz, regrasProvadas, repositorioDoRemoto } from '../contratoProjeto'
@@ -23,17 +23,17 @@ import { type Contexto, type Ferramenta, obj, rodaNoAgente, str, texto } from '.
 
 const listaDeTextos = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
 
-const exemplosDoPedido = (v: unknown): ExemplosDaRegra => {
+const exemplosDoPedido = (v: unknown): RuleExamples => {
   const b = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   return { casa: listaDeTextos(b.casa), naoCasa: listaDeTextos(b.naoCasa) }
 }
 
-const exemplosDeLinhas = (v: unknown): ExemplosDeLinhas => {
+const exemplosDeLinhas = (v: unknown): LineExamples => {
   const e = exemplosDoPedido(v)
   return { casa: e.casa.map(Number), naoCasa: e.naoCasa.map(Number) }
 }
 
-function textoDasIniciais(iniciais: RegraContrato[], contagem: Catraca, semProva: string[]) {
+function textoDasIniciais(iniciais: ContractRule[], contagem: Ratchet, semProva: string[]) {
   if (!iniciais.length && !semProva.length) return ''
   const casos = iniciais.reduce(
     (s, r) => s + Object.values(contagem[r.id] ?? {}).reduce((x, n) => x + n, 0),
@@ -53,10 +53,10 @@ const rodarNo = (ctx: Contexto) => (c: string, segundos?: number) =>
   rodaNoAgente(ctx, c, segundos ? { segundos } : {})
 
 async function leContrato(ctx: Contexto, pasta: string) {
-  const raizR = await rodaNoAgente(ctx, `cd ${aspas(pasta)} && git rev-parse --show-toplevel`)
+  const raizR = await rodaNoAgente(ctx, `cd ${quotes(pasta)} && git rev-parse --show-toplevel`)
   if (raizR.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
   const raiz = raizR.saida.trim()
-  const naRaiz = `cd ${aspas(raiz)} && `
+  const naRaiz = `cd ${quotes(raiz)} && `
   const lido = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), naRaiz, 'broto.json')
   if (lido.codigo !== 0 || !lido.saida.trim()) return { raiz, naRaiz, atual: null }
   let bruto: unknown
@@ -65,15 +65,15 @@ async function leContrato(ctx: Contexto, pasta: string) {
   } catch {
     throw new Error('the repository broto.json is not valid JSON; fix it first')
   }
-  const v = validaContrato(bruto)
+  const v = validateContract(bruto)
   if (!v.ok) throw new Error(`broto.json is already invalid: ${v.erros.join('; ')}`)
   return { raiz, naRaiz, atual: v.contrato }
 }
 
-async function leCatraca(ctx: Contexto, naRaiz: string, caminho: string): Promise<Catraca> {
-  const lida = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), naRaiz, aspas(caminho))
+async function leCatraca(ctx: Contexto, naRaiz: string, caminho: string): Promise<Ratchet> {
+  const lida = await leArquivoInteiro((c) => rodaNoAgente(ctx, c), naRaiz, quotes(caminho))
   try {
-    if (lida.codigo === 0 && lida.saida.trim()) return JSON.parse(lida.saida) as Catraca
+    if (lida.codigo === 0 && lida.saida.trim()) return JSON.parse(lida.saida) as Ratchet
   } catch {
     return {}
   }
@@ -85,13 +85,13 @@ async function grava(ctx: Contexto, naRaiz: string, arquivos: [string, unknown][
     const conteudo = `${JSON.stringify(valor, null, 2)}\n`
     const r = await rodaNoAgente(
       ctx,
-      `${naRaiz}mkdir -p "$(dirname ${aspas(caminho)})" && printf %s ${aspas(Buffer.from(conteudo).toString('base64'))} | base64 -d > ${aspas(caminho)}`,
+      `${naRaiz}mkdir -p "$(dirname ${quotes(caminho)})" && printf %s ${quotes(Buffer.from(conteudo).toString('base64'))} | base64 -d > ${quotes(caminho)}`,
     )
     if (r.codigo !== 0) throw new Error(`could not save the contract: ${r.saida}`)
   }
 }
 
-function adotaNaCatraca(catraca: Catraca, contagem: Catraca) {
+function adotaNaCatraca(catraca: Ratchet, contagem: Ratchet) {
   for (const [id, n] of Object.entries(contagem))
     catraca[id] = Object.fromEntries(Object.entries(n).sort(([x], [y]) => x.localeCompare(y)))
   return catraca
@@ -117,19 +117,19 @@ async function nasce(ctx: Contexto, raiz: string, pedidos: PackId[] | null = nul
   const stack = await pilha(ctx, raiz)
   const { ligados, oferecidos } = escolhePacotes(packsFor(stack), pedidos, [])
   const provadas = await regrasProvadas(rodar, [
-    ...regrasIniciais(stack.linguagens),
+    ...initialRules(stack.linguagens),
     ...ligados.map((p) => p.rule),
   ])
   return { ...provadas, oferecidos, portoes: await proposeGates(rodar, raiz) }
 }
 
-const contaSo = (regras: RegraContrato[], achados: Achado[]) =>
-  contaAchados(
+const contaSo = (regras: ContractRule[], achados: ContractFinding[]) =>
+  countFindings(
     regras,
     achados.filter((x) => regras.some((r) => r.id === x.regra)),
   )
 
-function textoDosOferecidos(oferecidos: RulePack[], contagem: Catraca) {
+function textoDosOferecidos(oferecidos: RulePack[], contagem: Ratchet) {
   if (!oferecidos.length) return ''
   const casos = (p: RulePack) => Object.values(contagem[p.rule.id] ?? {}).reduce((x, n) => x + n, 0)
   return (
@@ -188,7 +188,7 @@ const adicionarRegra: Ferramenta = {
       arquivos: Array.isArray(a.arquivos) ? a.arquivos.map(String) : [],
       mensagem: texto(a.mensagem).trim(),
     }
-    const regra: RegraContrato =
+    const regra: ContractRule =
       a.tipo === 'linhas'
         ? { ...comum, tipo: 'linhas', limite: Number(a.limite), exemplos: exemplosDeLinhas(a.exemplos) }
         : {
@@ -198,26 +198,26 @@ const adicionarRegra: Ferramenta = {
             exemplos: exemplosDoPedido(a.exemplos),
           }
     const { raiz, naRaiz, atual } = await leContrato(ctx, pasta)
-    const previa = validaContrato(comRegra(atual, regra))
+    const previa = validateContract(contractWithRule(atual, regra))
     if (!previa.ok) throw new Error(previa.erros.join('; '))
-    const prova = await rodaNoAgente(ctx, comandoDaProva(regra), { segundos: 60 })
-    const falhas = falhasDaProva(regra, prova.saida)
+    const prova = await rodaNoAgente(ctx, proofCommand(regra), { segundos: 60 })
+    const falhas = proofFailures(regra, prova.saida)
     if (falhas.length) throw new Error(`the rule does not prove what it says: ${falhas.join('; ')}`)
     const nascem = atual ? null : await nasce(ctx, raiz)
-    const base: ContratoProjeto = atual ?? {
+    const base: ProjectContract = atual ?? {
       versao: 1,
       portoes: nascem?.portoes.passing ?? [],
       regras: nascem?.regras ?? [],
     }
-    const v = validaContrato(comRegra(base, regra))
+    const v = validateContract(contractWithRule(base, regra))
     if (!v.ok) throw new Error(v.erros.join('; '))
     const contrato = v.contrato
     const iniciais = (nascem?.regras ?? []).filter((r) => r.id !== regra.id)
     const oferecidas = (nascem?.oferecidos ?? []).map((p) => p.rule)
     const achados = await achadosDasRegras(rodarNo(ctx), raiz, [regra, ...iniciais, ...oferecidas])
-    const contagem = contaAchados([regra, ...iniciais, ...oferecidas], achados)
+    const contagem = countFindings([regra, ...iniciais, ...oferecidas], achados)
     const porArquivo = contagem[regra.id] ?? {}
-    const caminhoCatraca = contrato.catraca ?? CATRACA_PADRAO
+    const caminhoCatraca = contrato.catraca ?? DEFAULT_RATCHET
     const catraca = adotaNaCatraca(
       await leCatraca(ctx, naRaiz, caminhoCatraca),
       contaSo([regra, ...iniciais], achados),
@@ -279,8 +279,8 @@ const proporContrato: Ferramenta = {
         ligados.map((x) => x.rule),
       )
       const achados = await achadosDasRegras(rodar, raiz, [...novas.regras, ...oferecidos.map((x) => x.rule)])
-      const contagem = contaAchados([...novas.regras, ...oferecidos.map((x) => x.rule)], achados)
-      const caminhoCatraca = atual.catraca ?? CATRACA_PADRAO
+      const contagem = countFindings([...novas.regras, ...oferecidos.map((x) => x.rule)], achados)
+      const caminhoCatraca = atual.catraca ?? DEFAULT_RATCHET
       if (p.passing.length || novas.regras.length)
         await grava(ctx, naRaiz, [
           [
@@ -320,15 +320,15 @@ const proporContrato: Ferramenta = {
     const n = await nasce(ctx, raiz, pedidos)
     if (!n.regras.length && !n.portoes.passing.length)
       return `Nothing to propose: no rule fits the languages here and ${gatesText(n.portoes)}`
-    const contrato: ContratoProjeto = { versao: 1, portoes: n.portoes.passing, regras: n.regras }
+    const contrato: ProjectContract = { versao: 1, portoes: n.portoes.passing, regras: n.regras }
     const todas = [...n.regras, ...n.oferecidos.map((x) => x.rule)]
     const achados = await achadosDasRegras(rodar, raiz, todas)
-    const contagem = contaAchados(todas, achados)
+    const contagem = countFindings(todas, achados)
     await grava(ctx, naRaiz, [
       ['broto.json', contrato],
       [
-        CATRACA_PADRAO,
-        adotaNaCatraca(await leCatraca(ctx, naRaiz, CATRACA_PADRAO), contaSo(n.regras, achados)),
+        DEFAULT_RATCHET,
+        adotaNaCatraca(await leCatraca(ctx, naRaiz, DEFAULT_RATCHET), contaSo(n.regras, achados)),
       ],
     ])
     const remoto = await rodaNoAgente(ctx, `${naRaiz}git remote get-url origin`)

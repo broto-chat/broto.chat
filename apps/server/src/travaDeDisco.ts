@@ -1,4 +1,4 @@
-import type { Idioma } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/tipos'
 import { traduzNoIdioma } from './http/idioma'
 
 const GB = 1024 ** 3
@@ -15,12 +15,12 @@ export function deveTravar(livre: number | null, travadoAgora: boolean): boolean
   return travadoAgora ? livre < DISCO_DESTRAVA : livre < DISCO_TRAVA
 }
 
-export const emGb = (b: number, idioma: Idioma = 'en') => {
+export const emGb = (b: number, idioma: WorkspaceLanguage = 'en') => {
   const n = (b / GB).toFixed(1)
   return `${idioma === 'pt-BR' ? n.replace('.', ',') : n} GB`
 }
 
-export function textoDaTrava(livre: number, idioma: Idioma = 'en') {
+export function textoDaTrava(livre: number, idioma: WorkspaceLanguage = 'en') {
   return traduzNoIdioma(
     idioma,
     'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.',

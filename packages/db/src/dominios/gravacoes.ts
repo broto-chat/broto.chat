@@ -1,17 +1,17 @@
 import {
-  EXPIRA_GRAVACAO_MS,
-  type Gravacao,
-  type Habilidade,
+  EXPIRE_RECORDING_MS,
   type Id,
-  type PaginaWiki,
-  type PassoGravado,
+  type RecordedStep,
+  type Recording,
+  type Skill,
+  type WikiPage,
 } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { n, novoId, paraPagina, s } from '../linhas'
 
 export class Gravacoes extends BaseBanco {
-  criaGravacao(d: { workspaceId: Id; pessoaId: Id; titulo: string; passos: PassoGravado[] }): Gravacao {
+  criaGravacao(d: { workspaceId: Id; pessoaId: Id; titulo: string; passos: RecordedStep[] }): Recording {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -22,9 +22,9 @@ export class Gravacoes extends BaseBanco {
       d.titulo,
       JSON.stringify(d.passos),
       agora,
-      agora + EXPIRA_GRAVACAO_MS,
+      agora + EXPIRE_RECORDING_MS,
     )
-    return this.gravacao(id) as Gravacao
+    return this.gravacao(id) as Recording
   }
 
   expiraGravacoes(agora = Date.now()): { id: Id; workspaceId: Id }[] {
@@ -38,7 +38,7 @@ export class Gravacoes extends BaseBanco {
     return venceu
   }
 
-  gravacao(id: Id): Gravacao | null {
+  gravacao(id: Id): Recording | null {
     this.expiraGravacoes()
     const l = this.um('SELECT * FROM recordings WHERE id = ?', id)
     if (!l) return null
@@ -47,7 +47,7 @@ export class Gravacoes extends BaseBanco {
       workspaceId: s(l.workspace_id),
       pessoaId: s(l.person_id),
       titulo: s(l.title),
-      passos: JSON.parse(s(l.steps)) as PassoGravado[],
+      passos: JSON.parse(s(l.steps)) as RecordedStep[],
       criadoEm: n(l.created_at),
       expiraEm: n(l.expires_at),
     }
@@ -64,7 +64,7 @@ export class Gravacoes extends BaseBanco {
   ) {
     const g = this.gravacao(id)
     if (!g) return null
-    let h: Habilidade | null = null
+    let h: Skill | null = null
     this.sql.transaction(() => {
       h = this.criaHabilidade({ workspaceId: g.workspaceId, ...d })
       this.roda("UPDATE skills SET state = 'proposed' WHERE id = ?", h.id)
@@ -78,7 +78,7 @@ export class Gravacoes extends BaseBanco {
       )
       this.apagaGravacao(id)
     })()
-    return h ? this.habilidade((h as Habilidade).id) : null
+    return h ? this.habilidade((h as Skill).id) : null
   }
 
   propoeHabilidade(
@@ -105,13 +105,13 @@ export class Gravacoes extends BaseBanco {
         Date.now(),
       )
     })()
-    return this.habilidade(id) as Habilidade
+    return this.habilidade(id) as Skill
   }
 
   atualizaHabilidade(
     this: Banco,
     id: Id,
-    d: Partial<Pick<Habilidade, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>>,
+    d: Partial<Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao' | 'agenteId'>>,
   ) {
     const h = this.habilidade(id)
     if (!h) return null
@@ -144,9 +144,9 @@ export class Gravacoes extends BaseBanco {
   }
 
   criaPagina(
-    d: Pick<PaginaWiki, 'workspaceId' | 'slug' | 'titulo' | 'corpo' | 'autorTipo' | 'autorId'> &
-      Partial<Pick<PaginaWiki, 'tipo' | 'resumo' | 'tags' | 'setorId' | 'estado' | 'sempre'>>,
-  ): PaginaWiki {
+    d: Pick<WikiPage, 'workspaceId' | 'slug' | 'titulo' | 'corpo' | 'autorTipo' | 'autorId'> &
+      Partial<Pick<WikiPage, 'tipo' | 'resumo' | 'tags' | 'setorId' | 'estado' | 'sempre'>>,
+  ): WikiPage {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -172,12 +172,12 @@ export class Gravacoes extends BaseBanco {
       agora,
       d.sempre ? 1 : 0,
     )
-    const p = this.pagina(id) as PaginaWiki
+    const p = this.pagina(id) as WikiPage
     this.indexa(p)
     return p
   }
 
-  protected indexa(p: PaginaWiki | null, apaga = false) {
+  protected indexa(p: WikiPage | null, apaga = false) {
     if (!p) return
     this.roda('DELETE FROM pages_search WHERE id = ?', p.id)
     if (!apaga)
@@ -195,8 +195,8 @@ export class Gravacoes extends BaseBanco {
   buscaCerebro(
     workspaceId: Id,
     consulta: string,
-    o: { tipo?: string; limite?: number; estados?: PaginaWiki['estado'][] } = {},
-  ): { nota: PaginaWiki; trecho: string }[] {
+    o: { tipo?: string; limite?: number; estados?: WikiPage['estado'][] } = {},
+  ): { nota: WikiPage; trecho: string }[] {
     const palavras = consulta
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -224,24 +224,24 @@ export class Gravacoes extends BaseBanco {
     return ls.map((l) => ({ nota: paraPagina(l), trecho: s(l.trecho).replace(/\s+/g, ' ').trim() }))
   }
 
-  pagina(id: Id): PaginaWiki | null {
+  pagina(id: Id): WikiPage | null {
     const l = this.um('SELECT * FROM pages WHERE id = ?', id)
     return l ? paraPagina(l) : null
   }
 
-  paginaPorSlug(workspaceId: Id, slug: string): PaginaWiki | null {
+  paginaPorSlug(workspaceId: Id, slug: string): WikiPage | null {
     const l = this.um('SELECT * FROM pages WHERE workspace_id = ? AND slug = ?', workspaceId, slug)
     return l ? paraPagina(l) : null
   }
 
-  paginas(workspaceId: Id): PaginaWiki[] {
+  paginas(workspaceId: Id): WikiPage[] {
     return this.todos(
       'SELECT * FROM pages WHERE workspace_id = ? ORDER BY pinned DESC, updated_at DESC',
       workspaceId,
     ).map(paraPagina)
   }
 
-  buscaPaginas(workspaceId: Id, termo: string, limite = 8): PaginaWiki[] {
+  buscaPaginas(workspaceId: Id, termo: string, limite = 8): WikiPage[] {
     return this.buscaCerebro(workspaceId, termo, { limite }).map((x) => x.nota)
   }
 
@@ -249,7 +249,7 @@ export class Gravacoes extends BaseBanco {
     id: Id,
     d: Partial<
       Pick<
-        PaginaWiki,
+        WikiPage,
         | 'slug'
         | 'titulo'
         | 'corpo'
@@ -264,14 +264,14 @@ export class Gravacoes extends BaseBanco {
         | 'proposta'
       >
     > &
-      Pick<PaginaWiki, 'editorTipo' | 'editorId'>,
-  ): PaginaWiki | null {
+      Pick<WikiPage, 'editorTipo' | 'editorId'>,
+  ): WikiPage | null {
     const p = this.pagina(id)
     if (!p) return null
     const x = {
       ...p,
       ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)),
-    } as PaginaWiki
+    } as WikiPage
     const conteudo = d.corpo !== undefined || d.titulo !== undefined || d.resumo !== undefined
     this.roda(
       `UPDATE pages SET slug = ?, title = ?, body = ?, pinned = ?, editor_type = ?, editor_id = ?,

@@ -1,10 +1,10 @@
-import { traduz } from './i18n'
+import { translate } from './i18n'
 
-export const VERSAO_MINIMA_APP = '0.0.0'
+export const MINIMUM_VERSION_APP = '0.0.0'
 
-export const VERSAO_MINIMA_SERVIDOR = '0.0.0'
+export const MINIMUM_VERSION_SERVER = '0.0.0'
 
-export function comparaVersoes(a: string, b: string): number {
+export function compareVersions(a: string, b: string): number {
   const p = (v: string) =>
     v
       .split('-')[0]
@@ -19,76 +19,76 @@ export function comparaVersoes(a: string, b: string): number {
   return 0
 }
 
-export type SaudeServidor = { versao?: string; versaoMinimaApp?: string }
+export type VersionsHealthServer = { versao?: string; versaoMinimaApp?: string }
 
-export function avisoDeVersao(
+export function versionNotice(
   app: string,
-  saude: SaudeServidor,
-  minimaServidor: string = VERSAO_MINIMA_SERVIDOR,
+  health: VersionsHealthServer,
+  minimumServer: string = MINIMUM_VERSION_SERVER,
 ): { quem: 'app' | 'servidor'; texto: string } | null {
-  if (saude.versaoMinimaApp && comparaVersoes(app, saude.versaoMinimaApp) < 0)
+  if (health.versaoMinimaApp && compareVersions(app, health.versaoMinimaApp) < 0)
     return {
       quem: 'app',
-      texto: traduz('versions.appOld', { app, min: saude.versaoMinimaApp }),
+      texto: translate('versions.appOld', { app, min: health.versaoMinimaApp }),
     }
-  if (saude.versao && comparaVersoes(saude.versao, minimaServidor) < 0)
+  if (health.versao && compareVersions(health.versao, minimumServer) < 0)
     return {
       quem: 'servidor',
-      texto: traduz('versions.serverOld', { versao: saude.versao, min: minimaServidor }),
+      texto: translate('versions.serverOld', { versao: health.versao, min: minimumServer }),
     }
   return null
 }
 
-export interface PassoDepois {
+export interface StepAfter {
   tipo: string
   texto: string
   ir?: string
 }
 
-export interface NotasDaVersao {
+export interface VersionNotes {
   versao: string
   desde: string | null
   notas: string[]
   versoes: { versao: string; notas: string[] }[]
-  passos: PassoDepois[]
+  passos: StepAfter[]
   visto: boolean
 }
 
-export interface VersaoClaudeCode {
+export interface ClaudeCodeVersion {
   instalada: string | null
   maisNova: string | null
   atrasada: boolean
 }
 
-export type NivelDoDisco = 'ok' | 'quase'
+export type DiskLevel = 'ok' | 'quase'
 
-export interface LivreNoDisco {
+export interface DiskFree {
   livre: number
   total: number
-  nivel: NivelDoDisco
+  nivel: DiskLevel
 }
 
-export function nivelDoDisco(livre: number, total: number): NivelDoDisco {
-  return livre < Math.min(total * 0.1, 5 * 1024 ** 3) ? 'quase' : 'ok'
+export function diskLevel(free: number, total: number): DiskLevel {
+  return free < Math.min(total * 0.1, 5 * 1024 ** 3) ? 'quase' : 'ok'
 }
 
-export type CanalAtualizacao = 'estavel' | 'beta'
+export type UpdateChannel = 'estavel' | 'beta'
 
-export const CANAIS_ATUALIZACAO: readonly CanalAtualizacao[] = ['estavel', 'beta']
+export const UPDATE_CHANNELS: readonly UpdateChannel[] = ['estavel', 'beta']
 
-export function canalValido(v: unknown): v is CanalAtualizacao {
+export function validChannel(v: unknown): v is UpdateChannel {
   return v === 'estavel' || v === 'beta'
 }
 
-export const ehPreLancamento = (v: string) => /^v?\d+\.\d+\.\d+-[0-9A-Za-z.]+$/.test(v)
+export const isReleasePre = (v: string) => /^v?\d+\.\d+\.\d+-[0-9A-Za-z.]+$/.test(v)
 
-export function comparaSemver(a: string, b: string): number {
-  const corta = (v: string) => {
-    const [nucleo = '', ...resto] = v.replace(/^v/, '').split('-')
-    return { n: nucleo.split('.').map((x) => Number.parseInt(x, 10) || 0), pre: resto.join('-') }
+export function compareSemver(a: string, b: string): number {
+  const cut = (v: string) => {
+    const [core = '', ...rest] = v.replace(/^v/, '').split('-')
+    return { n: core.split('.').map((x) => Number.parseInt(x, 10) || 0), pre: rest.join('-') }
   }
-  const x = corta(a)
-  const y = corta(b)
+  const x = cut(a)
+  const y = cut(b)
   for (let i = 0; i < 3; i++) {
     const d = (x.n[i] ?? 0) - (y.n[i] ?? 0)
     if (d !== 0) return d

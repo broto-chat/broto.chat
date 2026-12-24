@@ -1,9 +1,9 @@
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export type Acesso = 'nenhum' | 'ler' | 'escrever'
+export type Access = 'nenhum' | 'ler' | 'escrever'
 
-const PADRAO_DO_GRUPO: [string, Acesso][] = [
+const GROUP_DEFAULT: [string, Access][] = [
   ['arquivos', 'escrever'],
   ['comandos', 'nenhum'],
   ['web', 'ler'],
@@ -16,24 +16,27 @@ const PADRAO_DO_GRUPO: [string, Acesso][] = [
   ['gestao', 'nenhum'],
 ]
 
-export const GRUPOS_FERRAMENTAS: { id: string; nome: string; descricao: string; padrao: Acesso }[] =
-  PADRAO_DO_GRUPO.map(([id, padrao]) =>
-    comTextos({ id, padrao }, { nome: `access.tools.${id}.name`, descricao: `access.tools.${id}.desc` }),
+export const TOOL_GROUPS: { id: string; nome: string; descricao: string; padrao: Access }[] =
+  GROUP_DEFAULT.map(([id, defaultValue]) =>
+    withTexts(
+      { id, padrao: defaultValue },
+      { nome: `access.tools.${id}.name`, descricao: `access.tools.${id}.desc` },
+    ),
   )
 
-const SO_POR_ESCOLHA = new Set(['gestao'])
+const ONLY_BY_CHOICE = new Set(['gestao'])
 
-export const ACESSOS_PADRAO: Record<string, Acesso> = Object.fromEntries(
-  GRUPOS_FERRAMENTAS.filter((g) => !SO_POR_ESCOLHA.has(g.id)).map((g) => [g.id, g.padrao]),
+export const DEFAULT_ACCESSES: Record<string, Access> = Object.fromEntries(
+  TOOL_GROUPS.filter((g) => !ONLY_BY_CHOICE.has(g.id)).map((g) => [g.id, g.padrao]),
 )
 
-export function acessoEfetivo(
-  agente: { id: Id; acessos: Record<string, Acesso> },
-  grupo: string,
-  principalId: Id | null,
-): Acesso {
-  const definido = agente.acessos[grupo]
-  if (definido) return definido
-  if (grupo === 'gestao') return agente.id === principalId ? 'escrever' : 'nenhum'
-  return GRUPOS_FERRAMENTAS.find((g) => g.id === grupo)?.padrao ?? 'nenhum'
+export function effectiveAccess(
+  agent: { id: Id; acessos: Record<string, Access> },
+  group: string,
+  mainId: Id | null,
+): Access {
+  const defined = agent.acessos[group]
+  if (defined) return defined
+  if (group === 'gestao') return agent.id === mainId ? 'escrever' : 'nenhum'
+  return TOOL_GROUPS.find((g) => g.id === group)?.padrao ?? 'nenhum'
 }

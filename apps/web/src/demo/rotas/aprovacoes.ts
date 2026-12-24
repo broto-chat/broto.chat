@@ -1,9 +1,9 @@
-import type { Aprovacao } from '@broto/tipos'
+import type { Approval } from '@broto/tipos'
 import { agente, criaItemCofreDemo, registra } from '../criadores'
 import { agora, aprovacoes, avisa, cofre, continuacoes, ErroPedido, eu } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-function decide(ap: Aprovacao, decisao: 'approved' | 'declined', sempre: boolean) {
+function decide(ap: Approval, decisao: 'approved' | 'declined', sempre: boolean) {
   if (ap.estado !== 'pending') throw new ErroPedido(409, 'This approval has already been decided.')
   Object.assign(ap, { estado: decisao, decididaPor: eu.id, decididaEm: agora() })
   avisa({ tipo: 'aprovacao', aprovacao: ap })

@@ -4,8 +4,8 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import type { Execucao } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Run } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 
 const pastas: string[] = []
@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 function cena() {
-  const dir = pastaTemporaria('broto-sp-')
+  const dir = temporaryFolder('broto-sp-')
   pastas.push(dir)
   const db = new Banco(join(dir, 'broto.db'))
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
@@ -37,13 +37,13 @@ function cena() {
     pessoaId: p.id,
     pedido: 'investiga os erros',
   })
-  const enfileiradas: Execucao[] = []
+  const enfileiradas: Run[] = []
   const paradas: string[] = []
   const ctx = {
     db,
     agente,
     execucao: origem,
-    enfileira: (x: Execucao) => enfileiradas.push(x),
+    enfileira: (x: Run) => enfileiradas.push(x),
     paraTrabalho: (id: string) => {
       paradas.push(id)
       db.atualizaExecucao(id, { estado: 'stopped' })

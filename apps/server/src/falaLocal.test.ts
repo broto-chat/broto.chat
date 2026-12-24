@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { CatalogoFalaLocal } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { LocalSpeechCatalog } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { type AddonSherpa, VozLocal } from './vozLocal'
 
 const conteudo = new TextEncoder().encode('modelo de mentira')
@@ -17,7 +17,7 @@ const nomes = [
   'unicode_indexer.bin',
   'voice.bin',
 ]
-const catalogoFala: CatalogoFalaLocal = {
+const catalogoFala: LocalSpeechCatalog = {
   id: 'supertonic-3',
   nome: 'Supertonic',
   descricao: '',
@@ -32,7 +32,7 @@ const catalogoFala: CatalogoFalaLocal = {
 }
 
 function cria(addon: Partial<AddonSherpa>) {
-  const dir = pastaTemporaria('broto-falalocal-')
+  const dir = temporaryFolder('broto-falalocal-')
   const pedidos: string[] = []
   const v = new VozLocal({
     dataDir: dir,

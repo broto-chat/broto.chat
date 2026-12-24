@@ -1,4 +1,4 @@
-import { montaCaixa } from '@broto/tipos'
+import { buildInbox } from '@broto/tipos'
 import { comDescricao } from '../criadores'
 import {
   agentes,
@@ -61,7 +61,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (r3 === 'arquiva' && m === 'POST')
         caixaEstado.arquivadas = [...new Set([...caixaEstado.arquivadas, ...((b.chaves as string[]) ?? [])])]
       const desde = agora() - 14 * DIA
-      const itens = montaCaixa({
+      const itens = buildInbox({
         pessoa: eu,
         agentes,
         conversas,

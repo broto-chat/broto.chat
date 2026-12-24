@@ -1,4 +1,4 @@
-import type { Maquina } from '@broto/tipos'
+import type { Machine } from '@broto/tipos'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -15,7 +15,7 @@ import { TopoAjustes } from './TopoAjustes'
 export function MaquinasSecao() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
-  const [nova, setNova] = useState<Maquina['tipo'] | null>(null)
+  const [nova, setNova] = useState<Machine['tipo'] | null>(null)
   const [nome, setNome] = useState('')
   const [erro, setErro] = useState('')
   const [erroPadrao, setErroPadrao] = useState('')

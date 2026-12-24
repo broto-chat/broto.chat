@@ -1,28 +1,28 @@
-export type ModoInstalacao = 'vps' | 'docker' | 'nenhum'
+export type InstallationMode = 'vps' | 'docker' | 'nenhum'
 
-export interface NovidadeServidor {
+export interface ServerNews {
   versao: string
   notas: string
   endereco: string
   publicadaEm: number | null
 }
 
-export interface ResultadoAtualizacao {
+export interface UpdateResult {
   ok: boolean
   versao: string | null
   erro: string | null
   em: number
 }
 
-export interface EstadoAtualizacao {
-  modo: ModoInstalacao
+export interface UpdateState {
+  modo: InstallationMode
   atual: string
-  nova: NovidadeServidor | null
+  nova: ServerNews | null
   procurouEm: number | null
   erro: string | null
   automatica: boolean
   podeAplicar: boolean
   comando: string | null
   atualizandoDesde: number | null
-  resultado: ResultadoAtualizacao | null
+  resultado: UpdateResult | null
 }

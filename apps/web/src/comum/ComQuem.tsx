@@ -1,4 +1,4 @@
-import { type Agente, criaCiclo, type QuemFala } from '@broto/tipos'
+import { type Agent, createCycle, type WhoSpeaks } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
@@ -18,7 +18,7 @@ import { gerencio, nomePessoa } from './time'
 
 type Campo = 'responsavelId' | 'setorId' | 'respondeA' | 'quemFala'
 
-export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compacto?: boolean }) {
+export function ComQuem({ agente: a, compacto = false }: { agente: Agent; compacto?: boolean }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
@@ -28,7 +28,7 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
   const posso = gerencio(painel, eu, a)
   const setor = painel.setores.find((s) => s.id === a.setorId)
 
-  const muda = async <K extends Campo>(campo: K, valor: Agente[K], texto: string) => {
+  const muda = async <K extends Campo>(campo: K, valor: Agent[K], texto: string) => {
     const antes = a[campo]
     try {
       await api.mudaAgente(ws, a.id, { [campo]: valor })
@@ -52,7 +52,7 @@ export function ComQuem({ agente: a, compacto = false }: { agente: Agente; compa
           ...fala.pessoas.map((p) => nomePessoa(painel, p, eu) ?? '?'),
         ].join(', ')
 
-  const outros = painel.agentes.filter((x) => x.id !== a.id && !criaCiclo(a.id, x.id, painel.agentes))
+  const outros = painel.agentes.filter((x) => x.id !== a.id && !createCycle(a.id, x.id, painel.agentes))
 
   return (
     <div className={`com-quem ${compacto ? 'compacto' : ''}`}>
@@ -179,9 +179,9 @@ function QuemPodeFalar({
   fecha,
   salva,
 }: {
-  agente: Agente
+  agente: Agent
   fecha: () => void
-  salva: (q: QuemFala) => void
+  salva: (q: WhoSpeaks) => void
 }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)

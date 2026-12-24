@@ -1,5 +1,5 @@
 import type { Banco } from '@broto/db'
-import { type Agente, appOficial, chaveApp, type Id, type PedidoVerificacao } from '@broto/tipos'
+import { type Agent, appKey, type CheckRequest, type Id, officialApp } from '@broto/tipos'
 import { acessoNoMotor } from './escopo'
 import type { Contexto } from './ferramentas/comum'
 
@@ -7,23 +7,23 @@ export const MAX_PEDIDOS_POR_PR = 3
 
 const ATIVOS: ('queued' | 'running' | 'waiting')[] = ['queued', 'running', 'waiting']
 
-export function escreveNoGithub(db: Banco, agente: Pick<Agente, 'workspaceId' | 'acessos'>) {
+export function escreveNoGithub(db: Banco, agente: Pick<Agent, 'workspaceId' | 'acessos'>) {
   return db
     .conexoes(agente.workspaceId)
     .some(
       (c) =>
         c.estado === 'connected' &&
-        appOficial(c) &&
+        officialApp(c) &&
         (c.app === 'github' || c.autenticacao === 'github-app') &&
-        agente.acessos[chaveApp(c.id)] === 'escrever',
+        agente.acessos[appKey(c.id)] === 'escrever',
     )
 }
 
 export interface Candidatos {
-  agentes: Agente[]
+  agentes: Agent[]
   autores: Set<string>
   principalId: Id | null
-  github: (a: Agente) => boolean
+  github: (a: Agent) => boolean
   fila: (agenteId: Id) => number
 }
 
@@ -33,7 +33,7 @@ export function escolheVerificador({
   principalId,
   github,
   fila,
-}: Candidatos): Agente | null {
+}: Candidatos): Agent | null {
   const elegiveis = agentes.filter(
     (a) =>
       !a.arquivado &&
@@ -74,7 +74,7 @@ const MOTIVO_PARADO: Record<string, string> = {
   no_verdict: 'the chosen verifier finished without giving a verdict',
 }
 
-function textoDoPedido(db: Banco, p: PedidoVerificacao): string {
+function textoDoPedido(db: Banco, p: CheckRequest): string {
   if (p.estado === 'requested') {
     const quem = p.verificadorId ? (db.agente(p.verificadorId)?.nome ?? 'a colleague') : 'a colleague'
     const t = p.tarefaId ? db.tarefa(p.tarefaId) : null
@@ -124,8 +124,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
     })
   const parado = (estado: 'no_candidate' | 'exhausted') => {
     const p = db.criaPedidoVerificacao({ ...base, verificadorId: null, estado })
-    if (!p)
-      return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
+    if (!p) return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as CheckRequest)
     registra(`PR ${pr.numero} of ${pr.repositorio} is left without a verifier: ${MOTIVO_PARADO[estado]}`, {
       estado,
     })
@@ -142,7 +141,7 @@ export function acionaVerificador(ctx: Contexto, pr: PrParaVerificar): string {
   })
   if (!escolhido) return parado('no_candidate')
   const p = db.criaPedidoVerificacao({ ...base, verificadorId: escolhido.id, estado: 'requested' })
-  if (!p) return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as PedidoVerificacao)
+  if (!p) return textoDoPedido(db, db.pedidoVerificacao(ws, pr.repositorio, pr.patchId) as CheckRequest)
   const t = db.criaTarefa({
     workspaceId: ws,
     titulo: `Verify PR ${pr.numero} of ${pr.repositorio}`,

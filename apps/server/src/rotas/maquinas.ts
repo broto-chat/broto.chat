@@ -1,4 +1,4 @@
-import type { Id, RespostaSaude } from '@broto/tipos'
+import type { HealthResponse, Id } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'
@@ -235,7 +235,7 @@ export function rotas({
   w.get('/machines/:id/health', async (c) => {
     const m = doWs(db.maquina(c.req.param('id')), c.get('workspace'))
     if (!maquinas.ligada(m.id)) throw new ErroPedido(409, 'The machine is off.')
-    return c.json(await maquinas.pede<RespostaSaude>(m.id, { tipo: 'saude' }, 10_000))
+    return c.json(await maquinas.pede<HealthResponse>(m.id, { tipo: 'saude' }, 10_000))
   })
 
   w.post('/machines/:id/restart', async (c) => {

@@ -1,4 +1,4 @@
-const PREFIXOS = [
+const PREFIXES = [
   /\bsk-ant-[A-Za-z0-9_-]{8,}/,
   /\bsk-[A-Za-z0-9_-]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{16,}/,
@@ -8,41 +8,41 @@ const PREFIXOS = [
   /\bAIza[0-9A-Za-z_-]{20,}/,
 ]
 
-const CABECALHO = /\b(authorization\s*:|bearer\s+[A-Za-z0-9._~+/=-]{8,})/i
-const CHAVE_PRIVADA = /-----BEGIN [A-Z ]*PRIVATE KEY-----/
+const HEADER = /\b(authorization\s*:|bearer\s+[A-Za-z0-9._~+/=-]{8,})/i
+const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----/
 const JWT = /\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}/
-const ROTULO = /\b(senha|password|passwd|token|chave|secret|api[ _-]?key)\s*[:=]\s*\S+/i
-const FRASE = /\b(minha senha|a senha|my password|the password)\s+(é|e|eh|is)\s+\S+/i
-const PALAVRA_LONGA = /[A-Za-z0-9_+/=-]{32,}/g
-const ID_DO_PRODUTO = /^(ag|ok|ex)_/
+const LABEL = /\b(senha|password|passwd|token|chave|secret|api[ _-]?key)\s*[:=]\s*\S+/i
+const PHRASE = /\b(minha senha|a senha|my password|the password)\s+(é|e|eh|is)\s+\S+/i
+const LONG_WORD = /[A-Za-z0-9_+/=-]{32,}/g
+const PRODUCT_ID = /^(ag|ok|ex)_/
 
-function luhn(digitos: string): boolean {
-  let soma = 0
-  let dobra = false
-  for (let i = digitos.length - 1; i >= 0; i--) {
-    let d = digitos.charCodeAt(i) - 48
-    if (dobra) {
+function luhn(digits: string): boolean {
+  let sum = 0
+  let fold = false
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = digits.charCodeAt(i) - 48
+    if (fold) {
       d *= 2
       if (d > 9) d -= 9
     }
-    soma += d
-    dobra = !dobra
+    sum += d
+    fold = !fold
   }
-  return soma % 10 === 0
+  return sum % 10 === 0
 }
 
-function temCartao(texto: string): boolean {
-  for (const m of texto.matchAll(/\d[\d -]{11,}\d/g)) {
+function hasCard(text: string): boolean {
+  for (const m of text.matchAll(/\d[\d -]{11,}\d/g)) {
     const d = m[0].replace(/[ -]/g, '')
     if (d.length >= 13 && d.length <= 19 && luhn(d)) return true
   }
   return false
 }
 
-function temPalavraDeChave(texto: string): boolean {
-  for (const m of texto.matchAll(PALAVRA_LONGA)) {
+function hasKeyWord(text: string): boolean {
+  for (const m of text.matchAll(LONG_WORD)) {
     const p = m[0]
-    if (ID_DO_PRODUTO.test(p)) continue
+    if (PRODUCT_ID.test(p)) continue
     const classes =
       Number(/[A-Z]/.test(p)) + Number(/[a-z]/.test(p)) + Number(/\d/.test(p)) + Number(/[_+/=-]/.test(p))
     if (classes >= 3) return true
@@ -50,9 +50,9 @@ function temPalavraDeChave(texto: string): boolean {
   return false
 }
 
-export function pareceSegredo(texto: string): boolean {
-  if (PREFIXOS.some((r) => r.test(texto))) return true
-  if (CABECALHO.test(texto) || CHAVE_PRIVADA.test(texto) || JWT.test(texto)) return true
-  if (ROTULO.test(texto) || FRASE.test(texto)) return true
-  return temCartao(texto) || temPalavraDeChave(texto)
+export function looksLikeSecret(text: string): boolean {
+  if (PREFIXES.some((r) => r.test(text))) return true
+  if (HEADER.test(text) || PRIVATE_KEY.test(text) || JWT.test(text)) return true
+  if (LABEL.test(text) || PHRASE.test(text)) return true
+  return hasCard(text) || hasKeyWord(text)
 }

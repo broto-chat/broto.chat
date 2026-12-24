@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { envelope, htmlParaTexto, limpaInvisiveis, MARCA_ENVELOPE, REGRA_ENVELOPE } from './conteudoDeFora'
 import { FERRAMENTAS } from './ferramentas'
 import { pastaDoAgente } from './ferramentas/comum'
@@ -223,7 +223,7 @@ describe('engine: every outside result goes in the envelope', () => {
   })
 
   test('a malicious file reaches the model clean and wrapped; the system says it is data', async () => {
-    const dataDir = pastaTemporaria('broto-')
+    const dataDir = temporaryFolder('broto-')
     pastas.push(dataDir)
     const db = new Banco()
     const p = db.criaPessoa('a@b.c', 'Ana', 'x')

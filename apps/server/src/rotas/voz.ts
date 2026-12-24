@@ -1,9 +1,9 @@
 import {
-  type EstadoModeloVoz,
-  LIMITE_FALA_CARACTERES,
-  MODELOS_VOZ_LOCAIS,
-  type SituacaoVoz,
-  VOZES_DA_FALA,
+  LOCAL_VOICE_MODELS,
+  SPEECH_CHARACTERS_LIMIT,
+  SPEECH_VOICES,
+  type VoiceModelState,
+  type VoiceSituation,
 } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
@@ -13,14 +13,14 @@ import { textoParaFalar } from '../textoFalado'
 import { escreveWav } from '../wav'
 
 export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, carregaChaves }: Contexto) {
-  const traduzModelo = (c: Parameters<typeof tr>[0], e: EstadoModeloVoz): EstadoModeloVoz =>
+  const traduzModelo = (c: Parameters<typeof tr>[0], e: VoiceModelState): VoiceModelState =>
     e.estado === 'erro' ? { ...e, motivo: tr(c, e.motivo) } : e
   const voz = {
     ...vozDoServidor,
     situacaoDe: (
       c: Parameters<typeof tr>[0],
       ws: Parameters<typeof vozDoServidor.situacao>[0],
-    ): SituacaoVoz => {
+    ): VoiceSituation => {
       const s = vozDoServidor.situacao(ws)
       return {
         ...s,
@@ -126,7 +126,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
 
   const modeloDoPedido = (nome: string) => {
     if (nome === voz.local.modeloFala) return voz.local.modeloFala
-    const id = MODELOS_VOZ_LOCAIS.find((x) => x.id === nome)?.id
+    const id = LOCAL_VOICE_MODELS.find((x) => x.id === nome)?.id
     if (!id) throw new ErroPedido(404, 'Unknown voice model.')
     return id
   }
@@ -160,12 +160,12 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
     const b = await corpo(
       c,
       z.object({
-        texto: z.string().max(LIMITE_FALA_CARACTERES * 4),
+        texto: z.string().max(SPEECH_CHARACTERS_LIMIT * 4),
         voz: z
           .number()
           .int()
           .min(0)
-          .max(VOZES_DA_FALA - 1)
+          .max(SPEECH_VOICES - 1)
           .default(0),
         velocidade: z.number().min(0.5).max(2).default(1),
         lingua: z
@@ -175,7 +175,7 @@ export function rotas({ w, db, exige, voz: vozDoServidor, cifra, log, avisa, car
         rapido: z.boolean().default(false),
       }),
     )
-    const texto = textoParaFalar(b.texto).slice(0, LIMITE_FALA_CARACTERES)
+    const texto = textoParaFalar(b.texto).slice(0, SPEECH_CHARACTERS_LIMIT)
     if (!texto) throw new ErroPedido(400, 'There is no text to speak.')
     if (!voz.local.pronto(voz.local.modeloFala))
       throw new ErroPedido(

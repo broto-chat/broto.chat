@@ -1,7 +1,7 @@
-import { sugereNomes } from './gestao'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
+import { suggestNames } from './management'
 
-export const EXPRESSOES_BROTO = [
+export const BROTO_EXPRESSIONS = [
   'neutre',
   'attentif',
   'surpris',
@@ -20,15 +20,15 @@ export const EXPRESSOES_BROTO = [
   'somnolent',
 ] as const
 
-const nomesDe = <K extends string>(prefixo: string, chaves: readonly K[]) =>
-  comTextos({}, Object.fromEntries(chaves.map((c) => [c, `${prefixo}.${c}`]))) as Record<K, string>
+const namesOf = <K extends string>(prefix: string, keys: readonly K[]) =>
+  withTexts({}, Object.fromEntries(keys.map((c) => [c, `${prefix}.${c}`]))) as Record<K, string>
 
-export const NOME_EXPRESSAO: Record<(typeof EXPRESSOES_BROTO)[number], string> = nomesDe(
+export const EXPRESSION_NAME: Record<(typeof BROTO_EXPRESSIONS)[number], string> = namesOf(
   'appearance.expression',
-  EXPRESSOES_BROTO,
+  BROTO_EXPRESSIONS,
 )
 
-export const CORES_BROTO = [
+export const BROTO_COLORS = [
   'ouro',
   'bleu',
   'vert',
@@ -43,14 +43,14 @@ export const CORES_BROTO = [
   'creme',
   'encre',
 ] as const
-export type CorBroto = (typeof CORES_BROTO)[number]
+export type BrotoColor = (typeof BROTO_COLORS)[number]
 
-export const CHAPEUS_BROTO = ['nenhum', 'natal', 'bruxa'] as const
-export type ChapeuBroto = (typeof CHAPEUS_BROTO)[number]
+export const BROTO_HATS = ['nenhum', 'natal', 'bruxa'] as const
+export type BrotoHat = (typeof BROTO_HATS)[number]
 
-export const NOME_CHAPEU: Record<ChapeuBroto, string> = nomesDe('appearance.hat', CHAPEUS_BROTO)
+export const HAT_NAME: Record<BrotoHat, string> = namesOf('appearance.hat', BROTO_HATS)
 
-export const EXPRESSOES_AUTOMATICAS = [
+export const AUTOMATIC_EXPRESSIONS = [
   'neutre',
   'heureux',
   'attentif',
@@ -63,70 +63,67 @@ export const EXPRESSOES_AUTOMATICAS = [
   'somnolent',
 ] as const
 
-export function expressaoAutomatica(
-  usadas: readonly string[],
-  aleatorio: () => number = Math.random,
-): string {
-  const conta = new Map<string, number>(EXPRESSOES_AUTOMATICAS.map((e) => [e, 0]))
-  for (const u of usadas) if (conta.has(u)) conta.set(u, (conta.get(u) ?? 0) + 1)
-  const menor = Math.min(...conta.values())
-  const livres = EXPRESSOES_AUTOMATICAS.filter((e) => conta.get(e) === menor)
-  return livres[Math.floor(aleatorio() * livres.length)] ?? 'neutre'
+export function automaticExpression(used: readonly string[], random: () => number = Math.random): string {
+  const account = new Map<string, number>(AUTOMATIC_EXPRESSIONS.map((e) => [e, 0]))
+  for (const u of used) if (account.has(u)) account.set(u, (account.get(u) ?? 0) + 1)
+  const smaller = Math.min(...account.values())
+  const free = AUTOMATIC_EXPRESSIONS.filter((e) => account.get(e) === smaller)
+  return free[Math.floor(random() * free.length)] ?? 'neutre'
 }
 
-export function aparenciaAutomatica(usados: { chapeu: string; cor: string }[]): {
-  chapeu: ChapeuBroto
-  cor: CorBroto
+export function automaticAppearance(used: { chapeu: string; cor: string }[]): {
+  chapeu: BrotoHat
+  cor: BrotoColor
 } {
-  const chapeus = CHAPEUS_BROTO.filter((c) => c !== 'nenhum')
-  const ocupados = new Set(usados.map((u) => `${u.chapeu}|${u.cor}`))
-  for (let k = 0; k < chapeus.length * CORES_BROTO.length; k++) {
-    const chapeu = chapeus[k % chapeus.length] as ChapeuBroto
-    const cor = CORES_BROTO[
-      (Math.floor(k / chapeus.length) + (k % chapeus.length)) % CORES_BROTO.length
-    ] as CorBroto
-    if (!ocupados.has(`${chapeu}|${cor}`)) return { chapeu, cor }
+  const hats = BROTO_HATS.filter((c) => c !== 'nenhum')
+  const busy = new Set(used.map((u) => `${u.chapeu}|${u.cor}`))
+  for (let k = 0; k < hats.length * BROTO_COLORS.length; k++) {
+    const hat = hats[k % hats.length] as BrotoHat
+    const color = BROTO_COLORS[
+      (Math.floor(k / hats.length) + (k % hats.length)) % BROTO_COLORS.length
+    ] as BrotoColor
+    if (!busy.has(`${hat}|${color}`)) return { chapeu: hat, cor: color }
   }
-  return { chapeu: chapeus[0] as ChapeuBroto, cor: CORES_BROTO[0] }
+  return { chapeu: hats[0] as BrotoHat, cor: BROTO_COLORS[0] }
 }
 
-export function sorteiaBroto(
-  usados: { nome: string; cor: string; chapeu: string; expressao: string }[],
-  aleatorio: () => number = Math.random,
-  mes: number = new Date().getMonth(),
-): { nome: string; cor: CorBroto; chapeu: ChapeuBroto; expressao: string } {
-  const nome =
-    sugereNomes(
-      usados.map((u) => u.nome),
+export function drawBroto(
+  used: { nome: string; cor: string; chapeu: string; expressao: string }[],
+  random: () => number = Math.random,
+  month: number = new Date().getMonth(),
+): { nome: string; cor: BrotoColor; chapeu: BrotoHat; expressao: string } {
+  const name =
+    suggestNames(
+      used.map((u) => u.nome),
       1,
-      aleatorio,
+      random,
     )[0] ?? 'Novo'
-  const conta = new Map<string, number>(CORES_BROTO.map((c) => [c, 0]))
-  for (const u of usados) if (conta.has(u.cor)) conta.set(u.cor, (conta.get(u.cor) ?? 0) + 1)
-  const menor = Math.min(...conta.values())
-  const cores = CORES_BROTO.filter((c) => conta.get(c) === menor)
-  const cor = cores[Math.floor(aleatorio() * cores.length)] ?? CORES_BROTO[0]
-  const pesos: [ChapeuBroto, number][] = [
+  const account = new Map<string, number>(BROTO_COLORS.map((c) => [c, 0]))
+  for (const u of used) if (account.has(u.cor)) account.set(u.cor, (account.get(u.cor) ?? 0) + 1)
+  const smaller = Math.min(...account.values())
+  const colors = BROTO_COLORS.filter((c) => account.get(c) === smaller)
+  const color = colors[Math.floor(random() * colors.length)] ?? BROTO_COLORS[0]
+  const weights: [BrotoHat, number][] = [
     ['nenhum', 4],
-    ['natal', mes === 11 ? 4 : 1],
-    ['bruxa', mes === 9 ? 4 : 2],
+    ['natal', month === 11 ? 4 : 1],
+    ['bruxa', month === 9 ? 4 : 2],
   ]
-  let x = aleatorio() * pesos.reduce((s, [, p]) => s + p, 0)
-  let chapeu: ChapeuBroto = 'nenhum'
-  for (const [c, p] of pesos) {
+  let x = random() * weights.reduce((s, [, p]) => s + p, 0)
+  let hat: BrotoHat = 'nenhum'
+  for (const [c, p] of weights) {
     x -= p
     if (x < 0) {
-      chapeu = c
+      hat = c
       break
     }
   }
   return {
-    nome,
-    cor,
-    chapeu,
-    expressao: expressaoAutomatica(
-      usados.map((u) => u.expressao),
-      aleatorio,
+    nome: name,
+    cor: color,
+    chapeu: hat,
+    expressao: automaticExpression(
+      used.map((u) => u.expressao),
+      random,
     ),
   }
 }

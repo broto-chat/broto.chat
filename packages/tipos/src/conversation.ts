@@ -1,37 +1,37 @@
-import type { Cartao } from './cartao'
-import type { ExcecaoCanal } from './equipe'
-import type { Execucao } from './execucao'
+import type { Card } from './card'
 import type { Id } from './id'
-import type { Passo } from './passo'
+import type { Run } from './run'
+import type { Step } from './step'
+import type { ChannelException } from './team'
 
-export type TipoConversa = 'channel' | 'direct'
+export type ConversationType = 'channel' | 'direct'
 
-export type ModoResposta = 'chamado' | 'sempre' | 'nunca'
+export type ResponseMode = 'chamado' | 'sempre' | 'nunca'
 
-export interface Conversa {
+export interface Conversation {
   id: Id
   workspaceId: Id
-  tipo: TipoConversa
+  tipo: ConversationType
   nome: string
   descricao: string
   agenteId: Id | null
-  permissoes?: ExcecaoCanal[]
+  permissoes?: ChannelException[]
   arquivada?: boolean
   rapida?: boolean
-  respostas?: Record<Id, ModoResposta>
+  respostas?: Record<Id, ResponseMode>
   criadoEm: number
   naoLidas?: number
   ultimaEm?: number
-  previa?: { texto: string; autorTipo: Mensagem['autorTipo']; autorId: Id | null } | null
+  previa?: { texto: string; autorTipo: Message['autorTipo']; autorId: Id | null } | null
 }
 
-export interface Participante {
+export interface Participant {
   tipo: 'person' | 'agent'
   id: Id
 }
 
-export type Parte =
-  | { tipo: 'steps'; itens: Passo[] }
+export type Part =
+  | { tipo: 'steps'; itens: Step[] }
   | { tipo: 'delivery'; entregaId: Id; titulo: string; formato: string; resumo: string }
   | { tipo: 'approval'; aprovacaoId: Id }
   | {
@@ -45,7 +45,7 @@ export type Parte =
       acao?: 'criar' | 'alterar' | 'apagar'
     }
   | { tipo: 'proposal'; propostaId: Id }
-  | { tipo: 'card'; cartaoId: Id; cartao: Cartao }
+  | { tipo: 'card'; cartaoId: Id; cartao: Card }
   | {
       tipo: 'error'
       texto: string
@@ -80,7 +80,7 @@ export type Parte =
       voz?: { duracaoMs: number; transcrita: boolean }
     }
 
-export const TIPOS_DE_PARTE_ANTIGOS: Readonly<Record<string, Parte['tipo']>> = {
+export const OLD_PART_TYPES: Readonly<Record<string, Part['tipo']>> = {
   passos: 'steps',
   entrega: 'delivery',
   aprovacao: 'approval',
@@ -97,41 +97,39 @@ export const TIPOS_DE_PARTE_ANTIGOS: Readonly<Record<string, Parte['tipo']>> = {
   anexo: 'attachment',
 }
 
-export const parteEmIngles = (p: Parte): Parte => {
-  const novo = TIPOS_DE_PARTE_ANTIGOS[p.tipo as string]
-  return novo ? ({ ...p, tipo: novo } as Parte) : p
+export const englishPart = (p: Part): Part => {
+  const fresh = OLD_PART_TYPES[p.tipo as string]
+  return fresh ? ({ ...p, tipo: fresh } as Part) : p
 }
 
-export function kitDaExecucao(
-  e: Pick<Execucao, 'passos'>,
-): { carregadas: number; sobDemanda: number } | null {
+export function runKit(e: Pick<Run, 'passos'>): { carregadas: number; sobDemanda: number } | null {
   return e.passos.find((p) => p.kit)?.kit ?? null
 }
 
-export interface Mensagem {
+export interface Message {
   id: Id
   conversaId: Id
   threadId: Id | null
   autorTipo: 'person' | 'agent' | 'system' | 'integration'
   autorId: Id | null
   texto: string
-  partes: Parte[]
+  partes: Part[]
   execucaoId: Id | null
   criadoEm: number
   respostas?: number
-  reacoes?: Reacao[]
+  reacoes?: Reaction[]
 }
 
-export const EMOJIS_DE_REACAO = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '🚀'] as const
+export const REACTION_EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '🚀'] as const
 
-export type EmojiDeReacao = (typeof EMOJIS_DE_REACAO)[number]
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number]
 
-export interface Reacao {
-  emoji: EmojiDeReacao
+export interface Reaction {
+  emoji: ReactionEmoji
   quem: { tipo: 'person' | 'agent'; id: Id }[]
 }
 
-export interface MensagemAgendada {
+export interface ScheduledMessage {
   id: Id
   workspaceId: Id
   conversaId: Id
@@ -146,9 +144,9 @@ export interface MensagemAgendada {
   enviadaEm: number | null
 }
 
-export function contaEnquete(e: { opcoes: string[]; votos: Record<Id, number[]> }) {
-  const porOpcao = e.opcoes.map(() => [] as Id[])
-  for (const [quem, escolhas] of Object.entries(e.votos))
-    for (const i of escolhas) if (porOpcao[i]) (porOpcao[i] as Id[]).push(quem)
-  return { porOpcao, votantes: Object.keys(e.votos).length }
+export function countPoll(e: { opcoes: string[]; votos: Record<Id, number[]> }) {
+  const byOption = e.opcoes.map(() => [] as Id[])
+  for (const [who, choices] of Object.entries(e.votos))
+    for (const i of choices) if (byOption[i]) (byOption[i] as Id[]).push(who)
+  return { porOpcao: byOption, votantes: Object.keys(e.votos).length }
 }

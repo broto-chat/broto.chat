@@ -10,15 +10,15 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-export type EstadoProcesso = 'rodando' | 'terminou' | 'parado' | 'perdido'
+export type ProcessState = 'rodando' | 'terminou' | 'parado' | 'perdido'
 
-export interface Processo {
+export interface Process {
   id: string
   agente: string
   nome: string
   comando: string
   pid: number
-  estado: EstadoProcesso
+  estado: ProcessState
   inicio: number
   fim: number | null
   codigo: number | null
@@ -27,17 +27,17 @@ export interface Processo {
   github?: boolean
 }
 
-export interface VistaProcesso extends Processo {
+export interface SeenProcess extends Process {
   saida: string
   bytes: number
 }
 
-export const MAX_PROCESSOS = 6
-const LIMITE_DO_LOG_GRAVADO = 20 * 1024 * 1024
-const PASTA = '.broto/processos'
-const PROCESSOS_GUARDADOS_NO_ESTADO = 40
+export const MAX_PROCESSES = 6
+const RECORDED_LOG_LIMIT = 20 * 1024 * 1024
+const FOLDER = '.broto/processos'
+const STATE_SAVED_PROCESSES = 40
 
-export function portasDaSaida(t: string): number[] {
+export function outputPorts(t: string): number[] {
   const r = new Set<number>()
   for (const m of t.matchAll(/(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::\]|\[::1\]):(\d{2,5})\b/g))
     r.add(Number(m[1]))
@@ -46,23 +46,23 @@ export function portasDaSaida(t: string): number[] {
   return [...r].filter((p) => p >= 80 && p <= 65535).sort((a, b) => a - b)
 }
 
-function ultimasLinhasInteiras(caminho: string, maxBytes: number) {
-  if (!existsSync(caminho)) return { texto: '', tamanho: 0 }
-  const tamanho = statSync(caminho).size
-  const n = Math.min(maxBytes, tamanho)
+function lastWholeLines(path: string, maxBytes: number) {
+  if (!existsSync(path)) return { texto: '', tamanho: 0 }
+  const size = statSync(path).size
+  const n = Math.min(maxBytes, size)
   const buf = Buffer.alloc(n)
-  const fd = openSync(caminho, 'r')
+  const fd = openSync(path, 'r')
   try {
-    readSync(fd, buf, 0, n, tamanho - n)
+    readSync(fd, buf, 0, n, size - n)
   } finally {
     closeSync(fd)
   }
   let t = buf.toString('utf8')
-  if (n < tamanho) t = t.slice(t.indexOf('\n') + 1)
-  return { texto: t, tamanho }
+  if (n < size) t = t.slice(t.indexOf('\n') + 1)
+  return { texto: t, tamanho: size }
 }
 
-const vivo = (pid: number) => {
+const alive = (pid: number) => {
   try {
     process.kill(pid, 0)
     return true
@@ -71,52 +71,52 @@ const vivo = (pid: number) => {
   }
 }
 
-export class GerenteDeProcessos {
+export class ProcessManager {
   private filhosDestaExecucao = new Map<string, ReturnType<typeof Bun.spawn>>()
 
-  constructor(private o: { ambiente?: (agente: string) => Record<string, string | undefined> } = {}) {}
+  constructor(private o: { ambiente?: (agent: string) => Record<string, string | undefined> } = {}) {}
 
-  private pastaDe(pasta: string) {
-    const p = join(pasta, PASTA)
+  private folderOf(folder: string) {
+    const p = join(folder, FOLDER)
     mkdirSync(p, { recursive: true })
     return p
   }
 
-  private leEstado(pasta: string): Processo[] {
+  private readState(folder: string): Process[] {
     try {
-      return JSON.parse(readFileSync(join(this.pastaDe(pasta), 'estado.json'), 'utf8')) as Processo[]
+      return JSON.parse(readFileSync(join(this.folderOf(folder), 'estado.json'), 'utf8')) as Process[]
     } catch {
       return []
     }
   }
 
-  private gravaEstado(pasta: string, lista: Processo[]) {
+  private recordState(folder: string, list: Process[]) {
     writeFileSync(
-      join(this.pastaDe(pasta), 'estado.json'),
-      JSON.stringify(lista.slice(-PROCESSOS_GUARDADOS_NO_ESTADO), null, 1),
+      join(this.folderOf(folder), 'estado.json'),
+      JSON.stringify(list.slice(-STATE_SAVED_PROCESSES), null, 1),
     )
   }
 
-  private atualiza(pasta: string, id: string, f: (p: Processo) => Processo) {
-    this.gravaEstado(
-      pasta,
-      this.leEstado(pasta).map((p) => (p.id === id ? f(p) : p)),
+  private update(folder: string, id: string, f: (p: Process) => Process) {
+    this.recordState(
+      folder,
+      this.readState(folder).map((p) => (p.id === id ? f(p) : p)),
     )
   }
 
-  lista(agente: string, pasta: string): Processo[] {
-    let mudou = false
-    const lista = this.leEstado(pasta).map((p) => {
-      if (p.agente !== agente || p.estado !== 'rodando' || this.filhosDestaExecucao.has(p.id) || vivo(p.pid))
+  list(agent: string, folder: string): Process[] {
+    let changed = false
+    const list = this.readState(folder).map((p) => {
+      if (p.agente !== agent || p.estado !== 'rodando' || this.filhosDestaExecucao.has(p.id) || alive(p.pid))
         return p
-      mudou = true
+      changed = true
       return { ...p, estado: 'perdido' as const, fim: p.fim ?? Date.now() }
     })
-    if (mudou) this.gravaEstado(pasta, lista)
-    return lista.filter((p) => p.agente === agente)
+    if (changed) this.recordState(folder, list)
+    return list.filter((p) => p.agente === agent)
   }
 
-  inicia(d: {
+  start(d: {
     agente: string
     pasta: string
     comando: string
@@ -125,20 +125,20 @@ export class GerenteDeProcessos {
     env?: Record<string, string>
     segredos?: string[]
     github?: boolean
-  }): Processo {
-    const rodando = this.lista(d.agente, d.pasta).filter((p) => p.estado === 'rodando')
-    if (rodando.length >= MAX_PROCESSOS)
-      throw new Error(`there are already ${MAX_PROCESSOS} processes running: stop one first (processo_parar)`)
+  }): Process {
+    const running = this.list(d.agente, d.pasta).filter((p) => p.estado === 'rodando')
+    if (running.length >= MAX_PROCESSES)
+      throw new Error(`there are already ${MAX_PROCESSES} processes running: stop one first (processo_parar)`)
     const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-    const log = join(this.pastaDe(d.pasta), `${id}.log`)
+    const log = join(this.folderOf(d.pasta), `${id}.log`)
     const fd = openSync(log, 'a')
     const cmd =
       process.platform === 'win32'
         ? ['powershell', '-NoProfile', '-NonInteractive', '-Command', d.comando]
         : ['bash', '-lc', `set -o pipefail\n${d.comando}`]
-    let filho: ReturnType<typeof Bun.spawn>
+    let child: ReturnType<typeof Bun.spawn>
     try {
-      filho = Bun.spawn(cmd, {
+      child = Bun.spawn(cmd, {
         cwd: d.cwd ?? d.pasta,
         env: { ...this.o.ambiente?.(d.agente), ...d.env },
         stdin: 'ignore',
@@ -149,12 +149,12 @@ export class GerenteDeProcessos {
     } finally {
       closeSync(fd)
     }
-    const p: Processo = {
+    const p: Process = {
       id,
       agente: d.agente,
       nome: (d.nome ?? d.comando).slice(0, 80),
       comando: d.comando.slice(0, 2000),
-      pid: filho.pid,
+      pid: child.pid,
       estado: 'rodando',
       inicio: Date.now(),
       fim: null,
@@ -163,74 +163,74 @@ export class GerenteDeProcessos {
       ...(d.segredos?.length ? { segredos: d.segredos.slice(0, 20) } : {}),
       ...(d.github ? { github: true } : {}),
     }
-    this.filhosDestaExecucao.set(id, filho)
-    this.gravaEstado(d.pasta, [...this.leEstado(d.pasta), p])
-    void filho.exited.then((codigo) => {
+    this.filhosDestaExecucao.set(id, child)
+    this.recordState(d.pasta, [...this.readState(d.pasta), p])
+    void child.exited.then((code) => {
       this.filhosDestaExecucao.delete(id)
-      this.atualiza(d.pasta, id, (x) => ({
+      this.update(d.pasta, id, (x) => ({
         ...x,
         estado: x.estado === 'parado' ? 'parado' : 'terminou',
         fim: Date.now(),
-        codigo: filho.signalCode ? 128 + 15 : codigo,
+        codigo: child.signalCode ? 128 + 15 : code,
       }))
     })
-    const vigiaDoTamanhoDoLog = setInterval(() => {
-      if (!this.filhosDestaExecucao.has(id)) return clearInterval(vigiaDoTamanhoDoLog)
+    const logSizeWatcher = setInterval(() => {
+      if (!this.filhosDestaExecucao.has(id)) return clearInterval(logSizeWatcher)
       try {
-        if (statSync(log).size > LIMITE_DO_LOG_GRAVADO) {
+        if (statSync(log).size > RECORDED_LOG_LIMIT) {
           writeFileSync(log, '\n[broto] output over 20 MB: the rest was not recorded\n', { flag: 'a' })
-          clearInterval(vigiaDoTamanhoDoLog)
+          clearInterval(logSizeWatcher)
         }
       } catch {
-        clearInterval(vigiaDoTamanhoDoLog)
+        clearInterval(logSizeWatcher)
       }
     }, 5000)
-    vigiaDoTamanhoDoLog.unref?.()
+    logSizeWatcher.unref?.()
     return p
   }
 
-  ve(agente: string, pasta: string, id: string, linhas = 80): VistaProcesso {
-    const p = this.lista(agente, pasta).find((x) => x.id === id)
+  sees(agent: string, folder: string, id: string, lines = 80): SeenProcess {
+    const p = this.list(agent, folder).find((x) => x.id === id)
     if (!p) throw new Error('that process does not exist')
-    const arquivo = join(this.pastaDe(pasta), `${id}.log`)
-    const { texto, tamanho } = ultimasLinhasInteiras(arquivo, 64 * 1024)
-    const saida = texto
+    const file = join(this.folderOf(folder), `${id}.log`)
+    const { texto, tamanho } = lastWholeLines(file, 64 * 1024)
+    const output = texto
       .split('\n')
-      .slice(-Math.max(1, Math.min(linhas, 400)))
+      .slice(-Math.max(1, Math.min(lines, 400)))
       .join('\n')
-    const portas = portasDaSaida(ultimasLinhasInteiras(arquivo, 512 * 1024).texto)
-    if (portas.join() !== p.portas.join()) this.atualiza(pasta, id, (x) => ({ ...x, portas }))
-    return { ...p, portas, saida, bytes: tamanho }
+    const ports = outputPorts(lastWholeLines(file, 512 * 1024).texto)
+    if (ports.join() !== p.portas.join()) this.update(folder, id, (x) => ({ ...x, portas: ports }))
+    return { ...p, portas: ports, saida: output, bytes: tamanho }
   }
 
-  async para(agente: string, pasta: string, id: string): Promise<Processo> {
-    const p = this.lista(agente, pasta).find((x) => x.id === id)
+  async target(agent: string, folder: string, id: string): Promise<Process> {
+    const p = this.list(agent, folder).find((x) => x.id === id)
     if (!p) throw new Error('that process does not exist')
     if (p.estado !== 'rodando') return p
-    this.atualiza(pasta, id, (x) => ({ ...x, estado: 'parado' }))
-    const alvo = process.platform === 'win32' ? p.pid : -p.pid
+    this.update(folder, id, (x) => ({ ...x, estado: 'parado' }))
+    const target = process.platform === 'win32' ? p.pid : -p.pid
     try {
-      process.kill(alvo, 'SIGTERM')
+      process.kill(target, 'SIGTERM')
     } catch {}
-    for (let i = 0; i < 50 && vivo(p.pid); i++) await new Promise((r) => setTimeout(r, 100))
-    if (vivo(p.pid))
+    for (let i = 0; i < 50 && alive(p.pid); i++) await new Promise((r) => setTimeout(r, 100))
+    if (alive(p.pid))
       try {
-        process.kill(alvo, 'SIGKILL')
+        process.kill(target, 'SIGKILL')
       } catch {}
     if (!this.filhosDestaExecucao.has(id))
-      this.atualiza(pasta, id, (x) => ({ ...x, fim: x.fim ?? Date.now() }))
-    return this.lista(agente, pasta).find((x) => x.id === id) as Processo
+      this.update(folder, id, (x) => ({ ...x, fim: x.fim ?? Date.now() }))
+    return this.list(agent, folder).find((x) => x.id === id) as Process
   }
 
-  encerra() {
-    for (const filho of this.filhosDestaExecucao.values())
+  end() {
+    for (const child of this.filhosDestaExecucao.values())
       try {
-        process.kill(-filho.pid, 'SIGTERM')
+        process.kill(-child.pid, 'SIGTERM')
       } catch {}
   }
 
-  async paraTodos(agente: string, pasta: string) {
-    for (const p of this.lista(agente, pasta))
-      if (p.estado === 'rodando') await this.para(agente, pasta, p.id)
+  async forAll(agent: string, folder: string) {
+    for (const p of this.list(agent, folder))
+      if (p.estado === 'rodando') await this.target(agent, folder, p.id)
   }
 }

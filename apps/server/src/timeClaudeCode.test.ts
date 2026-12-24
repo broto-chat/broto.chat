@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
@@ -42,7 +42,7 @@ const falso = (async (url: string | URL | Request) => {
   return json({ message: 'Not Found' }, 404)
 }) as typeof fetch
 
-const dir = pastaTemporaria('broto-time-cc-')
+const dir = temporaryFolder('broto-time-cc-')
 let app: ReturnType<typeof criaApp>
 let cookie = ''
 let ws = ''

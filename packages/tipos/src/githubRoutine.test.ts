@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  casaComRotina,
-  descreveQuandoGithub,
+  describeGithubWhen,
+  githubWhen,
   leEventoGithub,
-  leQuandoGithub,
-  quandoGithub,
-} from './rotinaGithub'
+  matchWithRoutine,
+  readGithubWhen,
+} from './githubRoutine'
 
 const repo = { full_name: 'Time/App', default_branch: 'main' }
 const pr = {
@@ -19,35 +19,35 @@ const pr = {
 
 describe('routine filter', () => {
   test('builds and reads, with and without a repository', () => {
-    expect(quandoGithub('pr.aberto')).toBe('github:pr.aberto')
-    expect(quandoGithub('issue.aberta', 'https://github.com/Time/App/')).toBe('github:issue.aberta@time/app')
-    expect(leQuandoGithub('github:pr.juntado@time/app')).toEqual({ evento: 'pr.juntado', repo: 'time/app' })
-    expect(leQuandoGithub('github:apaga.tudo')).toBeNull()
-    expect(leQuandoGithub('0 9 * * 1-5')).toBeNull()
-    expect(() => quandoGithub('pr.aberto', 'nao é repo')).toThrow('invalid repository')
-    expect(() => quandoGithub('qualquer')).toThrow('unknown GitHub event')
-    expect(descreveQuandoGithub('github:pr.aberto@time/app')).toBe('on PR opened in time/app')
+    expect(githubWhen('pr.aberto')).toBe('github:pr.aberto')
+    expect(githubWhen('issue.aberta', 'https://github.com/Time/App/')).toBe('github:issue.aberta@time/app')
+    expect(readGithubWhen('github:pr.juntado@time/app')).toEqual({ evento: 'pr.juntado', repo: 'time/app' })
+    expect(readGithubWhen('github:apaga.tudo')).toBeNull()
+    expect(readGithubWhen('0 9 * * 1-5')).toBeNull()
+    expect(() => githubWhen('pr.aberto', 'nao é repo')).toThrow('invalid repository')
+    expect(() => githubWhen('qualquer')).toThrow('unknown GitHub event')
+    expect(describeGithubWhen('github:pr.aberto@time/app')).toBe('on PR opened in time/app')
   })
 })
 
 describe('GitHub event', () => {
   test('webhook and event list give the same key', () => {
-    const doWebhook = leEventoGithub('pull_request', {
+    const ofWebhook = leEventoGithub('pull_request', {
       action: 'opened',
       pull_request: pr,
       repository: repo,
       sender: { login: 'ana' },
     })
-    const daLista = leEventoGithub(
+    const ofList = leEventoGithub(
       'PullRequestEvent',
       { action: 'opened', number: 7, pull_request: pr },
       'time/app',
     )
-    expect(doWebhook?.evento).toBe('pr.aberto')
-    expect(doWebhook?.chave).toBe('pr.aberto:time/app:7')
-    expect(daLista?.chave).toBe(doWebhook?.chave)
-    expect(doWebhook?.resumo).toContain('PR #7: Corrige o login')
-    expect(doWebhook?.resumo).toContain('Labels: bug')
+    expect(ofWebhook?.evento).toBe('pr.aberto')
+    expect(ofWebhook?.chave).toBe('pr.aberto:time/app:7')
+    expect(ofList?.chave).toBe(ofWebhook?.chave)
+    expect(ofWebhook?.resumo).toContain('PR #7: Corrige o login')
+    expect(ofWebhook?.resumo).toContain('Labels: bug')
   })
 
   test('merged, review, issue, label and comment', () => {
@@ -109,10 +109,10 @@ describe('GitHub event', () => {
   })
 
   test('outside text reaches the agent truncated', () => {
-    const longo = 'a'.repeat(5000)
+    const long = 'a'.repeat(5000)
     const e = leEventoGithub('pull_request', {
       action: 'opened',
-      pull_request: { ...pr, title: longo, body: longo },
+      pull_request: { ...pr, title: long, body: long },
       repository: repo,
     })
     expect(e?.resumo.length).toBeLessThanOrEqual(4000)
@@ -135,9 +135,9 @@ describe('GitHub event', () => {
   test('matches the routine by event and, if any, by repository', () => {
     const e = leEventoGithub('issues', { action: 'opened', issue: { number: 1 }, repository: repo })
     if (!e) throw new Error('sem evento')
-    expect(casaComRotina({ evento: 'issue.aberta', repo: '' }, e)).toBe(true)
-    expect(casaComRotina({ evento: 'issue.aberta', repo: 'time/app' }, e)).toBe(true)
-    expect(casaComRotina({ evento: 'issue.aberta', repo: 'outro/app' }, e)).toBe(false)
-    expect(casaComRotina({ evento: 'pr.aberto', repo: '' }, e)).toBe(false)
+    expect(matchWithRoutine({ evento: 'issue.aberta', repo: '' }, e)).toBe(true)
+    expect(matchWithRoutine({ evento: 'issue.aberta', repo: 'time/app' }, e)).toBe(true)
+    expect(matchWithRoutine({ evento: 'issue.aberta', repo: 'outro/app' }, e)).toBe(false)
+    expect(matchWithRoutine({ evento: 'pr.aberto', repo: '' }, e)).toBe(false)
   })
 })

@@ -1,4 +1,4 @@
-import type { Idioma } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/tipos'
 import { en } from './catalogos/en/raiz'
 import { type ChaveRaiz, tradutorRaiz } from './catalogos/raiz'
 
@@ -82,7 +82,7 @@ export type PedidoBarra = {
   tela: TelaBarra
   permissoes: string[]
   origem: 'barra'
-  idioma?: Idioma
+  idioma?: WorkspaceLanguage
 }
 
 export type ResultadoBarra =
@@ -190,7 +190,7 @@ export class Barra {
 
 const falhas = new WeakSet<ResultadoBarra>()
 
-export function descricaoDoComando(c: ComandoBarra, idioma?: Idioma): string {
+export function descricaoDoComando(c: ComandoBarra, idioma?: WorkspaceLanguage): string {
   const chave = `barra.desc.${c.nome}`
   if (!(chave in en)) return c.descricao
   return tradutorRaiz(idioma).t(chave as ChaveRaiz)

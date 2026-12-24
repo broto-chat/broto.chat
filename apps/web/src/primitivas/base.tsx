@@ -1,5 +1,5 @@
-import type { EstadoAgente } from '@broto/tipos'
-import { localeDaTela, traduz } from '@broto/tipos'
+import type { AgentState } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/tipos'
 import { type ButtonHTMLAttributes, type CSSProperties, type ReactNode, useId } from 'react'
 import { flushSync } from 'react-dom'
 import { Broto } from './Broto'
@@ -57,47 +57,47 @@ export function Etiqueta({ papel, icone, children }: { papel: Papel; icone?: str
   )
 }
 
-export const ESTADO_INFO: Record<EstadoAgente, { papel: Papel; texto: string }> = {
+export const ESTADO_INFO: Record<AgentState, { papel: Papel; texto: string }> = {
   idle: {
     papel: 'neutro',
     get texto() {
-      return traduz('ui.agentState.idle')
+      return translate('ui.agentState.idle')
     },
   },
   thinking: {
     papel: 'ao-vivo',
     get texto() {
-      return traduz('ui.agentState.thinking')
+      return translate('ui.agentState.thinking')
     },
   },
   working: {
     papel: 'ao-vivo',
     get texto() {
-      return traduz('ui.agentState.working')
+      return translate('ui.agentState.working')
     },
   },
   waiting: {
     papel: 'atencao',
     get texto() {
-      return traduz('ui.agentState.waiting')
+      return translate('ui.agentState.waiting')
     },
   },
   replied: {
     papel: 'pronto',
     get texto() {
-      return traduz('ui.agentState.answered')
+      return translate('ui.agentState.answered')
     },
   },
   failed: {
     papel: 'erro',
     get texto() {
-      return traduz('ui.agentState.failed')
+      return translate('ui.agentState.failed')
     },
   },
   sleeping: {
     papel: 'neutro',
     get texto() {
-      return traduz('ui.agentState.sleeping')
+      return translate('ui.agentState.sleeping')
     },
   },
 }
@@ -111,7 +111,7 @@ export function Vazio({
   titulo: string
   texto: string
   children?: ReactNode
-  estado?: EstadoAgente
+  estado?: AgentState
 }) {
   return (
     <div className="vazio">
@@ -228,23 +228,23 @@ export function Interruptor({
 }
 
 export function quando(t: number) {
-  const rtf = new Intl.RelativeTimeFormat(localeDaTela(), { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat(screenLocale(), { numeric: 'auto' })
   const d = (t - Date.now()) / 1000
   const abs = Math.abs(d)
-  if (abs < 45) return d < 0 ? traduz('ui.time.now') : traduz('ui.time.soon')
+  if (abs < 45) return d < 0 ? translate('ui.time.now') : translate('ui.time.soon')
   if (abs < 3600) return rtf.format(Math.round(d / 60), 'minute')
   if (abs < 86400) return rtf.format(Math.round(d / 3600), 'hour')
   return rtf.format(Math.round(d / 86400), 'day')
 }
 export function hora(t: number) {
-  return new Date(t).toLocaleTimeString(localeDaTela(), { hour: '2-digit', minute: '2-digit' })
+  return new Date(t).toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 export function horaMensagem(t: number) {
   const d = new Date(t)
   const hoje = new Date().setHours(0, 0, 0, 0)
   if (t >= hoje) return hora(t)
-  if (t >= hoje - 86_400_000) return traduz('ui.time.yesterdayAt', { time: hora(t) })
-  return `${d.toLocaleDateString(localeDaTela(), { day: 'numeric', month: 'short' }).replace('.', '')}, ${hora(t)}`
+  if (t >= hoje - 86_400_000) return translate('ui.time.yesterdayAt', { time: hora(t) })
+  return `${d.toLocaleDateString(screenLocale(), { day: 'numeric', month: 'short' }).replace('.', '')}, ${hora(t)}`
 }
 export function duracao(desde: number) {
   const s = Math.max(0, Math.round((Date.now() - desde) / 1000))

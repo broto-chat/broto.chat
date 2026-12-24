@@ -1,6 +1,6 @@
 import type { Banco } from '@broto/db'
-import { type Id, type ProvaTarefa, vocabularioEmIngles } from '@broto/tipos'
-import { aspas } from '@broto/tipos/contrato'
+import { englishVocabulary, type Id, type TaskProof } from '@broto/tipos'
+import { quotes } from '@broto/tipos/contract'
 import { type PrParaVerificar, voltaAoAutor } from './acionaVerificador'
 import { anotaAutor, autoresDoPr, consultaVeredito } from './autoriaPr'
 import { type Rodar, repositorioDoRemoto, verificacoes, verificaProjeto } from './contratoProjeto'
@@ -14,7 +14,7 @@ export const PROVAS_DO_BROTO = new Set([PROVA_DO_CONTRATO, PROVA_DO_VERIFICADOR]
 
 export interface DepsVerificarPr {
   rodaNoAgente: (ctx: Contexto, comando: string, op?: { segundos?: number }) => ReturnType<Rodar>
-  guardaProva: (ctx: Contexto, prova: Omit<ProvaTarefa, 'id' | 'em'>) => unknown
+  guardaProva: (ctx: Contexto, prova: Omit<TaskProof, 'id' | 'em'>) => unknown
 }
 
 const texto = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -128,7 +128,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
       const pasta = texto(a.pasta) || '.'
       const numero = Number(a.numero)
       if (!Number.isInteger(numero) || numero <= 0) throw new Error('give the PR number')
-      const veredito = vocabularioEmIngles('verdict', texto(a.veredito))
+      const veredito = englishVocabulary('verdict', texto(a.veredito))
       if (veredito !== 'approve' && veredito !== 'reject') throw new Error('verdict: approve or reject')
       const motivo = texto(a.motivo).trim()
       const auditoria = texto(a.auditoria).trim()
@@ -137,7 +137,7 @@ export function ferramentaVerificarPr(d: DepsVerificarPr): Ferramenta {
         throw new Error('o veredito pede motivo, auditoria do diff e a prova do comportamento')
       const onde = await d.rodaNoAgente(
         ctx,
-        `cd ${aspas(pasta)} && git rev-parse HEAD && (git remote get-url origin 2>/dev/null || echo) && git status --porcelain`,
+        `cd ${quotes(pasta)} && git rev-parse HEAD && (git remote get-url origin 2>/dev/null || echo) && git status --porcelain`,
       )
       if (onde.codigo !== 0) throw new Error(`${pasta} is not a git repository`)
       const [sha = '', url = '', ...sujos] = onde.saida.split('\n').map((l) => l.trim())

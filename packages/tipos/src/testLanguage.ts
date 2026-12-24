@@ -1,13 +1,13 @@
 import { afterAll, beforeAll } from 'bun:test'
-import { criaTradutor, IDIOMA_PADRAO, registraTradutor } from './i18n'
-import { catalogosDoTipos } from './textos'
+import { createTranslator, DEFAULT_LANGUAGE, registerTranslator } from './i18n'
+import { typeCatalogs } from './texts'
 
-const registra = (idioma: 'en' | 'pt-BR') => {
-  const t = criaTradutor<string>(catalogosDoTipos, idioma)
-  registraTradutor({ t: t.t, plural: t.plural, idioma: () => idioma })
+const register = (language: 'en' | 'pt-BR') => {
+  const t = createTranslator<string>(typeCatalogs, language)
+  registerTranslator({ t: t.t, plural: t.plural, idioma: () => language })
 }
 
-export function usaIdiomaNosTestes(idioma: 'en' | 'pt-BR') {
-  beforeAll(() => registra(idioma))
-  afterAll(() => registra(IDIOMA_PADRAO as 'en'))
+export function useLanguageInTests(language: 'en' | 'pt-BR') {
+  beforeAll(() => register(language))
+  afterAll(() => register(DEFAULT_LANGUAGE as 'en'))
 }

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, setSystemTime
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { decideNoTelegram, PonteTelegram, pedacos } from './telegram'
@@ -27,7 +27,7 @@ describe('chunks and decisions', () => {
 })
 
 const TOKEN_BOT = '123456789:AAEexemploDeTokenDoBotFather_123456'
-const dir = pastaTemporaria('broto-telegram-')
+const dir = temporaryFolder('broto-telegram-')
 const banco = new Banco()
 const enviadas: { metodo: string; params: Record<string, unknown> }[] = []
 const falsa = (async (url: string, init?: RequestInit) => {

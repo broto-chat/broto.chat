@@ -5,17 +5,17 @@ import { createRequire } from 'node:module'
 import { arch, availableParallelism, platform } from 'node:os'
 import { join } from 'node:path'
 import {
-  type CatalogoFalaLocal,
-  type CatalogoVozLocal,
-  type EstadoModeloVoz,
-  MODELO_FALA_LOCAL,
-  MODELOS_VOZ_LOCAIS,
-  type ModeloFalaLocal,
-  type ModeloVozLocal,
+  LOCAL_SPEECH_MODEL,
+  LOCAL_VOICE_MODELS,
+  type LocalSpeechCatalog,
+  type LocalSpeechModel,
+  type LocalVoiceCatalog,
+  type LocalVoiceModel,
+  type VoiceModelState,
 } from '@broto/tipos'
 import { Falha } from './falha'
 
-type ModeloLocal = ModeloVozLocal | ModeloFalaLocal
+type ModeloLocal = LocalVoiceModel | LocalSpeechModel
 
 const VERSAO_SHERPA = '2.0.4'
 
@@ -107,8 +107,8 @@ export interface OpcoesVozLocal {
   extrai?: (tgz: string, destino: string) => Promise<void>
   ociosoMs?: number
   plataforma?: string | null
-  catalogo?: CatalogoVozLocal[]
-  catalogoFala?: CatalogoFalaLocal
+  catalogo?: LocalVoiceCatalog[]
+  catalogoFala?: LocalSpeechCatalog
   pacote?: { sha512: string; bytes: number }
   log?: { warn: (msg: string, dados?: Record<string, unknown>) => void }
 }
@@ -134,7 +134,7 @@ export class VozLocal {
   private falante: Promise<unknown> | null = null
   private relogioFala: ReturnType<typeof setTimeout> | null = null
   private addon: AddonSherpa | null = null
-  private carregado: { id: ModeloVozLocal; reconhecedor: Promise<unknown> } | null = null
+  private carregado: { id: LocalVoiceModel; reconhecedor: Promise<unknown> } | null = null
   private fila: Promise<unknown> = Promise.resolve()
   private relogio: ReturnType<typeof setTimeout> | null = null
 
@@ -146,8 +146,8 @@ export class VozLocal {
     this.plataforma = o.plataforma === undefined ? plataformaSherpa() : o.plataforma
   }
 
-  get modelos(): ModeloVozLocal[] {
-    return (this.o.catalogo ?? MODELOS_VOZ_LOCAIS).map((m) => m.id)
+  get modelos(): LocalVoiceModel[] {
+    return (this.o.catalogo ?? LOCAL_VOICE_MODELS).map((m) => m.id)
   }
 
   get disponivel() {
@@ -163,12 +163,12 @@ export class VozLocal {
   private pastaModelo(id: ModeloLocal) {
     return join(this.o.dataDir, 'voz', 'modelos', id)
   }
-  get modeloFala(): ModeloFalaLocal {
-    return (this.o.catalogoFala ?? MODELO_FALA_LOCAL).id
+  get modeloFala(): LocalSpeechModel {
+    return (this.o.catalogoFala ?? LOCAL_SPEECH_MODEL).id
   }
-  private catalogo(id: ModeloLocal): CatalogoVozLocal | CatalogoFalaLocal {
-    const fala = this.o.catalogoFala ?? MODELO_FALA_LOCAL
-    const m = id === fala.id ? fala : (this.o.catalogo ?? MODELOS_VOZ_LOCAIS).find((x) => x.id === id)
+  private catalogo(id: ModeloLocal): LocalVoiceCatalog | LocalSpeechCatalog {
+    const fala = this.o.catalogoFala ?? LOCAL_SPEECH_MODEL
+    const m = id === fala.id ? fala : (this.o.catalogo ?? LOCAL_VOICE_MODELS).find((x) => x.id === id)
     if (!m) throw new Falha('Unknown voice model.')
     return m
   }
@@ -187,7 +187,7 @@ export class VozLocal {
     return m.arquivos.every((a) => this.arquivoPronto(join(this.pastaModelo(id), a.nome), a.bytes))
   }
 
-  situacao(id: ModeloLocal): EstadoModeloVoz {
+  situacao(id: ModeloLocal): VoiceModelState {
     const b = this.baixando.get(id)
     if (b) return { estado: 'baixando', feitos: b.feitos, total: b.total }
     const erro = this.erros.get(id)
@@ -309,11 +309,11 @@ export class VozLocal {
     this.relogio = null
   }
 
-  private reconhecedor(id: ModeloVozLocal): Promise<unknown> {
+  private reconhecedor(id: LocalVoiceModel): Promise<unknown> {
     if (this.carregado?.id === id) return this.carregado.reconhecedor
     this.addon ??= this.carregaAddon(this.caminhoAddon())
     const addon = this.addon
-    const m = this.catalogo(id) as CatalogoVozLocal
+    const m = this.catalogo(id) as LocalVoiceCatalog
     const arq = (n: string) => join(this.pastaModelo(id), n)
     const [a, b, c, d] = m.arquivos.map((x) => arq(x.nome)) as [string, string, string, string]
     const comum = { numThreads: Math.min(4, availableParallelism()), provider: 'cpu', debug: 0 }
@@ -337,7 +337,7 @@ export class VozLocal {
     return reconhecedor
   }
 
-  transcreve(id: ModeloVozLocal, pcm: { amostras: Float32Array; taxa: number }): Promise<string | null> {
+  transcreve(id: LocalVoiceModel, pcm: { amostras: Float32Array; taxa: number }): Promise<string | null> {
     if (!this.pronto(id)) return Promise.reject(new Falha('The voice model has not been downloaded yet.'))
     const vez = this.fila.then(async () => {
       if (this.relogio) clearTimeout(this.relogio)

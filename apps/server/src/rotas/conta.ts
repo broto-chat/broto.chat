@@ -1,5 +1,11 @@
 import { cadastroAberto } from '@broto/config'
-import { HABILIDADES_PRONTAS, type Idioma, type Pessoa, type Provedor, type Workspace } from '@broto/tipos'
+import {
+  type Person,
+  type Provider,
+  READY_SKILLS,
+  type Workspace,
+  type WorkspaceLanguage,
+} from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -55,12 +61,12 @@ export function rotas({
   totp,
   pedidosDeSenha,
 }: Contexto) {
-  const semeia = async (w: Workspace, p: Pessoa, idioma: Idioma) => {
+  const semeia = async (w: Workspace, p: Person, idioma: WorkspaceLanguage) => {
     const t = (texto: string, campos?: Campos) => traduzNoIdioma(idioma, texto, campos)
     db.criaConversa(w.id, 'channel', 'geral', [{ tipo: 'person', id: p.id }], {
       descricao: t('Everyone on the team'),
     })
-    let provedor: Provedor = 'demo'
+    let provedor: Provider = 'demo'
     let modelo = 'demo'
     if (cfg.ANTHROPIC_API_KEY) {
       provedor = 'anthropic'
@@ -87,7 +93,7 @@ export function rotas({
       responsavelId: p.id,
     })
     db.atualizaWorkspace(w.id, { ajustes: { principalId: seiva.id } })
-    for (const h of HABILIDADES_PRONTAS.slice(0, 3)) db.criaHabilidade({ workspaceId: w.id, ...h })
+    for (const h of READY_SKILLS.slice(0, 3)) db.criaHabilidade({ workspaceId: w.id, ...h })
     const dm = motor.direta(w.id, p.id, seiva)
     db.criaMensagem({
       conversaId: dm.id,

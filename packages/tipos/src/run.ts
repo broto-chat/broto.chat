@@ -1,10 +1,10 @@
 import type { Id } from './id'
-import type { Passo } from './passo'
-import type { Provedor } from './provedores'
+import type { Provider } from './providers'
+import type { Step } from './step'
 
-export type EstadoExecucao = 'queued' | 'running' | 'waiting' | 'ready' | 'failed' | 'stopped'
+export type RunState = 'queued' | 'running' | 'waiting' | 'ready' | 'failed' | 'stopped'
 
-export interface Execucao {
+export interface Run {
   id: Id
   workspaceId: Id
   agenteId: Id
@@ -15,8 +15,8 @@ export interface Execucao {
   pessoaId: Id | null
   pedido: string
   titulo: string
-  estado: EstadoExecucao
-  passos: Passo[]
+  estado: RunState
+  passos: Step[]
   tokensEntrada: number
   tokensSaida: number
   erro: string | null
@@ -24,7 +24,7 @@ export interface Execucao {
   tentativas: number
   tentarEm: number | null
   reservada?: boolean
-  provedor: Provedor | null
+  provedor: Provider | null
   modelo: string | null
   contaId: Id | null
   segundoPlano?: boolean
@@ -32,15 +32,15 @@ export interface Execucao {
   atualizadoEm: number
 }
 
-export type TipoEvento = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
+export type EventType = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
 
-export type EstadoEventoEntrada = 'pending' | 'processing' | 'done' | 'failed' | 'discarded'
+export type InputEventState = 'pending' | 'processing' | 'done' | 'failed' | 'discarded'
 
-export interface EventoEntrada {
+export interface InputEventRecord {
   id: Id
   workspaceId: Id
   agenteId: Id
-  tipo: TipoEvento
+  tipo: EventType
   chave: string | null
   conversaId: Id | null
   threadId: Id | null
@@ -49,18 +49,18 @@ export interface EventoEntrada {
   rotinaId: Id | null
   texto: string
   titulo: string
-  estado: EstadoEventoEntrada
+  estado: InputEventState
   execucaoId: Id | null
   prontoEm: number
   criadoEm: number
 }
 
-export type EstadoDelegacao =
+export type DelegationState =
   'sent' | 'working' | 'needs_info' | 'completed' | 'failed' | 'expired' | 'canceled'
 
-export const DELEGACAO_ABERTA: EstadoDelegacao[] = ['sent', 'working', 'needs_info']
+export const OPEN_DELEGATION: DelegationState[] = ['sent', 'working', 'needs_info']
 
-export interface Delegacao {
+export interface Delegation {
   id: Id
   workspaceId: Id
   deAgenteId: Id
@@ -72,7 +72,7 @@ export interface Delegacao {
   pedido: string
   contexto: string
   espera: boolean
-  estado: EstadoDelegacao
+  estado: DelegationState
   resultado: string
   erro: string | null
   profundidade: number
@@ -82,9 +82,9 @@ export interface Delegacao {
   atualizadoEm: number
 }
 
-export type Risco = 'low' | 'medium' | 'high'
+export type Risk = 'low' | 'medium' | 'high'
 
-export interface Aprovacao {
+export interface Approval {
   id: Id
   versao?: string
   workspaceId: Id
@@ -95,7 +95,7 @@ export interface Aprovacao {
   argumentos: Record<string, unknown>
   titulo: string
   resumo: string
-  risco: Risco
+  risco: Risk
   motivo: string
   liberavel: boolean
   reservada?: boolean
@@ -103,16 +103,16 @@ export interface Aprovacao {
   estado: 'pending' | 'approved' | 'declined' | 'expired'
   decididaPor: Id | null
   decididaEm: number | null
-  decididaOnde?: LugarDecisao | null
-  decididaMetodo?: MetodoDecisao | null
+  decididaOnde?: DecisionPlace | null
+  decididaMetodo?: DecisionMethod | null
   segurouMs?: number | null
   expiradaEm?: number | null
   resposta?: string | null
   criadoEm: number
 }
 
-export type LugarDecisao = 'conversation' | 'inbox' | 'phone' | 'notch' | 'telegram'
+export type DecisionPlace = 'conversation' | 'inbox' | 'phone' | 'notch' | 'telegram'
 
-export type MetodoDecisao = 'tap' | 'hold' | 'hold_keyboard' | 'two_step'
+export type DecisionMethod = 'tap' | 'hold' | 'hold_keyboard' | 'two_step'
 
-export const SEGURAR_MIN_MS = 1000
+export const HOLD_MIN_MS = 1000

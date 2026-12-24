@@ -1,11 +1,11 @@
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export type PrecosDoWorkspace = Record<string, { entrada: number; saida: number }>
+export type WorkspacePrices = Record<string, { entrada: number; saida: number }>
 
-export const IDS_DE_PROVEDOR = ['demo', 'anthropic', 'openai', 'ollama', 'claude-code', 'codex'] as const
-export type Provedor = (typeof IDS_DE_PROVEDOR)[number]
+export const PROVIDER_IDS = ['demo', 'anthropic', 'openai', 'ollama', 'claude-code', 'codex'] as const
+export type Provider = (typeof PROVIDER_IDS)[number]
 
-export const PROVEDORES: { id: Provedor; nome: string; local: boolean; modelos: string[] }[] = [
+export const PROVIDERS: { id: Provider; nome: string; local: boolean; modelos: string[] }[] = [
   { id: 'ollama', nome: 'Ollama (local)', local: true, modelos: ['llama3.2', 'qwen2.5', 'mistral'] },
   { id: 'claude-code', nome: 'Claude Code (local)', local: true, modelos: ['default'] },
   { id: 'codex', nome: 'Codex (local)', local: true, modelos: ['default'] },
@@ -15,16 +15,16 @@ export const PROVEDORES: { id: Provedor; nome: string; local: boolean; modelos: 
     local: false,
     modelos: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
   },
-  comTextos(
+  withTexts(
     { id: 'openai' as const, local: false, modelos: ['gpt-5', 'gpt-5-mini'] },
     { nome: 'access.provider.openai' },
   ),
-  comTextos({ id: 'demo' as const, local: true, modelos: ['demo'] }, { nome: 'access.provider.demo' }),
+  withTexts({ id: 'demo' as const, local: true, modelos: ['demo'] }, { nome: 'access.provider.demo' }),
 ]
 
-export type Esforco = 'low' | 'medium' | 'high'
+export type Effort = 'low' | 'medium' | 'high'
 
-export const PRECOS: Record<string, [number, number]> = {
+export const PRICES: Record<string, [number, number]> = {
   'claude-opus-5-5': [4, 20],
   'claude-sonnet-5-5': [2, 10],
   'claude-haiku-5-5': [0.1, 0.5],
@@ -32,34 +32,34 @@ export const PRECOS: Record<string, [number, number]> = {
   'gpt-5-mini': [0.25, 2],
 }
 
-export const VERSAO_PRECOS = '2026-12b'
+export const PRICE_VERSION = '2026-12b'
 
-export function custo(
-  provedor: Provedor,
-  modelo: string,
-  entrada: number,
-  saida: number,
-  precos?: PrecosDoWorkspace,
+export function cost(
+  provider: Provider,
+  model: string,
+  input: number,
+  output: number,
+  prices?: WorkspacePrices,
 ): number | null {
-  if (provedor === 'ollama' || provedor === 'demo') return 0
-  const proprio = precos?.[modelo]
-  if (proprio) return (entrada * proprio.entrada + saida * proprio.saida) / 1_000_000
-  const p = PRECOS[modelo]
-  return p ? (entrada * p[0] + saida * p[1]) / 1_000_000 : null
+  if (provider === 'ollama' || provider === 'demo') return 0
+  const own = prices?.[model]
+  if (own) return (input * own.entrada + output * own.saida) / 1_000_000
+  const p = PRICES[model]
+  return p ? (input * p[0] + output * p[1]) / 1_000_000 : null
 }
 
-export function custoParaLimite(
-  provedor: Provedor,
-  modelo: string,
-  entrada: number,
-  saida: number,
-  precos?: PrecosDoWorkspace,
+export function costForLimit(
+  provider: Provider,
+  model: string,
+  input: number,
+  output: number,
+  prices?: WorkspacePrices,
 ): number {
-  const c = custo(provedor, modelo, entrada, saida, precos)
+  const c = cost(provider, model, input, output, prices)
   if (c !== null) return c
-  const maisCaro = Object.values(PRECOS).reduce((m, p) => (p[0] + p[1] > m[0] + m[1] ? p : m))
-  return (entrada * maisCaro[0] + saida * maisCaro[1]) / 1_000_000
+  const moreExpensive = Object.values(PRICES).reduce((m, p) => (p[0] + p[1] > m[0] + m[1] ? p : m))
+  return (input * moreExpensive[0] + output * moreExpensive[1]) / 1_000_000
 }
 
-export const temPreco = (provedor: Provedor, modelo: string) =>
-  provedor === 'ollama' || provedor === 'demo' || modelo in PRECOS
+export const hasPrice = (provider: Provider, model: string) =>
+  provider === 'ollama' || provider === 'demo' || model in PRICES

@@ -1,18 +1,18 @@
-export type ModoApp = 'local' | 'servidor' | 'nuvem'
-export type AlcanceApp =
+export type AppMode = 'local' | 'servidor' | 'nuvem'
+export type AppScope =
   { tipo: 'local' } | { tipo: 'tailscale' } | { tipo: 'funnel' } | { tipo: 'endereco'; endereco: string }
 
-export interface EstadoComputador {
+export interface ComputerState {
   plataforma: 'darwin' | 'win32' | 'linux'
   versao: string
   build?: { commit: string; data: string }
   nome: string
-  modo: ModoApp
+  modo: AppMode
   endereco: string
   servidor: { rodando: boolean; porta: number | null; publico: string; registro: string } | null
   permissoes: { id: string; nome: string; para: string; estado: 'sim' | 'nao' | 'talvez'; dica?: string }[]
   pendencias: number
-  alcance: AlcanceApp
+  alcance: AppScope
   tailscale: { instalado: boolean; ligado: boolean; nome: string | null; download: string }
   abreAoLigar: boolean
   copias: {
@@ -39,7 +39,7 @@ export interface EstadoComputador {
     ligado: boolean
     telas: { id: number; nome: string; principal: boolean }[]
     escolhidas: number[] | null
-    tamanho?: TamanhoDoNotch
+    tamanho?: NotchSize
     semChamada?: string[]
   }
   maquinas: {
@@ -62,42 +62,42 @@ export interface EstadoComputador {
   }[]
 }
 
-export interface AjustesApp {
+export interface AppSettings {
   abreAoLigar?: boolean
   naoDormir?: boolean
   notch?: boolean
   notchTelas?: number[] | null
-  notchTamanho?: TamanhoDoNotch
+  notchTamanho?: NotchSize
   appsSemChamada?: string[]
   copias?: { ligadas?: boolean; hora?: number }
   atualizacao?: { automatica?: boolean; canal?: 'estavel' | 'beta'; desfeitaAvisada?: boolean }
 }
 
-export interface ServidoresDoApp {
+export interface AppServers {
   atual: string | null
   lista: string[]
 }
 
-export interface PonteApp {
+export interface AppBridge {
   plataforma: string
   marca(n: number): void
   servidor?: {
-    lista(): Promise<ServidoresDoApp>
-    troca(alvo: string): Promise<{ ok: boolean; erro?: string }>
+    lista(): Promise<AppServers>
+    troca(target: string): Promise<{ ok: boolean; erro?: string }>
   }
   computador?: {
-    estado(): Promise<EstadoComputador>
+    estado(): Promise<ComputerState>
     ouve(f: () => void): () => void
     pedePermissao(id: string): Promise<void>
     abreAjustesDoSistema(id: string): Promise<void>
-    muda(a: AjustesApp): Promise<void>
-    alcance(a: AlcanceApp): Promise<{ ok: boolean; erro?: string; endereco?: string }>
+    muda(a: AppSettings): Promise<void>
+    alcance(a: AppScope): Promise<{ ok: boolean; erro?: string; endereco?: string }>
     copiaAgora(): Promise<{ ok: boolean; erro?: string }>
-    restaura(caminho: string): Promise<{ ok: boolean; erro?: string }>
+    restaura(path: string): Promise<{ ok: boolean; erro?: string }>
     escolheOutraPasta(): Promise<void>
     procuraAtualizacao(): Promise<{ versao: string | null; erro?: string }>
     atualizaAgora(): Promise<{ ok: boolean; erro?: string }>
-    tentaAtualizacaoDeNovo?(versao: string): Promise<{ ok: boolean; erro?: string }>
+    tentaAtualizacaoDeNovo?(version: string): Promise<{ ok: boolean; erro?: string }>
     reinicia(): Promise<void>
     ligaMaquina(m: {
       workspaceId: string
@@ -109,8 +109,8 @@ export interface PonteApp {
     esqueceMaquina(workspaceId: string): Promise<void>
     paraTodas(): Promise<void>
     trocaModo(): Promise<void>
-    abre(caminho: string): Promise<void>
+    abre(path: string): Promise<void>
   }
 }
 
-export type TamanhoDoNotch = 'menor' | 'padrao' | 'maior'
+export type NotchSize = 'menor' | 'padrao' | 'maior'

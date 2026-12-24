@@ -1,4 +1,10 @@
-import { type AchadoZeladoria, type Evento, espacoLegivel, type Tarefa, textoEmIngles } from '@broto/tipos'
+import {
+  type BrotoEvent,
+  englishText,
+  type HousekeepingFinding,
+  readableSpace,
+  type Task,
+} from '@broto/tipos'
 
 const DIA = 24 * 60 * 60_000
 
@@ -14,12 +20,12 @@ export const SISTEMA_SUBSTITUIDA = [
 ].join(' ')
 
 type TarefaResumida = Pick<
-  Tarefa,
+  Task,
   'numero' | 'titulo' | 'descricao' | 'estado' | 'arquivada' | 'criadoEm' | 'atualizadoEm'
 >
 
 export function candidatasASubstituta(
-  parada: Pick<Tarefa, 'id' | 'criadoEm'>,
+  parada: Pick<Task, 'id' | 'criadoEm'>,
   tarefas: (TarefaResumida & { id: string })[],
   agora: number,
 ) {
@@ -40,7 +46,7 @@ const linhaDaTarefa = (t: TarefaResumida) =>
   }`
 
 export function pedidoDeJulgamento(
-  parada: TarefaResumida & Pick<Tarefa, 'progresso'>,
+  parada: TarefaResumida & Pick<Task, 'progresso'>,
   candidatas: TarefaResumida[],
 ) {
   const ultimo = parada.progresso.at(-1)?.texto
@@ -77,8 +83,8 @@ export function leJulgamento(resposta: string, numeros: number[]): Julgamento | 
 const lista = (v: unknown) => (Array.isArray(v) ? v.length : 0)
 
 export function resumoDaSemana(
-  eventos: Pick<Evento, 'tipo' | 'dados'>[],
-  abertos: Pick<AchadoZeladoria, 'estado'>[],
+  eventos: Pick<BrotoEvent, 'tipo' | 'dados'>[],
+  abertos: Pick<HousekeepingFinding, 'estado'>[],
 ) {
   let copias = 0
   let ramos = 0
@@ -96,13 +102,13 @@ export function resumoDaSemana(
       clonesKb += cs.reduce((t, c) => t + (typeof c.kb === 'number' ? c.kb : 0), 0)
     }
     if (e.tipo === 'zeladoria.pasta_apagada') pastas += lista(d.agentes)
-    const decisao = typeof d.decisao === 'string' ? textoEmIngles('housekeeping.decision', d.decisao) : ''
+    const decisao = typeof d.decisao === 'string' ? englishText('housekeeping.decision', d.decisao) : ''
     if (e.tipo === 'zeladoria.decisao' && decisao in decisoes) decisoes[decisao as keyof typeof decisoes]++
   }
   const limpou = [
     copias ? `${copias} work copy(ies)` : '',
     ramos ? `${ramos} branch(es) already on the remote` : '',
-    clones ? `${clones} unused clone(s) (${espacoLegivel(clonesKb)})` : '',
+    clones ? `${clones} unused clone(s) (${readableSpace(clonesKb)})` : '',
     pastas ? `the folder of ${pastas} archived agent(s)` : '',
   ].filter(Boolean)
   const decidiu = [

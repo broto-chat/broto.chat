@@ -1,23 +1,23 @@
 import {
-  type Agente,
-  DELEGACAO_ABERTA,
-  descreveErro,
-  type Execucao,
+  type Agent,
+  type Check,
+  describeError,
+  equalAlmost,
   type Id,
-  type ItemPlano,
-  leVerificacao,
-  MAX_CADEIA,
-  MAX_VOLTAS_TAREFA,
-  type Mensagem,
-  marcadosNoTexto,
-  type Parte,
-  type Passo,
-  profundidadeDaChave,
-  prometeuVoltar,
-  quaseIgual,
-  SISTEMA_VERIFICADOR,
-  type Verificacao,
-  verificaPorRegras,
+  keyDepth,
+  MAX_CHAIN,
+  MAX_TASK_ROUNDS,
+  type Message,
+  OPEN_DELEGATION,
+  type Part,
+  promisedReturn,
+  type Run,
+  readCheck,
+  type Step,
+  type TaskPlanItem,
+  textMarked,
+  VERIFIER_SYSTEM,
+  verifyByRules,
   type Workspace,
 } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
@@ -38,7 +38,7 @@ import { agora, resumoDe, rotuloMotor, SILENCIO, semSilencio, temSilencio, texto
 import { MotorControle } from './controle'
 
 export abstract class MotorDesfecho extends MotorControle {
-  protected async talvezResuma(e: Execucao, agente: Agente) {
+  protected async talvezResuma(e: Run, agente: Agent) {
     if (!e.conversaId) return
     const chave = `${e.conversaId}:${e.threadId ?? ''}`
     if (this.resumindo.has(chave)) return
@@ -80,20 +80,20 @@ export abstract class MotorDesfecho extends MotorControle {
   }
 
   protected async verifica(
-    agente: Agente,
+    agente: Agent,
     ws: Workspace,
-    e: Execucao,
+    e: Run,
     f: Ferramenta,
     c: Chamada,
     gasta: (uso: Resposta['uso']) => void,
   ) {
     const detalhe = `${c.nome} ${resumoDe(c)}`
-    const porRegras = verificaPorRegras(acaoDe(f, c.argumentos), detalhe, e.pedido)
-    let v: Verificacao = porRegras
+    const porRegras = verifyByRules(acaoDe(f, c.argumentos), detalhe, e.pedido)
+    let v: Check = porRegras
     if (porRegras.permitir && ws.ajustes.autonomia.verificador === 'modelo') {
       try {
         const r = await this.provedor(agente).responde({
-          sistema: SISTEMA_VERIFICADOR,
+          sistema: VERIFIER_SYSTEM,
           leve: true,
           turnos: [
             {
@@ -107,9 +107,9 @@ export abstract class MotorDesfecho extends MotorControle {
           pasta: pastaDoAgente(this.o.dataDir, agente.id),
         })
         gasta(r.uso)
-        v = leVerificacao(r.texto)
+        v = readCheck(r.texto)
       } catch (erro) {
-        console.error(rotuloMotor(e.id, 'verificador'), descreveErro(erro))
+        console.error(rotuloMotor(e.id, 'verificador'), describeError(erro))
       }
     }
     this.ultimaVerificacao = v
@@ -128,7 +128,7 @@ export abstract class MotorDesfecho extends MotorControle {
     return v
   }
 
-  protected postaPedido(e: Execucao, agente: Agente, aprovacaoId: Id, titulo: string) {
+  protected postaPedido(e: Run, agente: Agent, aprovacaoId: Id, titulo: string) {
     if (!e.conversaId) return
     const ultima = this.db
       .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 1 })
@@ -141,7 +141,7 @@ export abstract class MotorDesfecho extends MotorControle {
       ultima.partes.length > 0 &&
       ultima.partes.every((p) => p.tipo === 'approval')
     if (ultima && juntaNela) {
-      const partes: Parte[] = [...ultima.partes, { tipo: 'approval', aprovacaoId }]
+      const partes: Part[] = [...ultima.partes, { tipo: 'approval', aprovacaoId }]
       const m = this.db.atualizaMensagem(ultima.id, {
         texto: textoDoPedido(partes.length, titulo, this.idiomaDaVez(e.pessoaId, agente)),
         partes,
@@ -156,7 +156,7 @@ export abstract class MotorDesfecho extends MotorControle {
     ])
   }
 
-  protected posta(e: Execucao, agente: Agente, texto: string, partes: Parte[]) {
+  protected posta(e: Run, agente: Agent, texto: string, partes: Part[]) {
     if (!e.conversaId) return null
     const m = this.db.criaMensagem({
       conversaId: e.conversaId,
@@ -171,7 +171,7 @@ export abstract class MotorDesfecho extends MotorControle {
     return m
   }
 
-  protected semPessoa(e: Execucao) {
+  protected semPessoa(e: Run) {
     if (e.delegacaoId) return false
     const eventos = this.db.eventosDaExecucao(e.id)
     if (!eventos.length) return false
@@ -183,7 +183,7 @@ export abstract class MotorDesfecho extends MotorControle {
     )
   }
 
-  protected repete(e: Execucao, agente: Agente, texto: string) {
+  protected repete(e: Run, agente: Agent, texto: string) {
     if (!e.conversaId || !texto) return false
     const ultima = this.db
       .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 3 })
@@ -193,7 +193,7 @@ export abstract class MotorDesfecho extends MotorControle {
       ultima.autorTipo === 'agent' &&
       ultima.autorId === agente.id &&
       agora() - ultima.criadoEm < 30 * 60_000 &&
-      quaseIgual(ultima.texto, texto, 0.35)
+      equalAlmost(ultima.texto, texto, 0.35)
     if (repetiu)
       this.db.registra({
         workspaceId: e.workspaceId,
@@ -206,7 +206,7 @@ export abstract class MotorDesfecho extends MotorControle {
     return repetiu
   }
 
-  protected statusDeNovo(e: Execucao, agente: Agente, texto: string) {
+  protected statusDeNovo(e: Run, agente: Agent, texto: string) {
     if (!e.conversaId || !ehStatusSemNovidade(texto)) return false
     const anterior = this.db
       .mensagens(e.conversaId, e.threadId ? { threadId: e.threadId } : { limite: 30 })
@@ -227,7 +227,7 @@ export abstract class MotorDesfecho extends MotorControle {
     return repetiu
   }
 
-  protected acordaMarcados(e: Execucao, agente: Agente, m: Mensagem) {
+  protected acordaMarcados(e: Run, agente: Agent, m: Message) {
     const conv = e.conversaId ? this.db.conversa(e.conversaId) : null
     if (conv?.tipo !== 'channel' || !m.texto) return
     const modos = conv.respostas ?? {}
@@ -235,15 +235,15 @@ export abstract class MotorDesfecho extends MotorControle {
     const candidatos = this.db
       .agentes(e.workspaceId)
       .filter((a) => !a.arquivado && a.id !== agente.id && a.id !== quemPediu && modos[a.id] !== 'nunca')
-    const ids = marcadosNoTexto(m.texto, candidatos)
+    const ids = textMarked(m.texto, candidatos)
     if (!ids.length) return
     const eventos = this.db.eventosDaExecucao(e.id)
     const daPessoa = eventos.some(
       (ev) =>
         ev.tipo === 'message' && (ev.chave?.startsWith('mensagem:') || ev.chave?.startsWith('decisao:')),
     )
-    const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => profundidadeDaChave(ev.chave)))) + 1
-    if (passo > MAX_CADEIA) {
+    const passo = (daPessoa ? 0 : Math.max(0, ...eventos.map((ev) => keyDepth(ev.chave)))) + 1
+    if (passo > MAX_CHAIN) {
       this.db.registra({
         workspaceId: e.workspaceId,
         tipo: 'agente.cadeia_longa',
@@ -251,7 +251,7 @@ export abstract class MotorDesfecho extends MotorControle {
         atorId: agente.id,
         resumo: tradutorNucleo(this.idiomaDe(agente)).t('desfecho.cadeiaLonga', {
           nome: agente.nome,
-          max: MAX_CADEIA,
+          max: MAX_CHAIN,
         }),
         dados: { execucaoId: e.id, conversaId: conv.id },
       })
@@ -299,7 +299,7 @@ export abstract class MotorDesfecho extends MotorControle {
             })
         },
         (erro) => {
-          console.error(rotuloMotor(e.id, 'juiz de acordar'), descreveErro(erro))
+          console.error(rotuloMotor(e.id, 'juiz de acordar'), describeError(erro))
           acorda()
         },
       )
@@ -308,7 +308,7 @@ export abstract class MotorDesfecho extends MotorControle {
     }
   }
 
-  protected async precisaAcordar(e: Execucao, alvo: Agente, autor: Agente, texto: string) {
+  protected async precisaAcordar(e: Run, alvo: Agent, autor: Agent, texto: string) {
     const r = await this.provedor(alvo).responde({
       sistema: SISTEMA_JUIZ_DE_ACORDAR,
       leve: true,
@@ -322,10 +322,10 @@ export abstract class MotorDesfecho extends MotorControle {
     return deveAcordar(r.texto)
   }
 
-  protected cumprePromessa(e: Execucao, agente: Agente, texto: string) {
-    const minutos = prometeuVoltar(texto)
+  protected cumprePromessa(e: Run, agente: Agent, texto: string) {
+    const minutos = promisedReturn(texto)
     if (minutos === null || this.comVolta.has(e.id) || !e.conversaId) return
-    if (this.db.delegacoesDaOrigem(e.id).some((d) => DELEGACAO_ABERTA.includes(d.estado))) return
+    if (this.db.delegacoesDaOrigem(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))) return
     const trecho = texto.replace(/\s+/g, ' ').slice(0, 300)
     const r = this.db.criaRotina({
       workspaceId: e.workspaceId,
@@ -351,8 +351,8 @@ export abstract class MotorDesfecho extends MotorControle {
     })
   }
 
-  protected conclui(e: Execucao, agente: Agente, texto: string, passos: Passo[], partes: Parte[]) {
-    const comPassos: Parte[] = passos.length ? [{ tipo: 'steps', itens: passos }, ...partes] : partes
+  protected conclui(e: Run, agente: Agent, texto: string, passos: Step[], partes: Part[]) {
+    const comPassos: Part[] = passos.length ? [{ tipo: 'steps', itens: passos }, ...partes] : partes
     const semPessoa = this.semPessoa(e)
     const limpo = semSilencio(texto).trim()
     const reagiu =
@@ -371,7 +371,7 @@ export abstract class MotorDesfecho extends MotorControle {
     this.estado(e.workspaceId, agente.id, 'replied')
     this.fechaDelegacao(e, 'completed', texto)
     this.talvezResuma(e, agente).catch((erro) =>
-      console.error(rotuloMotor(e.id, 'resumo'), descreveErro(erro)),
+      console.error(rotuloMotor(e.id, 'resumo'), describeError(erro)),
     )
     if (e.tarefaId) this.segueTarefa(e, agente, texto)
     if (e.rotinaId) {
@@ -380,19 +380,19 @@ export abstract class MotorDesfecho extends MotorControle {
     }
   }
 
-  protected esperaAlguem(e: Execucao) {
+  protected esperaAlguem(e: Run) {
     if (this.comVolta.has(e.id)) return true
     if (this.db.aprovacoesDaExecucao(e.id).some((a) => a.estado === 'pending')) return true
-    return this.db.delegacoesDaOrigem(e.id).some((d) => DELEGACAO_ABERTA.includes(d.estado))
+    return this.db.delegacoesDaOrigem(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))
   }
 
-  protected segueTarefa(e: Execucao, agente: Agente, resposta = '') {
+  protected segueTarefa(e: Run, agente: Agent, resposta = '') {
     const t = this.db.tarefa(e.tarefaId as Id)
     if (!t) return
     const abertos = t.plano.filter((i) => !i.feito)
     if (!abertos.length && t.plano.length >= 2) {
       this.avaliaTarefa(e, agente, resposta).catch((erro) => {
-        console.error(rotuloMotor(e.id, 'evaluation'), descreveErro(erro))
+        console.error(rotuloMotor(e.id, 'evaluation'), describeError(erro))
         this.paraRevisao(e.workspaceId, t.id)
       })
       return
@@ -430,11 +430,11 @@ export abstract class MotorDesfecho extends MotorControle {
       }
       return
     }
-    if (t.continuar && abertos.length && t.voltas < MAX_VOLTAS_TAREFA && !agente.pausado) {
+    if (t.continuar && abertos.length && t.voltas < MAX_TASK_ROUNDS && !agente.pausado) {
       this.marcaDaVolta.set(t.id, marca)
       const x = this.db.atualizaTarefa(t.id, { voltas: t.voltas + 1, estado: 'doing' })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
-      const proximo = abertos[0] as ItemPlano
+      const proximo = abertos[0] as TaskPlanItem
       this.recebe({
         workspaceId: e.workspaceId,
         agenteId: agente.id,
@@ -456,7 +456,7 @@ export abstract class MotorDesfecho extends MotorControle {
     if (x) this.avisa(ws, { tipo: 'tarefa', tarefa: x })
   }
 
-  protected continuaTarefa(e: Execucao, agente: Agente, tarefaId: Id, extra = '') {
+  protected continuaTarefa(e: Run, agente: Agent, tarefaId: Id, extra = '') {
     const t = this.db.tarefa(tarefaId)
     const proximo = t?.plano.find((i) => !i.feito)
     if (!t || !proximo) return
@@ -475,7 +475,7 @@ export abstract class MotorDesfecho extends MotorControle {
     })
   }
 
-  protected async avaliaTarefa(e: Execucao, agente: Agente, resposta: string) {
+  protected async avaliaTarefa(e: Run, agente: Agent, resposta: string) {
     const t = this.db.tarefa(e.tarefaId as Id)
     if (!t) return
     let texto = 'APPROVED: no model to evaluate'
@@ -501,7 +501,7 @@ export abstract class MotorDesfecho extends MotorControle {
       const x = this.db.comentaTarefa(t.id, { autorTipo: 'agent', autorId: agente.id, texto: msg })
       if (x) this.avisa(e.workspaceId, { tipo: 'tarefa', tarefa: x })
     }
-    if (!a.aprovado && t.continuar && t.voltas < MAX_VOLTAS_TAREFA && !agente.pausado) {
+    if (!a.aprovado && t.continuar && t.voltas < MAX_TASK_ROUNDS && !agente.pausado) {
       const plano = t.plano.map((i) =>
         a.refazer.includes(i.id) ? { ...i, feito: false, verificacao: '' } : i,
       )

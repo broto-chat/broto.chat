@@ -1,5 +1,5 @@
 import { proxima, valida } from '@broto/motor'
-import { leQuandoGithub, quandoGithub } from '@broto/tipos'
+import { githubWhen, readGithubWhen } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { comDescricao, enumeraAceitandoAntigo, semSegredo, tokenDeGatilho } from '../http/esquemas'
@@ -22,7 +22,7 @@ export function rotas({
     const ws = c.get('workspace').id
     return c.json(
       doEscopo(c, db.rotinas(ws), (r) => r.agenteId).map((r) => {
-        const f = r.gatilho === 'github' ? leQuandoGithub(r.quando) : null
+        const f = r.gatilho === 'github' ? readGithubWhen(r.quando) : null
         const aviso = f ? avisoRotinaGithub(r, f.repo) : ''
         return { ...comDescricao(r), ...(aviso ? { aviso } : {}) }
       }),
@@ -52,7 +52,7 @@ export function rotas({
     let filtroGithub = ''
     if (b.gatilho === 'github') {
       try {
-        filtroGithub = quandoGithub(b.evento, b.repo)
+        filtroGithub = githubWhen(b.evento, b.repo)
       } catch (erro) {
         throw new ErroPedido(400, 'GitHub routine: {reason}.', { reason: erro as Error })
       }

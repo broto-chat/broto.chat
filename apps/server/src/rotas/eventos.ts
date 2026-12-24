@@ -1,4 +1,4 @@
-import type { Aviso, Id } from '@broto/tipos'
+import type { Id, Notice } from '@broto/tipos'
 import { streamSSE } from 'hono/streaming'
 import { avisoVisivel, MUDA_VISAO, type VisaoDoAviso } from '../avisoVisivel'
 import type { Contexto } from '../http/contexto'
@@ -31,10 +31,10 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
       return db.participantes(id).some((x) => x.tipo === 'person' && x.id === eu)
     }
     return streamSSE(c, async (s) => {
-      const fila: { a: Aviso; id: string }[] = []
+      const fila: { a: Notice; id: string }[] = []
       let acorda: (() => void) | null = null
       let fora = false
-      const entrega = (a: Aviso, id: string) => {
+      const entrega = (a: Notice, id: string) => {
         if (fora) return
         if (!db.membro(ws.id, eu)) {
           fora = true
@@ -42,7 +42,7 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
           return
         }
         if (MUDA_VISAO.has(a.tipo)) vista = null
-        let filtrado: Aviso | null = null
+        let filtrado: Notice | null = null
         try {
           filtrado = avisoVisivel(a, visaoAgora(), participa, conversaDaExecucao)
         } catch {}
@@ -77,7 +77,7 @@ export function rotas({ w, db, central, leitor, conversaDaExecucao, permissoes, 
             continue
           }
         }
-        const x = fila.shift() as { a: Aviso; id: string }
+        const x = fila.shift() as { a: Notice; id: string }
         await s.writeSSE({ event: 'aviso', id: x.id, data: JSON.stringify(x.a) })
       }
       para()

@@ -8,6 +8,6 @@ export class Motor extends MotorFila {
     if (this.relogio) clearInterval(this.relogio)
     if (this.batimento) clearInterval(this.batimento)
     for (const c of this.emCurso.values()) c.abort()
-    this.processos.encerra()
+    this.processos.end()
   }
 }

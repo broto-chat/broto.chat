@@ -1,5 +1,5 @@
 import { binDoCodex } from '@broto/config'
-import type { Agente, Id } from '@broto/tipos'
+import type { Agent, Id } from '@broto/tipos'
 import { type OpcoesContas, provedorComContas } from '../contas'
 import type { Provedor } from '../historico'
 import { claudeCode } from './claudeCode'
@@ -7,7 +7,7 @@ import { codex } from './codex'
 
 export function provedorDoCli(
   qual: 'claude-code' | 'codex',
-  agente: Agente,
+  agente: Agent,
   o: { claudeBin: string; codexBin?: string | undefined; dataDir: string; contas?: OpcoesContas | undefined },
   aoUsarConta?: (contaId: Id) => void,
 ): Provedor {
@@ -27,7 +27,7 @@ export function provedorDoCli(
   )
 }
 
-export function textoDoCli(agente: Agente, comMaquina: boolean): string {
+export function textoDoCli(agente: Agent, comMaquina: boolean): string {
   if (agente.provedor === 'claude-code')
     return `Terminal commands (git, gh, npm, scripts) you run with broto's rodar_comando tool, and long servers or builds with processo_iniciar: they ${comMaquina ? 'run on your computer, ' : ''}carry the team's GitHub and, when they ask for an OK, the request appears in the conversation. Your own terminal is turned off. broto's tools (screen, browser, vault, tasks, colleagues) appear to you with the prefix mcp__broto__, like mcp__broto__tela_ver: use them before saying you cannot.${comMaquina ? ' Files also go through broto tools, because they are on your computer: buscar_no_codigo and achar_arquivos to find, ler_arquivo (in chunks, with de_linha) to read, editar_arquivo to change a section and escrever_arquivo to create or replace a whole file.' : ''}`
   if (agente.provedor === 'codex')

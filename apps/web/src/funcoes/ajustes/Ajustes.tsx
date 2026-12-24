@@ -1,4 +1,4 @@
-import { custo, FORMAS_DE_WORKSPACE, localeDaTela, type Permissao, simboloDoId } from '@broto/tipos'
+import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } from '@broto/tipos'
 import { acentoDoTema, coresDoWorkspace } from '@broto/tokens'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type UsoDia } from '../../cliente/api'
@@ -106,7 +106,7 @@ export function Ajustes({
   const [secao, sub = subPedida]: [string, string?] = ANTIGAS[pedida] ?? [pedida]
   const ws = useEstado((e) => e.ws) as string
   const perms = useEstado((e) => e.painel?.permissoes) ?? []
-  const pode = (k: string) => !PRECISA[k] || perms.includes(PRECISA[k] as Permissao)
+  const pode = (k: string) => !PRECISA[k] || perms.includes(PRECISA[k] as Permission)
   const servidor = useAtualizacaoServidor().estado
   const comServidor = !!servidor && servidor.modo !== 'nenhum'
   const [termo, setTermo] = useState('')
@@ -373,8 +373,8 @@ function Geral() {
           {escolhendoSimbolo && (
             <EscolheIcone
               titulo={t('settings.identity.symbol.pick')}
-              atual={lePerfil(ws.ajustes.simbolo) ?? simboloDoId(ws.id)}
-              formas={FORMAS_DE_WORKSPACE}
+              atual={lePerfil(ws.ajustes.simbolo) ?? symbolOfId(ws.id)}
+              formas={WORKSPACE_SHAPES}
               fecha={() => setEscolhendoSimbolo(false)}
               salva={(i) => {
                 setEscolhendoSimbolo(false)
@@ -447,7 +447,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   const agenteDe = (id: string) => agentes.find((x) => x.id === id)
   const custoDe = (agenteId: string, entrada: number, saida: number) => {
     const a = agenteDe(agenteId)
-    return a ? custo(a.provedor, a.modelo, entrada, saida, precos) : null
+    return a ? cost(a.provedor, a.modelo, entrada, saida, precos) : null
   }
   const total = uso.reduce((s, u) => s + u.entrada + u.saida, 0)
   const execucoes = uso.reduce((s, u) => s + u.execucoes, 0)
@@ -477,7 +477,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
   }, [diario, dias])
   const maior = Math.max(1, ...pontos.map((p) => p.valor))
   const dinheiro = (v: number) =>
-    v.toLocaleString(localeDaTela(), {
+    v.toLocaleString(screenLocale(), {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 2,
@@ -545,7 +545,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
           </p>
         </div>
         <div className="cartao">
-          <p className="numero-grande">{total.toLocaleString(localeDaTela())}</p>
+          <p className="numero-grande">{total.toLocaleString(screenLocale())}</p>
           <p className="discreto">{t('settings.usage.tokens')}</p>
         </div>
       </div>
@@ -559,7 +559,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                 className="barra-dia"
                 title={t('settings.usage.dayTitle', {
                   dia: p.dia,
-                  n: p.valor.toLocaleString(localeDaTela()),
+                  n: p.valor.toLocaleString(screenLocale()),
                 })}
               >
                 {pontos.length <= 14 && p.valor > 0 && <em className="barra-valor">{curto(p.valor)}</em>}
@@ -613,7 +613,7 @@ export function Uso({ semTopo = false }: { semTopo?: boolean } = {}) {
                 </div>
                 <span className="discreto uso-numeros">
                   {plural('settings.usage.line', u.execucoes, {
-                    tokens: (u.entrada + u.saida).toLocaleString(localeDaTela()),
+                    tokens: (u.entrada + u.saida).toLocaleString(screenLocale()),
                   })}
                   <strong>
                     {c === null

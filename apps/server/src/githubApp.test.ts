@@ -8,7 +8,7 @@ import { createHmac, createPublicKey, createVerify, generateKeyPairSync } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import {
@@ -26,7 +26,7 @@ import {
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-github-app-')
+const dir = temporaryFolder('broto-github-app-')
 const PUBLICA = 'https://broto.exemplo.com.br'
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048,

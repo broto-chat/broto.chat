@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
 import { TabelaZeladoria } from '@broto/db/zeladoria'
-import { type Agente, decisaoDaResposta, OPCOES_ZELADORIA, type Tarefa } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { type Agent, HOUSEKEEPING_OPTIONS, responseDecision, type Task } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { disponiveis, FERRAMENTAS } from './ferramentas'
 import { type Contexto, pastaDoAgente } from './ferramentas/comum'
 import {
@@ -43,8 +43,8 @@ const copia = (d: Partial<CopiaNaPasta> = {}): CopiaNaPasta => ({
   ...d,
 })
 
-const tarefa = (d: Partial<Tarefa> = {}) => ({
-  estado: 'doing' as Tarefa['estado'],
+const tarefa = (d: Partial<Task> = {}) => ({
+  estado: 'doing' as Task['estado'],
   arquivada: false,
   agenteId: 'a1',
   atualizadoEm: 0,
@@ -175,20 +175,20 @@ describe('problemaDaTarefa', () => {
 })
 
 test('the card answer becomes a decision only when it is one of the options', () => {
-  expect(OPCOES_ZELADORIA.map((o) => decisaoDaResposta(o.texto))).toEqual([
+  expect(HOUSEKEEPING_OPTIONS.map((o) => responseDecision(o.texto))).toEqual([
     'continue',
     'discontinue',
     'later',
   ])
-  expect(decisaoDaResposta('  continuar ')).toBe('continue')
-  expect(decisaoDaResposta('acho que sim')).toBeNull()
+  expect(responseDecision('  continuar ')).toBe('continue')
+  expect(responseDecision('acho que sim')).toBeNull()
 })
 
 function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> } = {}) {
   const db = new Banco()
   const rita = db.criaPessoa('rita@a.com', 'Rita', 'x')
   const w = db.criaWorkspace('Time', rita.id)
-  const novo = (nome: string, extra: Partial<Agente> = {}) =>
+  const novo = (nome: string, extra: Partial<Agent> = {}) =>
     db.criaAgente(w.id, {
       nome,
       funcao: '',
@@ -220,7 +220,7 @@ function cena(op: { julga?: (sistema: string, texto: string) => Promise<string> 
     posta: (conversaId, agente, texto) => postadas.push({ conversaId, agenteId: agente.id, texto }),
     ...(op.julga
       ? {
-          julga: (_a: Agente, sistema: string, texto: string) =>
+          julga: (_a: Agent, sistema: string, texto: string) =>
             op.julga?.(sistema, texto) ?? Promise.resolve(''),
         }
       : {}),
@@ -492,7 +492,7 @@ describe('decidir_zeladoria', () => {
   const prepara = async () => {
     const x = cena()
     await x.z.zela(x.w.id)
-    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agente
+    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
     const t = x.db.criaTarefa({ workspaceId: x.w.id, titulo: 'Relatório', agenteId: x.teo.id })
     const a = x.tab.abre({
       workspaceId: x.w.id,
@@ -505,8 +505,8 @@ describe('decidir_zeladoria', () => {
     })
     x.tab.muda(a.id, { estado: 'asked', pergunta: 'A tarefa #1 parou. O que faço com ela?' })
     const execucao = x.db.criaExecucao({ workspaceId: x.w.id, agenteId: zeca.id, pedido: 'zeladoria' })
-    const pasta = pastaTemporaria('broto-zeladoria-')
-    const ctx = (agente: Agente) =>
+    const pasta = temporaryFolder('broto-zeladoria-')
+    const ctx = (agente: Agent) =>
       ({
         db: x.db,
         agente,
@@ -543,7 +543,7 @@ describe('decidir_zeladoria', () => {
     const { x, a, ctx, limpa } = await prepara()
     expect(disponiveis(x.teo.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
     expect(disponiveis(x.seiva.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
-    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agente
+    const zeca = x.db.agente(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
     expect(disponiveis(zeca.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(true)
     await expect(ferramenta?.executa(ctx(x.teo), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
       'only the team housekeeper',
@@ -556,7 +556,7 @@ describe('decidir_zeladoria', () => {
     // pergunta com outro texto: não vale para este achado
     cartao(
       'Outra coisa?',
-      OPCOES_ZELADORIA.map((o) => o.texto),
+      HOUSEKEEPING_OPTIONS.map((o) => o.texto),
       'Descontinuar',
     )
     await expect(ferramenta?.executa(ctx(zeca), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
@@ -579,7 +579,7 @@ describe('decidir_zeladoria', () => {
     const { x, zeca, t, a, ctx, cartao, limpa } = await prepara()
     cartao(
       'A tarefa #1 parou. O que faço com ela?',
-      OPCOES_ZELADORIA.map((o) => o.texto),
+      HOUSEKEEPING_OPTIONS.map((o) => o.texto),
       'Descontinuar',
     )
     const r = await ferramenta?.executa(ctx(zeca), { achado: a.id })
@@ -601,7 +601,7 @@ describe('script on the real folder', () => {
   }
 
   test('lists, removes the clean copy and saves the dirty one in a commit on the branch', async () => {
-    const dataDir = pastaTemporaria('broto-zeladoria-git-')
+    const dataDir = temporaryFolder('broto-zeladoria-git-')
     try {
       const db = new Banco()
       const rita = db.criaPessoa('r@a.com', 'Rita', 'x')

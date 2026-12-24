@@ -1,8 +1,8 @@
-import { dataHoraNoFuso, type Idioma, NOMES_DE_AGENTE } from '@broto/tipos'
+import { AGENT_NAMES, dateTimeInTimezone, type WorkspaceLanguage } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import type { Chamada, Pedido, Provedor, Resposta, Turno } from '../historico'
 
-export function demo(idioma?: Idioma): Provedor {
+export function demo(idioma?: WorkspaceLanguage): Provedor {
   const { t } = tradutorNucleo(idioma)
   let n = 0
   const chamada = (nome: string, argumentos: Record<string, unknown>): Chamada => ({
@@ -187,7 +187,7 @@ export function demo(idioma?: Idioma): Provedor {
         return r('', [
           chamada('escrever_arquivo', {
             caminho,
-            conteudo: `# ${tituloDe(caminho)}\n\n${t('demo.arquivoPedido', { pedido })}\n\n${t('demo.arquivoEscritoEm', { quando: dataHoraNoFuso(Date.now(), 'America/Sao_Paulo') })}\n`,
+            conteudo: `# ${tituloDe(caminho)}\n\n${t('demo.arquivoPedido', { pedido })}\n\n${t('demo.arquivoEscritoEm', { quando: dateTimeInTimezone(Date.now(), 'America/Sao_Paulo') })}\n`,
           }),
         ])
       }
@@ -196,7 +196,7 @@ export function demo(idioma?: Idioma): Provedor {
         tem('criar_agente')
       ) {
         const nomeAindaLivre =
-          NOMES_DE_AGENTE.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
+          AGENT_NAMES.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
         const funcao = /\b(dev|c[oó]digo|programa|code|program)/.test(baixo)
           ? t('demo.funcaoDev')
           : (pedido

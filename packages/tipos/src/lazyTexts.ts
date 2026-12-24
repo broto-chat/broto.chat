@@ -1,18 +1,18 @@
-import { traduz } from './i18n'
+import { translate } from './i18n'
 
-export function comTextos<B extends object, K extends string>(
+export function withTexts<B extends object, K extends string>(
   base: B,
-  textos: Record<K, string>,
-  parametros?: Record<string, string | number>,
+  texts: Record<K, string>,
+  parameters?: Record<string, string | number>,
 ): B & Record<K, string> {
-  const saida = { ...base } as B & Record<K, string>
-  for (const campo of Object.keys(textos) as K[]) {
-    const chave = textos[campo]
-    Object.defineProperty(saida, campo, {
+  const output = { ...base } as B & Record<K, string>
+  for (const field of Object.keys(texts) as K[]) {
+    const key = texts[field]
+    Object.defineProperty(output, field, {
       enumerable: true,
       configurable: true,
-      get: () => traduz(chave, parametros),
+      get: () => translate(key, parameters),
     })
   }
-  return saida
+  return output
 }

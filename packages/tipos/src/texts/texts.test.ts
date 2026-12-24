@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { catalogosDoTipos } from '.'
+import { typeCatalogs } from '.'
 
-const marcas = (texto: string) => (texto.match(/\{\w+\}/g) ?? []).sort().join(',')
-const en = catalogosDoTipos.en as Record<string, string>
-const ptBR = catalogosDoTipos['pt-BR'] as Record<string, string>
+const marks = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',')
+const en = typeCatalogs.en as Record<string, string>
+const ptBR = typeCatalogs['pt-BR'] as Record<string, string>
 
 describe('types catalogs', () => {
   test('Portuguese has the same keys as English', () => {
@@ -14,7 +14,7 @@ describe('types catalogs', () => {
     for (const k of Object.keys(en)) {
       expect(en[k]?.trim()).not.toBe('')
       expect(ptBR[k]?.trim()).not.toBe('')
-      expect(marcas(ptBR[k] ?? '')).toBe(marcas(en[k] ?? ''))
+      expect(marks(ptBR[k] ?? '')).toBe(marks(en[k] ?? ''))
     }
   })
 

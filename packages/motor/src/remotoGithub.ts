@@ -1,5 +1,5 @@
-import { type CommitDoLaco, ehReversao } from '@broto/tipos'
-import { type ContratoProjeto, validaContrato } from '@broto/tipos/contrato'
+import { isRevert, type LoopCommit } from '@broto/tipos'
+import { type ProjectContract, validateContract } from '@broto/tipos/contract'
 import { buscaSegura, type OpcoesRede } from './destinoSeguro'
 import { patchId } from './patchId'
 
@@ -20,7 +20,7 @@ export interface PrNoRemoto {
 
 export interface LeituraRemota {
   principal: string
-  contrato: ContratoProjeto | null
+  contrato: ProjectContract | null
   historico: { entregas: number; reversoes: number }
   pr: PrNoRemoto
 }
@@ -89,7 +89,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
         return { ok: false, motivo: 'the PR has too many files to check (more than 3000)' }
     }
 
-    let contrato: ContratoProjeto | null = null
+    let contrato: ProjectContract | null = null
     const lido = await pega(
       `/repos/${repo}/contents/broto.json?ref=${encodeURIComponent(principal)}`,
       'application/vnd.github.raw+json',
@@ -101,7 +101,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
       } catch {
         return { ok: false, motivo: `the broto.json of ${principal} is not JSON` }
       }
-      const v = validaContrato(bruto)
+      const v = validateContract(bruto)
       if (!v.ok) return { ok: false, motivo: `the broto.json of ${principal} is invalid` }
       contrato = v.contrato
     } else if (lido.status !== 404) {
@@ -121,7 +121,7 @@ export async function lerRemoto(p: PedidoRemoto): Promise<ResultadoRemoto> {
       contrato,
       historico: {
         entregas: titulos.length,
-        reversoes: titulos.filter(ehReversao).length,
+        reversoes: titulos.filter(isRevert).length,
       },
       pr: {
         numero,
@@ -143,7 +143,7 @@ const SEMANAS_LIDAS_MS = 56 * 86_400_000
 const MAX_PAGINAS_COMMITS = 5
 
 export type LeituraLaco =
-  | { ok: true; principal: string; contrato: ContratoProjeto | null; commits: CommitDoLaco[] }
+  | { ok: true; principal: string; contrato: ProjectContract | null; commits: LoopCommit[] }
   | { ok: false; motivo: string }
 
 export async function lerLaco(p: {
@@ -173,14 +173,14 @@ export async function lerLaco(p: {
     const { default_branch: principal } = (await r.json()) as { default_branch?: string }
     if (!principal) return { ok: false, motivo: 'GitHub did not say which is the main branch' }
 
-    let contrato: ContratoProjeto | null = null
+    let contrato: ProjectContract | null = null
     const lido = await pega(
       `/repos/${repo}/contents/broto.json?ref=${encodeURIComponent(principal)}`,
       'application/vnd.github.raw+json',
     )
     if (lido.status === 200) {
       try {
-        const v = validaContrato(JSON.parse(await lido.text()))
+        const v = validateContract(JSON.parse(await lido.text()))
         if (v.ok) contrato = v.contrato
       } catch {
         contrato = null
@@ -188,7 +188,7 @@ export async function lerLaco(p: {
     }
 
     const desde = new Date((p.agora ?? Date.now()) - SEMANAS_LIDAS_MS).toISOString()
-    const commits: CommitDoLaco[] = []
+    const commits: LoopCommit[] = []
     for (let pagina = 1; pagina <= MAX_PAGINAS_COMMITS; pagina++) {
       const c = await pega(
         `/repos/${repo}/commits?sha=${encodeURIComponent(principal)}&since=${encodeURIComponent(desde)}&per_page=100&page=${pagina}`,

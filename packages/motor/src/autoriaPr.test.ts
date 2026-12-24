@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { VEREDITO_VALE_POR_MS } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { VALID_VERDICT_BY_MS } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { anotaAutor, autoresDoPr, consultaVeredito } from './autoriaPr'
 import { faltaVeredito } from './verificarPr'
 
@@ -67,7 +67,7 @@ describe('authorship and verdicts in the database', () => {
       falta: 'nenhum',
     })
     expect(
-      consultaVeredito(db, w.id, 'time/app', 'p1', autores, agora + 2 + VEREDITO_VALE_POR_MS),
+      consultaVeredito(db, w.id, 'time/app', 'p1', autores, agora + 2 + VALID_VERDICT_BY_MS),
     ).toMatchObject({ falta: 'nenhum' })
   })
 
@@ -87,7 +87,7 @@ describe('authorship and verdicts in the database', () => {
       repositorio: 'time/app',
       auditoria: 'src/a.ts muda o texto',
       prova: 'rodei os testes',
-      valeAte: 1000 + VEREDITO_VALE_POR_MS,
+      valeAte: 1000 + VALID_VERDICT_BY_MS,
       aprovado: true,
     })
     expect(db.vereditosRecentes(w.id, 0)).toHaveLength(1)
@@ -96,7 +96,7 @@ describe('authorship and verdicts in the database', () => {
 
 describe('depois de reiniciar', () => {
   test('a new engine reading the same database sees the authorship and the verdict', () => {
-    const pasta = pastaTemporaria('broto-veredito-')
+    const pasta = temporaryFolder('broto-veredito-')
     const arquivo = join(pasta, 'broto.db')
     try {
       const antes = new Banco(arquivo)

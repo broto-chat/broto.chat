@@ -1,6 +1,6 @@
-import type { trabalho as en } from '../en/trabalho'
+import type { trabalho as en } from '../en/work'
 
-export const trabalho: Record<keyof typeof en, string> = {
+export const work: Record<keyof typeof en, string> = {
   'inbox.error.credit':
     'O crédito da conta de IA acabou. Adicione crédito ou troque a conta em Configurações › Contas de IA.',
   'inbox.error.limit': 'O limite de uso da conta de IA acabou. Espere um pouco ou troque a conta.',

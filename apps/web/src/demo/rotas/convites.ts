@@ -1,4 +1,4 @@
-import type { Convite } from '@broto/tipos'
+import type { Invite } from '@broto/tipos'
 import { registra } from '../criadores'
 import { agora, convites, ErroPedido, eu, novoId, pessoas, ws } from '../estado'
 import type { Pedido, Resposta } from '../servidor'
@@ -20,7 +20,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErroPedido(400, 'Invalid email.')
       if (pessoas.some((x) => x.email === email))
         throw new ErroPedido(409, 'This person is already on the team.')
-      const cv: Convite = {
+      const cv: Invite = {
         id: novoId('cv'),
         workspaceId: ws.id,
         email,

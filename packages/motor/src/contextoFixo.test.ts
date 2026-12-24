@@ -8,13 +8,13 @@ import { afterAll, expect, test } from 'bun:test'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import type { Pedido, Provedor } from './historico'
 import { Motor } from './motor'
 
 const ARQUIVO = join(import.meta.dir, '..', 'contexto-fixo.json')
-const dataDir = pastaTemporaria('broto-contexto-')
+const dataDir = temporaryFolder('broto-contexto-')
 afterAll(() => rmSync(dataDir, { recursive: true, force: true }))
 
 const bytes = (x: unknown) => Buffer.byteLength(typeof x === 'string' ? x : JSON.stringify(x))

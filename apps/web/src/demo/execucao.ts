@@ -1,15 +1,15 @@
 import {
-  type Agente,
-  type Aprovacao,
-  categoriaDe,
-  DELEGACAO_ABERTA,
-  type Delegacao,
+  type Agent,
+  type Approval,
+  categoryOf,
+  type Delegation,
   decide as decideAutonomia,
-  type Execucao,
-  type Parte,
-  type Passo,
-  type Risco,
-  verificaPorRegras,
+  OPEN_DELEGATION,
+  type Part,
+  type Risk,
+  type Run,
+  type Step,
+  verifyByRules,
 } from '@broto/tipos'
 import { agente, criaExecucao, criaMensagem, defineEstado } from './criadores'
 import {
@@ -33,31 +33,31 @@ import { planeja } from './planeja'
 
 export interface Plano {
   passos: string[]
-  delega?: { para: Agente; pedido: string }
+  delega?: { para: Agent; pedido: string }
   aprova?: {
     ferramenta: string
     titulo: string
     resumo: string
-    risco: Risco
+    risco: Risk
     argumentos: Record<string, unknown>
     nivel?: 'ler' | 'escrever'
   }
-  conclui: (e: Execucao, a: Agente) => { texto: string; partes?: Parte[] }
+  conclui: (e: Run, a: Agent) => { texto: string; partes?: Part[] }
   textoAntes?: string
 }
 
-export function enfileira(e: Execucao) {
+export function enfileira(e: Run) {
   const antes = filas.get(e.agenteId) ?? Promise.resolve()
   const proxima = antes.then(() => roda(e)).catch(() => {})
   filas.set(e.agenteId, proxima)
 }
 
-export function salva(e: Execucao, d: Partial<Execucao>) {
+export function salva(e: Run, d: Partial<Run>) {
   Object.assign(e, d, { atualizadoEm: agora() })
   avisa({ tipo: 'execucao', execucao: e })
 }
 
-function posta(e: Execucao, a: Agente, texto: string, partes: Parte[]) {
+function posta(e: Run, a: Agent, texto: string, partes: Part[]) {
   if (!e.conversaId) return
   const m = criaMensagem({
     conversaId: e.conversaId,
@@ -71,10 +71,10 @@ function posta(e: Execucao, a: Agente, texto: string, partes: Parte[]) {
   avisa({ tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })
 }
 
-export async function anda(e: Execucao, a: Agente, textos: string[]) {
+export async function anda(e: Run, a: Agent, textos: string[]) {
   for (const t of textos) {
     if (paradas.has(e.id)) return false
-    const p: Passo = { texto: t, estado: 'rodando', em: agora() }
+    const p: Step = { texto: t, estado: 'rodando', em: agora() }
     salva(e, { passos: [...e.passos, p] })
     defineEstado(a, 'working', t)
     await espera(700 + Math.random() * 700)
@@ -84,7 +84,7 @@ export async function anda(e: Execucao, a: Agente, textos: string[]) {
   return true
 }
 
-export async function roda(e: Execucao) {
+export async function roda(e: Run) {
   const a = agente(e.agenteId)
   if (!a || paradas.has(e.id)) return
   if (a.pausado) {
@@ -121,10 +121,10 @@ export async function roda(e: Execucao) {
   }
   const verificado =
     plano.aprova && veredito?.verificar
-      ? verificaPorRegras(
+      ? verifyByRules(
           {
             ferramenta: plano.aprova.ferramenta,
-            categoria: categoriaDe({
+            categoria: categoryOf({
               nome: plano.aprova.ferramenta,
               grupo: GRUPO_DEMO[plano.aprova.ferramenta] ?? '',
             }),
@@ -151,7 +151,7 @@ export async function roda(e: Execucao) {
     return
   }
   if (plano.aprova && veredito?.decisao === 'perguntar') {
-    const ap: Aprovacao = {
+    const ap: Approval = {
       id: novoId('ap'),
       workspaceId: ws.id,
       execucaoId: e.id,
@@ -203,10 +203,10 @@ export async function roda(e: Execucao) {
   termina(e, a, r.texto, r.partes ?? [])
 }
 
-export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) {
+export function termina(e: Run, a: Agent, texto: string, partes: Part[]) {
   const entrada = 1800 + Math.round(Math.random() * 5000)
   const saida = 300 + Math.round(Math.random() * 1500)
-  const comPassos: Parte[] = e.passos.length
+  const comPassos: Part[] = e.passos.length
     ? [
         {
           tipo: 'steps',
@@ -235,12 +235,12 @@ export function termina(e: Execucao, a: Agente, texto: string, partes: Parte[]) 
   }
 }
 
-function vereditoDemo(a: Agente, x: NonNullable<Plano['aprova']>) {
+function vereditoDemo(a: Agent, x: NonNullable<Plano['aprova']>) {
   const s = setores.find((st) => st.id === a.setorId)
   return decideAutonomia(
     {
       ferramenta: x.ferramenta,
-      categoria: categoriaDe({ nome: x.ferramenta, grupo: GRUPO_DEMO[x.ferramenta] ?? '' }),
+      categoria: categoryOf({ nome: x.ferramenta, grupo: GRUPO_DEMO[x.ferramenta] ?? '' }),
       risco: x.risco,
       nivel: x.nivel ?? 'escrever',
       ...(x.ferramenta === 'cofre_pedir' || x.ferramenta === 'pedir_ajuda_na_tela'
@@ -264,8 +264,8 @@ const GRUPO_DEMO: Record<string, string> = {
   pedir_ajuda_na_tela: 'computador',
 }
 
-async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string) {
-  const d: Delegacao = {
+async function delegaDemo(e: Run, de: Agent, para: Agent, pedido: string) {
+  const d: Delegation = {
     id: novoId('dl'),
     workspaceId: ws.id,
     deAgenteId: de.id,
@@ -305,7 +305,7 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   x.delegacaoId = d.id
   Object.assign(d, { execucaoId: x.id })
   avisa({ tipo: 'execucao', execucao: x })
-  const fim = await new Promise<Delegacao>((r) => {
+  const fim = await new Promise<Delegation>((r) => {
     esperasDelegacao.set(d.id, r)
     roda(x)
   })
@@ -329,16 +329,16 @@ async function delegaDemo(e: Execucao, de: Agente, para: Agente, pedido: string)
   )
 }
 
-function marcaDelegacaoDemo(e: Execucao, estado: 'working' | 'needs_info') {
+function marcaDelegacaoDemo(e: Run, estado: 'working' | 'needs_info') {
   const d = delegacoes.find((x) => x.id === e.delegacaoId)
-  if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
+  if (!d || !OPEN_DELEGATION.includes(d.estado)) return
   Object.assign(d, { estado, atualizadoEm: agora() })
   avisa({ tipo: 'delegacao', delegacao: d })
 }
 
-export function fechaDelegacaoDemo(e: Execucao, estado: 'completed' | 'failed' | 'canceled', texto: string) {
+export function fechaDelegacaoDemo(e: Run, estado: 'completed' | 'failed' | 'canceled', texto: string) {
   const d = delegacoes.find((x) => x.id === e.delegacaoId)
-  if (!d || !DELEGACAO_ABERTA.includes(d.estado)) return
+  if (!d || !OPEN_DELEGATION.includes(d.estado)) return
   Object.assign(d, estado === 'completed' ? { estado, resultado: texto } : { estado, erro: texto }, {
     atualizadoEm: agora(),
   })

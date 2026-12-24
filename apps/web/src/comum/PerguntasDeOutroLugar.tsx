@@ -1,4 +1,4 @@
-import type { ItemCaixa } from '@broto/tipos'
+import type { InboxItem } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { vai } from '../cliente/rota'
@@ -7,7 +7,7 @@ import { Botao } from '../primitivas/base'
 import { faltaPara } from '../primitivas/faltaPara'
 import { useT } from './i18n'
 
-export function AcaoNaCaixa({ acao }: { acao: NonNullable<ItemCaixa['acao']> }) {
+export function AcaoNaCaixa({ acao }: { acao: NonNullable<InboxItem['acao']> }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [marcadas, setMarcadas] = useState<number[]>([])

@@ -114,7 +114,7 @@ blocked.
   patches she cites. We have 9 `requestAnimationFrame` on the web: some are legitimate animation (the
   mascot), so the rule excludes `packages/mascote` and `ui/Broto.tsx`.
 - **`arquivo-grande`**: a size rule (for example 800 lines) with a ratchet. The contract engine
-  today counts pattern occurrences; counting lines needs a new `tipo` in `packages/tipos/src/contrato.ts`.
+  today counts pattern occurrences; counting lines needs a new `tipo` in `packages/tipos/src/contract.ts`.
 
 ### 2. Rule proof and exceptions with a deadline (low cost, in the contract engine)
 

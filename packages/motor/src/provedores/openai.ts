@@ -1,4 +1,4 @@
-import type { Idioma } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { buscaSegura, type OpcoesRede } from '../destinoSeguro'
 import { classificaHttp } from '../erroDeConta'
@@ -7,7 +7,7 @@ import type { Chamada, Pedido, Provedor, Resposta, Turno } from '../historico'
 export function openai(
   base: string,
   chave?: string,
-  opcoes: { local?: boolean; rede?: OpcoesRede; idioma?: Idioma } = {},
+  opcoes: { local?: boolean; rede?: OpcoesRede; idioma?: WorkspaceLanguage } = {},
 ): Provedor {
   const { t } = tradutorNucleo(opcoes.idioma)
   return {

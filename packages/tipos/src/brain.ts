@@ -1,29 +1,29 @@
-import { traduz } from './i18n'
+import { translate } from './i18n'
 import type { Id } from './id'
-import type { PaginaWiki } from './memoria'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
+import type { WikiPage } from './memory'
 
-export interface SecaoModelo {
+export interface ModelSection {
   titulo: string
   dica: string
 }
 
-export type Escrita = 'livre' | 'revisao' | 'pessoas'
+export type Writing = 'livre' | 'revisao' | 'pessoas'
 
-export interface TipoNota {
+export interface NoteType {
   id: string
   nome: string
   descricao: string
   icone: string
   cor: string
-  secoes: SecaoModelo[]
-  escrita: Escrita
+  secoes: ModelSection[]
+  escrita: Writing
   revisarDias: number | null
   modelo: string
 }
 
-export interface RegrasCerebro {
-  tipos: TipoNota[]
+export interface BrainRules {
+  tipos: NoteType[]
   modelos: string[]
   nuncaGuardar: string[]
   lerAntes: boolean
@@ -31,21 +31,20 @@ export interface RegrasCerebro {
   orcamento: number
 }
 
-const secao = (chave: string): SecaoModelo =>
-  comTextos({}, { titulo: `${chave}.title`, dica: `${chave}.hint` })
+const section = (key: string): ModelSection => withTexts({}, { titulo: `${key}.title`, dica: `${key}.hint` })
 
-type TipoBruto = Omit<TipoNota, 'nome' | 'descricao'>
+type RawType = Omit<NoteType, 'nome' | 'descricao'>
 
-const comNomes = (t: TipoBruto): TipoNota =>
-  comTextos(t, { nome: `brain.${t.id}.name`, descricao: `brain.${t.id}.description` })
+const withNames = (t: RawType): NoteType =>
+  withTexts(t, { nome: `brain.${t.id}.name`, descricao: `brain.${t.id}.description` })
 
-const TIPOS_GERAL: TipoNota[] = (
+const GENERAL_TYPES: NoteType[] = (
   [
     {
       id: 'empresa',
       icone: 'grade',
       cor: 'ouro',
-      secoes: [secao('brain.empresa.s1'), secao('brain.empresa.s2'), secao('brain.empresa.s3')],
+      secoes: [section('brain.empresa.s1'), section('brain.empresa.s2'), section('brain.empresa.s3')],
       escrita: 'pessoas',
       revisarDias: 180,
       modelo: 'geral',
@@ -55,10 +54,10 @@ const TIPOS_GERAL: TipoNota[] = (
       icone: 'tarefas',
       cor: 'bleu',
       secoes: [
-        secao('brain.processo.s1'),
-        secao('brain.processo.s2'),
-        secao('brain.processo.s3'),
-        secao('brain.processo.s4'),
+        section('brain.processo.s1'),
+        section('brain.processo.s2'),
+        section('brain.processo.s3'),
+        section('brain.processo.s4'),
       ],
       escrita: 'revisao',
       revisarDias: 120,
@@ -69,10 +68,10 @@ const TIPOS_GERAL: TipoNota[] = (
       icone: 'regras',
       cor: 'rose',
       secoes: [
-        secao('brain.regra.s1'),
-        secao('brain.regra.s2'),
-        secao('brain.regra.s3'),
-        secao('brain.regra.s4'),
+        section('brain.regra.s1'),
+        section('brain.regra.s2'),
+        section('brain.regra.s3'),
+        section('brain.regra.s4'),
       ],
       escrita: 'revisao',
       revisarDias: 180,
@@ -83,10 +82,10 @@ const TIPOS_GERAL: TipoNota[] = (
       icone: 'bandeira',
       cor: 'violet',
       secoes: [
-        secao('brain.decisao.s1'),
-        secao('brain.decisao.s2'),
-        secao('brain.decisao.s3'),
-        secao('brain.decisao.s4'),
+        section('brain.decisao.s1'),
+        section('brain.decisao.s2'),
+        section('brain.decisao.s3'),
+        section('brain.decisao.s4'),
       ],
       escrita: 'revisao',
       revisarDias: null,
@@ -96,7 +95,7 @@ const TIPOS_GERAL: TipoNota[] = (
       id: 'cliente',
       icone: 'pessoas',
       cor: 'turquoise',
-      secoes: [secao('brain.cliente.s1'), secao('brain.cliente.s2'), secao('brain.cliente.s3')],
+      secoes: [section('brain.cliente.s1'), section('brain.cliente.s2'), section('brain.cliente.s3')],
       escrita: 'revisao',
       revisarDias: 90,
       modelo: 'geral',
@@ -105,7 +104,7 @@ const TIPOS_GERAL: TipoNota[] = (
       id: 'licao',
       icone: 'aviso',
       cor: 'orange',
-      secoes: [secao('brain.licao.s1'), secao('brain.licao.s2'), secao('brain.licao.s3')],
+      secoes: [section('brain.licao.s1'), section('brain.licao.s2'), section('brain.licao.s3')],
       escrita: 'livre',
       revisarDias: null,
       modelo: 'geral',
@@ -114,21 +113,25 @@ const TIPOS_GERAL: TipoNota[] = (
       id: 'glossario',
       icone: 'wiki',
       cor: 'vert',
-      secoes: [secao('brain.glossario.s1'), secao('brain.glossario.s2')],
+      secoes: [section('brain.glossario.s1'), section('brain.glossario.s2')],
       escrita: 'livre',
       revisarDias: null,
       modelo: 'geral',
     },
-  ] satisfies TipoBruto[]
-).map(comNomes)
+  ] satisfies RawType[]
+).map(withNames)
 
-const TIPOS_DEV: TipoNota[] = (
+const DEV_TYPES: NoteType[] = (
   [
     {
       id: 'arquitetura',
       icone: 'pilha',
       cor: 'bleu',
-      secoes: [secao('brain.arquitetura.s1'), secao('brain.arquitetura.s2'), secao('brain.arquitetura.s3')],
+      secoes: [
+        section('brain.arquitetura.s1'),
+        section('brain.arquitetura.s2'),
+        section('brain.arquitetura.s3'),
+      ],
       escrita: 'revisao',
       revisarDias: 120,
       modelo: 'desenvolvimento',
@@ -138,11 +141,11 @@ const TIPOS_DEV: TipoNota[] = (
       icone: 'grade',
       cor: 'violet',
       secoes: [
-        secao('brain.dominio.s1'),
-        secao('brain.dominio.s2'),
-        secao('brain.dominio.s3'),
-        secao('brain.dominio.s4'),
-        secao('brain.dominio.s5'),
+        section('brain.dominio.s1'),
+        section('brain.dominio.s2'),
+        section('brain.dominio.s3'),
+        section('brain.dominio.s4'),
+        section('brain.dominio.s5'),
       ],
       escrita: 'revisao',
       revisarDias: 120,
@@ -153,10 +156,10 @@ const TIPOS_DEV: TipoNota[] = (
       icone: 'tomada',
       cor: 'turquoise',
       secoes: [
-        secao('brain.integracao.s1'),
-        secao('brain.integracao.s2'),
-        secao('brain.integracao.s3'),
-        secao('brain.integracao.s4'),
+        section('brain.integracao.s1'),
+        section('brain.integracao.s2'),
+        section('brain.integracao.s3'),
+        section('brain.integracao.s4'),
       ],
       escrita: 'revisao',
       revisarDias: 120,
@@ -166,7 +169,7 @@ const TIPOS_DEV: TipoNota[] = (
       id: 'ambiente',
       icone: 'ajustes',
       cor: 'ambre',
-      secoes: [secao('brain.ambiente.s1'), secao('brain.ambiente.s2'), secao('brain.ambiente.s3')],
+      secoes: [section('brain.ambiente.s1'), section('brain.ambiente.s2'), section('brain.ambiente.s3')],
       escrita: 'revisao',
       revisarDias: 90,
       modelo: 'desenvolvimento',
@@ -175,7 +178,7 @@ const TIPOS_DEV: TipoNota[] = (
       id: 'padrao',
       icone: 'regras',
       cor: 'vert',
-      secoes: [secao('brain.padrao.s1'), secao('brain.padrao.s2'), secao('brain.padrao.s3')],
+      secoes: [section('brain.padrao.s1'), section('brain.padrao.s2'), section('brain.padrao.s3')],
       escrita: 'revisao',
       revisarDias: 180,
       modelo: 'desenvolvimento',
@@ -184,7 +187,12 @@ const TIPOS_DEV: TipoNota[] = (
       id: 'adr',
       icone: 'bandeira',
       cor: 'violet',
-      secoes: [secao('brain.adr.s1'), secao('brain.adr.s2'), secao('brain.adr.s3'), secao('brain.adr.s4')],
+      secoes: [
+        section('brain.adr.s1'),
+        section('brain.adr.s2'),
+        section('brain.adr.s3'),
+        section('brain.adr.s4'),
+      ],
       escrita: 'revisao',
       revisarDias: null,
       modelo: 'desenvolvimento',
@@ -193,7 +201,12 @@ const TIPOS_DEV: TipoNota[] = (
       id: 'bug',
       icone: 'aviso',
       cor: 'rose',
-      secoes: [secao('brain.bug.s1'), secao('brain.bug.s2'), secao('brain.bug.s3'), secao('brain.bug.s4')],
+      secoes: [
+        section('brain.bug.s1'),
+        section('brain.bug.s2'),
+        section('brain.bug.s3'),
+        section('brain.bug.s4'),
+      ],
       escrita: 'livre',
       revisarDias: null,
       modelo: 'desenvolvimento',
@@ -203,10 +216,10 @@ const TIPOS_DEV: TipoNota[] = (
       icone: 'pilha',
       cor: 'orange',
       secoes: [
-        secao('brain.divida.s1'),
-        secao('brain.divida.s2'),
-        secao('brain.divida.s3'),
-        secao('brain.divida.s4'),
+        section('brain.divida.s1'),
+        section('brain.divida.s2'),
+        section('brain.divida.s3'),
+        section('brain.divida.s4'),
       ],
       escrita: 'livre',
       revisarDias: 90,
@@ -217,31 +230,31 @@ const TIPOS_DEV: TipoNota[] = (
       icone: 'terminal',
       cor: 'ambre',
       secoes: [
-        secao('brain.runbook.s1'),
-        secao('brain.runbook.s2'),
-        secao('brain.runbook.s3'),
-        secao('brain.runbook.s4'),
+        section('brain.runbook.s1'),
+        section('brain.runbook.s2'),
+        section('brain.runbook.s3'),
+        section('brain.runbook.s4'),
       ],
       escrita: 'revisao',
       revisarDias: 90,
       modelo: 'desenvolvimento',
     },
-  ] satisfies TipoBruto[]
-).map(comNomes)
+  ] satisfies RawType[]
+).map(withNames)
 
-export const MODELOS_CEREBRO: Record<string, { nome: string; descricao: string; tipos: TipoNota[] }> = {
-  geral: comTextos(
-    { tipos: TIPOS_GERAL },
+export const BRAIN_MODELS: Record<string, { nome: string; descricao: string; tipos: NoteType[] }> = {
+  geral: withTexts(
+    { tipos: GENERAL_TYPES },
     { nome: 'brain.model.geral.name', descricao: 'brain.model.geral.description' },
   ),
-  desenvolvimento: comTextos(
-    { tipos: TIPOS_DEV },
+  desenvolvimento: withTexts(
+    { tipos: DEV_TYPES },
     { nome: 'brain.model.desenvolvimento.name', descricao: 'brain.model.desenvolvimento.description' },
   ),
 }
 
-export const REGRAS_CEREBRO_PADRAO: RegrasCerebro = {
-  tipos: TIPOS_GERAL,
+export const DEFAULT_BRAIN_RULES: BrainRules = {
+  tipos: GENERAL_TYPES,
   modelos: ['geral'],
   nuncaGuardar: [],
   lerAntes: true,
@@ -249,7 +262,7 @@ export const REGRAS_CEREBRO_PADRAO: RegrasCerebro = {
   orcamento: 6000,
 }
 
-export const TIPO_SOLTO: TipoNota = comTextos(
+export const LOOSE_TYPE: NoteType = withTexts(
   {
     id: 'nota',
     icone: 'wiki',
@@ -262,19 +275,18 @@ export const TIPO_SOLTO: TipoNota = comTextos(
   { nome: 'brain.loose.name', descricao: 'brain.loose.description' },
 )
 
-export const tipoDe = (regras: RegrasCerebro, id: string) =>
-  regras.tipos.find((t) => t.id === id) ?? TIPO_SOLTO
+export const typeOf = (rules: BrainRules, id: string) => rules.tipos.find((t) => t.id === id) ?? LOOSE_TYPE
 
-export function aplicaModelo(regras: RegrasCerebro, modelo: string): RegrasCerebro {
-  const m = MODELOS_CEREBRO[modelo]
-  if (!m) return regras
-  const novos = m.tipos.filter((t) => !regras.tipos.some((x) => x.id === t.id))
-  return { ...regras, tipos: [...regras.tipos, ...novos], modelos: [...new Set([...regras.modelos, modelo])] }
+export function applyModel(rules: BrainRules, model: string): BrainRules {
+  const m = BRAIN_MODELS[model]
+  if (!m) return rules
+  const fresh = m.tipos.filter((t) => !rules.tipos.some((x) => x.id === t.id))
+  return { ...rules, tipos: [...rules.tipos, ...fresh], modelos: [...new Set([...rules.modelos, model])] }
 }
 
-export const corpoModelo = (t: TipoNota) => t.secoes.map((x) => `## ${x.titulo}\n\n`).join('')
+export const modelBody = (t: NoteType) => t.secoes.map((x) => `## ${x.titulo}\n\n`).join('')
 
-const PADROES_SENSIVEIS: [RegExp, string][] = [
+const SENSITIVE_PATTERNS: [RegExp, string][] = [
   [/\b(sk|pk|rk)[-_](live|test|proj|ant)?[-_]?[A-Za-z0-9]{16,}/, 'looks like an API key'],
   [/\bgh[pousr]_[A-Za-z0-9]{20,}/, 'looks like a GitHub token'],
   [/\bAKIA[0-9A-Z]{16}\b/, 'looks like an AWS key'],
@@ -286,131 +298,128 @@ const PADROES_SENSIVEIS: [RegExp, string][] = [
 ]
 
 const luhn = (n: string) => {
-  let soma = 0
+  let sum = 0
   for (let i = 0; i < n.length; i++) {
     let d = Number(n[n.length - 1 - i])
     if (i % 2) {
       d *= 2
       if (d > 9) d -= 9
     }
-    soma += d
+    sum += d
   }
-  return soma % 10 === 0
+  return sum % 10 === 0
 }
 
-export function confereSensivel(texto: string, proibidas: string[] = []): string[] {
-  const motivos = PADROES_SENSIVEIS.filter(([r]) => r.test(texto)).map(([, m]) => m)
-  for (const m of texto.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) {
+export function checkSensitive(text: string, forbidden: string[] = []): string[] {
+  const reasons = SENSITIVE_PATTERNS.filter(([r]) => r.test(text)).map(([, m]) => m)
+  for (const m of text.matchAll(/\b(?:\d[ -]?){13,19}\b/g)) {
     const n = m[0].replace(/\D/g, '')
     if (n.length >= 13 && luhn(n)) {
-      motivos.push('looks like a card number')
+      reasons.push('looks like a card number')
       break
     }
   }
-  const baixo = texto.toLowerCase()
-  for (const p of proibidas) {
+  const low = text.toLowerCase()
+  for (const p of forbidden) {
     const t = p.trim().toLowerCase()
-    if (t && baixo.includes(t)) motivos.push(`mentions "${p.trim()}", which the team does not keep here`)
+    if (t && low.includes(t)) reasons.push(`mentions "${p.trim()}", which the team does not keep here`)
   }
-  return [...new Set(motivos)]
+  return [...new Set(reasons)]
 }
 
-export interface SecaoNota {
+export interface NoteSection {
   titulo: string
   texto: string
 }
 
-export function secoesDe(corpo: string): SecaoNota[] {
-  const out: SecaoNota[] = []
-  let atual: SecaoNota = { titulo: traduz('brain.opening'), texto: '' }
-  let abertura = true
-  for (const linha of corpo.split('\n')) {
-    const m = linha.match(/^##\s+(.+?)\s*$/)
+export function sectionsOf(body: string): NoteSection[] {
+  const out: NoteSection[] = []
+  let current: NoteSection = { titulo: translate('brain.opening'), texto: '' }
+  let opening = true
+  for (const line of body.split('\n')) {
+    const m = line.match(/^##\s+(.+?)\s*$/)
     if (m) {
-      if (atual.texto.trim() || !abertura) out.push(atual)
-      atual = { titulo: m[1] ?? '', texto: '' }
-      abertura = false
-    } else atual.texto += `${linha}\n`
+      if (current.texto.trim() || !opening) out.push(current)
+      current = { titulo: m[1] ?? '', texto: '' }
+      opening = false
+    } else current.texto += `${line}\n`
   }
-  if (atual.texto.trim() || !abertura) out.push(atual)
+  if (current.texto.trim() || !opening) out.push(current)
   return out.map((x) => ({ ...x, texto: x.texto.trim() }))
 }
 
-const semAcento = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const withoutAccent = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export const achaSecao = (corpo: string, nome: string) =>
-  secoesDe(corpo).find((x) => semAcento(x.titulo).includes(semAcento(nome.trim())))
+export const findSection = (body: string, name: string) =>
+  sectionsOf(body).find((x) => withoutAccent(x.titulo).includes(withoutAccent(name.trim())))
 
-export function completaSecoes(corpo: string, t: TipoNota): string {
-  const tem = secoesDe(corpo).map((x) => semAcento(x.titulo))
-  const faltam = t.secoes.filter((x) => !tem.includes(semAcento(x.titulo)))
-  if (!faltam.length) return corpo
-  return `${corpo.trimEnd()}\n\n${faltam.map((x) => `## ${x.titulo}\n\n`).join('')}`.trimStart()
+export function completeSections(body: string, t: NoteType): string {
+  const has = sectionsOf(body).map((x) => withoutAccent(x.titulo))
+  const miss = t.secoes.filter((x) => !has.includes(withoutAccent(x.titulo)))
+  if (!miss.length) return body
+  return `${body.trimEnd()}\n\n${miss.map((x) => `## ${x.titulo}\n\n`).join('')}`.trimStart()
 }
 
-export function linksDe(corpo: string): string[] {
+export function linksOf(body: string): string[] {
   const out = new Set<string>()
-  for (const m of corpo.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
-    const alvo = m[1]?.trim().split('/').pop()
-    if (alvo) out.add(semAcento(alvo).replace(/\s+/g, '-'))
+  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]/g)) {
+    const target = m[1]?.trim().split('/').pop()
+    if (target) out.add(withoutAccent(target).replace(/\s+/g, '-'))
   }
   return [...out]
 }
 
-export function cortaNoOrcamento(texto: string, orcamento: number): { texto: string; cortou: boolean } {
-  if (texto.length <= orcamento) return { texto, cortou: false }
-  const pedaco = texto.slice(0, orcamento)
-  const fim = pedaco.lastIndexOf('\n\n')
-  return { texto: (fim > orcamento * 0.6 ? pedaco.slice(0, fim) : pedaco).trimEnd(), cortou: true }
+export function cutInBudget(text: string, budget: number): { texto: string; cortou: boolean } {
+  if (text.length <= budget) return { texto: text, cortou: false }
+  const piece = text.slice(0, budget)
+  const end = piece.lastIndexOf('\n\n')
+  return { texto: (end > budget * 0.6 ? piece.slice(0, end) : piece).trimEnd(), cortou: true }
 }
 
-export const tokensDe = (texto: string) => Math.ceil(texto.length / 4)
+export const tokensOf = (text: string) => Math.ceil(text.length / 4)
 
-const termos = (consulta: string) =>
-  semAcento(consulta)
+const terms = (query: string) =>
+  withoutAccent(query)
     .split(/[^a-z0-9]+/)
     .filter((x) => x.length > 1)
 
-export function pontuaNota(
-  n: Pick<PaginaWiki, 'titulo' | 'resumo' | 'tags' | 'corpo'>,
-  consulta: string,
-): number {
-  const ts = termos(consulta)
+export function scoreNote(n: Pick<WikiPage, 'titulo' | 'resumo' | 'tags' | 'corpo'>, query: string): number {
+  const ts = terms(query)
   if (!ts.length) return 0
-  const campos: [string, number][] = [
-    [semAcento(n.titulo), 5],
-    [semAcento(n.resumo), 3],
-    [semAcento(n.tags.join(' ')), 3],
-    [semAcento(n.corpo), 1],
+  const fields: [string, number][] = [
+    [withoutAccent(n.titulo), 5],
+    [withoutAccent(n.resumo), 3],
+    [withoutAccent(n.tags.join(' ')), 3],
+    [withoutAccent(n.corpo), 1],
   ]
   let total = 0
-  let achados = 0
+  let findings = 0
   for (const t of ts) {
-    let deste = 0
-    for (const [c, peso] of campos) {
-      const vezes = c.split(t).length - 1
-      if (vezes) deste += peso * Math.min(3, vezes)
+    let ofThis = 0
+    for (const [c, weight] of fields) {
+      const times = c.split(t).length - 1
+      if (times) ofThis += weight * Math.min(3, times)
     }
-    if (deste) achados++
-    total += deste
+    if (ofThis) findings++
+    total += ofThis
   }
-  return achados ? total * (achados / ts.length) : 0
+  return findings ? total * (findings / ts.length) : 0
 }
 
-export function trechoDe(corpo: string, consulta: string, largura = 160): string {
-  const plano = corpo.replace(/\s+/g, ' ')
-  const base = semAcento(plano)
-  for (const t of termos(consulta)) {
+export function snippetOf(body: string, query: string, width = 160): string {
+  const plan = body.replace(/\s+/g, ' ')
+  const base = withoutAccent(plan)
+  for (const t of terms(query)) {
     const i = base.indexOf(t)
     if (i >= 0) {
-      const de = Math.max(0, i - largura / 3)
-      return `${de > 0 ? '…' : ''}${plano.slice(de, de + largura).trim()}…`
+      const ofOf = Math.max(0, i - width / 3)
+      return `${ofOf > 0 ? '…' : ''}${plan.slice(ofOf, ofOf + width).trim()}…`
     }
   }
   return ''
 }
 
-export interface SaudeCerebro {
+export interface BrainHealth {
   quebrados: { notaId: Id; titulo: string; alvo: string }[]
   semResumo: Id[]
   vencidas: Id[]
@@ -421,42 +430,42 @@ export interface SaudeCerebro {
   total: number
 }
 
-export function saudeDo(notas: PaginaWiki[], regras: RegrasCerebro, agora = Date.now()): SaudeCerebro {
-  const ativas = notas.filter((n) => n.estado !== 'archived')
-  const slugs = new Set(ativas.map((n) => n.slug))
-  const entradas = new Map<string, number>()
-  const quebrados: SaudeCerebro['quebrados'] = []
-  for (const n of ativas) {
-    for (const alvo of linksDe(n.corpo)) {
-      if (!slugs.has(alvo)) quebrados.push({ notaId: n.id, titulo: n.titulo, alvo })
-      else entradas.set(alvo, (entradas.get(alvo) ?? 0) + 1)
+export function healthOf(notes: WikiPage[], rules: BrainRules, now = Date.now()): BrainHealth {
+  const active = notes.filter((n) => n.estado !== 'archived')
+  const slugs = new Set(active.map((n) => n.slug))
+  const inputs = new Map<string, number>()
+  const broken: BrainHealth['quebrados'] = []
+  for (const n of active) {
+    for (const target of linksOf(n.corpo)) {
+      if (!slugs.has(target)) broken.push({ notaId: n.id, titulo: n.titulo, alvo: target })
+      else inputs.set(target, (inputs.get(target) ?? 0) + 1)
     }
   }
-  const vence = (n: PaginaWiki) => {
-    const dias = tipoDe(regras, n.tipo).revisarDias
-    return dias !== null && n.estado === 'active' && agora - n.revisadaEm > dias * 86_400_000
+  const expire = (n: WikiPage) => {
+    const days = typeOf(rules, n.tipo).revisarDias
+    return days !== null && n.estado === 'active' && now - n.revisadaEm > days * 86_400_000
   }
   return {
-    quebrados,
-    semResumo: ativas.filter((n) => n.estado === 'active' && !n.resumo.trim()).map((n) => n.id),
-    vencidas: ativas.filter(vence).map((n) => n.id),
-    orfas: ativas
-      .filter((n) => n.estado === 'active' && !n.fixada && !entradas.get(n.slug) && !linksDe(n.corpo).length)
+    quebrados: broken,
+    semResumo: active.filter((n) => n.estado === 'active' && !n.resumo.trim()).map((n) => n.id),
+    vencidas: active.filter(expire).map((n) => n.id),
+    orfas: active
+      .filter((n) => n.estado === 'active' && !n.fixada && !inputs.get(n.slug) && !linksOf(n.corpo).length)
       .map((n) => n.id),
-    sugeridas: ativas.filter((n) => n.estado === 'suggested').map((n) => n.id),
-    propostas: ativas.filter((n) => n.proposta).map((n) => n.id),
-    vazias: ativas
-      .filter((n) => n.estado === 'active' && secoesDe(n.corpo).every((x) => !x.texto))
+    sugeridas: active.filter((n) => n.estado === 'suggested').map((n) => n.id),
+    propostas: active.filter((n) => n.proposta).map((n) => n.id),
+    vazias: active
+      .filter((n) => n.estado === 'active' && sectionsOf(n.corpo).every((x) => !x.texto))
       .map((n) => n.id),
-    total: ativas.length,
+    total: active.length,
   }
 }
 
 const yamlStr = (v: string) => (/^[\w\- .À-ú]*$/.test(v) && v.trim() === v ? v : JSON.stringify(v))
 
-export function paraMarkdown(n: PaginaWiki, regras: RegrasCerebro): { caminho: string; conteudo: string } {
-  const t = tipoDe(regras, n.tipo)
-  const dia = (x: number) => new Date(x).toISOString().slice(0, 10)
+export function forMarkdown(n: WikiPage, rules: BrainRules): { caminho: string; conteudo: string } {
+  const t = typeOf(rules, n.tipo)
+  const day = (x: number) => new Date(x).toISOString().slice(0, 10)
   const fm = [
     '---',
     `title: ${yamlStr(n.titulo)}`,
@@ -464,20 +473,20 @@ export function paraMarkdown(n: PaginaWiki, regras: RegrasCerebro): { caminho: s
     `status: ${n.estado === 'active' ? 'active' : n.estado === 'suggested' ? 'draft' : 'deprecated'}`,
     `summary: ${yamlStr(n.resumo)}`,
     `tags: [${n.tags.map(yamlStr).join(', ')}]`,
-    `created: ${dia(n.criadoEm)}`,
-    `updated: ${dia(n.atualizadoEm)}`,
-    `reviewed: ${dia(n.revisadaEm)}`,
+    `created: ${day(n.criadoEm)}`,
+    `updated: ${day(n.atualizadoEm)}`,
+    `reviewed: ${day(n.revisadaEm)}`,
     ...(n.sempre ? ['always: true'] : []),
     '---',
     '',
   ].join('\n')
   return {
-    caminho: `${semAcento(t.id).replace(/[^a-z0-9]+/g, '-')}/${n.slug}.md`,
+    caminho: `${withoutAccent(t.id).replace(/[^a-z0-9]+/g, '-')}/${n.slug}.md`,
     conteudo: `${fm}# ${n.titulo}\n\n${n.corpo}\n`,
   }
 }
 
-export interface NotaImportada {
+export interface ImportedNote {
   slug: string
   titulo: string
   tipo: string
@@ -487,75 +496,75 @@ export interface NotaImportada {
   sempre: boolean
 }
 
-export function deMarkdown(caminho: string, texto: string, regras: RegrasCerebro): NotaImportada {
-  let corpo = texto.replace(/\r\n/g, '\n')
+export function ofMarkdown(path: string, text: string, rules: BrainRules): ImportedNote {
+  let body = text.replace(/\r\n/g, '\n')
   const fm: Record<string, string> = {}
-  const m = corpo.match(/^---\n([\s\S]*?)\n---\n?/)
+  const m = body.match(/^---\n([\s\S]*?)\n---\n?/)
   if (m) {
-    for (const linha of (m[1] ?? '').split('\n')) {
-      const kv = linha.match(/^([\w-]+):\s*(.*)$/)
+    for (const line of (m[1] ?? '').split('\n')) {
+      const kv = line.match(/^([\w-]+):\s*(.*)$/)
       if (kv?.[1]) fm[kv[1]] = (kv[2] ?? '').trim()
     }
-    corpo = corpo.slice(m[0].length)
+    body = body.slice(m[0].length)
   }
-  const tira = (v = '') => v.replace(/^["']|["']$/g, '')
-  const h1 = corpo.match(/^#\s+(.+)\n+/)
-  const arquivo = caminho.split('/').pop()?.replace(/\.md$/i, '') ?? 'nota'
-  const titulo = tira(fm.title) || h1?.[1]?.trim() || arquivo
-  if (h1 && h1[1]?.trim() === titulo) corpo = corpo.slice(h1[0].length)
-  const pasta = semAcento(caminho.split('/').slice(-2, -1)[0] ?? '')
-  const tipo =
-    regras.tipos.find((t) => t.id === tira(fm.type))?.id ??
-    regras.tipos.find(
-      (t) => pasta && (pasta.includes(t.id) || pasta.includes(semAcento(t.nome).split(' ')[0] ?? '_')),
+  const take = (v = '') => v.replace(/^["']|["']$/g, '')
+  const h1 = body.match(/^#\s+(.+)\n+/)
+  const file = path.split('/').pop()?.replace(/\.md$/i, '') ?? 'nota'
+  const title = take(fm.title) || h1?.[1]?.trim() || file
+  if (h1 && h1[1]?.trim() === title) body = body.slice(h1[0].length)
+  const folder = withoutAccent(path.split('/').slice(-2, -1)[0] ?? '')
+  const type =
+    rules.tipos.find((t) => t.id === take(fm.type))?.id ??
+    rules.tipos.find(
+      (t) => folder && (folder.includes(t.id) || folder.includes(withoutAccent(t.nome).split(' ')[0] ?? '_')),
     )?.id ??
     'nota'
   const tags = (fm.tags ?? '')
     .replace(/^\[|\]$/g, '')
     .split(',')
-    .map((x) => tira(x.trim()))
+    .map((x) => take(x.trim()))
     .filter(Boolean)
   return {
     slug:
-      semAcento(arquivo)
+      withoutAccent(file)
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || 'nota',
-    titulo,
-    tipo,
-    resumo: tira(fm.summary ?? fm.description ?? ''),
+    titulo: title,
+    tipo: type,
+    resumo: take(fm.summary ?? fm.description ?? ''),
     tags,
-    corpo: corpo.trim(),
-    sempre: tira(fm.always) === 'true',
+    corpo: body.trim(),
+    sempre: take(fm.always) === 'true',
   }
 }
 
-export const LIMITE_SEMPRE = 16_000
+export const ALWAYS_LIMIT = 16_000
 
-export function regrasSempre(
-  notas: PaginaWiki[],
-  setorId?: Id | null,
-  limite = LIMITE_SEMPRE,
-): { entram: PaginaWiki[]; cortadas: PaginaWiki[] } {
-  const vale = notas
+export function alwaysRules(
+  notes: WikiPage[],
+  departmentId?: Id | null,
+  limit = ALWAYS_LIMIT,
+): { entram: WikiPage[]; cortadas: WikiPage[] } {
+  const valid = notes
     .filter((n) => n.sempre && n.estado === 'active')
-    .filter((n) => setorId === undefined || !n.setorId || n.setorId === setorId)
+    .filter((n) => departmentId === undefined || !n.setorId || n.setorId === departmentId)
     .sort((a, b) => Number(Boolean(a.setorId)) - Number(Boolean(b.setorId)) || a.criadoEm - b.criadoEm)
-  const entram: PaginaWiki[] = []
-  const cortadas: PaginaWiki[] = []
-  let usado = 0
-  for (const n of vale) {
-    const custo = n.titulo.length + n.corpo.length
-    if (!cortadas.length && usado + custo <= limite) {
-      entram.push(n)
-      usado += custo
-    } else cortadas.push(n)
+  const enter: WikiPage[] = []
+  const cut: WikiPage[] = []
+  let used = 0
+  for (const n of valid) {
+    const cost = n.titulo.length + n.corpo.length
+    if (!cut.length && used + cost <= limit) {
+      enter.push(n)
+      used += cost
+    } else cut.push(n)
   }
-  return { entram, cortadas }
+  return { entram: enter, cortadas: cut }
 }
 
-export type MudancaDaNota = Partial<
+export type NoteChange = Partial<
   Pick<
-    PaginaWiki,
+    WikiPage,
     'titulo' | 'corpo' | 'slug' | 'fixada' | 'sempre' | 'tipo' | 'resumo' | 'tags' | 'setorId'
   > & {
     estado: 'active' | 'archived'

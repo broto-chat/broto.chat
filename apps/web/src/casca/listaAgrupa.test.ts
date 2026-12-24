@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import type { Agente, Conversa, Setor } from '@broto/tipos'
+import type { Agent, Conversation, Department } from '@broto/tipos'
 import { agrupa, podeAgruparPorSetor, setorDoCanal } from './listaAgrupa'
 
-const agente = (id: string, setorId: string | null) => ({ id, setorId }) as Agente
-const canal = (id: string) => ({ id, tipo: 'channel' }) as Conversa
-const setor = (id: string, nome: string, ordem: number) => ({ id, nome, ordem, cor: 'bleu' }) as Setor
+const agente = (id: string, setorId: string | null) => ({ id, setorId }) as Agent
+const canal = (id: string) => ({ id, tipo: 'channel' }) as Conversation
+const setor = (id: string, nome: string, ordem: number) => ({ id, nome, ordem, cor: 'bleu' }) as Department
 
 const rui = agente('rui', 'eng')
 const max = agente('max', 'prod')

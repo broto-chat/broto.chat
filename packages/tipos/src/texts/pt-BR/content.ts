@@ -1,6 +1,6 @@
-import type { conteudo as en } from '../en/conteudo'
+import type { conteudo as en } from '../en/content'
 
-export const conteudo: Record<keyof typeof en, string> = {
+export const content: Record<keyof typeof en, string> = {
   'brain.empresa.name': 'Empresa',
   'brain.empresa.description': 'Quem somos, o que vendemos, para quem, e como falamos',
   'brain.empresa.s1.title': 'Resumo',

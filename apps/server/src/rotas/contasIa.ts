@@ -1,6 +1,6 @@
 import { binDoCodex } from '@broto/config'
 import { descobreRuntimes, testaCapacidade } from '@broto/motor'
-import type { ContaIa, Id } from '@broto/tipos'
+import type { AiAccount, Id } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {
@@ -193,14 +193,14 @@ export function rotas({
         name: repetida.apelido,
       })
     }
-    let conta: ContaIa
+    let conta: AiAccount
     if (feita.contaId) {
       conta = db.atualizaContaIa(feita.contaId, {
         estado: 'active',
         limiteAte: null,
         ...(email ? { email } : {}),
         ...(feita.status.plano ? { plano: feita.status.plano } : {}),
-      }) as ContaIa
+      }) as AiAccount
       eventoConta(c, 'conta_ia.entrou', `Signed in again to the Claude account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || (email ? `Claude ${email.split('@')[0]}` : 'Claude')

@@ -175,7 +175,7 @@ describe('boundaries between folders of an app', () => {
   })
 
   test('a types domain file does not import the index, in any way', () => {
-    const voz = 'packages/tipos/src/voz.ts'
+    const voz = 'packages/tipos/src/voice.ts'
     expect(pegos(voz, "import type { Id } from './index'")).toEqual(['dominio-nao-importa-index'])
     expect(pegos(voz, "import type { Id } from '.'")).toEqual(['dominio-nao-importa-index'])
     expect(pegos(voz, "import type { Id } from './id'")).toEqual([])

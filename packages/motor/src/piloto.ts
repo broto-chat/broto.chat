@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
-import type { AlvoPiloto, FuncaoDoMapa, PassoPiloto } from '@broto/tipos/contrato'
+import type { MapFunction, PilotStep, PilotTarget } from '@broto/tipos/contract'
 import { abreChrome, achaChrome, type Cdp, enderecoDaRota } from './explorador'
 
 export interface OpcoesNavegador {
@@ -31,8 +31,8 @@ export interface ResultadoPilotagem {
 
 export interface OpcoesDesempenho extends OpcoesNavegador {
   rodadas: number
-  abertura: { rota: string; pronta: AlvoPiloto }
-  conversaLonga: { rota: string; campo: AlvoPiloto; teclas: number }
+  abertura: { rota: string; pronta: PilotTarget }
+  conversaLonga: { rota: string; campo: PilotTarget; teclas: number }
 }
 
 export interface RodadaDesempenho {
@@ -56,7 +56,7 @@ export const baseDoEndereco = (o: OpcoesNavegador) =>
     ? o.endereco
     : `file://${isAbsolute(o.endereco) ? o.endereco : join(o.raiz ?? process.cwd(), o.endereco)}`
 
-export const descrevePasso = (p: PassoPiloto): string => {
+export const descrevePasso = (p: PilotStep): string => {
   if ('clicar' in p) return `click ${descreveAlvo(p.clicar)}`
   if ('digitar' in p) return `type "${p.digitar}" in ${descreveAlvo(p.em)}`
   if ('tecla' in p) return `press ${p.tecla}`
@@ -64,7 +64,7 @@ export const descrevePasso = (p: PassoPiloto): string => {
   return `screenshot ${p.retrato}`
 }
 
-export const descreveAlvo = (a: AlvoPiloto): string => {
+export const descreveAlvo = (a: PilotTarget): string => {
   if ('papel' in a) return a.nome ? `${a.papel} "${a.nome}"` : a.papel
   if ('rotulo' in a) return `label "${a.rotulo}"`
   if ('acao' in a) return `data-acao "${a.acao}"`
@@ -95,12 +95,12 @@ const ACHA = `(alvo) => {
     if (pai) l.push(pai.innerText)
     return l.map(limpa).filter(Boolean)
   }
-  const melhor = (els, nomesDe, procurado) => {
+  const melhor = (els, namesOf, procurado) => {
     const p = limpa(procurado)
     const vis = els.filter(visivel)
     if (!p) return vis[0] || null
     for (const casa of [(n) => n === p, (n) => n.startsWith(p), (n) => n.includes(p)]) {
-      const achado = vis.find((el) => nomesDe(el).some(casa))
+      const achado = vis.find((el) => namesOf(el).some(casa))
       if (achado) return achado
     }
     return null
@@ -124,7 +124,7 @@ const ACHA = `(alvo) => {
   return el
 }`
 
-const noPiloto = (alvo: AlvoPiloto) => `(() => {
+const noPiloto = (alvo: PilotTarget) => `(() => {
   for (const x of document.querySelectorAll('[data-piloto]')) x.removeAttribute('data-piloto')
   const el = (${ACHA})(${JSON.stringify(alvo)})
   if (!el) return null
@@ -155,7 +155,7 @@ const ASSENTA = `new Promise((ok) => {
   })
 })`
 
-const OBSERVA_PRONTA = (alvo: AlvoPiloto) => `(() => {
+const OBSERVA_PRONTA = (alvo: PilotTarget) => `(() => {
   const acha = ${ACHA}
   const alvo = ${JSON.stringify(alvo)}
   const confere = () => {
@@ -211,7 +211,7 @@ async function avalia<T>(cdp: Cdp, expressao: string, esperaPromessa = false): P
 
 export const assenta = (cdp: Cdp) => avalia<number>(cdp, ASSENTA, true)
 
-export async function achaAlvo(cdp: Cdp, alvo: AlvoPiloto, ms = ESPERA_ALVO_MS) {
+export async function achaAlvo(cdp: Cdp, alvo: PilotTarget, ms = ESPERA_ALVO_MS) {
   const fim = Date.now() + ms
   for (;;) {
     const ponto = await avalia<{ x: number; y: number } | null>(cdp, noPiloto(alvo))
@@ -317,7 +317,7 @@ export const rotaAtual = (href: string, rotaDaPagina?: string | null) => {
 }
 
 export async function pilota(
-  o: OpcoesNavegador & { funcao: FuncaoDoMapa; saida: string },
+  o: OpcoesNavegador & { funcao: MapFunction; saida: string },
 ): Promise<ResultadoPilotagem> {
   const pil = o.funcao.pilotagem
   if (!pil) throw new Error(`the function ${o.funcao.id} has no piloting in the map`)

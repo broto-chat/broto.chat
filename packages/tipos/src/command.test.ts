@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 import { tmpdir } from 'node:os'
-import { rodaComLimites } from './comando'
+import { runWithLimits } from './command'
 
-const opcoes = { cwd: tmpdir(), env: { PATH: process.env.PATH } }
-const limites = { segundos: 1, maxSaidaKb: 16 }
+const options = { cwd: tmpdir(), env: { PATH: process.env.PATH } }
+const limits = { segundos: 1, maxSaidaKb: 16 }
 
 describe.skipIf(process.platform === 'win32')('rodaComLimites', () => {
   test('cancel kills the whole group, even with a child holding the pipe', async () => {
-    const controle = new AbortController()
-    setTimeout(() => controle.abort(), 200)
-    const r = await rodaComLimites(
+    const control = new AbortController()
+    setTimeout(() => control.abort(), 200)
+    const r = await runWithLimits(
       ['sh', '-c', 'sleep 30; echo x'],
-      { ...opcoes, sinal: controle.signal },
+      { ...options, sinal: control.signal },
       { segundos: 20, maxSaidaKb: 16 },
     )
     expect(r.ms).toBeLessThan(5000)
@@ -21,7 +21,7 @@ describe.skipIf(process.platform === 'win32')('rodaComLimites', () => {
   test('a grandchild that escapes the group and holds the pipe does not trap the result', async () => {
     const script =
       "const p = Bun.spawn(['sleep', '30'], { detached: true, stdout: 'inherit', stderr: 'inherit' }); p.unref(); console.log(p.pid)"
-    const r = await rodaComLimites([process.execPath, '-e', script], opcoes, limites)
+    const r = await runWithLimits([process.execPath, '-e', script], options, limits)
     const pid = Number(r.saida.trim().split('\n')[0])
     if (pid > 0)
       try {

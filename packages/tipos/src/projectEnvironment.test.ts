@@ -1,26 +1,31 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { comPathDoAmbiente, pathDoAmbiente, problemasNoAmbiente, scriptDoAmbiente } from './ambienteDoProjeto'
-import { pastaTemporaria } from './temporaria'
+import {
+  environmentPath,
+  environmentProblems,
+  environmentScript,
+  environmentWithPath,
+} from './projectEnvironment'
+import { temporaryFolder } from './temporary'
 
-const pasta = pastaTemporaria('broto-ambiente-')
-afterAll(() => rmSync(pasta, { recursive: true, force: true }))
+const folder = temporaryFolder('broto-ambiente-')
+afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
-const so = process.platform === 'darwin' ? 'darwin' : 'linux'
-const arq = process.arch === 'arm64' ? 'arm64' : 'x64'
+const only = process.platform === 'darwin' ? 'darwin' : 'linux'
+const file = process.arch === 'arm64' ? 'arm64' : 'x64'
 
-function nodeFalso(dir: string, versao: string) {
+function fakeNode(dir: string, version: string) {
   mkdirSync(join(dir, 'bin'), { recursive: true })
   const node = join(dir, 'bin', 'node')
-  writeFileSync(node, `#!/bin/sh\necho ${versao}\n`)
+  writeFileSync(node, `#!/bin/sh\necho ${version}\n`)
   chmodSync(node, 0o755)
 }
 
-const roda = (script: string, path: string) => {
+const run = (script: string, path: string) => {
   const p = Bun.spawnSync(['sh', '-c', script], {
-    cwd: pasta,
-    env: { PATH: `${path}:/usr/bin:/bin`, HOME: pasta, BROTO_CACHE: join(pasta, 'cache') },
+    cwd: folder,
+    env: { PATH: `${path}:/usr/bin:/bin`, HOME: folder, BROTO_CACHE: join(folder, 'cache') },
     stdout: 'pipe',
     stderr: 'pipe',
   })
@@ -29,52 +34,52 @@ const roda = (script: string, path: string) => {
 
 describe('project environment', () => {
   test('the contract checks the Node version and the steps', () => {
-    expect(problemasNoAmbiente({ node: '22' })).toEqual([])
+    expect(environmentProblems({ node: '22' })).toEqual([])
     expect(
-      problemasNoAmbiente({ node: '22.11.0', preparar: [{ nome: 'jq', confere: 'jq -V', instala: 'x' }] }),
+      environmentProblems({ node: '22.11.0', preparar: [{ nome: 'jq', confere: 'jq -V', instala: 'x' }] }),
     ).toEqual([])
-    expect(problemasNoAmbiente({ node: 'lts' })[0]).toContain('ambiente.node')
-    expect(problemasNoAmbiente({ node: '22; rm -rf /' })[0]).toContain('ambiente.node')
-    expect(problemasNoAmbiente({ preparar: [{ nome: 'meu jq', confere: '', instala: '' }] })).toHaveLength(3)
-    expect(problemasNoAmbiente([])[0]).toContain('object')
+    expect(environmentProblems({ node: 'lts' })[0]).toContain('ambiente.node')
+    expect(environmentProblems({ node: '22; rm -rf /' })[0]).toContain('ambiente.node')
+    expect(environmentProblems({ preparar: [{ nome: 'meu jq', confere: '', instala: '' }] })).toHaveLength(3)
+    expect(environmentProblems([])[0]).toContain('object')
   })
 
   test('with the right Node on the PATH, it changes nothing', () => {
-    const sistema = join(pasta, 'sistema')
-    nodeFalso(sistema, 'v22.3.0')
-    const r = roda(scriptDoAmbiente({ node: '22' }), join(sistema, 'bin'))
+    const system = join(folder, 'sistema')
+    fakeNode(system, 'v22.3.0')
+    const r = run(environmentScript({ node: '22' }), join(system, 'bin'))
     expect(r.codigo).toBe(0)
-    expect(pathDoAmbiente(r.saida)).toEqual([])
+    expect(environmentPath(r.saida)).toEqual([])
   })
 
   test('with another version, it uses the cached one and returns the PATH', () => {
-    const sistema = join(pasta, 'velho')
-    nodeFalso(sistema, 'v20.19.2')
-    const noCache = join(pasta, 'cache', 'node', `node-v22.11.0-${so}-${arq}`)
-    nodeFalso(noCache, 'v22.11.0')
-    const r = roda(scriptDoAmbiente({ node: '22.11' }), join(sistema, 'bin'))
+    const system = join(folder, 'velho')
+    fakeNode(system, 'v20.19.2')
+    const inCache = join(folder, 'cache', 'node', `node-v22.11.0-${only}-${file}`)
+    fakeNode(inCache, 'v22.11.0')
+    const r = run(environmentScript({ node: '22.11' }), join(system, 'bin'))
     expect(r.codigo).toBe(0)
-    expect(pathDoAmbiente(r.saida)).toEqual([join(noCache, 'bin')])
+    expect(environmentPath(r.saida)).toEqual([join(inCache, 'bin')])
     expect(r.saida).toContain('Node v22.11.0')
   })
 
   test('a ready step does not run; what is missing installs and checks again; an install that fails stops', () => {
-    const passo = { nome: 'marca', confere: 'test -f marca.txt', instala: 'touch marca.txt' }
-    const r = roda(scriptDoAmbiente({ preparar: [passo] }), '')
+    const step = { nome: 'marca', confere: 'test -f marca.txt', instala: 'touch marca.txt' }
+    const r = run(environmentScript({ preparar: [step] }), '')
     expect(r.codigo).toBe(0)
     expect(r.saida).toContain('preparing marca')
-    expect(existsSync(join(pasta, 'marca.txt'))).toBe(true)
-    expect(roda(scriptDoAmbiente({ preparar: [passo] }), '').saida).not.toContain('preparando')
-    const quebrado = roda(
-      scriptDoAmbiente({ preparar: [{ nome: 'nada', confere: 'false', instala: 'true' }] }),
+    expect(existsSync(join(folder, 'marca.txt'))).toBe(true)
+    expect(run(environmentScript({ preparar: [step] }), '').saida).not.toContain('preparando')
+    const broken = run(
+      environmentScript({ preparar: [{ nome: 'nada', confere: 'false', instala: 'true' }] }),
       '',
     )
-    expect(quebrado.codigo).toBe(5)
-    expect(quebrado.saida).toContain('the confere of nada still fails')
+    expect(broken.codigo).toBe(5)
+    expect(broken.saida).toContain('the confere of nada still fails')
   })
 
   test('the PATH goes before the command, quoted', () => {
-    expect(comPathDoAmbiente('bun test', [])).toBe('bun test')
-    expect(comPathDoAmbiente('bun test', ['/a b/bin'])).toBe(`export PATH='/a b/bin':"$PATH" && bun test`)
+    expect(environmentWithPath('bun test', [])).toBe('bun test')
+    expect(environmentWithPath('bun test', ['/a b/bin'])).toBe(`export PATH='/a b/bin':"$PATH" && bun test`)
   })
 })

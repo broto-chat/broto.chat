@@ -1,30 +1,30 @@
-import { type ContratoProjeto, type NivelConfianca, NOMES_DOS_NIVEIS, PRONTIDAO, prontidao } from './contrato'
-import { traduz } from './i18n'
+import { type ConfidenceLevel, LEVEL_NAMES, type ProjectContract, READINESS, readiness } from './contract'
+import { translate } from './i18n'
 
-export const SEMANAS_DO_LACO = 8
-const SEMANA_MS = 7 * 86_400_000
-const TRINTA_DIAS_MS = 30 * 86_400_000
+export const LOOP_WEEKS = 8
+const WEEK_MS = 7 * 86_400_000
+const THIRTY_DAYS_MS = 30 * 86_400_000
 
-export interface CommitDoLaco {
+export interface LoopCommit {
   em: number
   titulo: string
 }
 
-export interface SemanaDoLaco {
+export interface LoopWeek {
   inicio: number
   entregas: number
   reversoes: number
 }
 
-export interface LacoDoProjeto {
+export interface ProjectLoop {
   repositorio: string
   principal: string
   temContrato: boolean
-  nivel: NivelConfianca
+  nivel: ConfidenceLevel
   nomeDoNivel: string
   portoes: number
   regras: number
-  semanas: SemanaDoLaco[]
+  semanas: LoopWeek[]
   entregas: number
   reversoes: number
   verificacoes: { feitas: number; passaram: number }
@@ -34,77 +34,77 @@ export interface LacoDoProjeto {
   lidoEm: number
 }
 
-export type RespostaLaco = { ok: true; laco: LacoDoProjeto } | { ok: false; motivo: string }
+export type LoopResponse = { ok: true; laco: ProjectLoop } | { ok: false; motivo: string }
 
-export const ehReversao = (titulo: string) => /^Revert\b|^reverte?\b/i.test(titulo.trim())
+export const isRevert = (title: string) => /^Revert\b|^reverte?\b/i.test(title.trim())
 
-export interface DadosLaco {
+export interface LoopData {
   repositorio: string
   principal: string
-  contrato: ContratoProjeto | null
-  commits: CommitDoLaco[]
+  contrato: ProjectContract | null
+  commits: LoopCommit[]
   verificacoes: boolean[]
   agora: number
 }
 
-function proximoPassoDe(d: DadosLaco, entregas: number, falta: string[], nivel: NivelConfianca) {
-  if (!d.contrato) return traduz('loop.next.noContract')
-  if (!d.contrato.portoes.length) return traduz('loop.next.noGates')
-  if (!d.contrato.regras.length) return traduz('loop.next.noRules')
-  if (d.verificacoes.length < PRONTIDAO.minVerificacoes) return traduz('loop.next.fewChecks')
-  if (entregas < PRONTIDAO.minEntregas) return traduz('loop.next.fewDeliveries')
-  if (falta.length) return nivel >= 2 ? traduz('loop.next.missingHigh') : traduz('loop.next.missingLow')
-  if (nivel < 2) return traduz('loop.next.provenRaise')
-  return traduz('loop.next.proven')
+function nextStepOf(d: LoopData, deliveries: number, miss: string[], level: ConfidenceLevel) {
+  if (!d.contrato) return translate('loop.next.noContract')
+  if (!d.contrato.portoes.length) return translate('loop.next.noGates')
+  if (!d.contrato.regras.length) return translate('loop.next.noRules')
+  if (d.verificacoes.length < READINESS.minVerificacoes) return translate('loop.next.fewChecks')
+  if (deliveries < READINESS.minEntregas) return translate('loop.next.fewDeliveries')
+  if (miss.length) return level >= 2 ? translate('loop.next.missingHigh') : translate('loop.next.missingLow')
+  if (level < 2) return translate('loop.next.provenRaise')
+  return translate('loop.next.proven')
 }
 
-export function montaLaco(d: DadosLaco): LacoDoProjeto {
-  const fim = d.agora
-  const semanas: SemanaDoLaco[] = Array.from({ length: SEMANAS_DO_LACO }, (_, i) => ({
-    inicio: fim - (SEMANAS_DO_LACO - i) * SEMANA_MS,
+export function buildLoop(d: LoopData): ProjectLoop {
+  const end = d.agora
+  const weeks: LoopWeek[] = Array.from({ length: LOOP_WEEKS }, (_, i) => ({
+    inicio: end - (LOOP_WEEKS - i) * WEEK_MS,
     entregas: 0,
     reversoes: 0,
   }))
-  let entregas = 0
-  let reversoes = 0
+  let deliveries = 0
+  let reverts = 0
   for (const c of d.commits) {
-    const idade = fim - c.em
-    if (idade < 0) continue
-    const volta = ehReversao(c.titulo)
-    if (idade <= TRINTA_DIAS_MS) {
-      entregas++
-      if (volta) reversoes++
+    const age = end - c.em
+    if (age < 0) continue
+    const rollback = isRevert(c.titulo)
+    if (age <= THIRTY_DAYS_MS) {
+      deliveries++
+      if (rollback) reverts++
     }
-    const i = SEMANAS_DO_LACO - 1 - Math.floor(idade / SEMANA_MS)
-    const s = semanas[i]
+    const i = LOOP_WEEKS - 1 - Math.floor(age / WEEK_MS)
+    const s = weeks[i]
     if (!s) continue
     s.entregas++
-    if (volta) s.reversoes++
+    if (rollback) s.reversoes++
   }
-  const nivel = d.contrato?.confianca?.nivel ?? 0
+  const level = d.contrato?.confianca?.nivel ?? 0
   const r = d.contrato
-    ? prontidao(
-        Math.max(nivel, 2) as NivelConfianca,
+    ? readiness(
+        Math.max(level, 2) as ConfidenceLevel,
         d.contrato,
-        { entregas, reversoes, verificacoes: d.verificacoes },
+        { entregas: deliveries, reversoes: reverts, verificacoes: d.verificacoes },
         true,
       )
-    : { pode: false, motivos: [traduz('loop.noContractOnMain')] }
+    : { pode: false, motivos: [translate('loop.noContractOnMain')] }
   return {
     repositorio: d.repositorio,
     principal: d.principal,
     temContrato: !!d.contrato,
-    nivel,
-    nomeDoNivel: NOMES_DOS_NIVEIS[nivel],
+    nivel: level,
+    nomeDoNivel: LEVEL_NAMES[level],
     portoes: d.contrato?.portoes.length ?? 0,
     regras: d.contrato?.regras.length ?? 0,
-    semanas,
-    entregas,
-    reversoes,
+    semanas: weeks,
+    entregas: deliveries,
+    reversoes: reverts,
     verificacoes: { feitas: d.verificacoes.length, passaram: d.verificacoes.filter(Boolean).length },
-    podeJuntar: r.pode && nivel >= 2,
+    podeJuntar: r.pode && level >= 2,
     falta: r.motivos,
-    proximoPasso: proximoPassoDe(d, entregas, r.motivos, nivel),
+    proximoPasso: nextStepOf(d, deliveries, r.motivos, level),
     lidoEm: d.agora,
   }
 }

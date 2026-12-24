@@ -1,17 +1,17 @@
 import { pastaDoAgente } from '@broto/motor'
 import {
-  type AudioDeReuniao,
-  AVISO_REUNIAO_ANTES_MS,
-  DIAS_DO_AUDIO_DA_REUNIAO,
-  type EventoAgenda,
+  type EventSchedule,
   type Id,
-  MODELOS_REUNIAO,
-  type ModeloReuniao,
-  type ResumoAntes,
-  type Reuniao,
-  type SituacaoAgenda,
-  TENTATIVAS_DO_TRECHO,
-  type TrechoReuniao,
+  MEETING_AUDIO_DAYS,
+  MEETING_MODELS,
+  MEETING_NOTICE_BEFORE_MS,
+  type Meeting,
+  type MeetingAudio,
+  type MeetingModel,
+  type MeetingSnippet,
+  type SituationSchedule,
+  SNIPPET_ATTEMPTS,
+  type SummaryBefore,
   type Workspace,
 } from '@broto/tipos'
 import type { Context } from 'hono'
@@ -112,9 +112,9 @@ export function rotas({
     }
   })
 
-  const transcricaoDaReuniao = (r: Reuniao) =>
+  const transcricaoDaReuniao = (r: Meeting) =>
     transcricaoEmTexto(db.trechosDa(r.id), db.pessoa(r.pessoaId)?.nome ?? 'Eu')
-  const resumosAntes = new Map<string, { ate: number; resumo: ResumoAntes | null }>()
+  const resumosAntes = new Map<string, { ate: number; resumo: SummaryBefore | null }>()
 
   const minhaReuniao = (c: Context<{ Variables: Vars }>) => {
     const r = db.reuniao(c.req.param('id') ?? '')
@@ -177,7 +177,7 @@ export function rotas({
     }
   }
 
-  const eventosDaPessoa = async (wsId: Id, pessoaId: Id): Promise<EventoAgenda[]> => {
+  const eventosDaPessoa = async (wsId: Id, pessoaId: Id): Promise<EventSchedule[]> => {
     const l = await ligacaoDe(wsId, pessoaId)
     if (!l || !agenda.disponivel) return []
     return agenda.eventos(l).catch(() => [])
@@ -187,7 +187,7 @@ export function rotas({
     const ws = c.get('workspace')
     const pessoa = c.get('pessoa')
     const l = await ligacaoDe(ws.id, pessoa.id)
-    const base: SituacaoAgenda = {
+    const base: SituationSchedule = {
       disponivel: agenda.disponivel,
       conectada: Boolean(l),
       email: l?.email || null,
@@ -246,7 +246,8 @@ export function rotas({
         .map((n) => n.slice('agenda-google:'.length))
       for (const pessoaId of pessoas) {
         const proximas = (await eventosDaPessoa(ws.id, pessoaId)).filter(
-          (e) => ehReuniao(e) && e.inicio - AVISO_REUNIAO_ANTES_MS <= agora && agora < e.inicio + 5 * 60_000,
+          (e) =>
+            ehReuniao(e) && e.inicio - MEETING_NOTICE_BEFORE_MS <= agora && agora < e.inicio + 5 * 60_000,
         )
         if (!proximas.length) continue
         const gravadas = new Set(db.reunioesDa(ws.id, pessoaId, 50).map((r) => r.evento?.id))
@@ -288,7 +289,7 @@ export function rotas({
           (r.evento?.participantes ?? []).some((p) => deles.has(p.email.toLowerCase())),
       )
       .slice(0, 5)
-    let resumo: ResumoAntes | null = null
+    let resumo: SummaryBefore | null = null
     if (anteriores.length) {
       const texto = await pedeAoPrincipal(
         ws,
@@ -328,7 +329,7 @@ export function rotas({
         ? { id: ev.id, provedor: 'google', link: ev.link, participantes: ev.participantes, serie }
         : null,
       serie,
-      ...(modelo && MODELOS_REUNIAO.some((m) => m.id === modelo) ? { modelo: modelo as ModeloReuniao } : {}),
+      ...(modelo && MEETING_MODELS.some((m) => m.id === modelo) ? { modelo: modelo as MeetingModel } : {}),
       ...(antes ? { notas: notasDoResumoAntes(antes) } : {}),
     })
     avisa(ws.id, { tipo: 'reuniao', reuniao: r })
@@ -435,7 +436,7 @@ export function rotas({
     const nova = db.mudaReuniao(r.id, {
       notas: corrigeNome(r.notas, b.de, b.para),
       ...(r.resumo ? { resumo: corrigeNome(r.resumo, b.de, b.para) } : {}),
-    }) as Reuniao
+    }) as Meeting
     db.poeNoDicionario(r.workspaceId, b.para)
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     return c.json({ reuniao: nova, trechos: db.trechosDa(r.id), trocas })
@@ -451,7 +452,7 @@ export function rotas({
         resumo: z.string().max(100_000).optional(),
       }),
     )
-    const nova = db.mudaReuniao(r.id, b) as Reuniao
+    const nova = db.mudaReuniao(r.id, b) as Meeting
     if (b.resumo !== undefined) db.trocaAcoesDaReuniao(r, extraiAcoes(b.resumo))
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     return c.json(nova)
@@ -465,7 +466,7 @@ export function rotas({
     return c.body(null, 204)
   })
 
-  const registraTexto = (r: Reuniao, a: AudioDeReuniao, bruto: string) => {
+  const registraTexto = (r: Meeting, a: MeetingAudio, bruto: string) => {
     let texto = limpaTranscricao(bruto)
     if (!texto) {
       db.mudaAudioDeReuniao(a.id, { estado: 'empty' })
@@ -534,7 +535,7 @@ export function rotas({
   }
 
   const emTranscricao = new Set<string>()
-  const transcreveAudio = async (r: Reuniao, a: AudioDeReuniao) => {
+  const transcreveAudio = async (r: Meeting, a: MeetingAudio) => {
     const ws = db.workspace(r.workspaceId)
     if (!ws || emTranscricao.has(a.id)) return 'pendente' as const
     const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
@@ -553,7 +554,7 @@ export function rotas({
       db.mudaAudioDeReuniao(a.id, {
         tentativas,
         erro: String(e).slice(0, 300),
-        ...(tentativas >= TENTATIVAS_DO_TRECHO ? { estado: 'failed' as const } : {}),
+        ...(tentativas >= SNIPPET_ATTEMPTS ? { estado: 'failed' as const } : {}),
       })
       return 'pendente' as const
     } finally {
@@ -580,7 +581,7 @@ export function rotas({
   for (const r of db.reunioesEm('summarizing')) void resumeReuniao(r.workspaceId, r.id)
 
   const esqueceAudiosAntigos = () => {
-    for (const id of db.reunioesComAudioAntigo(Date.now() - DIAS_DO_AUDIO_DA_REUNIAO * 86_400_000)) {
+    for (const id of db.reunioesComAudioAntigo(Date.now() - MEETING_AUDIO_DAYS * 86_400_000)) {
       apagaAudios(cfg.DATA_DIR, id)
       db.esqueceAudiosDaReuniao(id)
     }
@@ -625,11 +626,11 @@ export function rotas({
   })
 
   const retranscrevendo = new Set<string>()
-  const retranscreve = async (r: Reuniao) => {
+  const retranscreve = async (r: Meeting) => {
     const ws = db.workspace(r.workspaceId)
     if (!ws) return
     const trDono = (texto: string) => traduzNoIdioma(idiomaDaPessoa(db.pessoa(r.pessoaId)), texto)
-    const fim = (trechos: TrechoReuniao[] | null, motivo?: string) =>
+    const fim = (trechos: MeetingSnippet[] | null, motivo?: string) =>
       avisa(r.workspaceId, {
         tipo: 'reuniao-transcricao',
         reuniaoId: r.id,
@@ -639,7 +640,7 @@ export function rotas({
       })
     try {
       const audios = db.audiosDaReuniao(r.id).filter((a) => a.estado !== 'pending')
-      const novos: Omit<TrechoReuniao, 'id'>[] = []
+      const novos: Omit<MeetingSnippet, 'id'>[] = []
       for (const a of audios) {
         const bytes = leAudio(cfg.DATA_DIR, r.id, a.id)
         if (!bytes) continue
@@ -687,7 +688,7 @@ export function rotas({
   w.post('/meetings/:id/finish', (c) => {
     const r = minhaReuniao(c)
     if (r.estado !== 'recording') return c.json(r)
-    const nova = db.mudaReuniao(r.id, { estado: 'summarizing', fim: Date.now(), erro: null }) as Reuniao
+    const nova = db.mudaReuniao(r.id, { estado: 'summarizing', fim: Date.now(), erro: null }) as Meeting
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     void resumeReuniao(r.workspaceId, r.id)
     return c.json(nova)
@@ -740,7 +741,7 @@ export function rotas({
       z.object({
         modelo: enumeraAceitandoAntigo(
           'meetings.model',
-          MODELOS_REUNIAO.map((m) => m.id) as [ModeloReuniao, ...ModeloReuniao[]],
+          MEETING_MODELS.map((m) => m.id) as [MeetingModel, ...MeetingModel[]],
         ).optional(),
       }),
     ).catch(() => ({ modelo: undefined }))
@@ -749,7 +750,7 @@ export function rotas({
       estado: 'summarizing',
       erro: null,
       ...(b.modelo ? { modelo: b.modelo } : {}),
-    }) as Reuniao
+    }) as Meeting
     avisa(r.workspaceId, { tipo: 'reuniao', reuniao: nova })
     void resumeReuniao(r.workspaceId, r.id)
     return c.json(nova)

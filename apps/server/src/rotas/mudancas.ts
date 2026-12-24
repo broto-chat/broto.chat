@@ -6,7 +6,7 @@ import {
   type GanchosGestao,
   permissaoParaDesfazer,
 } from '@broto/motor'
-import type { Aviso, Proposta, Workspace } from '@broto/tipos'
+import type { Notice, Proposal, Workspace } from '@broto/tipos'
 import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
@@ -54,7 +54,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
 
   w.get('/proposals', (c) => {
     const ws = c.get('workspace')
-    const estado = c.req.query('estado') as Proposta['estado'] | undefined
+    const estado = c.req.query('estado') as Proposal['estado'] | undefined
     return c.json(doEscopo(c, db.propostas(ws.id, estado), (p) => p.agenteId))
   })
 
@@ -69,7 +69,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     } catch (erro) {
       throw new ErroPedido(403, 'Cannot apply: {reason}.', { reason: erro as Error })
     }
-    const avisos: Aviso[] = []
+    const avisos: Notice[] = []
     const depois: (() => void)[] = []
     const adiados: GanchosGestao = {
       convidou: (...x) => depois.push(() => ganchosGestao.convidou?.(...x)),
@@ -99,7 +99,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
     }
     for (const f of depois) f()
     for (const a of avisos) avisa(ws.id, a)
-    const x = db.proposta(p.id) as Proposta
+    const x = db.proposta(p.id) as Proposal
     avisa(ws.id, { tipo: 'proposta', proposta: x })
     return c.json(x)
   })
@@ -118,7 +118,7 @@ export function rotas({ w, db, avisa, ganchosGestao, permissoes, visao, doEscopo
       resumo: `Declined the proposal: ${p.titulo}`,
       dados: { propostaId: p.id },
     })
-    const x = db.proposta(p.id) as Proposta
+    const x = db.proposta(p.id) as Proposal
     avisa(ws.id, { tipo: 'proposta', proposta: x })
     return c.json(x)
   })

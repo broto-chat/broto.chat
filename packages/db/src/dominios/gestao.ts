@@ -1,12 +1,12 @@
 import type {
-  Efeito,
-  EventoEntrada,
+  ConnectionUsage,
+  Effect,
   Id,
-  Mudanca,
-  Proposta,
-  Provedor,
-  ResumoDeUsos,
-  UsoDeConexao,
+  InputEventRecord,
+  ManagementChange,
+  Proposal,
+  Provider,
+  UsageSummary,
 } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import {
@@ -23,7 +23,9 @@ import {
 } from '../linhas'
 
 export class Gestao extends BaseBanco {
-  registraMudanca(d: Omit<Mudanca, 'id' | 'desfeitaEm' | 'desfeitaPor' | 'criadoEm'>): Mudanca {
+  registraMudanca(
+    d: Omit<ManagementChange, 'id' | 'desfeitaEm' | 'desfeitaPor' | 'criadoEm'>,
+  ): ManagementChange {
     const id = novoId()
     this.roda(
       `INSERT INTO changes (id, workspace_id, target_type, target_id, target_name, action, before_data, after_data, author_type, author_id,
@@ -44,15 +46,15 @@ export class Gestao extends BaseBanco {
       d.motivo.slice(0, 2000),
       Date.now(),
     )
-    return this.mudanca(id) as Mudanca
+    return this.mudanca(id) as ManagementChange
   }
 
-  mudanca(id: Id): Mudanca | null {
+  mudanca(id: Id): ManagementChange | null {
     const l = this.um('SELECT * FROM changes WHERE id = ?', id)
     return l ? paraMudanca(l) : null
   }
 
-  mudancas(workspaceId: Id, f: { alvoId?: Id; alvoTipo?: string; limite?: number } = {}): Mudanca[] {
+  mudancas(workspaceId: Id, f: { alvoId?: Id; alvoTipo?: string; limite?: number } = {}): ManagementChange[] {
     const onde = ['workspace_id = ?']
     const vals: unknown[] = [workspaceId]
     if (f.alvoId) {
@@ -81,7 +83,7 @@ export class Gestao extends BaseBanco {
 
   criaProposta(
     d: Pick<
-      Proposta,
+      Proposal,
       'workspaceId' | 'agenteId' | 'execucaoId' | 'conversaId' | 'titulo' | 'porque' | 'itens'
     >,
   ) {
@@ -99,15 +101,15 @@ export class Gestao extends BaseBanco {
       JSON.stringify(d.itens),
       Date.now(),
     )
-    return this.proposta(id) as Proposta
+    return this.proposta(id) as Proposal
   }
 
-  proposta(id: Id): Proposta | null {
+  proposta(id: Id): Proposal | null {
     const l = this.um('SELECT * FROM proposals WHERE id = ?', id)
     return l ? paraProposta(l) : null
   }
 
-  propostas(workspaceId: Id, estado?: Proposta['estado']): Proposta[] {
+  propostas(workspaceId: Id, estado?: Proposal['estado']): Proposal[] {
     return (
       estado
         ? this.todos(
@@ -140,7 +142,7 @@ export class Gestao extends BaseBanco {
     )
   }
 
-  anotaUsoDeConexao(d: Omit<UsoDeConexao, 'id' | 'em'> & { workspaceId: Id; em?: number }) {
+  anotaUsoDeConexao(d: Omit<ConnectionUsage, 'id' | 'em'> & { workspaceId: Id; em?: number }) {
     const em = d.em ?? Date.now()
     this.roda(
       `INSERT INTO connection_uses (id, workspace_id, connection_id, tool, title, agent_id, run_id,
@@ -162,7 +164,7 @@ export class Gestao extends BaseBanco {
     this.roda('DELETE FROM connection_uses WHERE connection_id = ? AND at < ?', d.conexaoId, em - 90 * DIA_MS)
   }
 
-  usosDaConexao(conexaoId: Id, limite = 50): UsoDeConexao[] {
+  usosDaConexao(conexaoId: Id, limite = 50): ConnectionUsage[] {
     return this.todos(
       'SELECT * FROM connection_uses WHERE connection_id = ? ORDER BY at DESC LIMIT ?',
       conexaoId,
@@ -170,8 +172,8 @@ export class Gestao extends BaseBanco {
     ).map(paraUsoDeConexao)
   }
 
-  resumoDeUsos(workspaceId: Id, desde: number): Record<Id, ResumoDeUsos> {
-    const saida: Record<Id, ResumoDeUsos> = {}
+  resumoDeUsos(workspaceId: Id, desde: number): Record<Id, UsageSummary> {
+    const saida: Record<Id, UsageSummary> = {}
     for (const l of this.todos(
       `SELECT connection_id, MAX(at) AS ultimo, SUM(CASE WHEN at >= ? THEN 1 ELSE 0 END) AS uses,
         SUM(CASE WHEN at >= ? AND ok = 0 THEN 1 ELSE 0 END) AS falhas
@@ -204,15 +206,15 @@ export class Gestao extends BaseBanco {
       agora,
       agora,
     )
-    return this.efeito(d.execucaoId, d.chamadaId) as Efeito
+    return this.efeito(d.execucaoId, d.chamadaId) as Effect
   }
 
-  efeito(execucaoId: Id, chamadaId: string): Efeito | null {
+  efeito(execucaoId: Id, chamadaId: string): Effect | null {
     const l = this.um('SELECT * FROM effects WHERE run_id = ? AND call_id = ?', execucaoId, chamadaId)
     return l ? paraEfeito(l) : null
   }
 
-  efeitosDaExecucao(execucaoId: Id): Efeito[] {
+  efeitosDaExecucao(execucaoId: Id): Effect[] {
     return this.todos('SELECT * FROM effects WHERE run_id = ? ORDER BY created_at', execucaoId).map(
       paraEfeito,
     )
@@ -228,7 +230,7 @@ export class Gestao extends BaseBanco {
     )
   }
 
-  eventosDaExecucao(execucaoId: Id): EventoEntrada[] {
+  eventosDaExecucao(execucaoId: Id): InputEventRecord[] {
     return this.todos('SELECT * FROM inbound_events WHERE run_id = ? ORDER BY created_at', execucaoId).map(
       paraEventoEntrada,
     )
@@ -255,7 +257,7 @@ export class Gestao extends BaseBanco {
     this.roda("UPDATE inbound_events SET state = 'discarded' WHERE id = ? AND state = 'pending'", id)
   }
 
-  eventosProntos(t = Date.now(), limite = 500): EventoEntrada[] {
+  eventosProntos(t = Date.now(), limite = 500): InputEventRecord[] {
     return this.todos(
       "SELECT * FROM inbound_events WHERE state = 'pending' AND ready_at <= ? ORDER BY created_at LIMIT ?",
       t,
@@ -284,7 +286,7 @@ export class Gestao extends BaseBanco {
     )
   }
 
-  eventosEntrada(workspaceId: Id, opcoes: { agenteId?: Id; limite?: number } = {}): EventoEntrada[] {
+  eventosEntrada(workspaceId: Id, opcoes: { agenteId?: Id; limite?: number } = {}): InputEventRecord[] {
     return this.todos(
       `SELECT * FROM inbound_events WHERE workspace_id = ? ${opcoes.agenteId ? 'AND agent_id = ?' : ''}
        ORDER BY created_at DESC LIMIT ?`,
@@ -335,7 +337,7 @@ export class Gestao extends BaseBanco {
       workspaceId,
       desde,
     ).map((l) => ({
-      provedor: ou(l.provider) as Provedor | null,
+      provedor: ou(l.provider) as Provider | null,
       modelo: ou(l.model) as string | null,
       agenteId: s(l.agent_id),
       contaId: ou(l.account_id) as Id | null,

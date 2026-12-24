@@ -4,13 +4,13 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-exporta-')
+const dir = temporaryFolder('broto-exporta-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 const sessao: Record<string, { cookie: string; ws: string }> = {}

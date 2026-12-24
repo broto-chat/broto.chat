@@ -2,13 +2,7 @@ import { execFile, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import {
-  ARQUIVO_LIBERACAO,
-  liberadaPara,
-  numeroValido,
-  percentualLiberado,
-  sorteiaNumero,
-} from '@broto/tipos/liberacao'
+import { drawNumber, RELEASE_FILE, releasedFor, releasedPercent, validNumber } from '@broto/tipos/release'
 import { app } from 'electron'
 import { registra } from '../computador/computador'
 import { config, salva } from '../config/config'
@@ -34,9 +28,9 @@ const sorteio = () => join(app.getPath('userData'), 'sorteio-de-atualizacao.json
 function numeroDaInstalacao() {
   try {
     const n = (JSON.parse(readFileSync(sorteio(), 'utf8')) as { numero?: unknown }).numero
-    if (numeroValido(n)) return n
+    if (validNumber(n)) return n
   } catch {}
-  const numero = sorteiaNumero()
+  const numero = drawNumber()
   writeFileSync(sorteio(), JSON.stringify({ numero }), { mode: 0o600 })
   return numero
 }
@@ -102,9 +96,9 @@ export async function procura({ manual = false } = {}): Promise<Lancamento | nul
     return null
   }
   if (!manual) {
-    const liberacao = j.assets.find((a) => a.name === ARQUIVO_LIBERACAO)?.browser_download_url
-    const percentual = percentualLiberado(await leLiberacao(liberacao))
-    if (!liberadaPara(numeroDaInstalacao(), percentual)) {
+    const liberacao = j.assets.find((a) => a.name === RELEASE_FILE)?.browser_download_url
+    const percentual = releasedPercent(await leLiberacao(liberacao))
+    if (!releasedFor(numeroDaInstalacao(), percentual)) {
       const a = config().atualizacao
       if (a.disponivel !== versao) salva({ atualizacao: { ...a, disponivel: null, recusadas } })
       return null

@@ -1,8 +1,8 @@
-import { traduz } from './i18n'
+import { translate } from './i18n'
 
-type Campo = Set<number>
+type Field = Set<number>
 
-const LIMITES: [number, number][] = [
+const LIMITS: [number, number][] = [
   [0, 59],
   [0, 23],
   [1, 31],
@@ -10,45 +10,45 @@ const LIMITES: [number, number][] = [
   [0, 6],
 ]
 
-function campo(txt: string, [min, max]: [number, number]): Campo {
+function field(txt: string, [min, max]: [number, number]): Field {
   const r = new Set<number>()
-  for (const parte of txt.split(',')) {
-    const [faixa, passoTxt] = parte.split('/')
-    const passo = passoTxt ? Number(passoTxt) : 1
-    if (!Number.isInteger(passo) || passo < 1) throw new Error(`invalid step: ${parte}`)
+  for (const part of txt.split(',')) {
+    const [range, txtStep] = part.split('/')
+    const step = txtStep ? Number(txtStep) : 1
+    if (!Number.isInteger(step) || step < 1) throw new Error(`invalid step: ${part}`)
     let ini = min
-    let fim = max
-    if (faixa && faixa !== '*') {
-      const [a, b] = faixa.split('-')
+    let end = max
+    if (range && range !== '*') {
+      const [a, b] = range.split('-')
       ini = Number(a)
-      fim = b === undefined ? (passoTxt ? max : ini) : Number(b)
+      end = b === undefined ? (txtStep ? max : ini) : Number(b)
     }
-    if (!Number.isInteger(ini) || !Number.isInteger(fim) || ini < min || fim > max || ini > fim) {
-      throw new Error(`valor fora do intervalo: ${parte}`)
+    if (!Number.isInteger(ini) || !Number.isInteger(end) || ini < min || end > max || ini > end) {
+      throw new Error(`valor fora do intervalo: ${part}`)
     }
-    for (let v = ini; v <= fim; v += passo) r.add(v === 7 ? 0 : v)
+    for (let v = ini; v <= end; v += step) r.add(v === 7 ? 0 : v)
   }
   return r
 }
 
-export function interpreta(expr: string): Campo[] {
-  const partes = expr.trim().split(/\s+/)
-  if (partes.length !== 5) throw new Error('use 5 fields: minute hour day month day-of-week')
-  return partes.map((p, i) => campo(p, LIMITES[i] as [number, number]))
+export function interpret(expr: string): Field[] {
+  const parts = expr.trim().split(/\s+/)
+  if (parts.length !== 5) throw new Error('use 5 fields: minute hour day month day-of-week')
+  return parts.map((p, i) => field(p, LIMITS[i] as [number, number]))
 }
 
-export function valida(expr: string): string | null {
+export function validate(expr: string): string | null {
   try {
-    interpreta(expr)
+    interpret(expr)
     return null
   } catch (e) {
     return (e as Error).message
   }
 }
 
-function partesNoFuso(t: number, fuso: string) {
+function timezoneParts(t: number, timezone: string) {
   const f = new Intl.DateTimeFormat('en-US', {
-    timeZone: fuso,
+    timeZone: timezone,
     hourCycle: 'h23',
     year: 'numeric',
     month: 'numeric',
@@ -58,37 +58,37 @@ function partesNoFuso(t: number, fuso: string) {
     weekday: 'short',
   })
   const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]))
-  const dias = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   return {
     minuto: Number(p.minute),
     hora: Number(p.hour),
     dia: Number(p.day),
     mes: Number(p.month),
-    semana: dias.indexOf(p.weekday ?? 'Sun'),
+    semana: days.indexOf(p.weekday ?? 'Sun'),
   }
 }
 
-export function proxima(expr: string, depois: number, fuso = 'UTC'): number {
-  const [min, hora, dia, mes, semana] = interpreta(expr) as [Campo, Campo, Campo, Campo, Campo]
-  const diaLivre = dia.size === 31
-  const semanaLivre = semana.size === 7
-  let t = Math.floor(depois / 60_000) * 60_000 + 60_000
-  const limite = depois + 366 * 24 * 3600_000
-  while (t < limite) {
-    const p = partesNoFuso(t, fuso)
-    const diaOk =
-      diaLivre && semanaLivre
+export function next(expr: string, after: number, timezone = 'UTC'): number {
+  const [min, hour, day, month, week] = interpret(expr) as [Field, Field, Field, Field, Field]
+  const freeDay = day.size === 31
+  const freeWeek = week.size === 7
+  let t = Math.floor(after / 60_000) * 60_000 + 60_000
+  const limit = after + 366 * 24 * 3600_000
+  while (t < limit) {
+    const p = timezoneParts(t, timezone)
+    const okDay =
+      freeDay && freeWeek
         ? true
-        : diaLivre
-          ? semana.has(p.semana)
-          : semanaLivre
-            ? dia.has(p.dia)
-            : dia.has(p.dia) || semana.has(p.semana)
-    if (!mes.has(p.mes) || !diaOk) {
+        : freeDay
+          ? week.has(p.semana)
+          : freeWeek
+            ? day.has(p.dia)
+            : day.has(p.dia) || week.has(p.semana)
+    if (!month.has(p.mes) || !okDay) {
       t += (60 - p.minuto) * 60_000 + (23 - p.hora) * 3600_000
       continue
     }
-    if (!hora.has(p.hora)) {
+    if (!hour.has(p.hora)) {
       t += (60 - p.minuto) * 60_000
       continue
     }
@@ -98,36 +98,38 @@ export function proxima(expr: string, depois: number, fuso = 'UTC'): number {
   throw new Error('the expression does not fire within the next year')
 }
 
-const LISTA_OU_FAIXA_DE_DIAS = /^[0-7](?:[,-][0-7])+$/
+const DAY_LIST_OR_RANGE = /^[0-7](?:[,-][0-7])+$/
 
-export function descreve(expr: string): string {
+export function explain(expr: string): string {
   const p = expr.trim().split(/\s+/)
   if (p.length !== 5) return expr
-  const [m, h, d, mes, s] = p
-  const hora =
+  const [m, h, d, month, s] = p
+  const hour =
     /^\d+$/.test(h ?? '') && /^\d+$/.test(m ?? '') ? `${h?.padStart(2, '0')}:${m?.padStart(2, '0')}` : null
-  if (m?.startsWith('*/') && h === '*') return traduz('cron.everyMin', { n: m.slice(2) })
-  if (m === '0' && h === '*') return traduz('cron.hourly')
-  if (!hora) return traduz('cron.custom')
-  if (d === '*' && mes === '*' && s === '*') return traduz('cron.daily', { time: hora })
-  if (d === '*' && mes === '*' && s === '1-5') return traduz('cron.weekdays', { time: hora })
-  if (d === '*' && mes === '*' && /^\d$/.test(s ?? ''))
-    return traduz('cron.weekly', { day: traduz(`cron.day.${Number(s) % 7}`), time: hora })
-  if (/^\d+$/.test(d ?? '') && mes === '*' && s === '*')
-    return traduz('cron.monthly', { day: d ?? '', time: hora })
-  if (d === '*' && mes === '*' && s === '0,6') return traduz('cron.weekends', { time: hora })
-  if (d === '*' && mes === '*' && LISTA_OU_FAIXA_DE_DIAS.test(s ?? '')) {
-    const dias = new Set<number>()
-    for (const parte of (s ?? '').split(',')) {
-      const [a, b] = parte.split('-').map(Number)
-      for (let i = a ?? 0; i <= (b ?? a ?? 0); i++) dias.add(i % 7)
+  if (m?.startsWith('*/') && h === '*') return translate('cron.everyMin', { n: m.slice(2) })
+  if (m === '0' && h === '*') return translate('cron.hourly')
+  if (!hour) return translate('cron.custom')
+  if (d === '*' && month === '*' && s === '*') return translate('cron.daily', { time: hour })
+  if (d === '*' && month === '*' && s === '1-5') return translate('cron.weekdays', { time: hour })
+  if (d === '*' && month === '*' && /^\d$/.test(s ?? ''))
+    return translate('cron.weekly', { day: translate(`cron.day.${Number(s) % 7}`), time: hour })
+  if (/^\d+$/.test(d ?? '') && month === '*' && s === '*')
+    return translate('cron.monthly', { day: d ?? '', time: hour })
+  if (d === '*' && month === '*' && s === '0,6') return translate('cron.weekends', { time: hour })
+  if (d === '*' && month === '*' && DAY_LIST_OR_RANGE.test(s ?? '')) {
+    const days = new Set<number>()
+    for (const part of (s ?? '').split(',')) {
+      const [a, b] = part.split('-').map(Number)
+      for (let i = a ?? 0; i <= (b ?? a ?? 0); i++) days.add(i % 7)
     }
-    const lista = [...dias].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)).map((i) => traduz(`cron.days.${i}`))
-    const juntos =
-      lista.length > 1
-        ? traduz('cron.listAnd', { head: lista.slice(0, -1).join(', '), last: lista.at(-1) ?? '' })
-        : (lista[0] ?? '')
-    return traduz('cron.list', { list: juntos, time: hora })
+    const list = [...days]
+      .sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7))
+      .map((i) => translate(`cron.days.${i}`))
+    const together =
+      list.length > 1
+        ? translate('cron.listAnd', { head: list.slice(0, -1).join(', '), last: list.at(-1) ?? '' })
+        : (list[0] ?? '')
+    return translate('cron.list', { list: together, time: hour })
   }
-  return traduz('cron.custom')
+  return translate('cron.custom')
 }

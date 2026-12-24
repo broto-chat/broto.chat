@@ -1,20 +1,20 @@
 import { expect, test } from 'bun:test'
 import {
-  ehAcesso,
-  escopoConversa,
-  menorAcesso,
-  podeAmpliar,
-  podeReduzir,
-  reducoesValidas,
-} from './escopoConversa'
+  canExpand,
+  canReduce,
+  conversationScope,
+  isAccess,
+  smallerAccess,
+  validReductions,
+} from './conversationScope'
 
-const agente = { id: 'seiva', acessos: { arquivos: 'escrever', comandos: 'nenhum', web: 'ler' } as const }
+const agent = { id: 'seiva', acessos: { arquivos: 'escrever', comandos: 'nenhum', web: 'ler' } as const }
 
-const item = (e: ReturnType<typeof escopoConversa>, grupo: string) =>
-  [...e.pode, ...e.naoPode].find((i) => i.grupo === grupo)
+const item = (e: ReturnType<typeof conversationScope>, group: string) =>
+  [...e.pode, ...e.naoPode].find((i) => i.grupo === group)
 
 test('without reductions, the agent access holds and the disabled one shows with a reason', () => {
-  const e = escopoConversa(agente, null, {})
+  const e = conversationScope(agent, null, {})
   expect(e.restrito).toBe(false)
   expect(item(e, 'arquivos')).toMatchObject({ acesso: 'escrever', motivo: null })
   expect(e.naoPode.find((i) => i.grupo === 'comandos')?.motivo).toBe('desligado-no-agente')
@@ -23,60 +23,60 @@ test('without reductions, the agent access holds and the disabled one shows with
 })
 
 test('the conversation only reduces: asking for more than the agent has does not widen', () => {
-  const e = escopoConversa(agente, null, { web: 'escrever', comandos: 'escrever', arquivos: 'ler' })
+  const e = conversationScope(agent, null, { web: 'escrever', comandos: 'escrever', arquivos: 'ler' })
   expect(item(e, 'web')?.acesso).toBe('ler')
   expect(item(e, 'comandos')?.acesso).toBe('nenhum')
   expect(item(e, 'arquivos')).toMatchObject({ acesso: 'ler', doAgente: 'escrever' })
 })
 
 test('removing a group in the conversation becomes cannot with the right reason', () => {
-  const e = escopoConversa(agente, null, { arquivos: 'nenhum' })
+  const e = conversationScope(agent, null, { arquivos: 'nenhum' })
   expect(e.naoPode.find((i) => i.grupo === 'arquivos')?.motivo).toBe('tirado-na-conversa')
 })
 
 test('read failure: everything is left out, the most restrictive', () => {
-  const e = escopoConversa(agente, null, null)
+  const e = conversationScope(agent, null, null)
   expect(e.restrito).toBe(true)
   expect(e.pode).toEqual([])
   expect(e.naoPode.every((i) => i.acesso === 'nenhum' && i.motivo === 'escopo-ilegivel')).toBe(true)
 })
 
 test('reducing and widening respect the agent cap', () => {
-  expect(menorAcesso('escrever', 'ler')).toBe('ler')
-  expect(podeReduzir('escrever', 'ler')).toBe(true)
-  expect(podeReduzir('ler', 'ler')).toBe(false)
-  expect(podeReduzir('ler', 'escrever')).toBe(false)
-  expect(podeAmpliar('nenhum', 'ler', 'escrever')).toBe(true)
-  expect(podeAmpliar('ler', 'escrever', 'ler')).toBe(false)
-  expect(podeAmpliar('ler', 'ler', 'escrever')).toBe(false)
+  expect(smallerAccess('escrever', 'ler')).toBe('ler')
+  expect(canReduce('escrever', 'ler')).toBe(true)
+  expect(canReduce('ler', 'ler')).toBe(false)
+  expect(canReduce('ler', 'escrever')).toBe(false)
+  expect(canExpand('nenhum', 'ler', 'escrever')).toBe(true)
+  expect(canExpand('ler', 'escrever', 'ler')).toBe(false)
+  expect(canExpand('ler', 'ler', 'escrever')).toBe(false)
 })
 
 test('reductions from the database: an unknown group goes out, invalid access becomes none', () => {
-  expect(reducoesValidas({ arquivos: 'ler', inventado: 'nenhum', web: 'tudo', comandos: 3 })).toEqual({
+  expect(validReductions({ arquivos: 'ler', inventado: 'nenhum', web: 'tudo', comandos: 3 })).toEqual({
     arquivos: 'ler',
     web: 'nenhum',
     comandos: 'nenhum',
   })
-  expect(reducoesValidas(null)).toEqual({})
-  expect(reducoesValidas(['arquivos'])).toEqual({})
+  expect(validReductions(null)).toEqual({})
+  expect(validReductions(['arquivos'])).toEqual({})
 })
 
 test('built-in keys of the object do not pass as access', () => {
   for (const x of ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'])
-    expect(ehAcesso(x)).toBe(false)
-  expect(ehAcesso('ler')).toBe(true)
-  const r = reducoesValidas({ arquivos: 'toString', web: 'constructor', comandos: '__proto__' })
+    expect(isAccess(x)).toBe(false)
+  expect(isAccess('ler')).toBe(true)
+  const r = validReductions({ arquivos: 'toString', web: 'constructor', comandos: '__proto__' })
   expect(r).toEqual({ arquivos: 'nenhum', web: 'nenhum', comandos: 'nenhum' })
-  const bruto = JSON.parse('{"__proto__": "escrever", "toString": "escrever"}')
-  expect(reducoesValidas(bruto)).toEqual({})
+  const raw = JSON.parse('{"__proto__": "escrever", "toString": "escrever"}')
+  expect(validReductions(raw)).toEqual({})
 })
 
 test('conversationScope does not trust the request: invalid means none', () => {
-  const sujo = { arquivos: 'toString', web: 'constructor' } as unknown as Record<string, 'ler'>
-  const e = escopoConversa(agente, null, sujo)
-  expect(e.pode.some((i) => !ehAcesso(i.acesso))).toBe(false)
+  const dirty = { arquivos: 'toString', web: 'constructor' } as unknown as Record<string, 'ler'>
+  const e = conversationScope(agent, null, dirty)
+  expect(e.pode.some((i) => !isAccess(i.acesso))).toBe(false)
   expect(item(e, 'arquivos')).toMatchObject({ acesso: 'nenhum', motivo: 'tirado-na-conversa' })
   expect(item(e, 'web')).toMatchObject({ acesso: 'nenhum', motivo: 'tirado-na-conversa' })
   // herdado do protótipo não conta como pedido
-  expect(item(escopoConversa(agente, null, {}), 'arquivos')?.acesso).toBe('escrever')
+  expect(item(conversationScope(agent, null, {}), 'arquivos')?.acesso).toBe('escrever')
 })

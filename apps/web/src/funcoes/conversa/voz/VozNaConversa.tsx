@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'
@@ -50,15 +50,7 @@ function tocaAudio(audio: Blob): Toque {
 const ehCampo = (t: EventTarget | null) =>
   (t as HTMLElement | null)?.closest?.('textarea, input, select, [contenteditable="true"]') != null
 
-export function VozNaConversa({
-  ws,
-  conversaId,
-  agente,
-}: {
-  ws: string
-  conversaId: string
-  agente: Agente
-}) {
+export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversaId: string; agente: Agent }) {
   const { t } = useT()
   const [estado, setEstado] = useState<EstadoDaVoz | null>(null)
   const [modo, setModo] = usePreferencia<ModoDaVoz>('voz-modo', 'maos-livres')

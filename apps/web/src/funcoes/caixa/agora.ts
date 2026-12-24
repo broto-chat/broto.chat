@@ -1,8 +1,8 @@
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/tipos'
 
 export const AGORA_A_VISTA = 3
 
-export function agoraAVista(ativas: Execucao[], tudo: boolean, max = AGORA_A_VISTA) {
+export function agoraAVista(ativas: Run[], tudo: boolean, max = AGORA_A_VISTA) {
   const ordem = [...ativas].sort(
     (a, b) => Number(a.estado === 'queued') - Number(b.estado === 'queued') || a.criadoEm - b.criadoEm,
   )

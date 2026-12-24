@@ -1,4 +1,4 @@
-import { nivelDoDisco } from '@broto/tipos/versoes'
+import { diskLevel } from '@broto/tipos/versions'
 import { pessoaDoPedido } from '../auth'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
@@ -13,6 +13,6 @@ export function rotas({ app, db, cfg }: Contexto, le: typeof lerDisco = lerDisco
       throw new ErroPedido(403, "Only this server's owner can see the disk.")
     const d = le(cfg.DATA_DIR)
     if (!d) return c.json(null)
-    return c.json({ ...d, nivel: nivelDoDisco(d.livre, d.total) })
+    return c.json({ ...d, nivel: diskLevel(d.livre, d.total) })
   })
 }

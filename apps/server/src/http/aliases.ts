@@ -1,9 +1,9 @@
-import { caminhoAtual } from '@broto/tipos'
+import { currentPath } from '@broto/tipos'
 import type { Roteador } from './contexto'
 
 export function registraAliasesDeRotas(app: Roteador) {
   app.use('*', async (c, next) => {
-    const novo = caminhoAtual(c.req.path)
+    const novo = currentPath(c.req.path)
     if (!novo) return next()
     const url = new URL(c.req.url)
     url.pathname = novo

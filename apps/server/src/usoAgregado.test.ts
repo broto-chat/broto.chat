@@ -4,14 +4,14 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { PRECOS, VERSAO_PRECOS } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { PRICE_VERSION, PRICES } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-uso-agregado-')
+const dir = temporaryFolder('broto-uso-agregado-')
 const cfg = config({
   DATA_DIR: dir,
   OLLAMA_URL: 'http://127.0.0.1:1',
@@ -80,7 +80,7 @@ test('aggregates by model, agent and account, with cost and table version, witho
 
   const r = await u('GET', `/api/w/${ws}/usage/aggregate?dias=7`)
   expect(r.status).toBe(200)
-  expect(r.dados.versaoPrecos).toBe(VERSAO_PRECOS)
+  expect(r.dados.versaoPrecos).toBe(PRICE_VERSION)
   expect(r.dados.linhas).toHaveLength(1)
   const l = r.dados.linhas[0]
   expect(l.modelo).toBe('claude-sonnet-5-5')
@@ -144,10 +144,10 @@ test('account from another workspace does not show in the aggregate', async () =
   for (const l of r.dados.linhas) expect(l.conta).toBeNull()
 })
 
-test('PRECOS and VERSAO_PRECOS change together', () => {
-  // Mudou a tabela? Atualize VERSAO_PRECOS e este par.
-  const impressao = JSON.stringify(Object.entries(PRECOS).sort(([x], [y]) => x.localeCompare(y)))
-  expect([VERSAO_PRECOS, impressao]).toEqual([PAR_ESPERADO.versao, PAR_ESPERADO.impressao])
+test('PRECOS and PRICE_VERSION change together', () => {
+  // Mudou a tabela? Atualize PRICE_VERSION e este par.
+  const impressao = JSON.stringify(Object.entries(PRICES).sort(([x], [y]) => x.localeCompare(y)))
+  expect([PRICE_VERSION, impressao]).toEqual([PAR_ESPERADO.versao, PAR_ESPERADO.impressao])
 })
 
 const PAR_ESPERADO = {

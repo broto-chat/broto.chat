@@ -1,4 +1,11 @@
-import { type CargoTime, criaCiclo, inicioDoMes, limiteDe, type Setor, somaUsoPorPessoa } from '@broto/tipos'
+import {
+  createCycle,
+  type Department,
+  limitOf,
+  monthStart,
+  type TeamRole,
+  usageSumByPerson,
+} from '@broto/tipos'
 import { adicionaParticipante, agente, conversaParaLista, criaSetorDemo, registra } from '../criadores'
 import {
   agentes,
@@ -20,12 +27,12 @@ import {
 } from '../estado'
 import { donoDemo, exige, type Pedido, precoDemo, type Resposta, usoDaPessoa } from '../servidor'
 
-function aplicaSupervisorDemo(s: Setor, antes: string | null) {
+function aplicaSupervisorDemo(s: Department, antes: string | null) {
   for (const a of agentes) {
     if (a.setorId !== s.id) continue
     let r = a.respondeA
     if (antes && r === antes) r = null
-    if (s.supervisorId && a.id !== s.supervisorId && !criaCiclo(a.id, s.supervisorId, agentes))
+    if (s.supervisorId && a.id !== s.supervisorId && !createCycle(a.id, s.supervisorId, agentes))
       r = s.supervisorId
     if (r !== a.respondeA) {
       a.respondeA = r
@@ -107,13 +114,13 @@ export function rotas(p: Pedido): Resposta | undefined {
           cargosTime.some((c) => c.nome.toLowerCase() === nome.toLowerCase())
         )
           throw new ErroPedido(409, `The role ${nome} already exists.`)
-        const ct: CargoTime = {
+        const ct: TeamRole = {
           id: novoId('ct'),
           workspaceId: ws.id,
           nome,
           cor: String(b.cor ?? 'bleu'),
           descricao: String(b.descricao ?? ''),
-          permissoes: (b.permissoes as CargoTime['permissoes']) ?? [],
+          permissoes: (b.permissoes as TeamRole['permissoes']) ?? [],
           criadoEm: agora(),
         }
         cargosTime.push(ct)
@@ -183,15 +190,15 @@ export function rotas(p: Pedido): Resposta | undefined {
       }
       if (r3 === 'uso') {
         const dias = Number(p.busca.get('dias') ?? 0)
-        const desde = dias > 0 ? agora() - Math.min(365, dias) * DIA : inicioDoMes()
-        const somados = somaUsoPorPessoa(
+        const desde = dias > 0 ? agora() - Math.min(365, dias) * DIA : monthStart()
+        const somados = usageSumByPerson(
           execucoes.filter((e) => e.criadoEm >= desde),
           precoDemo,
           donoDemo,
         )
         const pessoasUso = membrosDemo().map((mb) => {
           const u = somados.find((x) => x.pessoaId === mb.id)
-          const lim = limiteDe(mb, ws.ajustes.limites)
+          const lim = limitOf(mb, ws.ajustes.limites)
           return {
             pessoaId: mb.id,
             pedidos: u?.pedidos ?? 0,

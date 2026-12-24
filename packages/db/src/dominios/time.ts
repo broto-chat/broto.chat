@@ -1,21 +1,21 @@
-import type { CargoTime, Id, Setor } from '@broto/tipos'
+import type { Department, Id, TeamRole } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { json, n, novoId, paraCargoTime, paraSetor } from '../linhas'
 
 export class Time extends BaseBanco {
-  cargosTime(workspaceId: Id): CargoTime[] {
+  cargosTime(workspaceId: Id): TeamRole[] {
     return this.todos('SELECT * FROM team_roles WHERE workspace_id = ? ORDER BY created_at', workspaceId).map(
       paraCargoTime,
     )
   }
 
-  cargoTime(id: Id): CargoTime | null {
+  cargoTime(id: Id): TeamRole | null {
     const l = this.um('SELECT * FROM team_roles WHERE id = ?', id)
     return l ? paraCargoTime(l) : null
   }
 
-  criaCargoTime(workspaceId: Id, d: Pick<CargoTime, 'nome' | 'cor' | 'descricao' | 'permissoes'>): CargoTime {
+  criaCargoTime(workspaceId: Id, d: Pick<TeamRole, 'nome' | 'cor' | 'descricao' | 'permissoes'>): TeamRole {
     const id = novoId()
     this.roda(
       'INSERT INTO team_roles (id, workspace_id, name, color, description, permissions, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -27,10 +27,10 @@ export class Time extends BaseBanco {
       JSON.stringify(d.permissoes),
       Date.now(),
     )
-    return this.cargoTime(id) as CargoTime
+    return this.cargoTime(id) as TeamRole
   }
 
-  atualizaCargoTime(id: Id, d: Partial<Pick<CargoTime, 'nome' | 'cor' | 'descricao' | 'permissoes'>>) {
+  atualizaCargoTime(id: Id, d: Partial<Pick<TeamRole, 'nome' | 'cor' | 'descricao' | 'permissoes'>>) {
     const c = this.cargoTime(id)
     if (!c) return null
     this.roda(
@@ -55,19 +55,22 @@ export class Time extends BaseBanco {
     this.roda('DELETE FROM team_roles WHERE id = ?', id)
   }
 
-  setores(workspaceId: Id): Setor[] {
+  setores(workspaceId: Id): Department[] {
     return this.todos(
       'SELECT * FROM departments WHERE workspace_id = ? ORDER BY sort_order, created_at',
       workspaceId,
     ).map(paraSetor)
   }
 
-  setor(id: Id): Setor | null {
+  setor(id: Id): Department | null {
     const l = this.um('SELECT * FROM departments WHERE id = ?', id)
     return l ? paraSetor(l) : null
   }
 
-  criaSetor(workspaceId: Id, d: Pick<Setor, 'nome' | 'cor'> & Partial<Pick<Setor, 'responsavelId'>>): Setor {
+  criaSetor(
+    workspaceId: Id,
+    d: Pick<Department, 'nome' | 'cor'> & Partial<Pick<Department, 'responsavelId'>>,
+  ): Department {
     const id = novoId()
     const ordem = n(
       this.um(
@@ -85,13 +88,16 @@ export class Time extends BaseBanco {
       ordem,
       Date.now(),
     )
-    return this.setor(id) as Setor
+    return this.setor(id) as Department
   }
 
   atualizaSetor(
     id: Id,
     d: Partial<
-      Pick<Setor, 'nome' | 'cor' | 'responsavelId' | 'substitutoId' | 'supervisorId' | 'ordem' | 'autonomia'>
+      Pick<
+        Department,
+        'nome' | 'cor' | 'responsavelId' | 'substitutoId' | 'supervisorId' | 'ordem' | 'autonomia'
+      >
     >,
   ) {
     const st = this.setor(id)

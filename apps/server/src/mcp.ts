@@ -1,4 +1,4 @@
-import { dataHoraNoFuso, horaNoFuso } from '@broto/tipos'
+import { dateTimeInTimezone, timezoneHour } from '@broto/tipos'
 import type { Context } from 'hono'
 
 export interface FerramentaMcp {
@@ -228,7 +228,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
       )
       .filter(Boolean)
       .join(' ')
-    return `${horaNoFuso(m.criadoEm, fuso)} ${quem}: ${m.texto}${extras ? ` ${extras}` : ''}`
+    return `${timezoneHour(m.criadoEm, fuso)} ${quem}: ${m.texto}${extras ? ` ${extras}` : ''}`
   }
   const nomesDo = async (ws: string) => {
     const p = await pega<{ agentes: AgenteApi[]; membros: { id: string; nome: string }[] }>(
@@ -395,7 +395,7 @@ export function catalogoDaPessoa(api: Api, nomeDaPessoa: string): CatalogoMcp {
           ms
             .map(
               (m) =>
-                `- ${dataHoraNoFuso(m.criadoEm, w.ajustes?.fuso ?? '')}: ${m.acao} ${m.alvoTipo} ${m.alvoNome}${m.motivo ? ` (${m.motivo})` : ''}`,
+                `- ${dateTimeInTimezone(m.criadoEm, w.ajustes?.fuso ?? '')}: ${m.acao} ${m.alvoTipo} ${m.alvoNome}${m.motivo ? ` (${m.motivo})` : ''}`,
             )
             .join('\n') || 'No changes.'
         )

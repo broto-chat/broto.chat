@@ -8,7 +8,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, VERSAO } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { Atualizador, COMANDO_DOCKER, COMANDO_VPS, novidadeDe, UNIDADE_ATUALIZADOR } from './atualizacao'
 import { criaCifra } from './cifra'
@@ -52,7 +52,7 @@ describe('novidadeDe', () => {
 })
 
 describe('Atualizador', () => {
-  const dir = pastaTemporaria('broto-atualizador-')
+  const dir = temporaryFolder('broto-atualizador-')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
   let agora = 1_000_000
   let hora = 4
@@ -163,7 +163,7 @@ describe('Atualizador', () => {
 })
 
 describe('routes', () => {
-  const dir = pastaTemporaria('broto-atualizacao-rotas-')
+  const dir = temporaryFolder('broto-atualizacao-rotas-')
   const cfg = config({
     DATA_DIR: dir,
     OLLAMA_URL: 'http://127.0.0.1:1',

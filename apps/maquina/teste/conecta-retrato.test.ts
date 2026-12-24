@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { conectaMaquina } from '../src/conecta'
 
-const raiz = pastaTemporaria('maquina-retrato-')
+const raiz = temporaryFolder('maquina-retrato-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
 test('a command in the agent folder returns with the snapshot id, at most one every 30 s', async () => {

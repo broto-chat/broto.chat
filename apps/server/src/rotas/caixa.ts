@@ -1,16 +1,16 @@
 import { VERSAO } from '@broto/config'
 import { lerLaco } from '@broto/motor'
 import {
-  destinoDoPedido,
-  type Execucao,
+  buildInbox,
+  buildLoop,
+  buildOperation,
+  buildPanelPrs,
+  canApprove,
   type Id,
-  montaCaixa,
-  montaLaco,
-  montaOperacao,
-  montaPrsDoPainel,
-  permissoesDe,
-  podeAprovar,
-  type RespostaLaco,
+  type LoopResponse,
+  permissionsOf,
+  type Run,
+  requestDestination,
   type Workspace,
 } from '@broto/tipos'
 import type { Context } from 'hono'
@@ -37,13 +37,13 @@ export function rotas({
   buscaGithub,
 }: Contexto) {
   const pedidosDe = (ws: Workspace, pessoaId: Id) => {
-    const perms = permissoesDe(contextoDe(ws, pessoaId))
+    const perms = permissionsOf(contextoDe(ws, pessoaId))
     const setores = db.setores(ws.id)
     return db.aprovacoes(ws.id, 'pending').filter((ap) => {
       const a = db.agente(ap.agenteId)
       if (!a) return perms.has('agentes.aprovar')
-      if (!destinoDoPedido(a, setores)) return perms.has('agentes.aprovar')
-      return podeAprovar(pessoaId, a, setores, new Set())
+      if (!requestDestination(a, setores)) return perms.has('agentes.aprovar')
+      return canApprove(pessoaId, a, setores, new Set())
     })
   }
 
@@ -71,7 +71,7 @@ export function rotas({
   })
 
   const propostasDe = (ws: Workspace, pessoaId: Id) => {
-    const perms = permissoesDe(contextoDe(ws, pessoaId))
+    const perms = permissionsOf(contextoDe(ws, pessoaId))
     const gere = perms.has('agentes.editar') || perms.has('workspace.ajustes')
     return db
       .propostas(ws.id, 'open')
@@ -100,7 +100,7 @@ export function rotas({
     const desde = Date.now() - 14 * 86_400_000
     const conversas = db.conversasDe(ws.id, p.id)
     const minhas = new Set(conversas.map((x) => x.id))
-    const itens = montaCaixa({
+    const itens = buildInbox({
       pessoa: p,
       agentes: db.agentes(ws.id, true),
       conversas,
@@ -123,8 +123,8 @@ export function rotas({
       propostas: propostasDe(ws, p.id),
       verificacoesParadas: db
         .pedidosRecentes(ws.id, desde)
-        .filter((x) => x.pessoaId === p.id || permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')),
-      avisosServidor: permissoesDe(contextoDe(ws, p.id)).has('workspace.ajustes')
+        .filter((x) => x.pessoaId === p.id || permissionsOf(contextoDe(ws, p.id)).has('workspace.ajustes')),
+      avisosServidor: permissionsOf(contextoDe(ws, p.id)).has('workspace.ajustes')
         ? saudeDe(c, ws)
             .linhas.filter((l) => l.estado === 'problema')
             .map((l) => ({
@@ -151,9 +151,9 @@ export function rotas({
     const p = c.get('pessoa')
     const minhas = new Set(db.conversasDe(ws.id, p.id).map((x) => x.id))
     const agora = Date.now()
-    const vista = (e: Execucao) =>
+    const vista = (e: Run) =>
       e.conversaId && !minhas.has(e.conversaId) ? { ...e, titulo: "Other people's conversation" } : e
-    const painel = montaOperacao({
+    const painel = buildOperation({
       capacidade: motor.capacidade,
       agentes: db.agentes(ws.id, true),
       ativas: db.execucoes(ws.id, { estados: ['queued', 'running', 'waiting'], limite: 500 }).map(vista),
@@ -162,7 +162,7 @@ export function rotas({
         .filter((e) => e.atualizadoEm >= agora - 86_400_000)
         .map(vista),
       verificacoes: db.eventos(ws.id, 1000, { tipo: 'contrato.verificado', desde: agora - 30 * 86_400_000 }),
-      prs: montaPrsDoPainel({
+      prs: buildPanelPrs({
         vereditos: db.vereditosRecentes(ws.id, agora - 7 * 86_400_000),
         pedidos: db.pedidosRecentes(ws.id, agora - 7 * 86_400_000),
         autoria: db.autoriaRecente(ws.id, agora - 7 * 86_400_000),
@@ -173,7 +173,7 @@ export function rotas({
     return c.json(painel)
   })
 
-  const cacheLaco = new Map<string, { em: number; r: RespostaLaco }>()
+  const cacheLaco = new Map<string, { em: number; r: LoopResponse }>()
   w.get('/operation/loop', async (c) => {
     const ws = c.get('workspace')
     const repo = c.req.query('repo') ?? ''
@@ -185,7 +185,7 @@ export function rotas({
     const guardado = cacheLaco.get(chave)
     if (guardado && agora - guardado.em < 5 * 60_000) return c.json(guardado.r)
     const token = await apps.tokenGithubDoTime(ws.id).catch(() => null)
-    let r: RespostaLaco
+    let r: LoopResponse
     if (!token) r = { ok: false, motivo: tr(c, 'connect the team GitHub to see this project deliveries') }
     else {
       const lido = await lerLaco({
@@ -204,7 +204,7 @@ export function rotas({
       r = lido.ok
         ? {
             ok: true,
-            laco: montaLaco({
+            laco: buildLoop({
               repositorio: repo,
               principal: lido.principal,
               contrato: lido.contrato,

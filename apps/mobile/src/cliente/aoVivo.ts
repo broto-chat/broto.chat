@@ -1,4 +1,4 @@
-import type { Aviso } from '@broto/tipos'
+import type { Notice } from '@broto/tipos'
 import EventSource from 'react-native-sse'
 
 type Eventos = 'aviso' | 'recarregue' | 'pronto' | 'ping'
@@ -6,7 +6,7 @@ type Eventos = 'aviso' | 'recarregue' | 'pronto' | 'ping'
 export function ouveAvisos(
   url: string,
   sessao: string,
-  o: { aoAviso: (a: Aviso) => void; aoVoltar: () => void; aoMudar: (ligado: boolean) => void },
+  o: { aoAviso: (a: Notice) => void; aoVoltar: () => void; aoMudar: (ligado: boolean) => void },
 ) {
   let fonte: EventSource<Eventos> | null = null
   let espera = 1000
@@ -27,7 +27,7 @@ export function ouveAvisos(
     fonte.addEventListener('aviso', (ev) => {
       if (!ev.data) return
       try {
-        o.aoAviso(JSON.parse(ev.data) as Aviso)
+        o.aoAviso(JSON.parse(ev.data) as Notice)
       } catch {}
     })
     fonte.addEventListener('recarregue', () => o.aoVoltar())

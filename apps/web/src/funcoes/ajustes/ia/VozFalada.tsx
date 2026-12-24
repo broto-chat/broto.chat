@@ -1,4 +1,4 @@
-import { MODELO_FALA_LOCAL, type SituacaoVoz, tamanhoDoModeloVoz, VOZES_DA_FALA } from '@broto/tipos'
+import { LOCAL_SPEECH_MODEL, SPEECH_VOICES, type VoiceSituation, voiceModelSize } from '@broto/tipos'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'
@@ -18,7 +18,7 @@ export function VozFalada() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const pode = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
-  const [situacao, setSituacao] = useState<SituacaoVoz | null>(null)
+  const [situacao, setSituacao] = useState<VoiceSituation | null>(null)
   const [tocando, setTocando] = useState(false)
   const pref = usePreferenciaDeFala()
   const carrega = useCallback(
@@ -34,7 +34,7 @@ export function VozFalada() {
   useIntervalo(carrega, estado.estado === 'baixando' ? 1000 : null)
   if (!situacao?.localDisponivel) return null
 
-  const tenta = async (f: () => Promise<SituacaoVoz>) => {
+  const tenta = async (f: () => Promise<VoiceSituation>) => {
     try {
       setSituacao(await f())
     } catch (e) {
@@ -63,8 +63,7 @@ export function VozFalada() {
     <section className="grupo-apps">
       <h3>{t('settings.ai.speech.title')}</h3>
       <p className="discreto pequeno">
-        {t('settings.ai.speech.hint')} {MODELO_FALA_LOCAL.nome},{' '}
-        {megas(tamanhoDoModeloVoz(MODELO_FALA_LOCAL))}.
+        {t('settings.ai.speech.hint')} {LOCAL_SPEECH_MODEL.nome}, {megas(voiceModelSize(LOCAL_SPEECH_MODEL))}.
       </p>
       <div className="pilha">
         {estado.estado === 'pronto' ? (
@@ -95,7 +94,7 @@ export function VozFalada() {
             <Escolha
               rotulo={t('settings.ai.speech.voice')}
               valor={String(pref.voz)}
-              opcoes={Array.from({ length: VOZES_DA_FALA }, (_, i) => ({
+              opcoes={Array.from({ length: SPEECH_VOICES }, (_, i) => ({
                 valor: String(i),
                 rotulo: t('settings.ai.speech.voiceN', { n: i + 1 }),
               }))}

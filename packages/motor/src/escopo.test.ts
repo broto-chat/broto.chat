@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { type Acesso, GRUPOS_FERRAMENTAS } from '@broto/tipos'
+import { type Access, TOOL_GROUPS } from '@broto/tipos'
 import { acessoNoMotor, aplicaReducoes, escopoDoMotor } from './escopo'
 import { disponiveis } from './ferramentas'
 
-const ORDEM: Record<Acesso, number> = { nenhum: 0, ler: 1, escrever: 2 }
-const ACESSOS: Acesso[] = ['nenhum', 'ler', 'escrever']
+const ORDEM: Record<Access, number> = { nenhum: 0, ler: 1, escrever: 2 }
+const ACESSOS: Access[] = ['nenhum', 'ler', 'escrever']
 
-const agente = (acessos: Record<string, Acesso> = {}, maquinaId: string | null = 'm1') => ({
+const agente = (acessos: Record<string, Access> = {}, maquinaId: string | null = 'm1') => ({
   id: 'ag1',
   acessos,
   maquinaId,
@@ -14,7 +14,7 @@ const agente = (acessos: Record<string, Acesso> = {}, maquinaId: string | null =
 
 describe('conversation scope in the engine', () => {
   test('a group with no ticked value cannot, even with a default in the type', () => {
-    // web tem padrão "ler" em GRUPOS_FERRAMENTAS, mas o motor só dá o que está marcado
+    // web tem padrão "ler" em TOOL_GROUPS, mas o motor só dá o que está marcado
     const e = escopoDoMotor(agente({ arquivos: 'escrever' }), null, {})
     expect(e.pode.map((i) => i.grupo)).toEqual(['arquivos'])
     expect(e.naoPode.find((i) => i.grupo === 'web')?.motivo).toBe('desligado-no-agente')
@@ -78,9 +78,9 @@ describe('conversation scope in the engine', () => {
       semente = (semente * 1103515245 + 12345) % 2 ** 31
       return xs[semente % xs.length] as T
     }
-    const grupos = [...GRUPOS_FERRAMENTAS.map((g) => g.id), 'app:c1', 'inventado']
+    const grupos = [...TOOL_GROUPS.map((g) => g.id), 'app:c1', 'inventado']
     for (let i = 0; i < 300; i++) {
-      const acessos: Record<string, Acesso> = {}
+      const acessos: Record<string, Access> = {}
       for (const g of grupos) if (sorteia([true, false])) acessos[g] = sorteia(ACESSOS)
       const a = agente(acessos, sorteia(['m1', null]))
       const principal = sorteia(['ag1', null])

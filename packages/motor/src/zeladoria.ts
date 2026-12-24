@@ -1,4 +1,4 @@
-import type { EstadoExecucao, Execucao, Tarefa, TipoAchado } from '@broto/tipos'
+import type { FindingType, Run, RunState, Task } from '@broto/tipos'
 
 const HORA = 60 * 60_000
 const DIA = 24 * HORA
@@ -14,7 +14,7 @@ export const ADIAMENTO_MS = 14 * DIA
 export const FOLGA_CONTINUAR_MS = 3 * DIA
 export const CUTUCADAS_POR_VOLTA = 2
 
-const VIVAS: EstadoExecucao[] = ['queued', 'running', 'waiting']
+const VIVAS: RunState[] = ['queued', 'running', 'waiting']
 
 export const ROTEIRO_COPIAS = [
   'for r in compartilhada/repos/*/ compartilhada/repos/*/*/; do [ -d "$r.git" ] && git -C "$r" worktree prune 2>/dev/null; done',
@@ -84,8 +84,8 @@ export type DestinoCopia = 'manter' | 'remover' | 'guardar' | 'pendente'
 
 export function destinoDaCopia(
   c: CopiaNaPasta,
-  exec: Pick<Execucao, 'estado' | 'atualizadoEm'> | null,
-  tarefa: Pick<Tarefa, 'estado' | 'arquivada'> | null,
+  exec: Pick<Run, 'estado' | 'atualizadoEm'> | null,
+  tarefa: Pick<Task, 'estado' | 'arquivada'> | null,
   agora: number,
 ): DestinoCopia {
   if (exec && VIVAS.includes(exec.estado)) return 'manter'
@@ -104,7 +104,7 @@ export const comandoGuardarERemover = (pasta: string) =>
   `git -C '${pasta}' add -A && { git -C '${pasta}' diff --cached --quiet || git -C '${pasta}' -c user.name=broto -c user.email=zeladoria@broto.chat commit -q --no-verify -m 'wip: saved by housekeeping'; } && ${comandoRemover(pasta).replace('worktree remove', 'worktree remove --force')}`
 
 export interface TarefaComProblema {
-  tipo: Extract<TipoAchado, 'stalled_task' | 'forgotten_task'>
+  tipo: Extract<FindingType, 'stalled_task' | 'forgotten_task'>
   motivo: string
 }
 
@@ -115,8 +115,8 @@ const tempo = (ms: number) => {
 }
 
 export function problemaDaTarefa(
-  t: Pick<Tarefa, 'estado' | 'arquivada' | 'agenteId' | 'atualizadoEm' | 'progresso' | 'plano'>,
-  execucoes: Pick<Execucao, 'estado' | 'atualizadoEm' | 'erro'>[],
+  t: Pick<Task, 'estado' | 'arquivada' | 'agenteId' | 'atualizadoEm' | 'progresso' | 'plano'>,
+  execucoes: Pick<Run, 'estado' | 'atualizadoEm' | 'erro'>[],
   agora: number,
 ): TarefaComProblema | null {
   if (t.arquivada || t.estado === 'done') return null
@@ -150,7 +150,7 @@ export function problemaDaTarefa(
   }
 }
 
-export function recadoTarefa(t: Pick<Tarefa, 'numero' | 'titulo' | 'progresso'>, motivo: string) {
+export function recadoTarefa(t: Pick<Task, 'numero' | 'titulo' | 'progresso'>, motivo: string) {
   const ultimo = t.progresso.at(-1)?.texto
   return [
     `The housekeeper saw that task #${t.numero} (${t.titulo}) ${motivo}.`,

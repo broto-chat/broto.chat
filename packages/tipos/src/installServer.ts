@@ -1,75 +1,72 @@
-import { traduz } from './i18n'
-import { comTextos } from './textosLazy'
+import { translate } from './i18n'
+import { withTexts } from './lazyTexts'
 
-export const INSTALAR_SERVIDOR =
+export const INSTALL_SERVER =
   'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh'
 
-export type JeitoDeAcesso = 'dominio' | 'tailscale' | 'tunel'
+export type AccessWay = 'dominio' | 'tailscale' | 'tunel'
 
-const JEITOS: JeitoDeAcesso[] = ['dominio', 'tailscale', 'tunel']
+const WAYS: AccessWay[] = ['dominio', 'tailscale', 'tunel']
 
-export const JEITOS_DE_ACESSO: { id: JeitoDeAcesso; nome: string; resumo: string }[] = JEITOS.map((id) =>
-  comTextos({ id }, { nome: `install.way.${id}.name`, resumo: `install.way.${id}.summary` }),
+export const ACCESS_WAYS: { id: AccessWay; nome: string; resumo: string }[] = WAYS.map((id) =>
+  withTexts({ id }, { nome: `install.way.${id}.name`, resumo: `install.way.${id}.summary` }),
 )
 
-const textoDosJeitos = (prefixo: string) =>
-  comTextos({}, Object.fromEntries(JEITOS.map((j) => [j, `${prefixo}.${j}`]))) as Record<
-    JeitoDeAcesso,
-    string
-  >
+const wayText = (prefix: string) =>
+  withTexts({}, Object.fromEntries(WAYS.map((j) => [j, `${prefix}.${j}`]))) as Record<AccessWay, string>
 
-export const ANTES_DE_INSTALAR: Record<JeitoDeAcesso, string> = textoDosJeitos('install.before')
+export const INSTALL_BEFORE: Record<AccessWay, string> = wayText('install.before')
 
-const depoisDe = (jeito: JeitoDeAcesso, onde: 'here' | 'app') =>
-  traduz(`install.after.${jeito}`, { where: traduz(`install.where.${onde}`) })
+const afterOf = (way: AccessWay, where: 'here' | 'app') =>
+  translate(`install.after.${way}`, { where: translate(`install.where.${where}`) })
 
-export const DEPOIS_DE_INSTALAR = {} as Record<JeitoDeAcesso, string>
-for (const j of JEITOS)
-  Object.defineProperty(DEPOIS_DE_INSTALAR, j, { enumerable: true, get: () => depoisDe(j, 'here') })
+export const INSTALL_AFTER = {} as Record<AccessWay, string>
+for (const j of WAYS)
+  Object.defineProperty(INSTALL_AFTER, j, { enumerable: true, get: () => afterOf(j, 'here') })
 
-export function dominioValido(d: string): boolean {
+export function validDomain(d: string): boolean {
   const v = d.trim().toLowerCase()
   if (v.length > 253) return false
-  const partes = v.split('.')
+  const parts = v.split('.')
   return (
-    partes.length >= 2 &&
-    partes.every((p) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(p)) &&
-    /[a-z]/.test(partes.at(-1) ?? '')
+    parts.length >= 2 &&
+    parts.every((p) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(p)) &&
+    /[a-z]/.test(parts.at(-1) ?? '')
   )
 }
 
-export function limpaDominio(d: string): string {
+export function clearDomain(d: string): string {
   const v = d.trim().slice(0, 300)
-  const esquema = v.indexOf('://')
-  const semEsquema = esquema >= 0 && /^[a-z]+$/i.test(v.slice(0, esquema)) ? v.slice(esquema + 3) : v
-  let fim = semEsquema.length
+  const schema = v.indexOf('://')
+  const withoutSchema = schema >= 0 && /^[a-z]+$/i.test(v.slice(0, schema)) ? v.slice(schema + 3) : v
+  let end = withoutSchema.length
   for (const c of ['/', '?', '#']) {
-    const i = semEsquema.indexOf(c)
-    if (i >= 0 && i < fim) fim = i
+    const i = withoutSchema.indexOf(c)
+    if (i >= 0 && i < end) end = i
   }
-  return semEsquema.slice(0, fim).toLowerCase()
+  return withoutSchema.slice(0, end).toLowerCase()
 }
 
-export type ComandoDeInstalar = { antes: string; depois: string } & ({ comando: string } | { erro: string })
+export type InstallCommand = { antes: string; depois: string } & ({ comando: string } | { erro: string })
 
-export function comandoDeInstalar(jeito: JeitoDeAcesso, dominio = ''): ComandoDeInstalar {
-  const base = { antes: ANTES_DE_INSTALAR[jeito], depois: DEPOIS_DE_INSTALAR[jeito] }
-  if (jeito === 'tunel') return { comando: INSTALAR_SERVIDOR, ...base }
-  if (jeito === 'tailscale') return { comando: `${INSTALAR_SERVIDOR} -s -- --tailscale`, ...base }
-  const d = limpaDominio(dominio)
-  if (!dominioValido(d)) return { erro: traduz('install.domainError'), ...base }
-  return { comando: `${INSTALAR_SERVIDOR} -s -- --dominio ${d}`, ...base }
+export function installCommand(way: AccessWay, domain = ''): InstallCommand {
+  const base = { antes: INSTALL_BEFORE[way], depois: INSTALL_AFTER[way] }
+  if (way === 'tunel') return { comando: INSTALL_SERVER, ...base }
+  if (way === 'tailscale') return { comando: `${INSTALL_SERVER} -s -- --tailscale`, ...base }
+  const d = clearDomain(domain)
+  if (!validDomain(d)) return { erro: translate('install.domainError'), ...base }
+  return { comando: `${INSTALL_SERVER} -s -- --dominio ${d}`, ...base }
 }
 
-export function instrucoesDeInstalar(jeito: JeitoDeAcesso, dominio = ''): string {
-  const c = comandoDeInstalar(jeito, dominio)
+export function installInstructions(way: AccessWay, domain = ''): string {
+  const c = installCommand(way, domain)
   if ('erro' in c) return c.erro
   return [
-    traduz('install.instructions.intro'),
+    translate('install.instructions.intro'),
     '',
     `1. ${c.antes}`,
-    `2. ${traduz('install.instructions.ssh')}`,
-    `3. ${traduz('install.instructions.run', { comando: c.comando })}`,
-    `4. ${depoisDe(jeito, 'app')}`,
+    `2. ${translate('install.instructions.ssh')}`,
+    `3. ${translate('install.instructions.run', { comando: c.comando })}`,
+    `4. ${afterOf(way, 'app')}`,
   ].join('\n')
 }

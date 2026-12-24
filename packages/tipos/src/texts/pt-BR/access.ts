@@ -1,6 +1,6 @@
-import type { acesso as en } from '../en/acesso'
+import type { acesso as en } from '../en/access'
 
-export const acesso: Record<keyof typeof en, string> = {
+export const access: Record<keyof typeof en, string> = {
   'appearance.expression.neutre': 'Neutro',
   'appearance.expression.attentif': 'Atento',
   'appearance.expression.surpris': 'Surpreso',

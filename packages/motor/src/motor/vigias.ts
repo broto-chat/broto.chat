@@ -1,5 +1,5 @@
-import { descreveErro, type Vigia } from '@broto/tipos'
-import type { VistaProcesso } from '@broto/tipos/processos'
+import { describeError, type Watcher } from '@broto/tipos'
+import type { SeenProcess } from '@broto/tipos/processes'
 import { pastaDoAgente, redeDoAgente } from '../ferramentas/comum'
 import { descreveProcesso, mascaraDoProcesso, SAIDA_RETIDA } from '../ferramentas/processos'
 import { freio } from '../freio'
@@ -15,7 +15,7 @@ import { agora } from './comum'
 import { MotorPreparo } from './preparo'
 
 export abstract class MotorVigias extends MotorPreparo {
-  disparaVigia(v: Vigia, texto: string, titulo: string) {
+  disparaVigia(v: Watcher, texto: string, titulo: string) {
     if (v.estado !== 'active') return false
     this.db.atualizaVigia(v.id, { estado: 'fired', disparouEm: agora() })
     const agente = this.db.agente(v.agenteId)
@@ -53,7 +53,7 @@ export abstract class MotorVigias extends MotorPreparo {
     }
   }
 
-  chamaGancho(v: Vigia, corpo: string, entrega: string | null) {
+  chamaGancho(v: Watcher, corpo: string, entrega: string | null) {
     if (v.estado !== 'active' || v.expiraEm <= agora()) return false
     const repetir = v.alvo.repetir === true
     const chamadas = (Number(v.alvo.chamadas) || 0) + 1
@@ -78,7 +78,7 @@ export abstract class MotorVigias extends MotorPreparo {
     return true
   }
 
-  protected async conferePagina(v: Vigia) {
+  protected async conferePagina(v: Watcher) {
     const alvo = v.alvo as unknown as AlvoPagina
     const agente = this.db.agente(v.agenteId)
     const web = agente?.acessos.web ?? 'nenhum'
@@ -98,7 +98,7 @@ export abstract class MotorVigias extends MotorPreparo {
       }
       this.disparaVigia(
         v,
-        `The page you were watching (${alvo.url}) has failed to open for ${falhas} attempts in a row: ${descreveErro(erro)}. ` +
+        `The page you were watching (${alvo.url}) has failed to open for ${falhas} attempts in a row: ${describeError(erro)}. ` +
           `You asked: ${v.motivo}. The watch stopped; create another if it still makes sense.`,
         'Page is down',
       )
@@ -122,24 +122,24 @@ export abstract class MotorVigias extends MotorPreparo {
     )
   }
 
-  protected async confereProcesso(v: Vigia) {
+  protected async confereProcesso(v: Watcher) {
     const id = String(v.alvo.processo ?? '')
     const maquinaId = typeof v.alvo.maquina === 'string' ? v.alvo.maquina : null
     const proxima = () => this.db.atualizaVigia(v.id, { proximaEm: agora() + 15_000 })
-    let p: VistaProcesso
+    let p: SeenProcess
     try {
       if (maquinaId) {
         const central = this.o.maquinas
         if (!central?.ligada(maquinaId))
           return void this.db.atualizaVigia(v.id, { proximaEm: agora() + 60_000 })
-        p = await central.pede<VistaProcesso>(maquinaId, {
+        p = await central.pede<SeenProcess>(maquinaId, {
           tipo: 'processo',
           agente: v.agenteId,
           acao: 'ver',
           id,
           linhas: 30,
         })
-      } else p = this.processos.ve(v.agenteId, pastaDoAgente(this.o.dataDir, v.agenteId), id, 30)
+      } else p = this.processos.sees(v.agenteId, pastaDoAgente(this.o.dataDir, v.agenteId), id, 30)
     } catch {
       freio.libera(id)
       this.disparaVigia(

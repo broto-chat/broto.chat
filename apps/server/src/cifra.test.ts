@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaCifra, segredoMestre } from './cifra'
 
 describe('cipher', () => {
@@ -33,7 +33,7 @@ describe('cipher', () => {
   })
 
   test('generated master secret is persisted with mode 0600', () => {
-    const dir = pastaTemporaria('broto-cifra-')
+    const dir = temporaryFolder('broto-cifra-')
     const s = segredoMestre(dir)
     expect(s.length).toBeGreaterThanOrEqual(32)
     expect(segredoMestre(dir)).toBe(s)

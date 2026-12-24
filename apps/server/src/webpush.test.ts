@@ -5,7 +5,7 @@ import { createECDH, createPublicKey, createVerify } from 'node:crypto'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { autorizacaoVapid, chavesVapid, cifraCorpo, endpointValido, enviaPush } from './webpush'
@@ -148,7 +148,7 @@ describe('sending', () => {
   })
 })
 
-const dir = pastaTemporaria('broto-push-')
+const dir = temporaryFolder('broto-push-')
 const banco = new Banco()
 let criado: ReturnType<typeof criaApp>
 let cookie = ''

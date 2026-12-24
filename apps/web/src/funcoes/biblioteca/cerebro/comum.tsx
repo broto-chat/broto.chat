@@ -1,13 +1,13 @@
-import { localeDaTela, type PaginaWiki, type TipoNota } from '@broto/tipos'
+import { type NoteType, screenLocale, type WikiPage } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import type { ReactNode } from 'react'
 import { type Chave, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 
-export const ordena = (x: PaginaWiki, y: PaginaWiki) =>
+export const ordena = (x: WikiPage, y: WikiPage) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
 
-export const fmt = { format: (n: number) => new Intl.NumberFormat(localeDaTela()).format(n) }
+export const fmt = { format: (n: number) => new Intl.NumberFormat(screenLocale()).format(n) }
 export const limpa = (s: string) =>
   s
     .replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1')
@@ -54,7 +54,7 @@ export function Voltar({ abre }: { abre: (p: null) => void }) {
   )
 }
 
-export function ChipTipo({ tipo }: { tipo: TipoNota }) {
+export function ChipTipo({ tipo }: { tipo: NoteType }) {
   return (
     <span
       className="cerebro-chip"
@@ -66,7 +66,7 @@ export function ChipTipo({ tipo }: { tipo: TipoNota }) {
   )
 }
 
-export const ESCRITA: Record<TipoNota['escrita'], Chave> = {
+export const ESCRITA: Record<NoteType['escrita'], Chave> = {
   livre: 'library.brain.write.free',
   revisao: 'library.brain.write.review',
   pessoas: 'library.brain.write.people',

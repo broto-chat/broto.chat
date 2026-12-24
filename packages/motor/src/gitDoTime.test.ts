@@ -6,19 +6,19 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { ambienteSeguro } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { safeEnvironment } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import { ambienteGitHub, type Contexto } from './ferramentas/comum'
 
-const pasta = pastaTemporaria('broto-git-')
+const pasta = temporaryFolder('broto-git-')
 afterAll(() => rmSync(pasta, { recursive: true, force: true }))
 
 const pergunta = 'protocol=https\nhost=github.com\npath=maspdev/masp-sitef.git\n\n'
 
 describe("git with the team's GitHub", () => {
   test('git gets the token through the helper, only for github.com', () => {
-    const env = { ...ambienteSeguro(process.env), HOME: pasta, ...ambienteGitHub('ghs_tokenDeTeste123') }
+    const env = { ...safeEnvironment(process.env), HOME: pasta, ...ambienteGitHub('ghs_tokenDeTeste123') }
     const r = Bun.spawnSync(['git', 'credential', 'fill'], { env, stdin: Buffer.from(pergunta), cwd: pasta })
     const saida = r.stdout.toString()
     expect(saida).toContain('username=x-access-token')
@@ -33,7 +33,7 @@ describe("git with the team's GitHub", () => {
   })
 
   test("git@github.com becomes https and the vault key beats the team's", () => {
-    const env = { ...ambienteSeguro(process.env), HOME: pasta, ...ambienteGitHub('t1', { GH_TOKEN: 'meu' }) }
+    const env = { ...safeEnvironment(process.env), HOME: pasta, ...ambienteGitHub('t1', { GH_TOKEN: 'meu' }) }
     const r = Bun.spawnSync(['git', 'ls-remote', '--get-url', 'git@github.com:maspdev/x.git'], {
       env,
       cwd: pasta,

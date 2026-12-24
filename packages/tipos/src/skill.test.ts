@@ -1,17 +1,17 @@
 import { describe, expect, test } from 'bun:test'
-import { deSkillMd, paraSkillMd } from './skill'
+import { forSkillMd, ofSkillMd } from './skill'
 
 describe('SKILL.md', () => {
   test('round trip', () => {
-    const md = paraSkillMd({
+    const md = forSkillMd({
       nome: 'resumo-semanal',
       titulo: 'Resumo da semana',
       descricao: 'Use às sextas: junta o que o time fez, com "aspas"',
       instrucao: '1. Leia as tarefas\n2. Escreva o resumo',
     })
     expect(md.startsWith('---\nname: resumo-semanal\n')).toBe(true)
-    const volta = deSkillMd(md)
-    expect(volta).toEqual({
+    const rollback = ofSkillMd(md)
+    expect(rollback).toEqual({
       nome: 'resumo-semanal',
       titulo: 'Resumo da semana',
       descricao: 'Use às sextas: junta o que o time fez, com "aspas"',
@@ -20,7 +20,7 @@ describe('SKILL.md', () => {
   })
 
   test('an outside skill, with extra fields and no title', () => {
-    const s = deSkillMd(
+    const s = ofSkillMd(
       "---\nname: PDF Tools\ndescription: 'Extract text from PDFs'\nlicense: MIT\n---\n\nRun the script on each file.\n",
     )
     expect(s.nome).toBe('pdf-tools')
@@ -30,6 +30,6 @@ describe('SKILL.md', () => {
   })
 
   test('without instructions it does not get in', () => {
-    expect(() => deSkillMd('---\nname: x\n---\n')).toThrow()
+    expect(() => ofSkillMd('---\nname: x\n---\n')).toThrow()
   })
 })

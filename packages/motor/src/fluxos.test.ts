@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import type { Agente } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Agent } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Pedido, Provedor, Resposta } from './historico'
 import { Motor } from './motor'
 
@@ -18,16 +18,16 @@ afterEach(() => {
 
 function prepara(
   falas: Record<string, string[]>,
-  o: { provedor?: Agente['provedor']; juiz?: (ped: Pedido) => string } = {},
+  o: { provedor?: Agent['provedor']; juiz?: (ped: Pedido) => string } = {},
 ) {
-  const dataDir = pastaTemporaria('broto-fluxos-')
+  const dataDir = temporaryFolder('broto-fluxos-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Enrick', 'x')
   const w = db.criaWorkspace('Time', p.id)
   const vez = new Map<string, number>()
   const pedidos: Record<string, Pedido[]> = {}
-  const provedor = (a: Agente): Provedor => ({
+  const provedor = (a: Agent): Provedor => ({
     async responde(ped: Pedido): Promise<Resposta> {
       if (ped.leve && o.juiz) return { texto: o.juiz(ped), chamadas: [], uso: { entrada: 7, saida: 1 } }
       pedidos[a.nome] = [...(pedidos[a.nome] ?? []), ped]
@@ -65,7 +65,7 @@ function prepara(
   const [max, rui, lia] = [ag('Max'), ag('Rui'), ag('Lia')]
   const canal = db.criaConversa(w.id, 'channel', 'tarefas', [{ tipo: 'person', id: p.id }])
   for (const a of [max, rui, lia]) db.adicionaParticipante(canal.id, { tipo: 'agent', id: a.id })
-  const pessoaFala = (para: Agente, texto: string) => {
+  const pessoaFala = (para: Agent, texto: string) => {
     const m = db.criaMensagem({ conversaId: canal.id, autorTipo: 'person', autorId: p.id, texto })
     motor.recebe({
       workspaceId: w.id,

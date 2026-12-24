@@ -1,26 +1,26 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  type CargoTime,
-  type ContextoPermissao,
-  criaCiclo,
-  destinoDoPedido,
-  type ExcecaoCanal,
-  gerenciaAgente,
-  LIMITES_PADRAO,
-  limiteDe,
-  PERMISSOES_TODOS_PADRAO,
-  type Permissao,
-  permissoesDe,
-  podeAprovar,
-  podeFalar,
-  podeNoCanal,
-  quemCuida,
-  type Setor,
-  somaUsoPorPessoa,
-  TODAS_PERMISSOES,
-} from './equipe'
+  ALL_DEFAULT_PERMISSIONS,
+  ALL_PERMISSIONS,
+  type ChannelException,
+  canApprove,
+  canInChannel,
+  canSpeak,
+  createCycle,
+  DEFAULT_LIMITS,
+  type Department,
+  limitOf,
+  manageAgent,
+  type Permission,
+  type PermissionContext,
+  permissionsOf,
+  requestDestination,
+  type TeamRole,
+  usageSumByPerson,
+  whoHandles,
+} from './team'
 
-const vendas: CargoTime = {
+const sales: TeamRole = {
   id: 'vendas',
   workspaceId: 'w',
   nome: 'Vendas',
@@ -30,15 +30,15 @@ const vendas: CargoTime = {
   criadoEm: 0,
 }
 
-const membro = (extra: Partial<ContextoPermissao> = {}): ContextoPermissao => ({
+const member = (extra: Partial<PermissionContext> = {}): PermissionContext => ({
   cargo: 'member',
   cargos: [],
-  todos: PERMISSOES_TODOS_PADRAO,
-  cargosTime: [vendas],
+  todos: ALL_DEFAULT_PERMISSIONS,
+  cargosTime: [sales],
   ...extra,
 })
 
-const setor: Setor = {
+const department: Department = {
   id: 's1',
   workspaceId: 'w',
   nome: 'Vendas',
@@ -53,44 +53,44 @@ const setor: Setor = {
 
 describe('permissions', () => {
   test('owner and admin have all; a member has the base role added to the team roles', () => {
-    expect(permissoesDe(membro({ cargo: 'owner' })).size).toBe(TODAS_PERMISSOES.length)
-    expect(permissoesDe(membro({ cargo: 'admin' })).size).toBe(TODAS_PERMISSOES.length)
-    expect(permissoesDe(membro()).has('custos.ver')).toBe(false)
-    const comCargo = permissoesDe(membro({ cargos: ['vendas'] }))
-    expect(comCargo.has('custos.ver')).toBe(true)
-    expect(comCargo.has('conversas.enviar')).toBe(true)
+    expect(permissionsOf(member({ cargo: 'owner' })).size).toBe(ALL_PERMISSIONS.length)
+    expect(permissionsOf(member({ cargo: 'admin' })).size).toBe(ALL_PERMISSIONS.length)
+    expect(permissionsOf(member()).has('custos.ver')).toBe(false)
+    const withRole = permissionsOf(member({ cargos: ['vendas'] }))
+    expect(withRole.has('custos.ver')).toBe(true)
+    expect(withRole.has('conversas.enviar')).toBe(true)
   })
 
   test('the base role "Everyone" can be emptied and the member is left with nothing', () => {
-    expect(permissoesDe(membro({ todos: [] })).size).toBe(0)
+    expect(permissionsOf(member({ todos: [] })).size).toBe(0)
   })
 })
 
 describe('exceptions per channel', () => {
   test('the person one beats the roles one, which beats the everyone one, which beats the default', () => {
-    const c = membro({ cargos: ['vendas'] })
-    const excecoes: ExcecaoCanal[] = [
+    const c = member({ cargos: ['vendas'] })
+    const exceptions: ChannelException[] = [
       { alvo: 'todos', enviar: 'negar' },
       { alvo: 'cargo:vendas', enviar: 'permitir' },
       { alvo: 'pessoa:p1', enviar: 'negar' },
     ]
-    expect(podeNoCanal('enviar', 'p1', c, excecoes)).toEqual({ pode: false, por: 'pessoa' })
-    expect(podeNoCanal('enviar', 'p2', c, excecoes)).toEqual({ pode: true, por: 'cargo' })
-    expect(podeNoCanal('enviar', 'p2', membro(), excecoes)).toEqual({ pode: false, por: 'todos' })
-    expect(podeNoCanal('enviar', 'p2', membro(), [])).toEqual({ pode: true, por: 'padrao' })
+    expect(canInChannel('enviar', 'p1', c, exceptions)).toEqual({ pode: false, por: 'pessoa' })
+    expect(canInChannel('enviar', 'p2', c, exceptions)).toEqual({ pode: true, por: 'cargo' })
+    expect(canInChannel('enviar', 'p2', member(), exceptions)).toEqual({ pode: false, por: 'todos' })
+    expect(canInChannel('enviar', 'p2', member(), [])).toEqual({ pode: true, por: 'padrao' })
   })
 
   test('between roles, allow beats deny', () => {
-    const excecoes: ExcecaoCanal[] = [
+    const exceptions: ChannelException[] = [
       { alvo: 'cargo:membro', chamar: 'negar' },
       { alvo: 'cargo:vendas', chamar: 'permitir' },
     ]
-    expect(podeNoCanal('chamar', 'p', membro({ cargos: ['vendas'] }), excecoes).pode).toBe(true)
+    expect(canInChannel('chamar', 'p', member({ cargos: ['vendas'] }), exceptions).pode).toBe(true)
   })
 
   test('the owner can always, even when denied by name', () => {
-    const excecoes: ExcecaoCanal[] = [{ alvo: 'pessoa:d', gerenciar: 'negar' }]
-    expect(podeNoCanal('gerenciar', 'd', membro({ cargo: 'owner' }), excecoes)).toEqual({
+    const exceptions: ChannelException[] = [{ alvo: 'pessoa:d', gerenciar: 'negar' }]
+    expect(canInChannel('gerenciar', 'd', member({ cargo: 'owner' }), exceptions)).toEqual({
       pode: true,
       por: 'dono',
     })
@@ -99,84 +99,87 @@ describe('exceptions per channel', () => {
 
 describe('who takes care and who decides', () => {
   test('who takes care: the agent owner, otherwise whoever leads the department, otherwise nobody', () => {
-    expect(quemCuida({ responsavelId: 'r', setorId: 's1' }, [setor])).toBe('r')
-    expect(quemCuida({ responsavelId: null, setorId: 's1' }, [setor])).toBe('lider')
-    expect(quemCuida({ responsavelId: null, setorId: null }, [setor])).toBeNull()
+    expect(whoHandles({ responsavelId: 'r', setorId: 's1' }, [department])).toBe('r')
+    expect(whoHandles({ responsavelId: null, setorId: 's1' }, [department])).toBe('lider')
+    expect(whoHandles({ responsavelId: null, setorId: null }, [department])).toBeNull()
   })
 
   test('approves: owner, leader and deputy of the department or whoever has the permission; nobody else', () => {
     const a = { responsavelId: 'r', setorId: 's1' }
-    const sem = new Set<Permissao>()
-    expect(podeAprovar('r', a, [setor], sem)).toBe(true)
-    expect(podeAprovar('lider', a, [setor], sem)).toBe(true)
-    expect(podeAprovar('sub', a, [setor], sem)).toBe(true)
-    expect(podeAprovar('outro', a, [setor], sem)).toBe(false)
-    expect(podeAprovar('outro', a, [setor], new Set<Permissao>(['agentes.aprovar']))).toBe(true)
+    const without = new Set<Permission>()
+    expect(canApprove('r', a, [department], without)).toBe(true)
+    expect(canApprove('lider', a, [department], without)).toBe(true)
+    expect(canApprove('sub', a, [department], without)).toBe(true)
+    expect(canApprove('outro', a, [department], without)).toBe(false)
+    expect(canApprove('outro', a, [department], new Set<Permission>(['agentes.aprovar']))).toBe(true)
   })
 
   test('the ok request notice goes to the owners, without repeating; with none, to everyone', () => {
-    expect(destinoDoPedido({ responsavelId: 'lider', setorId: 's1' }, [setor])).toEqual(['lider', 'sub'])
-    expect(destinoDoPedido({ responsavelId: null, setorId: null }, [setor])).toBeNull()
+    expect(requestDestination({ responsavelId: 'lider', setorId: 's1' }, [department])).toEqual([
+      'lider',
+      'sub',
+    ])
+    expect(requestDestination({ responsavelId: null, setorId: null }, [department])).toBeNull()
   })
 
   test('whoever takes care of the agent, or can edit agents or organize the team, manages it', () => {
     const a = { responsavelId: 'r' }
-    expect(gerenciaAgente('r', a, new Set())).toBe(true)
-    expect(gerenciaAgente('x', a, new Set())).toBe(false)
-    expect(gerenciaAgente('x', a, new Set<Permissao>(['agentes.editar']))).toBe(true)
-    expect(gerenciaAgente('x', a, new Set<Permissao>(['equipe.organizar']))).toBe(true)
+    expect(manageAgent('r', a, new Set())).toBe(true)
+    expect(manageAgent('x', a, new Set())).toBe(false)
+    expect(manageAgent('x', a, new Set<Permission>(['agentes.editar']))).toBe(true)
+    expect(manageAgent('x', a, new Set<Permission>(['equipe.organizar']))).toBe(true)
   })
 
   test('nobody reports to themselves or closes a cycle', () => {
-    const agentes = [
+    const agents = [
       { id: 'a', respondeA: null },
       { id: 'b', respondeA: 'a' },
     ]
-    expect(criaCiclo('a', 'a', agentes)).toBe(true)
-    expect(criaCiclo('a', 'b', agentes)).toBe(true)
-    expect(criaCiclo('b', 'a', agentes)).toBe(false)
+    expect(createCycle('a', 'a', agents)).toBe(true)
+    expect(createCycle('a', 'b', agents)).toBe(true)
+    expect(createCycle('b', 'a', agents)).toBe(false)
   })
 })
 
 describe('who talks to the agent', () => {
-  const restrito = { todos: false, cargos: ['vendas'], pessoas: ['escolhida'] }
+  const restricted = { todos: false, cargos: ['vendas'], pessoas: ['escolhida'] }
 
   test('restricted: only whoever takes care, the people and the chosen roles', () => {
-    const a = { responsavelId: 'r', quemFala: restrito }
-    expect(podeFalar('r', a, membro())).toBe(true)
-    expect(podeFalar('escolhida', a, membro())).toBe(true)
-    expect(podeFalar('x', a, membro({ cargos: ['vendas'] }))).toBe(true)
-    expect(podeFalar('x', a, membro())).toBe(false)
-    expect(podeFalar('x', a, membro({ cargo: 'admin' }))).toBe(true)
+    const a = { responsavelId: 'r', quemFala: restricted }
+    expect(canSpeak('r', a, member())).toBe(true)
+    expect(canSpeak('escolhida', a, member())).toBe(true)
+    expect(canSpeak('x', a, member({ cargos: ['vendas'] }))).toBe(true)
+    expect(canSpeak('x', a, member())).toBe(false)
+    expect(canSpeak('x', a, member({ cargo: 'admin' }))).toBe(true)
   })
 
   test('without the permission to talk to agents, not even the chosen ones can speak', () => {
-    const a = { responsavelId: 'r', quemFala: restrito }
-    expect(podeFalar('escolhida', a, membro({ todos: [] }))).toBe(false)
+    const a = { responsavelId: 'r', quemFala: restricted }
+    expect(canSpeak('escolhida', a, member({ todos: [] }))).toBe(false)
   })
 })
 
 describe('limits per person', () => {
-  const l = { ...LIMITES_PADRAO, padrao: 10, porCargo: { membro: 20, vendas: 50 }, porPessoa: { p: 5 } }
+  const l = { ...DEFAULT_LIMITS, padrao: 10, porCargo: { membro: 20, vendas: 50 }, porPessoa: { p: 5 } }
 
   test('comes from the person, otherwise the most generous role, otherwise the default; the owner has no limit', () => {
-    expect(limiteDe({ id: 'p', cargo: 'member', cargos: [] }, l)).toEqual({ valor: 5, origem: 'pessoa' })
-    expect(limiteDe({ id: 'q', cargo: 'member', cargos: ['vendas'] }, l)).toEqual({
+    expect(limitOf({ id: 'p', cargo: 'member', cargos: [] }, l)).toEqual({ valor: 5, origem: 'pessoa' })
+    expect(limitOf({ id: 'q', cargo: 'member', cargos: ['vendas'] }, l)).toEqual({
       valor: 50,
       origem: 'cargo',
     })
-    expect(limiteDe({ id: 'q', cargo: 'admin', cargos: [] }, l)).toEqual({ valor: 10, origem: 'padrao' })
-    expect(limiteDe({ id: 'p', cargo: 'owner', cargos: [] }, l)).toEqual({ valor: null, origem: 'dono' })
+    expect(limitOf({ id: 'q', cargo: 'admin', cargos: [] }, l)).toEqual({ valor: 10, origem: 'padrao' })
+    expect(limitOf({ id: 'p', cargo: 'owner', cargos: [] }, l)).toEqual({ valor: null, origem: 'dono' })
   })
 
   test('a role with no limit beats the ones that have one', () => {
-    const semLimite = { ...l, porCargo: { membro: 20, vendas: null } }
-    expect(limiteDe({ id: 'q', cargo: 'member', cargos: ['vendas'] }, semLimite).valor).toBeNull()
+    const withoutLimit = { ...l, porCargo: { membro: 20, vendas: null } }
+    expect(limitOf({ id: 'q', cargo: 'member', cargos: ['vendas'] }, withoutLimit).valor).toBeNull()
   })
 })
 
 test('usage per person: routine requests count for whoever takes care of the agent, agents from most to least used', () => {
-  const uso = somaUsoPorPessoa(
+  const usage = usageSumByPerson(
     [
       { agenteId: 'a', pessoaId: 'p', tokensEntrada: 1, tokensSaida: 1 },
       { agenteId: 'b', pessoaId: null, tokensEntrada: 1, tokensSaida: 1 },
@@ -184,9 +187,9 @@ test('usage per person: routine requests count for whoever takes care of the age
       { agenteId: 'c', pessoaId: null, tokensEntrada: 1, tokensSaida: 1 },
     ],
     () => 2,
-    (agenteId) => (agenteId === 'b' ? 'p' : null),
+    (agentId) => (agentId === 'b' ? 'p' : null),
   )
-  expect(uso).toEqual([
+  expect(usage).toEqual([
     {
       pessoaId: 'p',
       pedidos: 3,

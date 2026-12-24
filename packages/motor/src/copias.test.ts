@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { ferramenta } from './ferramentas'
 
-const pasta = pastaTemporaria('broto-copias-')
+const pasta = temporaryFolder('broto-copias-')
 process.on('exit', () => rmSync(pasta, { recursive: true, force: true }))
 const env = { PATH: process.env.PATH ?? '', HOME: pasta, GIT_CONFIG_NOSYSTEM: '1' }
 const sh = (c: string, cwd = pasta) => {

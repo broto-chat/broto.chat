@@ -1,52 +1,52 @@
-import type { Agente } from './agente'
-import type { Permissao, Setor } from './equipe'
+import type { Agent } from './agent'
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
+import type { Department, Permission } from './team'
 
-export type Escopo = 'tudo' | 'setores' | 'proprio'
+export type Scope = 'tudo' | 'setores' | 'proprio'
 
-export const ESCOPOS: { id: Escopo; nome: string; descricao: string }[] = (
+export const SCOPES: { id: Scope; nome: string; descricao: string }[] = (
   ['tudo', 'setores', 'proprio'] as const
-).map((id) => comTextos({ id }, { nome: `access.scope.${id}.name`, descricao: `access.scope.${id}.desc` }))
+).map((id) => withTexts({ id }, { nome: `access.scope.${id}.name`, descricao: `access.scope.${id}.desc` }))
 
-export interface QuemVe {
+export interface WhoSees {
   pessoaId: Id
-  escopo: Escopo | null
+  escopo: Scope | null
   setores: Id[]
-  permissoes: Set<Permissao>
+  permissoes: Set<Permission>
 }
 
-export function escopoDe(q: QuemVe, padrao: Escopo): Escopo {
+export function scopeOf(q: WhoSees, defaultValue: Scope): Scope {
   if (q.permissoes.has('equipe.ver_tudo')) return 'tudo'
-  return q.escopo ?? padrao
+  return q.escopo ?? defaultValue
 }
 
-export function setoresVisiveis(q: QuemVe, padrao: Escopo, setores: Setor[]): Setor[] {
-  const e = escopoDe(q, padrao)
-  if (e === 'tudo') return setores
+export function visibleDepartments(q: WhoSees, defaultValue: Scope, departments: Department[]): Department[] {
+  const e = scopeOf(q, defaultValue)
+  if (e === 'tudo') return departments
   if (e === 'proprio') return []
-  return setores.filter(
+  return departments.filter(
     (s) => q.setores.includes(s.id) || s.responsavelId === q.pessoaId || s.substitutoId === q.pessoaId,
   )
 }
 
-export function agentesVisiveis(
-  q: QuemVe,
-  padrao: Escopo,
-  agentes: Agente[],
-  setores: Setor[],
-  extras: { principalId: Id | null; nasConversas: Iterable<Id> },
-): Agente[] {
-  const e = escopoDe(q, padrao)
-  if (e === 'tudo') return agentes
-  const sempre = new Set<Id>(extras.nasConversas)
-  if (extras.principalId) sempre.add(extras.principalId)
-  const meusSetores = new Set(setoresVisiveis(q, padrao, setores).map((s) => s.id))
-  return agentes.filter(
+export function visibleAgents(
+  q: WhoSees,
+  defaultValue: Scope,
+  agents: Agent[],
+  departments: Department[],
+  extra: { principalId: Id | null; nasConversas: Iterable<Id> },
+): Agent[] {
+  const e = scopeOf(q, defaultValue)
+  if (e === 'tudo') return agents
+  const always = new Set<Id>(extra.nasConversas)
+  if (extra.principalId) always.add(extra.principalId)
+  const myDepartments = new Set(visibleDepartments(q, defaultValue, departments).map((s) => s.id))
+  return agents.filter(
     (a) =>
-      sempre.has(a.id) ||
+      always.has(a.id) ||
       a.responsavelId === q.pessoaId ||
       a.criadoPor === q.pessoaId ||
-      (e === 'setores' && a.setorId !== null && meusSetores.has(a.setorId)),
+      (e === 'setores' && a.setorId !== null && myDepartments.has(a.setorId)),
   )
 }

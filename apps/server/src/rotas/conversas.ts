@@ -2,15 +2,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { caminhoDoAnexo, escopoDoMotor } from '@broto/motor'
 import {
-  type Agente,
-  type Conversa,
-  contaEnquete,
-  conversaEmMarkdown,
-  DESFAZER_ESCOPO_MS,
-  EMOJIS_DE_REACAO,
+  type Agent,
+  type Conversation,
+  canReduce,
+  countPoll,
   type Id,
-  type Mensagem,
-  podeReduzir,
+  type Message,
+  markdownConversation,
+  REACTION_EMOJIS,
+  UNDO_SCOPE_MS,
   type Workspace,
 } from '@broto/tipos'
 import { z } from 'zod'
@@ -130,7 +130,7 @@ export function rotas({
     return c.json({ conversa: conv, participantes: db.participantes(conv.id) })
   })
 
-  const agenteDaConversa = (conv: Conversa, agenteId: Id): Agente => {
+  const agenteDaConversa = (conv: Conversation, agenteId: Id): Agent => {
     const a = db.agente(agenteId)
     const esta =
       conv.agenteId === agenteId ||
@@ -139,7 +139,7 @@ export function rotas({
       throw new ErroPedido(404, 'The agent is not in this conversation.')
     return a
   }
-  const escopoAgora = (conv: Conversa, a: Agente) => {
+  const escopoAgora = (conv: Conversation, a: Agent) => {
     const ws = db.workspace(conv.workspaceId) as Workspace
     return escopoDoMotor(a, ws.ajustes.principalId ?? null, db.reducoesConversa(conv.id, a.id))
   }
@@ -182,7 +182,7 @@ export function rotas({
     if (antes.restrito) throw new ErroPedido(409, "Could not read this conversation's scope. Try again.")
     const item = [...antes.pode, ...antes.naoPode].find((x) => x.grupo === b.grupo)
     if (!item) throw new ErroPedido(400, 'Unknown tool group.')
-    if (!podeReduzir(item.acesso, b.acesso))
+    if (!canReduce(item.acesso, b.acesso))
       throw new ErroPedido(400, 'You can only reduce here. To widen, ask for approval.')
     const p = c.get('pessoa')
     db.reduzConversa(conv.id, a.id, b.grupo, b.acesso, p.id)
@@ -195,7 +195,7 @@ export function rotas({
       dados: { conversaId: conv.id, agenteId: a.id, grupo: b.grupo, de: item.acesso, para: b.acesso },
     })
     avisa(conv.workspaceId, { tipo: 'escopo', conversaId: conv.id, agenteId: a.id })
-    return c.json({ escopo: escopoAgora(conv, a), desfazerAte: Date.now() + DESFAZER_ESCOPO_MS })
+    return c.json({ escopo: escopoAgora(conv, a), desfazerAte: Date.now() + UNDO_SCOPE_MS })
   })
 
   w.post('/conversations/:id/scope/undo', async (c) => {
@@ -207,7 +207,7 @@ export function rotas({
     const a = agenteDaConversa(conv, b.agenteId)
     const r = db.reducaoConversa(conv.id, a.id, b.grupo)
     const p = c.get('pessoa')
-    if (!r || r.pessoaId !== p.id || Date.now() - r.criadoEm > DESFAZER_ESCOPO_MS)
+    if (!r || r.pessoaId !== p.id || Date.now() - r.criadoEm > UNDO_SCOPE_MS)
       throw new ErroPedido(409, 'This reduction can no longer be undone.')
     db.voltaReducaoConversa(conv.id, a.id, b.grupo)
     db.registra({
@@ -359,18 +359,18 @@ export function rotas({
     return c.json(nova)
   })
 
-  const fechaEnquete = (m: Mensagem) => {
+  const fechaEnquete = (m: Message) => {
     const i = m.partes.findIndex((x) => x.tipo === 'poll')
     const e = m.partes[i]
     if (e?.tipo !== 'poll' || e.fechada) return
     const partes = m.partes.map((x, j) => (j === i ? { ...e, fechada: true } : x))
-    const nova = db.atualizaMensagem(m.id, { partes }) as Mensagem
+    const nova = db.atualizaMensagem(m.id, { partes }) as Message
     const conv = db.conversa(m.conversaId)
     if (!conv) return
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     const agente = m.autorTipo === 'agent' && m.autorId ? db.agente(m.autorId) : null
     if (!agente || agente.arquivado) return
-    const { porOpcao, votantes } = contaEnquete(e)
+    const { porOpcao, votantes } = countPoll(e)
     const nomeDe = (id: Id) => db.pessoa(id)?.nome ?? 'someone'
     const linhas = e.opcoes.map(
       (o, k) =>
@@ -406,9 +406,9 @@ Go ahead with what the group decided.`,
     const conv = conversaVisivel(c, m.conversaId)
     if (conv.arquivada) throw new ErroPedido(409, 'This channel is archived. Unarchive it to react.')
     exigeNoCanal(c, conv, 'enviar')
-    const b = await corpo(c, z.object({ emoji: z.enum(EMOJIS_DE_REACAO), por: z.boolean().optional() }))
+    const b = await corpo(c, z.object({ emoji: z.enum(REACTION_EMOJIS), por: z.boolean().optional() }))
     db.alternaReacao(m.id, { tipo: 'person', id: p.id }, b.emoji, b.por)
-    const nova = db.mensagem(m.id) as Mensagem
+    const nova = db.mensagem(m.id) as Message
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     return c.json(nova)
   })
@@ -431,7 +431,7 @@ Go ahead with what the group decided.`,
     if (escolhas.length) votos[p.id] = escolhas
     else delete votos[p.id]
     const partes = m.partes.map((x, j) => (j === i ? { ...e, votos } : x))
-    const nova = db.atualizaMensagem(m.id, { partes }) as Mensagem
+    const nova = db.atualizaMensagem(m.id, { partes }) as Message
     avisa(conv.workspaceId, { tipo: 'mensagem-alterada', conversaId: m.conversaId, mensagem: nova })
     const pessoas = db.participantes(conv.id).filter((x) => x.tipo === 'person').length
     if (pessoas > 0 && Object.keys(votos).length >= pessoas) fechaEnquete(nova)
@@ -536,7 +536,7 @@ Go ahead with what the group decided.`,
     const ws = c.get('workspace')
     const conv = conversaVisivel(c, c.req.param('id'))
     const thread = c.req.query('thread') || null
-    let ms: Mensagem[]
+    let ms: Message[]
     if (thread) {
       const raiz = db.mensagem(thread)
       if (!raiz || raiz.conversaId !== conv.id) throw new ErroPedido(404, 'Thread not found.')
@@ -552,7 +552,7 @@ Go ahead with what the group decided.`,
       }
     }
     const nomes = new Map<string, string>()
-    const autor = (m: Mensagem) => {
+    const autor = (m: Message) => {
       const k = `${m.autorTipo}:${m.autorId}`
       if (!nomes.has(k))
         nomes.set(
@@ -571,7 +571,7 @@ Go ahead with what the group decided.`,
         : agente
           ? `Conversa com ${agente.nome}`
           : conv.nome || 'Conversa'
-    const md = conversaEmMarkdown({
+    const md = markdownConversation({
       titulo: thread ? `Thread em ${nomeConv}` : nomeConv,
       onde: ws.nome,
       fuso: ws.ajustes.fuso,

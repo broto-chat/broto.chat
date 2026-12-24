@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { OpcoesRede } from './destinoSeguro'
 import type { Pedido } from './historico'
 import { Motor } from './motor'
@@ -24,7 +24,7 @@ function prepara(
   ambiente?: string,
   comFallback = false,
 ) {
-  const dataDir = pastaTemporaria('broto-base-url-')
+  const dataDir = temporaryFolder('broto-base-url-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')

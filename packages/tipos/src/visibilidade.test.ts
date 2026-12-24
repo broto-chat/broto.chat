@@ -1,50 +1,50 @@
 import { expect, test } from 'bun:test'
-import type { Agente } from './agente'
-import type { Permissao, Setor } from './equipe'
-import { agentesVisiveis, escopoDe, setoresVisiveis } from './visibilidade'
+import type { Agent } from './agent'
+import type { Department, Permission } from './team'
+import { scopeOf, visibleAgents, visibleDepartments } from './visibilidade'
 
-const setor = (id: string, responsavelId: string | null = null) =>
-  ({ id, responsavelId, substitutoId: null }) as Setor
-const ag = (id: string, d: Partial<Agente> = {}) =>
-  ({ id, setorId: null, responsavelId: null, criadoPor: null, ...d }) as Agente
-const setores = [setor('vendas', 'marina'), setor('produto'), setor('fin')]
-const agentes = [
-  ag('max', { setorId: 'vendas' }),
-  ag('teo', { setorId: 'produto' }),
-  ag('rui', { setorId: 'fin' }),
-  ag('bia', { responsavelId: 'caio' }),
-  ag('seiva'),
+const department = (id: string, responsibleId: string | null = null) =>
+  ({ id, responsavelId: responsibleId, substitutoId: null }) as Department
+const agentEntry = (id: string, d: Partial<Agent> = {}) =>
+  ({ id, setorId: null, responsavelId: null, criadoPor: null, ...d }) as Agent
+const departments = [department('vendas', 'marina'), department('produto'), department('fin')]
+const agents = [
+  agentEntry('max', { setorId: 'vendas' }),
+  agentEntry('teo', { setorId: 'produto' }),
+  agentEntry('rui', { setorId: 'fin' }),
+  agentEntry('bia', { responsavelId: 'caio' }),
+  agentEntry('seiva'),
 ]
-const quem = (
-  pessoaId: string,
-  d: { escopo?: 'tudo' | 'setores' | 'proprio' | null; setores?: string[]; p?: Permissao[] } = {},
+const who = (
+  personId: string,
+  d: { escopo?: 'tudo' | 'setores' | 'proprio' | null; setores?: string[]; p?: Permission[] } = {},
 ) => ({
-  pessoaId,
+  pessoaId: personId,
   escopo: d.escopo ?? null,
   setores: d.setores ?? [],
-  permissoes: new Set<Permissao>(d.p ?? []),
+  permissoes: new Set<Permission>(d.p ?? []),
 })
-const extras = { principalId: 'seiva', nasConversas: [] as string[] }
+const extra = { principalId: 'seiva', nasConversas: [] as string[] }
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id).sort()
 
 test('seeing the whole team beats the scope', () => {
-  expect(escopoDe(quem('a', { escopo: 'proprio', p: ['equipe.ver_tudo'] }), 'setores')).toBe('tudo')
-  expect(escopoDe(quem('a'), 'setores')).toBe('setores')
-  expect(escopoDe(quem('a', { escopo: 'proprio' }), 'tudo')).toBe('proprio')
+  expect(scopeOf(who('a', { escopo: 'proprio', p: ['equipe.ver_tudo'] }), 'setores')).toBe('tudo')
+  expect(scopeOf(who('a'), 'setores')).toBe('setores')
+  expect(scopeOf(who('a', { escopo: 'proprio' }), 'tudo')).toBe('proprio')
 })
 
 test('departments: the ones it joins or leads, plus its own and the main one', () => {
-  const caio = quem('caio', { setores: ['produto'] })
-  expect(ids(setoresVisiveis(caio, 'setores', setores))).toEqual(['produto'])
-  expect(ids(agentesVisiveis(caio, 'setores', agentes, setores, extras))).toEqual(['bia', 'seiva', 'teo'])
-  const marina = quem('marina')
-  expect(ids(agentesVisiveis(marina, 'setores', agentes, setores, extras))).toEqual(['max', 'seiva'])
+  const caio = who('caio', { setores: ['produto'] })
+  expect(ids(visibleDepartments(caio, 'setores', departments))).toEqual(['produto'])
+  expect(ids(visibleAgents(caio, 'setores', agents, departments, extra))).toEqual(['bia', 'seiva', 'teo'])
+  const marina = who('marina')
+  expect(ids(visibleAgents(marina, 'setores', agents, departments, extra))).toEqual(['max', 'seiva'])
 })
 
 test('own: only theirs, the main one and whoever is in their conversations', () => {
-  const caio = quem('caio', { escopo: 'proprio', setores: ['produto'] })
-  expect(setoresVisiveis(caio, 'tudo', setores)).toEqual([])
+  const caio = who('caio', { escopo: 'proprio', setores: ['produto'] })
+  expect(visibleDepartments(caio, 'tudo', departments)).toEqual([])
   expect(
-    ids(agentesVisiveis(caio, 'tudo', agentes, setores, { principalId: 'seiva', nasConversas: ['rui'] })),
+    ids(visibleAgents(caio, 'tudo', agents, departments, { principalId: 'seiva', nasConversas: ['rui'] })),
   ).toEqual(['bia', 'rui', 'seiva'])
 })

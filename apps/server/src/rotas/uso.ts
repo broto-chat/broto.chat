@@ -1,4 +1,4 @@
-import { custo, type Id, VERSAO_PRECOS } from '@broto/tipos'
+import { cost, type Id, PRICE_VERSION } from '@broto/tipos'
 import type { Contexto } from '../http/contexto'
 import { conexaoDoPlano, contaDoPlano, somaPeriodo, type UsoDoPlano } from '../usoPlano'
 
@@ -30,10 +30,10 @@ export function rotas({ w, db, exige }: Contexto) {
         entrada: l.entrada,
         saida: l.saida,
         custo:
-          l.provedor && l.modelo ? custo(l.provedor, l.modelo, l.entrada, l.saida, ws.ajustes.precos) : null,
+          l.provedor && l.modelo ? cost(l.provedor, l.modelo, l.entrada, l.saida, ws.ajustes.precos) : null,
       }
     })
-    return c.json({ versaoPrecos: VERSAO_PRECOS, dias, linhas })
+    return c.json({ versaoPrecos: PRICE_VERSION, dias, linhas })
   })
 
   w.get('/usage/daily', (c) => {
@@ -52,15 +52,15 @@ export function rotas({ w, db, exige }: Contexto) {
     const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime()
     const mes = new Date(agora.getFullYear(), agora.getMonth(), 1).getTime()
     const seteDias = Date.now() - 7 * 86_400_000
-    const preco = (p: Parameters<typeof custo>[0], m: string, e: number, s: number) =>
-      custo(p, m, e, s, ws.ajustes.precos)
+    const preco = (p: Parameters<typeof cost>[0], m: string, e: number, s: number) =>
+      cost(p, m, e, s, ws.ajustes.precos)
     const periodo = (desde: number) => somaPeriodo(db.usoAgregado(ws.id, desde), ids, preco)
     const corpo: UsoDoPlano & { versaoPrecos: string } = {
       conexao: conexaoDoPlano(conta),
       hoje: periodo(hoje),
       seteDias: periodo(seteDias),
       mes: periodo(mes),
-      versaoPrecos: VERSAO_PRECOS,
+      versaoPrecos: PRICE_VERSION,
     }
     return c.json(corpo)
   })

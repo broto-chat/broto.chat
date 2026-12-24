@@ -2,7 +2,7 @@ import { totalmem } from 'node:os'
 import { type Config, conexoesStdio, execucoesSimultaneas, provedoresDoMotor } from '@broto/config'
 import type { Banco } from '@broto/db'
 import { Apps, type GanchosGestao, Motor } from '@broto/motor'
-import { type Aviso, type Conexao, descreveErro, type Id, type Workspace } from '@broto/tipos'
+import { type Connection, describeError, type Id, type Notice, type Workspace } from '@broto/tipos'
 import type { Cifra } from '../cifra'
 import type { Enviador } from '../email'
 import { ipPrivadoLiberado } from '../enderecoLocal'
@@ -55,7 +55,7 @@ export interface DepsMotor {
   ambiente: Record<string, string | undefined>
   contas: ReturnType<typeof criaContasIa>
   ganchos: GanchosGestao
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
   registraErro: (wsId: Id, erro: { tipo: string; mensagem: string }, onde: string) => void
   maquinaDoTime: (ws: Workspace) => Promise<Id | null>
 }
@@ -110,7 +110,7 @@ export interface DepsGanchos {
   log: Log
   apps: Apps
   maquinas: CentralMaquinas
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
 }
 
 export function preencheGanchosGestao({
@@ -139,7 +139,7 @@ export function preencheGanchosGestao({
         '{inviter} invited you to the team {workspace}, where people and agents work together.\n\nJoin here:\n{link}',
         campos,
       ),
-    }).catch((e) => log.error('convite', { erro: descreveErro(e) }))
+    }).catch((e) => log.error('convite', { erro: describeError(e) }))
   }
   ganchos.conexaoMudou = (cx, ligar) => {
     void apps
@@ -149,17 +149,17 @@ export function preencheGanchosGestao({
         const nova = await apps.testa(cx)
         avisa(cx.workspaceId, { tipo: 'conexao', conexao: nova })
       })
-      .catch((e) => log.error('app', { erro: descreveErro(e) }))
+      .catch((e) => log.error('app', { erro: describeError(e) }))
   }
-  void apps.corrigeEnderecosAntigos().catch((e) => log.error('app', { erro: descreveErro(e) }))
+  void apps.corrigeEnderecosAntigos().catch((e) => log.error('app', { erro: describeError(e) }))
   ganchos.conexaoApagada = (cx) => {
     void apps.fecha(cx.id).catch(() => {})
   }
   ganchos.maquinaApagada = (m) => maquinas.remove(m)
 }
 
-export function criaLiga({ db, apps, avisa }: { db: Banco; apps: Apps; avisa: (ws: Id, a: Aviso) => void }) {
-  return async (conexao: Conexao) => {
+export function criaLiga({ db, apps, avisa }: { db: Banco; apps: Apps; avisa: (ws: Id, a: Notice) => void }) {
+  return async (conexao: Connection) => {
     if (conexao.autenticacao === 'oauth') {
       try {
         const url = await apps.comecaEntrada(conexao)

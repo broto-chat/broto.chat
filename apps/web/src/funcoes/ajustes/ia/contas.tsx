@@ -1,4 +1,4 @@
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/tipos'
 import { t, useT } from '../../../comum/i18n'
 import { Etiqueta, quando } from '../../../primitivas/base'
 
@@ -9,7 +9,7 @@ export function mascaraEmail(email: string | null | undefined): string {
   return `${nome.slice(0, 2)}•••@${dominio}`
 }
 
-export function detalheDaConta(c: ContaIa): string {
+export function detalheDaConta(c: AiAccount): string {
   const tipo =
     c.provedor === 'claude-code'
       ? t('settings.ai.account.claude')
@@ -28,7 +28,7 @@ export function detalheDaConta(c: ContaIa): string {
   return [tipo, c.plano, mascaraEmail(c.email), onde, c.modelo].filter(Boolean).join(' · ')
 }
 
-export function SeloConta({ conta }: { conta: ContaIa }) {
+export function SeloConta({ conta }: { conta: AiAccount }) {
   const { t } = useT()
   if (conta.estado === 'limit')
     return (

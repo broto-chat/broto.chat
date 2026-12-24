@@ -1,5 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
-import { redige } from '@broto/tipos'
+import { redact } from '@broto/tipos'
 import type { MiddlewareHandler } from 'hono'
 
 export type Nivel = 'debug' | 'info' | 'warn' | 'error'
@@ -8,10 +8,10 @@ const ORDEM: Record<Nivel, number> = { debug: 0, info: 1, warn: 2, error: 3 }
 const CAMPO_SENSIVEL = /(senha|password|passwd|secret|segredo|token|authorization|cookie|api[_-]?key)/i
 
 export function limpa(valor: unknown, profundidade = 0): unknown {
-  if (typeof valor === 'string') return redige(valor)
+  if (typeof valor === 'string') return redact(valor)
   if (valor === null || typeof valor !== 'object') return valor
   if (profundidade > 5) return '[fundo]'
-  if (valor instanceof Error) return redige(valor.stack ?? `${valor.name}: ${valor.message}`)
+  if (valor instanceof Error) return redact(valor.stack ?? `${valor.name}: ${valor.message}`)
   if (Array.isArray(valor)) return valor.map((v) => limpa(v, profundidade + 1))
   const saida: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(valor))
@@ -34,7 +34,7 @@ export function criaLog(
   const grava = (n: Nivel, msg: string, campos: Record<string, unknown> = {}) => {
     if (ORDEM[n] < ORDEM[nivel]) return
     const limpos = limpa(campos) as Record<string, unknown>
-    const m = redige(msg)
+    const m = redact(msg)
     if (formato === 'json') {
       saida(JSON.stringify({ ts: new Date().toISOString(), nivel: n, msg: m, ...limpos }))
       return
@@ -96,7 +96,7 @@ const SEGREDO_NO_CAMINHO =
   /\/(trigger|invite|gatilho|convite)\/[^/]+|\/mcp\/(?:person|pessoa)\/[^/]+|\/mcp\/(?!(?:person|pessoa)(?:\/|$))[^/]+/g
 
 export const caminhoSeguro = (caminho: string) =>
-  redige(
+  redact(
     caminho.replace(SEGREDO_NO_CAMINHO, (trecho) => {
       const partes = trecho.split('/')
       return `/${partes.slice(1, -1).join('/')}/[oculto]`
@@ -154,7 +154,7 @@ const ENTRE_ASPAS = /(["'`“‘])([^"'`”’\n]*)(["'`”’])/g
 const NOME_DE_CODIGO = /^[\w.$@/:-]{0,60}$/
 
 export function semDadosPessoais(texto: string, max = 4000): string {
-  const limpo = redige(texto)
+  const limpo = redact(texto)
     .replace(EMAIL, '[e-mail]')
     .replace(PASTA_PESSOAL, '$1[pessoa]')
     .replace(ENTRE_ASPAS, (todo, a: string, dentro: string, f: string) =>

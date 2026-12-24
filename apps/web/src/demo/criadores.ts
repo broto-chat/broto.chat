@@ -1,28 +1,28 @@
 import {
-  ACESSOS_PADRAO,
-  type Agente,
-  type Aviso,
-  CATALOGO_APPS,
-  type Conexao,
-  type Conversa,
-  descreveQuandoGithub,
-  type Entrega,
-  type Evento,
-  type Execucao,
-  type Habilidade,
-  type ItemCofre,
-  type Maquina,
-  type Memoria,
-  type Mensagem,
-  type PaginaWiki,
-  type Participante,
-  POLITICA_VAZIA,
-  QUEM_FALA_PADRAO,
-  type Rotina,
-  type Setor,
-  type Tarefa,
+  type Agent,
+  APPS_CATALOG,
+  type BrotoEvent,
+  type Connection,
+  type Conversation,
+  DEFAULT_ACCESSES,
+  DEFAULT_SPEECH_WHO,
+  type Delivery,
+  type Department,
+  describeGithubWhen,
+  EMPTY_POLICY,
+  type Machine,
+  type Memory,
+  type Message,
+  type Notice,
+  type Participant,
+  type Routine,
+  type Run,
+  type Skill,
+  type Task,
+  type VaultItem,
+  type WikiPage,
 } from '@broto/tipos'
-import { descreve, proxima } from '@broto/tipos/cron'
+import { explain, next } from '@broto/tipos/cron'
 import {
   agentes,
   agora,
@@ -50,8 +50,8 @@ import {
   ws,
 } from './estado'
 
-export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
-  const m = CATALOGO_APPS.find((x) => x.id === app)
+export function criaConexao(app: string, d: Partial<Connection> = {}): Connection {
+  const m = APPS_CATALOG.find((x) => x.id === app)
   const nome = d.nome ?? m?.nome ?? 'App'
   const base = (app === 'mcp' ? nome : app)
     .normalize('NFD')
@@ -62,7 +62,7 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
     .slice(0, 24)
   let slug = base || 'app'
   for (let i = 2; conexoes.some((c) => c.slug === slug); i++) slug = `${base}${i}`
-  const c: Conexao = {
+  const c: Connection = {
     id: novoId('cx'),
     workspaceId: ws.id,
     app,
@@ -84,7 +84,7 @@ export function criaConexao(app: string, d: Partial<Conexao> = {}): Conexao {
   return c
 }
 
-export const conexaoDoApp = (a: Agente, app: string) =>
+export const conexaoDoApp = (a: Agent, app: string) =>
   conexoes.find(
     (c) => c.app === app && c.estado === 'connected' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
   )
@@ -92,7 +92,7 @@ export const conexaoDoApp = (a: Agente, app: string) =>
 export class FonteDemo {
   onerror: ((e: Event) => void) | null = null
   private ls = new Map<string, Set<(e: MessageEvent) => void>>()
-  private ouvinte = (a: Aviso) => this.dispara('aviso', a)
+  private ouvinte = (a: Notice) => this.dispara('aviso', a)
   constructor(_url: string) {
     ouvintes.add(this.ouvinte)
     setTimeout(() => this.dispara('pronto', {}), 30)
@@ -116,7 +116,7 @@ export class FonteDemo {
 export function registra(
   tipo: string,
   resumo: string,
-  ator: { tipo: Evento['atorTipo']; id: string | null },
+  ator: { tipo: BrotoEvent['atorTipo']; id: string | null },
   dados: Record<string, unknown> = {},
 ) {
   eventos.unshift({
@@ -142,8 +142,8 @@ export const disco = (agenteId: string) => {
   return d
 }
 
-export function criaAgente(d: Partial<Agente> & { nome: string }, criadoEm = agora()): Agente {
-  const a: Agente = {
+export function criaAgente(d: Partial<Agent> & { nome: string }, criadoEm = agora()): Agent {
+  const a: Agent = {
     id: d.id ?? novoId('ag'),
     workspaceId: ws.id,
     nome: d.nome,
@@ -155,16 +155,16 @@ export function criaAgente(d: Partial<Agente> & { nome: string }, criadoEm = ago
     modelo: d.modelo ?? 'claude-sonnet-5-5',
     esforco: d.esforco ?? 'medium',
     reserva: d.reserva ?? null,
-    acessos: { ...ACESSOS_PADRAO, ...(d.acessos ?? {}) },
+    acessos: { ...DEFAULT_ACCESSES, ...(d.acessos ?? {}) },
     sempreAprovado: d.sempreAprovado ?? [],
-    autonomia: d.autonomia ?? { ...POLITICA_VAZIA },
+    autonomia: d.autonomia ?? { ...EMPTY_POLICY },
     estado: d.estado ?? 'idle',
     estadoDesde: criadoEm,
     atividade: d.atividade ?? '',
     responsavelId: d.responsavelId === undefined ? eu.id : d.responsavelId,
     setorId: d.setorId ?? null,
     respondeA: d.respondeA ?? null,
-    quemFala: d.quemFala ?? QUEM_FALA_PADRAO,
+    quemFala: d.quemFala ?? DEFAULT_SPEECH_WHO,
     criadoPor: d.responsavelId ?? eu.id,
     maquinaId: d.maquinaId ?? null,
     pausado: d.pausado ?? false,
@@ -188,7 +188,7 @@ export const agente = (id: string) => agentes.find((a) => a.id === id) ?? null
 export const agentePorNome = (nome: string) =>
   agentes.find((a) => !a.arquivado && a.nome.toLowerCase() === nome.toLowerCase()) ?? null
 
-export function defineEstado(a: Agente, estado: Agente['estado'], atividade = '') {
+export function defineEstado(a: Agent, estado: Agent['estado'], atividade = '') {
   a.estado = estado
   a.estadoDesde = agora()
   a.atividade = atividade
@@ -201,9 +201,9 @@ export function defineEstado(a: Agente, estado: Agente['estado'], atividade = ''
 }
 
 export function criaConversa(
-  tipo: Conversa['tipo'],
+  tipo: Conversation['tipo'],
   nome: string,
-  parts: Participante[],
+  parts: Participant[],
   extra: { id?: string; descricao?: string; agenteId?: string | null; criadoEm?: number } = {},
 ) {
   const c = {
@@ -221,7 +221,7 @@ export function criaConversa(
   return c
 }
 
-export function direta(a: Agente) {
+export function direta(a: Agent) {
   const c = conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
   if (c) return c
   return criaConversa(
@@ -235,17 +235,17 @@ export function direta(a: Agente) {
   )
 }
 
-export const adicionaParticipante = (conversaId: string, p: Participante) => {
+export const adicionaParticipante = (conversaId: string, p: Participant) => {
   const l = participantes.get(conversaId) ?? []
   if (!l.some((x) => x.tipo === p.tipo && x.id === p.id)) l.push(p)
   participantes.set(conversaId, l)
 }
 
 export function criaMensagem(
-  d: Pick<Mensagem, 'conversaId' | 'autorTipo' | 'autorId' | 'texto'> &
-    Partial<Pick<Mensagem, 'threadId' | 'partes' | 'execucaoId' | 'criadoEm'>>,
-): Mensagem {
-  const m: Mensagem = {
+  d: Pick<Message, 'conversaId' | 'autorTipo' | 'autorId' | 'texto'> &
+    Partial<Pick<Message, 'threadId' | 'partes' | 'execucaoId' | 'criadoEm'>>,
+): Message {
+  const m: Message = {
     id: novoId('m'),
     threadId: null,
     partes: [],
@@ -257,7 +257,7 @@ export function criaMensagem(
   return m
 }
 
-export function conversaParaLista(c: (typeof conversas)[number]): Conversa {
+export function conversaParaLista(c: (typeof conversas)[number]): Conversation {
   const { lidaEm, ...resto } = c
   const topo = mensagens.filter((m) => m.conversaId === c.id && !m.threadId)
   return {
@@ -266,19 +266,19 @@ export function conversaParaLista(c: (typeof conversas)[number]): Conversa {
     naoLidas: topo.filter((m) => m.criadoEm > lidaEm && !(m.autorTipo === 'person' && m.autorId === eu.id))
       .length,
     previa: (() => {
-      const u = topo.reduce<Mensagem | null>((x, m) => (!x || m.criadoEm > x.criadoEm ? m : x), null)
+      const u = topo.reduce<Message | null>((x, m) => (!x || m.criadoEm > x.criadoEm ? m : x), null)
       return u ? { texto: u.texto.slice(0, 160), autorTipo: u.autorTipo, autorId: u.autorId } : null
     })(),
   }
 }
 
 export function criaExecucao(
-  d: Pick<Execucao, 'agenteId' | 'pedido'> &
+  d: Pick<Run, 'agenteId' | 'pedido'> &
     Partial<
-      Pick<Execucao, 'conversaId' | 'threadId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'criadoEm' | 'pessoaId'>
+      Pick<Run, 'conversaId' | 'threadId' | 'tarefaId' | 'rotinaId' | 'titulo' | 'criadoEm' | 'pessoaId'>
     >,
-): Execucao {
-  const e: Execucao = {
+): Run {
+  const e: Run = {
     id: novoId('ex'),
     workspaceId: ws.id,
     conversaId: null,
@@ -314,8 +314,8 @@ export const resumoDe = (t: string) => {
   return s.length > 60 ? `${s.slice(0, 57)}…` : s || 'Pedido'
 }
 
-export function criaTarefa(d: Partial<Tarefa> & { titulo: string }): Tarefa {
-  const t: Tarefa = {
+export function criaTarefa(d: Partial<Task> & { titulo: string }): Task {
+  const t: Task = {
     id: novoId('tf'),
     workspaceId: ws.id,
     numero: tarefas.reduce((x, y) => Math.max(x, y.numero), 0) + 1,
@@ -342,9 +342,9 @@ export function criaTarefa(d: Partial<Tarefa> & { titulo: string }): Tarefa {
 }
 
 export function criaRotina(
-  d: Partial<Rotina> & Pick<Rotina, 'agenteId' | 'nome' | 'quando' | 'instrucao'>,
-): Rotina {
-  const r: Rotina = {
+  d: Partial<Routine> & Pick<Routine, 'agenteId' | 'nome' | 'quando' | 'instrucao'>,
+): Routine {
+  const r: Routine = {
     id: novoId('rt'),
     workspaceId: ws.id,
     conversaId: null,
@@ -352,7 +352,7 @@ export function criaRotina(
     proximaEm:
       d.proximaEm !== undefined || d.quando === 'once' || d.gatilho === 'webhook'
         ? (d.proximaEm ?? null)
-        : proxima(d.quando, agora(), ws.ajustes.fuso),
+        : next(d.quando, agora(), ws.ajustes.fuso),
     ultimaEm: null,
     ultimoEstado: null,
     gatilho: 'schedule',
@@ -365,20 +365,20 @@ export function criaRotina(
   return r
 }
 
-export const comDescricao = (r: Rotina) => ({
+export const comDescricao = (r: Routine) => ({
   ...r,
   descricao:
     r.gatilho === 'webhook'
       ? 'when the address is called'
       : r.gatilho === 'github'
-        ? descreveQuandoGithub(r.quando)
+        ? describeGithubWhen(r.quando)
         : r.quando === 'once'
           ? 'once'
-          : descreve(r.quando),
+          : explain(r.quando),
 })
 
-export function criaMemoria(a: Agente, texto: string, origem: Memoria['origem'], criadoEm = agora()) {
-  const m: Memoria = {
+export function criaMemoria(a: Agent, texto: string, origem: Memory['origem'], criadoEm = agora()) {
+  const m: Memory = {
     id: novoId('me'),
     workspaceId: ws.id,
     agenteId: a.id,
@@ -393,11 +393,11 @@ export function criaMemoria(a: Agente, texto: string, origem: Memoria['origem'],
 
 export function criaMaquinaDemo(
   nome: string,
-  tipo: Maquina['tipo'],
+  tipo: Machine['tipo'],
   ligada: boolean,
   criadoEm = agora(),
-): Maquina {
-  const mq: Maquina = {
+): Machine {
+  const mq: Machine = {
     id: novoId('mq'),
     workspaceId: ws.id,
     nome,
@@ -425,10 +425,10 @@ export function criaMaquinaDemo(
 }
 
 export function criaItemCofreDemo(
-  d: Partial<ItemCofre> & Pick<ItemCofre, 'tipo' | 'nome'>,
+  d: Partial<VaultItem> & Pick<VaultItem, 'tipo' | 'nome'>,
   criadoEm = agora(),
-): ItemCofre {
-  const it: ItemCofre = {
+): VaultItem {
+  const it: VaultItem = {
     id: novoId('cf'),
     workspaceId: ws.id,
     tipo: d.tipo,
@@ -468,10 +468,10 @@ export const ordenaPaginas = () =>
 export function criaPagina(
   titulo: string,
   corpo: string,
-  autor: { tipo: PaginaWiki['autorTipo']; id: string },
-  d: Partial<PaginaWiki> = {},
+  autor: { tipo: WikiPage['autorTipo']; id: string },
+  d: Partial<WikiPage> = {},
 ) {
-  const p: PaginaWiki = {
+  const p: WikiPage = {
     id: novoId('wk'),
     workspaceId: ws.id,
     slug: slugLivre(nomeDeSlug(titulo)),
@@ -509,8 +509,8 @@ export const nomeDeHabilidade = (s: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 40)
 
-export function criaHabilidade(d: Partial<Habilidade> & Pick<Habilidade, 'nome' | 'titulo' | 'instrucao'>) {
-  const h: Habilidade = {
+export function criaHabilidade(d: Partial<Skill> & Pick<Skill, 'nome' | 'titulo' | 'instrucao'>) {
+  const h: Skill = {
     id: novoId('hb'),
     workspaceId: ws.id,
     agenteId: null,
@@ -525,14 +525,14 @@ export function criaHabilidade(d: Partial<Habilidade> & Pick<Habilidade, 'nome' 
 }
 
 export function criaEntrega(
-  a: Agente,
+  a: Agent,
   caminho: string,
   titulo: string,
   conteudo: string,
   execucaoId: string | null,
 ) {
   disco(a.id).set(caminho, conteudo)
-  const e: Entrega = {
+  const e: Delivery = {
     id: novoId('en'),
     workspaceId: ws.id,
     agenteId: a.id,
@@ -565,8 +565,8 @@ export function criaSetorDemo(
   cor: string,
   responsavelId: string | null,
   criadoEm = agora(),
-): Setor {
-  const s: Setor = {
+): Department {
+  const s: Department = {
     id: novoId('st'),
     workspaceId: ws.id,
     nome,
@@ -574,7 +574,7 @@ export function criaSetorDemo(
     responsavelId,
     substitutoId: null,
     supervisorId: null,
-    autonomia: { ...POLITICA_VAZIA },
+    autonomia: { ...EMPTY_POLICY },
     ordem: setores.length,
     criadoEm,
   }

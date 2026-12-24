@@ -1,5 +1,5 @@
 import { binDoCodex, codexInstalado } from '@broto/config'
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { instalaCodex, TAMANHO_DO_CODEX_MB } from '../ferramentaCodex'
@@ -85,9 +85,9 @@ export function rotas({ w, cfg, db, avisa, exige }: Contexto) {
     const e = entradaDe(c)
     const b = await corpo(c, z.object({ apelido: z.string().trim().min(1).max(80).optional() }))
     if (e.estado !== 'pronta') throw new ErroPedido(409, e.erro ?? 'The sign-in has not finished yet.')
-    let conta: ContaIa
+    let conta: AiAccount
     if (e.contaId) {
-      conta = db.atualizaContaIa(e.contaId, { estado: 'active', limiteAte: null, motivo: null }) as ContaIa
+      conta = db.atualizaContaIa(e.contaId, { estado: 'active', limiteAte: null, motivo: null }) as AiAccount
       registra(c, 'conta_ia.entrou', `Signed in again to the Codex account ${conta.apelido}`, conta.id)
     } else {
       const base = b.apelido || 'Codex'

@@ -1,13 +1,13 @@
 import { afterAll, expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 const { app, encerra } = criaApp({
   config: config({
-    DATA_DIR: pastaTemporaria('broto-conta-codex-'),
+    DATA_DIR: temporaryFolder('broto-conta-codex-'),
     OLLAMA_URL: 'http://127.0.0.1:1',
     CADASTRO_ABERTO: 'true',
     CODEX_BIN: '/nao/existe/codex',

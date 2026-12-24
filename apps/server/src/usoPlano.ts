@@ -1,7 +1,7 @@
-import type { ContaIa, Id, Provedor } from '@broto/tipos'
+import type { AiAccount, Id, Provider } from '@broto/tipos'
 
 export interface LinhaDeUso {
-  provedor: Provedor | null
+  provedor: Provider | null
   modelo: string | null
   contaId: Id | null
   execucoes: number
@@ -31,7 +31,7 @@ export interface UsoDoPlano {
   mes: UsoDoPeriodo
 }
 
-type Custo = (provedor: Provedor, modelo: string, entrada: number, saida: number) => number | null
+type Custo = (provedor: Provider, modelo: string, entrada: number, saida: number) => number | null
 
 export function somaPeriodo(linhas: LinhaDeUso[], contas: Set<Id>, custo: Custo): UsoDoPeriodo {
   const r: UsoDoPeriodo = { execucoes: 0, entrada: 0, saida: 0, equivalente: null }
@@ -48,13 +48,13 @@ export function somaPeriodo(linhas: LinhaDeUso[], contas: Set<Id>, custo: Custo)
   return r
 }
 
-export function contaDoPlano(contas: ContaIa[]): ContaIa | null {
+export function contaDoPlano(contas: AiAccount[]): AiAccount | null {
   const planos = contas.filter((c) => c.provedor === 'claude-code' && !c.removidaEm)
   planos.sort((a, b) => a.ordem - b.ordem)
   return planos.find((c) => c.estado !== 'disabled') ?? planos[0] ?? null
 }
 
-export function conexaoDoPlano(conta: ContaIa | null): ConexaoDoPlano {
+export function conexaoDoPlano(conta: AiAccount | null): ConexaoDoPlano {
   if (!conta) return { estado: 'sem_plano' }
   const estado =
     conta.estado === 'active'

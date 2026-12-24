@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { caminhoEntregaRecebida, type Parte } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { type Part, receivedDeliveryPath } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { textoDoResultado } from './apps'
 import { dicaDeProgramaFaltando } from './ferramentas/comandos'
 import { ambienteLocal, pastaDoAgente } from './ferramentas/comum'
@@ -39,7 +39,7 @@ const chama = (nome: string, argumentos: Record<string, unknown>) => (): Respost
 })
 
 function cena(provedor: Provedor, acessos: Record<string, 'nenhum' | 'ler' | 'escrever'> = {}) {
-  const dataDir = pastaTemporaria('broto-naotravam-')
+  const dataDir = temporaryFolder('broto-naotravam-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('a@b.c', 'Ana', 'x')
@@ -255,7 +255,7 @@ describe('pedidos de ok', () => {
       'I need your OK: a',
     )
     expect(
-      caminhoEntregaRecebida({
+      receivedDeliveryPath({
         entregaId: 'abcdef123456',
         titulo: `-x${'-'.repeat(50_000)}`,
         formato: 'zip',
@@ -300,7 +300,7 @@ describe('deliveries reach whoever reads the conversation', () => {
       caminho: 'teste/prints.zip',
       tamanho: 11,
     })
-    const parte: Parte = {
+    const parte: Part = {
       tipo: 'delivery',
       entregaId: ent.id,
       titulo: ent.titulo,
@@ -318,10 +318,10 @@ describe('deliveries reach whoever reads the conversation', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'confira' }),
     )
     await motor.ocioso()
-    const recebido = join(pastaDoAgente(dataDir, agente.id), caminhoEntregaRecebida(parte))
+    const recebido = join(pastaDoAgente(dataDir, agente.id), receivedDeliveryPath(parte))
     expect(existsSync(recebido)).toBe(true)
     expect(readFileSync(recebido, 'utf8')).toBe('PK-conteudo')
-    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain(caminhoEntregaRecebida(parte))
+    expect(JSON.stringify(prov.pedidos[0]?.turnos)).toContain(receivedDeliveryPath(parte))
   })
 
   test("does not copy from outside the author's folder", async () => {
@@ -337,7 +337,7 @@ describe('deliveries reach whoever reads the conversation', () => {
       caminho: '../../segredo.txt',
       tamanho: 4,
     })
-    const parte: Parte = { tipo: 'delivery', entregaId: ent.id, titulo: 'fuga', formato: 'txt', resumo: '' }
+    const parte: Part = { tipo: 'delivery', entregaId: ent.id, titulo: 'fuga', formato: 'txt', resumo: '' }
     db.criaMensagem({
       conversaId: conversa.id,
       autorTipo: 'agent',
@@ -349,7 +349,7 @@ describe('deliveries reach whoever reads the conversation', () => {
       db.criaExecucao({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'y' }),
     )
     await motor.ocioso()
-    expect(existsSync(join(pastaDoAgente(dataDir, agente.id), caminhoEntregaRecebida(parte)))).toBe(false)
+    expect(existsSync(join(pastaDoAgente(dataDir, agente.id), receivedDeliveryPath(parte)))).toBe(false)
   })
 
   test('the conversation line says where the delivery landed', () => {

@@ -1,4 +1,4 @@
-import type { Sessao } from '@broto/tipos'
+import type { Session } from '@broto/tipos'
 import { useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -343,7 +343,7 @@ export function DoisFatores() {
 
 export function Sessoes() {
   const { t } = useT()
-  const [lista, setLista] = useState<Sessao[] | null>(null)
+  const [lista, setLista] = useState<Session[] | null>(null)
   const [nomeToken, setNomeToken] = useState('')
   const [token, setToken] = useState<string | null>(null)
   const [urlInsegura, setUrlInsegura] = useState(false)
@@ -356,7 +356,7 @@ export function Sessoes() {
   useCarrega(carrega, [])
   const navegadores = lista?.filter((s) => s.tipo === 'browser') ?? []
   const tokens = lista?.filter((s) => s.tipo === 'token') ?? []
-  const linha = (s: Sessao) => (
+  const linha = (s: Session) => (
     <div key={s.id} className="linha-ajuste">
       <Icone nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
       <div className="item-textos">

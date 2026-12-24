@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
@@ -14,7 +14,7 @@ afterAll(() => {
 })
 
 const sobe = async (publica = 'http://localhost:3000') => {
-  const dir = pastaTemporaria('broto-gravacao-')
+  const dir = temporaryFolder('broto-gravacao-')
   dirs.push(dir)
   const db = new Banco()
   const a = criaApp({

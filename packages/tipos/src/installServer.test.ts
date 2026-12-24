@@ -1,33 +1,33 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  comandoDeInstalar,
-  dominioValido,
-  INSTALAR_SERVIDOR,
-  instrucoesDeInstalar,
-  limpaDominio,
-} from './instalarServidor'
+  clearDomain,
+  INSTALL_SERVER,
+  installCommand,
+  installInstructions,
+  validDomain,
+} from './installServer'
 
 describe('step by step to install on the VPS', () => {
   test('each way of reaching the server builds its own command', () => {
-    expect(comandoDeInstalar('tunel')).toMatchObject({ comando: INSTALAR_SERVIDOR })
-    expect(comandoDeInstalar('tailscale')).toMatchObject({
-      comando: `${INSTALAR_SERVIDOR} -s -- --tailscale`,
+    expect(installCommand('tunel')).toMatchObject({ comando: INSTALL_SERVER })
+    expect(installCommand('tailscale')).toMatchObject({
+      comando: `${INSTALL_SERVER} -s -- --tailscale`,
     })
-    expect(comandoDeInstalar('dominio', ' https://Broto.Exemplo.com/entrar ')).toMatchObject({
-      comando: `${INSTALAR_SERVIDOR} -s -- --dominio broto.exemplo.com`,
+    expect(installCommand('dominio', ' https://Broto.Exemplo.com/entrar ')).toMatchObject({
+      comando: `${INSTALL_SERVER} -s -- --dominio broto.exemplo.com`,
     })
   })
 
   test('an invalid domain does not become a command (nothing strange reaches the terminal)', () => {
     for (const d of ['', 'localhost', 'broto', 'a b.com', 'x.com; rm -rf /', '$(id).com', '-x.com', 'ex.123'])
-      expect(comandoDeInstalar('dominio', d)).toHaveProperty('erro')
-    expect(dominioValido('broto.minha-empresa.com.br')).toBe(true)
-    expect(limpaDominio('http://a.b.com:8080/x')).toBe('a.b.com:8080')
-    expect(dominioValido('a.b.com:8080')).toBe(false)
+      expect(installCommand('dominio', d)).toHaveProperty('erro')
+    expect(validDomain('broto.minha-empresa.com.br')).toBe(true)
+    expect(clearDomain('http://a.b.com:8080/x')).toBe('a.b.com:8080')
+    expect(validDomain('a.b.com:8080')).toBe(false)
   })
 
   test('instructions for another person carry the before, the command and where to sign in', () => {
-    const t = instrucoesDeInstalar('dominio', 'broto.exemplo.com')
+    const t = installInstructions('dominio', 'broto.exemplo.com')
     expect(t).toContain('an A record')
     expect(t).toContain('--dominio broto.exemplo.com')
     expect(t).toContain('Settings > Phone')

@@ -3,24 +3,24 @@ import { cpus, platform, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { medeDesempenho, type RodadaDesempenho } from '../packages/motor/src/piloto'
-import { type ContratoProjeto, DESEMPENHO_PADRAO } from '../packages/tipos/src/contrato'
+import { DEFAULT_PERFORMANCE, type ProjectContract } from '../packages/tipos/src/contract'
 import {
-  arredonda,
-  type CatracaDesempenho,
-  type Comparacao,
-  catracaDoAmbiente,
-  comparaDesempenho,
-  desceNoAmbiente,
-  type MedidaDesempenho,
-  type Medidas,
-  mediana,
-  validaCatracaDesempenho,
-  variacao,
-} from '../packages/tipos/src/desempenho'
+  comparePerformance,
+  environmentRatchet,
+  lowerInEnvironment,
+  type Measures,
+  median,
+  type PerformanceComparison,
+  type PerformanceMetric,
+  type PerformanceRatchet,
+  round,
+  validatePerformanceRatchet,
+  variation,
+} from '../packages/tipos/src/performance'
 
-export function leCatracaDesempenho(raiz: string, contrato: ContratoProjeto) {
-  const caminho = join(raiz, contrato.desempenho ?? DESEMPENHO_PADRAO)
-  const v = validaCatracaDesempenho(JSON.parse(readFileSync(caminho, 'utf8')))
+export function leCatracaDesempenho(raiz: string, contrato: ProjectContract) {
+  const caminho = join(raiz, contrato.desempenho ?? DEFAULT_PERFORMANCE)
+  const v = validatePerformanceRatchet(JSON.parse(readFileSync(caminho, 'utf8')))
   if (!v.ok) throw new Error(`${caminho} invalid:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
   return { caminho, catraca: v.catraca }
 }
@@ -48,7 +48,7 @@ export function medeBundle(pasta: string) {
 }
 
 const DA_RODADA: Record<
-  Exclude<MedidaDesempenho, 'bundle-bytes' | 'bundle-gzip-bytes'>,
+  Exclude<PerformanceMetric, 'bundle-bytes' | 'bundle-gzip-bytes'>,
   keyof RodadaDesempenho
 > = {
   'abertura-ms': 'aberturaMs',
@@ -66,11 +66,11 @@ export function resumeRodadas(rodadas: RodadaDesempenho[]) {
     keyof RodadaDesempenho,
   ][]) {
     const valores = rodadas.map((r) => r[campo])
-    const v = variacao(valores)
+    const v = variation(valores)
     resumo[medida] = {
-      mediana: arredonda(medida, mediana(valores)),
-      min: arredonda(medida, v.min),
-      max: arredonda(medida, v.max),
+      mediana: round(medida, median(valores)),
+      min: round(medida, v.min),
+      max: round(medida, v.max),
       espalhamento: Math.round(v.espalhamento * 1000) / 1000,
     }
   }
@@ -79,7 +79,7 @@ export function resumeRodadas(rodadas: RodadaDesempenho[]) {
 
 export async function provaDeDesempenho(o: {
   raiz: string
-  contrato: ContratoProjeto
+  contrato: ProjectContract
   saida: string
   descer: boolean
   ambiente?: string
@@ -88,7 +88,7 @@ export async function provaDeDesempenho(o: {
   semSandbox: boolean
 }): Promise<number> {
   const { caminho, catraca: gravada } = leCatracaDesempenho(o.raiz, o.contrato)
-  const { catraca, aviso } = catracaDoAmbiente(gravada, o.ambiente)
+  const { catraca, aviso } = environmentRatchet(gravada, o.ambiente)
   if (!o.contrato.provas) throw new Error('broto.json needs "provas" to measure performance.')
   const bundle = montaEMedeBundle(o.raiz, catraca)
   const rodadas = await medeDesempenho({
@@ -102,14 +102,14 @@ export async function provaDeDesempenho(o: {
     semSandbox: o.semSandbox,
   })
   const resumo = resumeRodadas(rodadas)
-  const medidas: Medidas = {
+  const medidas: Measures = {
     'abertura-ms': resumo['abertura-ms'].mediana,
     'digitacao-ms': resumo['digitacao-ms'].mediana,
     'memoria-js-bytes': resumo['memoria-js-bytes'].mediana,
     'bundle-bytes': bundle.bytes,
     'bundle-gzip-bytes': bundle.gzip,
   }
-  const comparacao = comparaDesempenho(catraca, medidas)
+  const comparacao = comparePerformance(catraca, medidas)
   const relatorio = {
     quando: new Date().toISOString(),
     ambiente: o.ambiente ?? null,
@@ -137,7 +137,7 @@ export async function provaDeDesempenho(o: {
   })
 }
 
-function montaEMedeBundle(raiz: string, catraca: CatracaDesempenho) {
+function montaEMedeBundle(raiz: string, catraca: PerformanceRatchet) {
   const montou = Bun.spawnSync(['bash', '-lc', catraca.bundle.construir], {
     cwd: raiz,
     stdout: 'ignore',
@@ -149,11 +149,11 @@ function montaEMedeBundle(raiz: string, catraca: CatracaDesempenho) {
 
 function concluiComparacao(o: {
   caminho: string
-  gravada: CatracaDesempenho
+  gravada: PerformanceRatchet
   ambiente?: string | undefined
   aviso?: boolean
-  medidas: Partial<Medidas>
-  comparacao: Comparacao[]
+  medidas: Partial<Measures>
+  comparacao: PerformanceComparison[]
   descer: boolean
 }): number {
   for (const c of o.comparacao)
@@ -177,14 +177,14 @@ function concluiComparacao(o: {
   if (o.descer) {
     writeFileSync(
       o.caminho,
-      `${JSON.stringify(desceNoAmbiente(o.gravada, o.ambiente, o.medidas), null, 2)}\n`,
+      `${JSON.stringify(lowerInEnvironment(o.gravada, o.ambiente, o.medidas), null, 2)}\n`,
     )
     console.log(`\nLower references saved in ${onde}.`)
   }
   return 0
 }
 
-export function provaDoBundle(o: { raiz: string; contrato: ContratoProjeto; descer: boolean }): number {
+export function provaDoBundle(o: { raiz: string; contrato: ProjectContract; descer: boolean }): number {
   const { caminho, catraca } = leCatracaDesempenho(o.raiz, o.contrato)
   const bundle = montaEMedeBundle(o.raiz, catraca)
   const medidas = { 'bundle-bytes': bundle.bytes, 'bundle-gzip-bytes': bundle.gzip }
@@ -192,7 +192,7 @@ export function provaDoBundle(o: { raiz: string; contrato: ContratoProjeto; desc
     caminho,
     gravada: catraca,
     medidas,
-    comparacao: comparaDesempenho(catraca, medidas),
+    comparacao: comparePerformance(catraca, medidas),
     descer: o.descer,
   })
 }

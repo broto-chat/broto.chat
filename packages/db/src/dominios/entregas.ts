@@ -1,4 +1,4 @@
-import type { Anexo, ChatTelegram, Conexao, Entrega, Id } from '@broto/tipos'
+import type { Attachment, ChatTelegram, Connection, Delivery, Id } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { n, novoId, ou, paraConexao, paraEntrega, s } from '../linhas'
 
@@ -47,7 +47,7 @@ export class Entregas extends BaseBanco {
     this.roda('DELETE FROM telegram_chats WHERE id = ?', id)
   }
 
-  criaAnexo(d: Omit<Anexo, 'id' | 'criadoEm' | 'mensagemId'>): Anexo {
+  criaAnexo(d: Omit<Attachment, 'id' | 'criadoEm' | 'mensagemId'>): Attachment {
     const id = novoId()
     this.roda(
       `INSERT INTO attachments (id, workspace_id, conversation_id, person_id, name, mime, size, created_at)
@@ -61,10 +61,10 @@ export class Entregas extends BaseBanco {
       d.tamanho,
       Date.now(),
     )
-    return this.anexo(id) as Anexo
+    return this.anexo(id) as Attachment
   }
 
-  anexo(id: Id): Anexo | null {
+  anexo(id: Id): Attachment | null {
     const l = this.um('SELECT * FROM attachments WHERE id = ?', id)
     return l
       ? {
@@ -86,7 +86,7 @@ export class Entregas extends BaseBanco {
       this.roda('UPDATE attachments SET message_id = ? WHERE id = ? AND message_id IS NULL', mensagemId, id)
   }
 
-  criaEntrega(d: Omit<Entrega, 'id' | 'criadoEm' | 'fixada'>): Entrega {
+  criaEntrega(d: Omit<Delivery, 'id' | 'criadoEm' | 'fixada'>): Delivery {
     const id = novoId()
     this.roda(
       `INSERT INTO deliveries (id, workspace_id, agent_id, run_id, title, format, path, size, created_at)
@@ -101,15 +101,15 @@ export class Entregas extends BaseBanco {
       d.tamanho,
       Date.now(),
     )
-    return this.entrega(id) as Entrega
+    return this.entrega(id) as Delivery
   }
 
-  entrega(id: Id): Entrega | null {
+  entrega(id: Id): Delivery | null {
     const l = this.um('SELECT * FROM deliveries WHERE id = ?', id)
     return l ? paraEntrega(l) : null
   }
 
-  entregas(workspaceId: Id, limite = 30): Entrega[] {
+  entregas(workspaceId: Id, limite = 30): Delivery[] {
     return this.todos(
       'SELECT * FROM deliveries WHERE workspace_id = ? ORDER BY pinned DESC, created_at DESC LIMIT ?',
       workspaceId,
@@ -124,10 +124,10 @@ export class Entregas extends BaseBanco {
 
   criaConexao(
     d: Pick<
-      Conexao,
+      Connection,
       'workspaceId' | 'app' | 'nome' | 'slug' | 'transporte' | 'url' | 'args' | 'autenticacao'
     >,
-  ): Conexao {
+  ): Connection {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -145,15 +145,15 @@ export class Entregas extends BaseBanco {
       agora,
       agora,
     )
-    return this.conexao(id) as Conexao
+    return this.conexao(id) as Connection
   }
 
-  conexao(id: Id): Conexao | null {
+  conexao(id: Id): Connection | null {
     const l = this.um('SELECT * FROM connections WHERE id = ?', id)
     return l ? paraConexao(l) : null
   }
 
-  conexoes(workspaceId: Id): Conexao[] {
+  conexoes(workspaceId: Id): Connection[] {
     return this.todos(
       'SELECT * FROM connections WHERE workspace_id = ? ORDER BY created_at',
       workspaceId,
@@ -171,7 +171,7 @@ export class Entregas extends BaseBanco {
     id: Id,
     d: Partial<
       Pick<
-        Conexao,
+        Connection,
         'nome' | 'url' | 'args' | 'estado' | 'erro' | 'ferramentas' | 'cabecalhos' | 'autenticacao'
       >
     > & {
@@ -200,7 +200,7 @@ export class Entregas extends BaseBanco {
     return this.conexao(id)
   }
 
-  conexaoPorEstadoOAuth(estado: string): Conexao | null {
+  conexaoPorEstadoOAuth(estado: string): Connection | null {
     const l = this.um('SELECT * FROM connections WHERE oauth_state = ?', estado)
     return l ? paraConexao(l) : null
   }

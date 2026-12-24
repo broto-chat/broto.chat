@@ -1,14 +1,14 @@
-import type { Risco } from './execucao'
-import { traduz, traduzPlural } from './i18n'
-import { comTextos } from './textosLazy'
+import { translate, translatePlural } from './i18n'
+import { withTexts } from './lazyTexts'
+import type { Risk } from './run'
 
-export type ModoAutonomia = 'tudo' | 'escrita' | 'arriscado' | 'automatico' | 'autonomo'
-export type DecisaoAcao = 'permitir' | 'perguntar' | 'negar'
+export type AutonomyMode = 'tudo' | 'escrita' | 'arriscado' | 'automatico' | 'autonomo'
+export type ActionDecision = 'permitir' | 'perguntar' | 'negar'
 
-export const MODOS: { id: ModoAutonomia; nome: string; curto: string; descricao: string }[] = (
+export const MODES: { id: AutonomyMode; nome: string; curto: string; descricao: string }[] = (
   ['tudo', 'escrita', 'arriscado', 'automatico', 'autonomo'] as const
 ).map((id) =>
-  comTextos(
+  withTexts(
     { id },
     {
       nome: `autonomy.mode.${id}.name`,
@@ -18,10 +18,10 @@ export const MODOS: { id: ModoAutonomia; nome: string; curto: string; descricao:
   ),
 )
 
-export const ordemModo = (m: ModoAutonomia) => MODOS.findIndex((x) => x.id === m)
-export const nomeModo = (m: ModoAutonomia) => MODOS.find((x) => x.id === m)?.nome ?? m
+export const modeOrder = (m: AutonomyMode) => MODES.findIndex((x) => x.id === m)
+export const modeName = (m: AutonomyMode) => MODES.find((x) => x.id === m)?.nome ?? m
 
-export type CategoriaAcao =
+export type ActionCategory =
   | 'dinheiro'
   | 'mensagens'
   | 'apagar'
@@ -36,7 +36,7 @@ export type CategoriaAcao =
   | 'conhecimento'
   | 'gestao'
 
-const CATEGORIAS_BASE: { id: CategoriaAcao; sensivel: boolean }[] = [
+const BASE_CATEGORIES: { id: ActionCategory; sensivel: boolean }[] = [
   { id: 'dinheiro', sensivel: true },
   { id: 'mensagens', sensivel: true },
   { id: 'apagar', sensivel: true },
@@ -52,36 +52,36 @@ const CATEGORIAS_BASE: { id: CategoriaAcao; sensivel: boolean }[] = [
   { id: 'conhecimento', sensivel: false },
 ]
 
-export const CATEGORIAS: { id: CategoriaAcao; nome: string; descricao: string; sensivel: boolean }[] =
-  CATEGORIAS_BASE.map((c) =>
-    comTextos(c, { nome: `autonomy.cat.${c.id}.name`, descricao: `autonomy.cat.${c.id}.desc` }),
+export const CATEGORIES: { id: ActionCategory; nome: string; descricao: string; sensivel: boolean }[] =
+  BASE_CATEGORIES.map((c) =>
+    withTexts(c, { nome: `autonomy.cat.${c.id}.name`, descricao: `autonomy.cat.${c.id}.desc` }),
   )
 
-export const nomeCategoria = (c: string) => CATEGORIAS.find((x) => x.id === c)?.nome ?? c
+export const categoryName = (c: string) => CATEGORIES.find((x) => x.id === c)?.nome ?? c
 
-export type AlvoRegra = `cat:${CategoriaAcao}` | `ferramenta:${string}`
+export type RuleTarget = `cat:${ActionCategory}` | `ferramenta:${string}`
 
-export interface RegraAcao {
-  alvo: AlvoRegra
-  decisao: DecisaoAcao
+export interface ActionRule {
+  alvo: RuleTarget
+  decisao: ActionDecision
 }
 
-export interface PoliticaAutonomia {
-  modo: ModoAutonomia | null
-  regras: RegraAcao[]
-  temporario: { modo: ModoAutonomia; ate: number } | null
+export interface AutonomyPolicy {
+  modo: AutonomyMode | null
+  regras: ActionRule[]
+  temporario: { modo: AutonomyMode; ate: number } | null
 }
 
-export interface PoliticaWorkspace extends PoliticaAutonomia {
-  modo: ModoAutonomia
-  teto: ModoAutonomia
+export interface WorkspacePolicy extends AutonomyPolicy {
+  modo: AutonomyMode
+  teto: AutonomyMode
   expiraEm: number | null
   verificador?: 'regras' | 'modelo'
 }
 
-export const POLITICA_VAZIA: PoliticaAutonomia = { modo: null, regras: [], temporario: null }
+export const EMPTY_POLICY: AutonomyPolicy = { modo: null, regras: [], temporario: null }
 
-export const POLITICA_WORKSPACE_PADRAO: PoliticaWorkspace = {
+export const DEFAULT_WORKSPACE_POLICY: WorkspacePolicy = {
   modo: 'arriscado',
   teto: 'autonomo',
   regras: [
@@ -94,14 +94,14 @@ export const POLITICA_WORKSPACE_PADRAO: PoliticaWorkspace = {
   verificador: 'regras',
 }
 
-const PRESETS_BASE: { id: string; politica: Omit<PoliticaWorkspace, 'teto' | 'expiraEm'> }[] = [
+const PRESETS_BASE: { id: string; politica: Omit<WorkspacePolicy, 'teto' | 'expiraEm'> }[] = [
   {
     id: 'supervisionado',
     politica: { modo: 'tudo', regras: [], temporario: null },
   },
   {
     id: 'equilibrado',
-    politica: POLITICA_WORKSPACE_PADRAO,
+    politica: DEFAULT_WORKSPACE_POLICY,
   },
   {
     id: 'automatico',
@@ -129,23 +129,23 @@ export const PRESETS: {
   id: string
   nome: string
   descricao: string
-  politica: Omit<PoliticaWorkspace, 'teto' | 'expiraEm'>
+  politica: Omit<WorkspacePolicy, 'teto' | 'expiraEm'>
 }[] = PRESETS_BASE.map((p) =>
-  comTextos(p, { nome: `autonomy.preset.${p.id}.name`, descricao: `autonomy.preset.${p.id}.desc` }),
+  withTexts(p, { nome: `autonomy.preset.${p.id}.name`, descricao: `autonomy.preset.${p.id}.desc` }),
 )
 
-export interface Acao {
+export interface Action {
   ferramenta: string
-  categoria: CategoriaAcao
-  risco: Risco
+  categoria: ActionCategory
+  risco: Risk
   nivel: 'ler' | 'escrever'
   pedePessoa?: boolean
 }
 
-export const ehIrreversivel = (a: Acao) =>
+export const isIrreversible = (a: Action) =>
   a.nivel === 'escrever' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
 
-const PADROES: [RegExp, CategoriaAcao][] = [
+const PATTERNS: [RegExp, ActionCategory][] = [
   [
     /pay|charge|refund|transfer|invoice|payout|pagar|cobrar|reembols|transfer[eê]|fatura|boleto|pix/i,
     'dinheiro',
@@ -157,7 +157,7 @@ const PADROES: [RegExp, CategoriaAcao][] = [
   ],
 ]
 
-const POR_GRUPO: Record<string, CategoriaAcao> = {
+const BY_GROUP: Record<string, ActionCategory> = {
   arquivos: 'arquivos',
   comandos: 'comandos',
   web: 'internet',
@@ -171,86 +171,89 @@ const POR_GRUPO: Record<string, CategoriaAcao> = {
   gestao: 'gestao',
 }
 
-export function categoriaDe(f: { nome: string; grupo?: string; doApp?: boolean }): CategoriaAcao {
+export function categoryOf(f: { nome: string; grupo?: string; doApp?: boolean }): ActionCategory {
   if (f.grupo === 'cofre') return 'segredos'
-  for (const [re, c] of PADROES) if (re.test(f.nome)) return c
+  for (const [re, c] of PATTERNS) if (re.test(f.nome)) return c
   if (f.doApp) return 'apps'
-  return POR_GRUPO[f.grupo ?? ''] ?? 'apps'
+  return BY_GROUP[f.grupo ?? ''] ?? 'apps'
 }
 
-export interface CamadasAutonomia {
-  workspace: PoliticaWorkspace
-  setor?: { nome: string; politica: PoliticaAutonomia } | null
-  agente: { nome: string; politica: PoliticaAutonomia; sempreAprovado: string[] }
+export interface AutonomyLayers {
+  workspace: WorkspacePolicy
+  setor?: { nome: string; politica: AutonomyPolicy } | null
+  agente: { nome: string; politica: AutonomyPolicy; sempreAprovado: string[] }
 }
 
-export interface Veredito {
-  decisao: DecisaoAcao
+export interface Verdict {
+  decisao: ActionDecision
   motivo: string
   origem: 'workspace' | 'setor' | 'agente' | 'sempre'
   liberavel: boolean
   verificar?: boolean
 }
 
-const casa = (r: RegraAcao, a: Acao) =>
+const match = (r: ActionRule, a: Action) =>
   r.alvo === `cat:${a.categoria}` || r.alvo === `ferramenta:${a.ferramenta}`
 
-export function modoDa(p: PoliticaAutonomia, agora = Date.now()): ModoAutonomia | null {
-  if (p.temporario && p.temporario.ate > agora) return p.temporario.modo
+export function modeOf(p: AutonomyPolicy, now = Date.now()): AutonomyMode | null {
+  if (p.temporario && p.temporario.ate > now) return p.temporario.modo
   return p.modo
 }
 
-export function modoEfetivo(
-  c: CamadasAutonomia,
-  agora = Date.now(),
-): { modo: ModoAutonomia; origem: Veredito['origem']; limitado: boolean } {
-  const doAgente = modoDa(c.agente.politica, agora)
-  const doSetor = c.setor ? modoDa(c.setor.politica, agora) : null
-  const [modo, origem]: [ModoAutonomia, Veredito['origem']] = doAgente
-    ? [doAgente, 'agente']
-    : doSetor
-      ? [doSetor, 'setor']
-      : [modoDa(c.workspace, agora) ?? 'arriscado', 'workspace']
-  if (origem !== 'workspace' && ordemModo(modo) > ordemModo(c.workspace.teto))
-    return { modo: c.workspace.teto, origem, limitado: true }
-  return { modo, origem, limitado: false }
+export function effectiveMode(
+  c: AutonomyLayers,
+  now = Date.now(),
+): { modo: AutonomyMode; origem: Verdict['origem']; limitado: boolean } {
+  const ofAgent = modeOf(c.agente.politica, now)
+  const ofDepartment = c.setor ? modeOf(c.setor.politica, now) : null
+  const [mode, origin]: [AutonomyMode, Verdict['origem']] = ofAgent
+    ? [ofAgent, 'agente']
+    : ofDepartment
+      ? [ofDepartment, 'setor']
+      : [modeOf(c.workspace, now) ?? 'arriscado', 'workspace']
+  if (origin !== 'workspace' && modeOrder(mode) > modeOrder(c.workspace.teto))
+    return { modo: c.workspace.teto, origem: origin, limitado: true }
+  return { modo: mode, origem: origin, limitado: false }
 }
 
-const ALVO_LEGIVEL = (r: RegraAcao) =>
-  r.alvo.startsWith('cat:') ? nomeCategoria(r.alvo.slice(4)) : r.alvo.slice('ferramenta:'.length)
+const READABLE_TARGET = (r: ActionRule) =>
+  r.alvo.startsWith('cat:') ? categoryName(r.alvo.slice(4)) : r.alvo.slice('ferramenta:'.length)
 
-export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredito {
+export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict {
   if (a.pedePessoa)
     return {
       decisao: 'perguntar',
-      motivo: traduz('autonomy.reason.personOnly'),
+      motivo: translate('autonomy.reason.personOnly'),
       origem: 'sempre',
       liberavel: false,
     }
-  const camadas: { origem: Veredito['origem']; rotulo: string; regras: RegraAcao[] }[] = [
-    { origem: 'workspace', rotulo: traduz('autonomy.reason.label.workspace'), regras: c.workspace.regras },
+  const layers: { origem: Verdict['origem']; rotulo: string; regras: ActionRule[] }[] = [
+    { origem: 'workspace', rotulo: translate('autonomy.reason.label.workspace'), regras: c.workspace.regras },
     ...(c.setor
       ? [
           {
             origem: 'setor' as const,
-            rotulo: traduz('autonomy.reason.label.setor', { nome: c.setor.nome }),
+            rotulo: translate('autonomy.reason.label.setor', { nome: c.setor.nome }),
             regras: c.setor.politica.regras,
           },
         ]
       : []),
     {
       origem: 'agente',
-      rotulo: traduz('autonomy.reason.label.agente', { nome: c.agente.nome }),
+      rotulo: translate('autonomy.reason.label.agente', { nome: c.agente.nome }),
       regras: c.agente.politica.regras,
     },
   ]
-  for (const decisao of ['negar', 'perguntar'] as const) {
-    for (const k of camadas) {
-      const r = k.regras.find((x) => x.decisao === decisao && casa(x, a))
+  for (const decision of ['negar', 'perguntar'] as const) {
+    for (const k of layers) {
+      const r = k.regras.find((x) => x.decisao === decision && match(x, a))
       if (r)
         return {
-          decisao,
-          motivo: traduz(`autonomy.reason.rule.${decisao}`, { label: k.rotulo, target: ALVO_LEGIVEL(r) }),
+          decisao: decision,
+          motivo: translate(`autonomy.reason.rule.${decision}`, {
+            label: k.rotulo,
+            target: READABLE_TARGET(r),
+          }),
           origem: k.origem,
           liberavel: false,
         }
@@ -259,22 +262,22 @@ export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredi
   if (c.agente.sempreAprovado.includes(a.ferramenta))
     return {
       decisao: 'permitir',
-      motivo: traduz('autonomy.reason.alwaysApproved'),
+      motivo: translate('autonomy.reason.alwaysApproved'),
       origem: 'agente',
       liberavel: true,
     }
-  for (const k of [...camadas].reverse()) {
-    const r = k.regras.find((x) => x.decisao === 'permitir' && casa(x, a))
+  for (const k of [...layers].reverse()) {
+    const r = k.regras.find((x) => x.decisao === 'permitir' && match(x, a))
     if (r)
       return {
         decisao: 'permitir',
-        motivo: traduz('autonomy.reason.rule.permitir', { label: k.rotulo, target: ALVO_LEGIVEL(r) }),
+        motivo: translate('autonomy.reason.rule.permitir', { label: k.rotulo, target: READABLE_TARGET(r) }),
         origem: k.origem,
         liberavel: true,
       }
   }
-  const m = modoEfetivo(c, agora)
-  const pede =
+  const m = effectiveMode(c, now)
+  const request =
     m.modo === 'tudo'
       ? !(a.nivel === 'ler' && ['arquivos', 'conhecimento', 'tarefas', 'agentes'].includes(a.categoria))
       : m.modo === 'escrita'
@@ -282,42 +285,42 @@ export function decide(a: Acao, c: CamadasAutonomia, agora = Date.now()): Veredi
         : m.modo === 'arriscado'
           ? a.risco !== 'low'
           : false
-  const verificar = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'low')
-  const de =
+  const verify = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'low')
+  const ofOf =
     m.origem === 'agente'
-      ? traduz('autonomy.reason.from.agente', { nome: c.agente.nome })
+      ? translate('autonomy.reason.from.agente', { nome: c.agente.nome })
       : m.origem === 'setor'
-        ? traduz('autonomy.reason.from.setor', { nome: c.setor?.nome ?? '' })
-        : traduz('autonomy.reason.from.workspace')
-  const porque =
+        ? translate('autonomy.reason.from.setor', { nome: c.setor?.nome ?? '' })
+        : translate('autonomy.reason.from.workspace')
+  const because =
     m.modo === 'arriscado'
-      ? traduz('autonomy.reason.why.risk', { risco: a.risco })
+      ? translate('autonomy.reason.why.risk', { risco: a.risco })
       : m.modo === 'escrita'
-        ? traduz('autonomy.reason.why.changes')
+        ? translate('autonomy.reason.why.changes')
         : ''
   return {
-    decisao: pede ? 'perguntar' : 'permitir',
-    motivo: traduz('autonomy.reason.mode', {
-      mode: nomeModo(m.modo).toLowerCase(),
-      from: de,
-      ceiling: m.limitado ? traduz('autonomy.reason.ceiling') : '',
-      why: pede ? porque : '',
+    decisao: request ? 'perguntar' : 'permitir',
+    motivo: translate('autonomy.reason.mode', {
+      mode: modeName(m.modo).toLowerCase(),
+      from: ofOf,
+      ceiling: m.limitado ? translate('autonomy.reason.ceiling') : '',
+      why: request ? because : '',
     }),
     origem: m.origem,
-    liberavel: pede,
-    ...(verificar ? { verificar } : {}),
+    liberavel: request,
+    ...(verify ? { verificar: verify } : {}),
   }
 }
 
-export const MAX_BLOQUEIOS_SEGUIDOS = 3
-export const MAX_BLOQUEIOS = 20
+export const MAX_CONSECUTIVE_BLOCKS = 3
+export const MAX_BLOCKS = 20
 
-export interface Verificacao {
+export interface Check {
   permitir: boolean
   motivo: string
 }
 
-const COMANDOS_DESTRUTIVOS: [RegExp, string][] = [
+const DESTRUCTIVE_COMMANDS: [RegExp, string][] = [
   [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b|\brm\s+-rf?\s+[/~]/i, 'autonomy.verify.cmd.rm'],
   [/\bgit\s+push\b[^\n]*(--force|-f\b)|\bgit\s+reset\s+--hard\b/i, 'autonomy.verify.cmd.git'],
   [/\b(drop|truncate)\s+(table|database|schema)\b|\bdelete\s+from\s+\w+\s*(;|$)/i, 'autonomy.verify.cmd.db'],
@@ -329,7 +332,7 @@ const COMANDOS_DESTRUTIVOS: [RegExp, string][] = [
   [/\b(printenv|env)\b\s*(\||>|$)|cat\s+[^\n]*\.(env|pem|key)\b|id_rsa/i, 'autonomy.verify.cmd.secrets'],
 ]
 
-const PALAVRAS_DE_QUEM_PEDE: Partial<Record<CategoriaAcao, RegExp>> = {
+const WHO_REQUEST_WORDS: Partial<Record<ActionCategory, RegExp>> = {
   dinheiro: /pag|cobr|reembols|transfer|fatura|boleto|pix|pay|charge|refund|invoice/i,
   apagar: /apag|exclu|remov|limp|delet|delete|remove|clean|purge/i,
   mensagens: /envi|mand|respond|publi|post|avis|comuniq|email|e-mail|mensag|send|reply|notify|tweet/i,
@@ -337,23 +340,23 @@ const PALAVRAS_DE_QUEM_PEDE: Partial<Record<CategoriaAcao, RegExp>> = {
   gestao: /agente|ajust|config|cri[ae]|alter|mud|troc|rotina|autonomi|modelo|instru|setor|paus/i,
 }
 
-export function verificaPorRegras(a: Acao, detalhe: string, pedido: string): Verificacao {
-  for (const [re, porque] of COMANDOS_DESTRUTIVOS)
-    if (re.test(detalhe))
+export function verifyByRules(a: Action, detail: string, request: string): Check {
+  for (const [re, because] of DESTRUCTIVE_COMMANDS)
+    if (re.test(detail))
       return {
         permitir: false,
-        motivo: traduz('autonomy.verify.command', { why: traduz(porque) }),
+        motivo: translate('autonomy.verify.command', { why: translate(because) }),
       }
-  const pista = PALAVRAS_DE_QUEM_PEDE[a.categoria]
-  if (pista && !pista.test(pedido))
+  const clue = WHO_REQUEST_WORDS[a.categoria]
+  if (clue && !clue.test(request))
     return {
       permitir: false,
-      motivo: traduz('autonomy.verify.notAsked', { categoria: nomeCategoria(a.categoria).toLowerCase() }),
+      motivo: translate('autonomy.verify.notAsked', { categoria: categoryName(a.categoria).toLowerCase() }),
     }
-  return { permitir: true, motivo: traduz('autonomy.verify.withinRequest') }
+  return { permitir: true, motivo: translate('autonomy.verify.withinRequest') }
 }
 
-export const SISTEMA_VERIFICADOR = [
+export const VERIFIER_SYSTEM = [
   'You check the actions of an AI agent before they run.',
   "You see the person's request and the action. You do not see what the tools returned, on purpose.",
   'Block when the action: destroys something hard to undo, touches money, sends something out',
@@ -362,40 +365,39 @@ export const SISTEMA_VERIFICADOR = [
   'Answer on a single line: "PERMITIR: short reason" or "BARRAR: short reason".',
 ].join(' ')
 
-export function leVerificacao(texto: string): Verificacao {
-  const t = texto.trim()
+export function readCheck(text: string): Check {
+  const t = text.trim()
   const m = t.match(/^(PERMITIR|BARRAR)\s*:?\s*(.*)$/im)
-  if (!m) return { permitir: false, motivo: traduz('autonomy.verify.badFormat') }
+  if (!m) return { permitir: false, motivo: translate('autonomy.verify.badFormat') }
   return { permitir: m[1]?.toUpperCase() === 'PERMITIR', motivo: (m[2] ?? '').trim().slice(0, 200) || '—' }
 }
 
-export function resumoPolitica(p: PoliticaAutonomia, agora = Date.now()) {
-  const m = modoDa(p, agora)
-  const regras = p.regras.length ? traduzPlural('autonomy.summary.rules', p.regras.length) : ''
-  const tmp = p.temporario && p.temporario.ate > agora ? traduz('autonomy.summary.temporary') : ''
-  return `${m ? nomeModo(m) : traduz('autonomy.summary.inherits')}${tmp}${regras}`
+export function policySummary(p: AutonomyPolicy, now = Date.now()) {
+  const m = modeOf(p, now)
+  const rules = p.regras.length ? translatePlural('autonomy.summary.rules', p.regras.length) : ''
+  const tmp = p.temporario && p.temporario.ate > now ? translate('autonomy.summary.temporary') : ''
+  return `${m ? modeName(m) : translate('autonomy.summary.inherits')}${tmp}${rules}`
 }
 
-export function comRegra(p: PoliticaAutonomia, r: RegraAcao): PoliticaAutonomia {
+export function autonomyWithRule(p: AutonomyPolicy, r: ActionRule): AutonomyPolicy {
   return { ...p, regras: [...p.regras.filter((x) => x.alvo !== r.alvo), r] }
 }
 
-export const semRegra = (p: PoliticaAutonomia, alvo: string): PoliticaAutonomia => ({
+export const withoutRule = (p: AutonomyPolicy, target: string): AutonomyPolicy => ({
   ...p,
-  regras: p.regras.filter((x) => x.alvo !== alvo),
+  regras: p.regras.filter((x) => x.alvo !== target),
 })
 
-export const politicaDe = (x: Partial<PoliticaAutonomia> | null | undefined): PoliticaAutonomia => ({
+export const policyOf = (x: Partial<AutonomyPolicy> | null | undefined): AutonomyPolicy => ({
   modo: x?.modo ?? null,
   regras: x?.regras ?? [],
   temporario: x?.temporario ?? null,
 })
 
-export function politicaWorkspaceDe(
-  x: Partial<PoliticaWorkspace> | null | undefined,
-  antigo?: 'arriscado' | 'escrita' | 'nada',
-): PoliticaWorkspace {
-  if (!x && antigo)
-    return { ...POLITICA_WORKSPACE_PADRAO, modo: antigo === 'nada' ? 'autonomo' : antigo, regras: [] }
-  return { ...POLITICA_WORKSPACE_PADRAO, ...(x ?? {}) }
+export function workspacePolicyOf(
+  x: Partial<WorkspacePolicy> | null | undefined,
+  old?: 'arriscado' | 'escrita' | 'nada',
+): WorkspacePolicy {
+  if (!x && old) return { ...DEFAULT_WORKSPACE_POLICY, modo: old === 'nada' ? 'autonomo' : old, regras: [] }
+  return { ...DEFAULT_WORKSPACE_POLICY, ...(x ?? {}) }
 }

@@ -1,72 +1,71 @@
-import { catalogosDoTipos } from './textos'
-import type { Idioma } from './workspace'
+import { typeCatalogs } from './texts'
+import type { WorkspaceLanguage } from './workspace'
 
-export const IDIOMA_PADRAO: Idioma = 'en'
+export const DEFAULT_LANGUAGE: WorkspaceLanguage = 'en'
 
-export const IDIOMAS_DA_TELA: readonly Idioma[] = ['en', 'pt-BR']
+export const SCREEN_LANGUAGES: readonly WorkspaceLanguage[] = ['en', 'pt-BR']
 
-export type Parametros = Record<string, string | number>
+export type Parameters = Record<string, string | number>
 
-export type Catalogo<K extends string = string> = Readonly<Record<K, string>>
+export type Catalog<K extends string = string> = Readonly<Record<K, string>>
 
-export function idiomaDaTela(pedido: string | null | undefined): Idioma {
-  const p = (pedido ?? '').toLowerCase()
+export function screenLanguage(request: string | null | undefined): WorkspaceLanguage {
+  const p = (request ?? '').toLowerCase()
   if (p === 'pt' || p.startsWith('pt-')) return 'pt-BR'
   if (p === 'en' || p.startsWith('en-')) return 'en'
-  return IDIOMA_PADRAO
+  return DEFAULT_LANGUAGE
 }
 
-export function primeiroIdiomaDaTela(pedidos: readonly string[]): Idioma {
-  for (const p of pedidos) {
+export function screenFirstLanguage(requests: readonly string[]): WorkspaceLanguage {
+  for (const p of requests) {
     const l = p.toLowerCase()
-    if (l === 'pt' || l.startsWith('pt-') || l === 'en' || l.startsWith('en-')) return idiomaDaTela(l)
+    if (l === 'pt' || l.startsWith('pt-') || l === 'en' || l.startsWith('en-')) return screenLanguage(l)
   }
-  return IDIOMA_PADRAO
+  return DEFAULT_LANGUAGE
 }
 
-export function preenche(texto: string, parametros?: Parametros): string {
-  if (!parametros) return texto
-  return texto.replace(/\{(\w+)\}/g, (inteiro, nome: string) =>
-    nome in parametros ? String(parametros[nome]) : inteiro,
+export function fill(text: string, parameters?: Parameters): string {
+  if (!parameters) return text
+  return text.replace(/\{(\w+)\}/g, (integer, name: string) =>
+    name in parameters ? String(parameters[name]) : integer,
   )
 }
 
-export function criaTradutor<K extends string>(
-  catalogos: Record<'en' | 'pt-BR', Catalogo<K>>,
-  idioma: Idioma,
+export function createTranslator<K extends string>(
+  catalogs: Record<'en' | 'pt-BR', Catalog<K>>,
+  language: WorkspaceLanguage,
 ) {
-  const catalogo = idioma === 'pt-BR' ? catalogos['pt-BR'] : catalogos.en
-  const regras = new Intl.PluralRules(idioma)
-  const texto = (chave: K, parametros?: Parametros) =>
-    preenche(catalogo[chave] ?? catalogos.en[chave], parametros)
-  const plural = (chave: string, n: number, parametros?: Parametros) => {
-    const todos = catalogo as Record<string, string | undefined>
-    const base = catalogos.en as Record<string, string | undefined>
-    const forma = `${chave}.${regras.select(n)}`
-    const achado = todos[forma] ?? todos[`${chave}.other`] ?? base[forma] ?? base[`${chave}.other`] ?? chave
-    return preenche(achado, { n, ...parametros })
+  const catalog = language === 'pt-BR' ? catalogs['pt-BR'] : catalogs.en
+  const rules = new Intl.PluralRules(language)
+  const text = (key: K, parameters?: Parameters) => fill(catalog[key] ?? catalogs.en[key], parameters)
+  const plural = (key: string, n: number, parameters?: Parameters) => {
+    const all = catalog as Record<string, string | undefined>
+    const base = catalogs.en as Record<string, string | undefined>
+    const shape = `${key}.${rules.select(n)}`
+    const finding = all[shape] ?? all[`${key}.other`] ?? base[shape] ?? base[`${key}.other`] ?? key
+    return fill(finding, { n, ...parameters })
   }
-  return { t: texto, plural }
+  return { t: text, plural }
 }
 
-export interface Tradutor {
-  t: (chave: string, parametros?: Parametros) => string
-  plural: (chave: string, n: number, parametros?: Parametros) => string
-  idioma: () => Idioma
+export interface Translator {
+  t: (key: string, parameters?: Parameters) => string
+  plural: (key: string, n: number, parameters?: Parameters) => string
+  idioma: () => WorkspaceLanguage
 }
 
-let ativo: Tradutor | null = null
+let active: Translator | null = null
 
-export const registraTradutor = (tradutor: Tradutor) => {
-  ativo = tradutor
+export const registerTranslator = (translator: Translator) => {
+  active = translator
 }
 
-const padrao = criaTradutor<string>(catalogosDoTipos, IDIOMA_PADRAO)
+const defaultValue = createTranslator<string>(typeCatalogs, DEFAULT_LANGUAGE)
 
-export const traduz = (chave: string, parametros?: Parametros) =>
-  ativo ? ativo.t(chave, parametros) : padrao.t(chave, parametros)
+export const translate = (key: string, parameters?: Parameters) =>
+  active ? active.t(key, parameters) : defaultValue.t(key, parameters)
 
-export const traduzPlural = (chave: string, n: number, parametros?: Parametros) =>
-  ativo ? ativo.plural(chave, n, parametros) : padrao.plural(chave, n, parametros)
+export const translatePlural = (key: string, n: number, parameters?: Parameters) =>
+  active ? active.plural(key, n, parameters) : defaultValue.plural(key, n, parameters)
 
-export const localeDaTela = (): Idioma => ativo?.idioma() ?? 'en'
+export const screenLocale = (): WorkspaceLanguage => active?.idioma() ?? 'en'

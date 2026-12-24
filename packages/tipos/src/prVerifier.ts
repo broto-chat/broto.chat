@@ -1,9 +1,9 @@
 import type { Id } from './id'
-import { registroTraduzido } from './registroTraduzido'
+import { translatedRecord } from './translatedRecord'
 
-export type PapelAutoria = 'created_branch' | 'opened_pr' | 'checked' | 'asked_to_merge' | 'pushed'
+export type AuthorshipRole = 'created_branch' | 'opened_pr' | 'checked' | 'asked_to_merge' | 'pushed'
 
-export const NOMES_DA_AUTORIA: Record<PapelAutoria, string> = registroTraduzido({
+export const AUTHORSHIP_NAMES: Record<AuthorshipRole, string> = translatedRecord({
   created_branch: 'authorship.createdBranch',
   opened_pr: 'authorship.openedPr',
   checked: 'authorship.checkedAsAuthor',
@@ -11,20 +11,20 @@ export const NOMES_DA_AUTORIA: Record<PapelAutoria, string> = registroTraduzido(
   pushed: 'authorship.pushed',
 })
 
-export const VEREDITO_VALE_POR_MS = 6 * 3_600_000
+export const VALID_VERDICT_BY_MS = 6 * 3_600_000
 
-export interface AutoriaPr {
+export interface PrAuthorship {
   workspaceId: Id
   repositorio: string
   ramo: string | null
   patchId: string | null
   agenteId: Id
-  papel: PapelAutoria
+  papel: AuthorshipRole
   numero: number | null
   em: number
 }
 
-export interface VereditoPr {
+export interface PrVerdict {
   id: Id
   workspaceId: Id
   repositorio: string
@@ -42,9 +42,9 @@ export interface VereditoPr {
   valeAte: number
 }
 
-export type EstadoPedidoVerificacao = 'requested' | 'no_candidate' | 'exhausted' | 'no_verdict' | 'answered'
+export type CheckRequestState = 'requested' | 'no_candidate' | 'exhausted' | 'no_verdict' | 'answered'
 
-export interface PedidoVerificacao {
+export interface CheckRequest {
   id: Id
   workspaceId: Id
   repositorio: string
@@ -57,7 +57,7 @@ export interface PedidoVerificacao {
   pessoaId: Id | null
   origemConversaId: Id | null
   origemTarefaId: Id | null
-  estado: EstadoPedidoVerificacao
+  estado: CheckRequestState
   criadoEm: number
   atualizadoEm: number
 }

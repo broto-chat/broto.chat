@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { Hono } from 'hono'
 import { criaApp } from './app'
 import { codigoTotp } from './auth'
@@ -96,7 +96,7 @@ describe('BloqueioTotp', () => {
 })
 
 describe('login with TOTP and IP behind a proxy', () => {
-  const dir = pastaTemporaria('broto-limite-')
+  const dir = temporaryFolder('broto-limite-')
   const cfg = config({
     DATA_DIR: dir,
     OLLAMA_URL: 'http://127.0.0.1:1',

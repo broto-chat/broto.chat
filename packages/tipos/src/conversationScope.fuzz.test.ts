@@ -1,31 +1,31 @@
 import { describe, expect, test } from 'bun:test'
 import fc from 'fast-check'
-import { escopoConversa, menorAcesso, podeAmpliar, podeReduzir, reducoesValidas } from './escopoConversa'
-import { type Acesso, GRUPOS_FERRAMENTAS } from './ferramentas'
+import { canExpand, canReduce, conversationScope, smallerAccess, validReductions } from './conversationScope'
+import { type Access, TOOL_GROUPS } from './tools'
 
-const ORDEM: Acesso[] = ['nenhum', 'ler', 'escrever']
-const nivel = (a: Acesso) => ORDEM.indexOf(a)
-const acesso = fc.constantFrom<Acesso>(...ORDEM)
-const grupos = GRUPOS_FERRAMENTAS.map((g) => g.id)
-const grupo = fc.constantFrom(...grupos)
-const chave = fc.oneof(grupo, fc.constantFrom('__proto__', 'constructor', 'toString'), fc.string())
-const lixo = fc.oneof(acesso, fc.string(), fc.integer(), fc.constant(null), fc.boolean())
+const ORDER: Access[] = ['nenhum', 'ler', 'escrever']
+const level = (a: Access) => ORDER.indexOf(a)
+const access = fc.constantFrom<Access>(...ORDER)
+const groups = TOOL_GROUPS.map((g) => g.id)
+const group = fc.constantFrom(...groups)
+const key = fc.oneof(group, fc.constantFrom('__proto__', 'constructor', 'toString'), fc.string())
+const trash = fc.oneof(access, fc.string(), fc.integer(), fc.constant(null), fc.boolean())
 
-const agente = fc.record({
+const agent = fc.record({
   id: fc.constantFrom('seiva', 'lia'),
-  acessos: fc.dictionary(grupo, acesso, { maxKeys: grupos.length }),
+  acessos: fc.dictionary(group, access, { maxKeys: groups.length }),
 })
-const principal = fc.constantFrom('seiva', 'lia', null)
-const reducoes = fc.dictionary(grupo, acesso, { maxKeys: grupos.length })
+const main = fc.constantFrom('seiva', 'lia', null)
+const reductions = fc.dictionary(group, access, { maxKeys: groups.length })
 
 describe('conversation scope fuzz', () => {
   test('the conversation never gives more than the agent has, and each group appears once', () => {
     fc.assert(
-      fc.property(agente, principal, fc.option(reducoes, { nil: null }), (a, p, r) => {
-        const e = escopoConversa(a, p, r)
-        const itens = [...e.pode, ...e.naoPode]
-        expect(itens.map((i) => i.grupo).sort()).toEqual([...grupos].sort())
-        for (const i of itens) expect(nivel(i.acesso)).toBeLessThanOrEqual(nivel(i.doAgente))
+      fc.property(agent, main, fc.option(reductions, { nil: null }), (a, p, r) => {
+        const e = conversationScope(a, p, r)
+        const items = [...e.pode, ...e.naoPode]
+        expect(items.map((i) => i.grupo).sort()).toEqual([...groups].sort())
+        for (const i of items) expect(level(i.acesso)).toBeLessThanOrEqual(level(i.doAgente))
         for (const i of e.pode) expect(i.acesso).not.toBe('nenhum')
         for (const i of e.naoPode) expect(i.acesso).toBe('nenhum')
         expect(e.restrito).toBe(r === null)
@@ -35,13 +35,13 @@ describe('conversation scope fuzz', () => {
 
   test('reducing more in the conversation never increases any group access', () => {
     fc.assert(
-      fc.property(agente, principal, reducoes, grupo, acesso, (a, p, r, g, novo) => {
-        const antes = escopoConversa(a, p, r)
-        const atual = Object.hasOwn(r, g) ? (r[g] as Acesso) : 'escrever'
-        const depois = escopoConversa(a, p, { ...r, [g]: menorAcesso(atual, novo) })
-        for (const i of [...depois.pode, ...depois.naoPode]) {
-          const j = [...antes.pode, ...antes.naoPode].find((x) => x.grupo === i.grupo)
-          expect(nivel(i.acesso)).toBeLessThanOrEqual(nivel(j?.acesso ?? 'nenhum'))
+      fc.property(agent, main, reductions, group, access, (a, p, r, g, fresh) => {
+        const before = conversationScope(a, p, r)
+        const current = Object.hasOwn(r, g) ? (r[g] as Access) : 'escrever'
+        const after = conversationScope(a, p, { ...r, [g]: smallerAccess(current, fresh) })
+        for (const i of [...after.pode, ...after.naoPode]) {
+          const j = [...before.pode, ...before.naoPode].find((x) => x.grupo === i.grupo)
+          expect(level(i.acesso)).toBeLessThanOrEqual(level(j?.acesso ?? 'nenhum'))
         }
       }),
     )
@@ -49,28 +49,28 @@ describe('conversation scope fuzz', () => {
 
   test('validReductions only keeps known groups, with valid access, and is idempotent', () => {
     fc.assert(
-      fc.property(fc.dictionary(chave, lixo), (bruto) => {
-        const r = reducoesValidas(bruto)
+      fc.property(fc.dictionary(key, trash), (raw) => {
+        const r = validReductions(raw)
         for (const [g, x] of Object.entries(r)) {
-          expect(grupos).toContain(g)
-          expect(ORDEM).toContain(x)
+          expect(groups).toContain(g)
+          expect(ORDER).toContain(x)
         }
         expect(Object.getPrototypeOf(r)).toBe(Object.prototype)
-        expect(reducoesValidas(r)).toEqual(r)
+        expect(validReductions(r)).toEqual(r)
       }),
     )
   })
 
   test('widening and reducing are opposites and widening never goes past the agent', () => {
     fc.assert(
-      fc.property(acesso, acesso, acesso, (atual, novo, doAgente) => {
-        expect(podeReduzir(atual, novo)).toBe(nivel(novo) < nivel(atual))
-        if (podeAmpliar(atual, novo, doAgente)) {
-          expect(podeReduzir(novo, atual)).toBe(true)
-          expect(nivel(novo)).toBeLessThanOrEqual(nivel(doAgente))
+      fc.property(access, access, access, (current, fresh, ofAgent) => {
+        expect(canReduce(current, fresh)).toBe(level(fresh) < level(current))
+        if (canExpand(current, fresh, ofAgent)) {
+          expect(canReduce(fresh, current)).toBe(true)
+          expect(level(fresh)).toBeLessThanOrEqual(level(ofAgent))
         }
-        expect(menorAcesso(atual, novo)).toBe(menorAcesso(novo, atual))
-        expect(nivel(menorAcesso(atual, novo))).toBe(Math.min(nivel(atual), nivel(novo)))
+        expect(smallerAccess(current, fresh)).toBe(smallerAccess(fresh, current))
+        expect(level(smallerAccess(current, fresh))).toBe(Math.min(level(current), level(fresh)))
       }),
     )
   })

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { comandoDaProva, falhasDaProva, validaContrato } from './contrato'
+import { proofCommand, proofFailures, validateContract } from './contract'
 import { packsFor, usesReact } from './rulePacks'
 
-const roda = (c: string) => {
+const run = (c: string) => {
   const p = Bun.spawnSync(['sh', '-c', c], { stdout: 'pipe', stderr: 'pipe' })
   return `${p.stdout}${p.stderr}`
 }
@@ -42,10 +42,10 @@ describe('optional rule packs by stack', () => {
 
   test('each pack is valid and proves its examples in the real git', () => {
     for (const p of packsFor({ linguagens: ['ts', 'js', 'py', 'go'], react: true })) {
-      expect(validaContrato({ versao: 1, portoes: [], regras: [p.rule] }, { exigeExemplos: true }).ok).toBe(
+      expect(validateContract({ versao: 1, portoes: [], regras: [p.rule] }, { exigeExemplos: true }).ok).toBe(
         true,
       )
-      expect(falhasDaProva(p.rule, roda(comandoDaProva(p.rule)))).toEqual([])
+      expect(proofFailures(p.rule, run(proofCommand(p.rule)))).toEqual([])
     }
   })
 })

@@ -1,17 +1,17 @@
 import type { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
-import { type Habilidade, pastaDaHabilidade } from '@broto/tipos'
+import { type Skill, skillFolder } from '@broto/tipos'
 
 const MAX_NO_TEXTO = 20_000
 
 export async function anexosNaPasta(
   db: Banco,
-  h: Pick<Habilidade, 'id' | 'nome'>,
+  h: Pick<Skill, 'id' | 'nome'>,
   escrever: (caminho: string, dados: Buffer) => Promise<void>,
 ): Promise<string> {
   const anexos = new TabelaAnexos(db).lista(h.id)
   if (!anexos.length) return ''
-  const pasta = pastaDaHabilidade(h.nome)
+  const pasta = skillFolder(h.nome)
   const nomes = anexos.map((a) => a.caminho).join(', ')
   try {
     for (const a of anexos) await escrever(`${pasta}/${a.caminho}`, Buffer.from(a.conteudo, 'utf8'))

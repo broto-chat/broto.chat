@@ -1,20 +1,20 @@
 import type { Banco } from '@broto/db'
 import { TabelaZeladoria } from '@broto/db/zeladoria'
 import {
-  type AchadoZeladoria,
-  type Agente,
-  type DecisaoZeladoria,
-  discoApertado,
-  espacoLegivel,
-  GRUPO_ZELADORIA,
+  type Agent,
+  DEFAULT_HOUSEKEEPING,
+  type FolderMeasurement,
+  HOUSEKEEPING_GROUP,
+  HOUSEKEEPING_OPTIONS,
+  type HousekeepingDecision,
+  type HousekeepingFinding,
+  healthOf,
   type Id,
-  type MedicaoPasta,
-  OPCOES_ZELADORIA,
-  saudeDo,
-  sugereNomes,
-  type Tarefa,
+  lowDisk,
+  readableSpace,
+  suggestNames,
+  type Task,
   type Workspace,
-  ZELADORIA_PADRAO,
 } from '@broto/tipos'
 import {
   ADIAMENTO_MS,
@@ -60,10 +60,10 @@ type NovoEvento = Parameters<Banco['criaEvento']>[0]
 export interface DepsZeladoria {
   db: Banco
   recebe: (d: NovoEvento) => unknown
-  direta: (workspaceId: Id, pessoaId: Id, agente: Agente) => { id: Id }
-  roda: (agente: Agente, comando: string) => Promise<{ codigo: number; saida: string } | null>
-  posta: (conversaId: Id, agente: Agente, texto: string) => void
-  julga?: (agente: Agente, sistema: string, texto: string) => Promise<string>
+  direta: (workspaceId: Id, pessoaId: Id, agente: Agent) => { id: Id }
+  roda: (agente: Agent, comando: string) => Promise<{ codigo: number; saida: string } | null>
+  posta: (conversaId: Id, agente: Agent, texto: string) => void
+  julga?: (agente: Agent, sistema: string, texto: string) => Promise<string>
   agora?: () => number
 }
 
@@ -120,7 +120,7 @@ export class Zeladoria {
   async zela(workspaceId: Id): Promise<ResumoZeladoria | null> {
     const ws = this.d.db.workspace(workspaceId)
     if (!ws) return null
-    const ajustes = ws.ajustes.zeladoria ?? ZELADORIA_PADRAO
+    const ajustes = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
     if (!ajustes.ligada) return null
     const zelador = this.garanteZelador(ws)
     if (zelador === 'desligada') return null
@@ -164,7 +164,7 @@ export class Zeladoria {
         : '',
       r.ramos.length ? `${r.ramos.length} branch(es) already on the remote` : '',
       r.clones.length
-        ? `${r.clones.length} unused clone(s) (${espacoLegivel(r.clones.reduce((t, c) => t + c.kb, 0))})`
+        ? `${r.clones.length} unused clone(s) (${readableSpace(r.clones.reduce((t, c) => t + c.kb, 0))})`
         : '',
     ].filter(Boolean)
     if (limpou.length)
@@ -179,8 +179,8 @@ export class Zeladoria {
     return r
   }
 
-  private garanteZelador(ws: Workspace): Agente | null | 'desligada' {
-    const ajustes = ws.ajustes.zeladoria ?? ZELADORIA_PADRAO
+  private garanteZelador(ws: Workspace): Agent | null | 'desligada' {
+    const ajustes = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
     if (ajustes.agenteId) {
       const a = this.d.db.agente(ajustes.agenteId)
       if (a && !a.arquivado) return a
@@ -195,7 +195,7 @@ export class Zeladoria {
     if (!principal || !responsavel) return null
     const usados = this.d.db.agentes(ws.id, true).map((a) => a.nome)
     const nome = usados.some((u) => u.toLowerCase() === NOME_DO_ZELADOR.toLowerCase())
-      ? (sugereNomes(usados, 1)[0] ?? null)
+      ? (suggestNames(usados, 1)[0] ?? null)
       : NOME_DO_ZELADOR
     if (!nome) return null
     const zelador = this.d.db.criaAgente(ws.id, {
@@ -216,7 +216,7 @@ export class Zeladoria {
         memoria: 'nenhum',
         cofre: 'nenhum',
         wiki: 'nenhum',
-        [GRUPO_ZELADORIA]: 'escrever',
+        [HOUSEKEEPING_GROUP]: 'escrever',
       },
     })
     this.d.db.atualizaWorkspace(ws.id, { ajustes: { zeladoria: { ligada: true, agenteId: zelador.id } } })
@@ -231,7 +231,7 @@ export class Zeladoria {
     return zelador
   }
 
-  private async zelaTarefas(ws: Workspace, zelador: Agente | null, r: ResumoZeladoria) {
+  private async zelaTarefas(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
     const t0 = this.agora
     const tarefas = this.d.db.tarefas(ws.id)
     const existem = new Set(tarefas.map((t) => t.id))
@@ -296,7 +296,7 @@ export class Zeladoria {
     }
   }
 
-  private resumeSemana(ws: Workspace, zelador: Agente | null) {
+  private resumeSemana(ws: Workspace, zelador: Agent | null) {
     const quando = (e: { criadoEm: number; dados: Record<string, unknown> } | undefined) =>
       e ? (typeof e.dados.em === 'number' ? e.dados.em : e.criadoEm) : undefined
     const inicio =
@@ -320,7 +320,7 @@ export class Zeladoria {
     })
   }
 
-  private async perguntaDaTarefa(t: Tarefa, tarefas: Tarefa[], motivo: string, zelador: Agente | null) {
+  private async perguntaDaTarefa(t: Task, tarefas: Task[], motivo: string, zelador: Agent | null) {
     const base = `Task #${t.numero} (${t.titulo.slice(0, 80)}) ${motivo}.`
     const candidatas = candidatasASubstituta(t, tarefas, this.agora)
     if (!zelador || !this.d.julga || zelador.provedor === 'demo' || !candidatas.length)
@@ -339,7 +339,7 @@ export class Zeladoria {
     }. If so, discontinuing removes this one from the board. What should I do with it?`
   }
 
-  private async zelaCopias(ws: Workspace, agente: Agente, zelador: Agente | null, r: ResumoZeladoria) {
+  private async zelaCopias(ws: Workspace, agente: Agent, zelador: Agent | null, r: ResumoZeladoria) {
     const lista = await this.d.roda(agente, ROTEIRO_COPIAS).catch(() => null)
     if (!lista || lista.codigo !== 0) return
     const copias = leCopias(lista.saida)
@@ -422,7 +422,7 @@ export class Zeladoria {
   }
 
   private async arruma(ws: Workspace, r: ResumoZeladoria) {
-    const porDisco = new Map<string, Agente>()
+    const porDisco = new Map<string, Agent>()
     for (const a of this.d.db.agentes(ws.id))
       if ((a.acessos.comandos ?? 'nenhum') !== 'nenhum' && !porDisco.has(a.maquinaId ?? 'servidor'))
         porDisco.set(a.maquinaId ?? 'servidor', a)
@@ -437,7 +437,7 @@ export class Zeladoria {
     }
   }
 
-  private async mede(ws: Workspace, agente: Agente, r: ResumoZeladoria) {
+  private async mede(ws: Workspace, agente: Agent, r: ResumoZeladoria) {
     const antes = this.achados.medicao(agente.id)
     if (antes && this.agora - antes.medidoEm < MEDIR_A_CADA_MS) return
     const saida = await this.d.roda(agente, ROTEIRO_ESPACO).catch(() => null)
@@ -452,7 +452,7 @@ export class Zeladoria {
     r.medidas++
   }
 
-  private destinatario(ws: Workspace, zelador: Agente | null, preferida: Id | null = null) {
+  private destinatario(ws: Workspace, zelador: Agent | null, preferida: Id | null = null) {
     if (!zelador) return null
     const membros = new Set(this.d.db.membros(ws.id).map((m) => m.id))
     return [preferida, zelador.responsavelId].find((p): p is Id => Boolean(p && membros.has(p))) ?? null
@@ -460,8 +460,8 @@ export class Zeladoria {
 
   private aviso(
     ws: Workspace,
-    zelador: Agente | null,
-    a: AchadoZeladoria,
+    zelador: Agent | null,
+    a: HousekeepingFinding,
     texto: string,
     intervalo: number,
     r: ResumoZeladoria,
@@ -485,16 +485,16 @@ export class Zeladoria {
   private abreOuSegue(
     ws: Workspace,
     chave: string,
-    d: Pick<AchadoZeladoria, 'tipo' | 'agenteId' | 'motivo'>,
+    d: Pick<HousekeepingFinding, 'tipo' | 'agenteId' | 'motivo'>,
   ) {
     const antes = this.achados.porChave(ws.id, chave)
     if (antes && antes.estado !== 'resolved') return antes
     return this.achados.abre({ workspaceId: ws.id, chave, tarefaId: null, pasta: null, ...d })
   }
 
-  private zelaDisco(ws: Workspace, zelador: Agente | null, r: ResumoZeladoria) {
+  private zelaDisco(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
     const agentes = new Map(this.d.db.agentes(ws.id, true).map((a) => [a.id, a]))
-    const porDisco = new Map<string, MedicaoPasta[]>()
+    const porDisco = new Map<string, FolderMeasurement[]>()
     for (const m of this.achados.medicoes(ws.id)) {
       const k = m.maquinaId ?? 'servidor'
       porDisco.set(k, [...(porDisco.get(k) ?? []), m])
@@ -502,7 +502,7 @@ export class Zeladoria {
     for (const [disco, medidas] of porDisco) {
       const chave = `disco:${disco}`
       const recente = medidas.reduce((x, y) => (y.medidoEm > x.medidoEm ? y : x))
-      if (!discoApertado(recente)) {
+      if (!lowDisk(recente)) {
         this.resolve(ws, chave, r)
         continue
       }
@@ -512,21 +512,21 @@ export class Zeladoria {
         .slice(0, 3)
         .map(
           (m) =>
-            `${agentes.get(m.agenteId)?.nome ?? 'an agent'}, ${espacoLegivel(m.pastaKb)}${
-              m.trabalhosKb ? ` (${espacoLegivel(m.trabalhosKb)} in work copies)` : ''
+            `${agentes.get(m.agenteId)?.nome ?? 'an agent'}, ${readableSpace(m.pastaKb)}${
+              m.trabalhosKb ? ` (${readableSpace(m.trabalhosKb)} in work copies)` : ''
             }`,
         )
       const compartilhada = Math.max(...medidas.map((m) => m.compartilhadaKb))
       const pct = Math.round((recente.livreKb / recente.totalKb) * 100)
-      const motivo = `the disk of ${nome} has ${espacoLegivel(recente.livreKb)} free (${pct}%)`
+      const motivo = `the disk of ${nome} has ${readableSpace(recente.livreKb)} free (${pct}%)`
       const a = this.abreOuSegue(ws, chave, { tipo: 'tight_disk', agenteId: null, motivo })
       this.aviso(
         ws,
         zelador,
         a,
         [
-          `The disk of ${nome} has ${espacoLegivel(recente.livreKb)} free (${pct}%).`,
-          `What takes the most space: ${maiores.join('; ')}${compartilhada ? `; the shared folder, ${espacoLegivel(compartilhada)}` : ''}.`,
+          `The disk of ${nome} has ${readableSpace(recente.livreKb)} free (${pct}%).`,
+          `What takes the most space: ${maiores.join('; ')}${compartilhada ? `; the shared folder, ${readableSpace(compartilhada)}` : ''}.`,
           'The copies that lose nothing I already clean on my own. The rest is in Work › Organization.',
         ].join('\n'),
         AVISO_DE_DISCO_MS,
@@ -535,8 +535,8 @@ export class Zeladoria {
     }
   }
 
-  private zelaCerebro(ws: Workspace, zelador: Agente | null, r: ResumoZeladoria) {
-    const saude = saudeDo(this.d.db.paginas(ws.id), ws.ajustes.cerebro, this.agora)
+  private zelaCerebro(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
+    const saude = healthOf(this.d.db.paginas(ws.id), ws.ajustes.cerebro, this.agora)
     const partes = [
       saude.vencidas.length ? `${saude.vencidas.length} expired note(s)` : '',
       saude.quebrados.length ? `${saude.quebrados.length} broken link(s)` : '',
@@ -555,7 +555,7 @@ export class Zeladoria {
     )
   }
 
-  private async zelaArquivados(ws: Workspace, zelador: Agente | null, r: ResumoZeladoria) {
+  private async zelaArquivados(ws: Workspace, zelador: Agent | null, r: ResumoZeladoria) {
     const t0 = this.agora
     for (const agente of this.d.db.agentes(ws.id, true)) {
       const chave = `pasta:${agente.id}`
@@ -576,7 +576,7 @@ export class Zeladoria {
         continue
       }
       const dias = Math.round((t0 - agente.estadoDesde) / (24 * 60 * 60_000))
-      const motivo = `${agente.nome} was archived ${dias} days ago and the folder still takes ${espacoLegivel(medida.pastaKb)}`
+      const motivo = `${agente.nome} was archived ${dias} days ago and the folder still takes ${readableSpace(medida.pastaKb)}`
       const a = this.abreOuSegue(ws, chave, { tipo: 'archived_folder', agenteId: agente.id, motivo })
       await this.avanca(a, motivo, zelador, r, {
         cutuca: null,
@@ -586,25 +586,25 @@ export class Zeladoria {
     }
   }
 
-  private async limpa(agente: Agente, c: CopiaNaPasta, guardar: boolean) {
+  private async limpa(agente: Agent, c: CopiaNaPasta, guardar: boolean) {
     const r = await this.d
       .roda(agente, guardar ? comandoGuardarERemover(c.pasta) : comandoRemover(c.pasta))
       .catch(() => null)
     return r?.codigo === 0
   }
 
-  private segueEsperando(a: AchadoZeladoria, t: Pick<Tarefa, 'estado' | 'arquivada'>) {
+  private segueEsperando(a: HousekeepingFinding, t: Pick<Task, 'estado' | 'arquivada'>) {
     return a.tipo === 'stalled_task' && a.estado === 'nudged' && t.estado === 'doing' && !t.arquivada
   }
 
-  private vaiCutucar(a: AchadoZeladoria, t0: number) {
+  private vaiCutucar(a: HousekeepingFinding, t0: number) {
     return a.estado === 'open' || (a.estado === 'snoozed' && (a.ate ?? 0) <= t0)
   }
 
   private async avanca(
-    a: AchadoZeladoria,
+    a: HousekeepingFinding,
     motivo: string,
-    zelador: Agente | null,
+    zelador: Agent | null,
     r: ResumoZeladoria,
     como: { cutuca: (() => void) | null; pessoa: () => Id | null; pergunta: Pergunta },
   ) {
@@ -626,9 +626,9 @@ export class Zeladoria {
   }
 
   private async pergunta(
-    a: AchadoZeladoria,
+    a: HousekeepingFinding,
     motivo: string,
-    zelador: Agente | null,
+    zelador: Agent | null,
     como: { pessoa: () => Id | null; pergunta: Pergunta },
     r: ResumoZeladoria,
   ) {
@@ -645,7 +645,7 @@ export class Zeladoria {
       chave: `zeladoria:${a.id}:pergunta:${this.agora}`,
       conversaId: conversa.id,
       pessoaId: pessoa,
-      texto: pedidoAoZelador(a.id, texto, OPCOES_ZELADORIA),
+      texto: pedidoAoZelador(a.id, texto, HOUSEKEEPING_OPTIONS),
       titulo: 'Housekeeping',
     })
     this.achados.muda(a.id, { estado: 'asked', motivo, pergunta: texto, ate: null })
@@ -655,13 +655,13 @@ export class Zeladoria {
 
 export function aplicaDecisao(
   d: Pick<DepsZeladoria, 'db' | 'recebe'> & { agora?: number },
-  a: AchadoZeladoria,
-  decisao: DecisaoZeladoria,
+  a: HousekeepingFinding,
+  decisao: HousekeepingDecision,
   quem: { pessoaId: Id | null; agenteId: Id },
 ): string {
   const t0 = d.agora ?? Date.now()
   const achados = new TabelaZeladoria(d.db)
-  const tarefa: Tarefa | null = a.tarefaId ? d.db.tarefa(a.tarefaId) : null
+  const tarefa: Task | null = a.tarefaId ? d.db.tarefa(a.tarefaId) : null
   const agente = a.agenteId ? d.db.agente(a.agenteId) : null
   const nomePessoa = quem.pessoaId ? (d.db.pessoa(quem.pessoaId)?.nome ?? 'a person') : 'a person'
   d.db.registra({

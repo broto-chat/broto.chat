@@ -14,7 +14,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 1. The mascot went through a felt plush, a voxel cat and a blue glass icon.
 2. In December 2026 it became the six-petal glass flower. It is the final shape. Clothes
    were left out; hats came in as 3D models that follow each gesture and gaze without covering
-   the eyes. In broto.chat, today, the Christmas beanie and the witch hat (`CHAPEUS_BROTO`).
+   the eyes. In broto.chat, today, the Christmas beanie and the witch hat (`BROTO_HATS`).
 3. Gold won because the yellow Broto looks like a little star. There was an idea to rename it with an astronomy
    theme; the name Broto stayed.
 4. The brand was born from an identity study for an "AI employee with its own computer" product
@@ -76,9 +76,9 @@ rule is in the system prompt of every run (`COMO_ESCREVER` in `packages/motor/sr
 An agent has a **person's name**, short and subtle: Lia, Tutu, Max. What it does goes in "role", not in the
 name ("Dev SIM 1" is a role disguised as a name).
 
-- The suggestion list is `NOMES_DE_AGENTE` and `sugereNomes` returns the ones the team does not use yet
-  (`packages/tipos/src/gestao.ts`). The app shows the suggestions when creating an agent.
-- `problemaDoNome` rejects a name with a number, with more than two words, with more than 14 letters or that
+- The suggestion list is `AGENT_NAMES` and `suggestNames` returns the ones the team does not use yet
+  (`packages/tipos/src/management.ts`). The app shows the suggestions when creating an agent.
+- `nameProblem` rejects a name with a number, with more than two words, with more than 14 letters or that
   is a role (dev, agent, bot and the like). The right-hand agent gets the rejection with suggestions.
 
 The rule came from a real conversation in which the main agent wanted to create "Dev SIM 1" and "Dev SIM 2".

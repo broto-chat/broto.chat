@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { leBaixado, listaBaixados, MAX_BAIXADO, pastaBaixados, preparaDownloads } from '../src/baixados'
 
-const raiz = pastaTemporaria('broto-baixados-')
+const raiz = temporaryFolder('broto-baixados-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
 describe('agent browser downloads (ADR 0060)', () => {

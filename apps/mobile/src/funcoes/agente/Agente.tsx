@@ -1,4 +1,4 @@
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/tipos'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
@@ -21,7 +21,7 @@ export default function AgenteTela() {
   const agrupado = useAgrupado()
   const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
   const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direct' && c.agenteId === id))
-  const [execucoes, setExecucoes] = useState<Execucao[] | null>(null)
+  const [execucoes, setExecucoes] = useState<Run[] | null>(null)
   useCarrega(() => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId || !id) return

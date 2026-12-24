@@ -1,4 +1,4 @@
-import type { Agente, Id, Integracao } from '@broto/tipos'
+import type { Agent, Id, Integration } from '@broto/tipos'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { hashDoToken } from '../auth'
@@ -18,7 +18,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     }
     return i
   }
-  const canaisDa = (i: Integracao) =>
+  const canaisDa = (i: Integration) =>
     db.canais(i.workspaceId).filter((x) => i.canais.includes(x.id) && !x.arquivada)
 
   app.get('/api/v1/channels', (c) => {
@@ -56,7 +56,7 @@ export function rotas({ app, db, avisa, motor, ipDe, porTokenIp }: Contexto) {
     })
     db.usouIntegracao(i.id)
     avisa(i.workspaceId, { tipo: 'mensagem', conversaId: canal.id, mensagem: m })
-    const alvos = new Map<Id, Agente>()
+    const alvos = new Map<Id, Agent>()
     for (const [, n] of b.texto.matchAll(/@([\p{L}\d_-]+)/gu)) {
       const a = n ? db.agentePorNome(i.workspaceId, n) : null
       if (a && !a.arquivado) {

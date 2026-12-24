@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Executa } from './loginClaude'
 import { ambienteDoCodex, LoginsCodex, leEnderecoECodigo, leStatusCodex } from './loginCodex'
 
-const dir = pastaTemporaria('broto-login-codex-')
+const dir = temporaryFolder('broto-login-codex-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 const SAIDA_DE_VERDADE = [

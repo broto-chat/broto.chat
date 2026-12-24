@@ -1,15 +1,15 @@
-import type { EntradaNotch, Idioma, TamanhoDoNotch } from '@broto/tipos'
+import type { NotchInput, NotchSize, WorkspaceLanguage } from '@broto/tipos'
 import { screen } from 'electron'
 
 export const idsDasTelas = () => screen.getAllDisplays().map((d) => d.id)
 
-export const ESCALA_DO_NOTCH: Record<TamanhoDoNotch, number> = { menor: 0.9, padrao: 1, maior: 1.15 }
+export const ESCALA_DO_NOTCH: Record<NotchSize, number> = { menor: 0.9, padrao: 1, maior: 1.15 }
 
 export function mensagensDasTelas(
-  c: { notchTelas: number[] | null; notchTamanho?: TamanhoDoNotch | null | undefined },
+  c: { notchTelas: number[] | null; notchTamanho?: NotchSize | null | undefined },
   ligadas: number[],
-  idioma: Idioma = 'en',
-): EntradaNotch[] {
+  idioma: WorkspaceLanguage = 'en',
+): NotchInput[] {
   const presentes = new Set(ligadas)
   const ids = c.notchTelas?.some((id) => presentes.has(id)) ? c.notchTelas : null
   return [

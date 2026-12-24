@@ -1,4 +1,4 @@
-import type { ItemPlano, RegistroProgresso } from '@broto/tipos'
+import type { ProgressRecord, TaskPlanItem } from '@broto/tipos'
 
 export const CURAR_A_PARTIR = 25
 export const CURAR_A_CADA_MS = 24 * 60 * 60_000
@@ -55,8 +55,8 @@ export const SISTEMA_AVALIADOR = [
 export function pedidoAvaliacao(d: {
   titulo: string
   descricao: string
-  plano: ItemPlano[]
-  progresso: RegistroProgresso[]
+  plano: TaskPlanItem[]
+  progresso: ProgressRecord[]
   resposta: string
 }) {
   return [

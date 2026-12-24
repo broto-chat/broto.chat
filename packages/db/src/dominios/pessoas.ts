@@ -1,22 +1,22 @@
 import {
-  AJUSTES_PADRAO,
-  type Cargo,
-  type Convite,
+  DEFAULT_PREFERENCES,
+  DEFAULT_SETTINGS,
   type Id,
-  type Idioma,
-  type Pessoa,
-  PREFERENCIAS_PADRAO,
-  type Preferencias,
-  type Sessao,
-  simboloAleatorio,
+  type Invite,
+  type Person,
+  type Preferences,
+  type Role,
+  randomSymbol,
+  type Session,
   type Workspace,
+  type WorkspaceLanguage,
 } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { json, type Linha, n, novoId, ou, paraWorkspace, s } from '../linhas'
 
 export class Pessoas extends BaseBanco {
-  criaPessoa(email: string, nome: string, senhaHash: string): Pessoa {
+  criaPessoa(email: string, nome: string, senhaHash: string): Person {
     const p = { id: novoId(), email: email.trim().toLowerCase(), nome: nome.trim(), criadoEm: Date.now() }
     this.roda(
       'INSERT INTO people (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
@@ -47,7 +47,7 @@ export class Pessoas extends BaseBanco {
       : null
   }
 
-  pessoaMaisAntiga(): Pessoa | null {
+  pessoaMaisAntiga(): Person | null {
     const l = this.um('SELECT * FROM people ORDER BY created_at ASC, id ASC LIMIT 1')
     return l ? this.paraPessoa(l) : null
   }
@@ -66,7 +66,13 @@ export class Pessoas extends BaseBanco {
 
   atualizaPessoa(
     id: Id,
-    d: { nome?: string; foto?: string | null; idioma?: Idioma; senhaHash?: string; totp?: string | null },
+    d: {
+      nome?: string
+      foto?: string | null
+      idioma?: WorkspaceLanguage
+      senhaHash?: string
+      totp?: string | null
+    },
   ) {
     const sets: string[] = []
     const vals: unknown[] = []
@@ -97,18 +103,18 @@ export class Pessoas extends BaseBanco {
     return r.changes > 0
   }
 
-  pessoa(id: Id): Pessoa | null {
+  pessoa(id: Id): Person | null {
     const l = this.um('SELECT * FROM people WHERE id = ?', id)
     return l ? this.paraPessoa(l) : null
   }
 
-  protected paraPessoa(l: Linha): Pessoa {
+  protected paraPessoa(l: Linha): Person {
     return {
       id: s(l.id),
       email: s(l.email),
       nome: s(l.name),
       foto: ou<string>(l.photo),
-      idioma: (ou<string>(l.language) ?? 'pt-BR') as Idioma,
+      idioma: (ou<string>(l.language) ?? 'pt-BR') as WorkspaceLanguage,
       doisFatores: Boolean(l.totp),
       criadoEm: n(l.created_at),
     }
@@ -138,7 +144,7 @@ export class Pessoas extends BaseBanco {
     )
   }
 
-  pessoaDaSessao(tokenHash: string, tipo: 'browser' | 'token' = 'browser'): Pessoa | null {
+  pessoaDaSessao(tokenHash: string, tipo: 'browser' | 'token' = 'browser'): Person | null {
     const agora = Date.now()
     const l = this.um(
       `SELECT p.*, s.used_at AS s_usado FROM sessions s JOIN people p ON p.id = s.person_id
@@ -157,14 +163,14 @@ export class Pessoas extends BaseBanco {
     this.roda('DELETE FROM sessions WHERE token_hash = ?', tokenHash)
   }
 
-  sessoesDe(pessoaId: Id, atualHash: string | null): Sessao[] {
+  sessoesDe(pessoaId: Id, atualHash: string | null): Session[] {
     return this.todos(
       'SELECT * FROM sessions WHERE person_id = ? AND expires_at > ? ORDER BY coalesce(used_at, created_at) DESC',
       pessoaId,
       Date.now(),
     ).map((l) => ({
       id: s(l.token_hash).slice(0, 16),
-      tipo: (s(l.type) || 'browser') as Sessao['tipo'],
+      tipo: (s(l.type) || 'browser') as Session['tipo'],
       nome: s(l.name),
       criadoEm: n(l.created_at),
       usadoEm: l.used_at === null || l.used_at === undefined ? null : n(l.used_at),
@@ -202,8 +208,8 @@ export class Pessoas extends BaseBanco {
     )
   }
 
-  criaConvite(d: Pick<Convite, 'workspaceId' | 'email' | 'cargo' | 'criadoPor'>): Convite {
-    const c: Convite = {
+  criaConvite(d: Pick<Invite, 'workspaceId' | 'email' | 'cargo' | 'criadoPor'>): Invite {
+    const c: Invite = {
       ...d,
       email: d.email.trim().toLowerCase(),
       id: novoId(),
@@ -225,12 +231,12 @@ export class Pessoas extends BaseBanco {
     return c
   }
 
-  protected paraConvite(l: Linha): Convite {
+  protected paraConvite(l: Linha): Invite {
     return {
       id: s(l.id),
       workspaceId: s(l.workspace_id),
       email: s(l.email),
-      cargo: s(l.role) as Cargo,
+      cargo: s(l.role) as Role,
       token: s(l.token),
       criadoPor: ou(l.created_by),
       criadoEm: n(l.created_at),
@@ -238,14 +244,14 @@ export class Pessoas extends BaseBanco {
     }
   }
 
-  convites(workspaceId: Id): Convite[] {
+  convites(workspaceId: Id): Invite[] {
     return this.todos(
       'SELECT * FROM invites WHERE workspace_id = ? AND accepted_at IS NULL ORDER BY created_at DESC',
       workspaceId,
     ).map((l) => this.paraConvite(l))
   }
 
-  convitePorToken(token: string): Convite | null {
+  convitePorToken(token: string): Invite | null {
     const l = this.um('SELECT * FROM invites WHERE token = ? AND accepted_at IS NULL', token)
     return l ? this.paraConvite(l) : null
   }
@@ -262,24 +268,24 @@ export class Pessoas extends BaseBanco {
     this.roda('DELETE FROM invites WHERE workspace_id = ? AND id = ?', workspaceId, id)
   }
 
-  preferencias(workspaceId: Id, pessoaId: Id): Preferencias {
+  preferencias(workspaceId: Id, pessoaId: Id): Preferences {
     const l = this.um(
       'SELECT data FROM preferences WHERE workspace_id = ? AND person_id = ?',
       workspaceId,
       pessoaId,
     )
-    const d = json<Partial<Preferencias>>(l?.data, {})
+    const d = json<Partial<Preferences>>(l?.data, {})
     return {
       notificacoes: {
-        ...PREFERENCIAS_PADRAO.notificacoes,
+        ...DEFAULT_PREFERENCES.notificacoes,
         ...d.notificacoes,
-        tipos: { ...PREFERENCIAS_PADRAO.notificacoes.tipos, ...d.notificacoes?.tipos },
+        tipos: { ...DEFAULT_PREFERENCES.notificacoes.tipos, ...d.notificacoes?.tipos },
       },
-      conversas: { ...PREFERENCIAS_PADRAO.conversas, ...d.conversas },
+      conversas: { ...DEFAULT_PREFERENCES.conversas, ...d.conversas },
     }
   }
 
-  definePreferencias(workspaceId: Id, pessoaId: Id, p: Preferencias) {
+  definePreferencias(workspaceId: Id, pessoaId: Id, p: Preferences) {
     this.roda(
       `INSERT INTO preferences VALUES (?, ?, ?)
         ON CONFLICT (workspace_id, person_id) DO UPDATE SET data = excluded.data`,
@@ -290,7 +296,7 @@ export class Pessoas extends BaseBanco {
     return p
   }
 
-  quemQuerAviso(this: Banco, workspaceId: Id, tipo: keyof Preferencias['notificacoes']['tipos']) {
+  quemQuerAviso(this: Banco, workspaceId: Id, tipo: keyof Preferences['notificacoes']['tipos']) {
     return this.membros(workspaceId).filter((m) => {
       const p = this.preferencias(workspaceId, m.id)
       return p.notificacoes.email && p.notificacoes.tipos[tipo]
@@ -302,7 +308,7 @@ export class Pessoas extends BaseBanco {
       id: novoId(),
       nome: nome.trim(),
       criadoEm: Date.now(),
-      ajustes: { ...AJUSTES_PADRAO, simbolo: simboloAleatorio() },
+      ajustes: { ...DEFAULT_SETTINGS, simbolo: randomSymbol() },
     }
     this.sql.transaction(() => {
       this.roda(

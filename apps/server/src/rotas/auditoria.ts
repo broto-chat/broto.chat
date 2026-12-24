@@ -1,4 +1,4 @@
-import { INICIADORES, INICIADORES_SEM_OLHAR, type IniciadorEvento, textoEmIngles } from '@broto/tipos'
+import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/tipos'
 import type { Context } from 'hono'
 import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
 import type { Contexto } from '../http/contexto'
@@ -13,13 +13,13 @@ export function rotas({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAuditoria
     const limite = Math.min(2000, num('limite') ?? 300)
     const noEscopo = eventoNoEscopo(c)
     const ini = q('iniciador')
-    let iniciadores: IniciadorEvento[] | undefined
-    if (ini === 'unattended' || ini === 'sem_ninguem_olhando') iniciadores = [...INICIADORES_SEM_OLHAR]
+    let iniciadores: EventLauncher[] | undefined
+    if (ini === 'unattended' || ini === 'sem_ninguem_olhando') iniciadores = [...LAUNCHERS_WITHOUT_LOOK]
     else if (ini) {
-      const lista = ini.split(',').map((i) => textoEmIngles('events.initiator', i))
-      if (!lista.every((i) => INICIADORES.includes(i as IniciadorEvento)))
+      const lista = ini.split(',').map((i) => englishText('events.initiator', i))
+      if (!lista.every((i) => LAUNCHERS.includes(i as EventLauncher)))
         throw new ErroPedido(400, 'Invalid starter.')
-      iniciadores = lista as IniciadorEvento[]
+      iniciadores = lista as EventLauncher[]
     }
     const lidos = db.eventos(c.get('workspace').id, visao(c).escopo === 'tudo' ? limite : limite * 4, {
       ...(num('desde') ? { desde: num('desde') } : {}),

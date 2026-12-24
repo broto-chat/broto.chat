@@ -1,46 +1,48 @@
-export interface PassoDoAmbiente {
+export interface EnvironmentStep {
   nome: string
   confere: string
   instala: string
 }
 
-export interface AmbienteDoProjeto {
+export interface ProjectEnvironment {
   node?: string
-  preparar?: PassoDoAmbiente[]
+  preparar?: EnvironmentStep[]
 }
 
-export const MARCA_DO_PATH = '@@broto-path '
-export const MAX_PASSOS_DO_AMBIENTE = 20
+export const PATH_MARK = '@@broto-path '
+export const MAX_ENVIRONMENT_STEPS = 20
 
-const VERSAO_NODE = /^\d{1,3}(\.\d{1,3}){0,2}$/
-const NOME_DO_PASSO = /^[\w.+-]{1,40}$/
+const NODE_VERSION = /^\d{1,3}(\.\d{1,3}){0,2}$/
+const STEP_NAME = /^[\w.+-]{1,40}$/
 
-const texto = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
-export function problemasNoAmbiente(bruto: unknown): string[] {
-  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return ['ambiente must be an object']
-  const a = bruto as Record<string, unknown>
-  const erros: string[] = []
-  if (a.node !== undefined && !(typeof a.node === 'string' && VERSAO_NODE.test(a.node)))
-    erros.push('ambiente.node is a version like "22", "22.11" or "22.11.0"')
-  if (a.preparar === undefined) return erros
-  if (!Array.isArray(a.preparar)) return [...erros, 'ambiente.preparar must be a list']
-  if (a.preparar.length > MAX_PASSOS_DO_AMBIENTE)
-    erros.push(`ambiente.preparar has at most ${MAX_PASSOS_DO_AMBIENTE} steps`)
+export function environmentProblems(raw: unknown): string[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return ['ambiente must be an object']
+  const a = raw as Record<string, unknown>
+  const errors: string[] = []
+  if (a.node !== undefined && !(typeof a.node === 'string' && NODE_VERSION.test(a.node)))
+    errors.push('ambiente.node is a version like "22", "22.11" or "22.11.0"')
+  if (a.preparar === undefined) return errors
+  if (!Array.isArray(a.preparar)) return [...errors, 'ambiente.preparar must be a list']
+  if (a.preparar.length > MAX_ENVIRONMENT_STEPS)
+    errors.push(`ambiente.preparar has at most ${MAX_ENVIRONMENT_STEPS} steps`)
   a.preparar.forEach((p, i) => {
     const x = (p ?? {}) as Record<string, unknown>
-    if (!(typeof x.nome === 'string' && NOME_DO_PASSO.test(x.nome)))
-      erros.push(`ambiente.preparar[${i}]: short name, without spaces, like "jq"`)
-    if (!texto(x.confere))
-      erros.push(`ambiente.preparar[${i}]: missing confere (a command that exits 0 when it is already ready)`)
-    if (!texto(x.instala)) erros.push(`ambiente.preparar[${i}]: missing instala`)
+    if (!(typeof x.nome === 'string' && STEP_NAME.test(x.nome)))
+      errors.push(`ambiente.preparar[${i}]: short name, without spaces, like "jq"`)
+    if (!text(x.confere))
+      errors.push(
+        `ambiente.preparar[${i}]: missing confere (a command that exits 0 when it is already ready)`,
+      )
+    if (!text(x.instala)) errors.push(`ambiente.preparar[${i}]: missing instala`)
   })
-  return erros
+  return errors
 }
 
-const scriptDoNode = (versao: string) => `
+const nodeScript = (version: string) => `
 broto_node() {
-  v='${versao}'
+  v='${version}'
   case "$(uname -s)" in Linux) so=linux ;; Darwin) so=darwin ;; *) echo "ambiente: the official Node has no build for $(uname -s)"; return 3 ;; esac
   case "$(uname -m)" in x86_64|amd64) arq=x64 ;; aarch64|arm64) arq=arm64 ;; *) echo "ambiente: the official Node has no build for $(uname -m)"; return 3 ;; esac
   atual="$(node --version 2>/dev/null || true)"
@@ -68,32 +70,32 @@ broto_node() {
     achado="$base/node-$ver-$so-$arq"
   fi
   PATH="$achado/bin:$PATH"
-  echo "${MARCA_DO_PATH}$achado/bin"
+  echo "${PATH_MARK}$achado/bin"
   echo "ambiente: Node $("$achado/bin/node" --version) em $achado"
 }
 broto_node || exit $?
 `
 
-const aspasSimples = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
+const simpleQuotes = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
-const scriptDoPasso = (p: PassoDoAmbiente) => `
+const stepScript = (p: EnvironmentStep) => `
 if ! ( ${p.confere} ) >/dev/null 2>&1; then
-  echo ${aspasSimples(`ambiente: preparing ${p.nome}`)}
-  ( ${p.instala} ) || { echo ${aspasSimples(`ambiente: the instala of ${p.nome} failed`)}; exit 5; }
-  ( ${p.confere} ) >/dev/null 2>&1 || { echo ${aspasSimples(`ambiente: after instala, the confere of ${p.nome} still fails`)}; exit 5; }
+  echo ${simpleQuotes(`ambiente: preparing ${p.nome}`)}
+  ( ${p.instala} ) || { echo ${simpleQuotes(`ambiente: the instala of ${p.nome} failed`)}; exit 5; }
+  ( ${p.confere} ) >/dev/null 2>&1 || { echo ${simpleQuotes(`ambiente: after instala, the confere of ${p.nome} still fails`)}; exit 5; }
 fi
 `
 
-export function scriptDoAmbiente(a: AmbienteDoProjeto): string {
-  return [a.node ? scriptDoNode(a.node) : '', ...(a.preparar ?? []).map(scriptDoPasso)].join('')
+export function environmentScript(a: ProjectEnvironment): string {
+  return [a.node ? nodeScript(a.node) : '', ...(a.preparar ?? []).map(stepScript)].join('')
 }
 
-export const pathDoAmbiente = (saida: string) =>
-  saida
+export const environmentPath = (output: string) =>
+  output
     .split('\n')
-    .filter((l) => l.startsWith(MARCA_DO_PATH))
-    .map((l) => l.slice(MARCA_DO_PATH.length).trim())
+    .filter((l) => l.startsWith(PATH_MARK))
+    .map((l) => l.slice(PATH_MARK.length).trim())
     .filter(Boolean)
 
-export const comPathDoAmbiente = (comando: string, path: string[]) =>
-  path.length ? `export PATH=${path.map(aspasSimples).join(':')}:"$PATH" && ${comando}` : comando
+export const environmentWithPath = (command: string, path: string[]) =>
+  path.length ? `export PATH=${path.map(simpleQuotes).join(':')}:"$PATH" && ${command}` : command

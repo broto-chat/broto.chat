@@ -1,9 +1,9 @@
-import type { DevolucaoTela, Id, Maquina } from '@broto/tipos'
+import type { Id, Machine, ScreenReturn } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { novoId, paraMaquina } from '../linhas'
 
 export class Maquinas extends BaseBanco {
-  criaMaquina(d: Pick<Maquina, 'workspaceId' | 'nome' | 'tipo'>, tokenHash: string): Maquina {
+  criaMaquina(d: Pick<Machine, 'workspaceId' | 'nome' | 'tipo'>, tokenHash: string): Machine {
     const id = novoId()
     this.roda(
       'INSERT INTO machines (id, workspace_id, name, type, token_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -14,7 +14,7 @@ export class Maquinas extends BaseBanco {
       tokenHash,
       Date.now(),
     )
-    return this.maquina(id) as Maquina
+    return this.maquina(id) as Machine
   }
 
   registraDevolucaoTela(d: { workspaceId: Id; maquinaId: Id; agenteId: Id; pessoaId: Id; em: number }) {
@@ -31,7 +31,7 @@ export class Maquinas extends BaseBanco {
     )
   }
 
-  devolucaoTela(workspaceId: Id, maquinaId: Id, agenteId: Id): DevolucaoTela | null {
+  devolucaoTela(workspaceId: Id, maquinaId: Id, agenteId: Id): ScreenReturn | null {
     const l = this.um(
       'SELECT person_id, returned_at FROM screen_returns WHERE workspace_id = ? AND machine_id = ? AND agent_id = ?',
       workspaceId,
@@ -41,17 +41,17 @@ export class Maquinas extends BaseBanco {
     return l ? { pessoaId: l.person_id, em: l.returned_at } : null
   }
 
-  maquina(id: Id): Maquina | null {
+  maquina(id: Id): Machine | null {
     const l = this.um('SELECT * FROM machines WHERE id = ?', id)
     return l ? paraMaquina(l) : null
   }
 
-  maquinaPorToken(tokenHash: string): Maquina | null {
+  maquinaPorToken(tokenHash: string): Machine | null {
     const l = this.um('SELECT * FROM machines WHERE token_hash = ?', tokenHash)
     return l ? paraMaquina(l) : null
   }
 
-  maquinas(workspaceId: Id): Maquina[] {
+  maquinas(workspaceId: Id): Machine[] {
     return this.todos('SELECT * FROM machines WHERE workspace_id = ? ORDER BY created_at', workspaceId).map(
       paraMaquina,
     )
@@ -60,11 +60,11 @@ export class Maquinas extends BaseBanco {
   atualizaMaquina(
     id: Id,
     d: Partial<
-      Pick<Maquina, 'nome' | 'estado' | 'sistema' | 'ultimoSinal' | 'saiuSemAviso' | 'erro' | 'nuvem'>
+      Pick<Machine, 'nome' | 'estado' | 'sistema' | 'ultimoSinal' | 'saiuSemAviso' | 'erro' | 'nuvem'>
     > & {
       tokenHash?: string
     },
-  ): Maquina | null {
+  ): Machine | null {
     const m = this.maquina(id)
     if (!m) return null
     const x = { ...m, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }

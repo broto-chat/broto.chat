@@ -1,15 +1,21 @@
-import { type Agente, CATALOGO_APPS, type Conexao, type ResumoDeUsos, type UsoDeConexao } from '@broto/tipos'
+import {
+  type Agent,
+  APPS_CATALOG,
+  type Connection,
+  type ConnectionUsage,
+  type UsageSummary,
+} from '@broto/tipos'
 import { criaConexao, registra } from '../criadores'
 import { agentes, agora, avisa, conexoes, eu, FERRAMENTAS_DEMO } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 
-function usosDemo(c: Conexao): UsoDeConexao[] {
+function usosDemo(c: Connection): ConnectionUsage[] {
   const quem = agentes.filter((a) => (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum')
   if (!quem.length || !c.ferramentas.length || c.estado !== 'connected') return []
   const n = conexoes.indexOf(c)
   return Array.from({ length: 6 + ((n * 5) % 9) }, (_, i) => {
-    const t = c.ferramentas[i % c.ferramentas.length] as Conexao['ferramentas'][number]
-    const a = quem[i % quem.length] as Agente
+    const t = c.ferramentas[i % c.ferramentas.length] as Connection['ferramentas'][number]
+    const a = quem[i % quem.length] as Agent
     const falhou = i === 2 + n
     return {
       id: `${c.id}-uso-${i}`,
@@ -37,7 +43,7 @@ export function rotas(p: Pedido): Resposta | undefined {
       if (!r3) {
         if (m === 'POST') {
           const app = String(b.app ?? 'mcp')
-          const nome = String(b.nome ?? CATALOGO_APPS.find((x) => x.id === app)?.nome ?? 'App')
+          const nome = String(b.nome ?? APPS_CATALOG.find((x) => x.id === app)?.nome ?? 'App')
           const auth = b.autenticacao === 'automatico' ? 'nenhuma' : b.autenticacao
           const c = criaConexao(app, {
             nome,
@@ -46,8 +52,8 @@ export function rotas(p: Pedido): Resposta | undefined {
               : {}),
             ...(typeof b.url === 'string' ? { url: b.url } : {}),
             ...(Array.isArray(b.args) ? { args: b.args as string[] } : {}),
-            ...(b.transporte ? { transporte: b.transporte as Conexao['transporte'] } : {}),
-            ...(auth ? { autenticacao: auth as Conexao['autenticacao'] } : {}),
+            ...(b.transporte ? { transporte: b.transporte as Connection['transporte'] } : {}),
+            ...(auth ? { autenticacao: auth as Connection['autenticacao'] } : {}),
           })
           const quem = (b.agentes as string[] | undefined) ?? agentes.map((x) => x.id)
           for (const ag of agentes) {
@@ -62,7 +68,7 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, conexoes]
       }
       if (r3 === 'usos' && !r4) {
-        const resumo: Record<string, ResumoDeUsos> = {}
+        const resumo: Record<string, UsageSummary> = {}
         for (const cx of conexoes) {
           const u = usosDemo(cx)
           const semana = u.filter((x) => x.em > agora() - 7 * 86_400_000)
@@ -117,7 +123,7 @@ export function rotas(p: Pedido): Resposta | undefined {
     }
 
     case 'catalogo-apps':
-      return [200, { stdio: true, apps: CATALOGO_APPS }]
+      return [200, { stdio: true, apps: APPS_CATALOG }]
   }
   return undefined
 }

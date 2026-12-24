@@ -1,12 +1,12 @@
 import type { Banco } from '@broto/db'
 import { TabelaZeladoria } from '@broto/db/zeladoria'
-import { type PainelZeladoria, type Workspace, ZELADORIA_PADRAO } from '@broto/tipos'
+import { DEFAULT_HOUSEKEEPING, type HousekeepingPanel, type Workspace } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { corpo } from '../http/pedido'
 
-function painel(db: Banco, ws: Workspace): PainelZeladoria {
-  const ajustes = ws.ajustes.zeladoria ?? ZELADORIA_PADRAO
+function painel(db: Banco, ws: Workspace): HousekeepingPanel {
+  const ajustes = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
   const tabela = new TabelaZeladoria(db)
   return {
     ligada: ajustes.ligada,
@@ -24,7 +24,7 @@ export function rotas({ w, db, exige }: Contexto) {
     exige(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await corpo(c, z.object({ ligada: z.boolean() }))
-    const atual = ws.ajustes.zeladoria ?? ZELADORIA_PADRAO
+    const atual = ws.ajustes.zeladoria ?? DEFAULT_HOUSEKEEPING
     let agenteId = atual.agenteId
     if (b.ligada) {
       const zelador = agenteId

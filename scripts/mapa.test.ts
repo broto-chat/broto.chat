@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validaMapa } from '../packages/tipos/src/contrato'
+import { validateMap } from '../packages/tipos/src/contract'
 import { leContrato } from './verificar'
 
 const RAIZ = join(import.meta.dir, '..')
 const le = (c: string) => readFileSync(join(RAIZ, c), 'utf8')
 const contrato = leContrato(RAIZ)
-const v = validaMapa(JSON.parse(le(contrato.mapa ?? '')))
+const v = validateMap(JSON.parse(le(contrato.mapa ?? '')))
 const mapa = v.ok ? v.mapa : { versao: 1, funcoes: [] }
 const rotas = mapa.funcoes.map((f) => f.rota)
 

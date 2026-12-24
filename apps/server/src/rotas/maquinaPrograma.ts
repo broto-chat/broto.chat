@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { VERSAO_PROTOCOLO } from '@broto/tipos'
+import { PROTOCOL_VERSION } from '@broto/tipos'
 import type { Contexto } from '../http/contexto'
 
 export function rotas({ app, cfg, dirMaquina }: Contexto) {
@@ -34,7 +34,7 @@ export function rotas({ app, cfg, dirMaquina }: Contexto) {
   app.get('/api/machine/program.json', async (c) => {
     const js = await programaPronto()
     return c.json({
-      protocolo: VERSAO_PROTOCOLO,
+      protocolo: PROTOCOL_VERSION,
       sha256: new Bun.CryptoHasher('sha256').update(js).digest('hex'),
     })
   })

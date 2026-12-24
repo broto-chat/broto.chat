@@ -1,4 +1,4 @@
-import type { Agente as Ag, Memoria } from '@broto/tipos'
+import type { Agent as Ag, Memory } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -10,7 +10,7 @@ import { Icone } from '../../primitivas/Icone'
 export function MemoriaAba({ agente }: { agente: Ag }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const [lista, setLista] = useState<Memoria[] | null>(null)
+  const [lista, setLista] = useState<Memory[] | null>(null)
   const [nova, setNova] = useState('')
   const [editando, setEditando] = useState<{ id: string; texto: string } | null>(null)
   const [erro, setErro] = useState('')
@@ -37,7 +37,7 @@ export function MemoriaAba({ agente }: { agente: Ag }) {
       setErro((x as Error).message)
     }
   }
-  const linha = (m: Memoria) => (
+  const linha = (m: Memory) => (
     <li key={m.id} className={m.estado === 'suggested' ? 'suggested' : ''}>
       <Icone nome={m.origem === 'agent' ? 'memoria' : 'lapis'} tamanho={15} />
       {editando?.id === m.id ? (

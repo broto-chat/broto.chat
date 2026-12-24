@@ -1,4 +1,4 @@
-import { type Agente, descreveErro, type Id, type Memoria, mesmaLembranca } from '@broto/tipos'
+import { type Agent, describeError, type Id, type Memory, sameMemory } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import { CURAR_A_CADA_MS, CURAR_A_PARTIR, leCuradoria, SISTEMA_CURADORIA } from '../curadoria'
 import { type Contexto, pastaDoAgente } from '../ferramentas/comum'
@@ -7,7 +7,7 @@ import { agora } from './comum'
 import { MotorContexto } from './contexto'
 
 export abstract class MotorMemoria extends MotorContexto {
-  protected buscaSimilar(agente: Agente, wsId: Id): Contexto['buscaSimilar'] {
+  protected buscaSimilar(agente: Agent, wsId: Id): Contexto['buscaSimilar'] {
     const o = this.o.embeddings
     if (!o) return undefined
     const url = `${this.o.chave(wsId, 'OLLAMA_URL') ?? this.o.ollamaUrl}`
@@ -33,9 +33,9 @@ export abstract class MotorMemoria extends MotorContexto {
     this.db.marcaMemoriaCurada(agente.id)
     let juntadas = 0
     let removidas = 0
-    const vivas: Memoria[] = []
+    const vivas: Memory[] = []
     for (const m of todas) {
-      const igual = vivas.findIndex((v) => mesmaLembranca(v.texto, m.texto))
+      const igual = vivas.findIndex((v) => sameMemory(v.texto, m.texto))
       const v = vivas[igual]
       if (!v) {
         vivas.push(m)
@@ -67,9 +67,7 @@ export abstract class MotorMemoria extends MotorContexto {
         })
         const c = leCuradoria(r.texto, doAgente.length)
         for (const j of c.juntar) {
-          const [primeira, ...resto] = j.de
-            .map((n) => doAgente[n - 1])
-            .filter((m): m is Memoria => Boolean(m))
+          const [primeira, ...resto] = j.de.map((n) => doAgente[n - 1]).filter((m): m is Memory => Boolean(m))
           if (!primeira) continue
           this.db.atualizaMemoria(primeira.id, { texto: j.texto })
           for (const m of resto) this.db.apagaMemoria(m.id)
@@ -83,7 +81,7 @@ export abstract class MotorMemoria extends MotorContexto {
           }
         }
       } catch (erro) {
-        console.error('[motor] curadoria', descreveErro(erro))
+        console.error('[motor] curadoria', describeError(erro))
       }
     }
     if (juntadas || removidas)

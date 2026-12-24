@@ -1,13 +1,13 @@
-import type { ContaIa, Id, Integracao } from '@broto/tipos'
+import type { AiAccount, Id, Integration } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import type { Banco } from '../index'
 import { n, novoId, paraContaIa, paraIntegracao, s } from '../linhas'
 
 export class Integracoes extends BaseBanco {
   criaIntegracao(
-    d: Pick<Integracao, 'workspaceId' | 'nome' | 'descricao' | 'canais' | 'prefixo' | 'criadoPor'>,
+    d: Pick<Integration, 'workspaceId' | 'nome' | 'descricao' | 'canais' | 'prefixo' | 'criadoPor'>,
     tokenHash: string,
-  ): Integracao {
+  ): Integration {
     const id = novoId()
     this.roda(
       `INSERT INTO integrations (id, workspace_id, name, description, channels, token_hash, prefix, created_by, created_at)
@@ -22,30 +22,30 @@ export class Integracoes extends BaseBanco {
       d.criadoPor,
       Date.now(),
     )
-    return this.integracao(id) as Integracao
+    return this.integracao(id) as Integration
   }
 
-  integracao(id: Id): Integracao | null {
+  integracao(id: Id): Integration | null {
     const l = this.um('SELECT * FROM integrations WHERE id = ?', id)
     return l ? paraIntegracao(l) : null
   }
 
-  integracoes(workspaceId: Id): Integracao[] {
+  integracoes(workspaceId: Id): Integration[] {
     return this.todos(
       'SELECT * FROM integrations WHERE workspace_id = ? AND revoked_at IS NULL ORDER BY created_at',
       workspaceId,
     ).map(paraIntegracao)
   }
 
-  integracaoDoToken(tokenHash: string): Integracao | null {
+  integracaoDoToken(tokenHash: string): Integration | null {
     const l = this.um('SELECT * FROM integrations WHERE token_hash = ? AND revoked_at IS NULL', tokenHash)
     return l ? paraIntegracao(l) : null
   }
 
   atualizaIntegracao(
     id: Id,
-    d: Partial<Pick<Integracao, 'nome' | 'descricao' | 'canais'>>,
-  ): Integracao | null {
+    d: Partial<Pick<Integration, 'nome' | 'descricao' | 'canais'>>,
+  ): Integration | null {
     const c = this.integracao(id)
     if (!c) return null
     const x = { ...c, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
@@ -67,7 +67,7 @@ export class Integracoes extends BaseBanco {
     this.roda('UPDATE integrations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL', Date.now(), id)
   }
 
-  contasIa(workspaceId: Id): ContaIa[] {
+  contasIa(workspaceId: Id): AiAccount[] {
     return this.todos(
       'SELECT * FROM ai_accounts WHERE workspace_id = ? AND removed_at IS NULL ORDER BY sort_order, created_at',
       workspaceId,
@@ -77,8 +77,8 @@ export class Integracoes extends BaseBanco {
   atualizaContaIa(
     this: Banco,
     id: Id,
-    d: Partial<Pick<ContaIa, 'apelido' | 'email' | 'plano' | 'estado' | 'limiteAte' | 'motivo'>>,
-  ): ContaIa | null {
+    d: Partial<Pick<AiAccount, 'apelido' | 'email' | 'plano' | 'estado' | 'limiteAte' | 'motivo'>>,
+  ): AiAccount | null {
     const c = this.contaIa(id)
     if (!c) return null
     const x = { ...c, ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) }
@@ -102,7 +102,7 @@ export class Integracoes extends BaseBanco {
     return this.contaIa(id)
   }
 
-  trocaCredencialContaIa(this: Banco, id: Id, ultimos4: string): ContaIa | null {
+  trocaCredencialContaIa(this: Banco, id: Id, ultimos4: string): AiAccount | null {
     this.roda(
       "UPDATE ai_accounts SET last4 = ?, state = 'active', limit_until = NULL, reason = NULL, updated_at = ? WHERE id = ?",
       ultimos4,
@@ -130,7 +130,7 @@ export class Integracoes extends BaseBanco {
     this.roda('UPDATE ai_accounts SET removed_at = ? WHERE id = ?', Date.now(), id)
   }
 
-  restauraContaIa(this: Banco, id: Id): ContaIa | null {
+  restauraContaIa(this: Banco, id: Id): AiAccount | null {
     const c = this.contaIa(id)
     if (!c) return null
     const ordem = n(
@@ -148,7 +148,7 @@ export class Integracoes extends BaseBanco {
     return this.contaIa(id)
   }
 
-  purgaContasIaRemovidas(antesDe: number): ContaIa[] {
+  purgaContasIaRemovidas(antesDe: number): AiAccount[] {
     const velhas = this.todos(
       'SELECT * FROM ai_accounts WHERE removed_at IS NOT NULL AND removed_at < ?',
       antesDe,

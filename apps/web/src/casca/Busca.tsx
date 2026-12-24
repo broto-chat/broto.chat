@@ -1,4 +1,4 @@
-import type { PaginaWiki } from '@broto/tipos'
+import type { WikiPage } from '@broto/tipos'
 import { useMemo, useRef, useState } from 'react'
 import { type AchadoMensagem, api } from '../cliente/api'
 import { vai } from '../cliente/rota'
@@ -57,7 +57,7 @@ export function Busca({ fecha }: { fecha: () => void }) {
   const [sel, setSel] = useState(0)
   const ref = useRef<HTMLInputElement>(null)
   useFoco(() => ref.current, [])
-  const [wiki, setWiki] = useState<PaginaWiki[]>([])
+  const [wiki, setWiki] = useState<WikiPage[]>([])
   useCarrega(
     () =>
       api

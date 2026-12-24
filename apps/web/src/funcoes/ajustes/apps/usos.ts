@@ -1,7 +1,7 @@
-import type { ResumoDeUsos } from '@broto/tipos'
+import type { UsageSummary } from '@broto/tipos'
 import { idiomaAtual, t } from '../../../comum/i18n'
 
-export function linhaDeUso(r: ResumoDeUsos | undefined, quando: (t: number) => string): string {
+export function linhaDeUso(r: UsageSummary | undefined, quando: (t: number) => string): string {
   if (!r?.ultimo) return t('settings.apps.usage.none')
   const partes = [t('settings.apps.usage.used', { quando: quando(r.ultimo) })]
   if (r.usos)
@@ -17,7 +17,7 @@ export function linhaDeUso(r: ResumoDeUsos | undefined, quando: (t: number) => s
   return partes.join(' · ')
 }
 
-export function falhandoMuito(r: ResumoDeUsos | undefined): boolean {
+export function falhandoMuito(r: UsageSummary | undefined): boolean {
   return !!r && r.falhas >= 2 && r.falhas * 2 >= r.usos
 }
 

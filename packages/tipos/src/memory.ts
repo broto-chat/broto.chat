@@ -1,7 +1,7 @@
 import type { Id } from './id'
-import { comTextos } from './textosLazy'
+import { withTexts } from './lazyTexts'
 
-export interface Memoria {
+export interface Memory {
   id: Id
   workspaceId: Id
   agenteId: Id
@@ -11,7 +11,7 @@ export interface Memoria {
   criadoEm: number
 }
 
-export interface Habilidade {
+export interface Skill {
   id: Id
   workspaceId: Id
   agenteId: Id | null
@@ -26,7 +26,7 @@ export interface Habilidade {
   atualizadoEm: number
 }
 
-export interface PaginaWiki {
+export interface WikiPage {
   id: Id
   workspaceId: Id
   slug: string
@@ -38,7 +38,7 @@ export interface PaginaWiki {
   setorId: Id | null
   estado: 'active' | 'suggested' | 'archived'
   revisadaEm: number
-  proposta: PropostaNota | null
+  proposta: NoteProposal | null
   autorTipo: 'person' | 'agent'
   autorId: Id | null
   editorTipo: 'person' | 'agent'
@@ -49,7 +49,7 @@ export interface PaginaWiki {
   atualizadoEm: number
 }
 
-export interface PropostaNota {
+export interface NoteProposal {
   titulo: string
   resumo: string
   corpo: string
@@ -58,8 +58,8 @@ export interface PropostaNota {
   em: number
 }
 
-export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descricao' | 'instrucao'>[] = [
-  comTextos(
+export const READY_SKILLS: Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao'>[] = [
+  withTexts(
     { nome: 'o-que-ha-de-novo' },
     {
       titulo: 'skills.ready.whatsNew.title',
@@ -67,7 +67,7 @@ export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descrica
       instrucao: 'skills.ready.whatsNew.instructions',
     },
   ),
-  comTextos(
+  withTexts(
     { nome: 'ata' },
     {
       titulo: 'skills.ready.minutes.title',
@@ -75,7 +75,7 @@ export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descrica
       instrucao: 'skills.ready.minutes.instructions',
     },
   ),
-  comTextos(
+  withTexts(
     { nome: 'plano-da-semana' },
     {
       titulo: 'skills.ready.weekPlan.title',
@@ -83,7 +83,7 @@ export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descrica
       instrucao: 'skills.ready.weekPlan.instructions',
     },
   ),
-  comTextos(
+  withTexts(
     { nome: 'revisar-texto' },
     {
       titulo: 'skills.ready.proofread.title',
@@ -91,7 +91,7 @@ export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descrica
       instrucao: 'skills.ready.proofread.instructions',
     },
   ),
-  comTextos(
+  withTexts(
     { nome: 'pesquisa-rapida' },
     {
       titulo: 'skills.ready.research.title',
@@ -99,7 +99,7 @@ export const HABILIDADES_PRONTAS: Pick<Habilidade, 'nome' | 'titulo' | 'descrica
       instrucao: 'skills.ready.research.instructions',
     },
   ),
-  comTextos(
+  withTexts(
     { nome: 'responder-cliente' },
     {
       titulo: 'skills.ready.replyCustomer.title',

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import type { Apps } from './apps'
 import {
   BUSCAR_FERRAMENTAS,
@@ -196,7 +196,7 @@ function prepara(
   consulta = 'listar issues',
   alvo = 'git__listar_issue',
 ) {
-  const dataDir = pastaTemporaria('broto-busca-')
+  const dataDir = temporaryFolder('broto-busca-')
   pastas.push(dataDir)
   const estado = { conector: conectorFalso() }
   const db = new Banco()

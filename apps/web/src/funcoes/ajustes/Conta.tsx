@@ -1,4 +1,4 @@
-import { IDIOMAS, type Idioma, type Preferencias } from '@broto/tipos'
+import { LANGUAGES, type Preferences, type WorkspaceLanguage } from '@broto/tipos'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -203,10 +203,10 @@ export function ContaSecao() {
             <span className="discreto">{pessoa.email}</span>
           </Linha>
           <Linha titulo={t('settings.language.title')} texto={t('settings.language.hint')}>
-            <Escolha<Idioma>
+            <Escolha<WorkspaceLanguage>
               rotulo={t('settings.language.title')}
               valor={pessoa.idioma ?? 'pt-BR'}
-              opcoes={(Object.entries(IDIOMAS) as [Idioma, string][]).map(([k, v]) => ({
+              opcoes={(Object.entries(LANGUAGES) as [WorkspaceLanguage, string][]).map(([k, v]) => ({
                 valor: k,
                 rotulo: v,
               }))}
@@ -222,7 +222,7 @@ export function ContaSecao() {
   )
 }
 
-const TIPOS_AVISO: [keyof Preferencias['notificacoes']['tipos'], Chave, Chave][] = [
+const TIPOS_AVISO: [keyof Preferences['notificacoes']['tipos'], Chave, Chave][] = [
   ['aprovacoes', 'settings.notifications.type.approvals', 'settings.notifications.type.approvalsHint'],
   ['mencoes', 'settings.notifications.type.mentions', 'settings.notifications.type.mentionsHint'],
   ['falhas', 'settings.notifications.type.failures', 'settings.notifications.type.failuresHint'],
@@ -244,7 +244,7 @@ export function NotificacoesSecao() {
   )
   if (!prefs) return null
   const n = prefs.notificacoes
-  const mudaN = (f: (x: Preferencias['notificacoes']) => Preferencias['notificacoes']) =>
+  const mudaN = (f: (x: Preferences['notificacoes']) => Preferences['notificacoes']) =>
     mudaPrefs((p) => ({ ...p, notificacoes: f(p.notificacoes) }))
   return (
     <>

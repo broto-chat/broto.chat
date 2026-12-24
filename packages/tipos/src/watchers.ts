@@ -1,6 +1,6 @@
 import type { Id } from './id'
 
-export interface Vigia {
+export interface Watcher {
   id: Id
   workspaceId: Id
   agenteId: Id

@@ -1,10 +1,10 @@
-import { quandoGithub, type Rotina } from '@broto/tipos'
-import { proxima, valida } from '@broto/tipos/cron'
+import { githubWhen, type Routine } from '@broto/tipos'
+import { next, validate } from '@broto/tipos/cron'
 import { agente, comDescricao, criaRotina } from '../criadores'
 import { agora, avisa, ErroPedido, execucoes, rotinas, ws } from '../estado'
 import { disparaRotina, exige, type Pedido, type Resposta } from '../servidor'
 
-const semSegredo = (r: Rotina): Rotina => ({ ...r, token: null })
+const semSegredo = (r: Routine): Routine => ({ ...r, token: null })
 
 export function rotas(p: Pedido): Resposta | undefined {
   const [, , r2, r3, r4] = p.partes
@@ -18,7 +18,7 @@ export function rotas(p: Pedido): Resposta | undefined {
           if (b.gatilho === 'github') {
             let q = ''
             try {
-              q = quandoGithub(String(b.evento ?? ''), String(b.repo ?? ''))
+              q = githubWhen(String(b.evento ?? ''), String(b.repo ?? ''))
             } catch (x) {
               throw new ErroPedido(400, `GitHub routine: ${(x as Error).message}.`)
             }
@@ -36,7 +36,7 @@ export function rotas(p: Pedido): Resposta | undefined {
             return [201, comDescricao(r)]
           }
           const quando = webhook ? 'webhook' : String(b.quando ?? '').trim()
-          if (!webhook && valida(quando) !== null)
+          if (!webhook && validate(quando) !== null)
             throw new ErroPedido(400, 'invalid cron expression: use 5 fields, like 0 9 * * 1-5')
           exige(agente(String(b.agenteId)), 'Agent not found.')
           const r = criaRotina({
@@ -79,11 +79,11 @@ export function rotas(p: Pedido): Resposta | undefined {
         return [200, { ok: true }]
       }
       if (m === 'PATCH') {
-        if (b.quando !== undefined && valida(String(b.quando)) !== null)
+        if (b.quando !== undefined && validate(String(b.quando)) !== null)
           throw new ErroPedido(400, 'invalid cron expression')
         Object.assign(r, b)
         if ((b.quando || b.ativa) && r.quando !== 'once' && r.gatilho === 'schedule')
-          r.proximaEm = proxima(r.quando, agora(), ws.ajustes.fuso)
+          r.proximaEm = next(r.quando, agora(), ws.ajustes.fuso)
         if (b.ativa === false) r.proximaEm = r.quando === 'once' ? r.proximaEm : null
         avisa({ tipo: 'rotina', rotina: semSegredo(r) })
         return [200, comDescricao(semSegredo(r))]

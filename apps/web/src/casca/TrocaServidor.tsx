@@ -1,11 +1,11 @@
-import type { PonteApp, ServidoresDoApp } from '@broto/tipos'
+import type { AppBridge, AppServers } from '@broto/tipos'
 import { type FormEvent, useState } from 'react'
 import { t, useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { Botao } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 
-export const ponteServidor = () => (window as unknown as { brotoApp?: PonteApp }).brotoApp?.servidor ?? null
+export const ponteServidor = () => (window as unknown as { brotoApp?: AppBridge }).brotoApp?.servidor ?? null
 
 export interface OpcaoServidor {
   valor: string
@@ -15,7 +15,7 @@ export interface OpcaoServidor {
 
 export const semProtocolo = (e: string) => e.replace(/^https?:\/\//, '')
 
-export function opcoesDeServidor(d: ServidoresDoApp): OpcaoServidor[] {
+export function opcoesDeServidor(d: AppServers): OpcaoServidor[] {
   return [
     { valor: 'local', nome: t('shell.switch.thisComputer'), detalhe: t('shell.switch.dataHere') },
     ...d.lista.map((e) => ({ valor: e, nome: semProtocolo(e), detalhe: t('shell.switch.server') })),
@@ -38,7 +38,7 @@ export function TrocaServidorVista({
   aoDigitar,
   aoConectar,
 }: {
-  dados: ServidoresDoApp
+  dados: AppServers
   aberto: boolean
   indo: string | null
   erro: string
@@ -117,7 +117,7 @@ export function TrocaServidorVista({
 
 export function TrocaServidor() {
   const { t } = useT()
-  const [dados, setDados] = useState<ServidoresDoApp | null>(null)
+  const [dados, setDados] = useState<AppServers | null>(null)
   const [aberto, setAberto] = useState(false)
   const [indo, setIndo] = useState<string | null>(null)
   const [erro, setErro] = useState('')

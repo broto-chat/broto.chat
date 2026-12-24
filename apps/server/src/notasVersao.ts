@@ -1,4 +1,4 @@
-import type { PassoDepois } from '@broto/tipos/versoes'
+import type { StepAfter } from '@broto/tipos/versions'
 import { comparaVersao } from './saude'
 
 const NOTAS: Record<string, string[]> = {
@@ -194,11 +194,11 @@ const NOTAS: Record<string, string[]> = {
   ],
 }
 
-const PASSOS: Record<string, PassoDepois[]> = {}
+const PASSOS: Record<string, StepAfter[]> = {}
 
 export interface NotasDesde {
   versoes: { versao: string; notas: string[] }[]
-  passos: PassoDepois[]
+  passos: StepAfter[]
 }
 
 export const notasDaVersao = (versao: string): string[] => NOTAS[versao] ?? []
@@ -207,13 +207,13 @@ export function notasDesde(
   vista: string | null,
   atual: string,
   notas: Record<string, string[]> = NOTAS,
-  passos: Record<string, PassoDepois[]> = PASSOS,
+  passos: Record<string, StepAfter[]> = PASSOS,
 ): NotasDesde {
   const versoes = [...new Set([...Object.keys(notas), ...Object.keys(passos)])]
     .filter((v) => comparaVersao(v, atual) <= 0 && (vista ? comparaVersao(v, vista) > 0 : v === atual))
     .sort((a, b) => comparaVersao(b, a))
   const tipos = new Set<string>()
-  const juntos: PassoDepois[] = []
+  const juntos: StepAfter[] = []
   for (const v of versoes)
     for (const p of passos[v] ?? []) {
       if (tipos.has(p.tipo)) continue

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
-import { ambienteSeguro } from './ambiente'
+import { safeEnvironment } from './environment'
 
 test('an agent command does not inherit the server secrets', () => {
-  const r = ambienteSeguro({
+  const r = safeEnvironment({
     PATH: '/usr/bin',
     HOME: '/h',
     LC_ALL: 'pt_BR.UTF-8',

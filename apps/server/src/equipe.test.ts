@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { LIMITES_PADRAO, PERMISSOES_TODOS_PADRAO } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-equipe-')
+const dir = temporaryFolder('broto-equipe-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -143,7 +143,7 @@ describe('team and governance', () => {
     expect((await caio('POST', `/api/w/${ws}/agents`, { nome: 'Zeca' })).status).toBe(403)
     await dona('DELETE', `/api/w/${ws}/roles/${ct.dados.id}`)
     expect((await caio('GET', `/api/w/${ws}`)).dados.permissoes).not.toContain('equipe.organizar')
-    await dona('PATCH', `/api/w/${ws}`, { ajustes: { permissoesTodos: PERMISSOES_TODOS_PADRAO } })
+    await dona('PATCH', `/api/w/${ws}`, { ajustes: { permissoesTodos: ALL_DEFAULT_PERMISSIONS } })
   })
 
   test('channel exceptions: deny messages and call agents', async () => {
@@ -198,7 +198,7 @@ describe('team and governance', () => {
     expect(e.pessoaId).toBe(caioId)
     banco.atualizaExecucao(e.id, { estado: 'ready', tokens: { entrada: 1_000_000, saida: 0 } })
     expect(app.motor.gastoDaPessoa(w, caioId)).toBeCloseTo(4)
-    banco.atualizaWorkspace(ws, { ajustes: { limites: { ...LIMITES_PADRAO, padrao: 3 } } })
+    banco.atualizaWorkspace(ws, { ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3 } } })
     const w2 = banco.workspace(ws)
     if (!w2) throw new Error('sem workspace')
     expect(app.motor.bloqueio(caro, w2, caioId)).toContain('limite')
@@ -207,7 +207,7 @@ describe('team and governance', () => {
       app.motor.bloqueio(caro, w2, banco.membros(ws).find((m) => m.cargo === 'owner')?.id ?? null),
     ).toBeNull()
     banco.atualizaWorkspace(ws, {
-      ajustes: { limites: { ...LIMITES_PADRAO, padrao: 3, noLimite: 'avisar' } },
+      ajustes: { limites: { ...DEFAULT_LIMITS, padrao: 3, noLimite: 'avisar' } },
     })
     expect(app.motor.bloqueio(caro, banco.workspace(ws) as never, caioId)).toBeNull()
     expect(banco.eventos(ws, 50, { tipo: 'limite.pessoa' }).length).toBeGreaterThan(0)

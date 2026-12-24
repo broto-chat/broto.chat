@@ -1,17 +1,11 @@
-import {
-  type Cartao,
-  type CartaoGravado,
-  EXPIRA_CARTAO_MS,
-  type Id,
-  type ResultadoAcaoCartao,
-} from '@broto/tipos'
+import { type Card, type CardActionResult, EXPIRE_CARD_MS, type Id, type RecordedCard } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { type Linha, n, novoId, ou, s } from '../linhas'
 
 export class Cartoes extends BaseBanco {
-  protected paraCartao(l: Linha): CartaoGravado {
+  protected paraCartao(l: Linha): RecordedCard {
     const vencido = n(l.expires_at) <= Date.now()
-    const estado = s(l.state) as CartaoGravado['estado']
+    const estado = s(l.state) as RecordedCard['estado']
     return {
       id: s(l.id),
       workspaceId: s(l.workspace_id),
@@ -19,7 +13,7 @@ export class Cartoes extends BaseBanco {
       mensagemId: ou(l.message_id),
       pessoaId: s(l.person_id),
       estado: estado === 'open' && vencido ? 'expired' : estado,
-      cartao: JSON.parse(s(l.content)) as Cartao,
+      cartao: JSON.parse(s(l.content)) as Card,
       criadoEm: n(l.created_at),
       expiraEm: n(l.expires_at),
     }
@@ -30,8 +24,8 @@ export class Cartoes extends BaseBanco {
     conversaId: Id
     mensagemId?: Id | null
     pessoaId: Id
-    cartao: Cartao
-  }): CartaoGravado {
+    cartao: Card
+  }): RecordedCard {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -44,12 +38,12 @@ export class Cartoes extends BaseBanco {
       'open',
       JSON.stringify(d.cartao),
       agora,
-      agora + EXPIRA_CARTAO_MS,
+      agora + EXPIRE_CARD_MS,
     )
-    return this.cartao(id) as CartaoGravado
+    return this.cartao(id) as RecordedCard
   }
 
-  cartao(id: Id): CartaoGravado | null {
+  cartao(id: Id): RecordedCard | null {
     const l = this.um('SELECT * FROM cards WHERE id = ?', id)
     return l ? this.paraCartao(l) : null
   }
@@ -62,10 +56,10 @@ export class Cartoes extends BaseBanco {
     cartaoId: Id,
     acaoId: string,
     pessoaId: Id,
-    calcula: (c: CartaoGravado) => ResultadoAcaoCartao | null,
+    calcula: (c: RecordedCard) => CardActionResult | null,
     resolve: boolean,
   ):
-    | { ok: true; resultado: ResultadoAcaoCartao; repetida: boolean }
+    | { ok: true; resultado: CardActionResult; repetida: boolean }
     | { ok: false; motivo: 'sem_cartao' | 'sem_acao' | 'fechado' } {
     return this.sql.transaction(() => {
       const c = this.cartao(cartaoId)
@@ -78,7 +72,7 @@ export class Cartoes extends BaseBanco {
       if (antes)
         return {
           ok: true as const,
-          resultado: JSON.parse(s(antes.result)) as ResultadoAcaoCartao,
+          resultado: JSON.parse(s(antes.result)) as CardActionResult,
           repetida: true,
         }
       if (c.estado !== 'open') return { ok: false as const, motivo: 'fechado' as const }

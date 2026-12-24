@@ -1,4 +1,4 @@
-import { DELEGACAO_ABERTA, type Delegacao, type EstadoDelegacao } from '@broto/tipos'
+import { type Delegation, type DelegationState, OPEN_DELEGATION } from '@broto/tipos'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api } from '../cliente/api'
 import { ouveAvisos, useEstado } from '../cliente/store'
@@ -7,7 +7,7 @@ import { type Papel, quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'
 import { type Chave, useT } from './i18n'
 
-const cache = new Map<string, Delegacao>()
+const cache = new Map<string, Delegation>()
 let carregado = ''
 const ouvintes = new Set<() => void>()
 let ouvindo = false
@@ -49,7 +49,7 @@ export function useDelegacao(id: string) {
   return useSyncExternalStore(assina, ler, ler)
 }
 
-export const ESTADO_DELEGACAO: Record<EstadoDelegacao, { texto: Chave; papel: Papel }> = {
+export const ESTADO_DELEGACAO: Record<DelegationState, { texto: Chave; papel: Papel }> = {
   sent: { texto: 'common.delegation.sent', papel: 'agendado' },
   working: { texto: 'common.delegation.working', papel: 'ao-vivo' },
   needs_info: { texto: 'common.delegation.needsInfo', papel: 'atencao' },
@@ -69,7 +69,7 @@ export function CartaoDelegacao({ delegacaoId }: { delegacaoId: string }) {
   const de = agentes.find((a) => a.id === d.deAgenteId)
   const para = agentes.find((a) => a.id === d.paraAgenteId)
   const e = ESTADO_DELEGACAO[d.estado]
-  const aberta = DELEGACAO_ABERTA.includes(d.estado)
+  const aberta = OPEN_DELEGATION.includes(d.estado)
   return (
     <div className={`cartao-delegacao papel-${e.papel}`}>
       <div className="delegacao-quem">

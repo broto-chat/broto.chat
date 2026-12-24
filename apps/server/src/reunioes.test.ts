@@ -5,8 +5,8 @@ import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import type { Reuniao, TrechoReuniao } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Meeting, MeetingSnippet } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import {
@@ -23,7 +23,7 @@ import {
 
 setDefaultTimeout(30_000)
 
-const trecho = (quem: 'eu' | 'outros', inicioMs: number, fimMs: number, texto: string): TrechoReuniao => ({
+const trecho = (quem: 'eu' | 'outros', inicioMs: number, fimMs: number, texto: string): MeetingSnippet => ({
   id: `${quem}${inicioMs}`,
   reuniaoId: 'r',
   quem,
@@ -87,7 +87,7 @@ describe('the meeting text', () => {
         link: null,
         participantes: [{ nome: 'Beto', email: 'b@x.com' }],
       },
-    } as Reuniao
+    } as Meeting
     const p = pedidoDeResumo(r, [trecho('outros', 0, 1000, 'Entrego sexta.')], 'Ana')
     expect(p).toContain('Invited participants: Beto <b@x.com>')
     expect(p).toContain('Duration: 15:00')
@@ -96,7 +96,7 @@ describe('the meeting text', () => {
   })
 })
 
-const dir = pastaTemporaria('broto-reunioes-')
+const dir = temporaryFolder('broto-reunioes-')
 const banco = new Banco(join(dir, 'b.db'))
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -161,7 +161,7 @@ const fala = (id: string, quem: 'eu' | 'outros', inicio: number, fim: number, te
     { method: 'POST', headers: { cookie, 'content-type': 'audio/wav' }, body: new Uint8Array(64) },
   )
 }
-const espera = async (id: string, estado: Reuniao['estado']) => {
+const espera = async (id: string, estado: Meeting['estado']) => {
   for (let i = 0; i < 200; i++) {
     const r = banco.reuniao(id)
     if (r?.estado === estado) return r
@@ -172,7 +172,7 @@ const espera = async (id: string, estado: Reuniao['estado']) => {
 
 describe('a meeting from the start to the summary', () => {
   test('records the snippets, discards the echo and summarizes at the end', async () => {
-    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 14:30' })).json()) as Reuniao
+    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 14:30' })).json()) as Meeting
     expect(r.estado).toBe('recording')
 
     expect((await fala(r.id, 'outros', 0, 4000, 'O relatório sai na sexta, combinado?')).status).toBe(201)
@@ -187,13 +187,13 @@ describe('a meeting from the start to the summary', () => {
     // a reunião é só de quem gravou
     expect((await pede('GET', `/${r.id}`, undefined, cookieBeto)).status).toBe(404)
 
-    const lida = (await (await pede('GET', `/${r.id}`)).json()) as { trechos: TrechoReuniao[] }
+    const lida = (await (await pede('GET', `/${r.id}`)).json()) as { trechos: MeetingSnippet[] }
     expect(lida.trechos.map((t) => [t.quem, t.texto])).toEqual([
       ['outros', 'O relatório sai na sexta, combinado?'],
       ['eu', 'Combinado, eu reviso antes.'],
     ])
 
-    expect(((await (await pede('POST', `/${r.id}/finish`)).json()) as Reuniao).estado).toBe('summarizing')
+    expect(((await (await pede('POST', `/${r.id}/finish`)).json()) as Meeting).estado).toBe('summarizing')
     // terminada, não aceita mais fala
     expect((await fala(r.id, 'eu', 9000, 9500, 'mais uma')).status).toBe(409)
     ouvidos.length = 0
@@ -205,7 +205,7 @@ describe('a meeting from the start to the summary', () => {
   })
 
   test('the voice engine being down does not lose the snippet: it stays stored and becomes text before the notes', async () => {
-    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 15:00' })).json()) as Reuniao
+    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 15:00' })).json()) as Meeting
     vozFora = 1
     ouvidos.length = 0
     const caiu = await app.app.request(
@@ -229,7 +229,7 @@ describe('a meeting from the start to the summary', () => {
   })
 
   test('redoing the transcript uses the stored audio and swaps the snippets', async () => {
-    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 16:00' })).json()) as Reuniao
+    const r = (await (await pede('POST', '', { titulo: 'Reunião de 16/12, 16:00' })).json()) as Meeting
     ouvidos.length = 0
     await fala(r.id, 'outros', 0, 3000, 'Fechamos em marco.')
     await fala(r.id, 'eu', 3500, 5000, 'Perfeito.')
@@ -264,7 +264,7 @@ describe('a meeting from the start to the summary', () => {
       },
     })
     try {
-      const r = (await (await pede('POST', '', { titulo: 'Reunião de 17/12, 09:00' })).json()) as Reuniao
+      const r = (await (await pede('POST', '', { titulo: 'Reunião de 17/12, 09:00' })).json()) as Meeting
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o relatório?')
       await pede('POST', `/${r.id}/finish`)
       const pronta = await espera(r.id, 'ready')
@@ -322,7 +322,7 @@ describe('a meeting from the start to the summary', () => {
       },
     })
     try {
-      const r = (await (await pede('POST', '', { titulo: 'Reunião de 18/12, 10:00' })).json()) as Reuniao
+      const r = (await (await pede('POST', '', { titulo: 'Reunião de 18/12, 10:00' })).json()) as Meeting
       await fala(r.id, 'outros', 0, 2000, 'Quem revisa o contrato?')
       await pede('POST', `/${r.id}/finish`)
       await espera(r.id, 'ready')
@@ -361,9 +361,9 @@ describe('a meeting from the start to the summary', () => {
   })
 
   test('lists only the person own, and deleting takes the snippets along', async () => {
-    const minhas = (await (await pede('GET', '')).json()) as Reuniao[]
+    const minhas = (await (await pede('GET', '')).json()) as Meeting[]
     expect(minhas).toHaveLength(4)
-    expect((await (await pede('GET', '', undefined, cookieBeto)).json()) as Reuniao[]).toHaveLength(0)
+    expect((await (await pede('GET', '', undefined, cookieBeto)).json()) as Meeting[]).toHaveLength(0)
     const id = minhas[1]?.id as string
     expect((await pede('DELETE', `/${id}`)).status).toBe(204)
     expect(banco.trechosDa(id)).toHaveLength(0)
@@ -408,7 +408,7 @@ describe('the notes as data', () => {
 
   test('with earlier notes, the request separates what was written during', () => {
     const r = {
-      ...({} as Reuniao),
+      ...({} as Meeting),
       titulo: 'Daily',
       notas: '### Antes da reunião\n- pauta\n- falar do contrato',
       notasInicio: '### Antes da reunião\n- pauta',

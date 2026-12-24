@@ -1,4 +1,4 @@
-import type { Agente, Conversa } from '@broto/tipos'
+import type { Agent, Conversation } from '@broto/tipos'
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type MapaEquipe } from '../cliente/api'
 import { useRascunhosDaLista } from '../cliente/rascunhoNoAparelho'
@@ -31,8 +31,8 @@ function dataCurta(ms: number) {
 
 interface Item {
   chave: string
-  agente?: Agente
-  conversa?: Conversa
+  agente?: Agent
+  conversa?: Conversation
   em: number
 }
 

@@ -1,4 +1,4 @@
-import { type Agente, PROVEDORES } from '@broto/tipos'
+import { type Agent, PROVIDERS } from '@broto/tipos'
 import { useMemo, useState } from 'react'
 import { api, type MapaEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -69,14 +69,14 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
   if (!painel) return null
 
   const canaisDe = (id: string) => mapa?.canais.filter((c) => c.agentes.includes(id)) ?? []
-  const testes: Record<Filtro, (a: Agente) => boolean> = {
+  const testes: Record<Filtro, (a: Agent) => boolean> = {
     meus: (a) => a.responsavelId === eu,
     trabalhando: estaTrabalhando,
     esperando: (a) => pendentes.has(a.id),
     semDono: (a) => !a.responsavelId,
   }
   const termo = busca.trim().toLowerCase()
-  const peso = (a: Agente) => (pendentes.has(a.id) ? 0 : estaTrabalhando(a) ? 1 : a.pausado ? 3 : 2)
+  const peso = (a: Agent) => (pendentes.has(a.id) ? 0 : estaTrabalhando(a) ? 1 : a.pausado ? 3 : 2)
   const lista = painel.agentes
     .filter((a) => [...filtros].every((f) => testes[f](a)))
     .filter(
@@ -88,7 +88,7 @@ function ListaAgentes({ novoAgente }: { novoAgente: () => void }) {
     )
     .sort((a, b) => (ordem === 'agora' ? peso(a) - peso(b) : 0) || a.nome.localeCompare(b.nome))
 
-  const grupos: { chave: string; titulo: string; marca?: React.ReactNode; agentes: Agente[] }[] =
+  const grupos: { chave: string; titulo: string; marca?: React.ReactNode; agentes: Agent[] }[] =
     agrupa === 'setor'
       ? [
           ...painel.setores.map((s) => ({
@@ -285,7 +285,7 @@ function LinhaAgente({
   esperando,
   titulo,
 }: {
-  agente: Agente
+  agente: Agent
   marcado: boolean
   alterna: () => void
   canais: { id: string; nome: string }[]
@@ -422,7 +422,7 @@ function LinhaAgente({
   )
 }
 
-function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void }) {
+function BarraLote({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -468,7 +468,7 @@ function BarraLote({ agentes, limpa }: { agentes: Agente[]; limpa: () => void })
       faz: () => mudaEmLote(agentes, { responsavelId: null }, (x) => t('team.org.adminsNow', { n: x })),
     },
   ]
-  const cerebros: ItemMenu[] = PROVEDORES.filter((p) => p.id !== 'demo').flatMap((p) =>
+  const cerebros: ItemMenu[] = PROVIDERS.filter((p) => p.id !== 'demo').flatMap((p) =>
     p.modelos.map((m) => ({
       rotulo: `${nomeDoModelo(p.id, m)} · ${p.nome}`,
       icone: p.local ? 'computador' : 'ia',

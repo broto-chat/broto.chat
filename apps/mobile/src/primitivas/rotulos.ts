@@ -1,8 +1,8 @@
-import type { EstadoAgente, EstadoExecucao, EstadoTarefa } from '@broto/tipos'
-import { traduz } from '@broto/tipos'
+import type { AgentState, RunState, TaskState } from '@broto/tipos'
+import { translate } from '@broto/tipos'
 import type { Cores } from './tema'
 
-const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
+const PAPEL_DO_AGENTE: Record<AgentState, keyof Cores> = {
   idle: 'textoFraco',
   thinking: 'aoVivo',
   working: 'aoVivo',
@@ -12,7 +12,7 @@ const PAPEL_DO_AGENTE: Record<EstadoAgente, keyof Cores> = {
   sleeping: 'textoFraco',
 }
 
-const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {
+const PAPEL_DA_EXECUCAO: Record<RunState, keyof Cores> = {
   queued: 'textoFraco',
   running: 'aoVivo',
   waiting: 'atencao',
@@ -21,14 +21,14 @@ const PAPEL_DA_EXECUCAO: Record<EstadoExecucao, keyof Cores> = {
   stopped: 'textoFraco',
 }
 
-export const estadoDoAgente = (e: EstadoAgente) => ({
-  texto: traduz(`agent.${e}`),
+export const estadoDoAgente = (e: AgentState) => ({
+  texto: translate(`agent.${e}`),
   papel: PAPEL_DO_AGENTE[e],
 })
 
-export const estadoDaTarefa = (e: EstadoTarefa) => traduz(`task.${e}`)
+export const estadoDaTarefa = (e: TaskState) => translate(`task.${e}`)
 
-export const estadoDaExecucao = (e: EstadoExecucao) => ({
-  texto: traduz(`run.${e}`),
+export const estadoDaExecucao = (e: RunState) => ({
+  texto: translate(`run.${e}`),
   papel: PAPEL_DA_EXECUCAO[e],
 })

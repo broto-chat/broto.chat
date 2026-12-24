@@ -1,16 +1,16 @@
-import { criaTradutor, type Idioma } from '@broto/tipos'
+import { createTranslator, type WorkspaceLanguage } from '@broto/tipos'
 import { en } from './en/nucleo'
 import { ptBR } from './pt-BR/nucleo'
 
 export type ChaveNucleo = keyof typeof en
 
-const tradutores = new Map<Idioma, ReturnType<typeof criaTradutor<ChaveNucleo>>>()
+const tradutores = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<ChaveNucleo>>>()
 
-export function tradutorNucleo(idioma?: Idioma) {
+export function tradutorNucleo(idioma?: WorkspaceLanguage) {
   const i = idioma ?? 'en'
   let t = tradutores.get(i)
   if (!t) {
-    t = criaTradutor<ChaveNucleo>({ en, 'pt-BR': ptBR }, i)
+    t = createTranslator<ChaveNucleo>({ en, 'pt-BR': ptBR }, i)
     tradutores.set(i, t)
   }
   return t

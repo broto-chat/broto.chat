@@ -1,11 +1,11 @@
-export interface AnexoDaHabilidade {
+export interface SkillAttachment {
   caminho: string
   conteudo: string
 }
 
-export const LIMITES_ANEXOS = { arquivos: 30, bytes: 100_000, total: 400_000, caminho: 200 }
+export const ATTACHMENT_LIMITS = { arquivos: 30, bytes: 100_000, total: 400_000, caminho: 200 }
 
-const EXTENSOES_DE_TEXTO = new Set([
+const TEXT_EXTENSIONS = new Set([
   'md',
   'txt',
   'sh',
@@ -31,50 +31,50 @@ const EXTENSOES_DE_TEXTO = new Set([
   'j2',
 ])
 
-export function anexoAceito(caminho: string): boolean {
-  if (!caminho || caminho.length > LIMITES_ANEXOS.caminho) return false
-  if (caminho.startsWith('/') || caminho.includes('\\')) return false
-  const partes = caminho.split('/')
-  if (partes.some((p) => !p || p === '.' || p === '..' || p.startsWith('.'))) return false
-  const nome = (partes[partes.length - 1] ?? '').toLowerCase()
-  if (nome === 'skill.md') return false
-  const ponto = nome.lastIndexOf('.')
-  return ponto > 0 && EXTENSOES_DE_TEXTO.has(nome.slice(ponto + 1))
+export function acceptedAttachment(path: string): boolean {
+  if (!path || path.length > ATTACHMENT_LIMITS.caminho) return false
+  if (path.startsWith('/') || path.includes('\\')) return false
+  const parts = path.split('/')
+  if (parts.some((p) => !p || p === '.' || p === '..' || p.startsWith('.'))) return false
+  const name = (parts[parts.length - 1] ?? '').toLowerCase()
+  if (name === 'skill.md') return false
+  const point = name.lastIndexOf('.')
+  return point > 0 && TEXT_EXTENSIONS.has(name.slice(point + 1))
 }
 
-export function filtraAnexos(lista: AnexoDaHabilidade[]): {
-  aceitos: AnexoDaHabilidade[]
+export function filterAttachments(list: SkillAttachment[]): {
+  aceitos: SkillAttachment[]
   fora: { caminho: string; motivo: string }[]
 } {
-  const aceitos: AnexoDaHabilidade[] = []
-  const fora: { caminho: string; motivo: string }[] = []
-  const vistos = new Set<string>()
+  const accepted: SkillAttachment[] = []
+  const outside: { caminho: string; motivo: string }[] = []
+  const seen = new Set<string>()
   const bytes = new TextEncoder()
   let total = 0
-  for (const a of [...lista].sort((x, y) => x.caminho.localeCompare(y.caminho))) {
-    const tamanho = bytes.encode(a.conteudo).length
-    const motivo = !anexoAceito(a.caminho)
+  for (const a of [...list].sort((x, y) => x.caminho.localeCompare(y.caminho))) {
+    const size = bytes.encode(a.conteudo).length
+    const reason = !acceptedAttachment(a.caminho)
       ? 'only text files, on a path inside the skill folder'
-      : vistos.has(a.caminho)
+      : seen.has(a.caminho)
         ? 'duplicate'
         : a.conteudo.includes('\u0000')
           ? 'not text'
-          : tamanho > LIMITES_ANEXOS.bytes
-            ? `over ${LIMITES_ANEXOS.bytes / 1000} KB`
-            : aceitos.length >= LIMITES_ANEXOS.arquivos
-              ? `the skill already has ${LIMITES_ANEXOS.arquivos} files`
-              : total + tamanho > LIMITES_ANEXOS.total
-                ? `the files together are over ${LIMITES_ANEXOS.total / 1000} KB`
+          : size > ATTACHMENT_LIMITS.bytes
+            ? `over ${ATTACHMENT_LIMITS.bytes / 1000} KB`
+            : accepted.length >= ATTACHMENT_LIMITS.arquivos
+              ? `the skill already has ${ATTACHMENT_LIMITS.arquivos} files`
+              : total + size > ATTACHMENT_LIMITS.total
+                ? `the files together are over ${ATTACHMENT_LIMITS.total / 1000} KB`
                 : ''
-    if (motivo) {
-      fora.push({ caminho: a.caminho, motivo })
+    if (reason) {
+      outside.push({ caminho: a.caminho, motivo: reason })
       continue
     }
-    vistos.add(a.caminho)
-    total += tamanho
-    aceitos.push(a)
+    seen.add(a.caminho)
+    total += size
+    accepted.push(a)
   }
-  return { aceitos, fora }
+  return { aceitos: accepted, fora: outside }
 }
 
-export const pastaDaHabilidade = (nome: string) => `.habilidades/${nome}`
+export const skillFolder = (name: string) => `.habilidades/${name}`

@@ -1,5 +1,5 @@
 import { ErroDecisao } from '@broto/motor'
-import { type Aprovacao, aprovaSoNoApp, DELEGACAO_ABERTA, podeAprovar, textoEmIngles } from '@broto/tipos'
+import { type Approval, approveOnlyInApp, canApprove, englishText, OPEN_DELEGATION } from '@broto/tipos'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'
@@ -21,10 +21,10 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     const ws = c.get('workspace')
     const d = doWs(db.delegacao(c.req.param('id')), ws)
     exige(c, 'agentes.editar')
-    if (!DELEGACAO_ABERTA.includes(d.estado)) throw new ErroPedido(409, 'That request has already finished.')
+    if (!OPEN_DELEGATION.includes(d.estado)) throw new ErroPedido(409, 'That request has already finished.')
     if (d.execucaoId) motor.para(d.execucaoId)
     const x = db.delegacao(d.id)
-    if (x && DELEGACAO_ABERTA.includes(x.estado)) {
+    if (x && OPEN_DELEGATION.includes(x.estado)) {
       const cancelada = db.atualizaDelegacao(d.id, { estado: 'canceled', erro: 'canceled by a person' })
       if (cancelada) avisa(ws.id, { tipo: 'delegacao', delegacao: cancelada })
     }
@@ -33,7 +33,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
 
   w.get('/approvals', (c) => {
     const pedido = c.req.query('estado')
-    const estado = pedido ? (textoEmIngles('approvals.state', pedido) as Aprovacao['estado']) : undefined
+    const estado = pedido ? (englishText('approvals.state', pedido) as Approval['estado']) : undefined
     const v = visao(c)
     const l = leitor(c)
     return c.json(
@@ -48,7 +48,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
     const ws = c.get('workspace')
     const ap = doWs(db.aprovacao(c.req.param('id')), ws)
     const dono = db.agente(ap.agenteId)
-    if (dono && !podeAprovar(c.get('pessoa').id, dono, db.setores(ws.id), permissoes(c)))
+    if (dono && !canApprove(c.get('pessoa').id, dono, db.setores(ws.id), permissoes(c)))
       throw new ErroPedido(403, 'Whoever manages {agent} decides its requests.', { agent: dono.nome })
     const b = await corpo(
       c,
@@ -76,7 +76,7 @@ export function rotas({ w, db, cifra, avisa, motor, apps, leitor, permissoes, vi
         versao: z.string().trim().min(1).max(64).optional(),
       }),
     )
-    if (b.onde === 'notch' && b.decisao === 'approved' && aprovaSoNoApp(ap))
+    if (b.onde === 'notch' && b.decisao === 'approved' && approveOnlyInApp(ap))
       throw new ErroPedido(403, 'That request can only be approved in the app.')
     if (b.versao && ap.estado === 'pending' && b.versao !== ap.versao) {
       motor.decide(ap.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })

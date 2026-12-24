@@ -1,14 +1,14 @@
-import { OCULTO } from './gravacao'
-import { redige } from './logSeguro'
+import { HIDDEN } from './recording'
+import { redact } from './safeLog'
 
-export const TIPOS_DE_CARTAO = ['tabela', 'resultado_tarefa'] as const
-export type TipoDeCartao = (typeof TIPOS_DE_CARTAO)[number]
-export const ACOES_DE_CARTAO = ['abrir', 'aprovar', 'ver_na_tela'] as const
-export type AcaoDeCartao = (typeof ACOES_DE_CARTAO)[number]
-export const ORIGENS_DE_CARTAO = ['pessoa', 'buscado', 'calculado', 'exemplo'] as const
-export type OrigemDeCartao = (typeof ORIGENS_DE_CARTAO)[number]
+export const CARD_TYPES = ['tabela', 'resultado_tarefa'] as const
+export type CardType = (typeof CARD_TYPES)[number]
+export const CARD_ACTIONS = ['abrir', 'aprovar', 'ver_na_tela'] as const
+export type CardAction = (typeof CARD_ACTIONS)[number]
+export const CARD_ORIGINS = ['pessoa', 'buscado', 'calculado', 'exemplo'] as const
+export type CardOrigin = (typeof CARD_ORIGINS)[number]
 
-export const LIMITES_CARTAO = {
+export const CARD_LIMITS = {
   colunas: 8,
   linhas: 50,
   celula: 500,
@@ -18,52 +18,52 @@ export const LIMITES_CARTAO = {
   bytes: 64 * 1024,
 } as const
 
-export interface BotaoCartao {
+export interface CardButton {
   acaoId: string
   rotulo: string
-  acao: AcaoDeCartao
+  acao: CardAction
   alvo?: string
 }
 
 interface Base {
   v: 1
   titulo: string
-  origem: OrigemDeCartao
-  acoes: BotaoCartao[]
+  origem: CardOrigin
+  acoes: CardButton[]
 }
-export interface CartaoTabela extends Base {
+export interface TableCard extends Base {
   tipo: 'tabela'
   colunas: string[]
   linhas: string[][]
 }
-export interface CartaoResultado extends Base {
+export interface ResultCard extends Base {
   tipo: 'resultado_tarefa'
   resumo: string
   itens: { rotulo: string; valor: string }[]
 }
-export type Cartao = CartaoTabela | CartaoResultado
+export type Card = TableCard | ResultCard
 
-export type ResultadoValidacao = { ok: true; cartao: Cartao } | { ok: false; motivo: string }
+export type ValidationResult = { ok: true; cartao: Card } | { ok: false; motivo: string }
 
-const CARTAO_NUM = /\b(?:\d[ -]?){13,19}\b/
-const CHAVE_LONGA = /\b[A-Za-z0-9_-]{32,}\b/
+const CARD = /\b(?:\d[ -]?){13,19}\b/
+const LONG_KEY = /\b[A-Za-z0-9_-]{32,}\b/
 const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/
 
-export function textoDoCartao(v: unknown, max: number): string {
-  const bruto = typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''
-  let t = redige(bruto)
-  if (CARTAO_NUM.test(t) || CHAVE_LONGA.test(t) || JWT.test(t)) t = OCULTO
+export function cardText(v: unknown, max: number): string {
+  const raw = typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : ''
+  let t = redact(raw)
+  if (CARD.test(t) || LONG_KEY.test(t) || JWT.test(t)) t = HIDDEN
   return t.length > max ? t.slice(0, max) : t
 }
 
-const temControleOuEspaco = (a: string) =>
+const hasControlOrSpace = (a: string) =>
   [...a].some((c) => c.charCodeAt(0) <= 0x20 || c.charCodeAt(0) === 0x7f)
 
-const temSegredo = (a: string) =>
-  redige(a) !== a || /[A-Za-z0-9_-]{32,}/.test(a) || /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./.test(a)
+const hasSecret = (a: string) =>
+  redact(a) !== a || /[A-Za-z0-9_-]{32,}/.test(a) || /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./.test(a)
 
-export function enderecoPermitido(a: string): boolean {
-  if (temControleOuEspaco(a) || temSegredo(a)) return false
+export function allowedAddress(a: string): boolean {
+  if (hasControlOrSpace(a) || hasSecret(a)) return false
   if (a.startsWith('/')) return !a.startsWith('//') && !a.includes('\\')
   try {
     const u = new URL(a)
@@ -73,70 +73,70 @@ export function enderecoPermitido(a: string): boolean {
   }
 }
 
-const ehObjeto = (v: unknown): v is Record<string, unknown> =>
+const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 
-function botoes(v: unknown, novoId: () => string): BotaoCartao[] | string {
+function buttons(v: unknown, newId: () => string): CardButton[] | string {
   if (v === undefined) return []
   if (!Array.isArray(v)) return 'invalid actions'
-  if (v.length > LIMITES_CARTAO.acoes) return 'too many actions'
-  const saida: BotaoCartao[] = []
+  if (v.length > CARD_LIMITS.acoes) return 'too many actions'
+  const output: CardButton[] = []
   for (const b of v) {
-    if (!ehObjeto(b) || !(ACOES_DE_CARTAO as readonly unknown[]).includes(b.acao))
+    if (!isObject(b) || !(CARD_ACTIONS as readonly unknown[]).includes(b.acao))
       return 'action not in the allowed set'
-    const acao = b.acao as AcaoDeCartao
-    const rotulo = textoDoCartao(b.rotulo, 60).trim()
-    if (!rotulo) return 'action without a label'
-    const alvo = typeof b.alvo === 'string' ? b.alvo.trim().slice(0, 500) : undefined
-    if (acao === 'abrir' && (!alvo || !enderecoPermitido(alvo))) return 'address not allowed'
-    if (acao === 'ver_na_tela' && (!alvo || !alvo.startsWith('/') || !enderecoPermitido(alvo)))
+    const action = b.acao as CardAction
+    const label = cardText(b.rotulo, 60).trim()
+    if (!label) return 'action without a label'
+    const target = typeof b.alvo === 'string' ? b.alvo.trim().slice(0, 500) : undefined
+    if (action === 'abrir' && (!target || !allowedAddress(target))) return 'address not allowed'
+    if (action === 'ver_na_tela' && (!target || !target.startsWith('/') || !allowedAddress(target)))
       return 'invalid internal route'
-    if (acao === 'aprovar' && (!alvo || !/^[\w-]{1,64}$/.test(alvo))) return 'approval without a target'
-    saida.push({ acaoId: novoId(), rotulo, acao, ...(alvo ? { alvo } : {}) })
+    if (action === 'aprovar' && (!target || !/^[\w-]{1,64}$/.test(target))) return 'approval without a target'
+    output.push({ acaoId: newId(), rotulo: label, acao: action, ...(target ? { alvo: target } : {}) })
   }
-  return saida
+  return output
 }
 
-export function validaCartao(
-  bruto: unknown,
-  origem: OrigemDeCartao,
-  novoId: () => string = () => crypto.randomUUID(),
-): ResultadoValidacao {
-  if (!ehObjeto(bruto)) return { ok: false, motivo: 'invalid card' }
-  if (JSON.stringify(bruto).length > LIMITES_CARTAO.bytes) return { ok: false, motivo: 'card too large' }
-  if (!(TIPOS_DE_CARTAO as readonly unknown[]).includes(bruto.tipo))
+export function validateCard(
+  raw: unknown,
+  origin: CardOrigin,
+  newId: () => string = () => crypto.randomUUID(),
+): ValidationResult {
+  if (!isObject(raw)) return { ok: false, motivo: 'invalid card' }
+  if (JSON.stringify(raw).length > CARD_LIMITS.bytes) return { ok: false, motivo: 'card too large' }
+  if (!(CARD_TYPES as readonly unknown[]).includes(raw.tipo))
     return { ok: false, motivo: 'type not in the catalog' }
-  if (bruto.v !== undefined && bruto.v !== 1) return { ok: false, motivo: 'unknown version' }
-  const titulo = textoDoCartao(bruto.titulo, LIMITES_CARTAO.titulo).trim()
-  if (!titulo) return { ok: false, motivo: 'card without a title' }
-  const acoes = botoes(bruto.acoes, novoId)
-  if (typeof acoes === 'string') return { ok: false, motivo: acoes }
-  const base = { v: 1 as const, titulo, origem, acoes }
+  if (raw.v !== undefined && raw.v !== 1) return { ok: false, motivo: 'unknown version' }
+  const title = cardText(raw.titulo, CARD_LIMITS.titulo).trim()
+  if (!title) return { ok: false, motivo: 'card without a title' }
+  const actions = buttons(raw.acoes, newId)
+  if (typeof actions === 'string') return { ok: false, motivo: actions }
+  const base = { v: 1 as const, titulo: title, origem: origin, acoes: actions }
 
-  if (bruto.tipo === 'tabela') {
-    const { colunas, linhas } = bruto
+  if (raw.tipo === 'tabela') {
+    const { colunas, linhas } = raw
     if (!Array.isArray(colunas) || !Array.isArray(linhas))
       return { ok: false, motivo: 'tabela sem colunas ou linhas' }
-    if (colunas.length === 0 || colunas.length > LIMITES_CARTAO.colunas)
+    if (colunas.length === 0 || colunas.length > CARD_LIMITS.colunas)
       return { ok: false, motivo: 'colunas fora do limite' }
-    if (linhas.length > LIMITES_CARTAO.linhas) return { ok: false, motivo: 'linhas demais' }
-    const cols = colunas.map((c) => textoDoCartao(c, LIMITES_CARTAO.celula))
-    const lin: string[][] = []
+    if (linhas.length > CARD_LIMITS.linhas) return { ok: false, motivo: 'linhas demais' }
+    const cols = colunas.map((c) => cardText(c, CARD_LIMITS.celula))
+    const line: string[][] = []
     for (const l of linhas) {
       if (!Array.isArray(l) || l.length > cols.length) return { ok: false, motivo: 'linha fora das colunas' }
-      lin.push(cols.map((_, i) => textoDoCartao(l[i], LIMITES_CARTAO.celula)))
+      line.push(cols.map((_, i) => cardText(l[i], CARD_LIMITS.celula)))
     }
-    return { ok: true, cartao: { ...base, tipo: 'tabela', colunas: cols, linhas: lin } }
+    return { ok: true, cartao: { ...base, tipo: 'tabela', colunas: cols, linhas: line } }
   }
 
-  const itensBrutos = bruto.itens === undefined ? [] : bruto.itens
-  if (!Array.isArray(itensBrutos) || itensBrutos.length > LIMITES_CARTAO.itens)
+  const rawItems = raw.itens === undefined ? [] : raw.itens
+  if (!Array.isArray(rawItems) || rawItems.length > CARD_LIMITS.itens)
     return { ok: false, motivo: 'itens fora do limite' }
-  const itens = itensBrutos.map((i) => {
-    const o = ehObjeto(i) ? i : {}
+  const items = rawItems.map((i) => {
+    const o = isObject(i) ? i : {}
     return {
-      rotulo: textoDoCartao(o.rotulo, 120),
-      valor: textoDoCartao(o.valor, LIMITES_CARTAO.celula),
+      rotulo: cardText(o.rotulo, 120),
+      valor: cardText(o.valor, CARD_LIMITS.celula),
     }
   })
   return {
@@ -144,27 +144,27 @@ export function validaCartao(
     cartao: {
       ...base,
       tipo: 'resultado_tarefa',
-      resumo: textoDoCartao(bruto.resumo, LIMITES_CARTAO.celula),
-      itens,
+      resumo: cardText(raw.resumo, CARD_LIMITS.celula),
+      itens: items,
     },
   }
 }
 
-export interface CartaoGravado {
+export interface RecordedCard {
   id: string
   workspaceId: string
   conversaId: string
   mensagemId: string | null
   pessoaId: string
   estado: 'open' | 'resolved' | 'expired'
-  cartao: Cartao
+  cartao: Card
   criadoEm: number
   expiraEm: number
 }
 
-export const EXPIRA_CARTAO_MS = 7 * 24 * 60 * 60 * 1000
+export const EXPIRE_CARD_MS = 7 * 24 * 60 * 60 * 1000
 
-export type ResultadoAcaoCartao =
+export type CardActionResult =
   | { acao: 'abrir'; abrir: string }
   | { acao: 'ver_na_tela'; rota: string }
   | { acao: 'aprovar'; encaminhado: 'aprovacao'; alvo: string }

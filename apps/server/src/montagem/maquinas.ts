@@ -1,7 +1,7 @@
 import type { Config } from '@broto/config'
 import type { Banco } from '@broto/db'
 import type { Motor } from '@broto/motor'
-import { type Aviso, descreveErro, type Id, permissoesDe, podeAprovar, type Workspace } from '@broto/tipos'
+import { canApprove, describeError, type Id, type Notice, permissionsOf, type Workspace } from '@broto/tipos'
 import type { Cifra } from '../cifra'
 import { laco } from '../enderecoLocal'
 import type { Central } from '../eventos'
@@ -14,9 +14,9 @@ export function criaQuemDecideAgente(db: Banco, contextoDe: Permissoes['contexto
     const ws = db.workspace(wsId)
     const a = db.agente(agenteId)
     if (!ws || !a || a.workspaceId !== wsId || !db.cargo(wsId, pessoaId)) return false
-    const perms = permissoesDe(contextoDe(ws, pessoaId))
+    const perms = permissionsOf(contextoDe(ws, pessoaId))
     return (
-      (maquinasVale && perms.has('maquinas.gerenciar')) || podeAprovar(pessoaId, a, db.setores(wsId), perms)
+      (maquinasVale && perms.has('maquinas.gerenciar')) || canApprove(pessoaId, a, db.setores(wsId), perms)
     )
   }
 }
@@ -47,7 +47,7 @@ export function criaMaquinas({ db, cfg, central, log, motor, quemDecideAgente }:
         try {
           motor().decide(ap.id, 'approved', pessoaId, 'conversation')
         } catch (e) {
-          log.warn('screen help', { erro: descreveErro(e) })
+          log.warn('screen help', { erro: describeError(e) })
         }
       }
     },
@@ -72,7 +72,7 @@ export interface DepsMaquinaDoTime {
   cifra: Cifra
   log: Log
   maquinas: CentralMaquinas
-  avisa: (ws: Id, a: Aviso) => void
+  avisa: (ws: Id, a: Notice) => void
 }
 
 export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: DepsMaquinaDoTime) {
@@ -90,7 +90,7 @@ export function criaMaquinaDoTime({ db, cfg, cifra, log, maquinas, avisa }: Deps
         maquinas.ligaNoServidor(nova, token)
       } catch (e) {
         db.apagaMaquina(nova.id)
-        log.warn('team machine', { erro: descreveErro(e) })
+        log.warn('team machine', { erro: describeError(e) })
         return null
       }
       db.registra({

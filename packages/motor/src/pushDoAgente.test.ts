@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdirSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { autoresDoPr } from './autoriaPr'
 import { anotaPushes, pushesDoComando } from './pushDoAgente'
 
@@ -28,7 +28,7 @@ describe('git push nos comandos', () => {
   })
 
   test('whoever pushes to the PR branch becomes its author', async () => {
-    const pasta = realpathSync(pastaTemporaria('broto-push-'))
+    const pasta = realpathSync(temporaryFolder('broto-push-'))
     try {
       const dir = join(pasta, 'copia')
       mkdirSync(dir)

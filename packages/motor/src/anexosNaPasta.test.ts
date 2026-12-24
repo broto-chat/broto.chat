@@ -3,11 +3,11 @@ import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
 import { TabelaAnexos } from '@broto/db/anexosDaHabilidade'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { anexosNaPasta } from './anexosNaPasta'
 import { ferramenta } from './ferramentas'
 
-const pasta = pastaTemporaria('broto-anexos-')
+const pasta = temporaryFolder('broto-anexos-')
 afterAll(() => rmSync(pasta, { recursive: true, force: true }))
 
 function prepara() {

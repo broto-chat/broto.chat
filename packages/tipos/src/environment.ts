@@ -1,4 +1,4 @@
-const DO_UNIX = [
+const OF_UNIX = [
   'PATH',
   'HOME',
   'USER',
@@ -16,7 +16,7 @@ const DO_UNIX = [
   'XDG_SESSION_TYPE',
 ]
 
-const DO_WINDOWS = [
+const OF_WINDOWS = [
   'SYSTEMROOT',
   'WINDIR',
   'COMSPEC',
@@ -33,13 +33,13 @@ const DO_WINDOWS = [
   'HOMEPATH',
 ]
 
-const PERMITIDAS = new Set([...DO_UNIX, ...DO_WINDOWS])
+const ALLOWED = new Set([...OF_UNIX, ...OF_WINDOWS])
 
-export function ambienteSeguro(origem: Record<string, string | undefined>): Record<string, string> {
-  const saida: Record<string, string> = {}
-  for (const [k, v] of Object.entries(origem)) {
+export function safeEnvironment(origin: Record<string, string | undefined>): Record<string, string> {
+  const output: Record<string, string> = {}
+  for (const [k, v] of Object.entries(origin)) {
     if (v === undefined) continue
-    if (PERMITIDAS.has(k.toUpperCase()) || k.startsWith('LC_')) saida[k] = v
+    if (ALLOWED.has(k.toUpperCase()) || k.startsWith('LC_')) output[k] = v
   }
-  return saida
+  return output
 }

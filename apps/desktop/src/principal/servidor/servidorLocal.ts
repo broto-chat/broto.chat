@@ -4,7 +4,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, wri
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import type { SaudeServidor } from '@broto/tipos/versoes'
+import type { VersionsHealthServer } from '@broto/tipos/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
 import { tr } from '../i18n'
@@ -292,11 +292,11 @@ export async function ehBroto(base: string, ms = 2500): Promise<string | null> {
   }
 }
 
-export async function saudeDoBroto(base: string, ms = 2500): Promise<SaudeServidor | null> {
+export async function saudeDoBroto(base: string, ms = 2500): Promise<VersionsHealthServer | null> {
   try {
     const r = await fetch(`${base.replace(/\/$/, '')}/api/health`, { signal: AbortSignal.timeout(ms) })
     if (!r.ok) return null
-    const j = (await r.json()) as { ok?: boolean } & SaudeServidor
+    const j = (await r.json()) as { ok?: boolean } & VersionsHealthServer
     return j.ok ? j : null
   } catch {
     return null

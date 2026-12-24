@@ -3,15 +3,15 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import {
-  type AjustesApp,
-  type AlcanceApp,
-  comandoDeInstalar,
-  type EstadoComputador,
-  INSTALAR_SERVIDOR,
-  instrucoesDeInstalar,
-  JEITOS_DE_ACESSO,
+  ACCESS_WAYS,
+  type AppScope,
+  type AppSettings,
+  type ComputerState,
+  INSTALL_SERVER,
+  installCommand,
+  installInstructions,
 } from '@broto/tipos'
-import { avisoDeVersao } from '@broto/tipos/versoes'
+import { versionNotice } from '@broto/tipos/versions'
 import {
   app,
   BrowserWindow,
@@ -225,7 +225,7 @@ async function liga() {
     const versao = await ehBroto(c.endereco, 8000)
     if (!versao) throw new Error(tr('app.unreachable', { endereco: c.endereco }))
     registra({ tipo: 'app', texto: tr('app.log.connected', { endereco: c.endereco }) })
-    const aviso = avisoDeVersao(app.getVersion(), (await saudeDoBroto(c.endereco, 8000)) ?? {})
+    const aviso = versionNotice(app.getVersion(), (await saudeDoBroto(c.endereco, 8000)) ?? {})
     if (aviso) {
       registra({ tipo: 'erro', texto: aviso.texto })
       void dialog.showMessageBox({
@@ -489,7 +489,7 @@ async function encontrados() {
   return [...achados, ...(await servidoresNaRede().catch(() => []))]
 }
 
-function infoDoBuild(): EstadoComputador['build'] {
+function infoDoBuild(): ComputerState['build'] {
   try {
     const b = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).build
     return typeof b?.commit === 'string' && typeof b?.data === 'string'
@@ -511,17 +511,17 @@ pedidoDoInicio('info', async () => ({
   versao: app.getVersion(),
   nome: hostname().replace(/\.local$/, ''),
   plataforma: process.platform,
-  comando: INSTALAR_SERVIDOR,
-  jeitos: JEITOS_DE_ACESSO,
+  comando: INSTALL_SERVER,
+  jeitos: ACCESS_WAYS,
   erro: erroDoInicio,
   anterior: config().endereco,
   temDados: existsSync(join(dados, 'broto.db')),
 }))
 
 pedidoDoInicio('comando', (jeito: unknown, dominio: unknown) => {
-  const j = JEITOS_DE_ACESSO.find((x) => x.id === jeito)?.id ?? 'dominio'
+  const j = ACCESS_WAYS.find((x) => x.id === jeito)?.id ?? 'dominio'
   const d = typeof dominio === 'string' ? dominio.slice(0, 300) : ''
-  return { ...comandoDeInstalar(j, d), instrucoes: instrucoesDeInstalar(j, d) }
+  return { ...installCommand(j, d), instrucoes: installInstructions(j, d) }
 })
 
 pedidoDoInicio('local', async () => {
@@ -594,13 +594,13 @@ aoMudar(() => {
   atualizaBandeja()
 })
 
-async function estado(): Promise<EstadoComputador> {
+async function estado(): Promise<ComputerState> {
   const c = config()
   const ts = await estadoTailscale()
   const perms = permissoes()
   const usando = c.maquinas.some((m) => m.ligada)
   return {
-    plataforma: process.platform as EstadoComputador['plataforma'],
+    plataforma: process.platform as ComputerState['plataforma'],
     versao: app.getVersion(),
     build: infoDoBuild(),
     nome: hostname().replace(/\.local$/, ''),
@@ -657,7 +657,7 @@ function pastasDoApp(local: boolean) {
 trata('estado', estado)
 trata('permissao', (id: string) => pedePermissao(String(id)).then(avisa))
 trata('ajustes-sistema', (id: string) => abreAjustesDoSistema(String(id)))
-function mudaAjustes(a: AjustesApp) {
+function mudaAjustes(a: AppSettings) {
   const c = config()
   if (typeof a.abreAoLigar === 'boolean') mudaAbreAoLigar(a.abreAoLigar)
   salva({
@@ -685,7 +685,7 @@ function mudaAjustes(a: AjustesApp) {
   atualizaBandeja()
 }
 trata('muda', mudaAjustes)
-trata('alcance', (a: AlcanceApp) =>
+trata('alcance', (a: AppScope) =>
   tenta(async () => {
     if (config().modo !== 'local') throw new Error(tr('app.localOnly'))
     const antes = config().alcance

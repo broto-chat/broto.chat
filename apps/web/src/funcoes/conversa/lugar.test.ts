@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { Mensagem } from '@broto/tipos'
+import type { Message } from '@broto/tipos'
 import { anuncio, decideRolagem, marcou, primeiraNova, quemFalou, resumoChegadas, rotuloBotao } from './lugar'
 
-const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Mensagem['autorTipo'] = 'agent') =>
+const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Message['autorTipo'] = 'agent') =>
   ({
     id,
     conversaId: 'c',
@@ -13,7 +13,7 @@ const msg = (id: string, autorId: string, texto = 'hi', autorTipo: Mensagem['aut
     partes: [],
     execucaoId: null,
     criadoEm: 0,
-  }) as Mensagem
+  }) as Message
 
 describe('"New" line', () => {
   const lista = [
@@ -45,7 +45,7 @@ describe('jump to end button', () => {
     expect(marcou(msg('1', 'davi', '@paula veja'), 'Enrick Souza')).toBe(false)
   })
   test('counter and label for the screen reader', () => {
-    const nome = (m: Mensagem) => (m.autorId === 'davi' ? 'Davi' : 'Paula')
+    const nome = (m: Message) => (m.autorId === 'davi' ? 'Davi' : 'Paula')
     const c = resumoChegadas([msg('1', 'davi'), msg('2', 'paula')], nome, 'Enrick')
     expect(c).toEqual({ n: 2, quem: 'Davi and Paula', marcaram: false })
     expect(rotuloBotao(c, false)).toEqual({

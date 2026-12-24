@@ -1,10 +1,10 @@
 import {
-  type ContaIa,
-  MODELOS_VOZ_LOCAIS,
-  type ModeloVozLocal,
-  type MotorVoz,
-  PROVEDORES_VOZ,
-  provedorVozDoEndereco,
+  type AiAccount,
+  addressVoiceProvider,
+  LOCAL_VOICE_MODELS,
+  type LocalVoiceModel,
+  VOICE_PROVIDERS,
+  type VoiceEngine,
 } from '@broto/tipos'
 import { Falha } from './falha'
 
@@ -68,15 +68,15 @@ export async function transcreve(
 
 export type MotorEscolhido =
   | ({ tipo: 'api'; descricao: string } & MotorDeVoz)
-  | { tipo: 'local'; modelo: ModeloVozLocal; descricao: string }
+  | { tipo: 'local'; modelo: LocalVoiceModel; descricao: string }
 
 const nomeDoProvedor = (url: string) =>
-  PROVEDORES_VOZ.find((p) => p.id === provedorVozDoEndereco(url))?.nome ?? 'Compatible service'
+  VOICE_PROVIDERS.find((p) => p.id === addressVoiceProvider(url))?.nome ?? 'Compatible service'
 
 export function escolheMotorDeVoz(o: {
-  motor: MotorVoz | null | undefined
+  motor: VoiceEngine | null | undefined
   chave: (nome: string) => string | undefined
-  contas: ContaIa[]
+  contas: AiAccount[]
   chaveDaConta: (id: string) => string
 }): MotorEscolhido | null {
   const m = o.motor
@@ -85,7 +85,7 @@ export function escolheMotorDeVoz(o: {
     return auto ? { tipo: 'api', ...auto, descricao: `${nomeDoProvedor(auto.url)}, ${auto.modelo}` } : null
   }
   if (m.tipo === 'local') {
-    const nome = MODELOS_VOZ_LOCAIS.find((x) => x.id === m.modelo)?.nome
+    const nome = LOCAL_VOICE_MODELS.find((x) => x.id === m.modelo)?.nome
     return nome ? { tipo: 'local', modelo: m.modelo, descricao: `${nome}, on this server` } : null
   }
   if (m.tipo === 'conta') {
@@ -93,10 +93,10 @@ export function escolheMotorDeVoz(o: {
     if (!conta || conta.removidaEm || conta.estado === 'disabled' || conta.provedor !== 'openai') return null
     const url = (conta.enderecoBase || 'https://api.openai.com/v1').replace(/\/+$/, '')
     const chave = o.chaveDaConta(conta.id)
-    if (!chave || !provedorVozDoEndereco(url)) return null
+    if (!chave || !addressVoiceProvider(url)) return null
     return { tipo: 'api', url, chave, modelo: m.modelo, descricao: `${conta.apelido}, ${m.modelo}` }
   }
-  const prov = PROVEDORES_VOZ.find((p) => p.id === m.provedor)
+  const prov = VOICE_PROVIDERS.find((p) => p.id === m.provedor)
   const url = (m.provedor === 'outro' ? m.url : prov?.url)?.trim().replace(/\/+$/, '')
   const chave = o.chave('VOZ_API_KEY')?.trim() ?? ''
   if (!url || (!chave && m.provedor !== 'outro')) return null

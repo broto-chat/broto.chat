@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import {
   AJUDANTE_NOTCH,
   entitlementsPara,
@@ -10,7 +10,7 @@ import {
   pecasDoApp,
 } from './assinaturaMac'
 
-const raiz = pastaTemporaria('assinatura-mac-')
+const raiz = temporaryFolder('assinatura-mac-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))
 
 const MACHO = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0])
@@ -23,7 +23,7 @@ function arquivo(caminho: string, conteudo: Buffer | string) {
 
 /** An app shaped like what @electron/packager generates, with the notch helper and the Bun server. */
 function appFalso(): string {
-  const app = join(pastaTemporaria('app-'), 'broto.chat.app')
+  const app = join(temporaryFolder('app-'), 'broto.chat.app')
   const c = join(app, 'Contents')
   arquivo(join(c, 'MacOS', 'broto.chat'), MACHO)
   arquivo(join(c, 'Info.plist'), '<plist/>')

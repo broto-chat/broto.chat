@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/tipos'
 import { corAgente } from '@broto/tokens'
 import { useState } from 'react'
 import { api, type Membro, type UsoEquipe } from '../../cliente/api'
@@ -15,7 +15,7 @@ import { AvatarPessoa, dinheiro, MarcaSetor, NOME_CARGO } from '../../primitivas
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
 
-export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agente[]; fecha: () => void }) {
+export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string

@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { conversaEmMarkdown } from './conversaMarkdown'
-import { usaIdiomaNosTestes } from './idiomaNosTestes'
+import { markdownConversation } from './markdownConversation'
+import { useLanguageInTests } from './testLanguage'
 
-usaIdiomaNosTestes('pt-BR')
+useLanguageInTests('pt-BR')
 
 test('the conversation becomes Markdown, with what came along and in the workspace time zone', () => {
-  const md = conversaEmMarkdown({
+  const md = markdownConversation({
     titulo: '#tarefas',
     onde: 'Broto.chat',
     fuso: 'America/Maceio',
@@ -54,6 +54,6 @@ test('the conversation becomes Markdown, with what came along and in the workspa
 
 test('empty conversation', () => {
   expect(
-    conversaEmMarkdown({ titulo: 'x', onde: 'y', fuso: 'UTC', exportadaEm: 0, mensagens: [] }),
+    markdownConversation({ titulo: 'x', onde: 'y', fuso: 'UTC', exportadaEm: 0, mensagens: [] }),
   ).toContain('_Nenhuma mensagem._')
 })

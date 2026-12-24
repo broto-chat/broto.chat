@@ -1,8 +1,8 @@
-import type { Habilidade } from './memoria'
+import type { Skill } from './memory'
 
-export * from './anexosDaHabilidade'
+export * from './skillAttachments'
 
-export const nomeDeSkill = (n: string) =>
+export const skillName = (n: string) =>
   n
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -12,58 +12,58 @@ export const nomeDeSkill = (n: string) =>
     .replace(/^-|-$/g, '')
     .slice(0, 64)
 
-const umaLinha = (t: string) => t.replace(/\s+/g, ' ').trim()
-const aspas = (t: string) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+const singleLine = (t: string) => t.replace(/\s+/g, ' ').trim()
+const quotes = (t: string) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 
-export function paraSkillMd(h: Pick<Habilidade, 'nome' | 'titulo' | 'descricao' | 'instrucao'>) {
-  const descricao = umaLinha(h.descricao || h.titulo).slice(0, 1024)
+export function forSkillMd(h: Pick<Skill, 'nome' | 'titulo' | 'descricao' | 'instrucao'>) {
+  const description = singleLine(h.descricao || h.titulo).slice(0, 1024)
   return [
     '---',
-    `name: ${nomeDeSkill(h.nome)}`,
-    `description: ${aspas(descricao)}`,
+    `name: ${skillName(h.nome)}`,
+    `description: ${quotes(description)}`,
     '---',
     '',
-    `# ${umaLinha(h.titulo)}`,
+    `# ${singleLine(h.titulo)}`,
     '',
     h.instrucao.trim(),
     '',
   ].join('\n')
 }
 
-export interface SkillLida {
+export interface ReadSkill {
   nome: string
   titulo: string
   descricao: string
   instrucao: string
 }
 
-export function deSkillMd(texto: string): SkillLida {
-  const t = texto.replace(/^﻿/, '').replace(/\r\n/g, '\n')
+export function ofSkillMd(text: string): ReadSkill {
+  const t = text.replace(/^﻿/, '').replace(/\r\n/g, '\n')
   const m = t.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
-  const campos: Record<string, string> = {}
-  let corpo = t
+  const fields: Record<string, string> = {}
+  let body = t
   if (m) {
-    corpo = m[2] ?? ''
-    for (const linha of (m[1] ?? '').split('\n')) {
-      const c = linha.match(/^([A-Za-z_-]+):\s*(.*)$/)
+    body = m[2] ?? ''
+    for (const line of (m[1] ?? '').split('\n')) {
+      const c = line.match(/^([A-Za-z_-]+):\s*(.*)$/)
       if (!c?.[1]) continue
       let v = (c[2] ?? '').trim()
       if (/^".*"$/.test(v)) v = v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\')
       else if (/^'.*'$/.test(v)) v = v.slice(1, -1).replace(/''/g, "'")
-      campos[c[1].toLowerCase()] = v
+      fields[c[1].toLowerCase()] = v
     }
   }
-  corpo = corpo.trim()
-  const h1 = corpo.match(/^#\s+(.+)\n?/)
-  const titulo = umaLinha(h1?.[1] ?? campos.name ?? 'Imported skill').slice(0, 120)
-  const instrucao = (h1 ? corpo.slice(h1[0].length) : corpo).trim()
-  const nome = nomeDeSkill(campos.name ?? titulo)
-  if (!nome) throw new Error('the skill has no name')
-  if (!instrucao) throw new Error('the skill has no instructions')
+  body = body.trim()
+  const h1 = body.match(/^#\s+(.+)\n?/)
+  const title = singleLine(h1?.[1] ?? fields.name ?? 'Imported skill').slice(0, 120)
+  const instruction = (h1 ? body.slice(h1[0].length) : body).trim()
+  const name = skillName(fields.name ?? title)
+  if (!name) throw new Error('the skill has no name')
+  if (!instruction) throw new Error('the skill has no instructions')
   return {
-    nome: nome.slice(0, 60),
-    titulo,
-    descricao: umaLinha(campos.description ?? '').slice(0, 300),
-    instrucao: instrucao.slice(0, 20_000),
+    nome: name.slice(0, 60),
+    titulo: title,
+    descricao: singleLine(fields.description ?? '').slice(0, 300),
+    instrucao: instruction.slice(0, 20_000),
   }
 }

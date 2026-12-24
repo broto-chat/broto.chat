@@ -1,44 +1,44 @@
-import type { EstadoExecucao } from './execucao'
 import type { Id } from './id'
+import type { RunState } from './run'
 
-export type EstadoTarefa = 'todo' | 'doing' | 'review' | 'done'
+export type TaskState = 'todo' | 'doing' | 'review' | 'done'
 
-export interface Tarefa {
+export interface Task {
   id: Id
   workspaceId: Id
   numero: number
   titulo: string
   descricao: string
-  estado: EstadoTarefa
+  estado: TaskState
   agenteId: Id | null
   criadaPor: Id | null
   conversaId: Id | null
   prazo: number | null
-  prioridade: Prioridade
+  prioridade: Priority
   arquivada: boolean
-  comentarios: ComentarioTarefa[]
-  plano: ItemPlano[]
-  progresso: RegistroProgresso[]
-  provas: ProvaTarefa[]
+  comentarios: TaskComment[]
+  plano: TaskPlanItem[]
+  progresso: ProgressRecord[]
+  provas: TaskProof[]
   continuar: boolean
   voltas: number
   criadoEm: number
   atualizadoEm: number
 }
 
-export interface ItemPlano {
+export interface TaskPlanItem {
   id: Id
   texto: string
   feito: boolean
   verificacao: string
 }
 
-export interface RegistroProgresso {
+export interface ProgressRecord {
   em: number
   texto: string
 }
 
-export interface ProvaTarefa {
+export interface TaskProof {
   id: Id
   tipo: 'imagem' | 'video' | 'estados' | 'saida'
   titulo: string
@@ -48,31 +48,31 @@ export interface ProvaTarefa {
   em: number
 }
 
-export interface TransicaoEstado {
+export interface StateTransition {
   de: string
   para: string
   acao: string
 }
 
-export function leEstados(texto: string): { transicoes: TransicaoEstado[]; erros: string[] } {
-  const transicoes: TransicaoEstado[] = []
-  const erros: string[] = []
-  texto.split('\n').forEach((bruta, i) => {
-    const l = bruta.trim()
+export function readStates(text: string): { transicoes: StateTransition[]; erros: string[] } {
+  const transitions: StateTransition[] = []
+  const errors: string[] = []
+  text.split('\n').forEach((raw, i) => {
+    const l = raw.trim()
     if (!l) return
-    const seta = l.indexOf('->')
-    const de = seta > 0 ? l.slice(0, seta).trim() : ''
-    const resto = seta > 0 ? l.slice(seta + 2) : ''
-    const doisPontos = resto.indexOf(':')
-    const para = (doisPontos >= 0 ? resto.slice(0, doisPontos) : resto).trim()
-    const acao = doisPontos >= 0 ? resto.slice(doisPontos + 1).trim() : ''
-    if (!de || !para) erros.push(`line ${i + 1}: use "from -> to: action"`)
-    else transicoes.push({ de, para, acao })
+    const arrow = l.indexOf('->')
+    const ofOf = arrow > 0 ? l.slice(0, arrow).trim() : ''
+    const rest = arrow > 0 ? l.slice(arrow + 2) : ''
+    const colon = rest.indexOf(':')
+    const target = (colon >= 0 ? rest.slice(0, colon) : rest).trim()
+    const action = colon >= 0 ? rest.slice(colon + 1).trim() : ''
+    if (!ofOf || !target) errors.push(`line ${i + 1}: use "from -> to: action"`)
+    else transitions.push({ de: ofOf, para: target, acao: action })
   })
-  return { transicoes, erros }
+  return { transicoes: transitions, erros: errors }
 }
 
-export interface Efeito {
+export interface Effect {
   id: Id
   execucaoId: Id
   chamadaId: string
@@ -83,25 +83,25 @@ export interface Efeito {
   atualizadoEm: number
 }
 
-export function mesmaLembranca(a: string, b: string) {
-  const norma = (t: string) =>
+export function sameMemory(a: string, b: string) {
+  const norm = (t: string) =>
     t
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, ' ')
       .trim()
-  const x = norma(a)
-  const y = norma(b)
+  const x = norm(a)
+  const y = norm(b)
   if (!x || !y) return false
   return x === y || (Math.min(x.length, y.length) >= 12 && (x.includes(y) || y.includes(x)))
 }
 
-export const MAX_VOLTAS_TAREFA = 8
+export const MAX_TASK_ROUNDS = 8
 
-export type Prioridade = 'low' | 'normal' | 'high'
+export type Priority = 'low' | 'normal' | 'high'
 
-export interface ComentarioTarefa {
+export interface TaskComment {
   id: Id
   autorTipo: 'person' | 'agent'
   autorId: Id | null
@@ -109,7 +109,7 @@ export interface ComentarioTarefa {
   em: number
 }
 
-export interface Rotina {
+export interface Routine {
   id: Id
   workspaceId: Id
   agenteId: Id
@@ -120,14 +120,14 @@ export interface Rotina {
   ativa: boolean
   proximaEm: number | null
   ultimaEm: number | null
-  ultimoEstado: EstadoExecucao | null
+  ultimoEstado: RunState | null
   gatilho: 'schedule' | 'webhook' | 'github'
   token: string | null
   temEndereco: boolean
   criadoEm: number
 }
 
-export interface Entrega {
+export interface Delivery {
   id: Id
   workspaceId: Id
   agenteId: Id

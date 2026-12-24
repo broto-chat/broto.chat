@@ -1,9 +1,9 @@
-import type { OpcoesBusca } from './codigo'
+import type { SearchOptions } from './code'
 import type { Id } from './id'
 
-export const VERSAO_PROTOCOLO = 1
+export const PROTOCOL_VERSION = 1
 
-export type Ordem =
+export type Order =
   | {
       tipo: 'exec'
       agente: Id
@@ -68,22 +68,22 @@ export type Ordem =
       | { acao: 'ler'; caminho: string }
       | { acao: 'escrever'; caminho: string; base64: string }
       | { acao: 'existe'; caminho: string }
-      | ({ acao: 'buscar'; caminho: string } & OpcoesBusca)
+      | ({ acao: 'buscar'; caminho: string } & SearchOptions)
       | { acao: 'achar'; caminho: string; padrao: string }
     ))
   | { tipo: 'saude' }
   | { tipo: 'reinicia' }
 
-export interface ArquivoBaixado {
+export interface DownloadedFile {
   nome: string
   tamanho: number
   em: number
 }
 
-export type RespostaBaixados = { arquivos: ArquivoBaixado[] }
-export type RespostaBaixado = ArquivoBaixado & { base64: string }
+export type DownloadedFilesResponse = { arquivos: DownloadedFile[] }
+export type DownloadedFileResponse = DownloadedFile & { base64: string }
 
-export interface RespostaSaude {
+export interface HealthResponse {
   carga: number
   memoriaUsadaMb: number
   memoriaMb: number
@@ -92,17 +92,17 @@ export interface RespostaSaude {
   telas: number
 }
 
-export interface OrdemRegistrada {
+export interface RegisteredOrder {
   em: number
   agenteId: Id | null
-  tipo: Ordem['tipo']
+  tipo: Order['tipo']
   resumo: string
   ok: boolean
   erro: string | null
   ms: number
 }
 
-export interface RespostaPagina {
+export interface PageResponse {
   feito: string
   pagina: {
     url: string
@@ -113,34 +113,34 @@ export interface RespostaPagina {
   }
 }
 
-export interface RespostaExec {
+export interface ExecResponse {
   saida: string
   codigo: number
   estouro?: 'tempo' | 'saida'
   retrato?: string
 }
-export interface RespostaTela {
+export interface ScreenResponse {
   png: string
   largura: number
   altura: number
 }
 
-export type RespostaMiniatura = { jpg: string; largura: number; altura: number } | null
+export type ThumbnailResponse = { jpg: string; largura: number; altura: number } | null
 
-export type DoServidor =
-  | { t: 'pede'; id: string; ordem: Ordem; nomeAgente?: string }
+export type OfServer =
+  | { t: 'pede'; id: string; ordem: Order; nomeAgente?: string }
   | { t: 'abre-tela'; sessao: string; agente: Id; somenteVer: boolean }
   | { t: 'fecha-tela'; sessao: string }
   | { t: 'tchau'; motivo: string }
   | { t: 'pong'; n: number }
 
-export type DaMaquina =
-  | { t: 'ola'; versao: number; sistema: NonNullable<Maquina['sistema']> }
+export type OfMachine =
+  | { t: 'ola'; versao: number; sistema: NonNullable<Machine['sistema']> }
   | { t: 'resposta'; id: string; ok: boolean; dados?: unknown; erro?: string }
   | { t: 'tela-fechou'; sessao: string }
   | { t: 'ping'; n: number }
 
-export interface Maquina {
+export interface Machine {
   id: Id
   workspaceId: Id
   nome: string
@@ -159,11 +159,11 @@ export interface Maquina {
   ultimoSinal: number | null
   saiuSemAviso: boolean
   erro: string | null
-  nuvem: NuvemDaMaquina | null
+  nuvem: MachineCloud | null
   criadoEm: number
 }
 
-export interface NuvemDaMaquina {
+export interface MachineCloud {
   provedor: 'digitalocean' | 'hetzner'
   idExterno: string
   regiao: string
@@ -171,20 +171,20 @@ export interface NuvemDaMaquina {
   ip: string | null
 }
 
-export interface DevolucaoTela {
+export interface ScreenReturn {
   pessoaId: Id | null
   em: number
 }
 
-export interface EstadoTela {
+export interface ScreenState {
   maquinaId: Id
   agenteId: Id
   assumidaPor: Id | null
   assistindo: number
-  devolucao?: DevolucaoTela | null
+  devolucao?: ScreenReturn | null
 }
 
-export interface UsoDaTelaVisto {
+export interface SeenScreenUsage {
   conversaId: Id | null
   conversaTitulo?: string
   agenteId: Id
@@ -192,10 +192,10 @@ export interface UsoDaTelaVisto {
   acoes: number
 }
 
-export interface UsosDaTelaVistos {
+export interface SeenScreenUsages {
   agora: number
   janelaMs: number
-  atual: UsoDaTelaVisto | null
-  ultimo: UsoDaTelaVisto | null
-  recentes: UsoDaTelaVisto[]
+  atual: SeenScreenUsage | null
+  ultimo: SeenScreenUsage | null
+  recentes: SeenScreenUsage[]
 }

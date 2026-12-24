@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import type { Agente } from './agente'
-import type { Execucao } from './execucao'
-import { montaOperacao, prioridadeDe } from './operacao'
+import type { Agent } from './agent'
+import { buildOperation, priorityOf } from './operation'
+import type { Run } from './run'
 
-const ag = (id: string, nome: string) =>
-  ({ id, nome, cor: 'ouro', estado: 'idle', atividade: '', arquivado: false }) as Agente
-const ex = (id: string, agenteId: string, estado: Execucao['estado'], extra: Partial<Execucao> = {}) =>
+const agentEntry = (id: string, name: string) =>
+  ({ id, nome: name, cor: 'ouro', estado: 'idle', atividade: '', arquivado: false }) as Agent
+const ex = (id: string, agentId: string, state: Run['estado'], extra: Partial<Run> = {}) =>
   ({
     id,
-    agenteId,
-    estado,
+    agenteId: agentId,
+    estado: state,
     titulo: id,
     criadoEm: 1000,
     atualizadoEm: 2000,
@@ -17,22 +17,20 @@ const ex = (id: string, agenteId: string, estado: Execucao['estado'], extra: Par
     tarefaId: null,
     rotinaId: null,
     ...extra,
-  }) as Execucao
+  }) as Run
 
 describe('operations panel', () => {
   test('priority follows the database queue', () => {
-    expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null })).toBe('conversa')
-    expect(prioridadeDe({ conversaId: 'c', tarefaId: null, rotinaId: null, segundoPlano: true })).toBe(
-      'outro',
-    )
-    expect(prioridadeDe({ conversaId: 'c', tarefaId: 't', rotinaId: null })).toBe('tarefa')
-    expect(prioridadeDe({ conversaId: null, tarefaId: null, rotinaId: 'r' })).toBe('outro')
+    expect(priorityOf({ conversaId: 'c', tarefaId: null, rotinaId: null })).toBe('conversa')
+    expect(priorityOf({ conversaId: 'c', tarefaId: null, rotinaId: null, segundoPlano: true })).toBe('outro')
+    expect(priorityOf({ conversaId: 'c', tarefaId: 't', rotinaId: null })).toBe('tarefa')
+    expect(priorityOf({ conversaId: null, tarefaId: null, rotinaId: 'r' })).toBe('outro')
   })
 
   test('counts, sorts the queue and puts whoever is working on top', () => {
-    const p = montaOperacao({
+    const p = buildOperation({
       capacidade: 16,
-      agentes: [ag('a', 'Ana'), ag('b', 'Bia'), ag('c', 'Caio')],
+      agentes: [agentEntry('a', 'Ana'), agentEntry('b', 'Bia'), agentEntry('c', 'Caio')],
       ativas: [
         ex('r1', 'b', 'running'),
         ex('f-rotina', 'a', 'queued', { rotinaId: 'r', criadoEm: 10 }),
@@ -73,26 +71,26 @@ describe('operations panel', () => {
   })
 
   test('the contract rules per project: the current one, the first and the last of each day', () => {
-    const DIA = 86_400_000
-    const p = montaOperacao({
+    const DAY = 86_400_000
+    const p = buildOperation({
       capacidade: 1,
       agentes: [],
       ativas: [],
       terminadas: [],
       verificacoes: [
-        { criadoEm: 20 * DIA + 5, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 9 } },
-        { criadoEm: 2 * DIA + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 6 } },
-        { criadoEm: 20 * DIA + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 8 } },
-        { criadoEm: 2 * DIA + 9, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 7 } },
-        { criadoEm: 21 * DIA, dados: { repositorio: 'time/app', ok: true } },
+        { criadoEm: 20 * DAY + 5, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 9 } },
+        { criadoEm: 2 * DAY + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 6 } },
+        { criadoEm: 20 * DAY + 1, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 8 } },
+        { criadoEm: 2 * DAY + 9, dados: { repositorio: 'time/app', ok: true, regrasNoContrato: 7 } },
+        { criadoEm: 21 * DAY, dados: { repositorio: 'time/app', ok: true } },
       ],
     })
     const app = p.projetos[0]
     expect(app?.regras).toBe(9)
     expect(app?.regrasNoInicio).toBe(6)
     expect(app?.evolucaoDasRegras).toEqual([
-      { dia: 2 * DIA, regras: 7 },
-      { dia: 20 * DIA, regras: 9 },
+      { dia: 2 * DAY, regras: 7 },
+      { dia: 20 * DAY, regras: 9 },
     ])
     expect(app?.verificacoes).toBe(5)
   })

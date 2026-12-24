@@ -1,4 +1,4 @@
-import type { Agente, Execucao, Parte, Participante } from '@broto/tipos'
+import type { Agent, Part, Participant, Run } from '@broto/tipos'
 import {
   criaConexao,
   criaConversa,
@@ -29,7 +29,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
       ag.acessos[`app:${github.id}`] = ag === bia ? 'ler' : 'escrever'
   }
 
-  const todos: Participante[] = pessoas.map((p) => ({ tipo: 'person', id: p.id }))
+  const todos: Participant[] = pessoas.map((p) => ({ tipo: 'person', id: p.id }))
   const geral = criaConversa(
     'channel',
     'general',
@@ -59,10 +59,10 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
 
   const m = (
     conversaId: string,
-    autor: PessoaD | Agente,
+    autor: PessoaD | Agent,
     texto: string,
     atras: number,
-    extra: { partes?: Parte[]; threadId?: string } = {},
+    extra: { partes?: Part[]; threadId?: string } = {},
   ) =>
     criaMensagem({
       conversaId,
@@ -73,7 +73,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
       partes: extra.partes ?? [],
       threadId: extra.threadId ?? null,
     })
-  const passos = (atras: number, ...t: string[]): Parte => ({
+  const passos = (atras: number, ...t: string[]): Part => ({
     tipo: 'steps',
     itens: t.map((x, i) => ({ texto: x, estado: 'feito', em: t0 - atras + i * 4000 })),
   })
@@ -107,10 +107,10 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
   )
 
   const historico = (
-    a: Agente,
+    a: Agent,
     titulo: string,
     atras: number,
-    estado: Execucao['estado'] = 'ready',
+    estado: Run['estado'] = 'ready',
     conversaId: string | null = null,
   ) => {
     const e = criaExecucao({ agenteId: a.id, pedido: titulo, titulo, conversaId, criadoEm: t0 - atras })
@@ -188,7 +188,7 @@ export function semeiaConversas({ ana, bia, max, rui, seiva, t0, teo }: ReturnTy
     null,
   )
   custos.criadoEm = t0 - 1 * DIA - 5 * HORA
-  const antigas: [Agente, string, string, string, number][] = [
+  const antigas: [Agent, string, string, string, number][] = [
     [
       ana,
       'research/competitors.md',

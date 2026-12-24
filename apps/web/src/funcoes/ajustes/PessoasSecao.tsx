@@ -1,4 +1,4 @@
-import { type Cargo, type Convite, ESCOPOS, type Escopo } from '@broto/tipos'
+import { type Invite, type Role, SCOPES, type Scope } from '@broto/tipos'
 import { useState } from 'react'
 import { api, type Membro } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -12,7 +12,7 @@ import { Icone } from '../../primitivas/Icone'
 import { Confirma, Modal } from '../../primitivas/Modal'
 import { AvatarPessoa } from './Conta'
 
-export const CARGOS: Record<Cargo, Chave> = {
+export const CARGOS: Record<Role, Chave> = {
   owner: 'settings.roles.owner.name',
   admin: 'settings.roles.admin.name',
   member: 'settings.people.role.member',
@@ -23,7 +23,7 @@ export function PessoasSecao() {
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa)
-  const [dados, setDados] = useState<{ membros: Membro[]; convites: Convite[]; email: boolean } | null>(null)
+  const [dados, setDados] = useState<{ membros: Membro[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
   const [cargo, setCargo] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
@@ -148,7 +148,7 @@ export function PessoasSecao() {
               setErro((x as Error).message)
             }
           }}
-          opcoes={ESCOPOS.map((e) => ({ valor: e.id, texto: e.nome }))}
+          opcoes={SCOPES.map((e) => ({ valor: e.id, texto: e.nome }))}
         />
       </section>
       <section className="grupo-ajustes">
@@ -194,11 +194,11 @@ export function PessoasSecao() {
                     {textoVisao(t, m, painel.workspace.ajustes.visibilidade, painel.setores)}
                   </button>
                   {meuCargo === 'owner' && !souEu ? (
-                    <Escolha<Cargo>
+                    <Escolha<Role>
                       rotulo={t('settings.people.roleOf', { nome: m.nome })}
                       tamanho="p"
                       valor={m.cargo}
-                      opcoes={(Object.entries(CARGOS) as [Cargo, Chave][]).map(([k, v]) => ({
+                      opcoes={(Object.entries(CARGOS) as [Role, Chave][]).map(([k, v]) => ({
                         valor: k,
                         rotulo: t(v),
                       }))}
@@ -331,12 +331,12 @@ export function PessoasSecao() {
   )
 }
 
-const nomeEscopo = (e: Escopo) => ESCOPOS.find((x) => x.id === e)?.nome ?? e
+const nomeEscopo = (e: Scope) => SCOPES.find((x) => x.id === e)?.nome ?? e
 
 function textoVisao(
   t: ReturnType<typeof useT>['t'],
   m: Membro,
-  padrao: Escopo,
+  padrao: Scope,
   setores: { id: string; nome: string }[],
 ) {
   if (m.cargo !== 'member') return t('settings.people.view.all')
@@ -350,7 +350,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [escopo, setEscopo] = useState<Escopo | 'padrao'>(m.escopo ?? 'padrao')
+  const [escopo, setEscopo] = useState<Scope | 'padrao'>(m.escopo ?? 'padrao')
   const [setores, setSetores] = useState<string[]>(m.setores)
   const [erro, setErro] = useState('')
   if (!painel) return null
@@ -381,7 +381,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
         </>
       }
     >
-      <Escolha<Escopo | 'padrao'>
+      <Escolha<Scope | 'padrao'>
         rotulo={t('settings.people.view.scope')}
         cheia
         valor={escopo}
@@ -391,7 +391,7 @@ function VisaoPessoa({ membro: m, fecha }: { membro: Membro; fecha: () => void }
             valor: 'padrao',
             rotulo: t('settings.people.view.workspaceDefault', { escopo: nomeEscopo(padrao).toLowerCase() }),
           },
-          ...ESCOPOS.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
+          ...SCOPES.map((e) => ({ valor: e.id, rotulo: e.nome, sub: e.descricao })),
         ]}
       />
       <p className="secao-titulo">{t('settings.people.view.sectors')}</p>

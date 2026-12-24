@@ -1,55 +1,55 @@
 import type { Id } from './id'
 
-export const MAX_CADEIA = 6
+export const MAX_CHAIN = 6
 
-export function marcadosNoTexto(texto: string, agentes: { id: Id; nome: string }[]): Id[] {
-  const achados: Id[] = []
-  const baixo = texto.toLowerCase()
-  for (const a of agentes) {
-    const nome = a.nome.toLowerCase()
-    if (!nome) continue
-    const esc = nome.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const fim = '(?![\\p{L}\\d_-])'
-    const comArroba = new RegExp(`(^|[^\\p{L}\\d_.])@${esc}${fim}`, 'u')
-    const noComeco = new RegExp(`(^|\\n)\\s*((oi|ei|olá|ola|e aí|e ai|hi|hey|hello),?\\s+)?${esc}${fim}`, 'u')
-    const chamado = new RegExp(`(^|[^\\p{L}\\d_@-])${esc}\\s*[,:]`, 'u')
-    if (comArroba.test(baixo) || noComeco.test(baixo) || chamado.test(baixo)) achados.push(a.id)
+export function textMarked(text: string, agents: { id: Id; nome: string }[]): Id[] {
+  const findings: Id[] = []
+  const low = text.toLowerCase()
+  for (const a of agents) {
+    const name = a.nome.toLowerCase()
+    if (!name) continue
+    const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const end = '(?![\\p{L}\\d_-])'
+    const withAt = new RegExp(`(^|[^\\p{L}\\d_.])@${esc}${end}`, 'u')
+    const inStart = new RegExp(`(^|\\n)\\s*((oi|ei|olá|ola|e aí|e ai|hi|hey|hello),?\\s+)?${esc}${end}`, 'u')
+    const called = new RegExp(`(^|[^\\p{L}\\d_@-])${esc}\\s*[,:]`, 'u')
+    if (withAt.test(low) || inStart.test(low) || called.test(low)) findings.push(a.id)
   }
-  return achados
+  return findings
 }
 
-export interface MensagemDoCanal {
+export interface ChannelMessage {
   autorTipo: 'person' | 'agent' | 'integration' | 'system'
   autorId: Id | null
   criadoEm: number
 }
 
-export function quemRespondeSemMarca(d: {
+export function whoReplyWithoutMark(d: {
   agora: number
   agentesDoCanal: Id[]
-  thread: MensagemDoCanal[]
-  canal: MensagemDoCanal[]
+  thread: ChannelMessage[]
+  canal: ChannelMessage[]
   janelaMs?: number
 }): Id | null {
-  const noCanal = new Set(d.agentesDoCanal)
-  const ultimoAgente = (ms: MensagemDoCanal[], desde: number) =>
+  const inChannel = new Set(d.agentesDoCanal)
+  const lastAgent = (ms: ChannelMessage[], since: number) =>
     [...ms]
       .reverse()
-      .find((m) => m.autorTipo === 'agent' && m.autorId && noCanal.has(m.autorId) && m.criadoEm >= desde)
+      .find((m) => m.autorTipo === 'agent' && m.autorId && inChannel.has(m.autorId) && m.criadoEm >= since)
       ?.autorId ?? null
-  const daThread = ultimoAgente(d.thread, 0)
-  if (daThread) return daThread
-  const recente = ultimoAgente(d.canal, d.agora - (d.janelaMs ?? 3 * 3_600_000))
-  if (recente) return recente
+  const ofThread = lastAgent(d.thread, 0)
+  if (ofThread) return ofThread
+  const recent = lastAgent(d.canal, d.agora - (d.janelaMs ?? 3 * 3_600_000))
+  if (recent) return recent
   return d.agentesDoCanal.length === 1 ? (d.agentesDoCanal[0] as Id) : null
 }
 
-export function profundidadeDaChave(chave: string | null | undefined): number {
-  const m = /^(fala|marca):[^:]+:[^:]+:(\d+)$/.exec(chave ?? '')
-  return m ? Number(m[2]) : chave?.startsWith('fala:') ? 1 : 0
+export function keyDepth(key: string | null | undefined): number {
+  const m = /^(fala|marca):[^:]+:[^:]+:(\d+)$/.exec(key ?? '')
+  return m ? Number(m[2]) : key?.startsWith('fala:') ? 1 : 0
 }
 
-const palavras = (t: string) =>
+const words = (t: string) =>
   new Set(
     t
       .toLowerCase()
@@ -59,21 +59,21 @@ const palavras = (t: string) =>
       .filter((p) => p.length > 2),
   )
 
-export function quaseIgual(a: string, b: string, limite = 0.5): boolean {
-  const x = palavras(a)
-  const y = palavras(b)
+export function equalAlmost(a: string, b: string, limit = 0.5): boolean {
+  const x = words(a)
+  const y = words(b)
   if (!x.size || !y.size) return false
-  let comum = 0
-  for (const p of x) if (y.has(p)) comum++
-  return comum / (x.size + y.size - comum) >= limite
+  let common = 0
+  for (const p of x) if (y.has(p)) common++
+  return common / (x.size + y.size - common) >= limit
 }
 
-export function prometeuVoltar(texto: string): number | null {
-  const t = texto.toLowerCase()
-  const promessa =
+export function promisedReturn(text: string): number | null {
+  const t = text.toLowerCase()
+  const promise =
     /(volto a (olhar|conferir|ver|checar)|volto (aqui|nisso|daqui)|te (conto|aviso|falo)|(aviso|conto|retorno) (quando|assim que|em seguida|daqui)|assim que (ele|ela|eles|elas|o \p{L}+|a \p{L}+) (responder|terminar|voltar)|confiro de novo|vou conferir de novo|olho de novo|sigo quando|continuo quando|quando (terminar|terminarem|acabar|acabarem)|aguardando (o fim|terminar|acabar)|i'?ll (check|look) (back|again|in)|i will (check|look) (back|again)|i'?ll (get|come) back|will (report|get) back|once (it|they|he|she) (finish|finishes|finished|responds?|replies)|when (it|they) (finish|finishes)|waiting (for (it|them) )?to finish)/u
-  if (!promessa.test(t)) return null
-  const numeros: Record<string, number> = {
+  if (!promise.test(t)) return null
+  const numbers: Record<string, number> = {
     uma: 1,
     um: 1,
     duas: 2,
@@ -95,7 +95,7 @@ export function prometeuVoltar(texto: string): number | null {
       t,
     )
   if (m) {
-    const n = Number(m[1]) || numeros[m[1] as string] || 1
+    const n = Number(m[1]) || numbers[m[1] as string] || 1
     return Math.round(Math.min(24 * 60, m[2]?.startsWith('h') ? n * 60 : n))
   }
   return 30

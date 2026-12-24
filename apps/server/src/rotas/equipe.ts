@@ -1,19 +1,19 @@
 import {
-  type Agente,
-  type CargoTime,
-  CORES_BROTO,
-  type Conversa,
-  criaCiclo,
-  gerenciaAgente,
-  IDS_DE_PROVEDOR,
+  type Agent,
+  ALL_PERMISSIONS,
+  BROTO_COLORS,
+  type Conversation,
+  createCycle,
+  type Department,
   type Id,
-  inicioDoMes,
-  limiteDe,
-  PERMISSOES,
-  type Permissao,
-  type Setor,
-  somaUsoPorPessoa,
-  TODAS_PERMISSOES,
+  limitOf,
+  manageAgent,
+  monthStart,
+  PERMISSIONS,
+  type Permission,
+  PROVIDER_IDS,
+  type TeamRole,
+  usageSumByPerson,
   type Workspace,
 } from '@broto/tipos'
 import type { Context } from 'hono'
@@ -37,25 +37,25 @@ export function rotas({
 }: Contexto) {
   const esquemaSetor = z.object({
     nome: z.string().trim().min(1).max(40),
-    cor: z.enum(CORES_BROTO).default('violet'),
+    cor: z.enum(BROTO_COLORS).default('violet'),
     responsavelId: z.string().nullable().optional(),
     substitutoId: z.string().nullable().optional(),
     supervisorId: z.string().nullable().optional(),
     autonomia: esquemaPolitica.optional(),
   })
 
-  const exigeSetor = (c: Context<{ Variables: Vars }>, s: Setor | null) => {
+  const exigeSetor = (c: Context<{ Variables: Vars }>, s: Department | null) => {
     if (permissoes(c).has('equipe.organizar')) return
     if (s && (s.responsavelId === c.get('pessoa').id || s.substitutoId === c.get('pessoa').id)) return
     exige(c, 'equipe.organizar')
   }
 
-  const aplicaSupervisor = (ws: Workspace, s: Setor, antes: Id | null) => {
+  const aplicaSupervisor = (ws: Workspace, s: Department, antes: Id | null) => {
     for (const a of db.agentes(ws.id)) {
       if (a.setorId !== s.id) continue
       let respondeA = a.respondeA
       if (antes && respondeA === antes) respondeA = null
-      if (s.supervisorId && a.id !== s.supervisorId && !criaCiclo(a.id, s.supervisorId, db.agentes(ws.id)))
+      if (s.supervisorId && a.id !== s.supervisorId && !createCycle(a.id, s.supervisorId, db.agentes(ws.id)))
         respondeA = s.supervisorId
       if (respondeA !== a.respondeA) {
         const novo = db.atualizaAgente(a.id, { respondeA })
@@ -118,7 +118,7 @@ export function rotas({
       if (id && !db.membro(ws.id, id)) throw new ErroPedido(400, 'That person is not on the team.')
     }
     if (b.supervisorId) doWs(db.agente(b.supervisorId), ws)
-    const novo = db.atualizaSetor(s.id, b) as Setor
+    const novo = db.atualizaSetor(s.id, b) as Department
     registraMudancaDaTela(c, {
       alvoTipo: 'setor',
       alvoId: s.id,
@@ -200,7 +200,7 @@ export function rotas({
               setorId: z.string().nullable().optional(),
               responsavelId: z.string().nullable().optional(),
               respondeA: z.string().nullable().optional(),
-              provedor: z.enum(IDS_DE_PROVEDOR).optional(),
+              provedor: z.enum(PROVIDER_IDS).optional(),
               modelo: z.string().trim().min(1).max(120).optional(),
               pausado: z.boolean().optional(),
             }),
@@ -209,13 +209,13 @@ export function rotas({
           .max(500),
       }),
     )
-    const feitos: Agente[] = []
+    const feitos: Agent[] = []
     const recusados: { id: Id; nome: string; motivo: string }[] = []
     const perms = permissoes(c)
     for (const { id, ...m } of b.itens) {
       const a = db.agente(id)
       if (a?.workspaceId !== ws.id) continue
-      if (!gerenciaAgente(c.get('pessoa').id, a, perms)) {
+      if (!manageAgent(c.get('pessoa').id, a, perms)) {
         recusados.push({ id, nome: a.nome, motivo: tr(c, 'only whoever manages it can change this') })
         continue
       }
@@ -226,7 +226,7 @@ export function rotas({
         recusados.push({ id, nome: a.nome, motivo: (e as Error).message })
         continue
       }
-      const novo = db.atualizaAgente(a.id, m) as Agente
+      const novo = db.atualizaAgente(a.id, m) as Agent
       feitos.push(novo)
       avisa(ws.id, { tipo: 'agente', agente: novo })
     }
@@ -247,19 +247,19 @@ export function rotas({
 
   const esquemaCargo = z.object({
     nome: z.string().trim().min(1).max(40),
-    cor: z.enum(CORES_BROTO).default('bleu'),
+    cor: z.enum(BROTO_COLORS).default('bleu'),
     descricao: z.string().max(200).default(''),
-    permissoes: z.array(z.enum(TODAS_PERMISSOES as [Permissao, ...Permissao[]])).default([]),
+    permissoes: z.array(z.enum(ALL_PERMISSIONS as [Permission, ...Permission[]])).default([]),
   })
   const exigeDarPermissoes = (
     c: Context<{ Variables: Vars }>,
-    novas: Permissao[],
-    antes: Permissao[] = [],
+    novas: Permission[],
+    antes: Permission[] = [],
   ) => {
     const meus = permissoes(c)
     const falta = novas.filter((p) => !antes.includes(p) && !meus.has(p))
     if (falta.length) {
-      const nomes = falta.map((p) => PERMISSOES.find((x) => x.id === p)?.titulo.toLowerCase()).join(', ')
+      const nomes = falta.map((p) => PERMISSIONS.find((x) => x.id === p)?.titulo.toLowerCase()).join(', ')
       throw new ErroPedido(403, 'You cannot grant what you do not have: {permissions}.', {
         permissions: nomes,
       })
@@ -309,7 +309,7 @@ export function rotas({
     )
       throw new ErroPedido(409, 'The role {name} already exists.', { name: b.nome })
     if (b.permissoes) exigeDarPermissoes(c, b.permissoes, ct.permissoes)
-    const novo = db.atualizaCargoTime(ct.id, b) as CargoTime
+    const novo = db.atualizaCargoTime(ct.id, b) as TeamRole
     registraMudancaDaTela(c, {
       alvoTipo: 'cargo',
       alvoId: ct.id,
@@ -398,7 +398,7 @@ export function rotas({
     )
     const a = doWs(db.agente(b.agenteId), ws)
     const perms = permissoes(c)
-    if (!gerenciaAgente(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
+    if (!manageAgent(c.get('pessoa').id, a, perms) && !perms.has('canais.gerenciar'))
       throw new ErroPedido(403, 'Only whoever manages {agent} can change its channels.', { agent: a.nome })
     const de = b.de ? doWs(db.conversa(b.de), ws) : null
     const para = b.para ? doWs(db.conversa(b.para), ws) : null
@@ -420,7 +420,7 @@ export function rotas({
       dados: { agenteId: a.id, de: de?.id ?? null, para: para?.id ?? null },
     })
     for (const x of [de, para])
-      if (x) avisa(ws.id, { tipo: 'conversa', conversa: db.conversa(x.id) as Conversa })
+      if (x) avisa(ws.id, { tipo: 'conversa', conversa: db.conversa(x.id) as Conversation })
     return c.json({ ok: true })
   })
 
@@ -428,17 +428,17 @@ export function rotas({
     const ws = c.get('workspace')
     const p = c.get('pessoa')
     const dias = Number(c.req.query('dias') ?? 0)
-    const desde = dias > 0 ? Date.now() - Math.min(365, dias) * 86_400_000 : inicioDoMes()
+    const desde = dias > 0 ? Date.now() - Math.min(365, dias) * 86_400_000 : monthStart()
     const todos = permissoes(c).has('custos.ver')
     const membros = db.membros(ws.id)
     const agentes = db.agentes(ws.id, true)
-    const somados = somaUsoPorPessoa(db.execucoesDesde(ws.id, desde), precoDe(ws), donoDe)
-    const mesAtual = somaUsoPorPessoa(db.execucoesDesde(ws.id, inicioDoMes()), precoDe(ws), donoDe)
+    const somados = usageSumByPerson(db.execucoesDesde(ws.id, desde), precoDe(ws), donoDe)
+    const mesAtual = usageSumByPerson(db.execucoesDesde(ws.id, monthStart()), precoDe(ws), donoDe)
     const pessoas = membros
       .filter((m) => todos || m.id === p.id)
       .map((m) => {
         const u = somados.find((x) => x.pessoaId === m.id)
-        const lim = limiteDe(m, ws.ajustes.limites)
+        const lim = limitOf(m, ws.ajustes.limites)
         return {
           pessoaId: m.id,
           pedidos: u?.pedidos ?? 0,

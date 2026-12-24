@@ -1,5 +1,5 @@
-import type { Idioma } from '@broto/tipos'
-import { horaNoFuso, NOME_CAMPO, quandoNoFuso } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/tipos'
+import { FIELD_NAME, timezoneHour, timezoneWhen } from '@broto/tipos'
 import { tradutorNucleo } from '../catalogos/nucleo'
 import type { Chamada } from '../historico'
 
@@ -9,10 +9,10 @@ export function rotuloMotor(execucaoId: string, etapa?: string): string {
 
 export const agora = () => Date.now()
 
-export function quandoNoIdioma(ms: number, fuso: string, idioma?: Idioma) {
+export function quandoNoIdioma(ms: number, fuso: string, idioma?: WorkspaceLanguage) {
   const { t } = tradutorNucleo(idioma)
-  const base = quandoNoFuso(ms, fuso)
-  const hora = horaNoFuso(ms, fuso)
+  const base = timezoneWhen(ms, fuso)
+  const hora = timezoneHour(ms, fuso)
   if (!base.includes(' às ')) return t('quando.hoje', { hora })
   if (base.startsWith('amanhã')) return t('quando.amanha', { hora })
   return t('quando.data', { data: base.split(' às ')[0] ?? '', hora })
@@ -23,7 +23,7 @@ export const SILENCIO_ANTIGO = '[[silencio]]'
 export const temSilencio = (t: string) => t.includes(SILENCIO) || t.includes(SILENCIO_ANTIGO)
 export const semSilencio = (t: string) => t.replaceAll(SILENCIO, '').replaceAll(SILENCIO_ANTIGO, '')
 
-function valorDoResumo(v: unknown, idioma: Idioma | undefined, nivel = 0): string {
+function valorDoResumo(v: unknown, idioma: WorkspaceLanguage | undefined, nivel = 0): string {
   if (v === null || v === undefined || v === '') return '—'
   if (typeof v === 'boolean') return tradutorNucleo(idioma).t(v ? 'resumo.sim' : 'resumo.nao')
   if (typeof v === 'string') return v.length > 120 ? `${v.slice(0, 120)}…` : v
@@ -33,14 +33,14 @@ function valorDoResumo(v: unknown, idioma: Idioma | undefined, nivel = 0): strin
     const campos = Object.entries(v as Record<string, unknown>).filter(([, x]) => x !== undefined)
     if (!campos.length) return '—'
     const texto = campos
-      .map(([k, x]) => `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(x, idioma, nivel + 1)}`)
+      .map(([k, x]) => `${FIELD_NAME[k] ?? k}: ${valorDoResumo(x, idioma, nivel + 1)}`)
       .join('; ')
     return nivel > 0 ? `(${texto})` : texto
   }
   return String(v)
 }
 
-export function resumoDe(c: Chamada, idioma?: Idioma) {
+export function resumoDe(c: Chamada, idioma?: WorkspaceLanguage) {
   const a = c.argumentos
   const { t } = tradutorNucleo(idioma)
   if (c.nome === 'rodar_comando') return t('resumo.comando', { comando: String(a.comando ?? '') })
@@ -50,12 +50,12 @@ export function resumoDe(c: Chamada, idioma?: Idioma) {
     .map(([k, v]) =>
       k === 'dados' && v && typeof v === 'object' && !Array.isArray(v)
         ? valorDoResumo(v, idioma)
-        : `${NOME_CAMPO[k] ?? k}: ${valorDoResumo(v, idioma)}`,
+        : `${FIELD_NAME[k] ?? k}: ${valorDoResumo(v, idioma)}`,
     )
     .join(' · ')
 }
 
-export function textoDoPedido(quantos: number, titulo: string, idioma?: Idioma) {
+export function textoDoPedido(quantos: number, titulo: string, idioma?: WorkspaceLanguage) {
   const { t } = tradutorNucleo(idioma)
   let fim = Math.min(titulo.length, 400)
   while (fim > 0 && /[\s.]/.test(titulo[fim - 1] as string)) fim--

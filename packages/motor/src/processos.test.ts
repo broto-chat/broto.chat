@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import { pastaDoAgente } from './ferramentas/comum'
 import { descreveProcesso } from './ferramentas/processos'
@@ -14,14 +14,14 @@ const pastas: string[] = []
 const motores: Motor[] = []
 afterEach(async () => {
   for (const m of motores.splice(0)) {
-    m.processos.encerra()
+    m.processos.end()
     await m.ocioso()
   }
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
 function cena(cofre?: () => Promise<string | null>) {
-  const dir = pastaTemporaria('broto-processos-')
+  const dir = temporaryFolder('broto-processos-')
   pastas.push(dir)
   const db = new Banco(join(dir, 'broto.db'))
   const motor = new Motor({
@@ -115,11 +115,11 @@ describe('processos em segundo plano', () => {
     c.db.atualizaVigia(vigia?.id as string, { proximaEm: 0 })
     const lista = String(await ferramenta('processo_ver').executa(ctx, {}))
     expect(lista).toContain(id)
-    await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, id).saida.includes('5173'))
+    await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, id).saida.includes('5173'))
     const visto = String(await ferramenta('processo_ver').executa(ctx, { id }))
     expect(visto).toContain('5173')
 
-    await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, id).estado !== 'rodando')
+    await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, id).estado !== 'rodando')
     await c.motor.verificaVigias()
     expect(c.recebidos).toHaveLength(1)
     expect(c.recebidos[0]?.chave).toBe(`vigia:${vigia?.id}`)
@@ -198,7 +198,7 @@ describe('processos em segundo plano', () => {
     const [v] = c.db.vigiasDoAgente(c.agente.id, true)
     const id = String(v?.alvo.processo)
     expect(v?.alvo.segredos).toEqual(['API_TOKEN'])
-    await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, id).estado !== 'rodando')
+    await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, id).estado !== 'rodando')
     expect(String(await ferramenta('processo_ver').executa(ctx, { id }))).not.toContain(segredo)
     c.db.atualizaVigia(v?.id as string, { proximaEm: 0 })
     await c.motor.verificaVigias()
@@ -208,7 +208,7 @@ describe('processos em segundo plano', () => {
 
   test('unable to fetch the key again (restart), the output is withheld', async () => {
     const c = cena(async () => null)
-    const p = c.motor.processos.inicia({
+    const p = c.motor.processos.start({
       agente: c.agente.id,
       pasta: c.pasta,
       comando: 'echo vazou-isto',
@@ -227,7 +227,7 @@ describe('processos em segundo plano', () => {
       proximaEm: 0,
       expiraEm: Date.now() + 60_000,
     })
-    await espera(() => c.motor.processos.ve(c.agente.id, c.pasta, p.id).estado !== 'rodando')
+    await espera(() => c.motor.processos.sees(c.agente.id, c.pasta, p.id).estado !== 'rodando')
     await c.motor.verificaVigias()
     expect(c.db.vigia(v.id)?.estado).toBe('fired')
     expect(c.recebidos[0]?.texto).not.toContain('vazou-isto')

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { VERSAO_PROTOCOLO } from '@broto/tipos'
+import { PROTOCOL_VERSION } from '@broto/tipos'
 import { t } from './i18n'
 
 export interface OpcoesAtualiza {
@@ -43,7 +43,7 @@ export async function atualizaPrograma(
     const m = (await r.json()) as { protocolo?: number; sha256?: string }
     if (typeof m.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(m.sha256)) return 'ignorou'
     if (m.sha256 === meu) return 'igual'
-    if (typeof m.protocolo !== 'number' || m.protocolo < VERSAO_PROTOCOLO) return 'ignorou'
+    if (typeof m.protocolo !== 'number' || m.protocolo < PROTOCOL_VERSION) return 'ignorou'
     const tentado = `${op.arquivo}.tentado`
     if (existsSync(tentado) && readFileSync(tentado, 'utf8').trim() === m.sha256) return 'ignorou'
     const p = await busca(`${base}/api/machine/program.js`, {

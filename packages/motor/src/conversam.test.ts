@@ -6,8 +6,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import type { Agente } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Agent } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { FERRAMENTAS } from './ferramentas'
 import type { Ferramenta } from './ferramentas/comum'
 import type { Chamada, Pedido, Provedor, Resposta } from './historico'
@@ -19,10 +19,10 @@ afterEach(() => {
 })
 
 /** Cada agente segue o seu roteiro: uma chamada de ferramenta por volta e, no fim, um texto. */
-function roteiros(por: Record<string, Chamada[]>): (a: Agente) => Provedor {
+function roteiros(por: Record<string, Chamada[]>): (a: Agent) => Provedor {
   const passo = new Map<string, number>()
   const vistos: Record<string, Pedido[]> = {}
-  const f = (a: Agente): Provedor => ({
+  const f = (a: Agent): Provedor => ({
     async responde(p: Pedido): Promise<Resposta> {
       vistos[a.nome] = [...(vistos[a.nome] ?? []), p]
       const i = passo.get(a.nome) ?? 0
@@ -35,7 +35,7 @@ function roteiros(por: Record<string, Chamada[]>): (a: Agente) => Provedor {
 }
 
 function prepara(por: Record<string, Chamada[]>) {
-  const dataDir = pastaTemporaria('broto-conversam-')
+  const dataDir = temporaryFolder('broto-conversam-')
   pastas.push(dataDir)
   const db = new Banco()
   const p = db.criaPessoa('ana@b.c', 'Ana', 'x')

@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import { config, VERSAO, VERSAO_MINIMA_APP } from '@broto/config'
 import { Banco } from '@broto/db'
 import { novoGancho } from '@broto/motor'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-srv-')
+const dir = temporaryFolder('broto-srv-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', CONEXOES_STDIO: 'ligado' })
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -386,7 +386,7 @@ describe('api', () => {
 })
 
 test('with WEB_DIR, an existing file is served as is and any other route gets the SPA index', async () => {
-  const d = pastaTemporaria('broto-spa-')
+  const d = temporaryFolder('broto-spa-')
   const web = join(d, 'web')
   mkdirSync(join(web, 'assets'), { recursive: true })
   writeFileSync(join(web, 'index.html'), '<p>index da spa</p>')

@@ -1,4 +1,4 @@
-import { descreveErro, type Idioma, redige } from '@broto/tipos'
+import { describeError, redact, type WorkspaceLanguage } from '@broto/tipos'
 import { tradutorRaiz } from './catalogos/raiz'
 import { quandoNoIdioma } from './motor/comum'
 
@@ -28,7 +28,7 @@ export class ErroDeConta extends Error {
   }
 }
 
-function quandoDaVolta(ms: number, fuso: string | undefined, idioma?: Idioma): string {
+function quandoDaVolta(ms: number, fuso: string | undefined, idioma?: WorkspaceLanguage): string {
   try {
     return quandoNoIdioma(ms, fuso ?? 'UTC', idioma)
   } catch {
@@ -41,7 +41,7 @@ export function mensagemDoErro(
   provedor: string,
   voltaEm?: number,
   fuso?: string,
-  idioma?: Idioma,
+  idioma?: WorkspaceLanguage,
 ): string {
   const { t } = tradutorRaiz(idioma)
   switch (codigo) {
@@ -216,6 +216,6 @@ export function classificaHttp(provedor: string, status: number, corpo: string):
 }
 
 export function logaBruto(erro: unknown): void {
-  if (erro instanceof ErroDeConta) console.error('[motor] provedor', erro.codigo, redige(erro.bruto))
-  else console.error('[motor] erro', descreveErro(erro))
+  if (erro instanceof ErroDeConta) console.error('[motor] provedor', erro.codigo, redact(erro.bruto))
+  else console.error('[motor] erro', describeError(erro))
 }

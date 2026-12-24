@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { montaPrsDoPainel } from './prsDoPainel'
-import type { AutoriaPr, PedidoVerificacao, VereditoPr } from './verificadorPr'
+import { buildPanelPrs } from './panelPrs'
+import type { CheckRequest, PrAuthorship, PrVerdict } from './prVerifier'
 
-const agora = 100 * 3_600_000
-const agentes = [
+const now = 100 * 3_600_000
+const agents = [
   { id: 'caio', nome: 'Caio' },
   { id: 'bia', nome: 'Bia' },
 ]
 
-const veredito = (d: Partial<VereditoPr> = {}): VereditoPr => ({
+const verdict = (d: Partial<PrVerdict> = {}): PrVerdict => ({
   id: 'v1',
   workspaceId: 'w',
   repositorio: 'time/app',
@@ -22,12 +22,12 @@ const veredito = (d: Partial<VereditoPr> = {}): VereditoPr => ({
   motivo: 'faz o que diz',
   auditoria: '',
   prova: '',
-  em: agora - 1000,
-  valeAte: agora + 1000,
+  em: now - 1000,
+  valeAte: now + 1000,
   ...d,
 })
 
-const pedido = (d: Partial<PedidoVerificacao> = {}): PedidoVerificacao => ({
+const request = (d: Partial<CheckRequest> = {}): CheckRequest => ({
   id: 'pd1',
   workspaceId: 'w',
   repositorio: 'time/app',
@@ -41,12 +41,12 @@ const pedido = (d: Partial<PedidoVerificacao> = {}): PedidoVerificacao => ({
   origemConversaId: null,
   origemTarefaId: null,
   estado: 'requested',
-  criadoEm: agora - 5000,
-  atualizadoEm: agora - 5000,
+  criadoEm: now - 5000,
+  atualizadoEm: now - 5000,
   ...d,
 })
 
-const autoria: AutoriaPr[] = [
+const authorship: PrAuthorship[] = [
   {
     workspaceId: 'w',
     repositorio: 'time/app',
@@ -59,45 +59,45 @@ const autoria: AutoriaPr[] = [
   },
 ]
 
-const monta = (d: { vereditos?: VereditoPr[]; pedidos?: PedidoVerificacao[] }) =>
-  montaPrsDoPainel({ vereditos: [], pedidos: [], autoria, agentes, agora, ...d })
+const build = (d: { vereditos?: PrVerdict[]; pedidos?: CheckRequest[] }) =>
+  buildPanelPrs({ vereditos: [], pedidos: [], autoria: authorship, agentes: agents, agora: now, ...d })
 
 describe('PRs on the panel', () => {
   test('waiting: there is a request and no verdict', () => {
-    const [pr] = monta({ pedidos: [pedido()] })
+    const [pr] = build({ pedidos: [request()] })
     expect(pr).toMatchObject({ estado: 'esperando', verificador: { id: 'bia', nome: 'Bia' }, veredito: null })
     expect(pr?.autores.map((a) => [a.nome, a.papeis])).toEqual([['Caio', ['created_branch']]])
   })
 
   test('approved and rejected, with the reason', () => {
-    expect(monta({ pedidos: [pedido()], vereditos: [veredito()] })[0]).toMatchObject({
+    expect(build({ pedidos: [request()], vereditos: [verdict()] })[0]).toMatchObject({
       estado: 'aprovado',
       veredito: 'approve',
       motivo: 'faz o que diz',
     })
-    expect(monta({ vereditos: [veredito({ aprovado: false, motivo: 'falta teste' })] })[0]).toMatchObject({
+    expect(build({ vereditos: [verdict({ aprovado: false, motivo: 'falta teste' })] })[0]).toMatchObject({
       estado: 'reprovado',
       motivo: 'falta teste',
     })
   })
 
   test('overdue after 6 hours', () => {
-    expect(monta({ vereditos: [veredito({ valeAte: agora })] })[0]?.estado).toBe('vencido')
+    expect(build({ vereditos: [verdict({ valeAte: now })] })[0]?.estado).toBe('vencido')
   })
 
   test('no verifier when broto found nobody to verify', () => {
-    expect(monta({ pedidos: [pedido({ estado: 'no_candidate', verificadorId: null })] })[0]).toMatchObject({
+    expect(build({ pedidos: [request({ estado: 'no_candidate', verificadorId: null })] })[0]).toMatchObject({
       estado: 'sem_verificador',
       verificador: null,
     })
   })
 
   test('an author verdict does not count and new content goes back to waiting', () => {
-    expect(monta({ vereditos: [veredito({ verificadorId: 'caio', verificador: 'Caio' })] })[0]?.estado).toBe(
+    expect(build({ vereditos: [verdict({ verificadorId: 'caio', verificador: 'Caio' })] })[0]?.estado).toBe(
       'esperando',
     )
-    const novo = pedido({ id: 'pd2', patchId: 'p2', criadoEm: agora, atualizadoEm: agora })
-    expect(monta({ vereditos: [veredito()], pedidos: [novo] })[0]).toMatchObject({
+    const fresh = request({ id: 'pd2', patchId: 'p2', criadoEm: now, atualizadoEm: now })
+    expect(build({ vereditos: [verdict()], pedidos: [fresh] })[0]).toMatchObject({
       estado: 'esperando',
       patchId: 'p2',
     })

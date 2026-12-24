@@ -1,14 +1,14 @@
-import { ACESSOS_PADRAO, type Agente, type EstadoAgente, type Id } from '@broto/tipos'
+import { type Agent, type AgentState, DEFAULT_ACCESSES, type Id } from '@broto/tipos'
 import { BaseBanco } from '../base'
 import { novoId, paraAgente } from '../linhas'
 
 export class Agentes extends BaseBanco {
   criaAgente(
     workspaceId: Id,
-    d: Pick<Agente, 'nome' | 'funcao' | 'cor' | 'instrucoes' | 'provedor' | 'modelo'> &
+    d: Pick<Agent, 'nome' | 'funcao' | 'cor' | 'instrucoes' | 'provedor' | 'modelo'> &
       Partial<
         Pick<
-          Agente,
+          Agent,
           | 'expressao'
           | 'esforco'
           | 'acessos'
@@ -19,7 +19,7 @@ export class Agentes extends BaseBanco {
           | 'chapeu'
         >
       >,
-  ): Agente {
+  ): Agent {
     const id = novoId()
     const agora = Date.now()
     this.roda(
@@ -35,7 +35,7 @@ export class Agentes extends BaseBanco {
       d.provedor,
       d.modelo,
       d.esforco ?? 'medium',
-      JSON.stringify({ ...ACESSOS_PADRAO, ...d.acessos }),
+      JSON.stringify({ ...DEFAULT_ACCESSES, ...d.acessos }),
       agora,
       d.responsavelId ?? null,
       agora,
@@ -45,22 +45,22 @@ export class Agentes extends BaseBanco {
       d.criadoPor ?? d.responsavelId ?? null,
       d.chapeu ?? 'nenhum',
     )
-    return this.agente(id) as Agente
+    return this.agente(id) as Agent
   }
 
-  agente(id: Id): Agente | null {
+  agente(id: Id): Agent | null {
     const l = this.um('SELECT * FROM agents WHERE id = ?', id)
     return l ? paraAgente(l) : null
   }
 
-  agentes(workspaceId: Id, incluiArquivados = false): Agente[] {
+  agentes(workspaceId: Id, incluiArquivados = false): Agent[] {
     return this.todos(
       `SELECT * FROM agents WHERE workspace_id = ? ${incluiArquivados ? '' : 'AND archived = 0'} ORDER BY created_at`,
       workspaceId,
     ).map(paraAgente)
   }
 
-  agentePorNome(workspaceId: Id, nome: string): Agente | null {
+  agentePorNome(workspaceId: Id, nome: string): Agent | null {
     const l = this.um(
       'SELECT * FROM agents WHERE workspace_id = ? AND lower(name) = lower(?) AND archived = 0',
       workspaceId,
@@ -69,7 +69,7 @@ export class Agentes extends BaseBanco {
     return l ? paraAgente(l) : null
   }
 
-  atualizaAgente(id: Id, d: Partial<Omit<Agente, 'id' | 'workspaceId' | 'criadoEm'>>): Agente | null {
+  atualizaAgente(id: Id, d: Partial<Omit<Agent, 'id' | 'workspaceId' | 'criadoEm'>>): Agent | null {
     const colunas: Record<string, string> = {
       nome: 'name',
       funcao: 'job_title',
@@ -116,7 +116,7 @@ export class Agentes extends BaseBanco {
     return this.agente(id)
   }
 
-  defineEstado(id: Id, estado: EstadoAgente, atividade = '') {
+  defineEstado(id: Id, estado: AgentState, atividade = '') {
     this.roda(
       'UPDATE agents SET state = ?, state_since = ?, activity = ? WHERE id = ?',
       estado,

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { lePacote } from './time'
-import { caminhoDoClaudeCode, frontmatter, nomeDoAgente, pacoteDoClaudeCode } from './timeClaudeCode'
+import { agentName, claudeCodePackage, claudeCodePath, frontmatter } from './teamClaudeCode'
+import { readPackage } from './time'
 
-const revisor = `---
+const reviewer = `---
 name: code-reviewer
 description: Reviews the diff before the PR
 tools: Read, Grep, Bash
@@ -13,38 +13,38 @@ You review the diff with an adversarial eye.`
 
 describe('Claude Code team', () => {
   test('reads only what belongs to Claude Code', () => {
-    expect(caminhoDoClaudeCode('.claude/agents/revisor.md')).toBe(true)
-    expect(caminhoDoClaudeCode('app/.claude/skills/deploy/SKILL.md')).toBe(true)
-    expect(caminhoDoClaudeCode('.claude/commands/git/commit.md')).toBe(true)
-    expect(caminhoDoClaudeCode('CLAUDE.md')).toBe(true)
-    expect(caminhoDoClaudeCode('docs/CLAUDE.md')).toBe(false)
-    expect(caminhoDoClaudeCode('src/index.ts')).toBe(false)
-    expect(caminhoDoClaudeCode('.env')).toBe(false)
-    expect(caminhoDoClaudeCode('.claude/agents/a/b.md')).toBe(false)
-    expect(caminhoDoClaudeCode('.claude/agents/.md')).toBe(false)
-    expect(caminhoDoClaudeCode('.claude/skills/x/SKILL.md')).toBe(true)
-    expect(caminhoDoClaudeCode('.claude/skills/SKILL.md')).toBe(false)
-    expect(caminhoDoClaudeCode('.claude/skills/x/scripts/sobe.sh')).toBe(true)
-    expect(caminhoDoClaudeCode('.claude/skills/x/logo.png')).toBe(false)
-    expect(caminhoDoClaudeCode('.claude/skills/x/.env')).toBe(false)
-    expect(caminhoDoClaudeCode('pacote/.claude/settings.json')).toBe(true)
-    expect(caminhoDoClaudeCode('.mcp.json')).toBe(true)
-    expect(caminhoDoClaudeCode('pacote/.mcp.json')).toBe(false)
+    expect(claudeCodePath('.claude/agents/revisor.md')).toBe(true)
+    expect(claudeCodePath('app/.claude/skills/deploy/SKILL.md')).toBe(true)
+    expect(claudeCodePath('.claude/commands/git/commit.md')).toBe(true)
+    expect(claudeCodePath('CLAUDE.md')).toBe(true)
+    expect(claudeCodePath('docs/CLAUDE.md')).toBe(false)
+    expect(claudeCodePath('src/index.ts')).toBe(false)
+    expect(claudeCodePath('.env')).toBe(false)
+    expect(claudeCodePath('.claude/agents/a/b.md')).toBe(false)
+    expect(claudeCodePath('.claude/agents/.md')).toBe(false)
+    expect(claudeCodePath('.claude/skills/x/SKILL.md')).toBe(true)
+    expect(claudeCodePath('.claude/skills/SKILL.md')).toBe(false)
+    expect(claudeCodePath('.claude/skills/x/scripts/sobe.sh')).toBe(true)
+    expect(claudeCodePath('.claude/skills/x/logo.png')).toBe(false)
+    expect(claudeCodePath('.claude/skills/x/.env')).toBe(false)
+    expect(claudeCodePath('pacote/.claude/settings.json')).toBe(true)
+    expect(claudeCodePath('.mcp.json')).toBe(true)
+    expect(claudeCodePath('pacote/.mcp.json')).toBe(false)
   })
 
   test('a long or malicious path neither hangs nor passes', () => {
     const t0 = performance.now()
-    expect(caminhoDoClaudeCode('/.claude/commands/'.repeat(5000))).toBe(false)
-    expect(caminhoDoClaudeCode(`${'/.claude/commands/'.repeat(5000)}x.md`)).toBe(false)
-    expect(caminhoDoClaudeCode(`.claude/commands/${'a/'.repeat(100)}x.md`)).toBe(true)
-    expect(caminhoDoClaudeCode(`.claude/commands/${'a/'.repeat(200)}x.md`)).toBe(false)
+    expect(claudeCodePath('/.claude/commands/'.repeat(5000))).toBe(false)
+    expect(claudeCodePath(`${'/.claude/commands/'.repeat(5000)}x.md`)).toBe(false)
+    expect(claudeCodePath(`.claude/commands/${'a/'.repeat(100)}x.md`)).toBe(true)
+    expect(claudeCodePath(`.claude/commands/${'a/'.repeat(200)}x.md`)).toBe(false)
     expect(performance.now() - t0).toBeLessThan(200)
   })
 
   test('a subagent becomes an agent, skill and command become a skill, CLAUDE.md becomes a brain', () => {
-    const p = pacoteDoClaudeCode(
+    const p = claudeCodePackage(
       [
-        { caminho: '.claude/agents/code-reviewer.md', conteudo: revisor },
+        { caminho: '.claude/agents/code-reviewer.md', conteudo: reviewer },
         { caminho: '.claude/agents/vazio.md', conteudo: '---\nname: x\n---\n' },
         {
           caminho: '.claude/skills/deploy/SKILL.md',
@@ -85,14 +85,14 @@ describe('Claude Code team', () => {
     expect(p.memorias[0]?.sempre).toBe(true)
     expect(p.deFora.map((d) => d.tipo).sort()).toEqual(['app', 'modelo'])
     // o pacote passa pela leitura de qualquer time
-    const lido = lePacote(JSON.parse(JSON.stringify(p)))
-    expect(lido.ok && lido.pacote.agentes.length).toBe(1)
-    expect(lido.ok && lido.pacote.memorias[0]?.sempre).toBe(true)
+    const read = readPackage(JSON.parse(JSON.stringify(p)))
+    expect(read.ok && read.pacote.agentes.length).toBe(1)
+    expect(read.ok && read.pacote.memorias[0]?.sempre).toBe(true)
   })
 
   test('frontmatter and names', () => {
     expect(frontmatter('sem cabeçalho').corpo).toBe('sem cabeçalho')
     expect(frontmatter('---\nname: "a b"\n---\ncorpo').campos.name).toBe('a b')
-    expect(nomeDoAgente('qa_tester')).toBe('Qa tester')
+    expect(agentName('qa_tester')).toBe('Qa tester')
   })
 })

@@ -1,4 +1,4 @@
-import { type Agente, criaCiclo, type Setor } from '@broto/tipos'
+import { type Agent, createCycle, type Department } from '@broto/tipos'
 import { type DragEvent, type ReactNode, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -52,7 +52,7 @@ export function Organograma() {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const [modo, setModo] = useState<'pessoa' | 'setor'>('pessoa')
-  const [organiza, setOrganiza] = useState<Agente | null>(null)
+  const [organiza, setOrganiza] = useState<Agent | null>(null)
   if (!painel) return null
   const principal = painel.agentes.find((a) => a.id === painel.workspace.ajustes.principalId)
   return (
@@ -116,12 +116,12 @@ export function Organograma() {
   )
 }
 
-function PorPessoa({ organiza }: { organiza: (a: Agente) => void }) {
+function PorPessoa({ organiza }: { organiza: (a: Agent) => void }) {
   const { t } = useT()
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   if (!painel) return null
-  const doSetor = (a: Agente) => painel.setores.find((s) => s.id === a.setorId)
+  const doSetor = (a: Agent) => painel.setores.find((s) => s.id === a.setorId)
   const colunas = painel.membros
     .map((m) => ({
       membro: m,
@@ -215,7 +215,7 @@ function ColunaPessoa({
   )
 }
 
-function Arvore({ agentes, organiza }: { agentes: Agente[]; organiza: (a: Agente) => void }) {
+function Arvore({ agentes, organiza }: { agentes: Agent[]; organiza: (a: Agent) => void }) {
   const nos = arvore(agentes)
   if (!nos.length) return null
   return (
@@ -227,7 +227,7 @@ function Arvore({ agentes, organiza }: { agentes: Agente[]; organiza: (a: Agente
   )
 }
 
-function Galho({ no, organiza, raiz = false }: { no: No; organiza: (a: Agente) => void; raiz?: boolean }) {
+function Galho({ no, organiza, raiz = false }: { no: No; organiza: (a: Agent) => void; raiz?: boolean }) {
   return (
     <li>
       <CartaoAgente agente={no.agente} organiza={organiza} mostraChefe={raiz} />
@@ -247,8 +247,8 @@ function CartaoAgente({
   organiza,
   mostraChefe,
 }: {
-  agente: Agente
-  organiza: (a: Agente) => void
+  agente: Agent
+  organiza: (a: Agent) => void
   mostraChefe: boolean
 }) {
   const { t } = useT()
@@ -267,7 +267,7 @@ function CartaoAgente({
       const ag = painel.agentes.find((y) => y.id === x.id)
       if (!ag || ag.respondeA === a.id) return
       if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
-      if (criaCiclo(ag.id, a.id, painel.agentes))
+      if (createCycle(ag.id, a.id, painel.agentes))
         return avisa(t('team.org.cycle', { a: a.nome, b: ag.nome }), { erro: true })
       mudaEmLote([ag], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
     },
@@ -318,7 +318,7 @@ function CartaoAgente({
   )
 }
 
-async function supervisor(ws: string, s: Setor, a: Agente, t: ReturnType<typeof useT>['t']) {
+async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typeof useT>['t']) {
   const antes = s.supervisorId
   try {
     await api.mudaSetor(ws, s.id, { supervisorId: a.id })
@@ -330,7 +330,7 @@ async function supervisor(ws: string, s: Setor, a: Agente, t: ReturnType<typeof 
   }
 }
 
-function PorSetor({ organiza }: { organiza: (a: Agente) => void }) {
+function PorSetor({ organiza }: { organiza: (a: Agent) => void }) {
   const painel = useEstado((e) => e.painel)
   if (!painel) return null
   const sem = painel.agentes.filter((a) => !painel.setores.some((s) => s.id === a.setorId))
@@ -354,9 +354,9 @@ function ColunaSetor({
   agentes,
   organiza,
 }: {
-  setor: Setor | null
-  agentes: Agente[]
-  organiza: (a: Agente) => void
+  setor: Department | null
+  agentes: Agent[]
+  organiza: (a: Agent) => void
 }) {
   const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)

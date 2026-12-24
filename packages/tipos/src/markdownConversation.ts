@@ -1,24 +1,24 @@
-import { tamanhoLegivel } from './arquivos'
-import type { Mensagem, Parte } from './conversa'
-import { localeDaTela, traduz, traduzPlural } from './i18n'
+import type { Message, Part } from './conversation'
+import { readableSize } from './files'
+import { screenLocale, translate, translatePlural } from './i18n'
 
-export interface MensagemParaExportar {
+export interface MessageForExport {
   autor: string
-  mensagem: Pick<Mensagem, 'texto' | 'partes' | 'criadoEm' | 'respostas'>
+  mensagem: Pick<Message, 'texto' | 'partes' | 'criadoEm' | 'respostas'>
 }
 
-export interface ConversaParaExportar {
+export interface ConversationForExport {
   titulo: string
   onde: string
   fuso: string
   exportadaEm: number
-  mensagens: MensagemParaExportar[]
+  mensagens: MessageForExport[]
 }
 
-function quando(t: number, fuso: string) {
+function when(t: number, timezone: string) {
   try {
-    return new Intl.DateTimeFormat(localeDaTela(), {
-      timeZone: fuso,
+    return new Intl.DateTimeFormat(screenLocale(), {
+      timeZone: timezone,
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -30,35 +30,35 @@ function quando(t: number, fuso: string) {
   }
 }
 
-const umaLinha = (t: string) => t.replace(/\s+/g, ' ').trim()
+const singleLine = (t: string) => t.replace(/\s+/g, ' ').trim()
 
-function parteEmMarkdown(p: Parte): string {
+function markdownPart(p: Part): string {
   switch (p.tipo) {
     case 'attachment':
-      return `> ${traduz('chatMd.attachment', { name: p.nome, size: tamanhoLegivel(p.tamanho) })}${p.voz ? `, ${traduz('chatMd.voice', { seconds: Math.round(p.voz.duracaoMs / 1000) })}` : ''}`
+      return `> ${translate('chatMd.attachment', { name: p.nome, size: readableSize(p.tamanho) })}${p.voz ? `, ${translate('chatMd.voice', { seconds: Math.round(p.voz.duracaoMs / 1000) })}` : ''}`
     case 'delivery':
-      return `> ${traduz('chatMd.delivery', { title: p.titulo, format: p.formato.toUpperCase() })}`
+      return `> ${translate('chatMd.delivery', { title: p.titulo, format: p.formato.toUpperCase() })}`
     case 'page':
-      return `> ${traduz(p.nova ? 'chatMd.pageNew' : 'chatMd.pageUpdated', { title: p.titulo })}`
+      return `> ${translate(p.nova ? 'chatMd.pageNew' : 'chatMd.pageUpdated', { title: p.titulo })}`
     case 'memory':
-      return `> ${traduz('chatMd.remembered', { text: umaLinha(p.texto) })}`
+      return `> ${translate('chatMd.remembered', { text: singleLine(p.texto) })}`
     case 'error':
-      return `> ${traduz('chatMd.error', { text: umaLinha(p.texto) })}`
+      return `> ${translate('chatMd.error', { text: singleLine(p.texto) })}`
     case 'change':
-      return `> ${traduz('chatMd.changed', { title: umaLinha(p.titulo) })}${p.desfeita ? ` (${traduz('chatMd.undone')})` : ''}`
+      return `> ${translate('chatMd.changed', { title: singleLine(p.titulo) })}${p.desfeita ? ` (${translate('chatMd.undone')})` : ''}`
     case 'choices': {
       const r = p.resposta ? p.opcoes[p.resposta.opcao] : undefined
       return [
-        `> ${traduz('chatMd.options', { question: umaLinha(p.pergunta) })}`,
-        ...p.opcoes.map((o) => `> - ${o}${o === r ? ` (${traduz('chatMd.chosen')})` : ''}`),
+        `> ${translate('chatMd.options', { question: singleLine(p.pergunta) })}`,
+        ...p.opcoes.map((o) => `> - ${o}${o === r ? ` (${translate('chatMd.chosen')})` : ''}`),
       ].join('\n')
     }
     case 'poll': {
-      const votos = p.opcoes.map(() => 0)
-      for (const es of Object.values(p.votos)) for (const i of es) if (votos[i] !== undefined) votos[i]++
+      const votes = p.opcoes.map(() => 0)
+      for (const es of Object.values(p.votos)) for (const i of es) if (votes[i] !== undefined) votes[i]++
       return [
-        `> ${traduz(p.fechada ? 'chatMd.pollClosed' : 'chatMd.poll', { question: umaLinha(p.pergunta) })}`,
-        ...p.opcoes.map((o, i) => `> - ${o}: ${traduzPlural('chatMd.votes', votos[i] ?? 0)}`),
+        `> ${translate(p.fechada ? 'chatMd.pollClosed' : 'chatMd.poll', { question: singleLine(p.pergunta) })}`,
+        ...p.opcoes.map((o, i) => `> - ${o}: ${translatePlural('chatMd.votes', votes[i] ?? 0)}`),
       ].join('\n')
     }
     default:
@@ -66,20 +66,20 @@ function parteEmMarkdown(p: Parte): string {
   }
 }
 
-export function conversaEmMarkdown(c: ConversaParaExportar): string {
-  const linhas = [
+export function markdownConversation(c: ConversationForExport): string {
+  const lines = [
     `# ${c.titulo}`,
     '',
-    `${c.onde} · ${traduz('chatMd.exportedAt', { when: quando(c.exportadaEm, c.fuso), zone: c.fuso })}`,
+    `${c.onde} · ${translate('chatMd.exportedAt', { when: when(c.exportadaEm, c.fuso), zone: c.fuso })}`,
     '',
   ]
-  if (c.mensagens.length === 0) linhas.push(`_${traduz('chatMd.noMessages')}_`, '')
+  if (c.mensagens.length === 0) lines.push(`_${translate('chatMd.noMessages')}_`, '')
   for (const { autor, mensagem: m } of c.mensagens) {
-    linhas.push('---', '', `**${autor}** · ${quando(m.criadoEm, c.fuso)}`, '')
-    if (m.texto.trim()) linhas.push(m.texto.trim(), '')
-    const extras = m.partes.map(parteEmMarkdown).filter(Boolean)
-    if (extras.length) linhas.push(...extras, '')
-    if (m.respostas) linhas.push(`_${traduzPlural('chatMd.threadReplies', m.respostas)}_`, '')
+    lines.push('---', '', `**${autor}** · ${when(m.criadoEm, c.fuso)}`, '')
+    if (m.texto.trim()) lines.push(m.texto.trim(), '')
+    const extra = m.partes.map(markdownPart).filter(Boolean)
+    if (extra.length) lines.push(...extra, '')
+    if (m.respostas) lines.push(`_${translatePlural('chatMd.threadReplies', m.respostas)}_`, '')
   }
-  return `${linhas.join('\n').trimEnd()}\n`
+  return `${lines.join('\n').trimEnd()}\n`
 }

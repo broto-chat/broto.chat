@@ -5,14 +5,14 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
 import { FERRAMENTAS } from '@broto/motor'
-import type { Parte } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import type { Part } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
 setDefaultTimeout(30_000)
 
-const dir = pastaTemporaria('broto-escolhas-')
+const dir = temporaryFolder('broto-escolhas-')
 const banco = new Banco()
 let app: ReturnType<typeof criaApp>
 let cookie = ''
@@ -49,7 +49,7 @@ afterAll(() => {
 test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per reply', async () => {
   const f = FERRAMENTAS.find((x) => x.nome === 'oferecer_escolhas')
   if (!f) throw new Error('sem a ferramenta')
-  const partes: Parte[] = []
+  const partes: Part[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
   const ctx = { partes } as any
   const ok = await f.executa(ctx, { pergunta: 'Qual ambiente?', opcoes: [' Production ', 'Staging'] })

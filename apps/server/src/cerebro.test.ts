@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { aplicaModelo, REGRAS_CEREBRO_PADRAO } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { applyModel, DEFAULT_BRAIN_RULES } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
-const dir = pastaTemporaria('broto-cerebro-')
+const dir = temporaryFolder('broto-cerebro-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -107,7 +107,7 @@ describe('brain', () => {
   })
 
   test('rules: apply the development model and forbid a word', async () => {
-    const r = { ...aplicaModelo(REGRAS_CEREBRO_PADRAO, 'desenvolvimento'), nuncaGuardar: ['salário'] }
+    const r = { ...applyModel(DEFAULT_BRAIN_RULES, 'desenvolvimento'), nuncaGuardar: ['salário'] }
     expect((await eu('PATCH', `/api/w/${ws}`, { ajustes: { cerebro: r } })).status).toBe(200)
     const ruim = await eu('POST', `/api/w/${ws}/wiki`, { titulo: 'Salário do time', corpo: 'x' })
     expect(ruim.status).toBe(400)

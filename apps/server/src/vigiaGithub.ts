@@ -1,4 +1,4 @@
-import { type EventoGithub, leEventoGithub, repoValido } from '@broto/tipos'
+import { type GithubEvent, leEventoGithub, validRepo } from '@broto/tipos'
 
 const API = 'https://api.github.com'
 export const INTERVALO_MIN_MS = 60_000
@@ -18,7 +18,7 @@ export interface OpcoesVigia {
   busca: typeof fetch
   repos: () => Map<string, Set<string>>
   token: (ws: string) => Promise<string | null>
-  entrega: (ws: string, e: EventoGithub) => void
+  entrega: (ws: string, e: GithubEvent) => void
   agora?: () => number
 }
 
@@ -49,7 +49,7 @@ export class VigiaGithub {
       for (const [ws, repos] of this.o.repos()) {
         let token: string | null | undefined
         for (const repo of repos) {
-          if (!repoValido(repo)) continue
+          if (!validRepo(repo)) continue
           const k = `${ws}|${repo}`
           comRotinaAtiva.add(k)
           const e = this.estados.get(k) ?? {

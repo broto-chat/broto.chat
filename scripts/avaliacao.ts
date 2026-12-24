@@ -12,7 +12,7 @@ import type { Provedor } from '../packages/motor/src/historico'
 import { anthropic } from '../packages/motor/src/provedores/anthropic'
 import { claudeCode } from '../packages/motor/src/provedores/claudeCode'
 import { openai } from '../packages/motor/src/provedores/openai'
-import { pastaTemporaria } from '../packages/tipos/src/temporaria'
+import { temporaryFolder } from '../packages/tipos/src/temporary'
 
 const AJUDA = `Blind evaluation of two versions of a prompt or skill.
 
@@ -82,7 +82,7 @@ async function roda(values: {
   const candidato = separaModelo(values.candidato)
   const juiz = separaModelo(values.juiz)
   const ponte = (fornecedor: string) => (fornecedor === 'claude-code' ? abrePonteLocal() : undefined)
-  const pasta = pastaTemporaria('broto-avaliacao-')
+  const pasta = temporaryFolder('broto-avaliacao-')
   const r = await avalia({
     caso,
     a: versao(values.a),

@@ -1,4 +1,4 @@
-import { traduz } from '@broto/tipos'
+import { translate } from '@broto/tipos'
 import { type ReactNode, useCallback, useRef, useState } from 'react'
 import { Balao, useBalao } from './Escolha'
 import { Icone } from './Icone'
@@ -155,7 +155,7 @@ export function Menu({
               </button>
             </div>
           ))}
-          {!validos.length && <p className="discreto pequeno menu-vazio">{traduz('ui.menu.empty')}</p>}
+          {!validos.length && <p className="discreto pequeno menu-vazio">{translate('ui.menu.empty')}</p>}
         </div>
       </Balao>
     </>

@@ -1,11 +1,11 @@
 import {
-  type Agente,
-  caminhoDoClaudeCode,
-  IDS_DE_PROVEDOR,
-  LIMITES_PACOTE,
-  lePacote,
-  pacoteDoClaudeCode,
-  pacoteEmTrecho,
+  type Agent,
+  claudeCodePackage,
+  claudeCodePath,
+  PACKAGE_LIMITS,
+  PROVIDER_IDS,
+  readPackage,
+  snippetPackage,
 } from '@broto/tipos'
 import { z } from 'zod'
 import { exportaTime } from '../exportaTime'
@@ -20,28 +20,28 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     escolha: z.array(z.string().max(500)).max(20_000).optional(),
     cerebro: z
       .object({
-        provedor: z.enum(IDS_DE_PROVEDOR),
+        provedor: z.enum(PROVIDER_IDS),
         modelo: z.string().trim().min(1).max(120),
       })
       .optional(),
   })
   const leTime = (arquivo: unknown) => {
-    const r = lePacote(arquivo)
+    const r = readPackage(arquivo)
     if (!r.ok) throw new ErroPedido(400, r.erro)
     const p = r.pacote
     if (
-      p.agentes.length > LIMITES_PACOTE.agentes ||
-      p.habilidades.length > LIMITES_PACOTE.habilidades ||
-      p.canais.length > LIMITES_PACOTE.canais ||
-      p.rotinas.length > LIMITES_PACOTE.rotinas ||
-      p.memorias.length > LIMITES_PACOTE.memorias
+      p.agentes.length > PACKAGE_LIMITS.agentes ||
+      p.habilidades.length > PACKAGE_LIMITS.habilidades ||
+      p.canais.length > PACKAGE_LIMITS.canais ||
+      p.rotinas.length > PACKAGE_LIMITS.rotinas ||
+      p.memorias.length > PACKAGE_LIMITS.memorias
     )
       throw new ErroPedido(400, 'The file exceeds the limits of an import (200 agents, 1,000 routines).')
     return r
   }
   const depsImporta = {
     db,
-    direta: (wsId: string, pessoaId: string, a: Agente) => motor.direta(wsId, pessoaId, a),
+    direta: (wsId: string, pessoaId: string, a: Agent) => motor.direta(wsId, pessoaId, a),
     avisa: avisa as never,
   }
 
@@ -54,7 +54,7 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     return c.json({
       de: r.de,
       origem: r.pacote.origem,
-      pacote: pacoteEmTrecho(r.pacote),
+      pacote: snippetPackage(r.pacote),
       itens,
       deFora: r.pacote.deFora,
       cerebro: cerebroDosImportados(db, ws),
@@ -69,13 +69,13 @@ export function rotas({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: 
     let lido: Awaited<ReturnType<typeof arquivosDoGithub>> & { comAppDoGithub: boolean }
     try {
       lido = await comTokenSePreciso(
-        (token) => arquivosDoGithub(link, caminhoDoClaudeCode, 300, buscaGithub ?? fetch, token),
+        (token) => arquivosDoGithub(link, claudeCodePath, 300, buscaGithub ?? fetch, token),
         () => tokenGithub(c.get('workspace').id),
       )
     } catch (erro) {
       throw new ErroPedido(502, 'Could not read GitHub: {reason}.', { reason: erro as Error })
     }
-    const pacote = pacoteDoClaudeCode(lido.arquivos, { ref: lido.fonte, nome: `${link.dono}/${link.repo}` })
+    const pacote = claudeCodePackage(lido.arquivos, { ref: lido.fonte, nome: `${link.dono}/${link.repo}` })
     if (!pacote.agentes.length && !pacote.habilidades.length)
       throw new ErroPedido(404, 'No Claude Code agent or skill in {source} (looked in .claude/).', {
         source: lido.fonte,

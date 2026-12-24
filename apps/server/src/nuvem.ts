@@ -1,4 +1,4 @@
-import type { NuvemDaMaquina } from '@broto/tipos'
+import type { MachineCloud } from '@broto/tipos'
 import { Falha } from './falha'
 
 export interface PedidoVps {
@@ -9,7 +9,7 @@ export interface PedidoVps {
 }
 
 export interface ProvedorNuvem {
-  id: NuvemDaMaquina['provedor']
+  id: MachineCloud['provedor']
   nome: string
   chave: string
   regioes: { id: string; nome: string }[]

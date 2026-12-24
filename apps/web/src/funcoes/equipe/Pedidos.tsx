@@ -1,4 +1,4 @@
-import { DELEGACAO_ABERTA, type Delegacao } from '@broto/tipos'
+import { type Delegation, OPEN_DELEGATION } from '@broto/tipos'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
@@ -14,7 +14,7 @@ export function Pedidos() {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [lista, setLista] = useState<Delegacao[] | null>(null)
+  const [lista, setLista] = useState<Delegation[] | null>(null)
   const [filtro, setFiltro] = useState<'abertos' | 'problemas' | 'todos'>('abertos')
   const [agente, setAgente] = useState('')
 
@@ -36,7 +36,7 @@ export function Pedidos() {
     for (const d of lista ?? []) {
       const c = m.get(d.paraAgenteId) ?? { recebe: 0, abertos: 0, falhas: 0, tempo: [] }
       c.recebe++
-      if (DELEGACAO_ABERTA.includes(d.estado)) c.abertos++
+      if (OPEN_DELEGATION.includes(d.estado)) c.abertos++
       if (['failed', 'expired'].includes(d.estado)) c.falhas++
       if (d.estado === 'completed') c.tempo.push(d.atualizadoEm - d.criadoEm)
       m.set(d.paraAgenteId, c)
@@ -48,16 +48,16 @@ export function Pedidos() {
   const visiveis = lista
     .filter((d) =>
       filtro === 'abertos'
-        ? DELEGACAO_ABERTA.includes(d.estado)
+        ? OPEN_DELEGATION.includes(d.estado)
         : filtro === 'problemas'
           ? ['failed', 'expired', 'canceled'].includes(d.estado)
           : true,
     )
     .filter((d) => !agente || d.deAgenteId === agente || d.paraAgenteId === agente)
-  const abertos = lista.filter((d) => DELEGACAO_ABERTA.includes(d.estado)).length
+  const abertos = lista.filter((d) => OPEN_DELEGATION.includes(d.estado)).length
   const problemas = lista.filter((d) => ['failed', 'expired'].includes(d.estado)).length
   const concluidos = lista.filter((d) => d.estado === 'completed')
-  const fechados = lista.filter((d) => !DELEGACAO_ABERTA.includes(d.estado)).length
+  const fechados = lista.filter((d) => !OPEN_DELEGATION.includes(d.estado)).length
   const taxa = fechados ? Math.round((concluidos.length / fechados) * 100) : null
   const medio = concluidos.length
     ? Math.round(concluidos.reduce((s, d) => s + (d.atualizadoEm - d.criadoEm), 0) / concluidos.length / 1000)

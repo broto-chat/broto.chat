@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Banco } from '@broto/db'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { Freios, MAX_ALERTAS } from './freios'
 import { Motor } from './motor'
 
@@ -59,7 +59,7 @@ describe('engine brakes', () => {
       modelo: 'demo',
       responsavelId: pes.id,
     })
-    const dataDir = pastaTemporaria('broto-freios-')
+    const dataDir = temporaryFolder('broto-freios-')
     const motor = new Motor({
       db,
       dataDir,

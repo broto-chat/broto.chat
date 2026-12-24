@@ -1,11 +1,11 @@
-import type { Aviso, Id } from '@broto/tipos'
+import type { Id, Notice } from '@broto/tipos'
 
-type Ouvinte = (a: Aviso, id: string) => void
+type Ouvinte = (a: Notice, id: string) => void
 
 export const MAX_AVISOS = 500
 export const MAX_IDADE_MS = 5 * 60_000
 
-type Guardado = { n: number; a: Aviso; em: number }
+type Guardado = { n: number; a: Notice; em: number }
 type Buraco = { motivo: 'desconhecido' | 'fora-da-janela' | 'outro-servidor' }
 type Historico = { epoca: string; proximo: number; itens: Guardado[] }
 
@@ -44,7 +44,7 @@ export class Central {
     }
   }
 
-  avisa(workspaceId: Id, a: Aviso) {
+  avisa(workspaceId: Id, a: Notice) {
     const h = this.historico(workspaceId)
     const n = h.proximo++
     h.itens.push({ n, a, em: this.agora() })
@@ -57,7 +57,10 @@ export class Central {
     }
   }
 
-  desde(workspaceId: Id, ultimo: string | null | undefined): { avisos: { id: string; a: Aviso }[] } | Buraco {
+  desde(
+    workspaceId: Id,
+    ultimo: string | null | undefined,
+  ): { avisos: { id: string; a: Notice }[] } | Buraco {
     if (!ultimo) return { avisos: [] }
     const m = /^([0-9a-f]{8})\.([1-9][0-9]{0,15})$/.exec(ultimo)
     const h = this.historicos.get(workspaceId)

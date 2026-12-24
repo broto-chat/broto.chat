@@ -2,4 +2,4 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export const pastaTemporaria = (prefixo = 'broto-') => mkdtempSync(join(tmpdir(), prefixo))
+export const temporaryFolder = (prefix = 'broto-') => mkdtempSync(join(tmpdir(), prefix))

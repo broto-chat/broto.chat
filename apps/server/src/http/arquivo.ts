@@ -1,4 +1,4 @@
-import { pareceTexto } from '@broto/tipos'
+import { looksLikeText } from '@broto/tipos'
 
 export function nomeDeAnexo(bruto: string) {
   const base = bruto.split(/[\\/]/).pop() ?? ''
@@ -68,7 +68,7 @@ export function cabecalhosDeArquivo(caminho: string, conteudo: Uint8Array, titul
   const ext = base.includes('.') ? (base.split('.').pop()?.toLowerCase() ?? '') : ''
   const tipo =
     TIPOS_DE_ARQUIVO[ext] ??
-    (pareceTexto(conteudo) ? 'text/plain; charset=utf-8' : 'application/octet-stream')
+    (looksLikeText(conteudo) ? 'text/plain; charset=utf-8' : 'application/octet-stream')
   const dado = titulo ? nomeDeAnexo(titulo) : ''
   const nome = !dado ? base : ext && !dado.toLowerCase().endsWith(`.${ext}`) ? `${dado}.${ext}` : dado
   const abre =

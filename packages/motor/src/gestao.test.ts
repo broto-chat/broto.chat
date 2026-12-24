@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Banco } from '@broto/db'
-import { limpaDadosCofre } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { clearVaultData } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { disponiveis } from './ferramentas'
 import { aplicaItem } from './gestao/aplica'
 import { confereItem, type GanchosGestao } from './gestao/confere'
@@ -34,7 +34,7 @@ const chama = (nome: string, argumentos: Record<string, unknown>) => (): Respost
 })
 
 function cena(provedor: Provedor) {
-  const dataDir = pastaTemporaria('broto-gestao-')
+  const dataDir = temporaryFolder('broto-gestao-')
   pastas.push(dataDir)
   const db = new Banco()
   const dona = db.criaPessoa('rita@a.com', 'Rita', 'x')
@@ -385,7 +385,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
   test('vault: the secret never passes; whoever uses it changes and returns; deleting does not return', () => {
     const { db, w, dona, teo } = cena(roteiro([]))
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
-    expect(() => limpaDadosCofre({ valor: 'abc' })).toThrow('can only be changed on screen')
+    expect(() => clearVaultData({ valor: 'abc' })).toThrow('can only be changed on screen')
     const it = db.criaItemCofre(
       {
         workspaceId: w.id,

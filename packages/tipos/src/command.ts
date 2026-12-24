@@ -1,4 +1,4 @@
-export interface ResultadoComando {
+export interface CommandResult {
   codigo: number
   saida: string
   estouro: 'tempo' | 'saida' | null
@@ -6,30 +6,30 @@ export interface ResultadoComando {
   bytes: number
 }
 
-export interface LimitesComando {
+export interface CommandLimits {
   segundos: number
   maxSaidaKb: number
 }
 
-const junta = (partes: Uint8Array[]) => new TextDecoder().decode(Buffer.concat(partes))
+const merge = (parts: Uint8Array[]) => new TextDecoder().decode(Buffer.concat(parts))
 
-export async function rodaComLimites(
+export async function runWithLimits(
   cmd: string[],
-  opcoes: { cwd: string; env: Record<string, string | undefined>; sinal?: AbortSignal },
-  limites: LimitesComando,
-): Promise<ResultadoComando> {
-  const inicio = Date.now()
+  options: { cwd: string; env: Record<string, string | undefined>; sinal?: AbortSignal },
+  limits: CommandLimits,
+): Promise<CommandResult> {
+  const start = Date.now()
   const posix = process.platform !== 'win32'
   const proc = Bun.spawn(cmd, {
-    cwd: opcoes.cwd,
-    env: opcoes.env,
+    cwd: options.cwd,
+    env: options.env,
     stdout: 'pipe',
     stderr: 'pipe',
     ...(posix ? { detached: true } : {}),
   })
-  const cancelamentos: (() => Promise<unknown>)[] = []
-  let estouro: 'tempo' | 'saida' | null = null
-  const mata = () => {
+  const cancellations: (() => Promise<unknown>)[] = []
+  let overflow: 'tempo' | 'saida' | null = null
+  const kill = () => {
     try {
       if (posix) process.kill(-proc.pid, 'SIGKILL')
       else proc.kill('SIGKILL')
@@ -39,50 +39,50 @@ export async function rodaComLimites(
       } catch {}
     }
     setTimeout(() => {
-      for (const c of cancelamentos) c().catch(() => {})
+      for (const c of cancellations) c().catch(() => {})
     }, 300)
   }
-  const encerra = (motivo: 'tempo' | 'saida') => {
-    if (estouro) return
-    estouro = motivo
-    mata()
+  const end = (reason: 'tempo' | 'saida') => {
+    if (overflow) return
+    overflow = reason
+    kill()
   }
-  const aoCancelar = () => mata()
-  if (opcoes.sinal?.aborted) mata()
-  else opcoes.sinal?.addEventListener('abort', aoCancelar, { once: true })
-  const relogio = setTimeout(() => encerra('tempo'), limites.segundos * 1000)
-  const orcamento = { resta: limites.maxSaidaKb * 1024 }
-  const le = async (fluxo: ReadableStream<Uint8Array>) => {
-    const partes: Uint8Array[] = []
-    const leitor = fluxo.getReader()
-    cancelamentos.push(() => leitor.cancel())
+  const onCancel = () => kill()
+  if (options.sinal?.aborted) kill()
+  else options.sinal?.addEventListener('abort', onCancel, { once: true })
+  const clock = setTimeout(() => end('tempo'), limits.segundos * 1000)
+  const budget = { resta: limits.maxSaidaKb * 1024 }
+  const read = async (flow: ReadableStream<Uint8Array>) => {
+    const parts: Uint8Array[] = []
+    const reader = flow.getReader()
+    cancellations.push(() => reader.cancel())
     try {
       for (;;) {
-        const { done, value } = await leitor.read()
+        const { done, value } = await reader.read()
         if (done) break
-        if (orcamento.resta <= 0) continue
-        const parte = value.length > orcamento.resta ? value.slice(0, orcamento.resta) : value
-        orcamento.resta -= parte.length
-        partes.push(parte)
-        if (value.length > parte.length || orcamento.resta <= 0) encerra('saida')
+        if (budget.resta <= 0) continue
+        const part = value.length > budget.resta ? value.slice(0, budget.resta) : value
+        budget.resta -= part.length
+        parts.push(part)
+        if (value.length > part.length || budget.resta <= 0) end('saida')
       }
     } catch {}
-    return partes
+    return parts
   }
   try {
-    const [o, er] = await Promise.all([le(proc.stdout), le(proc.stderr)])
-    const codigo = await proc.exited
-    const saida = junta(o)
-    const erro = junta(er)
+    const [o, er] = await Promise.all([read(proc.stdout), read(proc.stderr)])
+    const code = await proc.exited
+    const output = merge(o)
+    const error = merge(er)
     return {
-      codigo,
-      saida: `${saida}${erro ? `\n[stderr]\n${erro}` : ''}`,
-      estouro,
-      ms: Date.now() - inicio,
-      bytes: limites.maxSaidaKb * 1024 - Math.max(0, orcamento.resta),
+      codigo: code,
+      saida: `${output}${error ? `\n[stderr]\n${error}` : ''}`,
+      estouro: overflow,
+      ms: Date.now() - start,
+      bytes: limits.maxSaidaKb * 1024 - Math.max(0, budget.resta),
     }
   } finally {
-    clearTimeout(relogio)
-    opcoes.sinal?.removeEventListener('abort', aoCancelar)
+    clearTimeout(clock)
+    options.sinal?.removeEventListener('abort', onCancel)
   }
 }

@@ -1,22 +1,22 @@
 import {
-  type Agente,
-  type CargoBase,
-  cargoEmIngles,
-  type DadosCanal,
-  descreveItem,
-  ITENS_SEM_VOLTA,
-  type ItemGestao,
-  limpaAjustes,
-  limpaDadosAgente,
-  limpaDadosCargo,
-  limpaDadosCofre,
-  limpaDadosPessoa,
-  limpaDadosSetor,
-  NOME_ALVO,
-  NOME_CAMPO,
-  type Parte,
-  type Participante,
-  valorLegivel,
+  type Agent,
+  type BaseRole,
+  type ChannelData,
+  clearAgentData,
+  clearDepartmentData,
+  clearPersonData,
+  clearRoleData,
+  clearSettings,
+  clearVaultData,
+  describeItem,
+  englishRole,
+  FIELD_NAME,
+  ITEMS_WITHOUT_ROLLBACK,
+  type ManagementItem,
+  type Part,
+  type Participant,
+  readableValue,
+  TARGET_NAME,
   type Workspace,
 } from '@broto/tipos'
 import { aplicaItem } from '../gestao/aplica'
@@ -33,7 +33,7 @@ export const txt = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' :
 export const wsDe = (ctx: Contexto) => ctx.db.workspace(ctx.agente.workspaceId) as Workspace
 export const emNomeDe = (ctx: Contexto) => ctx.execucao.pessoaId ?? ctx.agente.responsavelId
 
-export function achaAgente(ctx: Contexto, nome: string): Agente {
+export function achaAgente(ctx: Contexto, nome: string): Agent {
   const a = ctx.db.agentePorNome(ctx.agente.workspaceId, nome.replace(/^@/, '').trim())
   if (!a || a.arquivado) {
     const nomes = ctx.db
@@ -95,7 +95,7 @@ function achaCanal(ctx: Contexto, ref: string) {
   return c
 }
 
-function achaMembro(ctx: Contexto, ref: string): Participante {
+function achaMembro(ctx: Contexto, ref: string): Participant {
   const r = ref.trim()
   if (r.startsWith('@')) return { tipo: 'agent', id: achaAgente(ctx, r).id }
   const pessoa = ctx.db.membros(ctx.agente.workspaceId).find((x) => igual(x.email, r) || igual(x.nome, r))
@@ -129,7 +129,7 @@ function resolveModo(d: Record<string, unknown>) {
   return { ...resto, autonomia: { ...((resto.autonomia as object) ?? {}), modo: modo_autonomia || null } }
 }
 
-function acessosValendo(ctx: Contexto, item: ItemGestao, alvoId: string | null) {
+function acessosValendo(ctx: Contexto, item: ManagementItem, alvoId: string | null) {
   if (item.tipo !== 'criar_agente' && item.tipo !== 'alterar_agente') return ''
   const a = alvoId ? ctx.db.agente(alvoId) : null
   if (!a) return ''
@@ -139,8 +139,8 @@ function acessosValendo(ctx: Contexto, item: ItemGestao, alvoId: string | null) 
   return ` Access of ${a.nome} now: ${grupos.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
 }
 
-export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string {
-  if (ITENS_SEM_VOLTA.includes(item.tipo))
+export function aplica(ctx: Contexto, item: ManagementItem, motivo: string): string {
+  if (ITEMS_WITHOUT_ROLLBACK.includes(item.tipo))
     throw new Error(
       'this deletes something with no way back; I do not do it directly. Use propor_mudancas for a person to apply it with the button',
     )
@@ -160,17 +160,17 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
     !o
       ? '—'
       : chaves.length === 1
-        ? valorLegivel(o[chaves[0] as string])
-        : chaves.map((k) => `${NOME_CAMPO[k] ?? k}: ${valorLegivel(o[k])}`).join('\n')
-  const alvo = `${NOME_ALVO[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
-  const parte: Parte = {
+        ? readableValue(o[chaves[0] as string])
+        : chaves.map((k) => `${FIELD_NAME[k] ?? k}: ${readableValue(o[k])}`).join('\n')
+  const alvo = `${TARGET_NAME[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
+  const parte: Part = {
     tipo: 'change',
     titulo:
       m.acao === 'criar'
         ? alvo
         : m.acao === 'apagar'
           ? alvo
-          : `${chaves.map((k) => NOME_CAMPO[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'of the workspace' : `of ${m.alvoNome}`}`,
+          : `${chaves.map((k) => FIELD_NAME[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'of the workspace' : `of ${m.alvoNome}`}`,
     antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : linha(m.antes),
     depois: m.acao === 'criar' ? alvo : m.acao === 'apagar' ? '—' : linha(m.depois),
     motivo,
@@ -178,28 +178,28 @@ export function aplica(ctx: Contexto, item: ItemGestao, motivo: string): string 
     acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
   }
   ctx.partes.push(parte)
-  return `Change applied: ${descreveItem(item, (id) => ctx.db.agente(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
+  return `Change applied: ${describeItem(item, (id) => ctx.db.agente(id)?.nome ?? '?')}.${acessosValendo(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
 }
 
-export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ItemGestao {
+export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ManagementItem {
   const tipo = txt(bruto.tipo)
   const cru = (bruto.dados ?? bruto.mudancas ?? {}) as Record<string, unknown>
   const outro = itemNovo(ctx, tipo, bruto, cru)
   if (outro) return outro
   const dados = resolveMaquina(ctx, resolveModo(resolveSetor(ctx, cru)))
   if (tipo === 'criar_agente') {
-    const d = limpaDadosAgente(dados)
+    const d = clearAgentData(dados)
     if (!d.nome) throw new Error('criar_agente: say the name')
     return { tipo, dados: { ...d, nome: d.nome } }
   }
   if (tipo === 'alterar_agente') {
     const a = achaAgente(ctx, txt(bruto.agente))
-    const d = limpaDadosAgente(dados)
+    const d = clearAgentData(dados)
     if (!Object.keys(d).length) throw new Error('alterar_agente: say what to change')
     return { tipo, agenteId: a.id, dados: d }
   }
   if (tipo === 'alterar_ajustes') {
-    const d = limpaAjustes(dados)
+    const d = clearSettings(dados)
     if (!Object.keys(d).length) throw new Error('alterar_ajustes: say what to change')
     return { tipo, dados: d }
   }
@@ -214,7 +214,7 @@ export function itemDe(ctx: Contexto, bruto: Record<string, unknown>): ItemGesta
   throw new Error(`tipo: one of ${TIPOS.join(', ')}`)
 }
 
-const TIPOS: ItemGestao['tipo'][] = [
+const TIPOS: ManagementItem['tipo'][] = [
   'criar_agente',
   'alterar_agente',
   'alterar_ajustes',
@@ -253,7 +253,7 @@ function itemNovo(
   tipo: string,
   bruto: Record<string, unknown>,
   d: Record<string, unknown>,
-): ItemGestao | null {
+): ManagementItem | null {
   const ref = (campo: string) => {
     const v = txt(bruto[campo] ?? d[campo]).trim()
     if (!v) throw new Error(`${tipo}: say ${campo}`)
@@ -268,14 +268,14 @@ function itemNovo(
   switch (tipo) {
     case 'convidar_pessoa': {
       const email = ref('email').toLowerCase()
-      const cargo = cargoEmIngles(txt(d.cargo ?? bruto.cargo) || 'member') as CargoBase
+      const cargo = englishRole(txt(d.cargo ?? bruto.cargo) || 'member') as BaseRole
       if (cargo !== 'admin' && cargo !== 'member') throw new Error('invite role: admin or member')
       return { tipo, dados: { email, cargo } }
     }
     case 'alterar_pessoa': {
       const p = achaPessoa(ctx, ref('pessoa'))
       const { pessoa: _, papel, ...resto } = d
-      const dados = limpaDadosPessoa({
+      const dados = clearPersonData({
         ...resto,
         ...(papel !== undefined ? { cargo: papel } : {}),
         ...('cargos' in resto ? { cargos: nomesCargos(resto.cargos) } : {}),
@@ -288,7 +288,7 @@ function itemNovo(
       return { tipo, pessoaId: p.id, alvo: p.nome }
     }
     case 'criar_cargo': {
-      const dados = limpaDadosCargo(d)
+      const dados = clearRoleData(d)
       if (!dados.nome) throw new Error('criar_cargo: say the name')
       return { tipo, dados: { ...dados, nome: dados.nome } }
     }
@@ -297,7 +297,7 @@ function itemNovo(
       const c = achaCargo(ctx, ref('cargo'))
       if (tipo === 'apagar_cargo') return { tipo, cargoId: c.id, alvo: c.nome }
       const { cargo: _, ...resto } = d
-      return { tipo, cargoId: c.id, alvo: c.nome, dados: semVazio(limpaDadosCargo(resto), tipo) }
+      return { tipo, cargoId: c.id, alvo: c.nome, dados: semVazio(clearRoleData(resto), tipo) }
     }
     case 'criar_setor':
     case 'alterar_setor':
@@ -305,7 +305,7 @@ function itemNovo(
       const st = tipo === 'criar_setor' ? null : achaSetorPorNome(ctx, ref('setor'))
       if (tipo === 'apagar_setor' && st) return { tipo, setorId: st.id, alvo: st.nome }
       const { setor: _, ...resto } = d
-      const dados = limpaDadosSetor(
+      const dados = clearDepartmentData(
         resolveModo(resolvePessoas(ctx, resto, { lider: 'responsavelId', substituto: 'substitutoId' })),
       )
       if (tipo === 'criar_setor') {
@@ -320,7 +320,7 @@ function itemNovo(
       const it = achaCofre(ctx, ref('item'))
       if (tipo === 'apagar_cofre') return { tipo, itemId: it.id, alvo: it.nome }
       const { item: _, agentes, validade, ...resto } = d
-      const dados = limpaDadosCofre({
+      const dados = clearVaultData({
         ...resto,
         ...(agentes !== undefined
           ? {
@@ -356,7 +356,7 @@ function itemNovo(
     }
     case 'criar_canal':
     case 'alterar_canal': {
-      const dados: DadosCanal = {}
+      const dados: ChannelData = {}
       const v = (k: string) => d[k] ?? bruto[k]
       if (v('nome') !== undefined && txt(v('nome')).trim()) dados.nome = nomeCanal(v('nome'))
       const tema = v('tema') ?? v('descricao')
@@ -428,7 +428,7 @@ export const acaoEm = (a: Record<string, unknown>, mapa: Record<string, string>)
 export const SEM_VOLTA =
   ' Deleting cannot be undone: I do not do it directly; send it in propor_mudancas for a person to apply with the button.'
 
-export function propoe(ctx: Contexto, titulo: string, porque: string, itens: ItemGestao[]) {
+export function propoe(ctx: Contexto, titulo: string, porque: string, itens: ManagementItem[]) {
   const p = ctx.db.criaProposta({
     workspaceId: ctx.agente.workspaceId,
     agenteId: ctx.agente.id,

@@ -2,13 +2,13 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Banco } from '@broto/db'
-import { PREFERENCIAS_PADRAO } from '@broto/tipos'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { DEFAULT_PREFERENCES } from '@broto/tipos'
+import { temporaryFolder } from '@broto/tipos/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import type { Email } from './email'
 
-const dir = pastaTemporaria('broto-email-escopo-')
+const dir = temporaryFolder('broto-email-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
 let app: ReturnType<typeof criaApp>
 const banco = new Banco()
@@ -54,9 +54,9 @@ const navegador = () => {
 }
 
 const querTudo = {
-  ...PREFERENCIAS_PADRAO,
+  ...DEFAULT_PREFERENCES,
   notificacoes: {
-    ...PREFERENCIAS_PADRAO.notificacoes,
+    ...DEFAULT_PREFERENCES.notificacoes,
     email: true,
     tipos: { aprovacoes: true, mencoes: true, falhas: true, entregas: true },
   },

@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import type { NotchSize } from '@broto/types'
 import { type UpdateChannel, validChannel } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
+import { appAdhoc } from '../seguranca/assinaturaApp'
+import { abreToken, type CofreDoSistema, guardaToken, tokensForaDoCofre } from './tokenDaMaquina'
 
 export type Modo = 'local' | 'servidor' | 'nuvem'
 
@@ -97,11 +99,22 @@ export function salva(muda: Partial<ConfigApp>): ConfigApp {
   return atual
 }
 
-export const cifra = (t: string) =>
-  safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(t).toString('base64') : `claro:${t}`
+const cofre: CofreDoSistema = {
+  disponivel: () => safeStorage.isEncryptionAvailable(),
+  cifra: (t) => safeStorage.encryptString(t).toString('base64'),
+  decifra: (g) => safeStorage.decryptString(Buffer.from(g, 'base64')),
+}
 
-export const decifra = (t: string) =>
-  t.startsWith('claro:') ? t.slice(6) : safeStorage.decryptString(Buffer.from(t, 'base64'))
+export const cifra = async (t: string) => guardaToken(t, await appAdhoc(), cofre)
+
+export const decifra = (t: string) => abreToken(t, cofre)
+
+export async function tiraTokensDoCofre() {
+  if (!(await appAdhoc())) return
+  const antes = config().maquinas
+  const maquinas = tokensForaDoCofre(antes, cofre)
+  if (maquinas.some((m, i) => m !== antes[i])) salva({ maquinas })
+}
 
 export const horaDasCopias = (hora: unknown): { hora?: number } =>
   Number.isInteger(hora) && (hora as number) >= 0 && (hora as number) < 24 ? { hora: hora as number } : {}

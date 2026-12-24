@@ -779,7 +779,7 @@ trata(
     tenta(async () => {
       const servidor = origem()
       const ja = config().maquinas.find((x) => x.servidor === servidor && x.workspaceId === m.workspaceId)
-      const token = m.token ? cifra(String(m.token)) : ja?.token
+      const token = m.token ? await cifra(String(m.token)) : ja?.token
       if (!token) throw new Error(tr('machine.noToken'))
       await guardaMaquina({
         servidor,

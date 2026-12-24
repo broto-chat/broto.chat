@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
-import { config, decifra, type MaquinaDoApp, salva } from '../config/config'
+import { config, decifra, type MaquinaDoApp, salva, tiraTokensDoCofre } from '../config/config'
 import { tr } from '../i18n'
 import { anota, limpaOrfaos, pathDoTerminal, programa, tira } from '../servidor/servidorLocal'
 
@@ -292,6 +292,7 @@ export const conectorLigado = (m: MaquinaDoApp) => conectores.has(chave(m))
 
 export async function ligaMaquinasSalvas() {
   await limpaOrfaos()
+  await tiraTokensDoCofre()
   for (const m of config().maquinas) if (m.ligada) await ligaConector(m).catch(() => {})
 }
 

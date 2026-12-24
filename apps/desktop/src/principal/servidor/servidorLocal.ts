@@ -1,6 +1,6 @@
 import { type ChildProcess, execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -8,8 +8,8 @@ import type { VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
 import { tr } from '../i18n'
-import { teamIdDe } from '../seguranca/assinaturaApp'
-import { fonteDoSegredo } from './fonteDoSegredo'
+import { appAdhoc } from '../seguranca/assinaturaApp'
+import { fonteDoSegredo, migraSegredo } from './fonteDoSegredo'
 import { listaDoPs, listaDoTasklist, orfaos, type Processo } from './orfaos'
 import { confiaNoProxy, entradaLocalLigada } from './proxy'
 
@@ -165,8 +165,7 @@ export function pathDoTerminal(): Promise<string> {
 
 async function segredoMestre(): Promise<string | undefined> {
   const guardado = join(app.getPath('userData'), 'segredo.keychain')
-  const adhoc =
-    process.platform === 'darwin' && (await teamIdDe(join(process.execPath, '..', '..', '..'))) === null
+  const adhoc = await appAdhoc()
   const fonte = fonteDoSegredo({
     temArquivo: existsSync(join(dados, 'segredo')),
     temKeychain: existsSync(guardado),
@@ -181,12 +180,10 @@ async function segredoMestre(): Promise<string | undefined> {
   }
   if (fonte === 'migrar') {
     try {
-      writeFileSync(join(dados, 'segredo'), safeStorage.decryptString(readFileSync(guardado)), {
-        mode: 0o600,
-      })
-      renameSync(guardado, `${guardado}.migrado`)
+      migraSegredo(guardado, join(dados, 'segredo'), (d) => safeStorage.decryptString(d))
     } catch (e) {
-      console.error('could not migrate the secret from the Keychain; the server creates a new one', e)
+      console.error('could not migrate the secret from the Keychain', e)
+      throw new Error(tr('server.secretLocked'))
     }
   }
   return undefined

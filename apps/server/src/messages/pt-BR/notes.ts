@@ -235,4 +235,8 @@ export const notes: Record<string, string> = {
     'O computador do agente abre em tela cheia e mostra o que ele está fazendo.',
   'With Claude Code, a message that starts with two hyphens is no longer read as a setting.':
     'Com o Claude Code, uma mensagem que começa com dois hifens não é mais lida como configuração.',
+  'Routines triggered by a link or by GitHub now ask for your ok before commands, sending, deleting, money, writing to apps and opening addresses, even with an Autonomous agent. Whoever approves for the agent can mark the source as their own in the routine.':
+    'Rotinas disparadas por um link ou pelo GitHub agora pedem seu ok antes de comandos, envios, exclusões, dinheiro, escrita em apps e abertura de endereços, mesmo com um agente Autônomo. Quem aprova pelo agente pode marcar na rotina que a fonte é um sistema seu.',
+  'With an official OpenAI account, the models are now gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna. An agent saved with gpt-5 or gpt-5-mini gets an error saying which one to pick.':
+    'Com uma conta oficial da OpenAI, os modelos agora são gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna. Um agente salvo com gpt-5 ou gpt-5-mini recebe um erro dizendo qual escolher.',
 }

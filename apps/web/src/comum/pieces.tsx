@@ -1,11 +1,11 @@
 import type { Agent, Approval, Message as Msg, Step } from '@broto/types'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { reload, useEstado } from '../cliente/store'
-import { useAvisoDeDigitacao } from '../ganchos/digitacao'
-import { useAlturaDoTexto } from '../ganchos/dom'
+import { useTextHeight } from '../ganchos/dom'
+import { useTypingNotice } from '../ganchos/typing'
 import { Broto } from '../primitivas/Broto'
-import { horaMensagem, iniciais } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { initial, messageHour } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { AccountError } from './AccountError'
 import { ApprovalCard, ChangeCard, DeliveryCard, MemoryCard, PageCard, SpeechCard } from './Cards'
 import { DelegationCard } from './Delegation'
@@ -35,13 +35,13 @@ export function Steps({ itens, aberto: initial }: { itens: Step[]; aberto: boole
   return (
     <div className="passos">
       <button type="button" className="passos-botao" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        {plural('common.pieces.steps', itens.length)} <Icone nome={open ? 'baixo' : 'direita'} tamanho={13} />
+        {plural('common.pieces.steps', itens.length)} <Icon nome={open ? 'baixo' : 'direita'} tamanho={13} />
       </button>
       {open && (
         <ol>
           {itens.map((p, i) => (
             <li key={i} className={`passo passo-${p.estado}`}>
-              <Icone nome={icon[p.estado]} tamanho={14} />
+              <Icon nome={icon[p.estado]} tamanho={14} />
               <Texto texto={p.texto} />
             </li>
           ))}
@@ -82,12 +82,12 @@ export function Author({
         style={{ width: tamanho, height: tamanho }}
         title={t('common.pieces.outsideApp')}
       >
-        <Icone nome="tomada" tamanho={tamanho * 0.5} />
+        <Icon nome="tomada" tamanho={tamanho * 0.5} />
       </span>
     )
   return (
     <span className="avatar-pessoa" style={{ width: tamanho, height: tamanho }}>
-      {iniciais(person?.nome ?? '?')}
+      {initial(person?.nome ?? '?')}
     </span>
   )
 }
@@ -132,7 +132,7 @@ export function Message({
         {!agrupada && (
           <header>
             <span className="autor">{nome}</span>
-            <time dateTime={new Date(m.criadoEm).toISOString()}>{horaMensagem(m.criadoEm)}</time>
+            <time dateTime={new Date(m.criadoEm).toISOString()}>{messageHour(m.criadoEm)}</time>
           </header>
         )}
         {m.texto && <Texto texto={m.texto} nomes={eu ? [eu] : []} />}
@@ -166,7 +166,7 @@ export function Message({
             title={t('common.pieces.replyThread')}
             onClick={() => abreThread(m.id)}
           >
-            <Icone nome="conversa" tamanho={15} />
+            <Icon nome="conversa" tamanho={15} />
           </button>
         </div>
       )}
@@ -207,9 +207,9 @@ export function Composer({
           .slice(0, 6)
       : []
 
-  useAvisoDeDigitacao(text, onDigitando)
+  useTypingNotice(text, onDigitando)
 
-  useAlturaDoTexto(ref, text, 220)
+  useTextHeight(ref, text, 220)
 
   const send = async () => {
     const msg = text.trim()
@@ -254,7 +254,7 @@ export function Composer({
             <li key={h.id}>
               <button type="button" onClick={() => setText(`/${h.nome} `)}>
                 <span className="habilidade-icone pequeno">
-                  <Icone nome="raio" tamanho={13} />
+                  <Icon nome="raio" tamanho={13} />
                 </span>
                 <code>/{h.nome}</code> <span className="discreto">{h.titulo}</span>
               </button>
@@ -282,7 +282,7 @@ export function Composer({
             ref.current?.focus()
           }}
         >
-          <Icone nome="agente" tamanho={17} />
+          <Icon nome="agente" tamanho={17} />
         </button>
         <button
           type="button"
@@ -294,11 +294,11 @@ export function Composer({
             ref.current?.focus()
           }}
         >
-          <Icone nome="raio" tamanho={17} />
+          <Icon nome="raio" tamanho={17} />
         </button>
         {agente && (
           <span className="chip-modelo" title={t('common.pieces.agentModel')}>
-            <Icone nome="ia" tamanho={13} />
+            <Icon nome="ia" tamanho={13} />
             {modelName(agente.provedor, agente.modelo)}
           </span>
         )}
@@ -311,7 +311,7 @@ export function Composer({
           disabled={!text.trim() || sending}
           onClick={send}
         >
-          <Icone nome="enviar" tamanho={17} />
+          <Icon nome="enviar" tamanho={17} />
         </button>
       </div>
     </div>

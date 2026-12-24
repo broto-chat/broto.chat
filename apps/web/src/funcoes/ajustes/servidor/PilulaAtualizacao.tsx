@@ -3,8 +3,8 @@ import { useCallback, useState } from 'react'
 import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useMudancasDoComputador } from '../../../ganchos/ponte'
-import { Icone } from '../../../primitivas/Icone'
+import { useComputerChanges } from '../../../ganchos/bridge'
+import { Icon } from '../../../primitivas/Icon'
 import { ponteDoApp } from '../Computador'
 import { useAtualizacaoServidor } from './Atualizacao'
 import { faixaDe, porcentoDe } from './atualizacaoTexto'
@@ -26,7 +26,7 @@ function useAtualizacaoDoApp() {
       .then(setE)
       .catch(() => {})
   }, [pc])
-  useMudancasDoComputador(pc, recarrega)
+  useComputerChanges(pc, recarrega)
   return {
     pc,
     disponivel: e?.atualizacao.disponivel ?? null,
@@ -110,7 +110,7 @@ export function PilulaAtualizacao() {
         </span>
       ) : comoBotao ? (
         <button type="button" className="pilula-atualizacao-botao" onClick={atualiza}>
-          <Icone nome={erro ? 'reiniciar' : 'download'} tamanho={14} />
+          <Icon nome={erro ? 'reiniciar' : 'download'} tamanho={14} />
           {erro ? t('settings.server.pill.retry') : t('settings.server.pill.update')}
         </button>
       ) : (
@@ -130,7 +130,7 @@ export function PilulaAtualizacao() {
           title={t('settings.server.pill.later')}
           onClick={adia}
         >
-          <Icone nome="x" tamanho={12} />
+          <Icon nome="x" tamanho={12} />
         </button>
       )}
       {pct !== null && (

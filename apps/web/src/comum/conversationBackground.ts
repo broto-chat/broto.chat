@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useEvento } from '../ganchos/evento'
-import { useQuandoMuda } from '../ganchos/quandoMuda'
+import { useEvent } from '../ganchos/event'
+import { useWhenChange } from '../ganchos/whenChange'
 
 export type Backdrop = 'nenhum' | 'pontos' | 'brotos' | 'ceu' | 'cor'
 export const BACKGROUNDS: { id: Backdrop }[] = [
@@ -62,9 +62,9 @@ function read(ws: string): BackgroundPreferences {
 
 export function useBackgrounds(ws: string): [BackgroundPreferences, (p: BackgroundPreferences) => void] {
   const [p, setP] = useState(() => read(ws))
-  useQuandoMuda([ws], () => setP(read(ws)))
-  useEvento('janela', 'storage', () => setP(read(ws)))
-  useEvento('janela', EVENT, () => setP(read(ws)))
+  useWhenChange([ws], () => setP(read(ws)))
+  useEvent('janela', 'storage', () => setP(read(ws)))
+  useEvent('janela', EVENT, () => setP(read(ws)))
   const save = (fresh: BackgroundPreferences) => {
     setP(fresh)
     try {

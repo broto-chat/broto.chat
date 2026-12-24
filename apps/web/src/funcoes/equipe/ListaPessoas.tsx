@@ -5,14 +5,14 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { mergeNames } from '../../comum/team'
-import { useCarrega } from '../../ganchos/carga'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Escolha } from '../../primitivas/Escolha'
-import { EscolheCor } from '../../primitivas/EscolheCor'
-import { AvatarPessoa, dinheiro, MarcaSetor, NOME_CARGO } from '../../primitivas/Gente'
+import { Choice } from '../../primitivas/Choice'
+import { ChooseColor } from '../../primitivas/ChooseColor'
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, DepartmentMark, dinheiro, ROLE_NAME } from '../../primitivas/People'
 
 export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
@@ -37,7 +37,7 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
         responsavelId: resp || null,
         agentes: [...sel],
       })
-      avisa(
+      noticesNotify(
         sel.size
           ? t('team.newDept.createdWith', {
               name: s.nome,
@@ -88,11 +88,11 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.color')}</span>
-          <EscolheCor cor={cor} muda={setCor} />
+          <ChooseColor cor={cor} muda={setCor} />
         </div>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.owner')}</span>
-          <Escolha
+          <Choice
             rotulo={t('team.newDept.ownerLabel')}
             valor={resp}
             muda={setResp}
@@ -102,8 +102,8 @@ export function NovoSetor({ agentes: iniciais = [], fecha }: { agentes?: Agent[]
               ...painel.membros.map((m) => ({
                 valor: m.id,
                 rotulo: m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome,
-                sub: NOME_CARGO[m.cargo],
-                marca: <AvatarPessoa nome={m.nome} tamanho={18} />,
+                sub: ROLE_NAME[m.cargo],
+                marca: <AvatarPerson nome={m.nome} tamanho={18} />,
               })),
             ]}
           />
@@ -156,7 +156,7 @@ export function ListaPessoas() {
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const [uso, setUso] = useState<TeamUsage | null>(null)
   const [editando, setEditando] = useState<Member | null>(null)
-  useCarrega(() => {
+  useLoad(() => {
     api
       .usoEquipe(ws)
       .then(setUso)
@@ -194,14 +194,14 @@ export function ListaPessoas() {
             return (
               <div key={m.id} className="tm-pessoa">
                 <span className="tm-pessoa-quem">
-                  <AvatarPessoa nome={m.nome} tamanho={32} voce={m.id === eu} />
+                  <AvatarPerson nome={m.nome} tamanho={32} voce={m.id === eu} />
                   <span>
                     <strong>{m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}</strong>
                     <small>{m.email}</small>
                   </span>
                 </span>
                 <span className="tm-cargos">
-                  <span className="tm-chip">{NOME_CARGO[m.cargo]}</span>
+                  <span className="tm-chip">{ROLE_NAME[m.cargo]}</span>
                   {m.cargos.map((id) => {
                     const c = painel.cargosTime.find((x) => x.id === id)
                     return c ? (
@@ -319,18 +319,18 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Member; fecha: () =>
     try {
       const antes = membro.cargos
       await api.mudaCargosDe(ws, membro.id, [...sel])
-      avisa(t('team.roles.updated', { name: membro.nome }), {
+      noticesNotify(t('team.roles.updated', { name: membro.nome }), {
         desfazer: () => api.mudaCargosDe(ws, membro.id, antes).then(() => {}),
       })
       fecha()
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
   return (
     <Modal
       titulo={t('team.roles.title', { name: membro.nome })}
-      texto={t('team.roles.text', { role: NOME_CARGO[membro.cargo] })}
+      texto={t('team.roles.text', { role: ROLE_NAME[membro.cargo] })}
       fecha={fecha}
       rodape={
         <>
@@ -372,7 +372,7 @@ export function CargosDaPessoa({ membro, fecha }: { membro: Member; fecha: () =>
                     })
                   }
                 />
-                <MarcaSetor setor={c} />
+                <DepartmentMark setor={c} />
                 <span className="linha-marcavel-textos">
                   <strong>{c.nome}</strong>
                   <span className="discreto pequeno">

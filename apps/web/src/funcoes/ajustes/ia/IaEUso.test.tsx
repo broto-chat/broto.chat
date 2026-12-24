@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { AiAccount } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Logo, temLogo } from '../../../primitivas/Logo'
+import { hasLogo, Logo } from '../../../primitivas/Logo'
 import { detalheDaConta, mascaraEmail, SeloConta } from './contas'
 
 const conta = (o: Partial<AiAccount> = {}): AiAccount => ({
@@ -45,9 +45,9 @@ describe('AI and usage', () => {
     expect(mascaraEmail('sem-arroba')).toBe('')
   })
   test('logos: known ones draw, the rest fall back to the initial', () => {
-    expect(temLogo('github')).toBe(true)
-    expect(temLogo('claude-code')).toBe(true)
-    expect(temLogo('app-que-nao-existe')).toBe(false)
+    expect(hasLogo('github')).toBe(true)
+    expect(hasLogo('claude-code')).toBe(true)
+    expect(hasLogo('app-que-nao-existe')).toBe(false)
     expect(renderToStaticMarkup(<Logo id="github" />)).toContain('<path')
     expect(Logo({ id: 'app-que-nao-existe' })).toBeNull()
   })

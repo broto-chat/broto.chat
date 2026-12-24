@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { api, type LinkPreview } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
 
 const vistas = new Map<string, Promise<LinkPreview | null>>()
 
 export function PreviaDeLink({ url }: { url: string }) {
   const ws = useEstado((e) => e.ws) as string
   const [previa, setPrevia] = useState<LinkPreview | null>(null)
-  useCarrega(
+  useLoad(
     (vivo) => {
       const chave = `${ws} ${url}`
       let p = vistas.get(chave)

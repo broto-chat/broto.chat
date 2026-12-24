@@ -9,13 +9,13 @@ import { agentMachine } from '../../comum/machines'
 import { RunDetail } from '../../comum/RunDetail'
 import { Texto } from '../../comum/TextBlock'
 import { WithWho } from '../../comum/WithWho'
-import { useCarrega } from '../../ganchos/carga'
-import { useMiniaturaDaTela } from '../../ganchos/telaRemota'
+import { useLoad } from '../../ganchos/load'
+import { useScreenThumbnail } from '../../ganchos/remoteScreen'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
-import { AvatarPessoa } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Modal } from '../../primitivas/Modal'
+import { AvatarPerson } from '../../primitivas/People'
 
 const SELO: Partial<Record<Run['estado'], { papel: string; texto: Key }>> = {
   queued: { papel: 'quieto', texto: 'agent.overview.state.queued' },
@@ -49,7 +49,7 @@ export function Visao({
   const [detalhe, setDetalhe] = useState<string | null>(null)
   const [organiza, setOrganiza] = useState(false)
   const [memorias, setMemorias] = useState<Memory[] | null>(null)
-  useCarrega(
+  useLoad(
     () =>
       api
         .memorias(ws, agente.id)
@@ -95,7 +95,7 @@ export function Visao({
       abre: abreQuem,
       valor: resp ? (
         <>
-          <AvatarPessoa nome={resp.nome} tamanho={18} />
+          <AvatarPerson nome={resp.nome} tamanho={18} />
           {resp.id === eu ? t('team.map.you') : resp.nome}
         </>
       ) : (
@@ -124,7 +124,7 @@ export function Visao({
       abre: aba('cerebro'),
       valor: (
         <>
-          <Icone nome="chip" tamanho={14} className="pf-ia" />
+          <Icon nome="chip" tamanho={14} className="pf-ia" />
           {modelName(agente.provedor, agente.modelo)} ·{' '}
           {t('agent.overview.effort', { level: t(ESFORCO[agente.esforco]).toLowerCase() })}
         </>
@@ -193,7 +193,7 @@ export function Visao({
                   {temTela && (
                     <>
                       <button type="button" className="tm-btn" onClick={aba('computador')}>
-                        <Icone nome="olho" tamanho={15} />
+                        <Icon nome="olho" tamanho={15} />
                         {t('agent.overview.watch')}
                       </button>
                       <button type="button" className="tm-btn" onClick={aba('computador')}>
@@ -233,10 +233,10 @@ export function Visao({
                     {selo && <span className={`pf-selo ${selo.papel}`}>{t(selo.texto)}</span>}
                     <span className="tm-folga" />
                     <small>
-                      {quando(e.criadoEm)}
+                      {when(e.criadoEm)}
                       {n ? ` · ${plural('agent.overview.steps', n)}` : ''}
                     </small>
-                    <Icone nome="direita" tamanho={14} />
+                    <Icon nome="direita" tamanho={14} />
                   </button>
                 )
               })}
@@ -267,7 +267,7 @@ export function Visao({
               <button key={s.rotulo} type="button" className="pf-sobre" onClick={s.abre}>
                 <span>{s.rotulo}</span>
                 <span>{s.valor}</span>
-                <Icone nome="direita" tamanho={13} />
+                <Icon nome="direita" tamanho={13} />
               </button>
             ))}
           </div>
@@ -280,7 +280,7 @@ export function Visao({
 function Miniatura({ agente, maquinaId, abre }: { agente: Ag; maquinaId: string; abre: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const foto = useMiniaturaDaTela({
+  const foto = useScreenThumbnail({
     url: api.urlMiniaturaTela(ws, maquinaId, agente.id),
     aCada: 3000,
     temConteudo: async () => true,

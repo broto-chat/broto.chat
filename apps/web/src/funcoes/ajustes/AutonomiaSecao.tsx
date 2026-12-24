@@ -12,17 +12,10 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import {
-  camadasDoAgente,
-  decideCategoria,
-  Efeito,
-  EscolheModo,
-  Regras,
-  Temporario,
-} from '../../primitivas/Autonomia'
+import { agentLayers, ChooseMode, decideCategory, Effect, Rules, Temporary } from '../../primitivas/Autonomy'
 import { Broto } from '../../primitivas/Broto'
-import { Escolha } from '../../primitivas/Escolha'
-import { Linha } from '../../primitivas/Linha'
+import { Choice } from '../../primitivas/Choice'
+import { Line } from '../../primitivas/Line'
 import { Recolhivel } from '../../primitivas/Recolhivel'
 import { TopoAjustes } from './TopoAjustes'
 
@@ -78,21 +71,21 @@ export function AutonomiaSecao() {
       <section className="grupo-ajustes aj-autonomia">
         <h3>{t('settings.autonomy.mode.title')}</h3>
         <p className="discreto pequeno">{t('settings.autonomy.mode.hint')}</p>
-        <EscolheModo valor={pol.modo} desativado={!pode} muda={(m) => m && salva({ modo: m })} />
-        <Temporario politica={pol} desativado={!pode} muda={(p) => salva({ temporario: p.temporario })} />
+        <ChooseMode valor={pol.modo} desativado={!pode} muda={(m) => m && salva({ modo: m })} />
+        <Temporary politica={pol} desativado={!pode} muda={(p) => salva({ temporario: p.temporario })} />
       </section>
 
       <section className="grupo-ajustes aj-sensiveis">
         <h3>{t('settings.autonomy.always.title')}</h3>
         <p className="discreto pequeno">{t('settings.autonomy.rules.hint')}</p>
-        <Regras
+        <Rules
           politica={pol}
           categorias={sensiveis}
           desativado={!pode}
           muda={(p) => salva({ regras: p.regras })}
         />
         <Recolhivel titulo={t('settings.autonomy.more', { n: demais.length })}>
-          <Regras
+          <Rules
             politica={pol}
             categorias={demais}
             desativado={!pode}
@@ -148,17 +141,17 @@ export function AutonomiaSecao() {
         <section className="grupo-ajustes">
           <h3>{t('settings.autonomy.governance')}</h3>
           <div className="lista-ajustes">
-            <Linha titulo={t('settings.autonomy.ceiling.title')} texto={t('settings.autonomy.ceiling.hint')}>
-              <Escolha
+            <Line titulo={t('settings.autonomy.ceiling.title')} texto={t('settings.autonomy.ceiling.hint')}>
+              <Choice
                 rotulo={t('settings.autonomy.ceiling.title')}
                 desativado={!pode}
                 valor={pol.teto}
                 opcoes={MODES.map((m) => ({ valor: m.id, rotulo: m.nome, sub: m.curto }))}
                 muda={(v) => salva({ teto: v })}
               />
-            </Linha>
-            <Linha titulo={t('settings.autonomy.checker.title')} texto={t('settings.autonomy.checker.hint')}>
-              <Escolha
+            </Line>
+            <Line titulo={t('settings.autonomy.checker.title')} texto={t('settings.autonomy.checker.hint')}>
+              <Choice
                 rotulo={t('settings.autonomy.checker.title')}
                 desativado={!pode}
                 valor={pol.verificador ?? 'regras'}
@@ -176,9 +169,9 @@ export function AutonomiaSecao() {
                 ]}
                 muda={(v) => salva({ verificador: v })}
               />
-            </Linha>
-            <Linha titulo={t('settings.autonomy.expiry.title')} texto={t('settings.autonomy.expiry.hint')}>
-              <Escolha
+            </Line>
+            <Line titulo={t('settings.autonomy.expiry.title')} texto={t('settings.autonomy.expiry.hint')}>
+              <Choice
                 rotulo={t('settings.autonomy.expiry.label')}
                 desativado={!pode}
                 valor={pol.expiraEm === null ? 'nunca' : String(pol.expiraEm)}
@@ -191,7 +184,7 @@ export function AutonomiaSecao() {
                 ]}
                 muda={(v) => salva({ expiraEm: v === 'nunca' ? null : Number(v) })}
               />
-            </Linha>
+            </Line>
           </div>
         </section>
 
@@ -199,7 +192,7 @@ export function AutonomiaSecao() {
           <div className="linha">
             <h3>{t('settings.autonomy.each')}</h3>
             <span className="espaco" />
-            <Escolha
+            <Choice
               rotulo={t('settings.autonomy.filter')}
               tamanho="p"
               valor={filtro}
@@ -224,7 +217,7 @@ export function AutonomiaSecao() {
             </thead>
             <tbody>
               {agentes.map((a) => {
-                const cam = camadasDoAgente(a, ws, painel.setores)
+                const cam = agentLayers(a, ws, painel.setores)
                 const m = effectiveMode(cam)
                 return (
                   <tr key={a.id}>
@@ -252,7 +245,7 @@ export function AutonomiaSecao() {
                           : t('settings.autonomy.from.workspace')}
                     </td>
                     {CATEGORIES.filter((c) => c.sensivel).map((c) => {
-                      const v = decideCategoria(c.id, cam)
+                      const v = decideCategory(c.id, cam)
                       return (
                         <td key={c.id} title={v.motivo}>
                           <span className={`ponto-dec ef-${v.decisao}`}>
@@ -276,7 +269,7 @@ export function AutonomiaSecao() {
         <section className="grupo-ajustes">
           <h3>{t('settings.autonomy.effect.title')}</h3>
           <p className="discreto pequeno">{t('settings.autonomy.effect.hint')}</p>
-          <Efeito
+          <Effect
             camadas={{
               workspace: pol,
               setor: null,

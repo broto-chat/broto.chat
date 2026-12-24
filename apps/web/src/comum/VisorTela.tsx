@@ -2,10 +2,10 @@ import type { Agent, Run } from '@broto/types'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useEstado } from '../cliente/store'
-import { useEvento } from '../ganchos/evento'
+import { useEvent } from '../ganchos/event'
 import { Broto } from '../primitivas/Broto'
-import { hora } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { baseHour } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { useT } from './i18n'
 import { LiveScreen } from './LiveScreen'
 
@@ -27,7 +27,7 @@ export function CorpoDoFazendo({ nome, run }: { nome: string; run?: Run | undefi
             {recentes.map((p, i) => (
               <li key={`${p.em}-${p.texto}`} className={i === 0 && p.estado === 'rodando' ? 'vivo' : ''}>
                 <span>{p.texto}</span>
-                <time>{hora(p.em)}</time>
+                <time>{baseHour(p.em)}</time>
               </li>
             ))}
           </ol>
@@ -58,13 +58,13 @@ export function VisorTela({
   const quadro = useRef<HTMLDivElement>(null)
   const run = useEstado((e) => Object.values(e.execucoes).find((r) => r.agenteId === agente.id))
   const assistindo = useEstado((e) => e.telas[`${maquina.id}:${agente.id}`]?.assistindo ?? 0)
-  useEvento('janela', 'keydown', (e) => e.key === 'Escape' && !assumir && fecha())
+  useEvent('janela', 'keydown', (e) => e.key === 'Escape' && !assumir && fecha())
   const casa = document.querySelector('.app-cartao') ?? document.body
   return createPortal(
     <section className="vt" aria-label={t('agent.computer.screenOf', { name: agente.nome })}>
       <header className="vt-topo">
         <button type="button" className="vt-volta" onClick={fecha}>
-          <Icone nome="esquerda" tamanho={16} />
+          <Icon nome="esquerda" tamanho={16} />
           <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={24} />
           {agente.nome}
         </button>
@@ -86,7 +86,7 @@ export function VisorTela({
           aria-label={t('agent.computer.fullscreen')}
           onClick={() => quadro.current?.requestFullscreen?.()}
         >
-          <Icone nome="ampliar" tamanho={16} />
+          <Icon nome="ampliar" tamanho={16} />
         </button>
       </header>
       <div className="vt-corpo">

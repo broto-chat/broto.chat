@@ -1,9 +1,9 @@
 import { translate } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
-import { useFoco } from '../ganchos/dom'
-import { useEvento } from '../ganchos/evento'
-import { useFocoDaJanela } from '../ganchos/janela'
-import { BotaoIcone } from './base'
+import { useFocus } from '../ganchos/dom'
+import { useEvent } from '../ganchos/event'
+import { useWindowFocus } from '../ganchos/window'
+import { IconButton } from './base'
 
 export function Modal({
   titulo,
@@ -24,53 +24,53 @@ export function Modal({
   preso?: boolean
   focaTitulo?: number
 }) {
-  const caixa = useRef<HTMLDialogElement>(null)
-  const [saindo, setSaindo] = useState(false)
-  const cabecalho = useRef<HTMLHeadingElement>(null)
-  const sai = () => !preso && setSaindo(true)
-  useFocoDaJanela(caixa)
-  useFoco(() => (focaTitulo ? cabecalho.current : null), [focaTitulo])
-  useEvento('janela', 'keydown', (e) => {
+  const inbox = useRef<HTMLDialogElement>(null)
+  const [leaving, setLeaving] = useState(false)
+  const header = useRef<HTMLHeadingElement>(null)
+  const exit = () => !preso && setLeaving(true)
+  useWindowFocus(inbox)
+  useFocus(() => (focaTitulo ? header.current : null), [focaTitulo])
+  useEvent('janela', 'keydown', (e) => {
     if (e.key !== 'Escape' || document.querySelector('.balao')) return
     e.stopPropagation()
-    sai()
+    exit()
   })
-  useEvento('janela', 'keydown', (e) => {
-    if (e.key !== 'Tab' || !caixa.current) return
+  useEvent('janela', 'keydown', (e) => {
+    if (e.key !== 'Tab' || !inbox.current) return
     const foc = [
-      ...caixa.current.querySelectorAll<HTMLElement>(
+      ...inbox.current.querySelectorAll<HTMLElement>(
         'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
       ),
     ]
-    const primeiro = foc[0]
-    const ultimo = foc[foc.length - 1]
-    if (!primeiro || !ultimo) return
-    const ativo = document.activeElement
-    const fora = !caixa.current.contains(ativo)
-    if (e.shiftKey && (ativo === primeiro || fora)) {
+    const first = foc[0]
+    const last = foc[foc.length - 1]
+    if (!first || !last) return
+    const active = document.activeElement
+    const outside = !inbox.current.contains(active)
+    if (e.shiftKey && (active === first || outside)) {
       e.preventDefault()
-      ultimo.focus()
-    } else if (!e.shiftKey && (ativo === ultimo || fora)) {
+      last.focus()
+    } else if (!e.shiftKey && (active === last || outside)) {
       e.preventDefault()
-      primeiro.focus()
+      first.focus()
     }
   })
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div
-      className={`fundo-modal${saindo ? ' saindo' : ''}`}
-      onMouseDown={(e) => e.target === e.currentTarget && sai()}
-      onAnimationEnd={(e) => saindo && e.target === e.currentTarget && fecha()}
+      className={`fundo-modal${leaving ? ' saindo' : ''}`}
+      onMouseDown={(e) => e.target === e.currentTarget && exit()}
+      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && fecha()}
     >
-      <dialog open ref={caixa} className={`modal modal-${largura}`} aria-label={titulo} aria-modal="true">
+      <dialog open ref={inbox} className={`modal modal-${largura}`} aria-label={titulo} aria-modal="true">
         <header className="modal-topo">
           <div>
-            <h2 ref={cabecalho} tabIndex={focaTitulo === undefined ? undefined : -1}>
+            <h2 ref={header} tabIndex={focaTitulo === undefined ? undefined : -1}>
               {titulo}
             </h2>
             {texto && <p className="discreto pequeno">{texto}</p>}
           </div>
-          <BotaoIcone icone="x" rotulo={translate('ui.modal.close')} onClick={sai} disabled={preso} />
+          <IconButton icone="x" rotulo={translate('ui.modal.close')} onClick={exit} disabled={preso} />
         </header>
         {children && <div className="modal-corpo">{children}</div>}
         {rodape && <footer className="modal-rodape">{rodape}</footer>}
@@ -79,7 +79,7 @@ export function Modal({
   )
 }
 
-export function Confirma({
+export function Confirm({
   titulo,
   texto,
   acao,

@@ -1,4 +1,4 @@
-import { codificaWav, Fatiador, Reamostrador, TAXA_DITADO } from '../../../primitivas/ditado'
+import { DICTATION_RATE, encodeWav, Resampler, Slicer } from '../../../primitivas/dictation'
 import { frasesParaFalar } from './frases'
 
 export type EstadoDaVoz = 'preparando' | 'ouvindo' | 'entendendo' | 'pensando' | 'falando' | 'parada'
@@ -28,8 +28,8 @@ const BLOCOS_PARA_INTERROMPER = 3
 export class SessaoDeVoz {
   private estado: EstadoDaVoz = 'preparando'
   private fecha: (() => void) | null = null
-  private readonly fatiador = new Fatiador({ pausaMs: PAUSA_DA_VEZ_MS, antesMs: 300, maximoMs: 60_000 })
-  private reamostrador: Reamostrador | null = null
+  private readonly fatiador = new Slicer({ pausaMs: PAUSA_DA_VEZ_MS, antesMs: 300, maximoMs: 60_000 })
+  private reamostrador: Resampler | null = null
   private ruido = 0.003
   private altos = 0
   private interrompida = false
@@ -79,7 +79,7 @@ export class SessaoDeVoz {
   seguraParaFalar() {
     if (this.modo !== 'segurar' || this.segurando) return
     this.segurando = true
-    this.fatiador.fecha()
+    this.fatiador.close()
     if (this.estado === 'falando') this.pausaFala()
     this.muda('ouvindo')
   }
@@ -87,8 +87,8 @@ export class SessaoDeVoz {
   soltaParaFalar() {
     if (!this.segurando) return
     this.segurando = false
-    const audio = this.fatiador.fecha()
-    if (audio && audio.length > TAXA_DITADO * 0.3) void this.entende(audio)
+    const audio = this.fatiador.close()
+    if (audio && audio.length > DICTATION_RATE * 0.3) void this.entende(audio)
     else if (this.interrompida) this.retomaFala()
   }
 
@@ -115,14 +115,14 @@ export class SessaoDeVoz {
 
   private recebe(cru: Float32Array, taxa: number) {
     if (!this.ativa) return
-    this.reamostrador ??= new Reamostrador(taxa)
-    const som = this.reamostrador.empurra(cru)
+    this.reamostrador ??= new Resampler(taxa)
+    const som = this.reamostrador.push(cru)
     let soma = 0
     for (const v of som) soma += v * v
     const nivel = som.length ? Math.sqrt(soma / som.length) : 0
     this.ruido = nivel < this.ruido ? nivel : this.ruido + (nivel - this.ruido) * 0.002
     this.p.aoNivel?.(Math.min(1, nivel / 0.12))
-    const fatias = this.fatiador.empurra(som)
+    const fatias = this.fatiador.push(som)
     if (this.estado === 'falando' && !this.interrompida) {
       this.altos = nivel > Math.max(0.02, this.ruido * 5) ? this.altos + 1 : 0
       if (this.modo === 'maos-livres' && this.altos >= BLOCOS_PARA_INTERROMPER) this.pausaFala()
@@ -136,7 +136,7 @@ export class SessaoDeVoz {
     this.muda('entendendo')
     let texto = ''
     try {
-      texto = (await this.p.dita(codificaWav(audio, TAXA_DITADO))).trim()
+      texto = (await this.p.dita(encodeWav(audio, DICTATION_RATE))).trim()
     } catch (e) {
       this.p.aoErro((e as Error).message)
     }

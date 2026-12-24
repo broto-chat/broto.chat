@@ -2,8 +2,8 @@ import type { PanelPr, ProjectLoop } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { currentLanguage, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Etiqueta } from '../../primitivas/base'
+import { useLoad } from '../../ganchos/load'
+import { Label } from '../../primitivas/base'
 import { PrsVerificados } from './PrsVerificados'
 
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 1000) / 10 : 0)
@@ -14,7 +14,7 @@ export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio:
   const { t } = useT()
   const [laco, setLaco] = useState<ProjectLoop | null>(null)
   const [motivo, setMotivo] = useState('')
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .lacoDoProjeto(ws, repositorio)
@@ -84,9 +84,9 @@ export function LacoProjeto({ ws, repositorio, prs }: { ws: string; repositorio:
 
       <div className="laco-juntar">
         <p>
-          <Etiqueta papel={laco.podeJuntar ? 'pronto' : 'neutro'}>
+          <Label papel={laco.podeJuntar ? 'pronto' : 'neutro'}>
             {laco.podeJuntar ? t('work.loop.agentsMerge') : t('work.loop.personMerges')}
-          </Etiqueta>
+          </Label>
           <span className="discreto pequeno">
             {' '}
             {t('work.loop.level', { level: laco.nivel, name: laco.nomeDoNivel })}

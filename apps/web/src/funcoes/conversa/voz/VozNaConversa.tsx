@@ -4,14 +4,14 @@ import { api } from '../../../cliente/api'
 import { speech } from '../../../cliente/speech'
 import { t, useT } from '../../../comum/i18n'
 import { openMicrophone, prepareDictation } from '../../../comum/liveDictation'
-import { useAvisos } from '../../../ganchos/avisos'
-import { useEvento } from '../../../ganchos/evento'
-import { useSoltaMicrofoneAoSair } from '../../../ganchos/microfone'
-import { usePreferencia } from '../../../ganchos/preferencia'
-import { usePreferenciaDeFala } from '../../../ganchos/preferenciaDeFala'
-import { avisa } from '../../../primitivas/Avisos'
+import { useEvent } from '../../../ganchos/event'
+import { useDropMicrophoneOnExit } from '../../../ganchos/microphone'
+import { useNotices } from '../../../ganchos/notices'
+import { usePreference } from '../../../ganchos/preference'
+import { useSpeechPreference } from '../../../ganchos/speechPreference'
 import { Broto } from '../../../primitivas/Broto'
-import { Icone } from '../../../primitivas/Icone'
+import { Icon } from '../../../primitivas/Icon'
+import { noticesNotify } from '../../../primitivas/Notices'
 import { type EstadoDaVoz, type ModoDaVoz, SessaoDeVoz, type Toque } from './sessaoDeVoz'
 
 export function textoDoEstado(estado: EstadoDaVoz, modo: ModoDaVoz, nome: string): string {
@@ -53,8 +53,8 @@ const ehCampo = (t: EventTarget | null) =>
 export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversaId: string; agente: Agent }) {
   const { t } = useT()
   const [estado, setEstado] = useState<EstadoDaVoz | null>(null)
-  const [modo, setModo] = usePreferencia<ModoDaVoz>('voz-modo', 'maos-livres')
-  const pref = usePreferenciaDeFala()
+  const [modo, setModo] = usePreference<ModoDaVoz>('voz-modo', 'maos-livres')
+  const pref = useSpeechPreference()
   const sessao = useRef<SessaoDeVoz | null>(null)
   const nivel = useRef<HTMLSpanElement>(null)
 
@@ -63,7 +63,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     sessao.current = null
     setEstado(null)
   }
-  useSoltaMicrofoneAoSair(sai)
+  useDropMicrophoneOnExit(sai)
 
   const comeca = async () => {
     if (sessao.current) return
@@ -71,11 +71,11 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     const { motivo } = await prepareDictation(ws)
     if (motivo) {
       setEstado(null)
-      return avisa(motivo, { erro: true })
+      return noticesNotify(motivo, { erro: true })
     }
     const voz = await api.voz(ws).catch(() => null)
     const falaPronta = voz?.fala?.estado === 'pronto'
-    if (!falaPronta) avisa(t('chat.voice.downloadVoice'))
+    if (!falaPronta) noticesNotify(t('chat.voice.downloadVoice'))
     const s = new SessaoDeVoz(
       {
         abreMicrofone: openMicrophone,
@@ -90,7 +90,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
         toca: tocaAudio,
         aoMudar: (e) => setEstado(e === 'parada' ? null : e),
         aoNivel: (n) => nivel.current?.style.setProperty('--nivel', n.toFixed(2)),
-        aoErro: (m) => avisa(m, { erro: true }),
+        aoErro: (m) => noticesNotify(m, { erro: true }),
       },
       modo,
     )
@@ -98,7 +98,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     await s.comeca()
   }
 
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo !== 'mensagem' || a.conversaId !== conversaId) return
     const m = a.mensagem
     if (m.threadId || m.autorTipo !== 'agent' || !m.texto) return
@@ -106,7 +106,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
   }, estado !== null)
 
   const segurar = estado !== null && modo === 'segurar'
-  useEvento(
+  useEvent(
     'janela',
     'keydown',
     (e) => {
@@ -116,7 +116,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
     },
     { ligado: segurar },
   )
-  useEvento(
+  useEvent(
     'janela',
     'keyup',
     (e) => {
@@ -176,7 +176,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
           title={t('chat.voice.stopSpeech')}
           onClick={() => sessao.current?.calaTudo()}
         >
-          <Icone nome="parar" tamanho={14} />
+          <Icon nome="parar" tamanho={14} />
         </button>
       )}
       <button
@@ -186,7 +186,7 @@ export function VozNaConversa({ ws, conversaId, agente }: { ws: string; conversa
         title={t('chat.voice.leave')}
         onClick={sai}
       >
-        <Icone nome="x" tamanho={14} />
+        <Icon nome="x" tamanho={14} />
       </button>
     </section>
   )

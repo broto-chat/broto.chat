@@ -7,13 +7,13 @@ import { useT } from '../../comum/i18n'
 import { modelName } from '../../comum/Model'
 import { agentMachine } from '../../comum/machines'
 import { RunDetail } from '../../comum/RunDetail'
-import { useCarrega } from '../../ganchos/carga'
-import { useDepois } from '../../ganchos/tempo'
-import { Broto, reage } from '../../primitivas/Broto'
-import { ESTADO_INFO, iniciais, quando } from '../../primitivas/base'
-import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
-import { NOME_CARGO } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { useAfter } from '../../ganchos/time'
+import { Broto, react } from '../../primitivas/Broto'
+import { INFO_STATE, initial, when } from '../../primitivas/base'
+import { CardWithPointer } from '../../primitivas/CardWithPointer'
+import { Icon } from '../../primitivas/Icon'
+import { ROLE_NAME } from '../../primitivas/People'
 import { ComputadorAba as Computador } from './ComputadorAba'
 import { ComputadorDoAgente, MiniaturaTela } from './ComputadorDoAgente'
 import { PermissoesCanal, resumoPermissoes } from './PermissoesCanal'
@@ -33,11 +33,11 @@ function Linha({
 }) {
   return (
     <button type="button" className="painel-linha" onClick={onClick}>
-      <Icone nome={icone} tamanho={16} />
+      <Icon nome={icone} tamanho={16} />
       <span className="linha-rotulo">{rotulo}</span>
       <span className="espaco" />
       <span className="linha-valor">{valor}</span>
-      <Icone nome="direita" tamanho={14} />
+      <Icon nome="direita" tamanho={14} />
     </button>
   )
 }
@@ -53,7 +53,7 @@ function TopoDoPainel({ titulo, fecha, volta }: { titulo: string; fecha: () => v
           aria-label={t('chat.panel.back')}
           onClick={volta}
         >
-          <Icone nome="esquerda" tamanho={16} />
+          <Icon nome="esquerda" tamanho={16} />
         </button>
       )}
       <h2 className="painel-titulo">{titulo}</h2>
@@ -63,7 +63,7 @@ function TopoDoPainel({ titulo, fecha, volta }: { titulo: string; fecha: () => v
         aria-label={t('chat.panel.close')}
         onClick={fecha}
       >
-        <Icone nome="x" tamanho={16} />
+        <Icon nome="x" tamanho={16} />
       </button>
     </header>
   )
@@ -83,13 +83,13 @@ export function PainelAgente({
   const painel = useEstado((e) => e.painel)
   const agente = painel?.agentes.find((a) => a.id === agenteId)
   const [sub, setSub] = useState<Sub>('raiz')
-  useDepois(() => reage(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
+  useAfter(() => react(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
   const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [recentes, setRecentes] = useState<Run[]>([])
   const [memorias, setMemorias] = useState(0)
   const [detalhe, setDetalhe] = useState<string | null>(null)
 
-  useCarrega(
+  useLoad(
     () => {
       api
         .agente(ws, agenteId)
@@ -130,7 +130,7 @@ export function PainelAgente({
       <div className={`painel-rolagem ${sub !== 'raiz' ? 'painel-sub' : ''}`}>
         {sub === 'raiz' && (
           <>
-            <CartaoComPonteiro agente={agente} className="painel-quem">
+            <CardWithPointer agente={agente} className="painel-quem">
               <Broto
                 cor={agente.cor}
                 estado={agente.estado}
@@ -151,9 +151,9 @@ export function PainelAgente({
                 title={t('chat.panel.edit')}
                 onClick={() => perfil('aparencia')}
               >
-                <Icone nome="lapis" tamanho={16} />
+                <Icon nome="lapis" tamanho={16} />
               </button>
-            </CartaoComPonteiro>
+            </CardWithPointer>
             {agente.instrucoes && <p className="painel-sobre">{agente.instrucoes}</p>}
             {agente.atividade && agente.estado !== 'idle' && (
               <p className="painel-atividade">{agente.atividade}</p>
@@ -180,14 +180,14 @@ export function PainelAgente({
                         onClick={() => setDetalhe(e.id)}
                       >
                         {e.estado !== 'ready' && (
-                          <Icone
+                          <Icon
                             nome={e.estado === 'failed' ? 'failed' : 'relogio'}
                             tamanho={15}
                             className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'waiting' ? 'atencao' : 'neutro'}`}
                           />
                         )}
                         <span className="painel-recente-titulo">{e.titulo}</span>
-                        <span className="painel-recente-quando">{quando(e.atualizadoEm)}</span>
+                        <span className="painel-recente-quando">{when(e.atualizadoEm)}</span>
                       </button>
                     </li>
                   ))}
@@ -280,7 +280,7 @@ export function PainelCanal({
       <div className="painel-rolagem">
         <div className="painel-identidade">
           <span className="canal-icone enorme">
-            <Icone nome="hash" tamanho={30} />
+            <Icon nome="hash" tamanho={30} />
           </span>
           <h2 className="painel-nome">#{conversa.nome}</h2>
           <p className="discreto centro">{conversa.descricao || t('chat.panel.noDescription')}</p>
@@ -291,8 +291,8 @@ export function PainelCanal({
             <div key={a.id} className="painel-linha">
               <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={30} />
               <span className="linha-rotulo">{a.nome}</span>
-              <span className={`linha-valor papel-texto-${ESTADO_INFO[a.estado].papel}`}>
-                {ESTADO_INFO[a.estado].texto}
+              <span className={`linha-valor papel-texto-${INFO_STATE[a.estado].papel}`}>
+                {INFO_STATE[a.estado].texto}
               </span>
               <button
                 type="button"
@@ -312,7 +312,7 @@ export function PainelCanal({
                   api.participante(ws, conversa.id, { tipo: 'agent', id: a.id, remover: true })
                 }}
               >
-                <Icone nome="x" tamanho={14} />
+                <Icon nome="x" tamanho={14} />
               </button>
             </div>
           ))}
@@ -331,7 +331,7 @@ export function PainelCanal({
                   <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={22} />
                   <span className="linha-rotulo">{a.nome}</span>
                   <span className="espaco" />
-                  <Icone nome="mais" tamanho={14} />
+                  <Icon nome="mais" tamanho={14} />
                 </button>
               ))
             ) : (
@@ -339,7 +339,7 @@ export function PainelCanal({
             )
           ) : (
             <button type="button" className="painel-linha" onClick={() => setAdiciona(true)}>
-              <Icone nome="mais" tamanho={16} />
+              <Icon nome="mais" tamanho={16} />
               <span className="linha-rotulo">{t('chat.panel.addAgent')}</span>
             </button>
           )}
@@ -347,19 +347,19 @@ export function PainelCanal({
         <p className="painel-grupo-titulo">{t('chat.panel.permissions')}</p>
         <div className="painel-grupo">
           <button type="button" className="painel-linha" onClick={() => setPermissoes(true)}>
-            <Icone nome="escudo" tamanho={16} />
+            <Icon nome="escudo" tamanho={16} />
             <span className="linha-rotulo">{t('chat.panel.advancedPermissions')}</span>
             <span className="linha-valor">{resumoPermissoes(conversa)}</span>
-            <Icone nome="direita" tamanho={14} />
+            <Icon nome="direita" tamanho={14} />
           </button>
         </div>
         <p className="painel-grupo-titulo">{t('chat.panel.people', { n: pessoas.length })}</p>
         <div className="painel-grupo">
           {pessoas.map((p) => (
             <div key={p.id} className="painel-linha">
-              <span className="avatar-pessoa pequeno">{iniciais(p.nome)}</span>
+              <span className="avatar-pessoa pequeno">{initial(p.nome)}</span>
               <span className="linha-rotulo">{p.nome}</span>
-              <span className="linha-valor">{NOME_CARGO[p.cargo]}</span>
+              <span className="linha-valor">{ROLE_NAME[p.cargo]}</span>
             </div>
           ))}
         </div>

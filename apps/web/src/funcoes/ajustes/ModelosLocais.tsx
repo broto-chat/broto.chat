@@ -3,9 +3,9 @@ import { ApiError, api } from '../../cliente/api'
 import type { LocalCapacity, LocalModel, LocalModelResult } from '../../cliente/responses'
 import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Button } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 export interface FonteModelosLocais {
   procura: () => Promise<LocalModelResult>
@@ -55,7 +55,7 @@ export function SeloCapacidade({ capacidade, testando }: { capacidade: LocalCapa
   const s = SELO[capacidade]
   return (
     <span className={`selo-modelo papel-${s.papel}`} title={t(s.dica)}>
-      <Icone nome={s.icone} tamanho={12} />
+      <Icon nome={s.icone} tamanho={12} />
       {t(s.texto)}
       <span className="so-leitor">. {t(s.dica)}</span>
     </span>
@@ -91,14 +91,14 @@ function LinhaModelo({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () =>
         <span className="modelo-local-acoes">
           <SeloCapacidade capacidade={capacidade} testando={testando} />
           {capacidade === 'nao_testado' && (
-            <Botao
+            <Button
               pequeno
               disabled={testando}
               onClick={() => void testa()}
               aria-label={t('settings.localModels.testLabel', { id: modelo.id })}
             >
               {t('settings.localModels.test')}
-            </Botao>
+            </Button>
           )}
         </span>
       </div>
@@ -112,7 +112,7 @@ function LinhaModelo({ modelo, aoTestar }: { modelo: LocalModel; aoTestar: () =>
       )}
       {modelo.aviso && (
         <p className="modelo-local-aviso pequeno">
-          <Icone nome="aviso" tamanho={14} />
+          <Icon nome="aviso" tamanho={14} />
           {modelo.aviso}
         </p>
       )}
@@ -141,13 +141,13 @@ export function CorpoModelosLocais({
   if (busca.estado === 'erro')
     return (
       <div className="modelos-locais-erro" role="alert">
-        <Icone nome="aviso" tamanho={18} />
+        <Icon nome="aviso" tamanho={18} />
         <div>
           <p>{t('settings.localModels.error.title')}</p>
           <p className="discreto pequeno">{t('settings.localModels.error.hint')}</p>
-          <Botao pequeno onClick={aoProcurar}>
+          <Button pequeno onClick={aoProcurar}>
             {t('settings.localModels.retry')}
-          </Botao>
+          </Button>
         </div>
       </div>
     )
@@ -157,9 +157,9 @@ export function CorpoModelosLocais({
       <div className="modelos-locais-vazio">
         <p>{t('settings.localModels.none.title')}</p>
         <p className="discreto pequeno">{t('settings.localModels.none.hint')}</p>
-        <Botao tipo="principal" pequeno onClick={aoProcurar}>
+        <Button tipo="principal" pequeno onClick={aoProcurar}>
           {t('settings.localModels.lookAgain')}
-        </Botao>
+        </Button>
       </div>
     )
   return (
@@ -202,7 +202,7 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
       .then((dados) => setBusca({ estado: 'ok', dados }))
       .catch((e) => setBusca({ estado: e instanceof ApiError && e.status === 404 ? 'indisponivel' : 'erro' }))
   }, [])
-  useCarrega(() => {
+  useLoad(() => {
     procura()
   }, [procura])
   if (busca.estado === 'indisponivel') return null
@@ -215,9 +215,9 @@ export function ModelosLocais({ fonte }: { fonte?: FonteModelosLocais }) {
           <p className="discreto pequeno">{t('settings.localModels.hint')}</p>
         </div>
         {busca.estado !== 'erro' && !vazio && (
-          <Botao pequeno disabled={busca.estado === 'procurando'} onClick={procura}>
+          <Button pequeno disabled={busca.estado === 'procurando'} onClick={procura}>
             {t('settings.localModels.lookAgain')}
-          </Botao>
+          </Button>
         )}
       </header>
       <CorpoModelosLocais busca={busca} fonte={f} aoProcurar={procura} />

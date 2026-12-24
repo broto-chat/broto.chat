@@ -1,4 +1,4 @@
-import type { Skill, SkillReview } from '@broto/types'
+import type { Skill, SkillToActivate } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { useEstado } from '../../client/store'
@@ -6,7 +6,7 @@ import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
-import { SkillOriginLink, SkillRequestList, SkillText } from './SkillReading'
+import { SkillOriginLink, SkillReading } from './SkillReading'
 
 export function ToReview({
   activated,
@@ -90,7 +90,8 @@ function Reading({
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
-  const [review, setReview] = useState<SkillReview | null>(null)
+  const [review, setReview] = useState<SkillToActivate | null>(null)
+  const [reads, setReads] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useLoad(
@@ -102,29 +103,26 @@ function Reading({
         if (alive()) setError((x as Error).message)
       }
     },
-    [ws, skill.id],
+    [ws, skill.id, reads],
   )
   const activate = async () => {
+    if (!review) return
     setError('')
     setBusy(true)
     try {
-      await api.ativaHabilidade(ws, skill.id)
+      await api.ativaHabilidade(ws, skill.id, review.lida)
       activated()
     } catch (x) {
       setError((x as Error).message)
+      setReads((n) => n + 1)
       setBusy(false)
     }
   }
   return (
     <>
-      {review && (
-        <>
-          <SkillRequestList pede={review.pede} linhas={review.linhas} />
-          <SkillText {...review} />
-        </>
-      )}
+      {review && <SkillReading {...review} open />}
       {error && <p className="erro-texto">{error}</p>}
-      <div className="linha">
+      <div className="linha habilidade-decisao">
         <span className="espaco" />
         <Button tipo="fantasma" pequeno onClick={discard}>
           {t('library.skills.discard')}

@@ -90,6 +90,10 @@ export interface SkillReview extends SkillRequests {
   arquivos: SkillAttachment[]
 }
 
+export interface SkillToActivate extends SkillReview {
+  lida: string
+}
+
 export interface PreviewedSkill extends SkillReview {
   caminho: string
   nome: string

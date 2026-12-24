@@ -114,6 +114,8 @@ export const errors: Record<string, string> = {
     'Cole o link de um repositório, pasta ou SKILL.md do GitHub (github.com/dono/repo).',
   'Could not read GitHub: {reason}.': 'Não deu para ler o GitHub: {reason}.',
   'This skill is already active.': 'Esta habilidade já está ativa.',
+  'The skill changed after you read it. Read it again before turning it on.':
+    'A habilidade mudou depois que você leu. Leia de novo antes de ativar.',
   'Read the skill and confirm before turning it on.': 'Leia a habilidade e confirme antes de ativar.',
   'Duplicate delivery.': 'Entrega repetida.',
   'Address too long.': 'Endereço longo demais.',

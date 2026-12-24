@@ -51,6 +51,7 @@ export const library: Record<keyof typeof en, string> = {
   'library.github.choose': 'Escolher',
   'library.github.failures': 'Não deu para ler: {list}.',
   'library.github.cut': 'Mais {n} ficaram de fora: cole o link de uma pasta para trazer as outras.',
+  'library.github.import.none': 'Importar',
   'library.github.import.one': 'Importar 1 habilidade',
   'library.github.import.other': 'Importar {n} habilidades',
   'library.github.needsReview': 'Entra em Para revisar e só funciona depois que você ativar.',

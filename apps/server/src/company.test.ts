@@ -209,7 +209,7 @@ describe('SCIM 2.0', () => {
     expect(rollback.dados.active).toBe(true)
     expect((await scim('DELETE', `/Users/${id}`)).status).toBe(204)
     const aud = (await owner('GET', `/api/w/${ws}/audit`)).dados.map((e: Json) => e.resumo)
-    expect(aud.some((r: string) => r.includes('deactivated by the provider'))).toBe(true)
+    expect(aud.some((r: string) => r.includes('foi desativado pelo provedor'))).toBe(true)
   })
 
   test('owner is not deactivated by SCIM', async () => {

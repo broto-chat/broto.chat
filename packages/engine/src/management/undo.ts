@@ -6,6 +6,7 @@ import {
   changeSummary,
   type Department,
   dateTimeInTimezone,
+  editsManagerPrompt,
   type Id,
   type Machine,
   type ManagementChange,
@@ -53,7 +54,11 @@ export function checkUndo(db: Db, ws: Workspace, m: ManagementChange, personId: 
   }
   const agent = m.alvoTipo === 'agente' ? db.agent(m.alvoId) : null
   const accesses = before.acessos as Agent['acessos'] | undefined
-  if (agent && accesses && raisesManagement(agent, accesses, ws.ajustes.principalId ?? null))
+  const mainId = ws.ajustes.principalId ?? null
+  if (
+    agent &&
+    ((accesses && raisesManagement(agent, accesses, mainId)) || editsManagerPrompt(agent, before, mainId))
+  )
     giveOnly(['workspace.ajustes'])
   if (m.alvoTipo === 'pessoa') {
     if (typeof before.cargo === 'string' && db.role(ws.id, personId) !== 'owner')

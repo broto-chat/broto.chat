@@ -449,6 +449,31 @@ describe('routes', () => {
     ])
     expect((await activate((again.dados as unknown as SkillToActivate).lida)).status).toBe(409)
 
+    const owned = await call('GET', `${base}/${made?.id}/review`)
+    const [agent] = database.agents(ws)
+    database.updateSkill(made?.id as string, { agenteId: agent?.id as string })
+    expect((await activate((owned.dados as unknown as SkillToActivate).lida)).status).toBe(409)
+
+    const before = await call('GET', `${base}/${made?.id}/review`)
+    const { lida } = before.dados as unknown as SkillToActivate
+    const sent = JSON.stringify({ confirmo: true, lida })
+    const lateEdit = new ReadableStream(
+      {
+        pull(controller) {
+          database.updateSkill(made?.id as string, { instrucao: 'Edited while the request was arriving.' })
+          controller.enqueue(new TextEncoder().encode(sent))
+          controller.close()
+        },
+      },
+      { highWaterMark: 0 },
+    )
+    const late = await app.app.request(`http://localhost${base}/${made?.id}/activate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': String(sent.length), cookie },
+      body: lateEdit,
+    })
+    expect(late.status).toBe(409)
+
     const last = await call('GET', `${base}/${made?.id}/review`)
     expect((await activate((last.dados as unknown as SkillToActivate).lida)).status).toBe(200)
     expect(database.skillByName(ws, 'turbo')?.origem?.commit).toBe(sha)

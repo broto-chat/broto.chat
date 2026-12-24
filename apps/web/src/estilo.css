@@ -608,15 +608,6 @@ kbd {
   color: var(--atencao);
   margin-top: 2px;
 }
-.bloco-atencao {
-  border: 1px solid color-mix(in srgb, var(--atencao) 40%, transparent);
-  background: color-mix(in srgb, var(--atencao) 8%, transparent);
-  border-radius: 12px;
-  padding: 8px 4px 4px;
-}
-.bloco-atencao broto-pet {
-  --pet-paper: var(--superficie);
-}
 .item-lista,
 .item-canal {
   width: 100%;
@@ -847,23 +838,6 @@ kbd {
   width: 100%;
   justify-content: center;
 }
-.pedido-agente {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 4px 3px 4px;
-  border-radius: 999px;
-  background: var(--elevada);
-  flex: none;
-}
-.pedido-agente select {
-  border: 0;
-  background: transparent;
-  min-height: 0;
-  padding: 2px 4px;
-  width: auto;
-  font-weight: 500;
-}
 .enviar {
   width: 36px;
   height: 36px;
@@ -881,14 +855,7 @@ kbd {
   opacity: 0.35;
   cursor: default;
 }
-.inicio-grade {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
 .lista-entregas,
-.lista-ativas,
 .lista-rotinas,
 .lista-execucoes,
 .lista-arquivos,
@@ -932,19 +899,6 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-.lista-ativas li {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--linha);
-}
-.lista-ativas li:last-child {
-  border-bottom: 0;
-}
-.lista-ativas .linha {
-  flex-wrap: nowrap;
 }
 .lista-rotinas li {
   display: flex;
@@ -1350,20 +1304,6 @@ kbd {
 }
 .cartao-erro svg {
   margin-top: 2px;
-}
-.trabalhando-agora {
-  margin: 0 22px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--texto-suave);
-}
-.trabalhando-agora .linha {
-  flex-wrap: nowrap;
-}
-.trabalhando-agora strong {
-  color: var(--texto);
 }
 .composer {
   position: relative;
@@ -2244,16 +2184,6 @@ kbd {
 .ponto-estado.papel-fundo-neutro {
   background: var(--texto-fraco);
 }
-
-.pedido-atalhos {
-  margin: -6px 0 18px;
-}
-.pedido-atalhos .pilula,
-.sugestoes-inicio .pilula {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
 .time-faixa {
   display: flex;
   gap: 6px;
@@ -2514,16 +2444,6 @@ kbd {
   gap: 6px;
   font-size: 12px;
   color: var(--ia);
-}
-.sugestoes-inicio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 0 6px;
-}
-.sugestoes-inicio .filtros {
-  justify-content: center;
 }
 
 .modal-estreito {
@@ -2902,7 +2822,6 @@ kbd {
   .ajustes-conteudo {
     padding: 20px 16px 40px;
   }
-  .inicio-grade,
   .perfil-grade,
   .grade-2,
   .novo-agente-corpo,
@@ -3298,175 +3217,6 @@ kbd {
 }
 .wiki-corpo .titulo-md:first-child {
   margin-top: 0;
-}
-
-.caixa-lista {
-  list-style: none;
-  margin: 0 0 22px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.caixa-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--raio-cartao);
-}
-.caixa-item:hover {
-  background: var(--superficie);
-}
-.caixa-item.novo::before {
-  content: "";
-  position: absolute;
-  left: -4px;
-  top: calc(50% - 4px);
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ao-vivo);
-}
-.caixa-aprovacao,
-.caixa-revisao {
-  border: 1px solid color-mix(in srgb, var(--atencao) 35%, var(--linha));
-  background: color-mix(in srgb, var(--atencao) 5%, transparent);
-}
-.caixa-quem {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-}
-.caixa-tipo {
-  position: absolute;
-  right: -4px;
-  bottom: -2px;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--elevada);
-  border: 1px solid var(--linha);
-  color: var(--texto-suave);
-}
-.caixa-falha .caixa-tipo {
-  color: var(--erro);
-}
-.caixa-aprovacao .caixa-tipo,
-.caixa-revisao .caixa-tipo {
-  color: var(--atencao);
-}
-.caixa-mencao .caixa-tipo {
-  color: var(--ao-vivo);
-}
-.caixa-wiki .caixa-tipo {
-  color: var(--agendado);
-}
-.caixa-textos {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.caixa-titulo {
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caixa-item.novo .caixa-titulo {
-  font-weight: 650;
-}
-.caixa-texto {
-  color: var(--texto-suave);
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caixa-lado {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.caixa-arquivar {
-  opacity: 0;
-}
-.caixa-item:hover .caixa-arquivar,
-.caixa-arquivar:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .caixa-arquivar {
-    opacity: 1;
-  }
-}
-@media (max-width: 63.99rem) {
-  .caixa-aprovacao,
-  .caixa-revisao {
-    flex-wrap: wrap;
-  }
-  .caixa-aprovacao .caixa-lado,
-  .caixa-revisao .caixa-lado {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .caixa-lado {
-    flex-direction: column-reverse;
-    align-items: flex-end;
-    gap: 2px;
-  }
-  .caixa-aprovacao .caixa-lado,
-  .caixa-revisao .caixa-lado {
-    flex-direction: row;
-    align-items: center;
-  }
-}
-
-.caixa-pede {
-  border: 1px solid color-mix(in srgb, var(--atencao) 35%, var(--linha));
-  background: color-mix(in srgb, var(--atencao) 5%, transparent);
-}
-.caixa-pede .caixa-tipo,
-.caixa-pergunta .caixa-tipo,
-.caixa-enquete .caixa-tipo {
-  color: var(--atencao);
-}
-.caixa-direta .caixa-tipo,
-.caixa-thread .caixa-tipo {
-  color: var(--ao-vivo);
-}
-.caixa-miolo {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.caixa-sobre {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caixa-pede .caixa-titulo {
-  white-space: normal;
 }
 .caixa-acao {
   display: flex;

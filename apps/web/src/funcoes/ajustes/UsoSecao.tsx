@@ -1,6 +1,7 @@
 import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
+import { vai } from '../../cliente/rota'
 import { recarrega, useEstado } from '../../cliente/store'
 import { type Chave, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
@@ -28,12 +29,8 @@ export function baixaCsv(nome: string, linhas: (string | number)[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function TetoDoMes() {
-  const { t } = useT()
+export function useGastoDoMes() {
   const painel = useEstado((e) => e.painel)
-  const [valor, setValor] = useState(
-    painel?.workspace.ajustes.tetoMensal ? String(painel.workspace.ajustes.tetoMensal) : '',
-  )
   const [gasto, setGasto] = useState<number | null>(null)
   const ws = painel?.workspace
   useCarrega(() => {
@@ -53,6 +50,42 @@ export function TetoDoMes() {
       )
       .catch(() => {})
   }, [ws, painel?.agentes])
+  return gasto
+}
+
+export function ResumoDoMes() {
+  const { t } = useT()
+  const ws = useEstado((e) => e.painel?.workspace)
+  const gasto = useGastoDoMes()
+  if (!ws || gasto === null) return null
+  const teto = ws.ajustes.tetoMensal
+  const parte = teto ? Math.min(100, (gasto / teto) * 100) : 0
+  return (
+    <div className="aj-mes">
+      <strong>{t('settings.cap.spent', { valor: dinheiro(gasto) })}</strong>
+      <small>{teto ? t('settings.cap.of', { teto: dinheiro(teto) }) : t('settings.cap.none')}</small>
+      {teto ? (
+        <div className={`barra-uso ${parte >= 90 ? 'quase' : ''}`} aria-hidden="true">
+          <span style={{ width: `${parte}%` }} />
+        </div>
+      ) : (
+        <span className="espaco" />
+      )}
+      <button type="button" className="tm-link" onClick={() => vai(`/w/${ws.id}/ajustes/ia/uso`)}>
+        {t('settings.cap.seeUsage')}
+      </button>
+    </div>
+  )
+}
+
+export function TetoDoMes() {
+  const { t } = useT()
+  const painel = useEstado((e) => e.painel)
+  const [valor, setValor] = useState(
+    painel?.workspace.ajustes.tetoMensal ? String(painel.workspace.ajustes.tetoMensal) : '',
+  )
+  const ws = painel?.workspace
+  const gasto = useGastoDoMes()
   if (!painel || !ws) return null
   const teto = ws.ajustes.tetoMensal
   const pode = painel.cargo !== 'member'

@@ -20,7 +20,7 @@ export {
 export * from './bar'
 export type { RunBridge as PonteDaExecucao } from './demandUnderBridge'
 export { Engine as Motor } from './engine'
-export type { EngineOptions as OpcoesMotor } from './engine/base'
+export type { EngineMachines as MaquinasDoMotor, EngineOptions as OpcoesMotor } from './engine/base'
 export { attachmentLine as linhaDeAnexos } from './engine/context'
 export {
   DecisionError as ErroDecisao,

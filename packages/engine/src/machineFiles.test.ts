@@ -21,6 +21,9 @@ function scene(enabled = true, old = false) {
   const central = {
     ligada: () => enabled,
     assumidaPor: () => null,
+    async wait() {
+      if (!enabled) throw new Error('your machine is off right now')
+    },
     async pede(_id: string, o: Record<string, unknown>) {
       orders.push(o)
       const c = String(o.caminho)
@@ -190,7 +193,7 @@ describe('máquina fora do ar', () => {
     const reason = "The agent's computer has been offline since 09:12. I tried for 2 minutes."
     const waits: string[] = []
     Object.assign(c.ctx.maquina.central, {
-      async espera(id: string) {
+      async wait(id: string) {
         waits.push(id)
         throw new Error(reason)
       },
@@ -202,14 +205,14 @@ describe('máquina fora do ar', () => {
 
   test('a máquina que volta durante a espera recebe a ordem', async () => {
     const c = scene(false)
-    Object.assign(c.ctx.maquina.central, { espera: async () => {} })
+    Object.assign(c.ctx.maquina.central, { wait: async () => {} })
     expect(await exec('listar_arquivos', c.ctx, {})).toBe('projeto/')
   })
   test('a espera pela máquina recebe o sinal de interrupção da execução', async () => {
     const c = scene(false)
     const signals: (AbortSignal | undefined)[] = []
     Object.assign(c.ctx.maquina.central, {
-      async espera(_id: string, signal?: AbortSignal) {
+      async wait(_id: string, signal?: AbortSignal) {
         signals.push(signal)
       },
     })

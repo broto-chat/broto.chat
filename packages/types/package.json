@@ -14,6 +14,7 @@
     "./release": "./src/release.ts",
     "./processes": "./src/processes.ts",
     "./rulePacks": "./src/rulePacks.ts",
+    "./stdinSecrets": "./src/stdinSecrets.ts",
     "./temporary": "./src/temporary.ts",
     "./versions": "./src/versions.ts"
   },

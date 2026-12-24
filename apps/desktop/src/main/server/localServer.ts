@@ -4,6 +4,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync }
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
+import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import type { VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
@@ -197,7 +198,7 @@ export async function enableServer(onFall: (error: string) => void): Promise<str
   mkdirSync(records, { recursive: true })
   port = await freePort(port || PREFERRED_PORT)
   const secret = await masterSecret()
-  const env: NodeJS.ProcessEnv = {
+  const full: NodeJS.ProcessEnv = {
     ...process.env,
     PATH: await terminalPath(),
     NODE_ENV: 'production',
@@ -216,7 +217,10 @@ export async function enableServer(onFall: (error: string) => void): Promise<str
   const [cmd, args] = program('broto-servidor', 'server')
   const log = createWriteStream(join(records, 'servidor.log'), { flags: 'a' })
   log.write(`\n--- ${new Date().toISOString()} ligando em ${address()}\n`)
-  const s = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  const { env, input } = moveSecretsToStdin(full)
+  const s = spawn(cmd, args, { env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+  s.stdin?.on('error', () => {})
+  s.stdin?.end(input)
   server = s
   note(s.pid)
   s.stdout?.pipe(log, { end: false })

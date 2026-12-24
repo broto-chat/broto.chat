@@ -40,7 +40,7 @@ export interface Excecao {
 
 export const EXCECOES: Excecao[] = [
   {
-    de: 'apps/server/src/maquinas.test.ts',
+    de: 'apps/server/src/machines.test.ts',
     para: 'apps/maquina/src/',
     motivo: 'end-to-end server test with the real machine client',
     ate: '2027-06-30',

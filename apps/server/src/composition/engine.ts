@@ -10,7 +10,7 @@ import type { Fields } from '../failure'
 import { personLanguage, translateInLanguage } from '../http/language'
 import { privateReleasedIp } from '../localAddress'
 import type { CentralMachines } from '../machines'
-import type { Log } from '../observabilidade'
+import type { Log } from '../observability'
 import type { createAiAccounts } from './aiAccounts'
 
 export interface DepsApps {

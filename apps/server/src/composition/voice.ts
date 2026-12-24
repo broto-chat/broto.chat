@@ -3,7 +3,7 @@ import type { Db } from '@broto/db'
 import type { VoiceSituation, Workspace } from '@broto/types'
 import type { RouteContext } from '../http/context'
 import { LocalVoice, readPcm } from '../localVoice'
-import type { Log } from '../observabilidade'
+import type { Log } from '../observability'
 import { type ChosenEngine, chooseVoiceEngine, transcribe } from '../voice'
 
 export interface DepsVoice {

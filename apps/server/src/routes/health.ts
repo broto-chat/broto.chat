@@ -1,7 +1,7 @@
 import { buildInfo, VERSAO_MINIMA_APP, VERSION } from '@broto/config'
 import type { RouteContext } from '../http/context'
 import { RequestError } from '../http/request'
-import { tokenMetricasCerto } from '../observabilidade'
+import { tokenMetricasCerto } from '../observability'
 
 export function healthRoutes({ app, cfg, travaDeDisco, metricas }: RouteContext) {
   app.get('/api/metrics', (c) => {

@@ -7,7 +7,7 @@ import type { Central } from '../events'
 import type { Permissions } from '../http/context'
 import { loop } from '../localAddress'
 import { CentralMachines, hashToken, newToken } from '../machines'
-import type { Log } from '../observabilidade'
+import type { Log } from '../observability'
 
 export function createAgentDecider(db: Db, contextOf: Permissions['contextoDe']) {
   return (wsId: Id, personId: Id, agentId: Id, validMachines: boolean) => {

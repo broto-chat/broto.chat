@@ -232,7 +232,7 @@ describe('packages table', () => {
 
   test('an exception ending in / covers the whole folder, only for the source file', () => {
     const linha = "import { x } from '../../maquina/src/cliente/conecta'"
-    expect(verificar('apps/server/src/maquinas.test.ts', linha)).toEqual([])
+    expect(verificar('apps/server/src/machines.test.ts', linha)).toEqual([])
     expect(verificar('apps/server/src/outro.ts', linha).length).toBe(1)
   })
 

@@ -7,6 +7,7 @@ import {
   buildPanelPrs,
   canApprove,
   type Id,
+  inLanguage,
   type LoopResponse,
   permissionsOf,
   type Run,
@@ -99,7 +100,8 @@ export function inboxRoutes({
     const since = Date.now() - 14 * 86_400_000
     const conversations = db.conversationsOf(ws.id, p.id)
     const my = new Set(conversations.map((x) => x.id))
-    const items = buildInbox({
+    const language = requestLanguage(c)
+    const data = {
       pessoa: p,
       agentes: db.agents(ws.id, true),
       conversas: conversations,
@@ -128,13 +130,16 @@ export function inboxRoutes({
             .linhas.filter((l) => l.estado === 'problema')
             .map((l) => ({
               chave: `sv:${l.id}`,
-              titulo: `Servidor: ${l.titulo}`,
+              titulo: `${tr(c, 'Server')}: ${l.titulo}`,
               texto: `${l.detalhe}${l.acao ? `. ${l.acao.rotulo}.` : ''}`,
               em: Date.now(),
             }))
         : [],
       desde: since,
-    }).filter((i) => i.pendente || !state.arquivadas.includes(i.chave))
+    }
+    const items = inLanguage(language, () => buildInbox(data)).filter(
+      (i) => i.pendente || !state.arquivadas.includes(i.chave),
+    )
     return { itens: items, vistaEm: state.vistaEm }
   }
 

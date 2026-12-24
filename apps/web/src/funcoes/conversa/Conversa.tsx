@@ -15,6 +15,7 @@ import { vai } from '../../cliente/rota'
 import { muda, ouveAvisos, pega, useEstado } from '../../cliente/store'
 import { emPausa, vaiComecar } from '../../comum/emPausa'
 import { useT } from '../../comum/i18n'
+import { ModeloAgente } from '../../comum/Modelo'
 import { PerguntasDeOutroLugar } from '../../comum/PerguntasDeOutroLugar'
 import { nomeDoAutor } from '../../comum/pecas'
 import { meuContexto } from '../../comum/time'
@@ -31,7 +32,7 @@ import { AgendadasDaConversa } from './AgendadasDaConversa'
 import { AguardandoRespostas } from './AguardandoRespostas'
 import { BaixarConversa } from './BaixarConversa'
 import { CampoRascunho } from './CampoRascunho'
-import { Bolha, PrecisaDeVoce, precisaSeparador, Separador } from './Chat'
+import { AvatarAutor, Bolha, PrecisaDeVoce, precisaSeparador, Separador } from './Chat'
 import { fundoDe } from './fundoConversa'
 import { LinhaNovas } from './LinhaNovas'
 import { linkDaMensagem, mensagemDoLink, semMensagem } from './linkMensagem'
@@ -63,12 +64,14 @@ export function Conversa({
   id,
   thread,
   painel: painelAberto,
+  alternaPainel,
 }: {
   id: string
   thread: string | null
   painel: boolean
+  alternaPainel: () => void
 }) {
-  const { t } = useT()
+  const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -81,6 +84,8 @@ export function Conversa({
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
+  const [mais, setMais] = useState(false)
+  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setMais(false), { ligado: mais })
   const rolagem = useRef<HTMLElement>(null)
   const [ligada, setLigada] = useState<string | null>(null)
   const [abertaEm] = useState(() => Date.now())
@@ -341,7 +346,99 @@ export function Conversa({
   return (
     <div className="conversa-tela">
       <section className="conversa-coluna">
-        {busca !== null ? (
+        <header className="conversa-topo">
+          <button
+            type="button"
+            className="conversa-topo-botao so-celular"
+            aria-label={t('shell.top.back')}
+            onClick={() => history.back()}
+          >
+            <Icone nome="esquerda" tamanho={18} />
+          </button>
+          {agente ? (
+            <Broto
+              cor={agente.cor}
+              agenteId={agente.id}
+              estado={agente.estado}
+              expressao={agente.expressao}
+              tamanho={30}
+            />
+          ) : (
+            <span className="conversa-topo-hash" aria-hidden="true">
+              #
+            </span>
+          )}
+          <h1>{agente && !canal ? agente.nome : conversa.nome}</h1>
+          {(agente?.funcao || (canal && conversa.descricao)) && (
+            <span className="conversa-topo-funcao">{agente ? agente.funcao : conversa.descricao}</span>
+          )}
+          <span className="espaco" />
+          {canal && participantes.length > 0 && (
+            <span className="conversa-topo-gente">
+              <span aria-hidden="true">
+                {participantes.slice(0, 4).map((p) => (
+                  <AvatarAutor key={p.id} tipo={p.tipo} id={p.id} tamanho={22} />
+                ))}
+              </span>
+              {plural('chat.header.inChannel', participantes.length)}
+            </span>
+          )}
+          <button
+            type="button"
+            className="conversa-topo-botao"
+            aria-label={t('chat.search.open')}
+            title={t('chat.search.open')}
+            aria-expanded={busca !== null}
+            onClick={() => setBusca((v) => (v === null ? '' : null))}
+          >
+            <Icone nome="busca" tamanho={17} />
+          </button>
+          <div className="conversa-topo-mais">
+            <button
+              type="button"
+              className="conversa-topo-botao"
+              aria-label={t('chat.header.more')}
+              title={t('chat.header.more')}
+              aria-expanded={mais}
+              onClick={() => setMais((v) => !v)}
+            >
+              <Icone nome="pontos" tamanho={17} />
+            </button>
+            {mais && (
+              <button
+                type="button"
+                className="fundo-transparente"
+                aria-label={t('chat.search.close')}
+                tabIndex={-1}
+                onClick={() => setMais(false)}
+              />
+            )}
+            <div className="menu conversa-menu" hidden={!mais}>
+              <BaixarConversa
+                ws={ws}
+                conversaId={id}
+                threadId={null}
+                vazia={mensagens.length === 0}
+                className="busca-conversa-abre exporta-conversa"
+                rotulo={t('chat.download.conversation')}
+                tamanho={15}
+              />
+              <SeletorFundo ws={ws} conversaId={id} cor={corDoFundo} />
+              {agente && <VozNaConversa ws={ws} conversaId={id} agente={agente} />}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="conversa-topo-detalhes"
+            aria-pressed={painelAberto}
+            title={painelAberto ? t('shell.top.closePanelKey') : t('shell.top.openPanelKey')}
+            onClick={alternaPainel}
+          >
+            <Icone nome="painel" tamanho={16} />
+            <span>{t('chat.header.details')}</span>
+          </button>
+        </header>
+        {busca !== null && (
           <form
             className="busca-conversa"
             onSubmit={(e) => {
@@ -401,30 +498,7 @@ export function Conversa({
               <Icone nome="x" tamanho={15} />
             </button>
           </form>
-        ) : (
-          <button
-            type="button"
-            className="busca-conversa-abre"
-            aria-label={t('chat.search.open')}
-            title={t('chat.search.open')}
-            onClick={() => setBusca('')}
-          >
-            <Icone nome="busca" tamanho={15} />
-          </button>
         )}
-        {busca === null && (
-          <BaixarConversa
-            ws={ws}
-            conversaId={id}
-            threadId={null}
-            vazia={mensagens.length === 0}
-            className="busca-conversa-abre exporta-conversa"
-            rotulo={t('chat.download.conversation')}
-            tamanho={15}
-          />
-        )}
-        {busca === null && <SeletorFundo ws={ws} conversaId={id} cor={corDoFundo} />}
-        {busca === null && agente && <VozNaConversa ws={ws} conversaId={id} agente={agente} />}
         <div
           className="lugar-area fundo-conversa"
           data-fundo={fundoDe(fundos, id)}
@@ -625,6 +699,7 @@ export function Conversa({
               />
             </>
           )}
+          {agente && <ModeloAgente agente={agente} />}
         </div>
       </section>
 

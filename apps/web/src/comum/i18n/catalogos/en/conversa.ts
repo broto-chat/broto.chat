@@ -1,4 +1,8 @@
 export const conversa = {
+  'chat.header.inChannel.one': '{n} in the channel',
+  'chat.header.inChannel.other': '{n} in the channel',
+  'chat.header.more': 'More',
+  'chat.header.details': 'Details',
   'chat.working.paused': 'Paused',
   'chat.working.working': 'Working',
   'chat.working.resumeFrom': '{quando}, from where it stopped',

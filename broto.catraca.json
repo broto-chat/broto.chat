@@ -28,14 +28,14 @@
     "apps/web/src/estilo.css": 9,
     "apps/web/src/funcoes/ajustes/AdicionaConta.tsx": 5,
     "apps/web/src/funcoes/ajustes/ia/IaEUso.tsx": 6,
-    "apps/web/src/molde.css": 27,
+    "apps/web/src/molde.css": 26,
     "apps/web/src/primitivas/IconeApp.tsx": 1
   },
   "movimento-so-por-token": {
     "apps/web/src/entrada.css": 2,
     "apps/web/src/equipe.css": 6,
     "apps/web/src/estilo.css": 24,
-    "apps/web/src/molde.css": 57
+    "apps/web/src/molde.css": 51
   },
   "controle-nativo": {
     "apps/web/src/comum/ComQuem.tsx": 3,
@@ -69,7 +69,7 @@
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/casca/Atalhos.tsx": 1,
     "apps/web/src/casca/Busca.tsx": 2,
-    "apps/web/src/casca/Casca.tsx": 2,
+    "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
     "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,
@@ -107,7 +107,7 @@
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/casca/Atalhos.tsx": 1,
     "apps/web/src/casca/Busca.tsx": 2,
-    "apps/web/src/casca/Casca.tsx": 2,
+    "apps/web/src/casca/Casca.tsx": 1,
     "apps/web/src/casca/Workspaces.tsx": 1,
     "apps/web/src/cliente/rascunhoNoAparelho.ts": 1,
     "apps/web/src/funcoes/ajustes/Ajustes.tsx": 1,

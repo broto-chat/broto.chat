@@ -1,33 +1,21 @@
 import type { Agent, Conversation } from '@broto/types'
-import { type CSSProperties, useMemo, useState } from 'react'
-import { api, type MapaEquipe } from '../cliente/api'
+import { useMemo, useState } from 'react'
+import { api } from '../cliente/api'
 import { useRascunhosDaLista } from '../cliente/rascunhoNoAparelho'
 import { alternaConversa, recarrega, useEstado } from '../cliente/store'
 import { emPausa, quandoVolta } from '../comum/emPausa'
-import { idiomaAtual, t, useT } from '../comum/i18n'
+import { type Chave, useT } from '../comum/i18n'
 import { FUNCOES } from '../funcoes/indice'
-import { useCarrega } from '../ganchos/carga'
 import { usePreferencia } from '../ganchos/preferencia'
 import { Broto } from '../primitivas/Broto'
 import { Icone } from '../primitivas/Icone'
+import { IconePerfil, lePerfil, PERFIL_PADRAO } from '../primitivas/IconePerfil'
 import { Menu } from '../primitivas/Menu'
 import { ItemComPonteiro } from '../primitivas/ponteiro'
 import { CartaoDoDisco } from './CartaoDoDisco'
-import { AGRUPAMENTOS, type Agrupamento, agrupa, podeAgruparPorSetor, setorDoCanal } from './listaAgrupa'
+import { agrupaLateral, type Grupo, type Pedido, pedidosPorAgente } from './listaAgrupa'
+import { MenuConta } from './MenuConta'
 import { SeletorWorkspace } from './Workspaces'
-
-function dataCurta(ms: number) {
-  const d = new Date(ms)
-  const loc = idiomaAtual()
-  const hoje = new Date()
-  const dias = Math.floor(
-    (new Date(hoje.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5,
-  )
-  if (dias <= 0) return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
-  if (dias === 1) return t('shell.list.yesterday')
-  if (dias < 7) return d.toLocaleDateString(loc, { weekday: 'short' }).replace('.', '')
-  return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' }).replace('.', '')
-}
 
 interface Item {
   chave: string
@@ -38,6 +26,24 @@ interface Item {
 
 const ocupadoAgente = (e?: string) => e === 'thinking' || e === 'working'
 
+const FRASE_DO_PEDIDO: Record<Pedido, Chave> = {
+  aprovacao: 'shell.list.needsOk',
+  pergunta: 'shell.list.askedQuestion',
+  proposta: 'shell.list.hasProposal',
+  revisao: 'shell.list.waitingReview',
+  falha: 'shell.list.somethingFailed',
+}
+
+export interface ItemDoMenuPrincipal {
+  chave: string
+  icone: string
+  rotulo: string
+  rota: string
+  ativo: boolean
+  pede?: number
+  vivo?: boolean
+}
+
 const RODAPE = FUNCOES.flatMap((f) => f.rodapeDaLista ?? []).map((Rodape, i) => ({
   chave: `rodape-${i}`,
   Rodape,
@@ -46,91 +52,78 @@ const RODAPE = FUNCOES.flatMap((f) => f.rodapeDaLista ?? []).map((Rodape, i) => 
 export function ListaLateral({
   compacta,
   conversaAberta,
+  paginas,
   ir,
   buscar,
   novoAgente,
+  alternaCompacta,
+  atalhos,
 }: {
   compacta: boolean
   conversaAberta: string | null
+  paginas: ItemDoMenuPrincipal[]
   ir: (c: string) => void
   buscar: () => void
   novoAgente: () => void
+  alternaCompacta: () => void
+  atalhos: () => void
 }) {
-  const { t } = useT()
+  const { t, plural } = useT()
   const painel = useEstado((e) => e.painel)
   const conta = useEstado((e) => e.conta)
   const execucoes = useEstado((e) => e.execucoes)
+  const caixa = useEstado((e) => e.caixa)
   const prefs = useEstado((e) => e.prefs)
   const rascunhosDaLista = useRascunhosDaLista(conta?.pessoa?.id, painel?.workspace.id)
-  const [filtro, setFiltro] = useState<'todas' | 'naoLidas' | 'arquivadas'>('todas')
+  const [arquivo, setArquivo] = useState(false)
+  const [menuConta, setMenuConta] = useState(false)
   const [menuItem, setMenuItem] = useState<string | null>(null)
   const [renomeia, setRenomeia] = useState<{ id: string; nome: string } | null>(null)
   const [apagar, setApagar] = useState<string | null>(null)
-  const [busca, setBusca] = useState('')
   const [criaCanal, setCriaCanal] = useState(false)
   const [nomeCanal, setNomeCanal] = useState('')
-  const [escolhido, setAgrupamento] = usePreferencia<Agrupamento>('lista-agrupa', 'setor')
   const [recolhidos, setRecolhidos] = usePreferencia<string[]>('lista-recolhidos', [])
-  const temSetores = painel ? podeAgruparPorSetor(painel.setores, painel.agentes) : false
-  const agrupamento: Agrupamento = escolhido === 'setor' && !temSetores ? 'tipo' : escolhido
-  const [mapa, setMapa] = useState<MapaEquipe | null>(null)
-  const wsAtual = painel?.workspace.id
-  useCarrega(
-    (vivo) =>
-      wsAtual && agrupamento === 'setor'
-        ? api
-            .mapa(wsAtual)
-            .then((m) => vivo() && setMapa(m))
-            .catch(() => {})
-        : undefined,
-    [wsAtual, agrupamento],
-    { aviso: (a) => a.tipo === 'conversa' || a.tipo === 'setor' || a.tipo === 'agente' },
-  )
 
-  const dados = useMemo(() => {
+  const itens = useMemo(() => {
     if (!painel) return null
-    const pend = new Map<string, number>()
-    for (const a of painel.aprovacoes) pend.set(a.agenteId, (pend.get(a.agenteId) ?? 0) + 1)
-    const itens: Item[] = [
+    return [
       ...painel.agentes.map((a) => {
         const c = painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
-        return { chave: a.id, agente: a, ...(c ? { conversa: c } : {}), em: c?.ultimaEm ?? a.criadoEm }
+        return {
+          chave: a.id,
+          agente: a,
+          ...(c ? { conversa: c } : {}),
+          em: c?.ultimaEm ?? a.criadoEm,
+        } as Item
       }),
       ...painel.conversas
         .filter((c) => c.tipo === 'channel')
-        .map((c) => ({ chave: c.id, conversa: c, em: c.ultimaEm ?? c.criadoEm })),
+        .map((c) => ({ chave: c.id, conversa: c, em: c.ultimaEm ?? c.criadoEm }) as Item),
     ].sort((x, y) => y.em - x.em)
-    return { pend, itens }
   }, [painel])
-  if (!painel || !dados) return null
+  if (!painel || !itens || !conta?.pessoa) return null
   const ws = painel.workspace.id
-  const eu = conta?.pessoa?.id
+  const eu = conta.pessoa.id
 
-  const termo = busca.trim().toLowerCase()
   const fixadas = new Set(prefs?.conversas.fixadas ?? [])
   const silenciadas = new Set(prefs?.conversas.silenciadas ?? [])
   const arquivadas = new Set(prefs?.conversas.arquivadas ?? [])
-  const visiveis = dados.itens.filter((i) => {
-    const arq = arquivadas.has(i.chave)
-    if (filtro === 'arquivadas' ? !arq : arq) return false
-    if (
-      filtro === 'naoLidas' &&
-      (!(i.conversa?.naoLidas ?? 0) || silenciadas.has(i.chave)) &&
-      !dados.pend.has(i.agente?.id ?? '')
+  const vendoArquivo = arquivo && arquivadas.size > 0
+  const visiveis = itens.filter((i) => arquivadas.has(i.chave) === vendoArquivo)
+  const pedidos = pedidosPorAgente(caixa?.itens, painel.aprovacoes)
+  const trabalhoDe = (a: Agent) =>
+    Object.values(execucoes).find(
+      (e) => e.agenteId === a.id && (e.estado === 'running' || e.estado === 'queued'),
     )
-      return false
-    if (!termo) return true
-    const nome = i.agente ? `${i.agente.nome} ${i.agente.funcao}` : (i.conversa?.nome ?? '')
-    return nome.toLowerCase().includes(termo)
-  })
-  const precisam = visiveis
-    .filter((i) => fixadas.has(i.chave))
-    .sort((x, y) => [...fixadas].indexOf(x.chave) - [...fixadas].indexOf(y.chave))
-  const resto = visiveis.filter((i) => !fixadas.has(i.chave))
-  const canaisPorSetor = new Map(
-    (mapa?.canais ?? []).map((c) => [c.id, setorDoCanal(c.agentes, painel.agentes)] as const),
+  const ocupados = new Set(
+    painel.agentes.filter((a) => trabalhoDe(a) || ocupadoAgente(a.estado)).map((a) => a.id),
   )
-  const grupos = agrupa(resto, agrupamento, { setores: painel.setores, canais: canaisPorSetor })
+  const grupos = agrupaLateral(visiveis, {
+    setores: painel.setores,
+    pedidos,
+    ocupados,
+    fixadas: [...fixadas],
+  })
   const recolhido = new Set(recolhidos)
   const alternaGrupo = (chave: string) =>
     setRecolhidos((r) => (r.includes(chave) ? r.filter((x) => x !== chave) : [...r, chave]))
@@ -142,64 +135,30 @@ export function ListaLateral({
     ir(`/c/${c.id}`)
   }
 
-  const linha = (i: Item) => {
+  const linha = (i: Item, g: Grupo<Item>) => {
     const a = i.agente
     const c = i.conversa
     const sel = Boolean(c && c.id === conversaAberta)
     const mudo = silenciadas.has(i.chave)
-    const nao = c?.naoLidas ?? 0
-    const pede = a ? dados.pend.get(a.id) : 0
-    const trabalho = a
-      ? Object.values(execucoes).find(
-          (e) => e.agenteId === a.id && (e.estado === 'running' || e.estado === 'queued'),
-        )
-      : undefined
+    const nao = mudo ? 0 : (c?.naoLidas ?? 0)
+    const pedido = a ? pedidos.get(a.id) : undefined
+    const trabalho = a ? trabalhoDe(a) : undefined
     const pausa = trabalho && emPausa(trabalho)
-    const previa = pede
-      ? a?.atividade || t('shell.list.needsOk')
+    const rascunho = !pedido && c && !sel ? rascunhosDaLista.get(c.id) : undefined
+    const nome = a?.nome ?? c?.nome ?? ''
+    const dorme = a?.estado === 'sleeping' || a?.pausado
+    const legenda = pedido
+      ? t(FRASE_DO_PEDIDO[pedido])
       : trabalho && pausa
-        ? t('shell.list.paused', {
-            when: quandoVolta(trabalho, painel?.workspace.ajustes.fuso ?? 'America/Sao_Paulo'),
-          })
+        ? t('shell.list.paused', { when: quandoVolta(trabalho, painel.workspace.ajustes.fuso) })
         : trabalho
           ? trabalho.passos.at(-1)?.texto.replace(/`/g, '') || t('shell.list.working')
-          : c?.previa
-            ? `${c.previa.autorTipo === 'person' && c.previa.autorId === eu ? `${t('shell.list.you')} ` : ''}${c.previa.texto}`
-            : a
-              ? a.funcao || t('shell.list.startChat')
-              : c?.descricao || t('shell.list.channel')
-    const rascunho = !pede && c && !sel ? rascunhosDaLista.get(c.id) : undefined
-    const nome = a?.nome ?? `#${c?.nome}`
-    if (compacta)
-      return (
-        <ItemComPonteiro
-          key={i.chave}
-          agenteId={a?.id}
-          expressao={a?.expressao}
-          ocupado={ocupadoAgente(a?.estado)}
-        >
-          <button
-            type="button"
-            className={`lista-avatar ${sel ? 'sel' : ''}`}
-            onClick={() => abre(i)}
-            aria-label={nome}
-            title={nome}
-          >
-            {a ? (
-              <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={52} />
-            ) : (
-              <span className="canal-icone grande">
-                <Icone nome="hash" tamanho={18} />
-              </span>
-            )}
-            {pede ? (
-              <span className="selo-atencao">{pede}</span>
-            ) : nao && !mudo ? (
-              <span className="ponto-novo" />
-            ) : null}
-          </button>
-        </ItemComPonteiro>
-      )
+          : a?.pausado
+            ? t('shell.list.pausedBadge')
+            : (a?.funcao ?? '')
+    const resumo = c?.previa
+      ? `${c.previa.autorTipo === 'person' && c.previa.autorId === eu ? `${t('shell.list.you')} ` : ''}${c.previa.texto}`
+      : (c?.descricao ?? '')
     const aberto = menuItem === i.chave
     return (
       <ItemComPonteiro
@@ -207,63 +166,50 @@ export function ListaLateral({
         agenteId={a?.id}
         expressao={a?.expressao}
         ocupado={ocupadoAgente(a?.estado)}
-        className={`lista-li ${aberto ? 'com-menu' : ''}`}
+        className={`lat-li ${aberto ? 'com-menu' : ''}`}
       >
         <button
           type="button"
-          className={`lista-item ${sel ? 'sel' : ''} ${nao && !mudo ? 'nao-lida' : ''}`}
+          className={`lat-item ${a ? 'agente' : 'canal'} ${sel ? 'sel' : ''} ${pedido ? 'pede' : ''} ${nao ? 'nao-lida' : ''} ${dorme ? 'dorme' : ''}`}
+          aria-label={compacta ? nome : undefined}
+          title={compacta ? nome : resumo || undefined}
           onClick={() => abre(i)}
           onContextMenu={(e) => {
             e.preventDefault()
             setMenuItem(i.chave)
           }}
         >
-          <span className="lista-item-avatar">
-            {a ? (
-              <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={52} />
-            ) : (
-              <span className="canal-icone grande">
-                <Icone nome="hash" tamanho={18} />
+          {a ? (
+            <span className="lat-avatar">
+              <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={26} />
+            </span>
+          ) : (
+            <span className="lat-hash" aria-hidden="true">
+              #
+            </span>
+          )}
+          <span className="lat-textos">
+            <span className="lat-nome">
+              <span>{nome}</span>
+              {mudo && <Icone nome="mudo" tamanho={11} />}
+            </span>
+            {a && (
+              <span className="lat-legenda">
+                {rascunho ? `${t('shell.list.draft')} ${rascunho}` : legenda}
               </span>
             )}
-            {pede ? (
-              <span className="selo-atencao" title={t('shell.list.needsYou')}>
-                <Icone nome="cadeado" tamanho={10} />
-              </span>
-            ) : null}
           </span>
-          <span className="lista-item-textos">
-            <span className="lista-item-linha">
-              <span className="lista-item-nome">{nome}</span>
-              {a?.funcao && <span className="lista-item-papel">{a.funcao}</span>}
-              {painel.workspace.ajustes.principalId === a?.id && (
-                <span className="estrela-principal" title={t('shell.list.mainAgent')}>
-                  <Icone nome="estrela" tamanho={11} />
-                </span>
-              )}
-              {a?.pausado && <span className="lista-item-pausado">{t('shell.list.pausedBadge')}</span>}
-              {fixadas.has(i.chave) && <Icone nome="fixar" tamanho={11} className="lista-item-marca" />}
-              {mudo && <Icone nome="mudo" tamanho={12} className="lista-item-marca" />}
-              <span className="espaco" />
-              {c?.ultimaEm ? <span className="lista-item-data">{dataCurta(c.ultimaEm)}</span> : null}
-            </span>
-            <span className="lista-item-linha">
-              {rascunho ? (
-                <span className="lista-item-previa">
-                  <span className="lista-item-rascunho">{t('shell.list.draft')}</span> {rascunho}
-                </span>
-              ) : (
-                <span className={`lista-item-previa ${pede ? 'atencao' : trabalho && !pausa ? 'vivo' : ''}`}>
-                  {previa}
-                </span>
-              )}
-              {nao > 0 && <span className={`nao-lidas ${mudo ? 'mudo' : ''}`}>{nao}</span>}
-            </span>
-          </span>
+          {pedido ? (
+            <span className="lat-ponto precisa" title={t('shell.list.needsYou')} />
+          ) : nao > 0 ? (
+            <span className="lat-novas">{nao}</span>
+          ) : g.marca === 'trabalhando' ? (
+            <span className="lat-ponto trabalhando" />
+          ) : null}
         </button>
         <Menu
           rotulo={t('shell.list.options', { name: nome })}
-          classeBase="lista-item-mais"
+          classeBase="lat-mais"
           aberto={aberto}
           aoMudar={(v) => setMenuItem(v ? i.chave : null)}
           itens={[
@@ -367,165 +313,147 @@ export function ListaLateral({
     )
   }
 
+  const total = caixa ? caixa.itens.filter((x) => x.pendente).length : painel.aprovacoes.length
+  const foto = conta.pessoa.foto ?? null
   return (
-    <aside className={`lista-lateral ${compacta ? 'compacta' : ''}`} aria-label={t('shell.list.chats')}>
-      <SeletorWorkspace compacto={compacta} />
-      {compacta ? (
+    <aside className={`barra-lateral ${compacta ? 'compacta' : ''}`} aria-label={t('shell.list.chats')}>
+      <div className="lat-topo">
+        <SeletorWorkspace compacto={compacta} />
         <button
           type="button"
-          className="topo-botao centro"
-          aria-label={t('shell.list.search')}
-          onClick={buscar}
+          className="lat-botao-mini so-largo"
+          aria-label={compacta ? t('shell.top.showList') : t('shell.top.hideList')}
+          title={compacta ? t('shell.top.showListKey') : t('shell.top.hideListKey')}
+          onClick={alternaCompacta}
         >
-          <Icone nome="busca" tamanho={16} />
+          <Icone nome="lateral" tamanho={17} />
         </button>
-      ) : (
-        <>
-          <div className="lista-busca">
-            <label className="campo-busca">
-              <Icone nome="busca" tamanho={15} />
-              <input
-                value={busca}
-                onChange={(e) => setBusca(e.target.value)}
-                placeholder={t('shell.list.search')}
-                aria-label={t('shell.list.searchChats')}
-              />
-            </label>
-            <Menu
-              rotulo={t('shell.list.new')}
-              icone="mais"
-              classeBase="botao-redondo"
-              itens={[
-                { rotulo: t('shell.list.newAgent'), icone: 'bot', atalho: '⇧⌘N', faz: novoAgente },
-                { rotulo: t('shell.list.newChannel'), icone: 'hash', faz: () => setCriaCanal(true) },
-              ]}
+      </div>
+      <div className="lat-acoes">
+        <button type="button" className="lat-busca" aria-label={t('shell.top.searchOrAsk')} onClick={buscar}>
+          <Icone nome="busca" tamanho={15} />
+          <span>{t('shell.top.searchOrAsk')}</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <Menu
+          rotulo={t('shell.list.new')}
+          icone="mais"
+          classeBase="lat-novo"
+          itens={[
+            { rotulo: t('shell.list.newAgent'), icone: 'bot', atalho: '⇧⌘N', faz: novoAgente },
+            { rotulo: t('shell.list.newChannel'), icone: 'hash', faz: () => setCriaCanal(true) },
+          ]}
+        />
+      </div>
+      <nav className="lat-paginas so-largo" aria-label={t('shell.rail.pages')}>
+        {paginas.map((p) => (
+          <button
+            key={p.chave}
+            type="button"
+            className={`lat-pagina ${p.ativo ? 'sel' : ''}`}
+            aria-current={p.ativo ? 'page' : undefined}
+            aria-label={p.rotulo}
+            title={compacta ? p.rotulo : undefined}
+            onClick={() => ir(p.rota)}
+          >
+            <Icone nome={p.icone} tamanho={17} />
+            <span>{p.rotulo}</span>
+            {p.pede ? (
+              <span className="lat-contador" title={plural('shell.rail.waitingCount', p.pede)}>
+                {p.pede > 99 ? '99+' : p.pede}
+              </span>
+            ) : p.vivo ? (
+              <span className="lat-ponto trabalhando" />
+            ) : null}
+          </button>
+        ))}
+      </nav>
+      <div className="lat-rolagem">
+        {criaCanal && (
+          <form
+            className="form-canal"
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!nomeCanal.trim()) return
+              const c = await api.criaCanal(ws, { nome: nomeCanal })
+              setNomeCanal('')
+              setCriaCanal(false)
+              ir(`/c/${c.id}`)
+            }}
+          >
+            <input
+              autoFocus
+              value={nomeCanal}
+              onChange={(e) => setNomeCanal(e.target.value)}
+              placeholder={t('shell.list.channelPlaceholder')}
+              aria-label={t('shell.list.channelName')}
+              onBlur={() => !nomeCanal && setCriaCanal(false)}
             />
-          </div>
-          <div className="lista-filtros" role="tablist" aria-label={t('shell.list.filter')}>
-            {(
-              [
-                ['todas', t('shell.list.all')],
-                ['naoLidas', t('shell.list.unread')],
-                ...(arquivadas.size ? ([['arquivadas', t('shell.list.archived')]] as const) : []),
-              ] as const
-            ).map(([k, rotulo]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={filtro === k}
-                className={filtro === k ? 'sel' : ''}
-                onClick={() => setFiltro(k)}
-              >
-                {rotulo}
-              </button>
-            ))}
-          </div>
-          <div className="lista-agrupa">
-            <span>{t('shell.list.groupBy')}</span>
-            <div className="lista-agrupa-opcoes">
-              {AGRUPAMENTOS.filter(([k]) => k !== 'setor' || temSetores).map(([k, chave]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={agrupamento === k}
-                  className={agrupamento === k ? 'sel' : ''}
-                  onClick={() => setAgrupamento(k)}
-                >
-                  {t(chave)}
-                </button>
-              ))}
-            </div>
-          </div>
-          {criaCanal && (
-            <form
-              className="form-canal"
-              onSubmit={async (e) => {
-                e.preventDefault()
-                if (!nomeCanal.trim()) return
-                const c = await api.criaCanal(ws, { nome: nomeCanal })
-                setNomeCanal('')
-                setCriaCanal(false)
-                ir(`/c/${c.id}`)
-              }}
-            >
-              <input
-                autoFocus
-                value={nomeCanal}
-                onChange={(e) => setNomeCanal(e.target.value)}
-                placeholder={t('shell.list.channelPlaceholder')}
-                aria-label={t('shell.list.channelName')}
-                onBlur={() => !nomeCanal && setCriaCanal(false)}
-              />
-            </form>
-          )}
-        </>
-      )}
-      <div className="lista-rolagem">
-        {precisam.length > 0 && (
-          <>
-            <ul>{precisam.map(linha)}</ul>
-            {resto.length > 0 && <hr className="lista-divisa" />}
-          </>
+          </form>
         )}
-        {grupos.map((g, n) => {
-          if (!g.nome || compacta)
-            return (
-              <div key={g.chave}>
-                {compacta && n > 0 && <hr className="lista-divisa" />}
-                <ul>{g.itens.map(linha)}</ul>
-              </div>
-            )
-          const fechado = recolhido.has(`${agrupamento}:${g.chave}`)
-          const novas = g.itens.reduce(
-            (soma, i) => soma + (silenciadas.has(i.chave) ? 0 : (i.conversa?.naoLidas ?? 0)),
-            0,
-          )
-          const pedem = g.itens.some((i) => i.agente && dados.pend.has(i.agente.id))
+        {grupos.map((g) => {
+          const fechado = g.recolhe && recolhido.has(g.chave)
+          const conta = g.chave === 'precisa' ? total : g.itens.length
           return (
-            <section key={g.chave} className="lista-grupo" aria-label={g.nome}>
-              <button
-                type="button"
-                className="lista-grupo-topo"
-                aria-expanded={!fechado}
-                onClick={() => alternaGrupo(`${agrupamento}:${g.chave}`)}
-              >
-                <Icone
-                  nome="direita"
-                  tamanho={12}
-                  className={`lista-grupo-seta ${fechado ? '' : 'aberta'}`}
-                />
-                {g.cor && (
-                  <span
-                    className="lista-grupo-cor"
-                    style={{ '--cor-setor': `var(--agente-${g.cor})` } as CSSProperties}
-                  />
-                )}
-                <span className="lista-grupo-nome">{g.nome}</span>
-                {fechado && pedem && (
-                  <span className="selo-atencao lista-grupo-pede" title={t('shell.list.needsYou')}>
-                    <Icone nome="cadeado" tamanho={10} />
-                  </span>
-                )}
-                {fechado && novas > 0 && <span className="nao-lidas">{novas}</span>}
-                <span className="lista-grupo-qtd">{g.itens.length}</span>
-              </button>
-              {!fechado && <ul className="lista-grupo-itens">{g.itens.map(linha)}</ul>}
+            <section key={g.chave} className="lat-grupo" aria-label={g.nome}>
+              {g.recolhe ? (
+                <button
+                  type="button"
+                  className="lat-grupo-topo recolhe"
+                  aria-expanded={!fechado}
+                  onClick={() => alternaGrupo(g.chave)}
+                >
+                  <Icone nome={fechado ? 'direita' : 'baixo'} tamanho={12} />
+                  <span>{g.nome}</span>
+                  <span className="lat-grupo-qtd">{g.itens.length}</span>
+                </button>
+              ) : (
+                <h2 className="lat-grupo-topo">
+                  {g.marca && <span className={`lat-ponto ${g.marca}`} aria-hidden="true" />}
+                  <span>{g.nome}</span>
+                  {g.marca && <span className="lat-grupo-qtd">{conta}</span>}
+                </h2>
+              )}
+              {!fechado && <ul>{g.itens.map((i) => linha(i, g))}</ul>}
             </section>
           )
         })}
-        {visiveis.length === 0 && !compacta && (
-          <p className="discreto pequeno lista-nada">
-            {filtro === 'naoLidas'
-              ? t('shell.list.nothingUnread')
-              : filtro === 'arquivadas'
-                ? t('shell.list.nothingArchived')
-                : t('shell.list.noMatch')}
-          </p>
+        {arquivadas.size > 0 && (
+          <button type="button" className="lat-arquivadas" onClick={() => setArquivo((v) => !v)}>
+            {vendoArquivo ? t('shell.list.backToChats') : t('shell.list.archived')}
+          </button>
         )}
       </div>
-      {!compacta && <CartaoDoDisco ws={ws} />}
-      {!compacta && RODAPE.map(({ chave, Rodape }) => <Rodape key={chave} />)}
+      <CartaoDoDisco ws={ws} />
+      {RODAPE.map(({ chave, Rodape }) => (
+        <Rodape key={chave} />
+      ))}
+      <div className="lat-rodape so-largo">
+        <button
+          type="button"
+          className="lat-conta"
+          aria-label={t('shell.rail.teamAndAccount', { name: painel.workspace.nome })}
+          aria-expanded={menuConta}
+          onClick={() => setMenuConta((v) => !v)}
+        >
+          {foto && !lePerfil(foto) ? (
+            <img className="avatar-pessoa foto" src={foto} alt="" width={28} height={28} />
+          ) : (
+            <IconePerfil {...(lePerfil(foto) ?? PERFIL_PADRAO)} tamanho={28} />
+          )}
+          <span>{conta.pessoa.nome}</span>
+        </button>
+        <button
+          type="button"
+          className="lat-botao-mini"
+          aria-label={t('shell.rail.settings')}
+          title={t('shell.rail.settingsTitle')}
+          onClick={() => ir('/ajustes')}
+        >
+          <Icone nome="ajustes" tamanho={17} />
+        </button>
+        {menuConta && <MenuConta fecha={() => setMenuConta(false)} ir={ir} atalhos={atalhos} />}
+      </div>
     </aside>
   )
 }

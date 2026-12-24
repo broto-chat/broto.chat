@@ -1,6 +1,10 @@
 import type { conversa as en } from '../en/conversa'
 
 export const conversa: Record<keyof typeof en, string> = {
+  'chat.header.inChannel.one': '{n} no canal',
+  'chat.header.inChannel.other': '{n} no canal',
+  'chat.header.more': 'Mais',
+  'chat.header.details': 'Detalhes',
   'chat.working.paused': 'Em pausa',
   'chat.working.working': 'Trabalhando',
   'chat.working.resumeFrom': '{quando}, de onde parou',

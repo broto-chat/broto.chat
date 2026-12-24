@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { descreveErro, idiomaDaTela, redige } from '@broto/tipos'
+import { describeError, redact, screenLanguage } from '@broto/types'
 import { restauraSeTravou } from './atualiza'
 import { conectaMaquina } from './conecta'
 import { defineIdioma, t } from './i18n'
@@ -18,7 +18,7 @@ const { values } = parseArgs({
     idioma: { type: 'string' },
   },
 })
-defineIdioma(idiomaDaTela(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
+defineIdioma(screenLanguage(values.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale))
 const servidor = values.servidor ?? process.env.BROTO_SERVIDOR
 const token = values.token ?? process.env.BROTO_TOKEN
 if (!servidor || !token) {
@@ -29,12 +29,12 @@ const raiz = values.raiz ?? process.env.BROTO_RAIZ ?? join(homedir(), '.broto-ma
 const rodaSobOSystemd = Boolean(process.env.INVOCATION_ID)
 process.on('uncaughtException', (e) => {
   gravaErro(raiz, 'exception', e)
-  console.error(`[broto-maquina] unhandled error, exiting: ${descreveErro(e)}`)
+  console.error(`[broto-maquina] unhandled error, exiting: ${describeError(e)}`)
   process.exit(1)
 })
 process.on('unhandledRejection', (e) => {
   gravaErro(raiz, 'rejection', e)
-  console.error(`[broto-maquina] unhandled rejection: ${descreveErro(e)}`)
+  console.error(`[broto-maquina] unhandled rejection: ${describeError(e)}`)
 })
 const arquivoDoPrograma = process.argv[1]
 const programaBaixadoDoServidor = arquivoDoPrograma?.endsWith('maquina.js') === true
@@ -48,7 +48,7 @@ const reinicia = () => {
 }
 if (
   programaBaixadoDoServidor &&
-  restauraSeTravou(arquivoDoPrograma, (s) => console.log(`[broto-maquina] ${redige(s)}`))
+  restauraSeTravou(arquivoDoPrograma, (s) => console.log(`[broto-maquina] ${redact(s)}`))
 )
   reinicia()
 const m = conectaMaquina({
@@ -66,7 +66,7 @@ const m = conectaMaquina({
         },
       }
     : undefined,
-  log: (s) => console.log(`[broto-maquina] ${redige(s)}`),
+  log: (s) => console.log(`[broto-maquina] ${redact(s)}`),
 })
 const sai = () => {
   m.para()

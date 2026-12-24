@@ -1,13 +1,13 @@
-import { localeDaTela, type PaginaWiki, type TipoNota } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
+import { type NoteType, screenLocale, type WikiPage } from '@broto/types'
 import type { ReactNode } from 'react'
 import { type Chave, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
 
-export const ordena = (x: PaginaWiki, y: PaginaWiki) =>
+export const ordena = (x: WikiPage, y: WikiPage) =>
   Number(y.fixada) - Number(x.fixada) || y.atualizadoEm - x.atualizadoEm
 
-export const fmt = { format: (n: number) => new Intl.NumberFormat(localeDaTela()).format(n) }
+export const fmt = { format: (n: number) => new Intl.NumberFormat(screenLocale()).format(n) }
 export const limpa = (s: string) =>
   s
     .replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1')
@@ -17,7 +17,7 @@ export const limpa = (s: string) =>
 export const tokens = (n: number) => t('library.brain.tokens', { n: fmt.format(n) })
 
 export function Ponto({ cor }: { cor: string }) {
-  return <span className="cerebro-ponto" style={{ background: corAgente[cor] ?? corAgente.ouro }} />
+  return <span className="cerebro-ponto" style={{ background: agentColor[cor] ?? agentColor.ouro }} />
 }
 
 export function Atalho({
@@ -54,11 +54,11 @@ export function Voltar({ abre }: { abre: (p: null) => void }) {
   )
 }
 
-export function ChipTipo({ tipo }: { tipo: TipoNota }) {
+export function ChipTipo({ tipo }: { tipo: NoteType }) {
   return (
     <span
       className="cerebro-chip"
-      style={{ '--cor': corAgente[tipo.cor] ?? corAgente.ouro } as React.CSSProperties}
+      style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
       <Icone nome={tipo.icone} tamanho={12} />
       {tipo.nome}
@@ -66,7 +66,7 @@ export function ChipTipo({ tipo }: { tipo: TipoNota }) {
   )
 }
 
-export const ESCRITA: Record<TipoNota['escrita'], Chave> = {
+export const ESCRITA: Record<NoteType['escrita'], Chave> = {
   livre: 'library.brain.write.free',
   revisao: 'library.brain.write.review',
   pessoas: 'library.brain.write.people',

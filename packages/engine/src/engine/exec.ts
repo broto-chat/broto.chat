@@ -1,0 +1,774 @@
+import { randomBytes } from 'node:crypto'
+import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Db } from '@broto/db'
+import {
+  type Agent,
+  decide,
+  effectiveAccess,
+  type Id,
+  isIrreversible,
+  MAX_BLOCKS,
+  MAX_CONSECUTIVE_BLOCKS,
+  OPEN_DELEGATION,
+  type Part,
+  type Provider as ProvedorId,
+  type Run,
+  readableError,
+  redact,
+  type Step,
+  type Verdict,
+} from '@broto/types'
+import { AccountError, errorMessage, logRaw } from '../accountError'
+import { coreTranslator } from '../catalogs/core'
+import { demandUnderBridge, withIndex } from '../demandUnderBridge'
+import { type Call, type Provider, type Result, relieveImages, type Turn } from '../history'
+import { withLimit } from '../limit'
+import { envelope } from '../outsideContent'
+import { openPrAppByThe } from '../projectContract'
+import { DEFAULT_POLICY, withRepetition } from '../repeat'
+import { applyReductions } from '../scope'
+import {
+  DEFAULT_LIMIT,
+  indexText,
+  releasedOf,
+  search,
+  searchDefinition,
+  searchRecord,
+  searchText,
+  split,
+  withoutOrphanReferences,
+} from '../toolSearch'
+import { actionOf, available, layersOf } from '../tools'
+import { prGateBefore } from '../tools/commands'
+import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
+import { languageWhen, now, requestText, runFields, summaryOf } from './common'
+import { RoutineEngine } from './routines'
+
+export function enableShared(common: string, folder: string) {
+  try {
+    mkdirSync(common, { recursive: true })
+    const link = join(folder, 'compartilhada')
+    if (existsSync(link) || lstatOr(link)) return
+    symlinkSync(common, link, process.platform === 'win32' ? 'junction' : 'dir')
+  } catch {}
+}
+
+const lstatOr = (p: string) => {
+  try {
+    return lstatSync(p)
+  } catch {
+    return null
+  }
+}
+
+const CLI_TERMINAL = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
+
+const CLI_FILES = ['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep', 'LS']
+
+const roundsOf = (e: Pick<Run, 'segundoPlano'>, base: number) =>
+  e.segundoPlano ? Math.max(40, base * 3) : base
+
+export const responseTime = (e: Pick<Run, 'segundoPlano'>, base: number) =>
+  e.segundoPlano ? Math.max(3 * 60 * 60_000, base) : base
+
+const MAX_ATTEMPTS = 3
+
+const ACCOUNT_WAITS = 15
+
+const TEMPORARY =
+  /\b(429|500|502|503|504|529)\b|rate.?limit|overload|timed? ?out|ECONNRESET|ETIMEDOUT|ECONNREFUSED|fetch failed|socket hang up|temporar|unavailable|indispon/i
+
+export abstract class EngineRun extends RoutineEngine {
+  async exec(e: Run, signal?: AbortSignal) {
+    const db = this.db
+    const ofDatabase = db.agent(e.agenteId)
+    const ws = db.workspace(e.workspaceId)
+    if (!ofDatabase || !ws) {
+      db.updateRun(e.id, { estado: 'failed', erro: coreTranslator().t('roda.semAgente') })
+      return
+    }
+    const agent = ofDatabase.maquinaId ? ofDatabase : { ...ofDatabase, maquinaId: await this.teamMachine(ws) }
+    const language = this.timeLanguage(e.pessoaId, agent)
+    const tr = coreTranslator(language)
+    const blocked = e.passos.length === 0 ? this.block(agent, ws, e.pessoaId) : null
+    if (blocked) {
+      const x = db.updateRun(e.id, { estado: 'failed', erro: blocked })
+      if (x) this.notify(ws.id, { tipo: 'execucao', execucao: x })
+      if (e.conversaId) this.post(e, agent, '', [{ tipo: 'error', texto: blocked }])
+      return
+    }
+    if (e.passos.length === 0 && this.postponePreciseIf(e, agent, ws)) return
+    const folder = agentFolder(this.o.dataDir, agent.id)
+    await mkdir(folder, { recursive: true })
+    if (!agent.maquinaId) enableShared(join(this.o.dataDir, 'compartilhadas', ws.id), folder)
+    await this.bringAttachments(e, folder, agent.maquinaId)
+    const history = db.history<Turn>(e.id)
+    if (!history.length) history.push(this.firstTurn(e, agent, ws, await this.localBudget(agent, ws)))
+    let steps: Step[] = [...e.passos]
+    const parts: Part[] = []
+    const ctx: Context = {
+      db,
+      agente: agent,
+      execucao: e,
+      pasta: folder,
+      avisa: (a) => this.notify(ws.id, a),
+      partes: parts,
+      enfileira: (x) => this.enqueue(x),
+      ...(agent.maquinaId && this.o.maquinas
+        ? { maquina: { id: agent.maquinaId, central: this.o.maquinas } }
+        : {}),
+      ...(this.o.cofre ? { cofre: this.o.cofre } : {}),
+      ...(this.o.ganchos ? { ganchos: this.o.ganchos } : {}),
+      ...(this.o.comandos ? { comandos: this.o.comandos } : {}),
+      ...(this.o.comandos ? { comandos: this.o.comandos } : {}),
+      processos: this.processos,
+      paraTrabalho: (id: Id) => {
+        this.target(id)
+      },
+      ...(this.o.urlPublica ? { urlPublica: this.o.urlPublica } : {}),
+    }
+    ctx.buscaSimilar
+    ctx.buscaSimilar = this.similarSearch(agent, ws.id)
+    ctx.delega = (p) => this.delegate(e, agent, ctx.chamadaId ?? '', p, parts)
+    ctx.recebe = (d) => {
+      this.receive(d)
+    }
+    ctx.direta = (personId, target) => this.direct(ws.id, personId, target).id
+    const save = (d: Parameters<Db['updateRun']>[1]) => {
+      const x = db.updateRun(e.id, { passos: steps, historico: relieveImages(history), ...d })
+      if (x) this.notify(ws.id, { tipo: 'execucao', execucao: x })
+      return x
+    }
+    const step = (text: string, state: Step['estado'], tool?: string) => {
+      steps = [...steps, { texto: text, estado: state, em: now(), ...(tool ? { ferramenta: tool } : {}) }]
+      save({})
+    }
+    const lastMark = (state: Step['estado'], extra: Partial<Step> = {}) => {
+      const last = steps[steps.length - 1]
+      if (last) steps = [...steps.slice(0, -1), { ...last, ...extra, estado: state }]
+    }
+
+    const timeAccess = e.conversaId
+      ? applyReductions(agent, ws.ajustes.principalId ?? null, this.reductions(e.conversaId, agent.id))
+      : {
+          ...agent,
+          acessos: {
+            ...agent.acessos,
+            gestao: effectiveAccess(agent, 'gestao', ws.ajustes.principalId),
+          },
+        }
+    if (!timeAccess.maquinaId) delete ctx.maquina
+    if (this.o.apps) {
+      const apps = this.o.apps
+      ctx.credencialGit = () => apps.gitCredential(timeAccess)
+    }
+    const kit = [
+      ...available(timeAccess.acessos).filter((f) => timeAccess.maquinaId || !OF_MACHINE.has(f.nome)),
+      ...(this.o.apps?.toolsFor(timeAccess) ?? []),
+    ]
+    const { carregadas, adiadas } = split(kit, this.o.limiteFerramentas ?? DEFAULT_LIMIT)
+    const postponed = new Set(adiadas.map((f) => f.nome))
+    const appsIndex = adiadas.length ? indexText(this.o.apps?.indexFor?.(timeAccess) ?? []) : ''
+    let bridgeByThe = false
+    const searches = new Map<string, NonNullable<Step['busca']>>()
+    if (adiadas.length && !steps.some((p) => p.kit)) {
+      const n = adiadas.length
+      steps = [
+        ...steps,
+        {
+          texto: tr.plural('roda.kitSobDemanda', n),
+          estado: 'feito',
+          em: now(),
+          kit: { carregadas: carregadas.length + 1, sobDemanda: n },
+        },
+      ]
+    }
+    if (adiadas.length) {
+      const def = searchDefinition(adiadas.length)
+      kit.push({
+        ...def,
+        grupo: 'ferramentas',
+        nivel: 'ler',
+        categoria: 'conhecimento',
+        risco: () => 'low',
+        titulo: (a) => tr.t('roda.procurando', { consulta: String(a.consulta ?? '').slice(0, 60) }),
+        deFora: () => 'app tools search',
+        executa: async (c, a) => {
+          const query = String(a.consulta ?? '')
+          const found = search(query, adiadas, Number(a.limite) || 5)
+          if (c.chamadaId)
+            searches.set(
+              c.chamadaId,
+              searchRecord(query, found, (g) =>
+                g.startsWith('app:') ? (db.connection(g.slice(4))?.nome ?? g.slice(4)) : g,
+              ),
+            )
+          const bridgeAs = {
+            porDespachante: bridgeByThe,
+            usoDoApp: (g: string) => this.o.apps?.appUsage?.(g),
+          }
+          return { texto: searchText(found, bridgeAs), referencias: found.map((f) => f.nome) }
+        },
+      })
+    }
+    const find = (name: string) => kit.find((f) => f.nome === name)
+    const kitNames = new Set(kit.map((f) => f.nome))
+
+    const execute = async (c: Call): Promise<Result & { aguarda?: Id }> => {
+      const f = find(c.nome)
+      if (!f) {
+        return {
+          chamadaId: c.id,
+          nome: c.nome,
+          conteudo: `You do not have access to the tool ${c.nome}.`,
+          erro: true,
+        }
+      }
+      if (openPrAppByThe(c.nome)) {
+        const block = await prGateBefore(ctx, c.nome, c.argumentos).catch(() => null)
+        if (block) return { chamadaId: c.id, nome: c.nome, conteudo: block, erro: true }
+      }
+      step(f.titulo(c.argumentos), 'rodando', f.nome)
+      this.state(ws.id, agent.id, 'working', f.titulo(c.argumentos))
+      const ef =
+        f.nivel === 'escrever' && f.nome !== 'chamar_agente'
+          ? db.startEffect({
+              workspaceId: ws.id,
+              execucaoId: e.id,
+              chamadaId: c.id,
+              ferramenta: c.nome,
+              argumentos: c.argumentos,
+            })
+          : null
+      try {
+        ctx.chamadaId = c.id
+        const r = await withLimit(
+          `The tool ${c.nome}`,
+          this.o.tempoFerramentaMs ?? 10 * 60_000,
+          signal,
+          (s) => f.executa({ ...ctx, sinal: s }, c.argumentos),
+        )
+        if (['agendar_retorno', 'voltar_quando', 'agendar_rotina_para'].includes(c.nome))
+          this.comVolta.add(e.id)
+        if (typeof r !== 'string' && r.aguarda) {
+          lastMark('esperando')
+          return { chamadaId: c.id, nome: c.nome, conteudo: '', aguarda: r.aguarda }
+        }
+        const record = searches.get(c.id)
+        lastMark('feito', record ? { busca: record } : {})
+        const raw = typeof r === 'string' ? r : r.texto
+        const content = f.deFora ? envelope(f.deFora(c.argumentos), raw) : raw
+        if (ef) db.closeEffect(ef.id, 'done', content)
+        return typeof r === 'string'
+          ? { chamadaId: c.id, nome: c.nome, conteudo: content }
+          : {
+              chamadaId: c.id,
+              nome: c.nome,
+              conteudo: content,
+              ...(r.imagem ? { imagem: r.imagem } : {}),
+              ...(r.imagemTipo ? { imagemTipo: r.imagemTipo } : {}),
+              ...(r.referencias ? { referencias: r.referencias } : {}),
+            }
+      } catch (error) {
+        lastMark('falhou')
+        const message = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        if (ef) db.closeEffect(ef.id, 'failed', message)
+        return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${message}`, erro: true }
+      }
+    }
+
+    let tokenBridge: string | null = null
+    try {
+      const endBefore = history[history.length - 1]
+      if (endBefore?.papel === 'assistente' && endBefore.chamadas.length)
+        history.push({ papel: 'ferramenta', resultados: [] })
+      const last = history[history.length - 1]
+      const previous = history[history.length - 2]
+      if (last?.papel === 'ferramenta' && previous?.papel === 'assistente') {
+        const done = new Set(last.resultados.map((r) => r.chamadaId))
+        const apps = db.runApprovals(e.id)
+        const dels = db.originDelegations(e.id)
+        const waiting: Id[] = []
+        for (const c of previous.chamadas.filter((x) => !done.has(x.id))) {
+          const app = apps.find((a) => a.chamadaId === c.id)
+          const d = dels.find((x) => x.chamadaId === c.id && x.espera)
+          if (d) {
+            if (OPEN_DELEGATION.includes(d.estado)) waiting.push(d.id)
+            else last.resultados.push(this.responseOf(d, c))
+          } else if (app?.estado === 'approved') {
+            const r = await execute(c)
+            if (r.aguarda) waiting.push(r.aguarda)
+            else last.resultados.push(r)
+          } else if (app) {
+            steps = [
+              ...steps,
+              {
+                texto: tr.t('roda.recusado', { titulo: find(c.nome)?.titulo(c.argumentos) ?? c.nome }),
+                estado: 'falhou',
+                em: now(),
+              },
+            ]
+            last.resultados.push({
+              chamadaId: c.id,
+              nome: c.nome,
+              conteudo: 'The person declined this action. Do not try again; say what was left missing.',
+              erro: true,
+            })
+          } else {
+            const ef = db.effect(e.id, c.id)
+            if (ef?.estado === 'done')
+              last.resultados.push({ chamadaId: c.id, nome: c.nome, conteudo: ef.resultado })
+            else if (ef?.estado === 'failed')
+              last.resultados.push({
+                chamadaId: c.id,
+                nome: c.nome,
+                conteudo: `Error: ${ef.resultado}`,
+                erro: true,
+              })
+            else if (ef)
+              last.resultados.push({
+                chamadaId: c.id,
+                nome: c.nome,
+                conteudo:
+                  'This action was interrupted by a restart midway. It may have taken effect: check before repeating.',
+                erro: true,
+              })
+            else {
+              const r = await execute(c)
+              if (r.aguarda) waiting.push(r.aguarda)
+              else last.resultados.push(r)
+            }
+          }
+        }
+        if (waiting.length) {
+          if (parts.length) this.post(e, agent, '', parts.splice(0))
+          save({ estado: 'waiting' })
+          this.state(ws.id, agent.id, 'working', this.waitingWho(waiting, language))
+          this.resumeReadyIf(e.id)
+          return
+        }
+      }
+
+      let brain: Agent = agent
+      let provider: Provider
+      let swapped = false
+      const reserves: { provedor: ProvedorId; modelo: string; contaId: string | null }[] = agent.modeloReserva
+        ?.length
+        ? agent.modeloReserva.map((r) => ({ ...r, contaId: r.contaId ?? null }))
+        : agent.reserva
+          ? [{ ...agent.reserva, contaId: null }]
+          : []
+      let usedAccount: Id | null = e.contaId ?? null
+      const didUseAccount = (id: Id) => {
+        if (id === usedAccount) return
+        const before = usedAccount ? db.aiAccount(usedAccount)?.apelido : null
+        usedAccount = id
+        db.updateRun(e.id, { contaId: id })
+        const fresh = db.aiAccount(id)?.apelido
+        if (before && fresh) step(tr.t('roda.trocouConta', { nova: fresh, antes: before }), 'feito')
+      }
+      const swapForReserve = (error: Error) => {
+        if (swapped || !reserves.length || agent.politicaTroca === 'never') throw error
+        const local = (p: string) => p === 'ollama' || p === 'demo'
+        const localOnly = agent.provedor === 'ollama' || agent.somenteLocal
+        const target = reserves.find((r) => !localOnly || local(r.provedor))
+        if (!target) {
+          swapped = true
+          step(tr.t('roda.bloqueouNuvem', { provedor: reserves[0]?.provedor ?? '' }), 'falhou')
+          throw error
+        }
+        swapped = true
+        brain = {
+          ...agent,
+          provedor: target.provedor,
+          modelo: target.modelo,
+          ...(target.contaId ? { contaIaId: target.contaId } : {}),
+        }
+        provider = this.provider(brain, didUseAccount)
+        db.updateRun(e.id, { provedor: target.provedor, modelo: target.modelo, contaId: target.contaId })
+        step(tr.t('roda.trocouReserva', { modelo: brain.modelo, erro: error.message.slice(0, 80) }), 'feito')
+      }
+      try {
+        provider = this.provider(agent, didUseAccount)
+      } catch (error) {
+        swapForReserve(error as Error)
+        provider = this.provider(brain, didUseAccount)
+      }
+      const rollbackTools = () => {
+        const native = brain.provedor === 'anthropic'
+        const released = native ? null : releasedOf(history)
+        return kit
+          .filter((f) => native || !postponed.has(f.nome) || released?.has(f.nome))
+          .map(({ nome, descricao, parametros }) => ({
+            nome,
+            descricao,
+            parametros,
+            ...(native && postponed.has(nome) ? { adiada: true } : {}),
+          }))
+      }
+      this.state(ws.id, agent.id, 'thinking', e.titulo)
+
+      const inMachine = Boolean(agent.maquinaId && this.o.maquinas)
+      const cliNative = (f: Tool) => !inMachine && f.grupo === 'arquivos'
+      if ((brain.provedor === 'claude-code' || brain.provedor === 'codex') && this.o.enderecoPonte) {
+        tokenBridge = randomBytes(24).toString('base64url')
+        bridgeByThe = true
+        const ofBridge = demandUnderBridge({
+          execucaoId: e.id,
+          kit: kit.filter((f) => !cliNative(f)),
+          adiados: postponed,
+          chama: async (name, args) => {
+            const f = find(name)
+            if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
+            const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: args }
+            const v = decide(
+              actionOf(f, args),
+              layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
+            )
+            if (v.decisao === 'negar')
+              return {
+                texto: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
+                erro: true,
+              }
+            if (v.decisao === 'perguntar') {
+              const app = db.createApproval({
+                workspaceId: ws.id,
+                execucaoId: e.id,
+                agenteId: agent.id,
+                conversaId: e.conversaId,
+                ferramenta: name,
+                argumentos: args,
+                chamadaId: c.id,
+                titulo: f.titulo(args),
+                resumo: summaryOf(c, language),
+                risco: f.risco(args),
+                motivo: v.motivo,
+                liberavel: v.liberavel,
+                irreversivel: isIrreversible(actionOf(f, args)),
+              })
+              if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
+              this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
+              this.postRequest(e, agent, app.id, f.titulo(args))
+              this.state(ws.id, agent.id, 'waiting', f.titulo(args))
+              const decision = await this.waitDecision(app.id, signal)
+              this.state(ws.id, agent.id, 'working', f.titulo(args))
+              if (decision !== 'approved')
+                return {
+                  texto:
+                    decision === 'expirou'
+                      ? f.pedePessoa
+                        ? 'Nobody has taken it yet. The request stays open in the conversation: when the person does it, you are called back here and continue from where you stopped. End your turn saying, in one line, what you expect from them; do not ask again.'
+                        : 'Nobody decided in 30 minutes. The request stays open: if the person decides later, you are called back. Say in one line that the action is waiting for their OK.'
+                      : 'The person declined this action. Do not try again; say what was left missing.',
+                  erro: true,
+                }
+            } else if (v.verificar) {
+              const ver = await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+              if (!ver.permitir)
+                return {
+                  texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`,
+                  erro: true,
+                }
+            }
+            const r = await execute(c)
+            if (r.aguarda) return { texto: 'Request sent. The reply arrives later, in this conversation.' }
+            return {
+              texto: r.conteudo,
+              ...(r.imagem ? { imagem: r.imagem } : {}),
+              ...(r.erro ? { erro: true } : {}),
+            }
+          },
+        })
+        this.pontes.set(tokenBridge, ofBridge)
+      }
+      const bridge =
+        tokenBridge && this.o.enderecoPonte
+          ? {
+              url: `${this.o.enderecoPonte()}/api/mcp/bridge`,
+              token: tokenBridge,
+              semNativas: inMachine ? [...CLI_TERMINAL, ...CLI_FILES] : CLI_TERMINAL,
+            }
+          : undefined
+
+      let blockedConsecutive = 0
+      let rejected = 0
+      for (let rollback = 0; rollback < roundsOf(e, this.o.maxVoltas ?? 12); rollback++) {
+        if (signal?.aborted) return
+        const request = () =>
+          withLimit(
+            'The provider response',
+            responseTime(e, this.o.tempoProvedorMs ?? 30 * 60_000),
+            signal,
+            (s) =>
+              provider.responde({
+                sistema: withIndex(this.system(agent, ws), appsIndex),
+                turnos: relieveImages(withoutOrphanReferences(history, kitNames)),
+                ferramentas: rollbackTools(),
+                modelo: brain.modelo,
+                esforco: agent.esforco,
+                pasta: folder,
+                ...(bridge ? { ponte: bridge } : {}),
+                sinal: s,
+              }),
+          )
+        const requestWithRepetition = () =>
+          withRepetition(request, this.o.repeticao ?? DEFAULT_POLICY, {
+            sinal: signal,
+            ...(this.o.dorme ? { dorme: this.o.dorme } : {}),
+            aoRepetir: ({ tentativa, de, esperaMs, motivo }) =>
+              step(
+                tr.t('roda.falhaTemporariaTentativa', {
+                  motivo: motivo.slice(0, 60),
+                  tentativa,
+                  de,
+                  seg: (esperaMs / 1000).toFixed(1),
+                }),
+                'falhou',
+              ),
+          })
+        let r: Awaited<ReturnType<Provider['responde']>>
+        try {
+          r = await requestWithRepetition()
+        } catch (error) {
+          if (signal?.aborted) return
+          swapForReserve(error as Error)
+          r = await requestWithRepetition()
+        }
+        if (signal?.aborted) return
+        history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas })
+        save({ tokens: r.uso })
+
+        if (!r.chamadas.length) {
+          this.conclude(e, agent, r.texto, steps, parts)
+          save({ estado: 'ready' })
+          return
+        }
+
+        const results: Result[] = []
+        const pending: { c: Call; v: Verdict }[] = []
+        const waiting: Id[] = []
+        const layers = layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit)
+        for (const c of r.chamadas) {
+          const f = find(c.nome)
+          const v = f ? decide(actionOf(f, c.argumentos), layers) : null
+          if (f && v?.decisao === 'negar') {
+            steps = [
+              ...steps,
+              {
+                texto: tr.t('roda.bloqueado', { titulo: f.titulo(c.argumentos) }),
+                estado: 'falhou',
+                em: now(),
+              },
+            ]
+            results.push({
+              chamadaId: c.id,
+              nome: c.nome,
+              conteudo: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
+              erro: true,
+            })
+          } else if (
+            f &&
+            v?.decisao === 'perguntar' &&
+            !(
+              this.trabalhoLiberado.has(e.id) &&
+              v.liberavel &&
+              !f.pedePessoa &&
+              !isIrreversible(actionOf(f, c.argumentos))
+            )
+          )
+            pending.push({ c, v })
+          else if (
+            f &&
+            v?.verificar &&
+            !(await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))).permitir
+          ) {
+            const ver = this.ultimaVerificacao
+            rejected++
+            blockedConsecutive++
+            if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
+              pending.push({
+                c,
+                v: {
+                  decisao: 'perguntar',
+                  motivo: tr.t('roda.verificadorBarrouVezes', {
+                    n: blockedConsecutive,
+                    motivo: ver.motivo,
+                  }),
+                  origem: v.origem,
+                  liberavel: false,
+                },
+              })
+              blockedConsecutive = 0
+            } else {
+              steps = [
+                ...steps,
+                {
+                  texto: tr.t('roda.barradoVerificador', { titulo: f.titulo(c.argumentos) }),
+                  estado: 'falhou',
+                  em: now(),
+                },
+              ]
+              results.push({
+                chamadaId: c.id,
+                nome: c.nome,
+                conteudo: `The auto-mode verifier blocked this action: ${ver.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
+                erro: true,
+              })
+            }
+          } else {
+            if (v?.verificar) blockedConsecutive = 0
+            const res = await execute(c)
+            if (res.aguarda) waiting.push(res.aguarda)
+            else results.push(res)
+          }
+        }
+        history.push({ papel: 'ferramenta', resultados: results })
+
+        if (waiting.length && !pending.length) {
+          if (r.texto || parts.length) this.post(e, agent, r.texto, parts.splice(0))
+          save({ estado: 'waiting' })
+          this.state(ws.id, agent.id, 'working', this.waitingWho(waiting, language))
+          this.resumeReadyIf(e.id)
+          return
+        }
+
+        if (pending.length) {
+          const fresh: Part[] = []
+          for (const { c, v } of pending) {
+            const f = find(c.nome)
+            if (!f) continue
+            const app = db.createApproval({
+              workspaceId: ws.id,
+              execucaoId: e.id,
+              agenteId: agent.id,
+              conversaId: e.conversaId,
+              ferramenta: c.nome,
+              argumentos: c.argumentos,
+              chamadaId: c.id,
+              titulo: f.titulo(c.argumentos),
+              resumo: summaryOf(c, language),
+              risco: f.risco(c.argumentos),
+              motivo: v.motivo,
+              liberavel: v.liberavel,
+              irreversivel: isIrreversible(actionOf(f, c.argumentos)),
+            })
+            if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
+            fresh.push({ tipo: 'approval', aprovacaoId: app.id })
+            this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
+            steps = [...steps, { texto: f.titulo(c.argumentos), estado: 'esperando', em: now() }]
+          }
+          const text =
+            r.texto ||
+            requestText(
+              fresh.length,
+              find(pending.at(-1)?.c.nome ?? '')?.titulo(pending.at(-1)?.c.argumentos ?? {}) ?? '',
+            )
+          this.post(e, agent, text, [...parts.splice(0), ...fresh])
+          const waited = save({ estado: 'waiting' })
+          if (waited) this.delegationMark(waited, 'needs_info')
+          this.state(
+            ws.id,
+            agent.id,
+            'waiting',
+            pending.length === 1
+              ? (find(pending[0]?.c.nome ?? '')?.titulo(pending[0]?.c.argumentos ?? {}) ?? '')
+              : tr.t('roda.acoesParaAprovar', { n: pending.length }),
+          )
+          return
+        }
+      }
+      throw new Error(tr.t('roda.limiteDeVoltas'))
+    } catch (error) {
+      if (signal?.aborted) return
+      const rawMsg = (error as Error).message
+      const msg = readableError(rawMsg)
+      if (error instanceof AccountError) {
+        logRaw(this.log, error, runFields(e))
+        this.o.registraErro?.(
+          ws.id,
+          {
+            tipo: `provedor.${error.codigo}`,
+            mensagem: redact(error.bruto).replace(/\s+/g, ' ').slice(0, 500),
+          },
+          `${error.provedor} de ${agent.nome}`,
+        )
+      }
+      if (
+        error instanceof AccountError &&
+        (error.codigo === 'conta_desconectada' || error.codigo === 'login_expirado') &&
+        e.tentativas < ACCOUNT_WAITS
+      ) {
+        const notice = tr.t('roda.contaDesconectada', { provedor: error.provedor })
+        steps = [...steps, { texto: notice, estado: 'esperando', em: now() }]
+        save({
+          estado: 'queued',
+          erro: notice,
+          tentativas: e.tentativas + 1,
+          tentarEm: now() + 2 * 60_000,
+        })
+        if (e.tentativas === 0 && !e.rotinaId && !this.withoutPerson(e))
+          this.post(e, agent, notice, parts.splice(0))
+        this.state(ws.id, agent.id, 'working', tr.t('roda.esperandoConta'))
+        return
+      }
+      if (
+        error instanceof AccountError &&
+        ((error.codigo === 'limite_esgotado' && e.tentativas < MAX_ATTEMPTS) ||
+          (error.codigo === 'falha_do_provedor' && e.tentativas < 1))
+      ) {
+        const limit = error.codigo === 'limite_esgotado'
+        const rollback = limit
+          ? Math.max(error.voltaEm ?? now() + 30 * 60_000, now()) + 60_000
+          : now() + 30_000
+        const asWhen = languageWhen(rollback, ws.ajustes.fuso, language)
+        const notice = limit
+          ? tr.t('roda.limiteContaProvedor', { provedor: error.provedor, quando: asWhen })
+          : tr.t('roda.provedorParou', { provedor: error.provedor })
+        steps = [...steps, { texto: notice, estado: 'esperando', em: now() }]
+        save({ estado: 'queued', erro: notice, tentativas: e.tentativas + 1, tentarEm: rollback })
+        if (limit && e.tentativas === 0) this.post(e, agent, notice, parts.splice(0))
+        const activity = limit ? tr.t('roda.voltaQuando', { quando: asWhen }) : tr.t('roda.tentandoDeNovo')
+        this.state(ws.id, agent.id, limit ? 'sleeping' : 'working', activity)
+        return
+      }
+      if (!(error instanceof AccountError) && TEMPORARY.test(rawMsg) && e.tentativas < MAX_ATTEMPTS) {
+        const wait = Math.min(15_000 * 2 ** e.tentativas, 300_000) + Math.floor(Math.random() * 3000)
+        steps = [
+          ...steps,
+          {
+            texto: tr.t('roda.falhaTemporariaTento', {
+              motivo: msg.slice(0, 60),
+              seg: Math.round(wait / 1000),
+            }),
+            estado: 'esperando',
+            em: now(),
+          },
+        ]
+        save({ estado: 'queued', erro: msg, tentativas: e.tentativas + 1, tentarEm: now() + wait })
+        this.state(ws.id, agent.id, 'working', tr.t('roda.tentandoDeNovo'))
+        return
+      }
+      const failure = save({ estado: 'failed', erro: msg })
+      if (failure) this.closeDelegation(failure, 'failed', msg)
+      const errorPart: Part =
+        error instanceof AccountError
+          ? {
+              tipo: 'error',
+              texto: errorMessage(error.codigo, error.provedor, error.voltaEm, ws.ajustes.fuso, language),
+              codigo: error.codigo,
+              ...(error.voltaEm ? { voltaEm: error.voltaEm } : {}),
+            }
+          : { tipo: 'error', texto: msg }
+      this.post(e, agent, '', [...parts, errorPart])
+      this.state(ws.id, agent.id, 'failed', msg.slice(0, 120))
+      if (e.rotinaId) {
+        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
+        if (rot) this.notify(ws.id, { tipo: 'rotina', rotina: rot })
+      }
+    } finally {
+      if (tokenBridge) this.pontes.delete(tokenBridge)
+    }
+  }
+}

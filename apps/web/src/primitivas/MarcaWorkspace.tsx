@@ -1,4 +1,4 @@
-import { leIcone, simboloDoId } from '@broto/tipos'
+import { readIcon, symbolOfId } from '@broto/types'
 import { IconePerfil } from './IconePerfil'
 
 export function MarcaWorkspace({
@@ -13,8 +13,8 @@ export function MarcaWorkspace({
   tamanho?: number
 }) {
   if (logo) return <img className="marca-workspace" src={logo} alt="" width={tamanho} height={tamanho} />
-  const escolhido = leIcone(simbolo)
-  const icone = escolhido && escolhido.forma !== 'mascote' ? escolhido : simboloDoId(id)
+  const escolhido = readIcon(simbolo)
+  const icone = escolhido && escolhido.forma !== 'mascote' ? escolhido : symbolOfId(id)
   return (
     <span className="marca-workspace" aria-hidden="true" style={{ width: tamanho, height: tamanho }}>
       <IconePerfil {...icone} tamanho={tamanho} />

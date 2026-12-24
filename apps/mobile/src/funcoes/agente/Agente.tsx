@@ -1,4 +1,4 @@
-import type { Execucao } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
@@ -20,8 +20,8 @@ export default function AgenteTela() {
   const cores = useCores()
   const agrupado = useAgrupado()
   const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
-  const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direta' && c.agenteId === id))
-  const [execucoes, setExecucoes] = useState<Execucao[] | null>(null)
+  const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direct' && c.agenteId === id))
+  const [execucoes, setExecucoes] = useState<Run[] | null>(null)
   useCarrega(() => {
     const { cliente, workspaceId } = leEstado()
     if (!cliente || !workspaceId || !id) return
@@ -48,7 +48,7 @@ export default function AgenteTela() {
         <View style={[estilos.estado, { backgroundColor: agrupado.cartao }]}>
           <View style={[estilos.ponto, { backgroundColor: cores[e.papel] }]} />
           <Texto estilo="nota" tom="textoSuave" numberOfLines={1}>
-            {agente.atividade && agente.estado !== 'parado' ? `${e.texto} · ${agente.atividade}` : e.texto}
+            {agente.atividade && agente.estado !== 'idle' ? `${e.texto} · ${agente.atividade}` : e.texto}
           </Texto>
         </View>
       </View>

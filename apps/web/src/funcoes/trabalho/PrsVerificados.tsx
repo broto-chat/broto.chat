@@ -1,8 +1,8 @@
-import { type EstadoPrNoPainel, NOMES_DA_AUTORIA, NOMES_DO_ESTADO_DO_PR, type PrNoPainel } from '@broto/tipos'
+import { AUTHORSHIP_NAMES, type PanelPr, type PanelPrState, PR_STATE_NAMES } from '@broto/types'
 import { useT } from '../../comum/i18n'
 import { Etiqueta, type Papel, quando } from '../../primitivas/base'
 
-const PAPEL_DO_ESTADO: Record<EstadoPrNoPainel, Papel> = {
+const PAPEL_DO_ESTADO: Record<PanelPrState, Papel> = {
   esperando: 'atencao',
   aprovado: 'pronto',
   reprovado: 'erro',
@@ -10,13 +10,7 @@ const PAPEL_DO_ESTADO: Record<EstadoPrNoPainel, Papel> = {
   sem_verificador: 'risco',
 }
 
-export function PrsVerificados({
-  prs,
-  comRepositorio = true,
-}: {
-  prs: PrNoPainel[]
-  comRepositorio?: boolean
-}) {
+export function PrsVerificados({ prs, comRepositorio = true }: { prs: PanelPr[]; comRepositorio?: boolean }) {
   const { t } = useT()
   if (!prs.length) return <p className="discreto pequeno">{t('work.prs.none')}</p>
   return (
@@ -26,7 +20,7 @@ export function PrsVerificados({
           <div className="operacao-pr-linha">
             <strong>PR {pr.numero}</strong>
             {comRepositorio && <span className="operacao-repo discreto">{pr.repositorio}</span>}
-            <Etiqueta papel={PAPEL_DO_ESTADO[pr.estado]}>{NOMES_DO_ESTADO_DO_PR[pr.estado]}</Etiqueta>
+            <Etiqueta papel={PAPEL_DO_ESTADO[pr.estado]}>{PR_STATE_NAMES[pr.estado]}</Etiqueta>
             <span className="discreto pequeno">{quando(pr.em)}</span>
           </div>
           <div className="operacao-pr-linha discreto pequeno">
@@ -34,7 +28,7 @@ export function PrsVerificados({
               {t('work.prs.author', {
                 list: pr.autores.length
                   ? pr.autores
-                      .map((a) => `${a.nome} (${a.papeis.map((p) => NOMES_DA_AUTORIA[p]).join(', ')})`)
+                      .map((a) => `${a.nome} (${a.papeis.map((p) => AUTHORSHIP_NAMES[p]).join(', ')})`)
                       .join('; ')
                   : t('work.prs.unknownAuthor'),
               })}
@@ -43,7 +37,7 @@ export function PrsVerificados({
           </div>
           {pr.motivo && (
             <p className="operacao-pr-motivo pequeno">
-              {pr.veredito === 'aprova' ? t('work.prs.approved') : t('work.prs.rejected')}: {pr.motivo}
+              {pr.veredito === 'approve' ? t('work.prs.approved') : t('work.prs.rejected')}: {pr.motivo}
             </p>
           )}
         </li>

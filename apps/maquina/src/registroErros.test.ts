@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { gravaErro } from './registroErros'
 
 const pastas: string[] = []
@@ -9,7 +9,7 @@ afterEach(() => {
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 const raiz = () => {
-  const r = pastaTemporaria('broto-erros-')
+  const r = temporaryFolder('broto-erros-')
   pastas.push(r)
   return r
 }
@@ -19,7 +19,7 @@ const linhas = (r: string) =>
     .split('\n')
     .map((l) => JSON.parse(l))
 
-test('cada erro vira uma linha JSON, sem segredo', () => {
+test('each error becomes a JSON line, without secrets', () => {
   const r = raiz()
   const token = `brt_${'Aa1'.repeat(10)}`
   gravaErro(r, 'exception', new Error(`falhou com ${token}`))
@@ -33,12 +33,12 @@ test('cada erro vira uma linha JSON, sem segredo', () => {
   expect(l[1].erro).toBe('recusada')
 })
 
-test('guarda só os mais recentes', () => {
+test('keeps only the most recent', () => {
   const r = raiz()
   for (let i = 0; i < 12; i++) gravaErro(r, 'exception', `e${i}`, 5)
   expect(linhas(r).map((x) => x.erro)).toEqual(['e7', 'e8', 'e9', 'e10', 'e11'])
 })
 
-test('pasta que não dá para escrever não derruba nada', () => {
+test('a folder that cannot be written brings nothing down', () => {
   expect(() => gravaErro('/caminho/que/nao/existe/mesmo', 'exception', 'x')).not.toThrow()
 })

@@ -1,4 +1,4 @@
-import type { Delegacao, Efeito, EventoEntrada, Passo } from '@broto/tipos'
+import type { Delegation, Effect, InputEventRecord, Step } from '@broto/types'
 import { useId, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'
@@ -9,7 +9,7 @@ import { Modal } from '../primitivas/Modal'
 import { type Chave, idiomaAtual, useT } from './i18n'
 import { etiquetasEmOrdem, ferramentasDoRodape, MAX_ETIQUETAS, textoDaBusca } from './tracoBusca'
 
-const ORIGEM: Record<EventoEntrada['tipo'], Chave> = {
+const ORIGEM: Record<InputEventRecord['tipo'], Chave> = {
   message: 'common.run.origin.message',
   webhook: 'common.run.origin.webhook',
   routine: 'common.run.origin.routine',
@@ -18,7 +18,7 @@ const ORIGEM: Record<EventoEntrada['tipo'], Chave> = {
   redo: 'common.run.origin.redo',
 }
 
-const EFEITO: Record<Efeito['estado'], { texto: Chave; papel: 'pronto' | 'erro' | 'atencao' }> = {
+const EFEITO: Record<Effect['estado'], { texto: Chave; papel: 'pronto' | 'erro' | 'atencao' }> = {
   done: { texto: 'common.run.effect.done', papel: 'pronto' },
   failed: { texto: 'common.run.effect.failed', papel: 'erro' },
   doing: { texto: 'common.run.effect.uncertain', papel: 'atencao' },
@@ -156,7 +156,7 @@ export function DetalheExecucao({ id, fecha }: { id: string; fecha: () => void }
   )
 }
 
-export function PassoBusca({ passo, busca }: { passo: Passo; busca: NonNullable<Passo['busca']> }) {
+export function PassoBusca({ passo, busca }: { passo: Step; busca: NonNullable<Step['busca']> }) {
   const { t, plural } = useT()
   const [todas, setTodas] = useState(false)
   const idLista = useId()

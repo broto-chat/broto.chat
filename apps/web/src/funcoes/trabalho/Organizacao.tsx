@@ -1,4 +1,9 @@
-import { type AchadoZeladoria, espacoLegivel, type PainelZeladoria, type TipoAchado } from '@broto/tipos'
+import {
+  type FindingType,
+  type HousekeepingFinding,
+  type HousekeepingPanel,
+  readableSpace,
+} from '@broto/types'
 import { useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { zeladoria } from '../../cliente/zeladoria'
@@ -7,7 +12,7 @@ import { useCarrega } from '../../ganchos/carga'
 import { Etiqueta, Interruptor, quando, Vazio } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
 
-const TIPO: Record<TipoAchado, Chave> = {
+const TIPO: Record<FindingType, Chave> = {
   stalled_task: 'work.org.type.stalledTask',
   forgotten_task: 'work.org.type.forgottenTask',
   pending_copy: 'work.org.type.unsavedCopy',
@@ -22,8 +27,8 @@ function Lista({
   detalhe,
 }: {
   titulo: string
-  achados: AchadoZeladoria[]
-  detalhe: (a: AchadoZeladoria) => string
+  achados: HousekeepingFinding[]
+  detalhe: (a: HousekeepingFinding) => string
 }) {
   const { t } = useT()
   if (!achados.length) return null
@@ -49,7 +54,7 @@ export function Organizacao() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [p, setP] = useState<PainelZeladoria | null>(null)
+  const [p, setP] = useState<HousekeepingPanel | null>(null)
   const [salvando, setSalvando] = useState(false)
   useCarrega(
     (vivo) =>
@@ -109,13 +114,13 @@ export function Organizacao() {
           <p className="discreto">{t('work.org.later')}</p>
         </div>
         <div className="cartao">
-          <p className="numero-grande">{espacoLegivel(ocupado)}</p>
+          <p className="numero-grande">{readableSpace(ocupado)}</p>
           <p className="discreto">{t('work.org.inFolders')}</p>
         </div>
       </div>
 
       {!p.achados.length && !p.feitos.length && (
-        <Vazio titulo={t('work.org.allGood.title')} texto={t('work.org.allGood.text')} estado="parado" />
+        <Vazio titulo={t('work.org.allGood.title')} texto={t('work.org.allGood.text')} estado="idle" />
       )}
 
       <Lista
@@ -145,12 +150,12 @@ export function Organizacao() {
             {p.pastas.map((m) => (
               <li key={m.agenteId}>
                 <span>
-                  <strong>{nome(m.agenteId)}</strong> {espacoLegivel(m.pastaKb)}
+                  <strong>{nome(m.agenteId)}</strong> {readableSpace(m.pastaKb)}
                   <span className="discreto pequeno">
                     {m.trabalhosKb
-                      ? ` · ${t('work.org.workCopies', { size: espacoLegivel(m.trabalhosKb) })}`
+                      ? ` · ${t('work.org.workCopies', { size: readableSpace(m.trabalhosKb) })}`
                       : ''}
-                    {m.totalKb ? ` · ${t('work.org.freeDisk', { size: espacoLegivel(m.livreKb) })}` : ''} ·{' '}
+                    {m.totalKb ? ` · ${t('work.org.freeDisk', { size: readableSpace(m.livreKb) })}` : ''} ·{' '}
                     {t('work.org.measured', { when: quando(m.medidoEm) })}
                   </span>
                 </span>

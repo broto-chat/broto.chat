@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { descreveErro } from '@broto/tipos'
+import { describeError } from '@broto/types'
 
 export const ARQUIVO_DE_ERROS = 'erros.jsonl'
 
@@ -11,7 +11,7 @@ export function gravaErro(raiz: string, onde: string, erro: unknown, maximo = 20
     nivel: 'error',
     origem: 'maquina',
     onde,
-    erro: descreveErro(erro),
+    erro: describeError(erro),
   })
   try {
     appendFileSync(arquivo, `${linha}\n`, { mode: 0o600 })

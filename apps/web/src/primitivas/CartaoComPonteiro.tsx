@@ -1,7 +1,7 @@
 import { type ReactNode, useRef } from 'react'
 import { usePonteiroNoCard } from './ponteiro'
 
-export const agenteOcupado = (estado?: string) => estado === 'pensando' || estado === 'trabalhando'
+export const agenteOcupado = (estado?: string) => estado === 'thinking' || estado === 'working'
 
 export function CartaoComPonteiro({
   agente,

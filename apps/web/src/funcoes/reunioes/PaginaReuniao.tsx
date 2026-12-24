@@ -1,11 +1,11 @@
 import {
-  type AcaoDeReuniao,
-  MODELOS_REUNIAO,
-  type ModeloReuniao,
-  type ResumoDeReuniao,
-  type Reuniao,
-  type TrechoReuniao,
-} from '@broto/tipos'
+  MEETING_MODELS,
+  type Meeting,
+  type MeetingAction,
+  type MeetingModel,
+  type MeetingSnippet,
+  type MeetingSummary,
+} from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -107,7 +107,7 @@ function PainelTranscricao({
   foco,
   fecha,
 }: {
-  trechos: TrechoReuniao[]
+  trechos: MeetingSnippet[]
   nome: string
   aoVivo: boolean
   foco?: string | null
@@ -166,7 +166,7 @@ function PainelTranscricao({
   )
 }
 
-function Notas({ ws, r, gravando }: { ws: string; r: Reuniao; gravando: boolean }) {
+function Notas({ ws, r, gravando }: { ws: string; r: Meeting; gravando: boolean }) {
   const { t } = useT()
   const [texto, setTexto] = useState(r.notas)
   const salvo = useRef(r.notas)
@@ -218,10 +218,10 @@ function NotasDaIa({
   abreFonte,
   acao,
 }: {
-  r: Reuniao
-  trechos: TrechoReuniao[]
+  r: Meeting
+  trechos: MeetingSnippet[]
   nome: string
-  abreFonte: (trecho: TrechoReuniao) => void
+  abreFonte: (trecho: MeetingSnippet) => void
   acao: (texto: string, parte: 'caixa' | 'depois') => ReactNode
 }) {
   const { t } = useT()
@@ -277,8 +277,8 @@ export function PaginaReuniao({ id }: { id: string }) {
   const nome = useEstado((e) => e.conta?.pessoa?.nome?.split(' ')[0]) ?? t('meetings.page.you')
   const conversas = useEstado((e) => e.painel?.conversas)
   const gravacao = useGravacaoReuniao()
-  const [r, setR] = useState<Reuniao | null>(null)
-  const [trechos, setTrechos] = useState<TrechoReuniao[]>([])
+  const [r, setR] = useState<Meeting | null>(null)
+  const [trechos, setTrechos] = useState<MeetingSnippet[]>([])
   const [falhou, setFalhou] = useState(false)
   const [vista, setVista] = useState<'ia' | 'minhas'>('ia')
   const [editando, setEditando] = useState<string | null>(null)
@@ -286,8 +286,8 @@ export function PaginaReuniao({ id }: { id: string }) {
   const [titulo, setTitulo] = useState('')
   const [transcricao, setTranscricao] = useState(false)
   const [refazendo, setRefazendo] = useState(false)
-  const [acoes, setAcoes] = useState<AcaoDeReuniao[]>([])
-  const [resumos, setResumos] = useState<ResumoDeReuniao[]>([])
+  const [acoes, setAcoes] = useState<MeetingAction[]>([])
+  const [resumos, setResumos] = useState<MeetingSummary[]>([])
   const [corrigindo, setCorrigindo] = useState(false)
   const [foco, setFoco] = useState<string | null>(null)
 
@@ -357,7 +357,7 @@ export function PaginaReuniao({ id }: { id: string }) {
       .mudaReuniao(ws, r.id, { titulo: novo })
       .then(setR, () => avisa(t('meetings.page.titleSaveFailed'), { erro: true }))
   }
-  const refaz = (modelo?: ModeloReuniao) =>
+  const refaz = (modelo?: MeetingModel) =>
     api.resumeReuniao(ws, r.id, modelo).then(setR, (e) => avisa((e as Error).message, { erro: true }))
   const textoParaFora = `**${r.titulo}**\n\n${r.resumo ?? r.notas}`
   const destinos = [...(conversas ?? [])]
@@ -365,7 +365,7 @@ export function PaginaReuniao({ id }: { id: string }) {
     .sort((a, b) => (b.ultimaEm ?? 0) - (a.ultimaEm ?? 0))
     .slice(0, 10)
   const participantes = r.evento?.participantes ?? []
-  const modelo = MODELOS_REUNIAO.find((m) => m.id === r.modelo) ?? MODELOS_REUNIAO[0]
+  const modelo = MEETING_MODELS.find((m) => m.id === r.modelo) ?? MEETING_MODELS[0]
 
   return (
     <div className={`pagina pagina-reuniao ${transcricao ? 'com-painel' : ''}`}>
@@ -390,14 +390,14 @@ export function PaginaReuniao({ id }: { id: string }) {
                     ),
                 },
                 ...destinos.map((c, i) => ({
-                  rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
-                  icone: c.tipo === 'canal' ? 'hash' : 'conversa',
+                  rotulo: t('meetings.page.sendTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
+                  icone: c.tipo === 'channel' ? 'hash' : 'conversa',
                   separa: i === 0,
                   faz: () =>
                     void api.envia(ws, c.id, textoParaFora).then(
                       () =>
                         avisa(
-                          t('meetings.page.sentTo', { name: `${c.tipo === 'canal' ? '#' : ''}${c.nome}` }),
+                          t('meetings.page.sentTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
                         ),
                       (e) => avisa((e as Error).message, { erro: true }),
                     ),
@@ -534,7 +534,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                         {modelo?.nome} <Icone nome="baixo" tamanho={12} />
                       </span>
                     }
-                    itens={MODELOS_REUNIAO.map((m) => ({
+                    itens={MEETING_MODELS.map((m) => ({
                       rotulo: m.id === r.modelo ? `${m.nome} ✓` : m.nome,
                       faz: () => void refaz(m.id),
                     }))}

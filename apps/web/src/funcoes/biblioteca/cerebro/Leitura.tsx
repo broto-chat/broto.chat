@@ -1,13 +1,13 @@
 import {
-  LIMITE_SEMPRE,
-  linksDe,
-  type PaginaWiki,
-  type RegrasCerebro,
-  regrasSempre,
-  secoesDe,
-  tipoDe,
-  tokensDe,
-} from '@broto/tipos'
+  ALWAYS_LIMIT,
+  alwaysRules,
+  type BrainRules,
+  linksOf,
+  sectionsOf,
+  tokensOf,
+  typeOf,
+  type WikiPage,
+} from '@broto/types'
 import { type MouseEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -26,11 +26,11 @@ export function Leitura({
   abre,
   edita,
 }: {
-  nota: PaginaWiki
-  notas: PaginaWiki[]
-  regras: RegrasCerebro
+  nota: WikiPage
+  notas: WikiPage[]
+  regras: BrainRules
   autor: Autor
-  abre: (p: PaginaWiki | Vista | null) => void
+  abre: (p: WikiPage | Vista | null) => void
   edita: () => void
 }) {
   const { t } = useT()
@@ -38,18 +38,18 @@ export function Leitura({
   const painel = useEstado((e) => e.painel)
   const [apagar, setApagar] = useState(false)
   const [erro, setErro] = useState('')
-  const tipo = tipoDe(regras, nota.tipo)
+  const tipo = typeOf(regras, nota.tipo)
   const editor = autor(nota.editorTipo, nota.editorId)
   const setor = painel?.setores.find((s) => s.id === nota.setorId)
-  const saem = linksDe(nota.corpo)
-  const mencionam = notas.filter((p) => p.id !== nota.id && linksDe(p.corpo).includes(nota.slug))
-  const secoes = secoesDe(nota.corpo).filter((s) => s.titulo !== t('brain.opening'))
+  const saem = linksOf(nota.corpo)
+  const mencionam = notas.filter((p) => p.id !== nota.id && linksOf(p.corpo).includes(nota.slug))
+  const secoes = sectionsOf(nota.corpo).filter((s) => s.titulo !== t('brain.opening'))
   const faltam = tipo.secoes.filter(
     (s) => !secoes.some((x) => x.titulo.toLowerCase() === s.titulo.toLowerCase()),
   )
   const diasDesde = Math.floor((Date.now() - nota.revisadaEm) / 86_400_000)
   const vencida = nota.estado === 'active' && tipo.revisarDias !== null && diasDesde > tipo.revisarDias
-  const foraDoTeto = nota.sempre && regrasSempre(notas, nota.setorId).cortadas.some((n) => n.id === nota.id)
+  const foraDoTeto = nota.sempre && alwaysRules(notas, nota.setorId).cortadas.some((n) => n.id === nota.id)
   const age = async (f: () => Promise<unknown>) => {
     setErro('')
     try {
@@ -111,7 +111,7 @@ export function Leitura({
           <span>
             {t('library.reading.editedBy', { name: editor?.nome ?? '?', when: quando(nota.atualizadoEm) })}
           </span>
-          <span title={t('library.reading.cost')}>{tokens(tokensDe(nota.corpo))}</span>
+          <span title={t('library.reading.cost')}>{tokens(tokensOf(nota.corpo))}</span>
           {nota.tags.map((tag) => (
             <span key={tag} className="cerebro-tag">
               #{tag}
@@ -165,7 +165,7 @@ export function Leitura({
         <Aviso icone="regras" papel={foraDoTeto ? 'atencao' : 'ia'}>
           <span>
             {foraDoTeto
-              ? t('library.reading.overBudget', { n: fmt.format(Math.ceil(LIMITE_SEMPRE / 4)) })
+              ? t('library.reading.overBudget', { n: fmt.format(Math.ceil(ALWAYS_LIMIT / 4)) })
               : setor
                 ? t('library.reading.ruleSector', { sector: setor.nome })
                 : t('library.reading.ruleTeam')}
@@ -182,7 +182,7 @@ export function Leitura({
         <p className="cerebro-secoes pequeno discreto">
           {secoes.map((s) => (
             <span key={s.titulo}>
-              {s.titulo} <small>{fmt.format(tokensDe(s.texto))}</small>
+              {s.titulo} <small>{fmt.format(tokensOf(s.texto))}</small>
             </span>
           ))}
           {faltam.length > 0 && (

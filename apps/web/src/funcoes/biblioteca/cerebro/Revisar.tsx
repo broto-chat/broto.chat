@@ -1,4 +1,4 @@
-import { type PaginaWiki, type RegrasCerebro, type SaudeCerebro, tipoDe } from '@broto/tipos'
+import { type BrainHealth, type BrainRules, typeOf, type WikiPage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
@@ -16,12 +16,12 @@ export function Revisar({
   abre,
   edita,
 }: {
-  notas: PaginaWiki[]
-  saude: SaudeCerebro
-  regras: RegrasCerebro
+  notas: WikiPage[]
+  saude: BrainHealth
+  regras: BrainRules
   autor: Autor
-  abre: (p: PaginaWiki | Vista | null) => void
-  edita: (p: PaginaWiki) => void
+  abre: (p: WikiPage | Vista | null) => void
+  edita: (p: WikiPage) => void
 }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
@@ -53,11 +53,11 @@ export function Revisar({
       ) : (
         <ul className="cerebro-cartoes">
           {itens.map((n) => {
-            const tp = tipoDe(regras, n.tipo)
+            const tp = typeOf(regras, n.tipo)
             const sugerida = n.estado === 'suggested'
             const quem = sugerida
               ? autor(n.autorTipo, n.autorId)
-              : autor('agente', n.proposta?.agenteId ?? null)
+              : autor('agent', n.proposta?.agenteId ?? null)
             return (
               <li key={n.id} className="cerebro-cartao">
                 <div className="linha">

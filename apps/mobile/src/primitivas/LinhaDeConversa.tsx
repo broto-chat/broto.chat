@@ -1,4 +1,4 @@
-import type { Agente } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
@@ -21,7 +21,7 @@ export function LinhaDeConversa({
   aoTocar,
   rotulo,
 }: {
-  agente?: Pick<Agente, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
+  agente?: Pick<Agent, 'id' | 'cor' | 'estado' | 'expressao' | 'chapeu'>
   nome: string
   detalhe?: string
   hora?: string

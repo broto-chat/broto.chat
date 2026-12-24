@@ -1,4 +1,4 @@
-import { type Entrega, HABILIDADES_PRONTAS, type Habilidade, paraSkillMd } from '@broto/tipos'
+import { type Delivery, forSkillMd, READY_SKILLS, type Skill } from '@broto/types'
 import { type FormEvent, useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'
@@ -51,7 +51,7 @@ function Arquivos() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
-  const [lista, setLista] = useState<Entrega[] | null>(null)
+  const [lista, setLista] = useState<Delivery[] | null>(null)
   const [busca, setBusca] = useState('')
   const [agente, setAgente] = useState('')
   const [tipo, setTipo] = useState('todos')
@@ -77,9 +77,9 @@ function Arquivos() {
   if (lista === null) return null
   if (lista.length === 0)
     return (
-      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="parado" />
+      <Vazio titulo={t('library.files.empty.title')} texto={t('library.files.empty.text')} estado="idle" />
     )
-  const fixa = async (e: Entrega) => {
+  const fixa = async (e: Delivery) => {
     const nova = await api.fixaEntrega(ws, e.id, !e.fixada)
     setLista((l) =>
       (l ?? [])
@@ -89,7 +89,7 @@ function Arquivos() {
   }
   const fixadas = filtrada.filter((e) => e.fixada)
   const outras = filtrada.filter((e) => !e.fixada)
-  const linha = (e: Entrega) => {
+  const linha = (e: Delivery) => {
     const a = agentes.find((x) => x.id === e.agenteId)
     return (
       <li key={e.id} className="linha-acoes-ao-passar">
@@ -214,7 +214,7 @@ function Habilidades() {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const painel = useEstado((e) => e.painel)
-  const [editando, setEditando] = useState<Habilidade | 'nova' | null>(null)
+  const [editando, setEditando] = useState<Skill | 'nova' | null>(null)
   const [aviso, setAviso] = useState('')
   const [apagar, setApagar] = useState<string | null>(null)
   const [catalogo, setCatalogo] = useState(false)
@@ -224,11 +224,11 @@ function Habilidades() {
   const principal =
     painel.agentes.find((a) => a.id === painel.workspace.ajustes.principalId) ?? painel.agentes[0]
 
-  const usa = async (h: Habilidade) => {
+  const usa = async (h: Skill) => {
     const a = painel.agentes.find((x) => x.id === h.agenteId) ?? principal
     if (!a) return
     const c =
-      painel.conversas.find((x) => x.tipo === 'direta' && x.agenteId === a.id) ??
+      painel.conversas.find((x) => x.tipo === 'direct' && x.agenteId === a.id) ??
       (await api.conversaCom(ws, a.id))
     await api.envia(ws, c.id, `/${h.nome}`)
     vai(`/w/${ws}/c/${c.id}`)
@@ -303,11 +303,7 @@ function Habilidades() {
         </section>
       )}
       {habilidades.length === 0 && !editando ? (
-        <Vazio
-          titulo={t('library.skills.empty.title')}
-          texto={t('library.skills.empty.text')}
-          estado="parado"
-        >
+        <Vazio titulo={t('library.skills.empty.title')} texto={t('library.skills.empty.text')} estado="idle">
           <Botao tipo="principal" icone="mais" onClick={() => setEditando('nova')}>
             {t('library.skills.new')}
           </Botao>
@@ -354,7 +350,7 @@ function Habilidades() {
                     pequeno
                     tipo="fantasma"
                     title={t('library.skills.downloadTitle')}
-                    onClick={() => baixa(`${h.nome}.SKILL.md`, paraSkillMd(h))}
+                    onClick={() => baixa(`${h.nome}.SKILL.md`, forSkillMd(h))}
                   >
                     {'SKILL.md'}
                   </Botao>
@@ -539,7 +535,7 @@ function CatalogoHabilidades() {
   const habilidades = useEstado((e) => e.painel?.habilidades)
   const nomes = new Set((habilidades ?? []).map((h) => h.nome))
   const [erro, setErro] = useState('')
-  const faltam = HABILIDADES_PRONTAS.filter((h) => !nomes.has(h.nome))
+  const faltam = READY_SKILLS.filter((h) => !nomes.has(h.nome))
   return (
     <section className="cartao margem-baixo catalogo-habilidades">
       <h2>{t('library.catalog.title')}</h2>
@@ -585,7 +581,7 @@ export function EditorHabilidade({
   habilidade,
   fecha,
 }: {
-  habilidade: Habilidade | null
+  habilidade: Skill | null
   fecha: (mensagem?: string) => void
 }) {
   const { t } = useT()

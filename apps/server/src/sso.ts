@@ -1,5 +1,5 @@
 import type { webcrypto } from 'node:crypto'
-import { Falha } from './falha'
+import { Failure } from './failure'
 
 type JsonWebKey = webcrypto.JsonWebKey
 
@@ -10,45 +10,44 @@ export interface Descoberta {
   jwks_uri: string
 }
 
-type Busca = (url: string, init?: RequestInit) => Promise<Response>
+type Search = (url: string, init?: RequestInit) => Promise<Response>
 
 const cacheDescoberta = new Map<string, { d: Descoberta; ate: number }>()
-const cacheChaves = new Map<string, { chaves: JsonWebKey[]; ate: number }>()
+const cacheKeys = new Map<string, { chaves: JsonWebKey[]; ate: number }>()
 
-export async function descobre(emissor: string, busca: Busca = fetch): Promise<Descoberta> {
-  const base = emissor.replace(/\/+$/, '')
+export async function discover(issuer: string, search: Search = fetch): Promise<Descoberta> {
+  const base = issuer.replace(/\/+$/, '')
   const c = cacheDescoberta.get(base)
   if (c && c.ate > Date.now()) return c.d
-  const r = await busca(`${base}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(8000) })
-  if (!r.ok) throw new Falha('the issuer answered {status} on discovery', { status: r.status })
+  const r = await search(`${base}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(8000) })
+  if (!r.ok) throw new Failure('the issuer answered {status} on discovery', { status: r.status })
   const d = (await r.json()) as Descoberta
   for (const k of ['issuer', 'authorization_endpoint', 'token_endpoint', 'jwks_uri'] as const)
     if (typeof d[k] !== 'string' || !d[k])
-      throw new Falha('the issuer discovery has no {field}', { field: k })
+      throw new Failure('the issuer discovery has no {field}', { field: k })
   cacheDescoberta.set(base, { d, ate: Date.now() + 3_600_000 })
   return d
 }
 
-async function chavesDe(uri: string, busca: Busca, forcar = false): Promise<JsonWebKey[]> {
-  const c = cacheChaves.get(uri)
-  if (!forcar && c && c.ate > Date.now()) return c.chaves
-  const r = await busca(uri, { signal: AbortSignal.timeout(8000) })
-  if (!r.ok) throw new Falha('the issuer keys answered {status}', { status: r.status })
-  const chaves = ((await r.json()) as { keys?: JsonWebKey[] }).keys ?? []
-  cacheChaves.set(uri, { chaves, ate: Date.now() + 3_600_000 })
-  return chaves
+async function keysOf(uri: string, search: Search, force = false): Promise<JsonWebKey[]> {
+  const c = cacheKeys.get(uri)
+  if (!force && c && c.ate > Date.now()) return c.chaves
+  const r = await search(uri, { signal: AbortSignal.timeout(8000) })
+  if (!r.ok) throw new Failure('the issuer keys answered {status}', { status: r.status })
+  const keys = ((await r.json()) as { keys?: JsonWebKey[] }).keys ?? []
+  cacheKeys.set(uri, { chaves: keys, ate: Date.now() + 3_600_000 })
+  return keys
 }
 
 const b64 = (s: string) => Buffer.from(s, 'base64url')
-export const aleatorio = (n = 32) =>
-  Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString('base64url')
+export const random = (n = 32) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString('base64url')
 
 export async function pkce() {
-  const verificador = aleatorio(48)
-  const desafio = Buffer.from(
-    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador)),
+  const verifier = random(48)
+  const challenge = Buffer.from(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)),
   ).toString('base64url')
-  return { verificador, desafio }
+  return { verificador: verifier, desafio: challenge }
 }
 
 export interface Reivindicacoes {
@@ -66,12 +65,12 @@ export interface Reivindicacoes {
   roles?: string[]
 }
 
-export async function verificaIdToken(
+export async function verifyIdToken(
   token: string,
-  o: { descoberta: Descoberta; clienteId: string; nonce: string; busca?: Busca; agora?: number },
+  o: { descoberta: Descoberta; clienteId: string; nonce: string; busca?: Search; agora?: number },
 ): Promise<Reivindicacoes> {
   const [h, p, s] = token.split('.')
-  if (!h || !p || !s) throw new Falha('malformed id_token')
+  if (!h || !p || !s) throw new Failure('malformed id_token')
   const cab = JSON.parse(b64(h).toString()) as { alg?: string; kid?: string }
   const algs: Record<
     string,
@@ -88,31 +87,31 @@ export async function verificaIdToken(
   }
   const alg = algs[cab.alg ?? '']
   if (!alg)
-    throw new Falha('signature {algorithm} not accepted (use RS256 or ES256)', { algorithm: cab.alg ?? '' })
-  const busca = o.busca ?? fetch
-  const acha = (ks: JsonWebKey[]) =>
+    throw new Failure('signature {algorithm} not accepted (use RS256 or ES256)', { algorithm: cab.alg ?? '' })
+  const search = o.busca ?? fetch
+  const find = (ks: JsonWebKey[]) =>
     ks.find((k) => (k as { kid?: string }).kid === cab.kid) ?? (ks.length === 1 ? ks[0] : undefined)
-  let jwk = acha(await chavesDe(o.descoberta.jwks_uri, busca))
-  if (!jwk) jwk = acha(await chavesDe(o.descoberta.jwks_uri, busca, true))
-  if (!jwk) throw new Falha('id_token key not found at the issuer')
+  let jwk = find(await keysOf(o.descoberta.jwks_uri, search))
+  if (!jwk) jwk = find(await keysOf(o.descoberta.jwks_uri, search, true))
+  if (!jwk) throw new Failure('id_token key not found at the issuer')
   const { alg: _a, key_ops: _k, use: _u, ...limpa } = jwk
-  const chave = await crypto.subtle.importKey('jwk', limpa, alg.importa, false, ['verify'])
-  const ok = await crypto.subtle.verify(alg.verifica, chave, b64(s), new TextEncoder().encode(`${h}.${p}`))
-  if (!ok) throw new Falha('id_token signature does not match')
+  const key = await crypto.subtle.importKey('jwk', limpa, alg.importa, false, ['verify'])
+  const ok = await crypto.subtle.verify(alg.verifica, key, b64(s), new TextEncoder().encode(`${h}.${p}`))
+  if (!ok) throw new Failure('id_token signature does not match')
   const r = JSON.parse(b64(p).toString()) as Reivindicacoes
-  const agora = Math.floor((o.agora ?? Date.now()) / 1000)
-  if (r.iss !== o.descoberta.issuer) throw new Falha('id_token from another issuer')
+  const now = Math.floor((o.agora ?? Date.now()) / 1000)
+  if (r.iss !== o.descoberta.issuer) throw new Failure('id_token from another issuer')
   const aud = Array.isArray(r.aud) ? r.aud : [r.aud]
-  if (!aud.includes(o.clienteId)) throw new Falha('id_token for another client')
-  if (typeof r.exp !== 'number' || r.exp < agora - 60) throw new Falha('expired id_token')
-  if (r.nonce !== o.nonce) throw new Falha('id_token nonce does not match')
-  if (!r.email) throw new Falha('the provider did not send the email (request the email scope)')
+  if (!aud.includes(o.clienteId)) throw new Failure('id_token for another client')
+  if (typeof r.exp !== 'number' || r.exp < now - 60) throw new Failure('expired id_token')
+  if (r.nonce !== o.nonce) throw new Failure('id_token nonce does not match')
+  if (!r.email) throw new Failure('the provider did not send the email (request the email scope)')
   if (r.email_verified !== true && r.email_verified !== 'true')
-    throw new Falha('email not verified at the provider')
+    throw new Failure('email not verified at the provider')
   return r
 }
 
-export interface Pendente {
+export interface PendingEntry {
   workspaceId: string
   verificador: string
   nonce: string
@@ -120,19 +119,19 @@ export interface Pendente {
   ate: number
 }
 
-export class Pendentes {
-  private readonly m = new Map<string, Pendente>()
-  guarda(p: Omit<Pendente, 'ate'>) {
-    const state = aleatorio(24)
+export class PendingStore {
+  private readonly m = new Map<string, PendingEntry>()
+  save(p: Omit<PendingEntry, 'ate'>) {
+    const state = random(24)
     this.m.set(state, { ...p, ate: Date.now() + 10 * 60_000 })
     if (this.m.size > 5000) for (const [k, v] of this.m) if (v.ate < Date.now()) this.m.delete(k)
     return state
   }
-  pega(state: string) {
+  get(state: string) {
     const p = this.m.get(state)
     this.m.delete(state)
     return p && p.ate > Date.now() ? p : null
   }
 }
 
-export const dominioDe = (email: string) => email.split('@')[1]?.toLowerCase().trim() ?? ''
+export const domainOf = (email: string) => email.split('@')[1]?.toLowerCase().trim() ?? ''

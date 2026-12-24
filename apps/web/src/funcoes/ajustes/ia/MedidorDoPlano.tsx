@@ -1,4 +1,4 @@
-import { localeDaTela } from '@broto/tipos'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api, ErroApi } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'
@@ -49,9 +49,9 @@ export function PlanoDeUso({ uso }: { uso: UsoDoPlano }) {
   const conta = uso.conexao.estado === 'sem_plano' ? null : uso.conexao
   const volta = conta ? horaDeVolta(conta.limiteAte) : null
   const maior = maiorPeriodo(uso)
-  const numero = (n: number) => n.toLocaleString(localeDaTela())
+  const numero = (n: number) => n.toLocaleString(screenLocale())
   const dolar = (v: number) =>
-    v.toLocaleString(localeDaTela(), { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
+    v.toLocaleString(screenLocale(), { style: 'currency', currency: 'USD', minimumFractionDigits: 2 })
   const periodos: [string, UsoDoPeriodo][] = [
     [t('settings.plan.today'), uso.hoje],
     [t('settings.plan.days7'), uso.seteDias],

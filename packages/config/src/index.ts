@@ -1,25 +1,25 @@
 import { z } from 'zod'
 import raiz from '../../../package.json'
 
-export const VERSAO: string = raiz.version
+export const VERSION: string = raiz.version
 
 declare const __BROTO_BUILD__: { commit?: string; data?: string } | undefined
 
 export type InfoBuild = { commit: string; data: string }
 
-export function infoDoBuild(
+export function buildInfo(
   env: Record<string, string | undefined> = process.env,
-  embutido: { commit?: string; data?: string } | undefined = typeof __BROTO_BUILD__ === 'undefined'
+  embedded: { commit?: string; data?: string } | undefined = typeof __BROTO_BUILD__ === 'undefined'
     ? undefined
     : __BROTO_BUILD__,
 ): InfoBuild | null {
-  const commit = (embutido?.commit || env.BROTO_BUILD_COMMIT || '').trim()
-  const data = new Date(embutido?.data || env.BROTO_BUILD_DATA || '')
+  const commit = (embedded?.commit || env.BROTO_BUILD_COMMIT || '').trim()
+  const data = new Date(embedded?.data || env.BROTO_BUILD_DATA || '')
   if (!/^[0-9a-f]{7,40}$/i.test(commit) || Number.isNaN(data.getTime())) return null
   return { commit: commit.slice(0, 7).toLowerCase(), data: data.toISOString() }
 }
 
-export const esquema = z.object({
+export const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   HOST: z.string().default('0.0.0.0'),
@@ -31,6 +31,7 @@ export const esquema = z.object({
   BROTO_SECRET: z.string().min(32).optional(),
   BROTO_SECRET_NOVO: z.string().min(32).optional(),
   MAQUINA_BIN: z.string().optional(),
+  MAQUINA_ESPERA_S: z.coerce.number().int().min(0).max(1800).default(120),
   WEB_DIR: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
@@ -88,12 +89,12 @@ export const esquema = z.object({
   AGENDADOR_MS: z.coerce.number().int().positive().default(30_000),
 })
 
-export type Config = z.infer<typeof esquema>
+export type Config = z.infer<typeof schema>
 
-function mensagem(i: z.core.$ZodIssue): string {
+function message(i: z.core.$ZodIssue): string {
   switch (i.code) {
     case 'invalid_type':
-      return `invalid value, expected ${tipoEn(i.expected)}`
+      return `invalid value, expected ${enType(i.expected)}`
     case 'too_small':
       return i.origin === 'string'
         ? `needs at least ${i.minimum} characters`
@@ -108,15 +109,15 @@ function mensagem(i: z.core.$ZodIssue): string {
   }
 }
 
-function tipoEn(t: string): string {
+function enType(t: string): string {
   return t === 'number' ? 'a number' : t === 'int' ? 'an integer' : 'text'
 }
 
-export function descreveErros(erro: z.ZodError): string {
-  return erro.issues.map((i) => `- ${i.path.join('.') || 'config'}: ${mensagem(i)}`).join('\n')
+export function describeErrors(error: z.ZodError): string {
+  return error.issues.map((i) => `- ${i.path.join('.') || 'config'}: ${message(i)}`).join('\n')
 }
 
-export function enderecoLocal(url: string): boolean {
+export function localAddress(url: string): boolean {
   let h: string
   try {
     h = new URL(url).hostname
@@ -131,54 +132,57 @@ export function enderecoLocal(url: string): boolean {
   return a === 127 || a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31)
 }
 
-export function cadastroAberto(c: Pick<Config, 'CADASTRO_ABERTO' | 'PUBLIC_URL'>): boolean {
-  return c.CADASTRO_ABERTO ? c.CADASTRO_ABERTO === 'true' : enderecoLocal(c.PUBLIC_URL)
+export function openRegistration(c: Pick<Config, 'CADASTRO_ABERTO' | 'PUBLIC_URL'>): boolean {
+  return c.CADASTRO_ABERTO ? c.CADASTRO_ABERTO === 'true' : localAddress(c.PUBLIC_URL)
 }
 
-export function soEsteComputador(host: string): boolean {
+export function thisOnlyComputer(host: string): boolean {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase()
   return h === 'localhost' || h === '::1' || /^127(\.\d{1,3}){3}$/.test(h)
 }
 
-export function conexoesStdio(c: Pick<Config, 'CONEXOES_STDIO' | 'HOST' | 'PUBLIC_URL'>): boolean {
+export function stdioConnections(c: Pick<Config, 'CONEXOES_STDIO' | 'HOST' | 'PUBLIC_URL'>): boolean {
   if (c.CONEXOES_STDIO) return c.CONEXOES_STDIO === 'ligado'
-  let publico: string
+  let open: string
   try {
-    publico = new URL(c.PUBLIC_URL).hostname
+    open = new URL(c.PUBLIC_URL).hostname
   } catch {
     return false
   }
-  return soEsteComputador(c.HOST) && soEsteComputador(publico)
+  return thisOnlyComputer(c.HOST) && thisOnlyComputer(open)
 }
 
 let cache: Config | undefined
 
 export function config(env: Record<string, string | undefined> = process.env): Config {
   if (cache && env === process.env) return cache
-  const lido = esquema.safeParse(env)
-  if (!lido.success) {
-    throw new Error(`Invalid configuration:\n${descreveErros(lido.error)}`)
+  const read = schema.safeParse(env)
+  if (!read.success) {
+    throw new Error(`Invalid configuration:\n${describeErrors(read.error)}`)
   }
-  if (env === process.env) cache = lido.data
-  return lido.data
+  if (env === process.env) cache = read.data
+  return read.data
 }
 
-export { VERSAO_MINIMA_APP, VERSAO_MINIMA_SERVIDOR } from '@broto/tipos/versoes'
+export {
+  MINIMUM_VERSION_APP as VERSAO_MINIMA_APP,
+  MINIMUM_VERSION_SERVER as VERSAO_MINIMA_SERVIDOR,
+} from '@broto/types/versions'
 
-export function execucoesSimultaneas(configurado: number | undefined, memoriaBytes: number): number {
-  if (configurado) return configurado
-  return Math.min(50, Math.max(4, Math.floor((memoriaBytes / 1024 ** 3) * 2)))
+export function simultaneousRuns(configured: number | undefined, bytesMemory: number): number {
+  if (configured) return configured
+  return Math.min(50, Math.max(4, Math.floor((bytesMemory / 1024 ** 3) * 2)))
 }
 
-export function ambienteDoProcesso(
-  tirar: readonly string[],
-  por: Record<string, string>,
+export function processEnvironment(
+  take: readonly string[],
+  by: Record<string, string>,
 ): Record<string, string | undefined> {
-  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !tirar.includes(k)))
-  return { ...base, ...por }
+  const base = Object.fromEntries(Object.entries(process.env).filter(([k]) => !take.includes(k)))
+  return { ...base, ...by }
 }
 
-export const provedoresDoMotor = (c: Pick<Config, 'OLLAMA_URL' | 'CLAUDE_BIN' | 'CODEX_BIN'>) => ({
+export const engineProviders = (c: Pick<Config, 'OLLAMA_URL' | 'CLAUDE_BIN' | 'CODEX_BIN'>) => ({
   ollamaUrl: c.OLLAMA_URL,
   claudeBin: c.CLAUDE_BIN,
   codexBin: c.CODEX_BIN,

@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pastaTemporaria } from '@broto/tipos/temporaria'
+import { temporaryFolder } from '@broto/types/temporary'
 import { arquivo, dentroDaPasta, ligaCompartilhada } from './arquivos'
 
 const pastas: string[] = []
@@ -11,7 +11,7 @@ afterEach(() => {
   for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 function raiz() {
-  const r = pastaTemporaria('broto-arquivos-')
+  const r = temporaryFolder('broto-arquivos-')
   pastas.push(r)
   const a = join(r, 'agentes', 'a1')
   const b = join(r, 'agentes', 'b2')

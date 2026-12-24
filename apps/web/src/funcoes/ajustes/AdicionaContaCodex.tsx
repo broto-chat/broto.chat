@@ -1,4 +1,4 @@
-import type { ContaIa } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { codex, type EntradaCodex } from '../../cliente/codex'
 import { useT } from '../../comum/i18n'
@@ -19,8 +19,8 @@ export function AdicionaContaCodex({
 }: {
   ws: string
   fecha: () => void
-  pronta: (c: ContaIa) => void
-  reentra?: ContaIa | undefined
+  pronta: (c: AiAccount) => void
+  reentra?: AiAccount | undefined
   volta?: (() => void) | undefined
 }) {
   const { t } = useT()
@@ -75,7 +75,7 @@ export function AdicionaContaCodex({
     setErro('')
     setOcupado(true)
     try {
-      let conta: ContaIa
+      let conta: AiAccount
       if (modo === 'chave') conta = await codex.criaPorChave(ws, apelido.trim() || 'Codex', chave.trim())
       else {
         if (!entrada) return

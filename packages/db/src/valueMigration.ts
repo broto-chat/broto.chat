@@ -1,0 +1,58 @@
+import mapa from '../english-values.json'
+
+export type ValueColumn = { default?: string; values: Record<string, string> }
+export type ValueIndex = { name: string; before: string; after: string }
+export type ValueGroup = {
+  status: 'migrated' | 'planned'
+  columns: Record<string, ValueColumn>
+  indexes?: ValueIndex[]
+}
+
+export const VALUE_GROUPS = mapa.groups as Record<string, ValueGroup>
+
+export type Direction = 'ida' | 'volta'
+
+const quotes = (s: string) => `'${s.replaceAll("'", "''")}'`
+
+const invert = (values: Record<string, string>) =>
+  Object.fromEntries(Object.entries(values).map(([old, fresh]) => [fresh, old]))
+
+export const columnValues = (c: ValueColumn, direction: Direction) =>
+  direction === 'ida' ? c.values : invert(c.values)
+
+const columnDefault = (c: ValueColumn, direction: Direction) => {
+  if (c.default === undefined) return undefined
+  const values = columnValues(c, direction)
+  const origin = direction === 'ida' ? c.default : (c.values[c.default] ?? c.default)
+  return values[origin] ?? origin
+}
+
+const cases = (column: string, values: Record<string, string>) =>
+  `CASE ${column} ${Object.entries(values)
+    .map(([ofOf, target]) => `WHEN ${quotes(ofOf)} THEN ${quotes(target)}`)
+    .join(' ')} ELSE ${column} END`
+
+export function valueMigration(group: string, direction: Direction): string {
+  const g = VALUE_GROUPS[group] as ValueGroup
+  const sql: string[] = []
+  for (const i of g.indexes ?? []) sql.push(`DROP INDEX ${i.name};`)
+  for (const [key, column] of Object.entries(g.columns)) {
+    const [table, name] = key.split('.') as [string, string]
+    const values = columnValues(column, direction)
+    const defaultValue = columnDefault(column, direction)
+    if (defaultValue === undefined) {
+      const ofOf = Object.keys(values).map(quotes).join(', ')
+      sql.push(`UPDATE ${table} SET ${name} = ${cases(name, values)} WHERE ${name} IN (${ofOf});`)
+      continue
+    }
+    const tmp = `${name}__v`
+    sql.push(
+      `ALTER TABLE ${table} ADD COLUMN ${tmp} TEXT NOT NULL DEFAULT ${quotes(defaultValue)};`,
+      `UPDATE ${table} SET ${tmp} = ${cases(name, values)};`,
+      `ALTER TABLE ${table} DROP COLUMN ${name};`,
+      `ALTER TABLE ${table} RENAME COLUMN ${tmp} TO ${name};`,
+    )
+  }
+  for (const i of g.indexes ?? []) sql.push(`${direction === 'ida' ? i.after : i.before};`)
+  return `\n  ${sql.join('\n  ')}\n`
+}

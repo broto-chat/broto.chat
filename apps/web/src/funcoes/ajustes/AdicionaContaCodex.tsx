@@ -1,6 +1,6 @@
 import type { AiAccount } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
-import { codex, type EntradaCodex } from '../../cliente/codex'
+import { type CodexLogin, codex } from '../../cliente/codex'
 import { useT } from '../../comum/i18n'
 import { useCancelaEntradaAoSair } from '../../ganchos/contas'
 import { useIntervalo } from '../../ganchos/tempo'
@@ -27,7 +27,7 @@ export function AdicionaContaCodex({
   const [modo, setModo] = useState<Modo>('chatgpt')
   const [apelido, setApelido] = useState('')
   const [chave, setChave] = useState('')
-  const [entrada, setEntrada] = useState<EntradaCodex | null>(null)
+  const [entrada, setEntrada] = useState<CodexLogin | null>(null)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)

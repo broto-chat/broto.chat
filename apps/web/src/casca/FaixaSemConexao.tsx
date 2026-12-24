@@ -1,4 +1,4 @@
-import { religa, useEstado } from '../cliente/store'
+import { reconnect, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 import { Icone } from '../primitivas/Icone'
 
@@ -17,5 +17,5 @@ export function CorpoFaixaSemConexao({ tenta }: { tenta: () => void }) {
 
 export function FaixaSemConexao() {
   const caiu = useEstado((e) => e.conexao === 'caiu')
-  return caiu ? <CorpoFaixaSemConexao tenta={religa} /> : null
+  return caiu ? <CorpoFaixaSemConexao tenta={reconnect} /> : null
 }

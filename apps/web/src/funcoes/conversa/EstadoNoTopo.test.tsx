@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { Agent } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { Tom } from '../../comum/situacaoDoAgente'
+import type { Tom } from '../../comum/agentSituation'
 import { CorpoDoEstado } from './EstadoNoTopo'
 
 const de = (tom: Tom) =>

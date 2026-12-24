@@ -1,14 +1,14 @@
 import { type Agent as Ag, type Memory, type Run, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { ComQuem } from '../../comum/ComQuem'
-import { DetalheExecucao } from '../../comum/DetalheExecucao'
-import { type Chave, useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
-import { maquinaDoAgente } from '../../comum/maquinas'
-import { Texto } from '../../comum/Texto'
+import { type Key, useT } from '../../comum/i18n'
+import { modelName } from '../../comum/Model'
+import { agentMachine } from '../../comum/machines'
+import { RunDetail } from '../../comum/RunDetail'
+import { Texto } from '../../comum/TextBlock'
+import { WithWho } from '../../comum/WithWho'
 import { useCarrega } from '../../ganchos/carga'
 import { useMiniaturaDaTela } from '../../ganchos/telaRemota'
 import { Broto } from '../../primitivas/Broto'
@@ -17,14 +17,14 @@ import { AvatarPessoa } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
 import { Modal } from '../../primitivas/Modal'
 
-const SELO: Partial<Record<Run['estado'], { papel: string; texto: Chave }>> = {
+const SELO: Partial<Record<Run['estado'], { papel: string; texto: Key }>> = {
   queued: { papel: 'quieto', texto: 'agent.overview.state.queued' },
   waiting: { papel: 'atencao', texto: 'agent.overview.state.waiting' },
   failed: { papel: 'erro', texto: 'agent.overview.state.failed' },
   stopped: { papel: 'quieto', texto: 'agent.overview.state.stopped' },
 }
 
-const ESFORCO: Record<Ag['esforco'], Chave> = {
+const ESFORCO: Record<Ag['esforco'], Key> = {
   low: 'agent.brain.effort.low',
   medium: 'agent.brain.effort.medium',
   high: 'agent.brain.effort.high',
@@ -64,7 +64,7 @@ export function Visao({
     execucoes.find((e) => e.estado === 'running')
   const recentes = execucoes.filter((e) => e.id !== agora?.id).slice(0, 8)
   const passos = agora?.passos.filter((p) => !p.kit) ?? []
-  const maquina = painel.maquinas.find((m) => m.id === maquinaDoAgente(agente, painel.workspace))
+  const maquina = painel.maquinas.find((m) => m.id === agentMachine(agente, painel.workspace))
   const temTela = maquina?.estado === 'connected' && Boolean(maquina.sistema?.tela)
   const resp = painel.membros.find((m) => m.id === agente.responsavelId)
   const setor = painel.setores.find((s) => s.id === agente.setorId)
@@ -87,7 +87,7 @@ export function Visao({
     ]
       .filter(Boolean)
       .join(', ') || t('agent.overview.chatOnly')
-  const aba = (a: string) => () => vai(`/w/${ws}/a/${agente.id}/${a}`)
+  const aba = (a: string) => () => go(`/w/${ws}/a/${agente.id}/${a}`)
   const abreQuem = () => setOrganiza(true)
   const sobre: { rotulo: string; abre: () => void; valor: React.ReactNode }[] = [
     {
@@ -125,7 +125,7 @@ export function Visao({
       valor: (
         <>
           <Icone nome="chip" tamanho={14} className="pf-ia" />
-          {nomeDoModelo(agente.provedor, agente.modelo)} ·{' '}
+          {modelName(agente.provedor, agente.modelo)} ·{' '}
           {t('agent.overview.effort', { level: t(ESFORCO[agente.esforco]).toLowerCase() })}
         </>
       ),
@@ -134,7 +134,7 @@ export function Visao({
       rotulo: t('agent.overview.backup'),
       abre: aba('cerebro'),
       valor: agente.reserva
-        ? nomeDoModelo(agente.reserva.provedor, agente.reserva.modelo)
+        ? modelName(agente.reserva.provedor, agente.reserva.modelo)
         : t('agent.overview.none'),
     },
     {
@@ -155,7 +155,7 @@ export function Visao({
     },
     {
       rotulo: t('agent.overview.week'),
-      abre: () => vai(`/w/${ws}/equipe/governanca`),
+      abre: () => go(`/w/${ws}/equipe/governanca`),
       valor: `${uso.execucoes} ${t('agent.overview.runs', {
         tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
       })}`,
@@ -163,14 +163,14 @@ export function Visao({
   ]
   return (
     <div className="pf-grade">
-      {detalhe && <DetalheExecucao id={detalhe} fecha={() => setDetalhe(null)} />}
+      {detalhe && <RunDetail id={detalhe} fecha={() => setDetalhe(null)} />}
       {organiza && (
         <Modal
           titulo={t('agent.overview.organize', { name: agente.nome })}
           texto={agente.funcao || undefined}
           fecha={() => setOrganiza(false)}
         >
-          <ComQuem agente={agente} compacto />
+          <WithWho agente={agente} compacto />
         </Modal>
       )}
       <div className="pf-principal">
@@ -205,7 +205,7 @@ export function Visao({
                     <button
                       type="button"
                       className="tm-btn"
-                      onClick={() => vai(`/w/${ws}/c/${agora.conversaId}`)}
+                      onClick={() => go(`/w/${ws}/c/${agora.conversaId}`)}
                     >
                       {t('agent.overview.view')}
                     </button>

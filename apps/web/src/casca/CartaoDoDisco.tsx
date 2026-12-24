@@ -1,8 +1,8 @@
 import type { DiskFree } from '@broto/types/versions'
 import { useState } from 'react'
 import { pede } from '../cliente/api'
-import { vai } from '../cliente/rota'
-import { idiomaAtual, useT } from '../comum/i18n'
+import { go } from '../cliente/route'
+import { currentLanguage, useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'
 import { usePreferencia } from '../ganchos/preferencia'
 import { useIntervalo } from '../ganchos/tempo'
@@ -11,7 +11,7 @@ import { Icone } from '../primitivas/Icone'
 const CINCO_MINUTOS = 5 * 60_000
 
 export const emGb = (b: number) =>
-  `${(b / 1024 ** 3).toLocaleString(idiomaAtual(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
+  `${(b / 1024 ** 3).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
 
 export function CartaoDoDisco({ ws }: { ws: string }) {
   const { t } = useT()
@@ -52,7 +52,7 @@ export function CartaoDoDisco({ ws }: { ws: string }) {
         <button
           type="button"
           className="botao botao-secundario botao-p"
-          onClick={() => vai(`/w/${ws}/ajustes/servidor`)}
+          onClick={() => go(`/w/${ws}/ajustes/servidor`)}
         >
           {t('shell.disk.seeWhat')}
         </button>

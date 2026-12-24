@@ -1,9 +1,9 @@
 import { agentColor } from '@broto/tokens'
 import type { Agent } from '@broto/types'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { nomeDoModelo } from '../../comum/Modelo'
+import { modelName } from '../../comum/Model'
 import { Broto } from '../../primitivas/Broto'
 import { AvatarPessoa } from '../../primitivas/Gente'
 import { Icone } from '../../primitivas/Icone'
@@ -31,7 +31,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
           const resp = painel.membros.find((m) => m.id === a.responsavelId)
           const s = situacoes.de(a)
           return (
-            <button key={a.id} type="button" className="tm-cartao" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
+            <button key={a.id} type="button" className="tm-cartao" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
               <span
                 className="tm-faixa"
                 style={{ '--cor-agente': agentColor[a.cor as keyof typeof agentColor] } as never}
@@ -68,7 +68,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
                   {resp ? (resp.id === eu ? t('team.map.you') : resp.nome) : t('team.org.admins')}
                 </span>
                 <span className="tm-folga" />
-                <span>{nomeDoModelo(a.provedor, a.modelo)}</span>
+                <span>{modelName(a.provedor, a.modelo)}</span>
               </span>
             </button>
           )

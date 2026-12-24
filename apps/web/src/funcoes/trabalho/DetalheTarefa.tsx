@@ -1,7 +1,7 @@
 import type { Task, TaskState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useEvento } from '../../ganchos/evento'
@@ -237,7 +237,7 @@ export function DetalheTarefa({
       </div>
       <footer>
         {tf.conversaId && (
-          <button type="button" className="secoes-botao" onClick={() => vai(`/w/${ws}/c/${tf.conversaId}`)}>
+          <button type="button" className="secoes-botao" onClick={() => go(`/w/${ws}/c/${tf.conversaId}`)}>
             <Icone nome="conversa" tamanho={15} />
             {t('work.task.openConversation')}
           </button>

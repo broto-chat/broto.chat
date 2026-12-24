@@ -1,16 +1,16 @@
-import { api, ErroApi } from '../cliente/api'
-import type { ConviteAberto } from '../cliente/respostas'
+import { ApiError, api } from '../cliente/api'
+import type { OpenInvite } from '../cliente/responses'
 
-export type ConviteDaRota = ConviteAberto | null | 'invalido' | 'semConexao'
+export type ConviteDaRota = OpenInvite | null | 'invalido' | 'semConexao'
 
 export async function buscaConvite(token: string): Promise<Exclude<ConviteDaRota, null>> {
   try {
     const c = await api.convite(token)
     return { token, email: c.email, workspace: c.workspace }
   } catch (e) {
-    return e instanceof ErroApi && e.status === 404 ? 'invalido' : 'semConexao'
+    return e instanceof ApiError && e.status === 404 ? 'invalido' : 'semConexao'
   }
 }
 
-export const conviteAberto = (c: ConviteDaRota): ConviteAberto | undefined =>
+export const conviteAberto = (c: ConviteDaRota): OpenInvite | undefined =>
   c && typeof c === 'object' ? c : undefined

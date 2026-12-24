@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { api, type EstadoGithubApp } from '../../cliente/api'
+import { api, type GithubAppState } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
@@ -29,7 +29,7 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const dono = useEstado((e) => e.painel?.cargo) === 'owner'
-  const [estado, setEstado] = useState<EstadoGithubApp | null>(null)
+  const [estado, setEstado] = useState<GithubAppState | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [org, setOrg] = useState('')
   const [repos, setRepos] = useState<string[] | null>(null)

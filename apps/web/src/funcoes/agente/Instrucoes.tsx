@@ -3,7 +3,7 @@ import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { quando } from '../../primitivas/base'
 import { Icone } from '../../primitivas/Icone'
@@ -16,7 +16,7 @@ export function Instrucoes({ agente }: { agente: Ag }) {
   const [funcao, setFuncao] = useState(agente.funcao)
   const { salva, estado } = useSalva(agente)
   const mudou = texto !== agente.instrucoes || nome !== agente.nome || funcao !== agente.funcao
-  const atalhos: [Chave, Chave][] = [
+  const atalhos: [Key, Key][] = [
     ['agent.instructions.todo', 'agent.instructions.todoInsert'],
     ['agent.instructions.avoid', 'agent.instructions.avoidInsert'],
     ['agent.instructions.help', 'agent.instructions.helpInsert'],

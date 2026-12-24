@@ -5,14 +5,14 @@ import {
   readableSpace,
 } from '@broto/types'
 import { useState } from 'react'
+import { housekeeping } from '../../cliente/housekeeping'
 import { useEstado } from '../../cliente/store'
-import { zeladoria } from '../../cliente/zeladoria'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Etiqueta, Interruptor, quando, Vazio } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'
 
-const TIPO: Record<FindingType, Chave> = {
+const TIPO: Record<FindingType, Key> = {
   stalled_task: 'work.org.type.stalledTask',
   forgotten_task: 'work.org.type.forgottenTask',
   pending_copy: 'work.org.type.unsavedCopy',
@@ -58,7 +58,7 @@ export function Organizacao() {
   const [salvando, setSalvando] = useState(false)
   useCarrega(
     (vivo) =>
-      zeladoria
+      housekeeping
         .painel(ws)
         .then((x) => vivo() && setP(x))
         .catch(() => {}),
@@ -74,7 +74,7 @@ export function Organizacao() {
   const ocupado = p.pastas.reduce((soma, m) => soma + m.pastaKb, 0)
   const liga = (v: boolean) => {
     setSalvando(true)
-    zeladoria
+    housekeeping
       .liga(ws, v)
       .then(setP)
       .catch(() => {})

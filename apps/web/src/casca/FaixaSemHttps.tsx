@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import type { Conta } from '../cliente/api'
+import type { Account } from '../cliente/api'
 import { useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
 
 export const COMANDO_HTTPS =
   'curl -fsSL https://raw.githubusercontent.com/broto-chat/broto.chat/main/instalar.sh | sh -s -- --dominio your.domain.com'
 
-export const mostraFaixaSemHttps = (conta: Conta | null | undefined, workspaceId: string | undefined) =>
+export const mostraFaixaSemHttps = (conta: Account | null | undefined, workspaceId: string | undefined) =>
   Boolean(conta?.semHttps) && (conta?.workspaces ?? []).find((w) => w.id === workspaceId)?.cargo === 'owner'
 
 export function CorpoFaixaSemHttps({ copiado, copia }: { copiado: boolean; copia: () => void }) {

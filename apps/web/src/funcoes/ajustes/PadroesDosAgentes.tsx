@@ -1,6 +1,6 @@
 import { modeName } from '@broto/types'
 import { useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { Interruptor, Segmentado } from '../../primitivas/base'
@@ -59,7 +59,7 @@ export function PadroesDosAgentes() {
             <button
               type="button"
               className="link-botao link-com-seta"
-              onClick={() => vai(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
+              onClick={() => go(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
             >
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: modeName(ws.ajustes.autonomia.modo),

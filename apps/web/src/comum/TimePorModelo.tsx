@@ -1,8 +1,8 @@
 import { type ModelMember, TEAM_MODELS, type TeamModel } from '@broto/types'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
-import { api, ErroApi } from '../cliente/api'
-import { vai } from '../cliente/rota'
-import { useEstado, usePode } from '../cliente/store'
+import { ApiError, api } from '../cliente/api'
+import { go } from '../cliente/route'
+import { useCan, useEstado } from '../cliente/store'
 import { useCarrega } from '../ganchos/carga'
 import { avisa } from '../primitivas/Avisos'
 import { Broto } from '../primitivas/Broto'
@@ -10,16 +10,13 @@ import { Botao, Interruptor } from '../primitivas/base'
 import { Esqueleto, Falha } from '../primitivas/Estados'
 import { Icone } from '../primitivas/Icone'
 import { Modal } from '../primitivas/Modal'
-import { type Chave, useT } from './i18n'
-import { juntaNomes } from './time'
+import { type Key, useT } from './i18n'
+import { mergeNames } from './team'
 import { entra, erroDoNome, type Linha, linhasDoModelo, temNome, timeCompleto } from './timeModelo'
 
 type Id = TeamModel['id']
 
-const TEXTOS: Record<
-  Id,
-  { titulo: Chave; frase: Chave; setor: Chave; curto: Chave; papeis: Record<string, Chave> }
-> = {
+const TEXTOS: Record<Id, { titulo: Key; frase: Key; setor: Key; curto: Key; papeis: Record<string, Key> }> = {
   desenvolvimento: {
     titulo: 'team.template.dev.title',
     frase: 'team.template.dev.text',
@@ -48,8 +45,8 @@ const TEXTOS: Record<
 }
 
 export function usePodeMontarTime() {
-  const organiza = usePode('equipe.organizar')
-  const cria = usePode('agentes.criar')
+  const organiza = useCan('equipe.organizar')
+  const cria = useCan('agentes.criar')
   return organiza && cria
 }
 
@@ -143,10 +140,10 @@ export function TimePorModelo({ inicial, fecha }: { inicial?: Id; fecha: () => v
         }),
       })
       fecha()
-      vai(`/w/${ws}/equipe/setores`)
-      avisa(t('team.template.created', { names: juntaNomes(r.names) }))
+      go(`/w/${ws}/equipe/setores`)
+      avisa(t('team.template.created', { names: mergeNames(r.names) }))
     } catch (e) {
-      const motivo = e instanceof ErroApi ? ` ${e.message}` : ''
+      const motivo = e instanceof ApiError ? ` ${e.message}` : ''
       setErro(`${t('team.template.createFailed')}${motivo}`)
       setCriando(false)
       setTentativa((n) => n + 1)
@@ -331,7 +328,7 @@ function Pessoa({
   muda,
 }: {
   membro: ModelMember
-  papel: Chave | undefined
+  papel: Key | undefined
   linha: Linha
   jaTem: boolean
   erro: ReturnType<typeof erroDoNome>

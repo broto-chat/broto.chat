@@ -91,6 +91,8 @@ export const settingsPage: Record<keyof typeof en, string> = {
   'settings.usage.perDay': 'Tokens por dia',
   'settings.usage.today.label': 'hoje',
   'settings.usage.dayTitle': '{dia}: {n} tokens',
+  'settings.usage.loadFailed': 'Não deu para carregar o uso',
+  'settings.usage.loading': 'Carregando o uso',
   'settings.usage.none': 'Nenhum uso no período.',
   'settings.usage.archived': 'Arquivado',
   'settings.usage.line.one': '{n} execuções · {tokens} tokens · ',

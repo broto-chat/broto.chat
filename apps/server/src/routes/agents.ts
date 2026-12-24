@@ -5,6 +5,7 @@ import {
   type Agent,
   automaticAppearance,
   automaticExpression,
+  editsManagerPrompt,
   raisesManagement,
   type Workspace,
 } from '@broto/types'
@@ -132,7 +133,10 @@ export function agentsRoutes({
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent)) as Partial<Agent>
     if (changes.autonomia) exige(c, 'autonomia.gerenciar')
-    if (changes.acessos && raisesManagement(before, changes.acessos, ws.ajustes.principalId))
+    if (
+      (changes.acessos && raisesManagement(before, changes.acessos, ws.ajustes.principalId)) ||
+      editsManagerPrompt(before, changes, ws.ajustes.principalId)
+    )
       exige(c, 'workspace.ajustes')
     if (
       changes.nome &&

@@ -24,6 +24,7 @@ export const settingsAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.github.notCreated': 'Ainda não criado',
   'settings.apps.github.install': 'Instalar',
   'settings.apps.github.create': 'Criar no GitHub',
+  'settings.apps.github.fix': 'Ver problema',
   'settings.apps.broken.title': 'Pararam de funcionar',
   'settings.apps.broken.hint': 'Enquanto não voltam, os agentes ficam sem as ferramentas destes apps.',
   'settings.apps.broken.stopped': 'Parou de responder.',

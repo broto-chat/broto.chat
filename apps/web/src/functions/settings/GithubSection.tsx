@@ -102,7 +102,7 @@ export function GithubAppDetail({ voltar }: { voltar: () => void }) {
         <AppIcon app="github" nome="GitHub" tamanho={56} />
         <div className="item-textos">
           <h2>{t('settings.github.title')}</h2>
-          <span className="item-sub">{badge ?? t('settings.github.badge.notCreated')}</span>
+          {state && <span className="item-sub">{badge ?? t('settings.github.badge.notCreated')}</span>}
         </div>
       </header>
       <p className="discreto">{t('settings.github.hint')}</p>

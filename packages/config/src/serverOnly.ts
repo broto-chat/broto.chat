@@ -1,0 +1,15 @@
+const SERVER_ONLY = new RegExp(
+  `^(${[
+    '(ANTHROPIC|OPENAI|CODEX|AWS|AZURE|GOOGLE|GCLOUD|CLOUDSDK|VERTEX|VOZ)_\\w+',
+    'CLOUD_ML_REGION',
+    'CLAUDE_CODE_(OAUTH|USE|HOST|SKIP|CLIENT|API_KEY|SESSION)_\\w+',
+    'CLAUDE_CODE_(CUSTOM_OAUTH_URL|FORCE_WINDOWS_CREDMAN|\\w+_FILE_DESCRIPTOR)',
+    'CLAUDE_(CONFIG_DIR|SECURESTORAGE_CONFIG_DIR|ENV_FILE|SESSION_INGRESS_TOKEN_FILE|TRUSTED_DEVICE_TOKEN)',
+    'USE_(STAGING|LOCAL)_OAUTH',
+    'BROTO_SECRET(_NOVO)?|APP_TOKEN|METRICAS_TOKEN|SMTP_URL|AUDITORIA_WEBHOOK_URL',
+  ].join('|')})$`,
+  'i',
+)
+
+export const serverOnlyVariables = (env: Record<string, string | undefined> = process.env): string[] =>
+  Object.keys(env).filter((name) => SERVER_ONLY.test(name))

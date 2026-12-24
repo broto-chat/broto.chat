@@ -1,5 +1,5 @@
 import { chmodSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { processEnvironment } from '@broto/config'
+import { processEnvironment, serverOnlyVariables } from '@broto/config'
 import type { Id } from '@broto/types'
 import { Failure } from './failure'
 import { accountFolder, type Run, runForReal } from './loginClaude'
@@ -8,7 +8,6 @@ const LOGIN_VALID_MS = 15 * 60_000
 const WAIT_CODE_MS = 20_000
 const WAIT_STATUS_MS = 10_000
 const CONCURRENT_INPUTS = 4
-const OUTSIDE_LOGIN = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
 const ADDRESS = /https:\/\/auth\.openai\.com\/\S*/
 const CODE = /\b[A-Z0-9]{4}-[A-Z0-9]{4,6}\b/
 
@@ -17,7 +16,7 @@ const stripAnsi = (t: string) => t.replace(ANSI, '')
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function codexEnvironment(folder: string): Record<string, string> {
-  const e = processEnvironment(OUTSIDE_LOGIN, { CODEX_HOME: folder, NO_COLOR: '1', BROWSER: 'none' })
+  const e = processEnvironment(serverOnlyVariables(), { CODEX_HOME: folder, NO_COLOR: '1', BROWSER: 'none' })
   return Object.fromEntries(Object.entries(e).filter((x): x is [string, string] => x[1] !== undefined))
 }
 

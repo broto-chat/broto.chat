@@ -1,10 +1,8 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { serverOnlyVariables } from '@broto/config'
 import type { Id } from '@broto/types'
 import { Failure } from './failure'
-
-const OUTSIDE_LOGIN =
-  /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL|IDENTITY_TOKEN\w*)|CLAUDE_CODE_(OAUTH_\w+|USE_\w+|HOST_\w+|CUSTOM_OAUTH_URL|FORCE_WINDOWS_CREDMAN|\w+_FILE_DESCRIPTOR)|CLAUDE_SECURESTORAGE_CONFIG_DIR|CLAUDE_CONFIG_DIR|USE_STAGING_OAUTH|USE_LOCAL_OAUTH)$/
 
 function inherited(base: Record<string, string | undefined> = process.env) {
   const env: Record<string, string> = {}
@@ -14,7 +12,7 @@ function inherited(base: Record<string, string | undefined> = process.env) {
 
 export function accountEnvironment(folder: string, base?: Record<string, string | undefined>) {
   const env = inherited(base)
-  for (const k of Object.keys(env)) if (OUTSIDE_LOGIN.test(k)) delete env[k]
+  for (const k of serverOnlyVariables(env)) delete env[k]
   env.CLAUDE_CONFIG_DIR = folder
   env.BROWSER = 'none'
   return env

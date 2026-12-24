@@ -6,7 +6,6 @@ import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { z } from 'zod'
-import { domainWorkspaces, SSO_SECRET } from '../addSsoRoutes'
 import { hashPassword, openSession, requestPerson } from '../auth'
 import type { Cipher } from '../cipher'
 import { Failure } from '../failure'
@@ -14,6 +13,7 @@ import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
+import { domainWorkspaces, SSO_SECRET } from '../ssoRoutes'
 
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
   const pending = new PendingStore()

@@ -6,7 +6,7 @@ import type { Cipher } from '../cipher'
 import { SECRETS } from '../keys'
 import { rejectLocalAddress } from '../localAddress'
 import { accountFolder, type LoginsClaude } from '../loginClaude'
-import type { Log } from '../observabilidade'
+import type { Log } from '../observability'
 
 export function createKeys(db: Db, cipher: Cipher) {
   const keys = new Map<string, string>()

@@ -1817,7 +1817,14 @@
     "desafio": "challenge",
     "bibliotecas": "libraries",
     "biblioteca": "library",
-    "unidade": "unit"
+    "unidade": "unit",
+    "falado": "a:spoken",
+    "seguranca": "security",
+    "empresa": "company",
+    "exposicao": "exposure",
+    "binaria": "a:binary",
+    "conformidade": "conformance",
+    "observabilidade": "observability"
   },
   "manter": [
     "e",
@@ -2463,7 +2470,8 @@
     "registro": "registration",
     "trocaSegredo": "rotateSecret",
     "exportaTime": "exportTeam",
-    "importaTime": "importTeam"
+    "importaTime": "importTeam",
+    "addSsoRoutes": "ssoRoutes"
   },
   "pastasFixas": ["pt-BR", "en", "es", "node_modules"],
   "contextuais": {

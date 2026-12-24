@@ -8,7 +8,6 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { domainWorkspaces } from '../addSsoRoutes'
 import {
   browserName,
   checkPassword,
@@ -39,6 +38,7 @@ import {
 } from '../localInput'
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
 import { urlInsegura } from '../safeUrl'
+import { domainWorkspaces } from '../ssoRoutes'
 
 export function accountRoutes({
   app,

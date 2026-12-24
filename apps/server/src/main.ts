@@ -7,7 +7,7 @@ import { describeError, redact } from '@broto/types'
 import { createApp } from './app'
 import { createCipher, masterSecret } from './cipher'
 import { readDisk } from './health'
-import { ErrorLog } from './observabilidade'
+import { ErrorLog } from './observability'
 import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
 
 const c = config()

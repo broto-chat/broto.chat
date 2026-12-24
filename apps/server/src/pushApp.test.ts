@@ -12,22 +12,22 @@ test('app token: only the Expo format', () => {
 })
 
 test('delivers through Expo and returns the device that no longer exists', async () => {
-  const pedidos: { url: string; corpo: unknown }[] = []
-  const busca = async (url: string, init: RequestInit) => {
-    pedidos.push({ url, corpo: JSON.parse(String(init.body)) })
+  const requests: { url: string; corpo: unknown }[] = []
+  const search = async (url: string, init: RequestInit) => {
+    requests.push({ url, corpo: JSON.parse(String(init.body)) })
     return Response.json({
       data: [{ status: 'ok' }, { status: 'error', details: { error: 'DeviceNotRegistered' } }],
     })
   }
-  const mortos = await sendPushApp(
+  const deadSubscriptions = await sendPushApp(
     [`expo:${T1}`, `expo:${T2}`, 'expo:lixo'],
     { titulo: 'Sol pede seu ok', texto: 'Mandar e-mail', url: '/w/w1/caixa', etiqueta: 'aprovacoes' },
-    busca,
+    search,
   )
-  expect(mortos.sort()).toEqual([`expo:${T2}`, 'expo:lixo'].sort())
-  expect(pedidos).toHaveLength(1)
-  expect(pedidos[0]?.url).toBe('https://exp.host/--/api/v2/push/send')
-  expect(pedidos[0]?.corpo).toEqual([
+  expect(deadSubscriptions.sort()).toEqual([`expo:${T2}`, 'expo:lixo'].sort())
+  expect(requests).toHaveLength(1)
+  expect(requests[0]?.url).toBe('https://exp.host/--/api/v2/push/send')
+  expect(requests[0]?.corpo).toEqual([
     expect.objectContaining({
       to: T1,
       title: 'Sol pede seu ok',
@@ -39,8 +39,12 @@ test('delivers through Expo and returns the device that no longer exists', async
 })
 
 test('without network, nobody is deleted', async () => {
-  const mortos = await sendPushApp([`expo:${T1}`], { titulo: 'a', texto: 'b', url: '/' }, async () => {
-    throw new Error('sem rede')
-  })
-  expect(mortos).toEqual([])
+  const deadSubscriptions = await sendPushApp(
+    [`expo:${T1}`],
+    { titulo: 'a', texto: 'b', url: '/' },
+    async () => {
+      throw new Error('sem rede')
+    },
+  )
+  expect(deadSubscriptions).toEqual([])
 })

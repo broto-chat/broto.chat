@@ -7,7 +7,7 @@ import { DiskLock, inGb, lockText } from '../diskLock'
 import type { Central } from '../events'
 import type { readDisk } from '../health'
 import type { CentralMachines } from '../machines'
-import type { Log } from '../observabilidade'
+import type { Log } from '../observability'
 
 export interface DiskLockDeps {
   db: Db

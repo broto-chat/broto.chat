@@ -6,10 +6,10 @@ import {
   type VoiceSituation,
 } from '@broto/types'
 import { z } from 'zod'
-import { textForSpeak } from '../faladoText'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
+import { textForSpeak } from '../spokenText'
 import { writeWav } from '../wav'
 
 export function voiceRoutes({

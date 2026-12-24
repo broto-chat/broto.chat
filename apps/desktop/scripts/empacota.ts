@@ -2,8 +2,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { join, resolve } from 'node:path'
 import { packager } from '@electron/packager'
 import { $ } from 'bun'
-import { AJUDANTE_NOTCH, AJUDANTE_SOM, assinaApp, entitlementsPara } from './assinaturaMac'
-import { ENTRADAS_DO_APP } from './entradas'
+import { AJUDANTE_NOTCH, AJUDANTE_SOM, assinaApp, entitlementsPara } from './macSignature'
+import { ENTRADAS_DO_APP } from './inputs'
 import { montaNotchWeb, PASTA_NOTCH_WEB } from './notchWeb'
 
 const aqui = resolve(import.meta.dir, '..')
@@ -64,10 +64,10 @@ async function mainPreloadsEBoasVindas(destino: string) {
       aqui,
     )
   for (const f of ['broto-pet.js', 'chapeu3d.js', 'chapeus'])
-    cpSync(join(raiz, 'apps', 'web', 'public', f), join(aqui, 'recursos', 'inicio', f), { recursive: true })
+    cpSync(join(raiz, 'apps', 'web', 'public', f), join(aqui, 'resources', 'start', f), { recursive: true })
   cpSync(
     join(raiz, 'packages', 'tokens', 'src', 'tokens.css'),
-    join(aqui, 'recursos', 'inicio', 'tokens.css'),
+    join(aqui, 'resources', 'start', 'tokens.css'),
   )
 }
 
@@ -169,7 +169,7 @@ const notchWeb =
 
 passo(`packaging for ${plataforma} ${arch}`)
 const versaoElectron = pkg.devDependencies.electron as string
-const recursos = join(aqui, 'recursos')
+const recursos = join(aqui, 'resources')
 const icone =
   plataforma === 'mac'
     ? join(recursos, 'broto.icns')
@@ -195,8 +195,8 @@ const [saida] = await packager({
   extraResource: [
     join(build, 'servidor'),
     join(build, 'web'),
-    join(recursos, 'inicio'),
-    join(recursos, 'icone.png'),
+    join(recursos, 'start'),
+    join(recursos, 'icon.png'),
     join(recursos, 'trayTemplate.png'),
     join(recursos, 'trayTemplate@2x.png'),
     ...(notch ? [notch] : []),

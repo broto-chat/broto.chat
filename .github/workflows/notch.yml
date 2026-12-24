@@ -6,18 +6,18 @@ on:
     branches: [main]
     paths:
       - apps/desktop/notch/**
-      - apps/desktop/src/principal/notch/**
+      - apps/desktop/src/main/notch/**
       - packages/types/src/notch.ts
       - apps/desktop/scripts/assinaturaMac*.ts
-      - apps/desktop/recursos/entitlements.mac*.plist
+      - apps/desktop/resources/entitlements.mac*.plist
       - .github/workflows/notch.yml
   pull_request:
     paths:
       - apps/desktop/notch/**
-      - apps/desktop/src/principal/notch/**
+      - apps/desktop/src/main/notch/**
       - packages/types/src/notch.ts
       - apps/desktop/scripts/assinaturaMac*.ts
-      - apps/desktop/recursos/entitlements.mac*.plist
+      - apps/desktop/resources/entitlements.mac*.plist
       - .github/workflows/notch.yml
 
 permissions:
@@ -56,11 +56,11 @@ jobs:
       - run: bun install --frozen-lockfile
       # with the binary built above, the bridge tests talk to the real helper
       - name: bridge with the built helper
-        run: bun test apps/desktop/src/principal/notch/notch.test.ts
+        run: bun test apps/desktop/src/main/notch/notch.test.ts
       # the inside-out order, and a real codesign on the helper with the hardened runtime
       - name: inside-out signing
         run: |
-          bun test apps/desktop/scripts/assinaturaMac.test.ts
+          bun test apps/desktop/scripts/macSignature.test.ts
           B="$(cd apps/desktop/notch && swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/broto-notch"
           codesign --force --options runtime --sign - "$B"
           codesign --verify --strict "$B"

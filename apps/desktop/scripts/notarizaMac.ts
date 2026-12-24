@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { $ } from 'bun'
-import { AJUDANTE_NOTCH } from './assinaturaMac'
+import { AJUDANTE_NOTCH } from './macSignature'
 
 export interface AppDoMac {
   arch: string

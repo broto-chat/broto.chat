@@ -325,13 +325,13 @@ export function Broto({
   const pet = useRef<Pet | null>(null)
   if (!pet.current) pet.current = new Pet({ semente: agenteId ?? 0 })
   const p = pet.current
-  const [q, setQ] = useState<Quadro>(() => p.amostra(agoraEmSegundos()))
+  const [q, setQ] = useState<Quadro>(() => p.sample(agoraEmSegundos()))
 
   const config = useRef({ estado, tamanho, expressao })
   config.current = { estado, tamanho, expressao }
   useConfiguracaoDoMascote(
     (c) => {
-      p.configura(
+      p.configure(
         {
           estado: BROTO_STATE[c.estado] ?? 'idle',
           expressao: c.expressao ?? 'neutre',
@@ -341,7 +341,7 @@ export function Broto({
         },
         agoraEmSegundos(),
       )
-      if (c.congelado) setQ(p.amostra(agoraEmSegundos()))
+      if (c.congelado) setQ(p.sample(agoraEmSegundos()))
     },
     { estado, expressao, acessorio, agenteId, olhar, congelado },
   )
@@ -375,9 +375,9 @@ export function Broto({
 
   useQuadrosDoMascote(
     (t) => {
-      const forca = p.pulo()
+      const forca = p.hop()
       if (forca) pula(forca)
-      setQ(p.amostra(t))
+      setQ(p.sample(t))
     },
     leve ? 30 : 60,
     !congelado,
@@ -385,8 +385,8 @@ export function Broto({
 
   const chave = useRef({}).current
   const toca = (r: string) => {
-    const ok = p.reage(r, agoraEmSegundos())
-    const forca = p.pulo()
+    const ok = p.react(r, agoraEmSegundos())
+    const forca = p.hop()
     if (forca) pula(forca)
     return ok
   }
@@ -434,12 +434,12 @@ export function Broto({
   const toquesBravo = useRef<number[]>([])
   const aponta = (e: GestureResponderEvent) => {
     const { locationX, locationY } = e.nativeEvent
-    p.aponta((locationX - tamanho / 2) / tamanho, (locationY - tamanho / 2) / tamanho)
+    p.point((locationX - tamanho / 2) / tamanho, (locationY - tamanho / 2) / tamanho)
   }
   const aoTocar = () => {
     const t = agoraEmSegundos()
-    p.toca(t)
-    const forca = p.pulo()
+    p.touch(t)
+    const forca = p.hop()
     if (forca) pula(forca)
     if (!agenteId) return
     toquesBravo.current = [...toquesBravo.current.filter((x) => t - x < BRAVO_JANELA_S), t]
@@ -471,15 +471,15 @@ export function Broto({
   return (
     <Pressable
       onPressIn={(e) => {
-        p.emCimaDe(true, agoraEmSegundos())
+        p.inUpOf(true, agoraEmSegundos())
         aponta(e)
       }}
-      onPressOut={() => p.emCimaDe(false, agoraEmSegundos())}
+      onPressOut={() => p.inUpOf(false, agoraEmSegundos())}
       onPress={aoTocar}
       onTouchMove={(e) => {
         aponta(e)
-        if (p.arrasta(e.nativeEvent.pageX, tamanho, agoraEmSegundos())) {
-          const forca = p.pulo()
+        if (p.drag(e.nativeEvent.pageX, tamanho, agoraEmSegundos())) {
+          const forca = p.hop()
           if (forca) pula(forca)
         }
       }}

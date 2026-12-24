@@ -1,4 +1,4 @@
-import { conexoesStdio } from '@broto/config'
+import { stdioConnections } from '@broto/config'
 import { nomeDeHabilidade, STDIO_DESLIGADO, segredosDaConexao } from '@broto/motor'
 import {
   APPS_CATALOG,
@@ -39,7 +39,7 @@ export function rotas({
   })
 
   w.get('/app-catalog', (c) => {
-    const stdio = conexoesStdio(cfg)
+    const stdio = stdioConnections(cfg)
     return c.json({ stdio, apps: APPS_CATALOG.filter((x) => stdio || x.transporte !== 'stdio') })
   })
 
@@ -112,7 +112,7 @@ export function rotas({
   }
 
   const exigeStdio = () => {
-    if (!conexoesStdio(cfg)) throw new ErroPedido(400, STDIO_DESLIGADO)
+    if (!stdioConnections(cfg)) throw new ErroPedido(400, STDIO_DESLIGADO)
   }
 
   const pedeConta = (erro: string | null) =>

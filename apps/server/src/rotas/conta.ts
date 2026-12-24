@@ -1,4 +1,4 @@
-import { cadastroAberto } from '@broto/config'
+import { openRegistration } from '@broto/config'
 import {
   type Person,
   type Provider,
@@ -122,7 +122,7 @@ export function rotas({
     const convite = b.convite ? db.inviteByToken(b.convite) : null
     if (b.convite && !convite)
       throw new ErroPedido(404, 'This invitation has already been used or was canceled.')
-    if (!convite && db.countPeople() > 0 && !cadastroAberto(cfg))
+    if (!convite && db.countPeople() > 0 && !openRegistration(cfg))
       throw new ErroPedido(403, 'This server only accepts new accounts by invitation.')
     if (db.personByEmail(b.email)) throw new ErroPedido(409, 'An account with that email already exists.')
     const p = db.createPerson(b.email, b.nome, await hashSenha(b.senha))

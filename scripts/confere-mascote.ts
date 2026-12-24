@@ -24,7 +24,7 @@ export function lerIdsMascote(pasta: string): IdsMascote {
   return {
     cores: tokens.cores.map((c) => c.id),
     expressoes: tokens.expressoes.map((e) => e.id),
-    chapeus: lista(/type AcessorioId =([^\n]+)/),
+    chapeus: lista(/type AccessoryId =([^\n]+)/),
   }
 }
 

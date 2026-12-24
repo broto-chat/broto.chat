@@ -6,12 +6,12 @@
  * blinks and marks. What it does not say comes from rest, and the engine handles the
  * transition between one action and another.
  */
-import { clamp, curvas, frac, R, TAU } from './base'
-import type { Expressao } from './expressoes'
-import { CORPO_REPOUSO, type PoseCorpo } from './forma'
-import { arcoEmOrbita, estrela, exclamacao, gota, ze, type Marca } from './marcas'
-import { par, type ParDeOlhos } from './olhos'
-import { FECHADO, respira } from './vida'
+import { clamp, curves, frac, R, TAU } from './base'
+import type { Expression } from './expressions'
+import { REST_BODY, type PoseBody } from './shape'
+import { orbitArc, star, exclamation, drop, ze, type Mark } from './marks'
+import { pair, type EyePair } from './eyes'
+import { CLOSED, breathe } from './vida'
 
 export type StateId =
   | 'idle'
@@ -28,20 +28,20 @@ export type StateId =
   /** entry of the settings screen: stays out of the sequence */
   | 'swirl'
 
-export interface PoseAcao {
-  corpo?: Partial<PoseCorpo>
+export interface PoseAction {
+  corpo?: Partial<PoseBody>
   /** gaze offset, in radians; absent = the expression's */
   olhar?: { guinada: number; arfagem: number }
   /** eye shape; absent = the expression's */
-  olhos?: ParDeOlhos
+  olhos?: EyePair
   /** opening of each eye, 1 open; multiplies the automatic blink */
   abertura?: [number, number]
   /** does the automatic blink apply in this action? */
   pisca?: boolean
   /** weight of the idle saccades, 0 to 1 */
   vagueia?: number
-  atras?: Marca[]
-  frente?: Marca[]
+  atras?: Mark[]
+  frente?: Mark[]
 }
 
 export interface StateDef {
@@ -54,16 +54,16 @@ export interface StateDef {
   morph: number
   /** the face and the chosen expression, and the gaze may follow the pointer */
   baseFace: boolean
-  pose(t: number, expressao: Expressao): PoseAcao
+  pose(t: number, expression: Expression): PoseAction
 }
 
-const arco = curvas.arco
-const saida = curvas.saida
-const suave = curvas.suave
+const arc = curves.arco
+const output = curves.saida
+const smooth = curves.suave
 
 /** Breathing added to body adjustments. */
-function corpo(t: number, periodo: number, amplitude: number, extra: Partial<PoseCorpo> = {}): Partial<PoseCorpo> {
-  const b = respira(t, periodo, amplitude)
+function body(t: number, period: number, amplitude: number, extra: Partial<PoseBody> = {}): Partial<PoseBody> {
+  const b = breathe(t, period, amplitude)
   return {
     ...extra,
     sx: b.sx * (extra.sx ?? 1),
@@ -73,15 +73,15 @@ function corpo(t: number, periodo: number, amplitude: number, extra: Partial<Pos
 }
 
 /** Jump with anticipation and landing: height and deformation at an instant. */
-function pulo(t: number, inicio: number, duracao: number, altura: number) {
-  const q = (t - inicio) / duracao
-  const prepara = t < inicio && t > inicio - 0.08 ? arco((t - inicio + 0.08) / 0.16) : 0
-  const no_ar = q >= 0 && q <= 1 ? arco(q) : 0
-  const pousa = q > 0.85 && q < 1.25 ? arco((q - 0.85) / 0.4) : 0
+function hop(t: number, start: number, duration: number, height: number) {
+  const q = (t - start) / duration
+  const prepare = t < start && t > start - 0.08 ? arc((t - start + 0.08) / 0.16) : 0
+  const on_air = q >= 0 && q <= 1 ? arc(q) : 0
+  const land = q > 0.85 && q < 1.25 ? arc((q - 0.85) / 0.4) : 0
   return {
-    y: -altura * no_ar,
-    sy: 1 + 0.05 * no_ar - 0.07 * pousa - 0.05 * prepara,
-    sx: 1 - 0.03 * no_ar + 0.05 * pousa + 0.04 * prepara
+    y: -height * on_air,
+    sy: 1 + 0.05 * on_air - 0.07 * land - 0.05 * prepare,
+    sx: 1 - 0.03 * on_air + 0.05 * land + 0.04 * prepare
   }
 }
 
@@ -92,12 +92,12 @@ export const STATES: StateDef[] = [
     morph: 0.45,
     baseFace: true,
     pose: (t, e) => {
-      const pulinho = e.saltita * Math.abs(Math.sin(t * Math.PI * 2.2))
-      const treme = e.treme ? Math.sin(t * 61) * e.treme + Math.sin(t * 43) * e.treme * 0.6 : 0
+      const smallHop = e.saltita * Math.abs(Math.sin(t * Math.PI * 2.2))
+      const shake = e.treme ? Math.sin(t * 61) * e.treme + Math.sin(t * 43) * e.treme * 0.6 : 0
       return {
-        corpo: corpo(t, 3.4, 0.013, {
-          x: treme,
-          y: (e.corpo.y ?? 0) - pulinho,
+        corpo: body(t, 3.4, 0.013, {
+          x: shake,
+          y: (e.corpo.y ?? 0) - smallHop,
           sx: e.corpo.sx ?? 1,
           sy: e.corpo.sy ?? 1,
           rot: e.corpo.rot ?? 0
@@ -114,7 +114,7 @@ export const STATES: StateDef[] = [
     morph: 0.45,
     baseFace: false,
     pose: (t) => {
-      const aneis: Marca[] = [0, 1, 2].map((k) => {
+      const rings: Mark[] = [0, 1, 2].map((k) => {
         const p = frac(t / 1.6 + k / 3)
         return {
           k: 'anel',
@@ -127,11 +127,11 @@ export const STATES: StateDef[] = [
         }
       })
       return {
-        corpo: corpo(t, 1.7, 0.02, { y: -0.012 * Math.abs(Math.sin(t * Math.PI * 2.2)) }),
+        corpo: body(t, 1.7, 0.02, { y: -0.012 * Math.abs(Math.sin(t * Math.PI * 2.2)) }),
         olhar: { guinada: Math.sin(t * 1.4) * 0.2, arfagem: 0.1 },
-        olhos: par({ palpebra: 0.14, palpebraAng: 4 }),
+        olhos: pair({ palpebra: 0.14, palpebraAng: 4 }),
         pisca: true,
-        atras: aneis
+        atras: rings
       }
     }
   },
@@ -143,21 +143,21 @@ export const STATES: StateDef[] = [
     morph: 0.5,
     baseFace: false,
     pose: (t) => {
-      const entra = saida(clamp(t / 0.4))
-      const bolhas: Marca[] = [
+      const enter = output(clamp(t / 0.4))
+      const bubbles: Mark[] = [
         [0.62, -0.98, 0.045],
         [0.82, -1.18, 0.065],
         [1.07, -1.36, 0.09]
       ].map(([x, y, r], k) => {
-        const pulso = arco(clamp(frac(t / 1.3 - k * 0.2) * 1.6))
-        return { k: 'ponto', cx: x! * R, cy: y! * R, r: r! * R * (0.85 + 0.15 * pulso) * entra, a: (0.35 + 0.65 * pulso) * entra, cor: 'corpo' }
+        const pulse = arc(clamp(frac(t / 1.3 - k * 0.2) * 1.6))
+        return { k: 'ponto', cx: x! * R, cy: y! * R, r: r! * R * (0.85 + 0.15 * pulse) * enter, a: (0.35 + 0.65 * pulse) * enter, cor: 'corpo' }
       })
       return {
-        corpo: corpo(t, 3, 0.012, { rot: 5 + Math.sin(t * 1.2) * 1.5 }),
+        corpo: body(t, 3, 0.012, { rot: 5 + Math.sin(t * 1.2) * 1.5 }),
         olhar: { guinada: 0.26 + Math.sin(t * 0.8) * 0.05, arfagem: -0.24 },
-        olhos: par({ palpebra: 0.1, palpebraAng: -6 }, {}, { tamanho: 1.05 }),
+        olhos: pair({ palpebra: 0.1, palpebraAng: -6 }, {}, { tamanho: 1.05 }),
         pisca: true,
-        frente: bolhas
+        frente: bubbles
       }
     }
   },
@@ -169,16 +169,16 @@ export const STATES: StateDef[] = [
     morph: 0.45,
     baseFace: false,
     pose: (t) => {
-      const lado = Math.sin(t * 1.25)
-      const pontos: Marca[] = [-1, 0, 1].map((i, k) => {
-        const sobe = arco(clamp(frac(t / 1.05 - k * 0.16) * 2.2))
-        return { k: 'ponto', cx: i * 0.16 * R, cy: -1.3 * R - sobe * 0.08 * R, r: 0.045 * R, a: 0.4 + 0.6 * sobe, cor: 'corpo' }
+      const side = Math.sin(t * 1.25)
+      const points: Mark[] = [-1, 0, 1].map((i, k) => {
+        const rise = arc(clamp(frac(t / 1.05 - k * 0.16) * 2.2))
+        return { k: 'ponto', cx: i * 0.16 * R, cy: -1.3 * R - rise * 0.08 * R, r: 0.045 * R, a: 0.4 + 0.6 * rise, cor: 'corpo' }
       })
       return {
-        corpo: corpo(t, 3.2, 0.014, { rot: -lado * 3, x: lado * 0.02 }),
-        olhar: { guinada: lado * 0.45, arfagem: 0.02 },
+        corpo: body(t, 3.2, 0.014, { rot: -side * 3, x: side * 0.02 }),
+        olhar: { guinada: side * 0.45, arfagem: 0.02 },
         pisca: true,
-        frente: pontos
+        frente: points
       }
     }
   },
@@ -191,17 +191,17 @@ export const STATES: StateDef[] = [
     morph: 0.35,
     baseFace: false,
     pose: (t) => {
-      const p = pulo(t, 0, 0.42, 0.1)
+      const p = hop(t, 0, 0.42, 0.1)
       const q = clamp((t - 0.12) / 0.45)
-      const raio = 0.15 * R * (1 + 0.28 * Math.sin(q * Math.PI) * (1 - q)) * saida(clamp(q * 3))
-      const ang = (-42 * Math.PI) / 180
-      const olha = suave(clamp((t - 0.15) / 0.2)) * (1 - suave(clamp((t - 1.5) / 0.4)))
+      const radius = 0.15 * R * (1 + 0.28 * Math.sin(q * Math.PI) * (1 - q)) * output(clamp(q * 3))
+      const angle = (-42 * Math.PI) / 180
+      const glance = smooth(clamp((t - 0.15) / 0.2)) * (1 - smooth(clamp((t - 1.5) / 0.4)))
       return {
-        corpo: corpo(t, 3, 0.012, p),
-        olhar: { guinada: 0.3 * olha, arfagem: -0.22 * olha },
-        olhos: par({ tamanho: 1.05 }),
+        corpo: body(t, 3, 0.012, p),
+        olhar: { guinada: 0.3 * glance, arfagem: -0.22 * glance },
+        olhos: pair({ tamanho: 1.05 }),
         pisca: true,
-        frente: [{ k: 'ponto', cx: Math.cos(ang) * R, cy: Math.sin(ang) * R, r: raio, a: 1, cor: 'aviso', borda: true }]
+        frente: [{ k: 'ponto', cx: Math.cos(angle) * R, cy: Math.sin(angle) * R, r: radius, a: 1, cor: 'aviso', borda: true }]
       }
     }
   },
@@ -214,21 +214,21 @@ export const STATES: StateDef[] = [
     morph: 0.25,
     baseFace: false,
     pose: (t) => {
-      const amortece = Math.exp(-t * 2.4)
-      const s = saida(clamp(t / 0.18)) * (1 + 0.2 * arco(clamp(t / 0.3)))
+      const damp = Math.exp(-t * 2.4)
+      const s = output(clamp(t / 0.18)) * (1 + 0.2 * arc(clamp(t / 0.3)))
       const flash = clamp(t / 0.6)
       return {
-        corpo: corpo(t, 2, 0.014, {
-          y: -0.06 * arco(clamp(t / 0.24)),
+        corpo: body(t, 2, 0.014, {
+          y: -0.06 * arc(clamp(t / 0.24)),
           sy: 1 + 0.08 * Math.exp(-t * 6) * Math.cos(t * 18),
           sx: 1 - 0.05 * Math.exp(-t * 6) * Math.cos(t * 18),
-          x: Math.sin(t * 42) * 0.022 * amortece
+          x: Math.sin(t * 42) * 0.022 * damp
         }),
         olhar: { guinada: 0, arfagem: -0.05 },
-        olhos: par({ w: 0.34, h: 0.72, tamanho: 1.12 }),
+        olhos: pair({ w: 0.34, h: 0.72, tamanho: 1.12 }),
         pisca: t > 0.6,
         atras: [{ k: 'anel', cx: 0, cy: 0, r: R * (1.02 + 0.45 * flash), w: 3 * (1 - flash) + 0.5, a: 0.5 * (1 - flash), cor: 'alerta' }],
-        frente: exclamacao(0.95 * R, -1.05 * R, 0.34 * R * s, 1, 8 + Math.sin(t * 30) * 8 * amortece)
+        frente: exclamation(0.95 * R, -1.05 * R, 0.34 * R * s, 1, 8 + Math.sin(t * 30) * 8 * damp)
       }
     }
   },
@@ -241,23 +241,23 @@ export const STATES: StateDef[] = [
     morph: 0.3,
     baseFace: false,
     pose: (t) => {
-      const a = pulo(t, 0.05, 0.45, 0.12)
-      const b = pulo(t, 0.62, 0.3, 0.04)
-      const estrelas = [
+      const a = hop(t, 0.05, 0.45, 0.12)
+      const b = hop(t, 0.62, 0.3, 0.04)
+      const stars = [
         [-1.12, -0.62, -20],
         [1.18, -0.78, 15],
         [-0.82, -1.12, 40],
         [0.9, -1.22, -35]
       ].map(([x, y, g], k) => {
         const p = clamp((frac(t / 1.8) * 1.8 - k * 0.08) / 0.7)
-        return estrela(x! * R, y! * R, 0.12 * R * arco(p), 1, g! + p * 90)
+        return star(x! * R, y! * R, 0.12 * R * arc(p), 1, g! + p * 90)
       })
       return {
-        corpo: corpo(t, 2.6, 0.012, { y: a.y + b.y, sy: a.sy * b.sy, sx: a.sx * b.sx }),
+        corpo: body(t, 2.6, 0.012, { y: a.y + b.y, sy: a.sy * b.sy, sx: a.sx * b.sx }),
         olhar: { guinada: 0, arfagem: -0.08 },
-        olhos: par({ w: 0.33, sorriso: 0.55 }),
+        olhos: pair({ w: 0.33, sorriso: 0.55 }),
         pisca: false,
-        frente: estrelas
+        frente: stars
       }
     }
   },
@@ -272,16 +272,16 @@ export const STATES: StateDef[] = [
     pose: (t) => {
       const p = frac(t / 1.8)
       return {
-        corpo: corpo(t, 3.8, 0.01, {
+        corpo: body(t, 3.8, 0.01, {
           sy: 0.93,
           sx: 1.05,
           y: 0.04,
           rot: -4 + Math.sin(t * 9) * 5 * Math.exp(-t * 2.5)
         }),
         olhar: { guinada: -0.06, arfagem: 0.18 },
-        olhos: par({ palpebra: 0.26, palpebraAng: -20, tamanho: 0.95 }),
+        olhos: pair({ palpebra: 0.26, palpebraAng: -20, tamanho: 0.95 }),
         pisca: true,
-        frente: [gota(-0.72 * R, -0.72 * R + p * 0.35 * R, 0.14 * R, arco(p) * 0.9)]
+        frente: [drop(-0.72 * R, -0.72 * R + p * 0.35 * R, 0.14 * R, arc(p) * 0.9)]
       }
     }
   },
@@ -293,18 +293,18 @@ export const STATES: StateDef[] = [
     morph: 0.45,
     baseFace: false,
     pose: (t) => {
-      const entra = saida(clamp(t / 0.5))
-      const cabeca = t * TAU * 0.85
-      const orbita = { rx: 1.38 * entra, ry: 0.42 * entra, inclina: -14 }
-      const azul = arcoEmOrbita(orbita, cabeca, 1.6, 0.07, 'corpo')
-      const lilas = arcoEmOrbita(orbita, cabeca + Math.PI, 1.6, 0.07, 'lilas')
+      const enter = output(clamp(t / 0.5))
+      const head = t * TAU * 0.85
+      const orbit = { rx: 1.38 * enter, ry: 0.42 * enter, inclina: -14 }
+      const blue = orbitArc(orbit, head, 1.6, 0.07, 'corpo')
+      const lilac = orbitArc(orbit, head + Math.PI, 1.6, 0.07, 'lilas')
       return {
-        corpo: corpo(t, 2.4, 0.014, { giroPetala: t * 24 }),
-        olhar: { guinada: Math.cos(cabeca) * 0.32 * entra, arfagem: Math.sin(cabeca) * 0.1 - 0.04 },
-        olhos: par({ tamanho: 1.02 }),
+        corpo: body(t, 2.4, 0.014, { giroPetala: t * 24 }),
+        olhar: { guinada: Math.cos(head) * 0.32 * enter, arfagem: Math.sin(head) * 0.1 - 0.04 },
+        olhos: pair({ tamanho: 1.02 }),
         pisca: true,
-        atras: [...azul.atras, ...lilas.atras],
-        frente: [...azul.frente, ...lilas.frente]
+        atras: [...blue.atras, ...lilac.atras],
+        frente: [...blue.frente, ...lilac.frente]
       }
     }
   },
@@ -323,14 +323,14 @@ export const STATES: StateDef[] = [
           0.72 * R + p * 0.38 * R + Math.sin(p * 5) * 0.04 * R,
           -0.82 * R - p * 0.6 * R,
           (0.13 + 0.11 * p) * R,
-          arco(p) * 0.9
+          arc(p) * 0.9
         )
       })
       return {
-        corpo: corpo(t, 4.6, 0.035, { y: 0.035, rot: -4 + Math.sin(t * 0.7) }),
+        corpo: body(t, 4.6, 0.035, { y: 0.035, rot: -4 + Math.sin(t * 0.7) }),
         olhar: { guinada: 0, arfagem: 0.12 },
-        olhos: par({ sorriso: 0.12 }),
-        abertura: [FECHADO, FECHADO],
+        olhos: pair({ sorriso: 0.12 }),
+        abertura: [CLOSED, CLOSED],
         pisca: false,
         frente: zs
       }
@@ -345,17 +345,17 @@ export const STATES: StateDef[] = [
     morph: 0.35,
     baseFace: false,
     pose: (t) => {
-      const fecha = saida(clamp((t - 0.22) / 0.12)) * (1 - saida(clamp((t - 0.9) / 0.16)))
-      const inclina = suave(clamp(t / 0.3)) * (1 - suave(clamp((t - 1.3) / 0.5)))
-      const p = pulo(t, 0.2, 0.3, 0.03)
-      const brilho = clamp((t - 0.3) / 0.6)
+      const close = output(clamp((t - 0.22) / 0.12)) * (1 - output(clamp((t - 0.9) / 0.16)))
+      const tilt = smooth(clamp(t / 0.3)) * (1 - smooth(clamp((t - 1.3) / 0.5)))
+      const p = hop(t, 0.2, 0.3, 0.03)
+      const glow = clamp((t - 0.3) / 0.6)
       return {
-        corpo: corpo(t, 3, 0.012, { rot: 6 * inclina, y: p.y, sy: p.sy, sx: p.sx }),
+        corpo: body(t, 3, 0.012, { rot: 6 * tilt, y: p.y, sy: p.sy, sx: p.sx }),
         olhar: { guinada: 0.05, arfagem: -0.04 },
-        olhos: par({}, {}, { sorriso: 0.4 }),
-        abertura: [1, 1 - (1 - FECHADO) * fecha],
+        olhos: pair({}, {}, { sorriso: 0.4 }),
+        abertura: [1, 1 - (1 - CLOSED) * close],
         pisca: false,
-        frente: [estrela(0.62 * R, -0.62 * R, 0.1 * R * arco(brilho), 1, brilho * 60)]
+        frente: [star(0.62 * R, -0.62 * R, 0.1 * R * arc(glow), 1, glow * 60)]
       }
     }
   },
@@ -367,7 +367,7 @@ export const STATES: StateDef[] = [
     morph: 0.2,
     baseFace: true,
     pose: (t) => {
-      const p = saida(clamp(t / 0.9))
+      const p = output(clamp(t / 0.9))
       return {
         corpo: { rot: 360 * (1 - p), sx: 0.86 + 0.14 * p, sy: 0.86 + 0.14 * p },
         vagueia: p
@@ -409,4 +409,4 @@ export const SEQUENCE: StateId[] = [
   'piscadinha'
 ]
 
-export const CORPO_BASE = CORPO_REPOUSO
+export const BASE_BODY = REST_BODY

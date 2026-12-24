@@ -1,4 +1,4 @@
-import { VERSAO } from '@broto/config'
+import { VERSION } from '@broto/config'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { corpo, ErroPedido } from '../http/pedido'
@@ -28,6 +28,6 @@ export function rotas({ w, log, erros }: Contexto) {
   w.get('/errors/report', (c) => {
     if (c.get('cargo') !== 'owner') throw new ErroPedido(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
-    return c.json(erros.relatorio(VERSAO, c.get('workspace').id))
+    return c.json(erros.relatorio(VERSION, c.get('workspace').id))
   })
 }

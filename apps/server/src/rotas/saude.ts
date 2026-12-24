@@ -1,4 +1,4 @@
-import { infoDoBuild, VERSAO, VERSAO_MINIMA_APP } from '@broto/config'
+import { buildInfo, VERSAO_MINIMA_APP, VERSION } from '@broto/config'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'
 import { tokenMetricasCerto } from '../observabilidade'
@@ -13,9 +13,9 @@ export function rotas({ app, cfg, travaDeDisco, metricas }: Contexto) {
     c.json({
       ok: true,
       app: 'broto.chat',
-      versao: VERSAO,
+      versao: VERSION,
       versaoMinimaApp: VERSAO_MINIMA_APP,
-      build: infoDoBuild(),
+      build: buildInfo(),
       publico: cfg.PUBLIC_URL,
       maquina: { so: process.platform, arquitetura: process.arch },
       disco: { travado: travaDeDisco.travado },

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { criarReator, type InfoReacao } from './reator'
-import { temperamento } from './temperamento'
+import { createReactor, type InfoReaction } from './reactor'
+import { temperament } from './temperament'
 
-const CAT: InfoReacao[] = [
+const CAT: InfoReaction[] = [
   { id: 'olha-baixo', grupo: 'olhar', duracao: 1.8 },
   { id: 'comemora', grupo: 'plataforma', duracao: 2.2 },
   { id: 'saltita', grupo: 'corpo', duracao: 2.2 },
@@ -16,48 +16,48 @@ const CAT: InfoReacao[] = [
   { id: 'confere-lista', grupo: 'plataforma', duracao: 3.2 },
 ]
 
-function monta(extra = {}) {
+function build(extra = {}) {
   let t = 0
-  const filas: { em: number; f: () => void }[] = []
-  const r = criarReator({
+  const queues: { em: number; f: () => void }[] = []
+  const r = createReactor({
     agora: () => t,
     aleatorio: () => 0.1,
     catalogo: () => CAT,
     movimentoReduzido: () => false,
     set: (f, ms) => {
       const x = { em: t + ms, f }
-      filas.push(x)
+      queues.push(x)
       return x
     },
     clear: (h) => {
-      const i = filas.indexOf(h as never)
-      if (i >= 0) filas.splice(i, 1)
+      const i = queues.indexOf(h as never)
+      if (i >= 0) queues.splice(i, 1)
     },
     ...extra,
   })
-  const avanca = (ms: number) => {
+  const advance = (ms: number) => {
     t += ms
-    for (const x of [...filas])
+    for (const x of [...queues])
       if (x.em <= t) {
-        filas.splice(filas.indexOf(x), 1)
+        queues.splice(queues.indexOf(x), 1)
         x.f()
       }
   }
-  const alvo = (expressao = 'neutre') => {
-    const tocou: string[] = []
+  const target = (expression = 'neutre') => {
+    const touched: string[] = []
     const el = {} as object
     return {
-      tocou,
+      tocou: touched,
       el,
-      a: { el, toca: (id: string) => tocou.push(id), temperamento: () => temperamento('ag', expressao) },
+      a: { el, toca: (id: string) => touched.push(id), temperamento: () => temperament('ag', expression) },
     }
   }
-  return { r, avanca, alvo }
+  return { r, avanca: advance, alvo: target }
 }
 
 describe('reator', () => {
   test('event reaches every Broto of the agent; so plays on only one', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     const b = alvo()
     r.registra('ag', a.a)
@@ -70,7 +70,7 @@ describe('reator', () => {
   })
 
   test('priority: idle and pointer do not interrupt an event that is still playing', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'comemora', { prioridade: 'evento' })
@@ -84,7 +84,7 @@ describe('reator', () => {
   })
 
   test('same reaction only every 8 s', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'ops')
@@ -97,7 +97,7 @@ describe('reator', () => {
   })
 
   test('events within 1.5 s: the last one wins', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'ops')
@@ -111,7 +111,7 @@ describe('reator', () => {
   })
 
   test('a person reaction on send beats server events that arrive right after (#554)', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     expect(r.reage('ag', 'timido', { daPessoa: true })).toBe(true)
@@ -128,7 +128,7 @@ describe('reator', () => {
   })
 
   test('a person reaction does not wait for the window of an event that just played', () => {
-    const { r, avanca, alvo } = monta()
+    const { r, avanca, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'pensa-rapido')
@@ -138,7 +138,7 @@ describe('reator', () => {
   })
 
   test('the temperament swap applies before playing', () => {
-    const { r, alvo } = monta()
+    const { r, alvo } = build()
     const a = alvo('excite')
     r.registra('ag', a.a)
     r.reage('ag', 'comemora')
@@ -146,7 +146,7 @@ describe('reator', () => {
   })
 
   test('old expression (outside the catalog) plays directly, without interval', () => {
-    const { r, alvo } = monta()
+    const { r, alvo } = build()
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'heureux')
@@ -155,7 +155,7 @@ describe('reator', () => {
   })
 
   test('reduced motion: no idle or body; look and platform continue', () => {
-    const { r, alvo, avanca } = monta({ movimentoReduzido: () => true })
+    const { r, alvo, avanca } = build({ movimentoReduzido: () => true })
     const a = alvo()
     r.registra('ag', a.a)
     r.reage('ag', 'varre-sala', { prioridade: 'ocioso' })
@@ -168,12 +168,12 @@ describe('reator', () => {
   })
 
   test('ultimoEvento keeps when the agent reacted to an event; leaving clears it', () => {
-    const { r, alvo } = monta()
+    const { r, alvo } = build()
     const a = alvo()
-    const tira = r.registra('ag', a.a)
+    const take = r.registra('ag', a.a)
     r.reage('ag', 'ops')
     expect(r.ultimoEvento('ag')).toBe(0)
-    tira()
+    take()
     expect(r.reage('ag', 'ops')).toBe(false)
   })
 })

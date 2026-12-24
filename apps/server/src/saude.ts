@@ -1,5 +1,5 @@
 import { statfsSync } from 'node:fs'
-import { enderecoLocal } from '@broto/config'
+import { localAddress } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/tipos'
 import { compareSemver } from '@broto/tipos/versions'
@@ -140,7 +140,7 @@ export function montaSaude(e: EntradaSaude, idioma: WorkspaceLanguage = 'en'): I
   )
 
   const seguro = e.publicUrl.startsWith('https://')
-  const local = enderecoLocal(e.publicUrl)
+  const local = localAddress(e.publicUrl)
   linhas.push({
     id: 'https',
     titulo: 'HTTPS',

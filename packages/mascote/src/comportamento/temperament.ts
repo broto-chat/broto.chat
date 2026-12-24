@@ -1,18 +1,18 @@
 import { BROTO_EXPRESSIONS } from '@broto/tipos'
 
-export type JeitoPonteiro =
+export type PointerWay =
   'segue-ponteiro' | 'encara-ponteiro' | 'vigia-ponteiro' | 'brinca-ponteiro' | 'ignora-ponteiro'
 
-export interface Temperamento {
+export interface Temperament {
   intervalo: [number, number]
   ociosas: Record<string, number>
   ponteiro: number
-  jeitoPonteiro: JeitoPonteiro
+  jeitoPonteiro: PointerWay
   troca: Record<string, string>
   trocaChance?: Record<string, number>
 }
 
-export const DURACAO_REACAO_MS: Record<string, number> = {
+export const REACTION_DURATION_MS: Record<string, number> = {
   'olha-esquerda': 1600,
   'olha-direita': 1600,
   'olha-cima': 1800,
@@ -43,20 +43,20 @@ export const DURACAO_REACAO_MS: Record<string, number> = {
   carregando: 3000,
 }
 
-const DURACAO_DESCONHECIDA_MS = 2500
-export const duracaoReacao = (id: string) => DURACAO_REACAO_MS[id] ?? DURACAO_DESCONHECIDA_MS
+const UNKNOWN_DURATION_MS = 2500
+export const reactionDuration = (id: string) => REACTION_DURATION_MS[id] ?? UNKNOWN_DURATION_MS
 
-type Pesos = Record<string, number>
+type Weights = Record<string, number>
 interface Base {
   intervalo: [number, number]
   gestos: string[]
   ponteiro: number
-  jeito: JeitoPonteiro
+  jeito: PointerWay
   troca?: Record<string, string>
   trocaChance?: Record<string, number>
 }
 
-const PERFIL_POR_EXPRESSAO: Record<(typeof BROTO_EXPRESSIONS)[number], Base> = {
+const PROFILE_BY_EXPRESSION: Record<(typeof BROTO_EXPRESSIONS)[number], Base> = {
   neutre: {
     intervalo: [10, 22],
     gestos: ['olha-esquerda', 'olha-direita', 'varre-sala', 'olha-horizonte'],
@@ -164,17 +164,17 @@ const PERFIL_POR_EXPRESSAO: Record<(typeof BROTO_EXPRESSIONS)[number], Base> = {
   },
 }
 
-export function fnv1a(texto: string): number {
+export function fnv1a(text: string): number {
   let h = 0x811c9dc5
-  for (let i = 0; i < texto.length; i++) {
-    h ^= texto.charCodeAt(i)
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
     h = Math.imul(h, 0x01000193)
   }
   return h >>> 0
 }
 
-export function aleatorioDe(semente: number): () => number {
-  let a = semente >>> 0
+export function randomOf(seed: number): () => number {
+  let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
     let t = a
@@ -184,62 +184,62 @@ export function aleatorioDe(semente: number): () => number {
   }
 }
 
-export const MIN_OCIOSAS = 3
+export const MIN_IDLE = 3
 
-const memo = new Map<string, Temperamento>()
+const memo = new Map<string, Temperament>()
 
-export function temperamento(agenteId: string, expressao?: string): Temperamento {
-  const chave = `${agenteId}\u0000${expressao ?? ''}`
-  const guardado = memo.get(chave)
-  if (guardado) return guardado
-  const exp = (BROTO_EXPRESSIONS as readonly string[]).includes(expressao ?? '')
-    ? (expressao as (typeof BROTO_EXPRESSIONS)[number])
+export function temperament(agentId: string, expression?: string): Temperament {
+  const key = `${agentId}\u0000${expression ?? ''}`
+  const saved = memo.get(key)
+  if (saved) return saved
+  const exp = (BROTO_EXPRESSIONS as readonly string[]).includes(expression ?? '')
+    ? (expression as (typeof BROTO_EXPRESSIONS)[number])
     : 'neutre'
-  const base = PERFIL_POR_EXPRESSAO[exp]
-  const rnd = aleatorioDe(fnv1a(chave))
-  const pesos: Pesos = {}
-  for (const id of base.gestos) pesos[id] = 0.7 + rnd() * 0.6
-  const zerar = Math.min(Math.floor(rnd() * 3), Math.max(0, base.gestos.length - MIN_OCIOSAS))
-  for (let i = 0; i < zerar; i++) {
-    const vivos = Object.keys(pesos)
-    const alvo = vivos[Math.floor(rnd() * vivos.length)]
-    if (alvo) delete pesos[alvo]
+  const base = PROFILE_BY_EXPRESSION[exp]
+  const rnd = randomOf(fnv1a(key))
+  const weights: Weights = {}
+  for (const id of base.gestos) weights[id] = 0.7 + rnd() * 0.6
+  const reset = Math.min(Math.floor(rnd() * 3), Math.max(0, base.gestos.length - MIN_IDLE))
+  for (let i = 0; i < reset; i++) {
+    const alive = Object.keys(weights)
+    const target = alive[Math.floor(rnd() * alive.length)]
+    if (target) delete weights[target]
   }
   const f = 0.8 + rnd() * 0.4
-  const t: Temperamento = {
+  const t: Temperament = {
     intervalo: [Math.round(base.intervalo[0] * f * 10) / 10, Math.round(base.intervalo[1] * f * 10) / 10],
-    ociosas: pesos,
+    ociosas: weights,
     ponteiro: base.ponteiro,
     jeitoPonteiro: base.jeito,
     troca: base.troca ?? {},
     ...(base.trocaChance ? { trocaChance: base.trocaChance } : {}),
   }
-  memo.set(chave, t)
+  memo.set(key, t)
   return t
 }
 
-export function intervaloMs(t: Temperamento, aleatorio: () => number): number {
+export function intervalMs(t: Temperament, random: () => number): number {
   const [min, max] = t.intervalo
-  return (min + aleatorio() * (max - min)) * 1000
+  return (min + random() * (max - min)) * 1000
 }
 
-export function sorteia(t: Temperamento, ultimas: readonly string[], aleatorio: () => number): string {
-  const evitar = ultimas.slice(-2)
-  const todas = Object.entries(t.ociosas)
-  let opcoes = todas.filter(([id]) => !evitar.includes(id))
-  if (opcoes.length === 0) opcoes = todas
-  const total = opcoes.reduce((s, [, p]) => s + p, 0)
-  let ponto = aleatorio() * total
-  for (const [id, p] of opcoes) {
-    ponto -= p
-    if (ponto < 0) return id
+export function temperamentDraw(t: Temperament, last: readonly string[], random: () => number): string {
+  const avoid = last.slice(-2)
+  const all = Object.entries(t.ociosas)
+  let options = all.filter(([id]) => !avoid.includes(id))
+  if (options.length === 0) options = all
+  const total = options.reduce((s, [, p]) => s + p, 0)
+  let point = random() * total
+  for (const [id, p] of options) {
+    point -= p
+    if (point < 0) return id
   }
-  return (opcoes[opcoes.length - 1] as [string, number])[0]
+  return (options[options.length - 1] as [string, number])[0]
 }
 
-export function trocaReacao(t: Temperamento, reacao: string, aleatorio: () => number = Math.random): string {
-  const alvo = t.troca[reacao]
-  if (!alvo) return reacao
-  const chance = t.trocaChance?.[reacao] ?? 1
-  return aleatorio() < chance ? alvo : reacao
+export function swapReaction(t: Temperament, reaction: string, random: () => number = Math.random): string {
+  const target = t.troca[reaction]
+  if (!target) return reaction
+  const chance = t.trocaChance?.[reaction] ?? 1
+  return random() < chance ? target : reaction
 }

@@ -6,20 +6,20 @@
  * tip). An exponent below 1 widens the tip and thins the valley, which is what
  * makes the flower read as round petals instead of a wavy star.
  */
-import { caminhoFechado, clamp, R, TAU, type Ponto } from './base'
+import { closedPath, clamp, R, TAU, type Point } from './base'
 
-export const PETALAS = 6
+export const PETALS = 6
 /** radius of the valley between two petals, as a fraction of R */
 export const BASE = 0.9
 /** how far the petal tip goes beyond the valley */
 export const AMPLITUDE = 0.16
 /** < 1: wide tip, narrow valley */
-export const AGUDEZA = 0.7
+export const SHARPNESS = 0.7
 /** points sampled on the outline; the smooth path goes through all of them */
-const AMOSTRAS = 96
+const SAMPLES = 96
 
 /** Body pose at an instant: everything the engine can move on it. */
-export interface PoseCorpo {
+export interface PoseBody {
   /** offset, as a fraction of R */
   x: number
   y: number
@@ -36,7 +36,7 @@ export interface PoseCorpo {
   alpha: number
 }
 
-export const CORPO_REPOUSO: PoseCorpo = {
+export const REST_BODY: PoseBody = {
   x: 0,
   y: 0,
   sx: 1,
@@ -51,11 +51,11 @@ export const CORPO_REPOUSO: PoseCorpo = {
  * Radius of the flower at angle `θ` (radians, 0 = right, SVG direction). One petal
  * is always at the top: `θ = -π/2`.
  */
-export function raioDaFlor(theta: number, petala = 1, giroPetala = 0): number {
-  const fase = theta + Math.PI / 2 - (giroPetala * Math.PI) / 180
-  const c = clamp((1 + Math.cos(PETALAS * fase)) / 2)
+export function flowerRadius(theta: number, petal = 1, petalSpin = 0): number {
+  const phase = theta + Math.PI / 2 - (petalSpin * Math.PI) / 180
+  const c = clamp((1 + Math.cos(PETALS * phase)) / 2)
   // with no petals, the disc stays at the flower's mean radius, not the valley's
-  return BASE + AMPLITUDE * (petala * c ** AGUDEZA + (1 - petala) * 0.55)
+  return BASE + AMPLITUDE * (petal * c ** SHARPNESS + (1 - petal) * 0.55)
 }
 
 /**
@@ -63,29 +63,29 @@ export function raioDaFlor(theta: number, petala = 1, giroPetala = 0): number {
  * comes in as `achata` (horizontal narrowing) and `desloca` (center), computed
  * by the engine from the gaze.
  */
-export function contorno(p: PoseCorpo, achata = 0, desloca: Ponto = { x: 0, y: 0 }): Ponto[] {
-  const pts: Ponto[] = []
+export function outline(p: PoseBody, flatten = 0, shift: Point = { x: 0, y: 0 }): Point[] {
+  const pts: Point[] = []
   const rot = (p.rot * Math.PI) / 180
   const cr = Math.cos(rot)
   const sr = Math.sin(rot)
-  const sx = p.sx * (1 - achata)
-  for (let i = 0; i < AMOSTRAS; i++) {
-    const th = (i / AMOSTRAS) * TAU
-    const r = raioDaFlor(th, p.petala, p.giroPetala) * R
+  const sx = p.sx * (1 - flatten)
+  for (let i = 0; i < SAMPLES; i++) {
+    const th = (i / SAMPLES) * TAU
+    const r = flowerRadius(th, p.petala, p.giroPetala) * R
     const x = Math.cos(th) * r * sx
     const y = Math.sin(th) * r * p.sy
     pts.push({
-      x: x * cr - y * sr + p.x * R + desloca.x,
-      y: x * sr + y * cr + p.y * R + desloca.y
+      x: x * cr - y * sr + p.x * R + shift.x,
+      y: x * sr + y * cr + p.y * R + shift.y
     })
   }
   return pts
 }
 
-export const caminhoDoCorpo = (pts: Ponto[]) => caminhoFechado(pts)
+export const bodyPath = (pts: Point[]) => closedPath(pts)
 
-export function misturaCorpo(a: PoseCorpo, b: PoseCorpo, t: number): PoseCorpo {
-  const l = (k: keyof PoseCorpo) => a[k] + (b[k] - a[k]) * t
+export function mixBody(a: PoseBody, b: PoseBody, t: number): PoseBody {
+  const l = (k: keyof PoseBody) => a[k] + (b[k] - a[k]) * t
   return {
     x: l('x'),
     y: l('y'),

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { config, VERSAO, VERSAO_MINIMA_APP } from '@broto/config'
+import { config, VERSAO_MINIMA_APP, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
 import { novoGancho } from '@broto/motor'
 import { temporaryFolder } from '@broto/tipos/temporary'
@@ -46,7 +46,7 @@ describe('api', () => {
   test('health', async () => {
     const r = await pede('GET', '/api/health')
     expect(r.status).toBe(200)
-    expect(r.dados.versao).toBe(VERSAO)
+    expect(r.dados.versao).toBe(VERSION)
     expect(r.dados.versaoMinimaApp).toBe(VERSAO_MINIMA_APP)
     expect(typeof r.dados.publico).toBe('string')
     // commit e data do build: null fora de um build empacotado, nunca texto solto

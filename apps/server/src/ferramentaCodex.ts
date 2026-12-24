@@ -1,4 +1,4 @@
-import { pastaDoCodex } from '@broto/config'
+import { codexFolder } from '@broto/config'
 import { Falha } from './falha'
 
 export const VERSAO_DO_CODEX = '0.179.0'
@@ -21,7 +21,7 @@ export async function instalaCodex(dataDir: string, roda: Roda = rodaDeVerdade):
       'install',
       '-g',
       '--prefix',
-      pastaDoCodex(dataDir),
+      codexFolder(dataDir),
       '--no-fund',
       '--no-audit',
       `@openai/codex@${VERSAO_DO_CODEX}`,

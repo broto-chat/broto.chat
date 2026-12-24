@@ -38,7 +38,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
   Component `<broto-pet>`, including in the desktop app's welcome.
 - **Engine rules:** no Vue, no DOM, no clock; the eye never grows when turning; saccades are
   jumps; blinks and saccades with a fixed seed (two Brotos make the same gestures).
-- **In broto.chat:** each agent picks a color (`coresDoBroto` in `packages/tokens`) and a resting
+- **In broto.chat:** each agent picks a color (`brotoColors` in `packages/tokens`) and a resting
   expression. Reactions, states and drawing cost are in [produto.md](produto.md#the-living-broto).
 - **Gold belongs to the Broto and to what needs you.** Never on a regular button, never as a text color
   on a light background.

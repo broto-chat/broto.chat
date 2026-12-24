@@ -1,4 +1,4 @@
-import { type JeitoPonteiro, temperamento } from '@broto/mascote/comportamento'
+import { type PointerWay, temperament } from '@broto/mascote/comportamento'
 import { type ReactNode, type RefObject, useRef } from 'react'
 import { usePonteiroNoElemento } from '../ganchos/mascote'
 import { reage } from './Broto'
@@ -11,7 +11,7 @@ export const INSISTE_MS = 3000
 export interface OpcoesPonteiro {
   toca: (reacao: string) => void
   chance: number
-  jeito: JeitoPonteiro
+  jeito: PointerWay
   ocupado: () => boolean
   brinca: boolean
   rapido?: boolean
@@ -94,7 +94,7 @@ export function usePonteiroNoCard(
     (card) => {
       if (!agenteId) return null
       if (typeof matchMedia !== 'function' || !matchMedia('(hover: hover)').matches) return null
-      const t = temperamento(agenteId, expressao)
+      const t = temperament(agenteId, expressao)
       return criarPonteiro({
         toca: (r) =>
           reage(agenteId, r, { prioridade: 'ponteiro', so: card.querySelector<HTMLElement>('.broto') }),

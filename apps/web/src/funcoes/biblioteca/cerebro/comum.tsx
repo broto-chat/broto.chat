@@ -1,5 +1,5 @@
 import { type NoteType, screenLocale, type WikiPage } from '@broto/tipos'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
 import type { ReactNode } from 'react'
 import { type Chave, t, useT } from '../../../comum/i18n'
 import { Icone } from '../../../primitivas/Icone'
@@ -17,7 +17,7 @@ export const limpa = (s: string) =>
 export const tokens = (n: number) => t('library.brain.tokens', { n: fmt.format(n) })
 
 export function Ponto({ cor }: { cor: string }) {
-  return <span className="cerebro-ponto" style={{ background: corAgente[cor] ?? corAgente.ouro }} />
+  return <span className="cerebro-ponto" style={{ background: agentColor[cor] ?? agentColor.ouro }} />
 }
 
 export function Atalho({
@@ -58,7 +58,7 @@ export function ChipTipo({ tipo }: { tipo: NoteType }) {
   return (
     <span
       className="cerebro-chip"
-      style={{ '--cor': corAgente[tipo.cor] ?? corAgente.ouro } as React.CSSProperties}
+      style={{ '--cor': agentColor[tipo.cor] ?? agentColor.ouro } as React.CSSProperties}
     >
       <Icone nome={tipo.icone} tamanho={12} />
       {tipo.nome}

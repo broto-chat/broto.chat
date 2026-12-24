@@ -1,0 +1,32 @@
+{
+  "arquivos": {
+    "packages/mascote/src/comportamento/agendador.test.ts": "packages/mascote/src/comportamento/scheduler.test.ts",
+    "packages/mascote/src/comportamento/agendador.ts": "packages/mascote/src/comportamento/scheduler.ts",
+    "packages/mascote/src/comportamento/ambiente.ts": "packages/mascote/src/comportamento/environment.ts",
+    "packages/mascote/src/comportamento/eventosBroto.test.ts": "packages/mascote/src/comportamento/brotoEvents.test.ts",
+    "packages/mascote/src/comportamento/eventosBroto.ts": "packages/mascote/src/comportamento/brotoEvents.ts",
+    "packages/mascote/src/comportamento/reacoesChat.test.ts": "packages/mascote/src/comportamento/chatReactions.test.ts",
+    "packages/mascote/src/comportamento/reacoesChat.ts": "packages/mascote/src/comportamento/chatReactions.ts",
+    "packages/mascote/src/comportamento/reator.test.ts": "packages/mascote/src/comportamento/reactor.test.ts",
+    "packages/mascote/src/comportamento/reator.ts": "packages/mascote/src/comportamento/reactor.ts",
+    "packages/mascote/src/comportamento/temperamento.test.ts": "packages/mascote/src/comportamento/temperament.test.ts",
+    "packages/mascote/src/comportamento/temperamento.ts": "packages/mascote/src/comportamento/temperament.ts",
+    "packages/mascote/src/motor/acessorios.ts": "packages/mascote/src/engine/accessories.ts",
+    "packages/mascote/src/motor/acoes.ts": "packages/mascote/src/engine/actions.ts",
+    "packages/mascote/src/motor/base.ts": "packages/mascote/src/engine/base.ts",
+    "packages/mascote/src/motor/chapeus3d.ts": "packages/mascote/src/engine/dHats3.ts",
+    "packages/mascote/src/motor/cores.ts": "packages/mascote/src/engine/colors.ts",
+    "packages/mascote/src/motor/expressoes.ts": "packages/mascote/src/engine/expressions.ts",
+    "packages/mascote/src/motor/forma.ts": "packages/mascote/src/engine/shape.ts",
+    "packages/mascote/src/motor/marcas.ts": "packages/mascote/src/engine/marks.ts",
+    "packages/mascote/src/motor/motor.ts": "packages/mascote/src/engine/engine.ts",
+    "packages/mascote/src/motor/olhos.ts": "packages/mascote/src/engine/eyes.ts",
+    "packages/mascote/src/motor/reacoes.ts": "packages/mascote/src/engine/reactions.ts",
+    "packages/mascote/src/motor/vida.ts": "packages/mascote/src/engine/vida.ts",
+    "packages/mascote/src/olhar.ts": "packages/mascote/src/look.ts",
+    "packages/mascote/src/quadro.quente.ts": "packages/mascote/src/board.hot.ts"
+  },
+  "pastas": {
+    "packages/mascote/src/motor": "packages/mascote/src/engine"
+  }
+}

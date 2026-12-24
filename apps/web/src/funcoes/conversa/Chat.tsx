@@ -7,7 +7,7 @@ import {
   readableSize,
   type Step,
 } from '@broto/tipos'
-import { corBroto } from '@broto/tokens'
+import { brotoColor } from '@broto/tokens'
 import { type ReactNode, useState } from 'react'
 import { api, erroDaDecisao } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
@@ -268,7 +268,7 @@ export function Bolha({
   const nome = nomeDoAutor(m, painel.agentes, painel.membros, painel.integracoes)
   const primeiro = conta?.pessoa?.nome.split(' ')[0]?.toLowerCase()
   const mostraAutor = canal && !minha && !agrupada
-  const corNome = agente && agente.cor in corBroto ? `var(--nome-${agente.cor})` : undefined
+  const corNome = agente && agente.cor in brotoColor ? `var(--nome-${agente.cor})` : undefined
 
   const passos = m.partes.filter((p) => p.tipo === 'steps')
   const dentro: ReactNode[] = []

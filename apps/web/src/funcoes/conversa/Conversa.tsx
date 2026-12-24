@@ -7,7 +7,7 @@ import {
   type Participant,
 } from '@broto/tipos'
 import { ruleRequest } from '@broto/tipos/contract'
-import { corAgente } from '@broto/tokens'
+import { agentColor } from '@broto/tokens'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import { rascunhos } from '../../cliente/rascunhoNoAparelho'
@@ -327,7 +327,7 @@ export function Conversa({
   const podeChamar = podeCanal('chamar')
   const podeFalarAqui = !agente || canSpeak(eu, agente, ctx)
   const nomeConversa = canal ? `#${conversa.nome}` : (agente?.nome ?? conversa.nome)
-  const corDoFundo = !canal && agente ? (corAgente[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
+  const corDoFundo = !canal && agente ? (agentColor[agente.cor] ?? 'var(--acento)') : 'var(--acento)'
   const comoFiz = painel.workspace.ajustes.comoFizAberto
   const semPedido = !mensagens.some((m) => m.autorTipo === 'person')
   const pensando = agente && (agente.estado === 'thinking' || ativas.some((e) => vaiComecar(e)))

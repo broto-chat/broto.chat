@@ -1,4 +1,4 @@
-import { VERSAO } from '@broto/config'
+import { VERSION } from '@broto/config'
 import { pessoaDoPedido } from '../auth'
 import type { Contexto } from '../http/contexto'
 import { tr } from '../http/idioma'
@@ -18,22 +18,22 @@ export function rotas({ app, db }: Contexto) {
     const vistas = db.seenNotes(p.id)
     const vista =
       vistas
-        .filter((v) => comparaVersao(v, VERSAO) < 0)
+        .filter((v) => comparaVersao(v, VERSION) < 0)
         .sort(comparaVersao)
         .at(-1) ?? null
-    const desde = notasDesde(vista, VERSAO)
+    const desde = notasDesde(vista, VERSION)
     return c.json({
-      versao: VERSAO,
+      versao: VERSION,
       desde: vista,
-      notas: notasDaVersao(VERSAO).map((n) => tr(c, n)),
+      notas: notasDaVersao(VERSION).map((n) => tr(c, n)),
       ...desde,
       versoes: desde.versoes.map((v) => ({ ...v, notas: v.notas.map((n) => tr(c, n)) })),
-      visto: vistas.includes(VERSAO),
+      visto: vistas.includes(VERSION),
     })
   })
 
   app.post('/api/account/release-notes/viewed', (c) => {
-    db.seenNoteMark(eu(c).id, VERSAO)
+    db.seenNoteMark(eu(c).id, VERSION)
     return c.json({ ok: true })
   })
 }

@@ -10,42 +10,42 @@
  * pointer: it chases the target, and a chase depends on the previous frame.
  * It stays isolated in `mira()`, called by the renderer before sampling.
  */
-import { aplica, clamp, type Ponto, curvas, escala, gira, inversa, lerp, multiplica, R, translada, matrizSvg, type Matriz } from './base'
-import { ACESSORIO_BY_ID, DEFAULT_ACESSORIO, medidasDe, type AcessorioId } from './acessorios'
-import { ANGULOS_CHAPEU, ARFAGENS_CHAPEU } from './chapeus3d'
-import { STATE_BY_ID, type PoseAcao, type StateId } from './acoes'
-import { misturaExpressao, NEUTRA, type Expressao } from './expressoes'
-import { caminhoDoCorpo, contorno, CORPO_REPOUSO, misturaCorpo, raioDaFlor, type PoseCorpo } from './forma'
-import type { Marca } from './marcas'
+import { apply, clamp, type Point, curves, scale, rotate, inverse, lerp, multiply, R, translate, svgMatrix, type Matrix } from './base'
+import { BY_ACCESSORY_ID, DEFAULT_ACCESSORY, measuresOf, type AccessoryId } from './accessories'
+import { HAT_ANGLES, HAT_PITCHES } from './dHats3'
+import { STATE_BY_ID, type PoseAction, type StateId } from './actions'
+import { mixExpression, NEUTRAL, type Expression } from './expressions'
+import { bodyPath, outline, REST_BODY, mixBody, flowerRadius, type PoseBody } from './shape'
+import type { Mark } from './marks'
 import {
-  ARFAGEM_MAX,
-  caminhoDoOlho,
-  GUINADA_MAX,
-  matrizDoOlho,
-  misturaOlho,
-  misturaPar,
-  type FormaOlho,
-  type ParDeOlhos
-} from './olhos'
-import { pesoDaReacao, REACAO_BY_ID, type ReacaoDef } from './reacoes'
-import { persegue, piscada, sacada, PERSEGUE } from './vida'
+  MAX_PITCH,
+  eyePath,
+  MAX_YAW,
+  eyeMatrix,
+  mixEye,
+  mixPair,
+  type EyeShape,
+  type EyePair
+} from './eyes'
+import { reactionWeight, BY_REACTION_ID, type DefReaction } from './reactions'
+import { chase, blink, glance, CHASE } from './vida'
 
-export interface Olhar {
+export interface Look {
   guinada: number
   arfagem: number
 }
 
 /** A frame ready to draw. Coordinates in the viewBox (±158). */
-export interface Quadro {
+export interface Board {
   corpo: string
   alphaCorpo: number
   /** 3D turn of the body: x and y from -0.7 to 0.7, ox/oy the offset in units */
   giro: { x: number; y: number; ox: number; oy: number }
-  olhos: { d: string; matriz: string; m: Matriz }[]
+  olhos: { d: string; matriz: string; m: Matrix }[]
   /** center of the marks: the jumping body takes the marks along */
   ancora: { x: number; y: number }
-  atras: Marca[]
-  frente: Marca[]
+  atras: Mark[]
+  frente: Mark[]
   /** shadow on the ground: center x and scale (shrinks when the body rises) */
   sombra: { x: number; s: number }
   /**
@@ -57,11 +57,11 @@ export interface Quadro {
    */
   acessorio: {
     matriz: string
-    m: Matriz
+    m: Matrix
     /** 3D hat pose, in degrees: head turn and pitch (negative looking up) */
     giro: number
     arfagem: number
-    vistas: VistaChapeu[]
+    vistas: SeenHat[]
     fundo: number
     base: number[]
     /**
@@ -72,43 +72,43 @@ export interface Quadro {
   } | null
 }
 
-interface Resolvida {
-  corpo: PoseCorpo
-  olhar: Olhar
-  olhos: ParDeOlhos
+interface Resolved {
+  corpo: PoseBody
+  olhar: Look
+  olhos: EyePair
   abertura: [number, number]
   pisca: number
   vagueia: number
   segue: number
-  atras: Marca[]
-  frente: Marca[]
+  atras: Mark[]
+  frente: Mark[]
 }
 
 /**
  * A hat picture to show when it is not drawn live (guide, without
- * WebGL): `i` is the index in `ANGULOS_CHAPEU`, `a` the opacity. Between two angles,
+ * WebGL): `i` is the index in `HAT_ANGLES`, `a` the opacity. Between two angles,
  * the lower one stays whole and the upper one fades in gradually: nothing is transparent
  * in the middle of the swap.
  */
-export interface VistaChapeu {
+export interface SeenHat {
   i: number
   a: number
 }
 
 /** Fractional position of `v` in an increasing list: lower index and fraction up to the upper one. */
-function entre(lista: number[], v: number): [number, number] {
-  const passo = (lista[lista.length - 1]! - lista[0]!) / (lista.length - 1)
-  const f = clamp((v - lista[0]!) / passo, 0, lista.length - 1)
-  const i = Math.min(Math.floor(f), lista.length - 2)
+function between(list: number[], v: number): [number, number] {
+  const step = (list[list.length - 1]! - list[0]!) / (list.length - 1)
+  const f = clamp((v - list[0]!) / step, 0, list.length - 1)
+  const i = Math.min(Math.floor(f), list.length - 2)
   return [i, f - i]
 }
 
 /** Head turn in degrees, as the hat is photographed and drawn: 0.7 of turn is the last angle. */
-const grausDoGiro = (g: number) => clamp(g / 0.7, -1, 1) * ANGULOS_CHAPEU[ANGULOS_CHAPEU.length - 1]!
+const spinDegrees = (g: number) => clamp(g / 0.7, -1, 1) * HAT_ANGLES[HAT_ANGLES.length - 1]!
 
 /** The hat pictures for head turn `g` (-0.7 to 0.7, the same as the body). */
-function vistasDoGiro(g: number): VistaChapeu[] {
-  const [c, fc] = entre(ANGULOS_CHAPEU, grausDoGiro(g))
+function spinSeen(g: number): SeenHat[] {
+  const [c, fc] = between(HAT_ANGLES, spinDegrees(g))
   if (fc > 0.98) return [{ i: c + 1, a: 1 }]
   return fc < 0.02 ? [{ i: c, a: 1 }] : [{ i: c, a: 1 }, { i: c + 1, a: fc }]
 }
@@ -117,25 +117,25 @@ function vistasDoGiro(g: number): VistaChapeu[] {
  * The hat base column by x column (the `colunasBase` of the measures) for the current turn
  * and pitch, among the four neighboring pictures. Column with no hat: -999.
  */
-function baseDaVista(med: { colunasBase: number[]; basePorVista: number[] }, g: number, arf: number): number[] {
-  const n = ANGULOS_CHAPEU.length
+function seenBase(med: { colunasBase: number[]; basePorVista: number[] }, g: number, arf: number): number[] {
+  const n = HAT_ANGLES.length
   const k = med.colunasBase.length
-  const [c, fc] = entre(ANGULOS_CHAPEU, grausDoGiro(g))
-  const [l, fl] = entre(ARFAGENS_CHAPEU, arf)
-  const foto = (li: number, ci: number, x: number) => med.basePorVista[(li * n + ci) * k + x]!
+  const [c, fc] = between(HAT_ANGLES, spinDegrees(g))
+  const [l, fl] = between(HAT_PITCHES, arf)
+  const photo = (li: number, ci: number, x: number) => med.basePorVista[(li * n + ci) * k + x]!
   // where one of the pictures has no hat, the other applies: the base never vanishes mid-swap
-  const mistura = (a: number, b: number, f: number) => (a <= -999 ? b : b <= -999 ? a : lerp(a, b, f))
+  const mix = (a: number, b: number, f: number) => (a <= -999 ? b : b <= -999 ? a : lerp(a, b, f))
   return med.colunasBase.map((_, x) =>
-    mistura(mistura(foto(l, c, x), foto(l, c + 1, x), fc), mistura(foto(l + 1, c, x), foto(l + 1, c + 1, x), fc), fl)
+    mix(mix(photo(l, c, x), photo(l, c + 1, x), fc), mix(photo(l + 1, c, x), photo(l + 1, c + 1, x), fc), fl)
   )
 }
 
 /** The hat base at position `x` of its frame (-999 where there is no hat). */
-export function baseEm(colunas: number[], base: number[], x: number): number {
-  const passo = colunas[1]! - colunas[0]!
-  const f = (x - colunas[0]!) / passo
-  if (f < -0.5 || f > colunas.length - 0.5) return -999
-  const i = clamp(Math.floor(f), 0, colunas.length - 2)
+export function baseIn(columns: number[], base: number[], x: number): number {
+  const step = columns[1]! - columns[0]!
+  const f = (x - columns[0]!) / step
+  if (f < -0.5 || f > columns.length - 0.5) return -999
+  const i = clamp(Math.floor(f), 0, columns.length - 2)
   const t = clamp(f - i, 0, 1)
   const a = base[i]!
   const b = base[i + 1]!
@@ -145,49 +145,49 @@ export function baseEm(colunas: number[], base: number[], x: number): number {
 }
 
 /** Head radius to hide the hat behind it: the mean radius of the flower (0.9 to 1.06). */
-const RAIO_CABECA = 0.98
+const HEAD_RADIUS = 0.98
 
 /** Minimum space between the hat base and the top of the eyes. */
-const FOLGA_OLHOS = 0.04 * R
+const EYE_SLACK = 0.04 * R
 
 /** The corners of an eye's box in the body frame (the capsule, already projected). */
-function cantosDoOlho(f: FormaOlho, lado: -1 | 1, guinada: number, arfagem: number, abertura: number): Ponto[] {
-  const m = matrizDoOlho(f, lado, guinada, arfagem, abertura)
+function eyeCorners(f: EyeShape, side: -1 | 1, yaw: number, pitch: number, opening: number): Point[] {
+  const m = eyeMatrix(f, side, yaw, pitch, opening)
   const w = (f.w * R) / 2
   const h = (Math.max(f.h * (1 - 0.15 * f.sorriso), f.w) * R) / 2
-  return [-w, w].flatMap((x) => [-h, h].map((y) => aplica(m, { x, y })))
+  return [-w, w].flatMap((x) => [-h, h].map((y) => apply(m, { x, y })))
 }
 
 /** Duration of the expression swap. */
-const TROCA_EXPRESSAO = 0.35
+const SWAP_EXPRESSION = 0.35
 
-export class Motor {
+export class Engine {
   private atual: StateId
   private desde = 0
   private anterior: { id: StateId; desde: number } | null = null
-  private congelada: Resolvida | null = null
+  private congelada: Resolved | null = null
 
-  private expr: Expressao
-  private chapeu: AcessorioId = DEFAULT_ACESSORIO
+  private expr: Expression
+  private chapeu: AccessoryId = DEFAULT_ACCESSORY
   /** reaction in progress: starts at `desde` and ends by itself after its duration */
-  private reacao: { def: ReacaoDef; desde: number } | null = null
+  private reacao: { def: DefReaction; desde: number } | null = null
   /**
    * Offset of the blink and saccade schedule, in seconds. The schedule has a fixed
    * seed (reproducible export); with different offsets, several Brotos on the
    * same screen do not blink or look the same way at the same time.
    */
   private defasagem = 0
-  private exprAntes: Expressao | null = null
+  private exprAntes: Expression | null = null
   private exprDesde = 0
 
   /** gaze aim that follows the pointer, and how much it weighs (0 to 1) */
-  private miraAtual: Olhar = { guinada: 0, arfagem: 0 }
+  private miraAtual: Look = { guinada: 0, arfagem: 0 }
   private peso = 0
   private ultimaMira: number | null = null
 
-  constructor(estado: StateId = 'idle', expressao: Expressao | null = null) {
-    this.atual = estado
-    this.expr = expressao ?? NEUTRA
+  constructor(state: StateId = 'idle', expression: Expression | null = null) {
+    this.atual = state
+    this.expr = expression ?? NEUTRAL
   }
 
   /**
@@ -195,17 +195,17 @@ export class Motor {
    * always gives the same schedule, different seeds give different schedules. 0 is the
    * default schedule.
    */
-  setSemente(semente: number) {
+  setSeed(seed: number) {
     // irrational step: neighboring seeds land at well-separated points of the schedule
-    this.defasagem = semente ? ((Math.abs(semente) * 97.31) % 600) + 13.7 : 0
+    this.defasagem = seed ? ((Math.abs(seed) * 97.31) % 600) + 13.7 : 0
   }
 
   /** Swaps the accessory. No transition: the hat appears or vanishes at once. */
-  setAcessorio(id: string | null) {
-    this.chapeu = ACESSORIO_BY_ID.has(id ?? '') ? (id as AcessorioId) : DEFAULT_ACESSORIO
+  setAccessory(id: string | null) {
+    this.chapeu = BY_ACCESSORY_ID.has(id ?? '') ? (id as AccessoryId) : DEFAULT_ACCESSORY
   }
 
-  get acessorio(): AcessorioId {
+  get acessorio(): AccessoryId {
     return this.chapeu
   }
 
@@ -233,11 +233,11 @@ export class Motor {
   }
 
   /** Expression swap; `imediato` skips the transition (frozen drawing). */
-  setExpression(e: Expressao | null, t: number, imediato = false) {
-    const nova = e ?? NEUTRA
-    if (nova.id === this.expr.id) return
-    this.exprAntes = imediato ? null : this.expressaoEm(t)
-    this.expr = nova
+  setExpression(e: Expression | null, t: number, immediate = false) {
+    const fresh = e ?? NEUTRAL
+    if (fresh.id === this.expr.id) return
+    this.exprAntes = immediate ? null : this.expressionIn(t)
+    this.expr = fresh
     this.exprDesde = t
   }
 
@@ -246,28 +246,28 @@ export class Motor {
    * by the renderer while the gaze follows something; the chase is smooth and
    * independent of the frame rate.
    */
-  mira(alvo: Olhar | null, t: number, constante = PERSEGUE) {
+  aim(target: Look | null, t: number, constant = CHASE) {
     const dt = this.ultimaMira === null ? 0 : t - this.ultimaMira
     this.ultimaMira = t
-    const destino = alvo ?? { guinada: 0, arfagem: 0 }
-    this.miraAtual = alvo || this.peso > 0 ? persegue(this.miraAtual, destino, dt, constante) : destino
-    const k = constante <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (constante * 2.5))
-    this.peso = lerp(this.peso, alvo ? 1 : 0, k)
-    if (!alvo && this.peso < 0.002) this.peso = 0
+    const destination = target ?? { guinada: 0, arfagem: 0 }
+    this.miraAtual = target || this.peso > 0 ? chase(this.miraAtual, destination, dt, constant) : destination
+    const k = constant <= 0 ? 1 : 1 - Math.exp(-Math.max(0, dt) / (constant * 2.5))
+    this.peso = lerp(this.peso, target ? 1 : 0, k)
+    if (!target && this.peso < 0.002) this.peso = 0
   }
 
-  private expressaoEm(t: number): Expressao {
+  private expressionIn(t: number): Expression {
     if (!this.exprAntes) return this.expr
-    const p = clamp((t - this.exprDesde) / TROCA_EXPRESSAO)
+    const p = clamp((t - this.exprDesde) / SWAP_EXPRESSION)
     if (p >= 1) return this.expr
-    return misturaExpressao(this.exprAntes, this.expr, curvas.saida(p))
+    return mixExpression(this.exprAntes, this.expr, curves.saida(p))
   }
 
-  private resolveAcao(id: StateId, local: number, e: Expressao): Resolvida {
+  private resolveAction(id: StateId, local: number, e: Expression): Resolved {
     const def = STATE_BY_ID.get(id)!
-    const p: PoseAcao = def.pose(Math.max(0, local), e)
+    const p: PoseAction = def.pose(Math.max(0, local), e)
     return {
-      corpo: { ...CORPO_REPOUSO, ...p.corpo },
+      corpo: { ...REST_BODY, ...p.corpo },
       olhar: p.olhar ?? e.olhar,
       olhos: p.olhos ?? e.olhos,
       abertura: p.abertura ?? [1, 1],
@@ -280,28 +280,28 @@ export class Motor {
   }
 
   /** The composed pose at instant `t`: current action blended with the previous one. */
-  private resolve(t: number): Resolvida {
-    const e = this.expressaoEm(t)
-    const agora = this.resolveAcao(this.atual, t - this.desde, e)
-    if (!this.anterior) return agora
+  private resolve(t: number): Resolved {
+    const e = this.expressionIn(t)
+    const now = this.resolveAction(this.atual, t - this.desde, e)
+    if (!this.anterior) return now
     const def = STATE_BY_ID.get(this.atual)!
-    const w = def.morph > 0 ? curvas.saida(clamp((t - this.desde) / def.morph)) : 1
-    if (w >= 1) return agora
-    const antes = this.congelada ?? this.resolveAcao(this.anterior.id, t - this.anterior.desde, e)
-    const fade = (m: Marca[], a: number): Marca[] => m.map((x) => ({ ...x, a: x.a * a }))
+    const w = def.morph > 0 ? curves.saida(clamp((t - this.desde) / def.morph)) : 1
+    if (w >= 1) return now
+    const before = this.congelada ?? this.resolveAction(this.anterior.id, t - this.anterior.desde, e)
+    const fade = (m: Mark[], a: number): Mark[] => m.map((x) => ({ ...x, a: x.a * a }))
     return {
-      corpo: misturaCorpo(antes.corpo, agora.corpo, w),
+      corpo: mixBody(before.corpo, now.corpo, w),
       olhar: {
-        guinada: lerp(antes.olhar.guinada, agora.olhar.guinada, w),
-        arfagem: lerp(antes.olhar.arfagem, agora.olhar.arfagem, w)
+        guinada: lerp(before.olhar.guinada, now.olhar.guinada, w),
+        arfagem: lerp(before.olhar.arfagem, now.olhar.arfagem, w)
       },
-      olhos: misturaPar(antes.olhos, agora.olhos, w),
-      abertura: [lerp(antes.abertura[0], agora.abertura[0], w), lerp(antes.abertura[1], agora.abertura[1], w)],
-      pisca: lerp(antes.pisca, agora.pisca, w),
-      vagueia: lerp(antes.vagueia, agora.vagueia, w),
-      segue: lerp(antes.segue, agora.segue, w),
-      atras: [...fade(antes.atras, 1 - w), ...fade(agora.atras, w)],
-      frente: [...fade(antes.frente, 1 - w), ...fade(agora.frente, w)]
+      olhos: mixPair(before.olhos, now.olhos, w),
+      abertura: [lerp(before.abertura[0], now.abertura[0], w), lerp(before.abertura[1], now.abertura[1], w)],
+      pisca: lerp(before.pisca, now.pisca, w),
+      vagueia: lerp(before.vagueia, now.vagueia, w),
+      segue: lerp(before.segue, now.segue, w),
+      atras: [...fade(before.atras, 1 - w), ...fade(now.atras, w)],
+      frente: [...fade(before.frente, 1 - w), ...fade(now.frente, w)]
     }
   }
 
@@ -310,23 +310,23 @@ export class Motor {
    * Plays reaction `id` from `t`, on top of the current action; a new reaction
    * replaces the previous one. Returns `false` if the reaction does not exist.
    */
-  reage(id: string, t: number): boolean {
-    const def = REACAO_BY_ID.get(id)
+  react(id: string, t: number): boolean {
+    const def = BY_REACTION_ID.get(id)
     if (!def) return false
     this.reacao = { def, desde: t }
     return true
   }
 
   /** Interrupts the reaction in progress (no transition: use between still frames). */
-  paraReacao() {
+  toReaction() {
     this.reacao = null
   }
 
   /** The reaction playing at `t` and its weight now, or `null`. */
-  reacaoEm(t: number): { id: string; peso: number; segue: boolean } | null {
+  reactionIn(t: number): { id: string; peso: number; segue: boolean } | null {
     if (!this.reacao) return null
-    const peso = pesoDaReacao(this.reacao.def, t - this.reacao.desde)
-    return peso > 0 ? { id: this.reacao.def.id, peso, segue: !!this.reacao.def.segue } : null
+    const weight = reactionWeight(this.reacao.def, t - this.reacao.desde)
+    return weight > 0 ? { id: this.reacao.def.id, peso: weight, segue: !!this.reacao.def.segue } : null
   }
 
   /**
@@ -334,35 +334,35 @@ export class Motor {
    * adjustment (adds or multiplies), the gaze and the opening are targets, the eyes are
    * shape adjustments; all weighted by the reaction envelope.
    */
-  private comReacao(p: Resolvida, t: number): Resolvida {
+  private withReaction(p: Resolved, t: number): Resolved {
     if (!this.reacao) return p
     const { def, desde } = this.reacao
     const u = t - desde
-    const w = pesoDaReacao(def, u)
+    const w = reactionWeight(def, u)
     if (w <= 0) return p
     const r = def.pose(u)
-    const corpo = { ...p.corpo }
-    for (const [k, v] of Object.entries(r.corpo ?? {}) as [keyof PoseCorpo, number][]) {
-      if (k === 'sx' || k === 'sy' || k === 'petala') corpo[k] = p.corpo[k] * lerp(1, v, w)
+    const body = { ...p.corpo }
+    for (const [k, v] of Object.entries(r.corpo ?? {}) as [keyof PoseBody, number][]) {
+      if (k === 'sx' || k === 'sy' || k === 'petala') body[k] = p.corpo[k] * lerp(1, v, w)
       // turn by the shortest path: a 360° spin does not undo itself on leaving
-      else if (k === 'rot') corpo.rot = p.corpo.rot + w * (((((v + 180) % 360) + 360) % 360) - 180)
-      else corpo[k] = p.corpo[k] + w * v
+      else if (k === 'rot') body.rot = p.corpo.rot + w * (((((v + 180) % 360) + 360) % 360) - 180)
+      else body[k] = p.corpo[k] + w * v
     }
-    const olhos = r.olhos
+    const eyes = r.olhos
       ? ([0, 1] as const).map((i) => {
           const o = p.olhos[i]
-          const alvo = { ...o }
-          for (const [k, v] of Object.entries(r.olhos![i]) as [keyof typeof o, number][]) alvo[k] = v
-          return misturaOlho(o, alvo, w)
+          const target = { ...o }
+          for (const [k, v] of Object.entries(r.olhos![i]) as [keyof typeof o, number][]) target[k] = v
+          return mixEye(o, target, w)
         })
       : p.olhos
-    const fade = (m: Marca[]) => m.map((x) => ({ ...x, a: x.a * w }))
+    const fade = (m: Mark[]) => m.map((x) => ({ ...x, a: x.a * w }))
     return {
-      corpo,
+      corpo: body,
       olhar: r.olhar
         ? { guinada: lerp(p.olhar.guinada, r.olhar.guinada, w), arfagem: lerp(p.olhar.arfagem, r.olhar.arfagem, w) }
         : p.olhar,
-      olhos: olhos as Resolvida['olhos'],
+      olhos: eyes as Resolved['olhos'],
       abertura: r.abertura
         ? [lerp(p.abertura[0], r.abertura[0], w), lerp(p.abertura[1], r.abertura[1], w)]
         : p.abertura,
@@ -375,56 +375,56 @@ export class Motor {
     }
   }
 
-  amostra(t: number): Quadro {
-    const p = this.comReacao(this.resolve(t), t)
-    const segue = this.peso * p.segue
+  sample(t: number): Board {
+    const p = this.withReaction(this.resolve(t), t)
+    const follow = this.peso * p.segue
 
     // gaze: the action's, plus the idle saccades, pulled toward the pointer aim
-    const s = sacada(t + this.defasagem)
-    const solto = 1 - segue
-    let guinada = p.olhar.guinada + s.guinada * p.vagueia * solto
-    let arfagem = p.olhar.arfagem + s.arfagem * p.vagueia * solto
-    guinada = lerp(guinada, this.miraAtual.guinada, segue)
-    arfagem = lerp(arfagem, this.miraAtual.arfagem, segue)
-    guinada = clamp(guinada, -GUINADA_MAX, GUINADA_MAX)
-    arfagem = clamp(arfagem, -ARFAGEM_MAX, ARFAGEM_MAX)
+    const s = glance(t + this.defasagem)
+    const loose = 1 - follow
+    let yaw = p.olhar.guinada + s.guinada * p.vagueia * loose
+    let pitch = p.olhar.arfagem + s.arfagem * p.vagueia * loose
+    yaw = lerp(yaw, this.miraAtual.guinada, follow)
+    pitch = lerp(pitch, this.miraAtual.arfagem, follow)
+    yaw = clamp(yaw, -MAX_YAW, MAX_YAW)
+    pitch = clamp(pitch, -MAX_PITCH, MAX_PITCH)
 
     // 3D turn of the body, taken from the already smoothed gaze: the body never jumps
-    const gx = clamp(Math.sin(guinada) * 1.1, -0.7, 0.7)
-    const gy = clamp(Math.sin(arfagem) * 1.1, -0.7, 0.7)
+    const gx = clamp(Math.sin(yaw) * 1.1, -0.7, 0.7)
+    const gy = clamp(Math.sin(pitch) * 1.1, -0.7, 0.7)
     const ox = gx * 0.1 * R
     const oy = gy * 0.06 * R
-    const achata = Math.abs(gx) * 0.07
+    const flatten = Math.abs(gx) * 0.07
 
     const c = p.corpo
-    const silhueta = contorno(c, achata, { x: ox, y: oy })
-    const corpo = caminhoDoCorpo(silhueta)
+    const silhouette = outline(c, flatten, { x: ox, y: oy })
+    const body = bodyPath(silhouette)
 
     // the eyes stay attached to the body: same position, turn and deformation
-    const base: Matriz = multiplica(
-      multiplica(translada(c.x * R + ox, c.y * R + oy), gira(c.rot)),
-      escala(c.sx * (1 - achata), c.sy)
+    const base: Matrix = multiply(
+      multiply(translate(c.x * R + ox, c.y * R + oy), rotate(c.rot)),
+      scale(c.sx * (1 - flatten), c.sy)
     )
-    const auto = lerp(1, piscada(t + this.defasagem), p.pisca)
-    const olhos = ([0, 1] as const).map((i) => {
-      const lado = i === 0 ? -1 : 1
+    const auto = lerp(1, blink(t + this.defasagem), p.pisca)
+    const eyes = ([0, 1] as const).map((i) => {
+      const side = i === 0 ? -1 : 1
       const f = p.olhos[i]!
-      const m = multiplica(base, matrizDoOlho(f, lado, guinada, arfagem, Math.min(p.abertura[i]!, auto)))
-      return { d: caminhoDoOlho(f, lado), matriz: matrizSvg(m), m }
+      const m = multiply(base, eyeMatrix(f, side, yaw, pitch, Math.min(p.abertura[i]!, auto)))
+      return { d: eyePath(f, side), matriz: svgMatrix(m), m }
     })
 
     // the eyes in the body frame, open as the action asks: the blink
     // stays out, otherwise the hat would rise and fall at every blink
-    const cantos = ([0, 1] as const).flatMap((i) =>
-      cantosDoOlho(p.olhos[i]!, i === 0 ? -1 : 1, guinada, arfagem, p.abertura[i]!)
+    const corners = ([0, 1] as const).flatMap((i) =>
+      eyeCorners(p.olhos[i]!, i === 0 ? -1 : 1, yaw, pitch, p.abertura[i]!)
     )
 
     return {
-      acessorio: this.poeChapeu(base, c, gx, gy, arfagem, cantos, silhueta),
-      corpo,
+      acessorio: this.putHat(base, c, gx, gy, pitch, corners, silhouette),
+      corpo: body,
       alphaCorpo: c.alpha,
       giro: { x: gx, y: gy, ox, oy },
-      olhos,
+      olhos: eyes,
       ancora: { x: c.x * R, y: c.y * R },
       atras: p.atras,
       frente: p.frente,
@@ -438,61 +438,61 @@ export class Motor {
    * petals turn or become a disc. The 3D turn tilts it and pushes it a little to
    * the side of the gaze, and only narrows: like the eyes, it never grows when turning.
    */
-  private poeChapeu(
-    base: Matriz,
-    c: PoseCorpo,
+  private putHat(
+    base: Matrix,
+    c: PoseBody,
     gx: number,
     gy: number,
-    arfagem: number,
-    olhos: Ponto[],
-    silhueta: Ponto[]
-  ): Quadro['acessorio'] {
-    const def = ACESSORIO_BY_ID.get(this.chapeu)
-    const med = medidasDe(this.chapeu)
+    pitch: number,
+    eyes: Point[],
+    silhouette: Point[]
+  ): Board['acessorio'] {
+    const def = BY_ACCESSORY_ID.get(this.chapeu)
+    const med = measuresOf(this.chapeu)
     if (!def || !med || def.id === 'nenhum') return null
     const k = def.giro
     // the hat's own fit, plus the head turn: the pictures already show the
     // turned hat, so here only a slight tilt and a step to the side
-    const inclina = def.inclinacao + gx * 4 * k
+    const tilt = def.inclinacao + gx * 4 * k
     const hx = def.dx + gx * 0.06 * R * k
     // looking up, the beanie lies back with the head, instead of rising: the
     // 3D drawing does the tilt, and the seat point turns around the center of the
     // head, which only brings it a little closer to the center
-    const arf = clamp((arfagem * 180) / Math.PI, ARFAGENS_CHAPEU[0]!, ARFAGENS_CHAPEU[ARFAGENS_CHAPEU.length - 1]!) * k
-    const assento = -raioDaFlor(-Math.PI / 2, c.petala, c.giroPetala) * R * def.assento
-    let y = assento * Math.cos((arf * Math.PI) / 180) + gy * 0.06 * R
-    const base_ = baseDaVista(med, gx * k, arf)
+    const arf = clamp((pitch * 180) / Math.PI, HAT_PITCHES[0]!, HAT_PITCHES[HAT_PITCHES.length - 1]!) * k
+    const seat = -flowerRadius(-Math.PI / 2, c.petala, c.giroPetala) * R * def.assento
+    let y = seat * Math.cos((arf * Math.PI) / 180) + gy * 0.06 * R
+    const base_ = seenBase(med, gx * k, arf)
     // ...and never comes down over the eyes. In the hat frame (turned by `inclina`),
     // each eye corner must stay below the base in that column: this gives the
     // maximum height. Lying down, the front of the band rises and the hat hardly needs to rise.
-    const rad = (inclina * Math.PI) / 180
+    const rad = (tilt * Math.PI) / 180
     const cos = Math.cos(rad)
     const sen = Math.sin(rad)
-    for (const o of olhos) {
-      const fundo = baseEm(med.colunasBase, base_, (o.x - hx) * cos)
-      if (fundo > -999) y = Math.min(y, o.y - (fundo + FOLGA_OLHOS + sen * (o.x - hx)) / cos)
+    for (const o of eyes) {
+      const background = baseIn(med.colunasBase, base_, (o.x - hx) * cos)
+      if (background > -999) y = Math.min(y, o.y - (background + EYE_SLACK + sen * (o.x - hx)) / cos)
     }
-    const fundo = baseEm(med.colunasBase, base_, 0)
-    const m = multiplica(base, multiplica(translada(hx, y), multiplica(gira(inclina), escala(def.escala))))
+    const background = baseIn(med.colunasBase, base_, 0)
+    const m = multiply(base, multiply(translate(hx, y), multiply(rotate(tilt), scale(def.escala))))
     // the head in the hat frame: whoever draws the 3D hat hides what is
     // behind it. It does not lie down with the hat: the Broto body is drawn from the front.
     // The silhouette is the real outline of the body (alternating points, x and y in sequence)
-    const paraChapeu = inversa(m)
-    const contornoNoChapeu = silhueta.filter((_, i) => i % 2 === 0).flatMap((q) => {
-      const l = aplica(paraChapeu, q)
+    const toHat = inverse(m)
+    const hatOutline = silhouette.filter((_, i) => i % 2 === 0).flatMap((q) => {
+      const l = apply(toHat, q)
       return [Math.round(l.x * 10) / 10, Math.round(l.y * 10) / 10]
     })
-    const volta = multiplica(paraChapeu, base)
-    const centro = aplica(volta, { x: 0, y: 0 })
-    const raio = (p: Ponto) => Math.hypot(p.x - centro.x, p.y - centro.y)
-    const cabeca = {
-      x: centro.x,
-      y: centro.y,
-      rx: raio(aplica(volta, { x: RAIO_CABECA * R, y: 0 })),
-      ry: raio(aplica(volta, { x: 0, y: RAIO_CABECA * R })),
-      silhueta: contornoNoChapeu
+    const rollback = multiply(toHat, base)
+    const center = apply(rollback, { x: 0, y: 0 })
+    const radius = (p: Point) => Math.hypot(p.x - center.x, p.y - center.y)
+    const head = {
+      x: center.x,
+      y: center.y,
+      rx: radius(apply(rollback, { x: HEAD_RADIUS * R, y: 0 })),
+      ry: radius(apply(rollback, { x: 0, y: HEAD_RADIUS * R })),
+      silhueta: hatOutline
     }
-    return { matriz: matrizSvg(m), m, giro: grausDoGiro(gx * k), arfagem: arf, vistas: vistasDoGiro(gx * k), fundo, base: base_, cabeca }
+    return { matriz: svgMatrix(m), m, giro: spinDegrees(gx * k), arfagem: arf, vistas: spinSeen(gx * k), fundo: background, base: base_, cabeca: head }
   }
 
 

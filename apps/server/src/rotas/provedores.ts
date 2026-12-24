@@ -1,4 +1,4 @@
-import { codexInstalado } from '@broto/config'
+import { installedCodex } from '@broto/config'
 import { z } from 'zod'
 import { SEGREDOS } from '../chaves'
 import type { Contexto } from '../http/contexto'
@@ -21,7 +21,7 @@ export function rotas({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exig
       })),
       ollama: { url: ollamaUrl, ligado: Boolean(ollama), modelos: ollama?.models?.map((m) => m.name) ?? [] },
       claudeCode: { instalado: Boolean(claude) },
-      codex: { instalado: codexInstalado(cfg) },
+      codex: { instalado: installedCodex(cfg) },
     })
   })
 

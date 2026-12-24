@@ -61,15 +61,15 @@ The values live in `packages/tokens`, with a dark (default) and a light theme. T
 - **Lines**: `linha` is for dividers, always lighter; `linhaCampo` is the border of fields, selection and
   checkboxes, and passes 3:1 on all backgrounds.
 - **Broto color** (`broto`): the mascot's and the logo's, the same in both themes.
-- **Agent colors**: the mascot's 13, in its order (`coresDoBroto`, same as `src/motor/cores.ts`
-  in the mascot repository). For each there are three tones: `corBroto`, the Broto's body, same as the
-  mascot's; `corAgente`, the soft color for avatar, card, dot and sector or role chip; and
-  `coresDeNome`, the color of the agent's name in the conversation. In dark the name uses the Broto's own color; in
+- **Agent colors**: the mascot's 13, in its order (`brotoColors`, same as `src/motor/cores.ts`
+  in the mascot repository). For each there are three tones: `brotoColor`, the Broto's body, same as the
+  mascot's; `agentColor`, the soft color for avatar, card, dot and sector or role chip; and
+  `nameColors`, the color of the agent's name in the conversation. In dark the name uses the Broto's own color; in
   light, a darker tone of the same color, which passes 4.5:1 on all backgrounds (like the `atencao`
   text in light).
 - **Mac notch** (`notch`): always black like the hardware, in both themes, and only the notch uses these
   colors (ADR 0039).
-- **Workspace color** (`coresDoWorkspace`, `acentoDoTema`): see ADR 0066.
+- **Workspace color** (`workspaceColors`, `themeAccent`): see ADR 0066.
 
 ## Structure
 

@@ -1,4 +1,4 @@
-import { criarDigitacao, enviaComGesto } from '@broto/mascote/comportamento'
+import { createTyping, sendWithGesture } from '@broto/mascote/comportamento'
 import { type Agent, readableSize } from '@broto/tipos'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
@@ -198,7 +198,7 @@ export function CampoMensagem({
   dormindo.current = agente?.estado === 'sleeping'
   const digitacao = useDigitacao(
     () =>
-      criarDigitacao({
+      createTyping({
         reage: (r) => {
           if (!agenteId) return
           if (dormindo.current) acorda(agenteId)
@@ -235,7 +235,7 @@ export function CampoMensagem({
     setErro('')
     digitacao.para()
     try {
-      await enviaComGesto(
+      await sendWithGesture(
         t,
         (x) => envia(x, prontos),
         (r) => {

@@ -1,5 +1,5 @@
 import { createHmac, createSign, timingSafeEqual } from 'node:crypto'
-import { enderecoLocal } from '@broto/config'
+import { localAddress } from '@broto/config'
 import type { Id } from '@broto/tipos'
 import { aleatorio } from './sso'
 
@@ -77,7 +77,7 @@ export type EstadoGithubApp = {
 }
 
 export function urlPublicaValida(publico: string): boolean {
-  return publico.startsWith('https://') && !enderecoLocal(publico)
+  return publico.startsWith('https://') && !localAddress(publico)
 }
 
 type Pendente = { pessoaId: Id; workspaceId: Id; tipo: 'manifest' | 'instalar'; ate: number }

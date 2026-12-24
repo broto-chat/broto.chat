@@ -1,8 +1,8 @@
 import { AUTHORSHIP_NAMES, type PanelPr, type PanelPrState, PR_STATE_NAMES } from '@broto/types'
 import { useT } from '../../comum/i18n'
-import { Etiqueta, type Papel, quando } from '../../primitivas/base'
+import { Label, type Role, when } from '../../primitivas/base'
 
-const PAPEL_DO_ESTADO: Record<PanelPrState, Papel> = {
+const PAPEL_DO_ESTADO: Record<PanelPrState, Role> = {
   esperando: 'atencao',
   aprovado: 'pronto',
   reprovado: 'erro',
@@ -20,8 +20,8 @@ export function PrsVerificados({ prs, comRepositorio = true }: { prs: PanelPr[];
           <div className="operacao-pr-linha">
             <strong>PR {pr.numero}</strong>
             {comRepositorio && <span className="operacao-repo discreto">{pr.repositorio}</span>}
-            <Etiqueta papel={PAPEL_DO_ESTADO[pr.estado]}>{PR_STATE_NAMES[pr.estado]}</Etiqueta>
-            <span className="discreto pequeno">{quando(pr.em)}</span>
+            <Label papel={PAPEL_DO_ESTADO[pr.estado]}>{PR_STATE_NAMES[pr.estado]}</Label>
+            <span className="discreto pequeno">{when(pr.em)}</span>
           </div>
           <div className="operacao-pr-linha discreto pequeno">
             <span>

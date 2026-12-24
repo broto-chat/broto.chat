@@ -3,9 +3,9 @@ import { type ReactNode, useState } from 'react'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao, quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Button, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { ponteDoApp } from './Computador'
 import { ParearCelularSecao } from './ParearCelularSecao'
 import { useAtualizacaoServidor } from './servidor/Atualizacao'
@@ -36,16 +36,16 @@ function Bloco({
     <section className="bloco-onde">
       <header>
         <span className="bloco-onde-icone" aria-hidden="true">
-          <Icone nome={icone} tamanho={18} />
+          <Icon nome={icone} tamanho={18} />
         </span>
         <span className="bloco-onde-texto">
           <strong>{titulo}</strong>
           <span className="discreto">{texto}</span>
         </span>
         {detalhe && (
-          <Botao pequeno onClick={detalhe.vai}>
+          <Button pequeno onClick={detalhe.vai}>
             {detalhe.rotulo}
-          </Botao>
+          </Button>
         )}
       </header>
       {children}
@@ -59,7 +59,7 @@ export function OndeRoda() {
   const servidor = useAtualizacaoServidor().estado
   const pc = ponteDoApp()
   const [computador, setComputador] = useState<ComputerState | null>(null)
-  useCarrega(() => {
+  useLoad(() => {
     if (!pc) return
     pc.estado().then(setComputador, () => setComputador(null))
   }, [pc])
@@ -111,7 +111,7 @@ export function OndeRoda() {
                 ? t('settings.where.computer.local', {
                     alcance: t(ALCANCE[computador.alcance.tipo]),
                     copia: computador.copias.ultima
-                      ? t('settings.where.computer.lastBackup', { quando: quando(computador.copias.ultima) })
+                      ? t('settings.where.computer.lastBackup', { quando: when(computador.copias.ultima) })
                       : t('settings.where.computer.noBackup'),
                   })
                 : t('settings.where.computer.remote')
@@ -162,7 +162,7 @@ export function OndeRoda() {
           <details className="bloco-onde instalar-onde">
             <summary>
               <span className="bloco-onde-icone" aria-hidden="true">
-                <Icone nome="download" tamanho={18} />
+                <Icon nome="download" tamanho={18} />
               </span>
               <span className="bloco-onde-texto">
                 <strong>{t('settings.where.install.title')}</strong>

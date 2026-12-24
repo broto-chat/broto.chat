@@ -13,14 +13,14 @@ import { api, type GithubAppState } from '../../../cliente/api'
 import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { type Key, t as tg, useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { useVoltaNoEndereco } from '../../../ganchos/endereco'
-import { avisa } from '../../../primitivas/Avisos'
+import { useAddressRollback } from '../../../ganchos/address'
+import { useLoad } from '../../../ganchos/load'
+import { AppIcon } from '../../../primitivas/AppIcon'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, quando } from '../../../primitivas/base'
-import { Escolha } from '../../../primitivas/Escolha'
-import { Icone } from '../../../primitivas/Icone'
-import { IconeApp } from '../../../primitivas/IconeApp'
+import { Button, Label, when } from '../../../primitivas/base'
+import { Choice } from '../../../primitivas/Choice'
+import { Icon } from '../../../primitivas/Icon'
+import { noticesNotify } from '../../../primitivas/Notices'
 import { ConectarApp, ESTADO } from '../Apps'
 import { GithubAppDetalhe } from '../GithubSecao'
 import { AbasAjustes, TopoAjustes } from '../TopoAjustes'
@@ -35,7 +35,7 @@ let catalogoDoServidor: AppCatalog[] | null = null
 
 function useCatalogo(ws: string): AppCatalog[] {
   const [c, setC] = useState<AppCatalog[]>(catalogoDoServidor ?? APPS_CATALOG)
-  useCarrega(() => {
+  useLoad(() => {
     if (catalogoDoServidor) return
     api
       .catalogoApps(ws)
@@ -87,9 +87,9 @@ export function AppsSecao({ sub, id }: { sub?: string | undefined; id?: string |
   return (
     <>
       <TopoAjustes titulo={t('settings.apps.title')} texto={t('settings.apps.intro')}>
-        <Botao tipo="principal" onClick={() => ir('/loja')}>
+        <Button tipo="principal" onClick={() => ir('/loja')}>
           {t('settings.apps.connectOne')}
-        </Botao>
+        </Button>
       </TopoAjustes>
       <AbasAjustes
         rotulo={t('settings.apps.title')}
@@ -120,7 +120,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
   const [proprio, setProprio] = useState(false)
   const [usos, setUsos] = useState<Record<string, UsageSummary>>({})
   const qtas = conexoes.length
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .usosDasConexoes(ws)
@@ -128,7 +128,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
         .catch(() => vivo() && setUsos({})),
     [ws, qtas],
   )
-  useCarrega(
+  useLoad(
     () =>
       api
         .githubApp(ws)
@@ -144,7 +144,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
       return { conectado: null, erro: null }
     }
   })
-  useVoltaNoEndereco(() => Boolean(volta.conectado || volta.erro))
+  useAddressRollback(() => Boolean(volta.conectado || volta.erro))
   const aviso = volta.conectado
     ? { papel: 'pronto', texto: t('settings.apps.connectedOk') }
     : volta.erro
@@ -163,14 +163,14 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
     try {
       const { conexao: d } = await api.testaConexao(ws, c.id)
       const ok = d.estado === 'connected'
-      avisa(
+      noticesNotify(
         ok
           ? t('settings.apps.backWorking', { nome: c.nome })
           : (d.erro ?? t('settings.apps.stillDown', { nome: c.nome })),
         { erro: !ok },
       )
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setTestando(null)
     }
@@ -202,7 +202,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
           <ul className="lista-apps">
             {pendentes.map((c) => (
               <li key={c.id} className="linha-conta">
-                <IconeApp app={c.app} nome={c.nome} />
+                <AppIcon app={c.app} nome={c.nome} />
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
                   <span
@@ -220,27 +220,27 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                     </a>
                   )}
                 </span>
-                <Botao pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
+                <Button pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
                   {terminando === c.id
                     ? t('settings.apps.setup.opening')
                     : c.autenticacao === 'oauth'
                       ? t('settings.apps.setup.signin')
                       : t('settings.apps.setup.retry')}
-                </Botao>
+                </Button>
                 <button
                   type="button"
                   className="botao-icone"
                   aria-label={t('settings.apps.open', { nome: c.nome })}
                   onClick={() => ir(`/c/${c.id}`)}
                 >
-                  <Icone nome="direita" tamanho={16} />
+                  <Icon nome="direita" tamanho={16} />
                 </button>
               </li>
             ))}
           </ul>
           {githubFalta && (
             <button type="button" className="linha-app" onClick={() => ir('/github')}>
-              <IconeApp app="github" nome="GitHub" />
+              <AppIcon app="github" nome="GitHub" />
               <span className="item-textos">
                 <span className="item-nome">{t('settings.apps.github.title')}</span>
                 <span className="item-sub papel-texto-atencao">
@@ -254,7 +254,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                   ? t('settings.apps.github.install')
                   : t('settings.apps.github.create')}
               </span>
-              <Icone nome="direita" tamanho={16} />
+              <Icon nome="direita" tamanho={16} />
             </button>
           )}
         </section>
@@ -267,22 +267,22 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
           <ul className="lista-apps">
             {quebradas.map((c) => (
               <li key={c.id} className="linha-conta">
-                <IconeApp app={c.app} nome={c.nome} />
+                <AppIcon app={c.app} nome={c.nome} />
                 <span className="item-textos">
                   <span className="item-nome">{c.nome}</span>
                   <span className="item-sub papel-texto-erro">
                     {c.erro ?? t('settings.apps.broken.stopped')}
                   </span>
                 </span>
-                <Botao pequeno disabled={testando === c.id} onClick={() => testa(c)}>
+                <Button pequeno disabled={testando === c.id} onClick={() => testa(c)}>
                   {testando === c.id
                     ? t('settings.apps.broken.testing')
                     : t('settings.apps.broken.testAgain')}
-                </Botao>
+                </Button>
                 {c.autenticacao === 'oauth' && (
-                  <Botao pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
+                  <Button pequeno tipo="principal" disabled={terminando === c.id} onClick={() => termina(c)}>
                     {t('settings.apps.broken.signinAgain')}
-                  </Botao>
+                  </Button>
                 )}
                 <button
                   type="button"
@@ -290,7 +290,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                   aria-label={t('settings.apps.open', { nome: c.nome })}
                   onClick={() => ir(`/c/${c.id}`)}
                 >
-                  <Icone nome="direita" tamanho={16} />
+                  <Icon nome="direita" tamanho={16} />
                 </button>
               </li>
             ))}
@@ -303,9 +303,9 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
         {prontas.length === 0 ? (
           <div className="vazio-apps">
             <p className="discreto">{t('settings.apps.connected.empty')}</p>
-            <Botao pequeno icone="mais" onClick={() => ir('/loja')}>
+            <Button pequeno icone="mais" onClick={() => ir('/loja')}>
               {t('settings.apps.connected.connectOne')}
-            </Botao>
+            </Button>
           </div>
         ) : (
           <ul className="lista-apps">
@@ -315,17 +315,17 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
               return (
                 <li key={c.id}>
                   <button type="button" className="linha-app" onClick={() => ir(`/c/${c.id}`)}>
-                    <IconeApp app={c.app} nome={c.nome} />
+                    <AppIcon app={c.app} nome={c.nome} />
                     <span className="item-textos">
                       <span className="item-nome">
                         {c.nome}
-                        {c.estado !== 'connected' && <Etiqueta papel={info.papel}>{info.texto}</Etiqueta>}
+                        {c.estado !== 'connected' && <Label papel={info.papel}>{info.texto}</Label>}
                       </span>
                       <span className="item-sub">
                         {ondeRoda(c)} · {plural('settings.apps.tools', c.ferramentas.length)}
                       </span>
                       <span className={`item-sub ${falhandoMuito(usos[c.id]) ? 'papel-texto-atencao' : ''}`}>
-                        {linhaDeUso(usos[c.id], quando)}
+                        {linhaDeUso(usos[c.id], when)}
                       </span>
                     </span>
                     <Brotos agentes={quem} />
@@ -334,7 +334,7 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
                         ? t('settings.apps.agents.none')
                         : plural('settings.apps.agents', quem.length)}
                     </span>
-                    <Icone nome="direita" tamanho={16} />
+                    <Icon nome="direita" tamanho={16} />
                   </button>
                 </li>
               )
@@ -361,14 +361,14 @@ function Conectados({ ir }: { ir: (resto?: string) => void }) {
         <ul className="apps-sugeridos">
           {vitrine.map((a) => (
             <li key={a.id}>
-              <IconeApp app={a.id} nome={a.nome} tamanho={32} />
+              <AppIcon app={a.id} nome={a.nome} tamanho={32} />
               <span className="item-textos">
                 <span className="item-nome">{a.nome}</span>
                 <span className="item-sub">{a.descricao}</span>
               </span>
-              <Botao pequeno onClick={() => ir('/loja')}>
+              <Button pequeno onClick={() => ir('/loja')}>
                 {t('settings.apps.connect')}
-              </Botao>
+              </Button>
             </li>
           ))}
         </ul>
@@ -414,7 +414,7 @@ function AcessoDosAgentes() {
               {conexoes.map((c) => (
                 <th key={c.id} scope="col">
                   <span className="matriz-app">
-                    <IconeApp app={c.app} nome={c.nome} tamanho={22} />
+                    <AppIcon app={c.app} nome={c.nome} tamanho={22} />
                     {c.nome}
                   </span>
                 </th>
@@ -437,7 +437,7 @@ function AcessoDosAgentes() {
                   const v = a.acessos[chaveDe(c)] ?? 'nenhum'
                   return (
                     <td key={c.id} className={`acesso-${v}`}>
-                      <Escolha<Access>
+                      <Choice<Access>
                         rotulo={t('settings.apps.access.cell', { agente: a.nome, app: c.nome })}
                         tamanho="p"
                         variante="fantasma"
@@ -461,7 +461,7 @@ export function Voltar({ voltar, texto }: { voltar: () => void; texto?: string }
   const { t } = useT()
   return (
     <button type="button" className="link-voltar" onClick={voltar}>
-      <Icone nome="esquerda" tamanho={14} /> {texto ?? t('settings.apps.title')}
+      <Icon nome="esquerda" tamanho={14} /> {texto ?? t('settings.apps.title')}
     </button>
   )
 }
@@ -495,7 +495,7 @@ function Loja({ voltar }: { voltar: () => void }) {
         <h2>{t('settings.apps.store.title')}</h2>
         <span className="espaco" />
         <label className="busca-loja">
-          <Icone nome="busca" tamanho={14} />
+          <Icon nome="busca" tamanho={14} />
           <input
             aria-label={t('settings.apps.store.searchLabel')}
             placeholder={t('settings.apps.store.searchPlaceholder')}
@@ -539,13 +539,13 @@ function Loja({ voltar }: { voltar: () => void }) {
                 style={{ '--cor-app': a.cor } as never}
                 onClick={() => abre(a.id)}
               >
-                <IconeApp app={a.id} nome={a.nome} tamanho={i === 0 ? 56 : 40} />
+                <AppIcon app={a.id} nome={a.nome} tamanho={i === 0 ? 56 : 40} />
                 <span className="item-textos">
                   <strong>{a.nome}</strong>
                   <span className="item-sub">{a.descricao}</span>
                 </span>
                 {conexoes.some((c) => c.app === a.id && !semTerminar(c)) && (
-                  <Etiqueta papel="pronto">{t('settings.apps.store.badge')}</Etiqueta>
+                  <Label papel="pronto">{t('settings.apps.store.badge')}</Label>
                 )}
               </button>
             ))}
@@ -574,12 +574,12 @@ function Loja({ voltar }: { voltar: () => void }) {
 
       <section className="grupo-apps">
         <button type="button" className="linha-app" onClick={() => setConectar('mcp')}>
-          <IconeApp app="mcp" nome="MCP" />
+          <AppIcon app="mcp" nome="MCP" />
           <span className="item-textos">
             <span className="item-nome">{t('settings.apps.store.customMcp')}</span>
             <span className="item-sub">{t('settings.apps.store.customMcpHint')}</span>
           </span>
-          <Icone nome="direita" tamanho={16} />
+          <Icon nome="direita" tamanho={16} />
         </button>
       </section>
       {conectar && <ConectarApp app={conectar} fecha={() => setConectar(null)} />}
@@ -599,7 +599,7 @@ function ListaLoja({ apps, abre }: { apps: string[]; abre: (app: string) => void
         return (
           <li key={a.id}>
             <button type="button" className="linha-app" onClick={() => abre(a.id)}>
-              <IconeApp app={a.id} nome={a.nome} />
+              <AppIcon app={a.id} nome={a.nome} />
               <span className="item-textos">
                 <span className="item-nome">
                   {a.nome}{' '}
@@ -612,7 +612,7 @@ function ListaLoja({ apps, abre }: { apps: string[]; abre: (app: string) => void
               {conectado && (
                 <span className="papel-texto-pronto pequeno">{t('settings.apps.store.connectedLabel')}</span>
               )}
-              <Icone nome="direita" tamanho={16} />
+              <Icon nome="direita" tamanho={16} />
             </button>
           </li>
         )

@@ -1,8 +1,8 @@
-import { MARCAS_SVG, type Marca } from './marcas'
+import { type Mark, SVG_MARKS } from './marks'
 
-const si = MARCAS_SVG
+const si = SVG_MARKS
 
-const MARCAS: Record<string, Marca> = {
+const MARKS: Record<string, Mark> = {
   github: si.github,
   notion: si.notion,
   linear: si.linear,
@@ -40,9 +40,9 @@ const MARCAS: Record<string, Marca> = {
   openrouter: si.openrouter,
 }
 
-export const temLogo = (id: string) => id in MARCAS
+export const hasLogo = (id: string) => id in MARKS
 
-function escura(hex: string) {
+function dark(hex: string) {
   const n = Number.parseInt(hex, 16)
   const r = (n >> 16) & 255
   const g = (n >> 8) & 255
@@ -51,7 +51,7 @@ function escura(hex: string) {
 }
 
 export function Logo({ id, tamanho = 18 }: { id: string; tamanho?: number }) {
-  const m = MARCAS[id]
+  const m = MARKS[id]
   if (!m) return null
   return (
     <svg
@@ -60,7 +60,7 @@ export function Logo({ id, tamanho = 18 }: { id: string; tamanho?: number }) {
       viewBox="0 0 24 24"
       width={tamanho}
       height={tamanho}
-      fill={escura(m.hex) ? 'currentColor' : `#${m.hex}`}
+      fill={dark(m.hex) ? 'currentColor' : `#${m.hex}`}
     >
       <path d={m.path} />
     </svg>

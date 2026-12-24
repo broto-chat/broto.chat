@@ -1,8 +1,8 @@
 import type { Agent, Skill } from '@broto/types'
 import { useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { CartaoComPonteiro } from '../../primitivas/CartaoComPonteiro'
-import { Icone } from '../../primitivas/Icone'
+import { CardWithPointer } from '../../primitivas/CardWithPointer'
+import { Icon } from '../../primitivas/Icon'
 import { sugestoesPara } from './sugestoes'
 
 export function VazioConversa({
@@ -18,7 +18,7 @@ export function VazioConversa({
 }) {
   const { t } = useT()
   return (
-    <CartaoComPonteiro agente={agente} className="vazio-agente">
+    <CardWithPointer agente={agente} className="vazio-agente">
       <Broto
         cor={agente.cor}
         estado={agente.estado}
@@ -48,10 +48,10 @@ export function VazioConversa({
           .slice(0, 2)
           .map((h) => (
             <button key={h.id} type="button" className="sugestao" onClick={() => envia(`/${h.nome}`)}>
-              <Icone nome="raio" tamanho={12} /> /{h.nome}
+              <Icon nome="raio" tamanho={12} /> /{h.nome}
             </button>
           ))}
       </div>
-    </CartaoComPonteiro>
+    </CardWithPointer>
   )
 }

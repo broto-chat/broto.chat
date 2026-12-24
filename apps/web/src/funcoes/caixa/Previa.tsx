@@ -9,11 +9,11 @@ import { ProposalCard } from '../../comum/Management'
 import { InboxAction } from '../../comum/OtherPlaceQuestions'
 import { FormScreenHelp } from '../../comum/ScreenHelp'
 import { Texto } from '../../comum/TextBlock'
-import { useCarrega } from '../../ganchos/carga'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
+import { useLoad } from '../../ganchos/load'
+import { useWhenChange } from '../../ganchos/whenChange'
 import { Broto } from '../../primitivas/Broto'
-import { iniciais } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { initial } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Aprovar } from './Caixa'
 import type { ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, frase } from './itens'
@@ -53,7 +53,7 @@ export function Previa({
         {ag ? (
           <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={44} />
         ) : (
-          <span className="avatar-pessoa">{iniciais(item.autor)}</span>
+          <span className="avatar-pessoa">{initial(item.autor)}</span>
         )}
         <div className="cxa-previa-quem">
           <strong>
@@ -71,7 +71,7 @@ export function Previa({
         )}
         <button type="button" className="cxa-botao contorno" onClick={abre}>
           {item.semConta ? t('inbox.connectAi') : rotuloAbrir}
-          <Icone nome="seta" tamanho={14} />
+          <Icon nome="seta" tamanho={14} />
         </button>
       </header>
       {item.tipo === 'proposta' ? (
@@ -114,7 +114,7 @@ export function Previa({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Icone nome="arquivo" tamanho={15} /> {t('inbox.preview.viewFile')}
+                  <Icon nome="arquivo" tamanho={15} /> {t('inbox.preview.viewFile')}
                 </a>
               )}
             </>
@@ -165,7 +165,7 @@ function DeOndeVeio({
   const ws = useEstado((e) => e.ws) as string
   const agentes = useEstado((e) => e.painel?.agentes) ?? []
   const [achadas, setAchadas] = useState<{ chave: string; mensagens: Message[] } | null>(null)
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .mensagens(ws, conversaId, threadId ?? undefined)
@@ -214,7 +214,7 @@ function Responder({
   const [resposta, setResposta] = useState('')
   const [enviado, setEnviado] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
-  useQuandoMuda([conversaId, threadId], () => {
+  useWhenChange([conversaId, threadId], () => {
     setResposta('')
     setEnviado(false)
   })
@@ -248,7 +248,7 @@ function Responder({
           aria-label={t('inbox.preview.reply')}
           disabled={!resposta.trim()}
         >
-          <Icone nome="enviar" tamanho={18} />
+          <Icon nome="enviar" tamanho={18} />
         </button>
       </form>
       {enviado && <output className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</output>}

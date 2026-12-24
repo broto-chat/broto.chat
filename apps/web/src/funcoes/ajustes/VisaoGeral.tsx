@@ -4,10 +4,10 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Botao, hora } from '../../primitivas/base'
-import { dinheiro } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Button, baseHour } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { dinheiro } from '../../primitivas/People'
 import { useAtualizacaoServidor } from './servidor/Atualizacao'
 
 interface Passo {
@@ -34,11 +34,11 @@ export function VisaoGeral() {
   const ws = painel?.workspace.id
   const podeContas = painel?.permissoes.includes('chaves.ia') ?? false
   const donoDoServidor = !!servidor && servidor.modo !== 'nenhum'
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws || !podeContas) return
     api.contasIa(ws).then(setContas, () => setContas(null))
   }, [ws, podeContas])
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws || !donoDoServidor) return
     api.saudeServidor(ws).then(setSaude, () => setSaude(null))
   }, [ws, donoDoServidor])
@@ -106,16 +106,16 @@ export function VisaoGeral() {
             {passos.map((p) => (
               <li key={p.id} className={p.feito ? 'feito' : ''}>
                 <span className="passo-marca" aria-hidden="true">
-                  {p.feito ? <Icone nome="ok" tamanho={13} /> : null}
+                  {p.feito ? <Icon nome="ok" tamanho={13} /> : null}
                 </span>
                 <span className="passo-texto">
                   <strong>{p.titulo}</strong>
                   <span className="discreto">{p.texto}</span>
                 </span>
                 {!p.feito && (
-                  <Botao pequeno onClick={() => ir(p.onde)}>
+                  <Button pequeno onClick={() => ir(p.onde)}>
                     {t('settings.overview.do')}
-                  </Botao>
+                  </Button>
                 )}
               </li>
             ))}
@@ -160,7 +160,7 @@ export function VisaoGeral() {
                       ? t('settings.overview.accounts.lineUntil', {
                           apelido: c.apelido,
                           problema,
-                          hora: hora(c.limiteAte),
+                          hora: baseHour(c.limiteAte),
                         })
                       : t('settings.overview.accounts.line', { apelido: c.apelido, problema })
                   })

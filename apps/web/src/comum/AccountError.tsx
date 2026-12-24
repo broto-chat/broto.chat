@@ -1,8 +1,8 @@
 import { go } from '../cliente/route'
 import { useEstado } from '../cliente/store'
-import { acaoDoErro, textoDoErro } from '../primitivas/acaoDoErro'
-import { Botao } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { Button } from '../primitivas/base'
+import { errorAction, errorText } from '../primitivas/errorAction'
+import { Icon } from '../primitivas/Icon'
 
 export function AccountError({
   texto,
@@ -14,15 +14,15 @@ export function AccountError({
   compacto?: boolean
 }) {
   const ws = useEstado((e) => e.ws) as string
-  const action = acaoDoErro(codigo)
+  const action = errorAction(codigo)
   return (
     <div className={`${compacto ? 'bolha-erro' : 'cartao-erro'} erro-conta`} role="alert">
-      <Icone nome="aviso" tamanho={compacto ? 14 : 16} />
-      <span className="erro-conta-texto">{textoDoErro(texto, codigo)}</span>
+      <Icon nome="aviso" tamanho={compacto ? 14 : 16} />
+      <span className="erro-conta-texto">{errorText(texto, codigo)}</span>
       {action && (
-        <Botao pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+        <Button pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
           {action.rotulo}
-        </Botao>
+        </Button>
       )}
     </div>
   )

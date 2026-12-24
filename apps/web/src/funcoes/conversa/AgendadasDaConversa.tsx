@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, type Scheduled } from '../../cliente/api'
 import { currentLanguage, t, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Icon } from '../../primitivas/Icon'
 
 const quandoSai = (ts: number) => {
   const dia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -35,7 +35,7 @@ export function AgendadasDaConversa({
 }) {
   const { t } = useT()
   const [lista, setLista] = useState<Scheduled[]>([])
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .agendadas(ws)
@@ -57,7 +57,7 @@ export function AgendadasDaConversa({
     <ul className="agendadas" aria-label={t('chat.scheduled.label')}>
       {daqui.map((a) => (
         <li key={a.id} className={`agendada ${a.estado}`}>
-          <Icone nome={a.estado === 'failed' ? 'aviso' : 'relogio'} tamanho={13} />
+          <Icon nome={a.estado === 'failed' ? 'aviso' : 'relogio'} tamanho={13} />
           <span className="agendada-quando">
             {a.estado === 'failed'
               ? t('chat.scheduled.failed', { motivo: a.motivo ?? t('chat.scheduled.error') })

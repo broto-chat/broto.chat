@@ -4,7 +4,7 @@ import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, Etiqueta, quando } from '../../../primitivas/base'
+import { Button, Label, when } from '../../../primitivas/base'
 import { type Autor, ChipTipo, type Vista, Voltar } from './comum'
 import { Diferenca } from './Editor'
 
@@ -62,13 +62,13 @@ export function Revisar({
               <li key={n.id} className="cerebro-cartao">
                 <div className="linha">
                   <ChipTipo tipo={tp} />
-                  <Etiqueta papel={sugerida ? 'ia' : 'atencao'}>
+                  <Label papel={sugerida ? 'ia' : 'atencao'}>
                     {sugerida ? t('library.review.newNote') : t('library.brain.change')}
-                  </Etiqueta>
+                  </Label>
                   <span className="espaco" />
                   <span className="discreto pequeno">
                     {quem?.nome ?? t('library.review.anAgent')} ·{' '}
-                    {quando(sugerida ? n.criadoEm : (n.proposta?.em ?? n.criadoEm))}
+                    {when(sugerida ? n.criadoEm : (n.proposta?.em ?? n.criadoEm))}
                   </span>
                 </div>
                 <button type="button" className="cerebro-cartao-titulo" onClick={() => abre(n)}>
@@ -82,25 +82,25 @@ export function Revisar({
                   />
                 )}
                 <div className="linha">
-                  <Botao
+                  <Button
                     pequeno
                     tipo="principal"
                     onClick={() => age(() => api.revisaNota(ws, n.id, 'aceitar'))}
                   >
                     {t('library.review.accept')}
-                  </Botao>
+                  </Button>
                   {sugerida && (
-                    <Botao pequeno tipo="secundario" icone="lapis" onClick={() => edita(n)}>
+                    <Button pequeno tipo="secundario" icone="lapis" onClick={() => edita(n)}>
                       {t('library.review.editFirst')}
-                    </Botao>
+                    </Button>
                   )}
-                  <Botao
+                  <Button
                     pequeno
                     tipo="fantasma"
                     onClick={() => age(() => api.revisaNota(ws, n.id, 'descartar'))}
                   >
                     {t('library.review.discard')}
-                  </Botao>
+                  </Button>
                 </div>
               </li>
             )

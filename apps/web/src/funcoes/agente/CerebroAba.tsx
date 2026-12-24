@@ -5,10 +5,10 @@ import type { ProvidersWithCodex } from '../../cliente/codex'
 import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { modelName } from '../../comum/Model'
-import { useCarrega } from '../../ganchos/carga'
-import { Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Salvar, useSalva } from './comum'
 
 export function CerebroAba({ agente }: { agente: Ag }) {
@@ -18,7 +18,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
   const [prov, setProv] = useState<Providers | null>(null)
   const [contas, setContas] = useState<AiAccount[]>([])
   const { salva, estado } = useSalva(agente)
-  useCarrega(() => {
+  useLoad(() => {
     api
       .provedores(ws)
       .then(setProv)
@@ -90,7 +90,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                   </small>
                 </span>
                 <span className="pf-marca" aria-hidden="true">
-                  {agente.provedor === p.id && <Icone nome="ok" tamanho={12} />}
+                  {agente.provedor === p.id && <Icon nome="ok" tamanho={12} />}
                 </span>
               </button>
             ))}
@@ -105,7 +105,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
               <span className="pf-item-textos">
                 <span>{t('agent.brain.model')}</span>
               </span>
-              <Escolha
+              <Choice
                 rotulo={t('agent.brain.model')}
                 valor={agente.modelo}
                 opcoes={[...new Set([agente.modelo, ...modelos(agente.provedor)])].map((m) => ({
@@ -121,7 +121,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                 <span>{t('agent.brain.effort')}</span>
                 <small>{t('agent.brain.effortHint')}</small>
               </span>
-              <Segmentado
+              <Segmented
                 rotulo={t('agent.brain.effort')}
                 valor={agente.esforco}
                 opcoes={[
@@ -138,7 +138,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                   <span>{t('agent.brain.account.title')}</span>
                   <small>{t('agent.brain.account.short')}</small>
                 </span>
-                <Escolha
+                <Choice
                   rotulo={t('agent.brain.account.title')}
                   valor={agente.contaIaId ?? ''}
                   opcoes={[
@@ -166,7 +166,7 @@ export function CerebroAba({ agente }: { agente: Ag }) {
                   })}
                 </small>
               </span>
-              <Escolha
+              <Choice
                 rotulo={t('agent.brain.backup.title')}
                 valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
                 opcoes={[

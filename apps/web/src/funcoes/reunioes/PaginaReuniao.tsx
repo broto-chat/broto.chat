@@ -11,17 +11,17 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useAvisos } from '../../ganchos/avisos'
-import { useCarrega } from '../../ganchos/carga'
-import { useAlturaDoTexto, useRolaAte, useSegueOFim } from '../../ganchos/dom'
-import { useDepois } from '../../ganchos/tempo'
-import { avisa } from '../../primitivas/Avisos'
-import { Botao, BotaoIcone, hora, Segmentado } from '../../primitivas/base'
-import { Esqueleto, Falha } from '../../primitivas/Estados'
-import { relogio } from '../../primitivas/gravador'
-import { Icone } from '../../primitivas/Icone'
+import { useFollowEnd, useScrollUntil, useTextHeight } from '../../ganchos/dom'
+import { useLoad } from '../../ganchos/load'
+import { useNotices } from '../../ganchos/notices'
+import { useAfter } from '../../ganchos/time'
+import { Button, baseHour, IconButton, Segmented } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
-import { Confirma } from '../../primitivas/Modal'
+import { Confirm } from '../../primitivas/Modal'
+import { noticesNotify } from '../../primitivas/Notices'
+import { clock } from '../../primitivas/recorder'
+import { Failure, Skeleton } from '../../primitivas/States'
 import {
   continuaReuniao,
   type GravacaoReuniao,
@@ -84,7 +84,7 @@ function PilulaGravando({
           onClick={alternaTranscricao}
         >
           <Ondas nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
-          <span className="pilula-tempo">{relogio(g.decorrido)}</span>
+          <span className="pilula-tempo">{clock(g.decorrido)}</span>
         </button>
         {g.pendentes > 0 && <span className="pilula-pendentes">{t('meetings.page.transcribing')}</span>}
         <button
@@ -116,14 +116,14 @@ function PainelTranscricao({
   const { t } = useT()
   const lista = useRef<HTMLDivElement>(null)
   const total = trechos.length
-  useRolaAte(
+  useScrollUntil(
     () => (foco ? lista.current?.querySelector(`[data-trecho="${CSS.escape(foco)}"]`) : null),
     [foco],
     {
       block: 'center',
     },
   )
-  useSegueOFim(lista, total)
+  useFollowEnd(lista, total)
   return (
     <aside className="painel-transcricao" aria-label={t('meetings.transcript.title')}>
       <header>
@@ -134,7 +134,7 @@ function PainelTranscricao({
           </span>
         )}
         <span className="espaco" />
-        <BotaoIcone icone="x" rotulo={t('meetings.transcript.close')} onClick={fecha} />
+        <IconButton icone="x" rotulo={t('meetings.transcript.close')} onClick={fecha} />
       </header>
       <div className="falas" ref={lista}>
         {!total ? (
@@ -153,7 +153,7 @@ function PainelTranscricao({
               >
                 {(novo || foco === tr.id) && (
                   <span className="fala-quem">
-                    {tr.quem === 'eu' ? nome : t('meetings.transcript.others')} · {relogio(tr.inicioMs)}
+                    {tr.quem === 'eu' ? nome : t('meetings.transcript.others')} · {clock(tr.inicioMs)}
                   </span>
                 )}
                 <p>{tr.texto}</p>
@@ -171,18 +171,18 @@ function Notas({ ws, r, gravando }: { ws: string; r: Meeting; gravando: boolean 
   const [texto, setTexto] = useState(r.notas)
   const salvo = useRef(r.notas)
   const ref = useRef<HTMLTextAreaElement>(null)
-  useDepois(
+  useAfter(
     () => {
       if (texto === salvo.current) return
       salvo.current = texto
       api
         .mudaReuniao(ws, r.id, { notas: texto })
-        .catch(() => avisa(t('meetings.notes.saveFailed'), { erro: true }))
+        .catch(() => noticesNotify(t('meetings.notes.saveFailed'), { erro: true }))
     },
     800,
     [texto, ws, r.id],
   )
-  useAlturaDoTexto(ref, texto.split('\n').length)
+  useTextHeight(ref, texto.split('\n').length)
   return (
     <textarea
       ref={ref}
@@ -248,17 +248,16 @@ function NotasDaIa({
               <button
                 type="button"
                 className={`ver-fonte ${b.citada ? 'citada' : ''}`}
-                aria-label={t('meetings.transcript.seeSource', { time: relogio(b.fonte.inicioMs) })}
+                aria-label={t('meetings.transcript.seeSource', { time: clock(b.fonte.inicioMs) })}
                 onClick={() => b.fonte && abreFonte(b.fonte)}
               >
-                {b.citada ? relogio(b.fonte.inicioMs) : <Icone nome="conversa" tamanho={12} />}
+                {b.citada ? clock(b.fonte.inicioMs) : <Icon nome="conversa" tamanho={12} />}
               </button>
             )}
             {b.fonte && (
               <span className="fonte-da-linha" role="tooltip">
                 <span className="fala-quem">
-                  {b.fonte.quem === 'eu' ? nome : t('meetings.transcript.others')} ·{' '}
-                  {relogio(b.fonte.inicioMs)}
+                  {b.fonte.quem === 'eu' ? nome : t('meetings.transcript.others')} · {clock(b.fonte.inicioMs)}
                 </span>
                 “{b.fonte.texto}”
               </span>
@@ -291,7 +290,7 @@ export function PaginaReuniao({ id }: { id: string }) {
   const [corrigindo, setCorrigindo] = useState(false)
   const [foco, setFoco] = useState<string | null>(null)
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .reuniao(ws, id)
@@ -305,7 +304,7 @@ export function PaginaReuniao({ id }: { id: string }) {
         .catch(() => setFalhou(true)),
     [ws, id],
   )
-  useAvisos((a) => {
+  useNotices((a) => {
     if (a.tipo === 'reuniao' && a.reuniao.id === id) {
       if (a.removida) return go(`/w/${ws}/reunioes`)
       setR(a.reuniao)
@@ -325,8 +324,8 @@ export function PaginaReuniao({ id }: { id: string }) {
       setRefazendo(false)
       if (a.trechos) {
         setTrechos(a.trechos)
-        avisa(t('meetings.transcript.redone'))
-      } else avisa(a.motivo ?? t('meetings.transcript.kept'), { erro: true })
+        noticesNotify(t('meetings.transcript.redone'))
+      } else noticesNotify(a.motivo ?? t('meetings.transcript.kept'), { erro: true })
     }
     if (a.tipo === 'reuniao-trecho' && a.reuniaoId === id)
       setTrechos((ts) =>
@@ -340,13 +339,13 @@ export function PaginaReuniao({ id }: { id: string }) {
 
   if (falhou)
     return (
-      <Falha
+      <Failure
         titulo={t('meetings.page.notFound.title')}
         texto={t('meetings.page.notFound.text')}
         aoTentar={() => go(`/w/${ws}/reunioes`)}
       />
     )
-  if (!r) return <Esqueleto linhas={6} />
+  if (!r) return <Skeleton linhas={6} />
 
   const aqui = gravacao?.reuniaoId === r.id ? gravacao : null
   const gravando = r.estado === 'recording'
@@ -355,10 +354,10 @@ export function PaginaReuniao({ id }: { id: string }) {
     if (!novo || novo === r.titulo) return setTitulo(r.titulo)
     api
       .mudaReuniao(ws, r.id, { titulo: novo })
-      .then(setR, () => avisa(t('meetings.page.titleSaveFailed'), { erro: true }))
+      .then(setR, () => noticesNotify(t('meetings.page.titleSaveFailed'), { erro: true }))
   }
   const refaz = (modelo?: MeetingModel) =>
-    api.resumeReuniao(ws, r.id, modelo).then(setR, (e) => avisa((e as Error).message, { erro: true }))
+    api.resumeReuniao(ws, r.id, modelo).then(setR, (e) => noticesNotify((e as Error).message, { erro: true }))
   const textoParaFora = `**${r.titulo}**\n\n${r.resumo ?? r.notas}`
   const destinos = [...(conversas ?? [])]
     .filter((c) => !c.arquivada)
@@ -385,8 +384,8 @@ export function PaginaReuniao({ id }: { id: string }) {
                   icone: 'copiar',
                   faz: () =>
                     void navigator.clipboard.writeText(`# ${r.titulo}\n\n${r.resumo ?? r.notas}`).then(
-                      () => avisa(t('meetings.page.notesCopied')),
-                      () => avisa(t('meetings.copyFailed'), { erro: true }),
+                      () => noticesNotify(t('meetings.page.notesCopied')),
+                      () => noticesNotify(t('meetings.copyFailed'), { erro: true }),
                     ),
                 },
                 ...destinos.map((c, i) => ({
@@ -396,10 +395,10 @@ export function PaginaReuniao({ id }: { id: string }) {
                   faz: () =>
                     void api.envia(ws, c.id, textoParaFora).then(
                       () =>
-                        avisa(
+                        noticesNotify(
                           t('meetings.page.sentTo', { name: `${c.tipo === 'channel' ? '#' : ''}${c.nome}` }),
                         ),
-                      (e) => avisa((e as Error).message, { erro: true }),
+                      (e) => noticesNotify((e as Error).message, { erro: true }),
                     ),
                 })),
               ]}
@@ -418,10 +417,10 @@ export function PaginaReuniao({ id }: { id: string }) {
                           if (refazendo) return
                           setRefazendo(true)
                           api.retranscreveReuniao(ws, r.id).then(
-                            () => avisa(t('meetings.page.redoingWithAudio')),
+                            () => noticesNotify(t('meetings.page.redoingWithAudio')),
                             (e) => {
                               setRefazendo(false)
-                              avisa((e as Error).message, { erro: true })
+                              noticesNotify((e as Error).message, { erro: true })
                             },
                           )
                         },
@@ -454,8 +453,8 @@ export function PaginaReuniao({ id }: { id: string }) {
         />
         <div className="reuniao-meta">
           <span className="meta-chip">
-            <Icone nome="calendario" tamanho={13} />
-            {dia(r.inicio)}, {hora(r.inicio)}
+            <Icon nome="calendario" tamanho={13} />
+            {dia(r.inicio)}, {baseHour(r.inicio)}
             {r.fim ? ` · ${minutos(r.fim - r.inicio)}` : ''}
           </span>
           {participantes.length > 0 && (
@@ -476,7 +475,7 @@ export function PaginaReuniao({ id }: { id: string }) {
           )}
           {r.evento?.link && (
             <a className="meta-chip" href={r.evento.link} target="_blank" rel="noopener noreferrer">
-              <Icone nome="link" tamanho={13} />
+              <Icon nome="link" tamanho={13} />
               {hostDo(r.evento.link)}
             </a>
           )}
@@ -487,27 +486,27 @@ export function PaginaReuniao({ id }: { id: string }) {
             {!aqui && (
               <div className="reuniao-parada">
                 <span>{t('meetings.page.stalled')}</span>
-                <Botao
+                <Button
                   pequeno
                   icone="mic"
                   disabled={Boolean(gravacao)}
                   onClick={() =>
-                    continuaReuniao(ws, r).catch((e) => avisa((e as Error).message, { erro: true }))
+                    continuaReuniao(ws, r).catch((e) => noticesNotify((e as Error).message, { erro: true }))
                   }
                 >
                   {t('meetings.page.resume')}
-                </Botao>
-                <Botao
+                </Button>
+                <Button
                   pequeno
                   onClick={async () => {
                     if (await sobraGuardado(r.id)) return
                     api
                       .terminaReuniao(ws, r.id)
-                      .then(setR, (e) => avisa((e as Error).message, { erro: true }))
+                      .then(setR, (e) => noticesNotify((e as Error).message, { erro: true }))
                   }}
                 >
                   {t('meetings.page.finishAndWrite')}
-                </Botao>
+                </Button>
               </div>
             )}
             <Notas ws={ws} r={r} gravando />
@@ -515,7 +514,7 @@ export function PaginaReuniao({ id }: { id: string }) {
         ) : (
           <>
             <div className="vista-notas">
-              <Segmentado
+              <Segmented
                 rotulo={t('meetings.page.whichNotes')}
                 valor={vista}
                 muda={setVista}
@@ -531,7 +530,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                     rotulo={t('meetings.page.template')}
                     gatilho={
                       <span className="modelo-gatilho">
-                        {modelo?.nome} <Icone nome="baixo" tamanho={12} />
+                        {modelo?.nome} <Icon nome="baixo" tamanho={12} />
                       </span>
                     }
                     itens={MEETING_MODELS.map((m) => ({
@@ -540,13 +539,13 @@ export function PaginaReuniao({ id }: { id: string }) {
                     }))}
                   />
                   {r.resumo && (
-                    <BotaoIcone
+                    <IconButton
                       icone="lapis"
                       rotulo={t('meetings.page.editAi')}
                       onClick={() => setEditando(r.resumo ?? '')}
                     />
                   )}
-                  <BotaoIcone
+                  <IconButton
                     icone="reiniciar"
                     rotulo={t('meetings.page.rewrite')}
                     onClick={() => void refaz()}
@@ -570,7 +569,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                   aria-label={t('meetings.page.aiNotes')}
                 />
                 <div className="linha">
-                  <Botao
+                  <Button
                     tipo="principal"
                     pequeno
                     onClick={() =>
@@ -581,10 +580,10 @@ export function PaginaReuniao({ id }: { id: string }) {
                     }
                   >
                     {t('meetings.page.save')}
-                  </Botao>
-                  <Botao pequeno onClick={() => setEditando(null)}>
+                  </Button>
+                  <Button pequeno onClick={() => setEditando(null)}>
                     {t('meetings.page.cancel')}
-                  </Botao>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -592,9 +591,9 @@ export function PaginaReuniao({ id }: { id: string }) {
                 {r.estado === 'failed' && (
                   <div className="reuniao-parada">
                     <span>{r.erro ?? t('meetings.page.aiFailed')}</span>
-                    <Botao pequeno onClick={() => void refaz()}>
+                    <Button pequeno onClick={() => void refaz()}>
                       {t('meetings.page.retry')}
-                    </Botao>
+                    </Button>
                   </div>
                 )}
                 {r.resumo && (
@@ -625,7 +624,7 @@ export function PaginaReuniao({ id }: { id: string }) {
                   aoUsar={(v) =>
                     api
                       .mudaReuniao(ws, r.id, { resumo: v.texto })
-                      .then(setR, (e) => avisa((e as Error).message, { erro: true }))
+                      .then(setR, (e) => noticesNotify((e as Error).message, { erro: true }))
                   }
                 />
                 <MudarNotas
@@ -635,9 +634,9 @@ export function PaginaReuniao({ id }: { id: string }) {
                     api.mudaReuniao(ws, r.id, { resumo: texto }).then(
                       (n) => {
                         setR(n)
-                        avisa(t('meetings.page.updated'))
+                        noticesNotify(t('meetings.page.updated'))
                       },
-                      (e) => avisa((e as Error).message, { erro: true }),
+                      (e) => noticesNotify((e as Error).message, { erro: true }),
                     )
                   }
                 />
@@ -699,7 +698,7 @@ export function PaginaReuniao({ id }: { id: string }) {
         />
       )}
       {apagando && (
-        <Confirma
+        <Confirm
           titulo={t('meetings.page.deleteConfirm.title')}
           texto={t('meetings.page.deleteConfirm.text')}
           acao={t('meetings.page.deleteConfirm.action')}

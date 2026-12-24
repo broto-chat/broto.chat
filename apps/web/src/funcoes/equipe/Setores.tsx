@@ -7,17 +7,17 @@ import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { TimePorModelo, usePodeMontarTime } from '../../comum/TimePorModelo'
 import { changeInBatch, manage, mergeNames } from '../../comum/team'
-import { useCarrega } from '../../ganchos/carga'
-import { Efeito, EscolheModo, Regras, Temporario } from '../../primitivas/Autonomia'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { useLoad } from '../../ganchos/load'
+import { ChooseMode, Effect, Rules, Temporary } from '../../primitivas/Autonomy'
 import { Broto } from '../../primitivas/Broto'
-import { Botao } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { EscolheCor } from '../../primitivas/EscolheCor'
-import { AvatarPessoa, MarcaSetor, opcoesAgentesMini, opcoesPessoas } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
+import { Button } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { ChooseColor } from '../../primitivas/ChooseColor'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
-import { Confirma, Modal } from '../../primitivas/Modal'
+import { Confirm, Modal } from '../../primitivas/Modal'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
+import { AvatarPerson, DepartmentMark, miniAgentOptions, peopleOptions } from '../../primitivas/People'
 import { useCanaisDosAgentes } from './Lista'
 import { NovoSetor } from './ListaPessoas'
 
@@ -32,7 +32,7 @@ export function Setores() {
   const [novo, setNovo] = useState(false)
   const [modelo, setModelo] = useState(false)
   const podeMontar = usePodeMontarTime()
-  useCarrega(
+  useLoad(
     () =>
       api
         .rotinas(ws)
@@ -50,29 +50,29 @@ export function Setores() {
         <p className="discreto">{t('team.dept.intro')}</p>
         <span className="espaco" />
         {podeMontar && painel.setores.length > 0 && (
-          <Botao pequeno onClick={() => setModelo(true)}>
+          <Button pequeno onClick={() => setModelo(true)}>
             {t('team.template.use')}
-          </Botao>
+          </Button>
         )}
         {organiza && (
-          <Botao icone="mais" pequeno onClick={() => setNovo(true)}>
+          <Button icone="mais" pequeno onClick={() => setNovo(true)}>
             {t('team.newDept.title')}
-          </Botao>
+          </Button>
         )}
       </div>
       {painel.setores.length === 0 ? (
         <div className="setores-vazio">
           <span className="setores-vazio-icone">
-            <Icone nome="pilha" tamanho={22} />
+            <Icon nome="pilha" tamanho={22} />
           </span>
           <h2>{t('team.dept.emptyTitle')}</h2>
           <p className="discreto">{organiza ? t('team.dept.emptyOrg') : t('team.dept.emptyNo')}</p>
           {organiza && (
-            <Botao tipo="principal" icone="mais" onClick={() => setNovo(true)}>
+            <Button tipo="principal" icone="mais" onClick={() => setNovo(true)}>
               {t('team.dept.createFirst')}
-            </Botao>
+            </Button>
           )}
-          {podeMontar && <Botao onClick={() => setModelo(true)}>{t('team.template.use')}</Botao>}
+          {podeMontar && <Button onClick={() => setModelo(true)}>{t('team.template.use')}</Button>}
         </div>
       ) : (
         <div className="grade-setores">
@@ -116,7 +116,7 @@ function useSoltaAgente(setorId: string | null) {
         if (!a || !painel || a.setorId === setorId) return
         e.preventDefault()
         if (!manage(painel, eu, a))
-          return avisa(t('team.org.onlyOwnerDepartment', { name: a.nome }), { erro: true })
+          return noticesNotify(t('team.org.onlyOwnerDepartment', { name: a.nome }), { erro: true })
         const s = painel.setores.find((x) => x.id === setorId)
         changeInBatch([a], { setorId }, (names) =>
           s ? t('team.dept.dropMoved', { names, department: s.nome }) : t('team.dept.dropLeft', { names }),
@@ -190,9 +190,9 @@ function CartaoSetor({
     const antes = Object.fromEntries(Object.keys(d).map((k) => [k, s[k as keyof Department]]))
     try {
       await api.mudaSetor(ws, s.id, d)
-      avisa(texto, { desfazer: () => api.mudaSetor(ws, s.id, antes).then(() => {}) })
+      noticesNotify(texto, { desfazer: () => api.mudaSetor(ws, s.id, antes).then(() => {}) })
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     }
   }
   const nome = (id: string) =>
@@ -203,7 +203,7 @@ function CartaoSetor({
     const i = ids2.indexOf(s.id)
     ids2.splice(i, 1)
     ids2.splice(i + passo, 0, s.id)
-    await api.ordenaSetores(ws, ids2).catch(avisaErro)
+    await api.ordenaSetores(ws, ids2).catch(notifyError)
   }
 
   return (
@@ -214,7 +214,7 @@ function CartaoSetor({
     >
       <header className="cartao-setor-topo">
         <span className="setor-icone">
-          <MarcaSetor setor={s} tamanho={12} />
+          <DepartmentMark setor={s} tamanho={12} />
         </span>
         <div className="cartao-setor-titulo">
           <h2>{s.nome}</h2>
@@ -260,7 +260,7 @@ function CartaoSetor({
           <dt>{t('team.list.col.owner')}</dt>
           <dd>
             {posso ? (
-              <Escolha
+              <Choice
                 rotulo={t('team.dept.ownerLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.responsavelId ?? ''}
@@ -272,7 +272,7 @@ function CartaoSetor({
                       : t('team.dept.ownerNone', { name: s.nome }),
                   )
                 }
-                opcoes={opcoesPessoas(painel.membros, eu, [{ valor: '', rotulo: t('team.dept.nobody') }])}
+                opcoes={peopleOptions(painel.membros, eu, [{ valor: '', rotulo: t('team.dept.nobody') }])}
               />
             ) : (
               <span>{s.responsavelId ? nome(s.responsavelId) : t('team.dept.nobody')}</span>
@@ -283,7 +283,7 @@ function CartaoSetor({
           <dt>{t('team.dept.substitute')}</dt>
           <dd>
             {posso ? (
-              <Escolha
+              <Choice
                 rotulo={t('team.dept.substituteLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.substitutoId ?? ''}
@@ -295,7 +295,7 @@ function CartaoSetor({
                       : t('team.dept.substituteNone', { name: s.nome }),
                   )
                 }
-                opcoes={opcoesPessoas(
+                opcoes={peopleOptions(
                   painel.membros.filter((m) => m.id !== s.responsavelId),
                   eu,
                   [{ valor: '', rotulo: t('team.dept.nobody') }],
@@ -310,12 +310,12 @@ function CartaoSetor({
           <dt>
             {t('team.dept.supervisor')}
             <span className="dica-mini" data-dica={t('team.dept.supervisorTip')}>
-              <Icone nome="ajuda" tamanho={12} />
+              <Icon nome="ajuda" tamanho={12} />
             </span>
           </dt>
           <dd>
             {posso ? (
-              <Escolha
+              <Choice
                 rotulo={t('team.dept.supervisorLabel', { name: s.nome })}
                 tamanho="p"
                 valor={s.supervisorId ?? ''}
@@ -331,7 +331,7 @@ function CartaoSetor({
                       : t('team.dept.supervisorNone', { department: s.nome }),
                   )
                 }}
-                opcoes={opcoesAgentesMini(agentes, [{ valor: '', rotulo: t('team.dept.none') }])}
+                opcoes={miniAgentOptions(agentes, [{ valor: '', rotulo: t('team.dept.none') }])}
               />
             ) : (
               <span>{painel.agentes.find((a) => a.id === s.supervisorId)?.nome ?? t('team.dept.none')}</span>
@@ -342,7 +342,7 @@ function CartaoSetor({
           <dt>
             {t('team.dept.autonomy')}
             <span className="dica-mini" data-dica={t('team.dept.autonomyTip')}>
-              <Icone nome="ajuda" tamanho={12} />
+              <Icon nome="ajuda" tamanho={12} />
             </span>
           </dt>
           <dd className="linha">
@@ -370,7 +370,7 @@ function CartaoSetor({
             {pessoas.length ? (
               pessoas.map((m) => (
                 <span key={m.id} className="chip-pessoa">
-                  <AvatarPessoa nome={m.nome} tamanho={16} /> {m.id === eu ? t('team.map.you') : m.nome}
+                  <AvatarPerson nome={m.nome} tamanho={16} /> {m.id === eu ? t('team.map.you') : m.nome}
                 </span>
               ))
             ) : (
@@ -404,7 +404,7 @@ function CartaoSetor({
               <ul className="rotinas-setor">
                 {(todasRotinas ? suas : suas.slice(0, 3)).map((r) => (
                   <li key={r.id}>
-                    <Icone nome="relogio" tamanho={12} /> {r.nome}{' '}
+                    <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
                     <span className="discreto">· {r.descricao}</span>
                   </li>
                 ))}
@@ -433,17 +433,17 @@ function CartaoSetor({
         <footer className="cartao-setor-lacunas">
           {!s.responsavelId && (
             <p>
-              <Icone nome="aviso" tamanho={13} /> {t('team.dept.gapOwner')}
+              <Icon nome="aviso" tamanho={13} /> {t('team.dept.gapOwner')}
             </p>
           )}
           {s.responsavelId && !s.substitutoId && (
             <p>
-              <Icone nome="aviso" tamanho={13} /> {t('team.dept.gapSubstitute')}
+              <Icon nome="aviso" tamanho={13} /> {t('team.dept.gapSubstitute')}
             </p>
           )}
           {semSupervisor.length > 0 && (
             <p>
-              <Icone nome="aviso" tamanho={13} />{' '}
+              <Icon nome="aviso" tamanho={13} />{' '}
               {plural('team.dept.gapSupervisor', semSupervisor.length, {
                 names: mergeNames(semSupervisor.map((a) => a.nome)),
               })}
@@ -467,7 +467,7 @@ function CartaoSetor({
       {edita && <EditaSetor setor={s} fecha={() => setEdita(false)} />}
       {autonomia && <AutonomiaSetor setor={s} fecha={() => setAutonomia(false)} />}
       {apaga && (
-        <Confirma
+        <Confirm
           titulo={t('team.dept.deleteTitle', { name: s.nome })}
           texto={
             <>
@@ -481,9 +481,9 @@ function CartaoSetor({
           confirma={async () => {
             try {
               await api.apagaSetor(ws, s.id)
-              avisa(t('team.dept.deleted', { name: s.nome }))
+              noticesNotify(t('team.dept.deleted', { name: s.nome }))
             } catch (e) {
-              avisaErro(e)
+              notifyError(e)
             }
           }}
         />
@@ -499,7 +499,7 @@ function SemSetor({ agentes }: { agentes: Agent[] }) {
     <article className={`cartao-setor sem-setor ${solta.sobre ? 'alvo-drop' : ''}`} {...solta.props}>
       <header className="cartao-setor-topo">
         <span className="setor-icone neutro">
-          <Icone nome="pessoas" tamanho={14} />
+          <Icon nome="pessoas" tamanho={14} />
         </span>
         <div className="cartao-setor-titulo">
           <h2>{t('team.list.noDepartment')}</h2>
@@ -563,7 +563,7 @@ function EditaSetor({ setor: s, fecha }: { setor: Department; fecha: () => void 
         </label>
         <div className="campo">
           <span className="campo-rotulo">{t('team.newDept.color')}</span>
-          <EscolheCor cor={cor} muda={setCor} />
+          <ChooseColor cor={cor} muda={setCor} />
         </div>
       </form>
     </Modal>
@@ -583,12 +583,12 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Department; fecha: () => v
     setSalvando(true)
     try {
       await api.mudaSetor(ws, s.id, { autonomia: pol })
-      avisa(t('team.dept.autonomySaved', { name: s.nome, summary: policySummary(pol) }), {
+      noticesNotify(t('team.dept.autonomySaved', { name: s.nome, summary: policySummary(pol) }), {
         desfazer: () => api.mudaSetor(ws, s.id, { autonomia: s.autonomia }).then(() => {}),
       })
       fecha()
     } catch (e) {
-      avisaErro(e)
+      notifyError(e)
     } finally {
       setSalvando(false)
     }
@@ -601,29 +601,29 @@ function AutonomiaSetor({ setor: s, fecha }: { setor: Department; fecha: () => v
       fecha={fecha}
       rodape={
         <>
-          <Botao tipo="fantasma" onClick={fecha}>
+          <Button tipo="fantasma" onClick={fecha}>
             {t('team.common.cancel')}
-          </Botao>
-          <Botao tipo="principal" disabled={salvando} onClick={salva}>
+          </Button>
+          <Button tipo="principal" disabled={salvando} onClick={salva}>
             {t('team.common.save')}
-          </Botao>
+          </Button>
         </>
       }
     >
-      <EscolheModo
+      <ChooseMode
         valor={pol.modo}
         herdado={{ modo: wsPol.modo, de: t('team.dept.fromWorkspace') }}
         teto={wsPol.teto}
         muda={(m) => setPol({ ...pol, modo: m })}
       />
-      <Temporario politica={pol} teto={wsPol.teto} muda={setPol} />
-      <Regras
+      <Temporary politica={pol} teto={wsPol.teto} muda={setPol} />
+      <Rules
         politica={pol}
         herdadas={wsPol.regras.map((r) => ({ ...r, de: t('team.dept.workspace') }))}
         muda={setPol}
       />
       <p className="secao-titulo">{t('team.dept.effect')}</p>
-      <Efeito
+      <Effect
         compacto
         camadas={{
           workspace: wsPol,

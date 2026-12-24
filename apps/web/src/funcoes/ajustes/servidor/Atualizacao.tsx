@@ -4,11 +4,11 @@ import { ApiError, api } from '../../../cliente/api'
 import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useMudancasDoComputador } from '../../../ganchos/ponte'
-import { useIntervalo } from '../../../ganchos/tempo'
-import { Botao, Interruptor, quando } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
-import { Linha } from '../../../primitivas/Linha'
+import { useComputerChanges } from '../../../ganchos/bridge'
+import { useInterval } from '../../../ganchos/time'
+import { Button, Interruptor, when } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
+import { Line } from '../../../primitivas/Line'
 import { ponteDoApp } from '../Computador'
 import { TopoAjustes } from '../TopoAjustes'
 import { faixaDe, notasCurtas, situacao } from './atualizacaoTexto'
@@ -70,7 +70,7 @@ export function useAtualizacaoServidor() {
     () => versao,
     () => versao,
   )
-  useIntervalo(carrega, 30 * 60_000)
+  useInterval(carrega, 30 * 60_000)
   return {
     estado: cache,
     carregou,
@@ -114,36 +114,36 @@ export function ServidorSecao() {
       <section className="grupo-ajustes" id="versao-do-servidor">
         <h3>{t('settings.server.version.title')}</h3>
         <div className="lista-ajustes">
-          <Linha
+          <Line
             titulo={`broto.chat ${e.atual}`}
             texto={
               e.procurouEm
                 ? t('settings.server.version.checked', {
                     situacao: situacao(e),
-                    quando: quando(e.procurouEm),
+                    quando: when(e.procurouEm),
                   })
                 : situacao(e)
             }
           >
             <span className="linha">
               {e.nova && e.podeAplicar && !e.atualizandoDesde && (
-                <Botao pequeno tipo="principal" onClick={faz('aplica', aplica)} disabled={!!ocupado}>
+                <Button pequeno tipo="principal" onClick={faz('aplica', aplica)} disabled={!!ocupado}>
                   {ocupado === 'aplica'
                     ? t('settings.server.version.asking')
                     : e.resultado && !e.resultado.ok
                       ? t('settings.server.version.retry')
                       : t('settings.server.version.updateNow')}
-                </Botao>
+                </Button>
               )}
               {!e.atualizandoDesde && e.modo !== 'nenhum' && (
-                <Botao pequeno onClick={faz('procura', procura)} disabled={!!ocupado}>
+                <Button pequeno onClick={faz('procura', procura)} disabled={!!ocupado}>
                   {ocupado === 'procura'
                     ? t('settings.server.version.checking')
                     : t('settings.server.version.checkNow')}
-                </Botao>
+                </Button>
               )}
             </span>
-          </Linha>
+          </Line>
           {erro && <p className="erro-texto">{erro}</p>}
           {e.modo === 'nenhum' && <p className="discreto">{t('settings.server.version.unknownInstall')}</p>}
           {e.nova && notas.length > 0 && (
@@ -160,7 +160,7 @@ export function ServidorSecao() {
             </details>
           )}
           {e.comando && (
-            <Linha
+            <Line
               titulo={t('settings.server.howTo.title')}
               texto={e.modo === 'docker' ? t('settings.server.howTo.docker') : t('settings.server.howTo.vps')}
             >
@@ -179,16 +179,16 @@ export function ServidorSecao() {
                   {copiado ? t('settings.server.copied') : t('settings.server.copy')}
                 </button>
               </div>
-            </Linha>
+            </Line>
           )}
           {e.podeAplicar && (
-            <Linha titulo={t('settings.server.auto.title')} texto={t('settings.server.auto.hint')}>
+            <Line titulo={t('settings.server.auto.title')} texto={t('settings.server.auto.hint')}>
               <Interruptor
                 rotulo={t('settings.server.auto.label')}
                 ligado={e.automatica}
                 muda={(v) => void mudaAutomatica(v)}
               />
-            </Linha>
+            </Line>
           )}
         </div>
       </section>

@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useRelataVoltaDaAtualizacao } from '../../ganchos/ponte'
-import { Botao, Interruptor, quando, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { Linha } from '../../primitivas/Linha'
+import { useReportUpdateRollback } from '../../ganchos/bridge'
+import { Button, Interruptor, Segmented, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
 import { type Ponte, VersaoInstalada } from './Computador'
 import { deveAvisar, relatoDaVolta } from './versaoDesfeita'
 
@@ -29,12 +29,12 @@ export function Atividade({ e }: { e: ComputerState }) {
     <ul className="atividade-pc">
       {e.atividade.map((a) => (
         <li key={`${a.em}-${a.texto}`} className={a.tipo === 'erro' ? 'erro' : ''}>
-          <Icone nome={ICONE_ATIVIDADE[a.tipo] ?? 'historico'} tamanho={14} />
+          <Icon nome={ICONE_ATIVIDADE[a.tipo] ?? 'historico'} tamanho={14} />
           <span>
             {a.agente && <strong>{nome(a.agente)} </strong>}
             {a.texto}
           </span>
-          <time className="discreto pequeno">{quando(a.em)}</time>
+          <time className="discreto pequeno">{when(a.em)}</time>
         </li>
       ))}
     </ul>
@@ -47,7 +47,7 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
   const painel = useEstado((s) => s.painel)
   const wsId = painel?.workspace.id
   const desfeita = e.atualizacao.desfeita
-  useRelataVoltaDaAtualizacao(Boolean(wsId && deveAvisar(desfeita)), () => {
+  useReportUpdateRollback(Boolean(wsId && deveAvisar(desfeita)), () => {
     if (!wsId || !desfeita) return
     api
       .relataErro(wsId, relatoDaVolta(desfeita, e.plataforma))
@@ -82,38 +82,38 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
         <h3>{t('settings.localServer.version')}</h3>
         <div className="lista-ajustes">
           <VersaoInstalada e={e} />
-          <Linha
+          <Line
             titulo={t('settings.localServer.updates.title')}
             texto={
               e.atualizacao.disponivel
                 ? t('settings.localServer.versionReady', { versao: e.atualizacao.disponivel })
                 : e.atualizacao.ultimaVerificacao
                   ? t('settings.localServer.updates.checked', {
-                      quando: quando(e.atualizacao.ultimaVerificacao),
+                      quando: when(e.atualizacao.ultimaVerificacao),
                     })
                   : t('settings.localServer.updates.never')
             }
           >
             <span className="linha">
               {e.atualizacao.disponivel ? (
-                <Botao pequeno tipo="principal" onClick={atualiza}>
+                <Button pequeno tipo="principal" onClick={atualiza}>
                   {t('settings.localServer.updates.now')}
-                </Botao>
+                </Button>
               ) : (
-                <Botao pequeno onClick={procura}>
+                <Button pequeno onClick={procura}>
                   {t('settings.localServer.updates.check')}
-                </Botao>
+                </Button>
               )}
             </span>
-          </Linha>
-          <Linha titulo={t('settings.localServer.auto.title')} texto={t('settings.localServer.auto.hint')}>
+          </Line>
+          <Line titulo={t('settings.localServer.auto.title')} texto={t('settings.localServer.auto.hint')}>
             <Interruptor
               rotulo={t('settings.localServer.auto.label')}
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
             />
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.localServer.channel.title')}
             texto={
               (e.atualizacao.canal ?? 'estavel') === 'beta'
@@ -121,7 +121,7 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 : t('settings.localServer.channel.stable')
             }
           >
-            <Segmentado
+            <Segmented
               rotulo={t('settings.localServer.channel.title')}
               valor={e.atualizacao.canal ?? 'estavel'}
               opcoes={[
@@ -130,18 +130,18 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
               ]}
               muda={(v) => pc.muda({ atualizacao: { canal: v } })}
             />
-          </Linha>
+          </Line>
           {desfeita && (
-            <Linha
+            <Line
               titulo={t('settings.localServer.undone.title', { de: desfeita.de })}
               texto={t('settings.localServer.undone.hint', { para: desfeita.para })}
             >
               {pc.tentaAtualizacaoDeNovo && (
-                <Botao pequeno onClick={tentaDeNovo}>
+                <Button pequeno onClick={tentaDeNovo}>
                   {t('settings.localServer.undone.retry')}
-                </Botao>
+                </Button>
               )}
-            </Linha>
+            </Line>
           )}
         </div>
         {msg && (
@@ -153,7 +153,7 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
       <section className="grupo-ajustes">
         <h3>{t('settings.localServer.where.title')}</h3>
         <div className="lista-ajustes">
-          <Linha
+          <Line
             titulo={
               e.modo === 'local'
                 ? t('settings.localServer.where.local')
@@ -163,10 +163,10 @@ export function OApp({ e, pc }: { e: ComputerState; pc: Ponte }) {
             }
             texto={e.modo === 'local' ? t('settings.localServer.where.localHint') : e.endereco}
           >
-            <Botao pequeno onClick={() => pc.trocaModo()}>
+            <Button pequeno onClick={() => pc.trocaModo()}>
               {t('settings.localServer.where.switch')}
-            </Botao>
-          </Linha>
+            </Button>
+          </Line>
         </div>
       </section>
     </>

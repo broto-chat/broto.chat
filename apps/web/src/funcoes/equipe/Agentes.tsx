@@ -8,7 +8,7 @@ import { useT } from '../../comum/i18n'
 import { requestsByAgent } from '../../comum/requests'
 import { isWorking, personName } from '../../comum/team'
 import { Broto } from '../../primitivas/Broto'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Galeria } from './Galeria'
 import { type Agrupa, Lista } from './Lista'
@@ -147,7 +147,7 @@ export function Agentes({
         />
       )}
       <label className="tm-busca">
-        <Icone nome="busca" tamanho={15} />
+        <Icon nome="busca" tamanho={15} />
         <input
           type="search"
           placeholder={t('team.list.search')}

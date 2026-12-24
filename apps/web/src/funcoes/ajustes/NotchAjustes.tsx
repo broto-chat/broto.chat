@@ -1,7 +1,7 @@
 import type { ComputerState, NotchSize as Tamanho } from '@broto/types'
 import { useT } from '../../comum/i18n'
-import { Interruptor, Segmentado } from '../../primitivas/base'
-import { Linha } from '../../primitivas/Linha'
+import { Interruptor, Segmented } from '../../primitivas/base'
+import { Line } from '../../primitivas/Line'
 import type { Ponte } from './Computador'
 
 type Notch = NonNullable<ComputerState['notch']>
@@ -9,8 +9,8 @@ type Notch = NonNullable<ComputerState['notch']>
 export function TamanhoDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
   const { t } = useT()
   return (
-    <Linha titulo={t('settings.notch.size.title')} texto={t('settings.notch.size.hint')}>
-      <Segmentado<Tamanho>
+    <Line titulo={t('settings.notch.size.title')} texto={t('settings.notch.size.hint')}>
+      <Segmented<Tamanho>
         rotulo={t('settings.notch.size.title')}
         valor={notch.tamanho ?? 'padrao'}
         opcoes={[
@@ -20,7 +20,7 @@ export function TamanhoDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
         ]}
         muda={(v) => pc.muda({ notchTamanho: v })}
       />
-    </Linha>
+    </Line>
   )
 }
 
@@ -41,8 +41,8 @@ export function TelasDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
   }
   return (
     <>
-      <Linha titulo={t('settings.notch.screens.title')} texto={t('settings.notch.screens.hint')}>
-        <Segmentado
+      <Line titulo={t('settings.notch.screens.title')} texto={t('settings.notch.screens.hint')}>
+        <Segmented
           rotulo={t('settings.notch.screens.title')}
           valor={todas ? 'todas' : 'algumas'}
           opcoes={[
@@ -51,10 +51,10 @@ export function TelasDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
           ]}
           muda={(v) => pc.muda({ notchTelas: v === 'todas' || !principal ? null : [principal.id] })}
         />
-      </Linha>
+      </Line>
       {!todas &&
         telas.map((tela) => (
-          <Linha
+          <Line
             key={tela.id}
             titulo={tela.nome}
             texto={tela.principal ? t('settings.notch.screens.main') : undefined}
@@ -64,7 +64,7 @@ export function TelasDoNotch({ notch, pc }: { notch: Notch; pc: Ponte }) {
               ligado={escolhidas?.includes(tela.id) ?? false}
               muda={(v) => marca(tela.id, v)}
             />
-          </Linha>
+          </Line>
         ))}
     </>
   )

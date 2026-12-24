@@ -9,17 +9,17 @@ import { FormSecret } from '../../comum/Cards'
 import { DictateButton } from '../../comum/DictateButton'
 import { currentLanguage, useT } from '../../comum/i18n'
 import { IN_INBOX } from '../../comum/inboxCount'
-import { useCarrega } from '../../ganchos/carga'
-import { useEvento } from '../../ganchos/evento'
-import { usePreferencia } from '../../ganchos/preferencia'
-import { useQuandoMuda } from '../../ganchos/quandoMuda'
-import { BotaoAprovar, type ComoAprovou } from '../../primitivas/BotaoAprovar'
+import { useEvent } from '../../ganchos/event'
+import { useLoad } from '../../ganchos/load'
+import { usePreference } from '../../ganchos/preference'
+import { useWhenChange } from '../../ganchos/whenChange'
+import { ApproveButton, type HowApproved } from '../../primitivas/ApproveButton'
 import { Broto } from '../../primitivas/Broto'
-import { duracao, hora, iniciais } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { baseHour, duration, initial } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
-import { opcoesAgentes } from '../../primitivas/opcoes'
+import { agentOptions } from '../../primitivas/options'
 import { AGORA_A_VISTA, agoraAVista } from './agora'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
 import { aprovacaoDe, digitando, frase, useCaixa } from './itens'
@@ -39,7 +39,7 @@ export function Inicio() {
   const [dados, setDados] = useState<DadosDoInicio | null>(null)
   const [fora, setFora] = useState(0)
 
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .inicio(ws)
@@ -47,7 +47,7 @@ export function Inicio() {
         .catch(() => {}),
     [ws, caixa],
   )
-  useCarrega(
+  useLoad(
     (vivo) => {
       let aparelho = ''
       try {
@@ -62,7 +62,7 @@ export function Inicio() {
     [ws],
   )
 
-  const [primeiroUso, setPrimeiroUso] = usePreferencia<'novo' | 'aberto' | 'fechado'>(
+  const [primeiroUso, setPrimeiroUso] = usePreference<'novo' | 'aberto' | 'fechado'>(
     `primeiro-uso:${ws}`,
     'novo',
   )
@@ -71,7 +71,7 @@ export function Inicio() {
     agente: (painel?.agentes.length ?? 0) > 1,
   }
   const semTime = Boolean(painel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente
-  useCarrega(() => {
+  useLoad(() => {
     if (primeiroUso === 'novo' && semTime) setPrimeiroUso('aberto')
   }, [primeiroUso, semTime])
 
@@ -159,7 +159,7 @@ export function Inicio() {
         <AvisoDoLimite />
         {semConta && (
           <output className="aviso-limite perto">
-            <Icone nome="aviso" tamanho={16} />
+            <Icon nome="aviso" tamanho={16} />
             <span>
               <strong>{semConta.titulo}</strong> {semConta.texto}
             </span>
@@ -217,7 +217,7 @@ function PrecisaDeVoce({
                     tamanho={40}
                   />
                 ) : (
-                  <span className="avatar-pessoa">{iniciais(i.autor)}</span>
+                  <span className="avatar-pessoa">{initial(i.autor)}</span>
                 )}
               </span>
               <button type="button" className="ini-textos" onClick={() => abre(i)}>
@@ -255,7 +255,7 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
   const [erro, setErro] = useState('')
   const decide = async (
     d: 'approved' | 'declined',
-    como?: ComoAprovou,
+    como?: HowApproved,
     paraSempre = false,
     resto = false,
   ) => {
@@ -272,8 +272,8 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
   const cofre = ap?.ferramenta === 'cofre_pedir'
   const [shortcut] = useState(() => createShortcut())
   const target = teclado && ap && !cofre ? `${ap.id}:${ap.versao}` : null
-  useQuandoMuda([target], () => shortcut.aim(target))
-  useEvento(
+  useWhenChange([target], () => shortcut.aim(target))
+  useEvent(
     'janela',
     'keydown',
     (e) => {
@@ -295,7 +295,7 @@ export function Aprovar({ id, teclado, sempre }: { id: string; teclado?: boolean
     </button>
   )
   const aprovar = (
-    <BotaoAprovar
+    <ApproveButton
       pequeno
       className="cxa-aprovar"
       atalho={teclado ? 'A' : undefined}
@@ -387,7 +387,7 @@ function PedidoRapido() {
       >
         <Menu
           rotulo={t('inbox.ask.add')}
-          gatilho={<Icone nome="mais" tamanho={18} />}
+          gatilho={<Icon nome="mais" tamanho={18} />}
           classeBase="ini-mais"
           itens={[
             {
@@ -422,17 +422,17 @@ function PedidoRapido() {
           aria-label={t('inbox.ask.label')}
         />
         <span className="ini-agente">
-          <Escolha
+          <Choice
             rotulo={t('inbox.ask.toWhich')}
             variante="fantasma"
             valor={alvo.id}
-            opcoes={opcoesAgentes(agentes)}
+            opcoes={agentOptions(agentes)}
             muda={setPara}
           />
         </span>
         <DictateButton ws={ws} campo={campoPedido} texto={pedido} muda={setPedido} />
         <button type="submit" className="ini-enviar" aria-label={t('inbox.send')} disabled={!podeEnviar}>
-          <Icone nome="enviar" tamanho={18} />
+          <Icon nome="enviar" tamanho={18} />
         </button>
       </form>
       {(arquivos.length > 0 || habilidades.length > 0) && (
@@ -445,7 +445,7 @@ function PedidoRapido() {
               aria-label={t('inbox.ask.remove', { nome: f.name })}
               onClick={() => setArquivos((a) => a.filter((_, i) => i !== n))}
             >
-              <Icone nome="arquivo" tamanho={12} /> {f.name} <Icone nome="x" tamanho={11} />
+              <Icon nome="arquivo" tamanho={12} /> {f.name} <Icon nome="x" tamanho={11} />
             </button>
           ))}
           {habilidades.slice(0, 3).map((x) => (
@@ -456,7 +456,7 @@ function PedidoRapido() {
               onClick={() => envia(`/${x.nome}`)}
               title={x.descricao}
             >
-              <Icone nome="raio" tamanho={12} /> {x.titulo}
+              <Icon nome="raio" tamanho={12} /> {x.titulo}
             </button>
           ))}
         </div>
@@ -504,7 +504,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
                     {a.nome} ·{' '}
                     {e.estado === 'queued'
                       ? t('inbox.now.queued')
-                      : t('inbox.now.since', { tempo: duracao(e.criadoEm) })}
+                      : t('inbox.now.since', { tempo: duration(e.criadoEm) })}
                     {e.passos.length ? ` · ${t('inbox.now.step', { passo, n: e.passos.length })}` : ''}
                   </span>
                   {e.passos.length > 0 && (
@@ -545,7 +545,7 @@ function TrabalhandoAgora({ ativas }: { ativas: Run[] }) {
               .join(', ')}
           </span>
           {t('inbox.now.operation')}
-          <Icone nome="direita" tamanho={14} />
+          <Icon nome="direita" tamanho={14} />
         </button>
       </div>
     </section>
@@ -586,7 +586,7 @@ function Hoje({ rotinas }: { rotinas: RoutineDetail[] }) {
           return (
             <li key={r.id}>
               <button type="button" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
-                <span className="ini-hora">{hora(em)}</span>
+                <span className="ini-hora">{baseHour(em)}</span>
                 <span className={`ini-nome ${estado === 'done' ? 'feito' : ''}`}>{r.nome}</span>
                 {a && (
                   <span role="img" aria-label={a.nome} className="ini-mini">
@@ -645,7 +645,7 @@ function AvisoDoLimite() {
     `US$ ${x.toLocaleString(currentLanguage(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   return (
     <output className={`aviso-limite ${no ? 'no' : 'perto'}`}>
-      <Icone nome="aviso" tamanho={16} />
+      <Icon nome="aviso" tamanho={16} />
       <span>
         <strong>{no ? t('inbox.limit.reached') : t('inbox.limit.near')}</strong>{' '}
         {t('inbox.limit.of', { gasto: v(uso.gasto), limite: v(uso.limite) })}{' '}

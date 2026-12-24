@@ -538,7 +538,10 @@ const coletaDeclaracoes = (
       else if (ts.isVariableDeclaration(no) && ts.isIdentifier(no.name))
         adiciona(no.name, 'variable', estaNoTopo(no))
       else if (ts.isParameter(no) && ts.isIdentifier(no.name)) {
-        if (no.name.text === 'this') return ts.forEachChild(no, visita)
+        if (no.name.text === 'this') {
+          ts.forEachChild(no, visita)
+          return
+        }
         const mods = ts.getModifiers(no)
         if (mods && mods.length > 0) ignora('propriedade de parametro', no.name.text)
         else adiciona(no.name, 'parameter', false)

@@ -26,6 +26,7 @@ import { MonthSummary } from '../UsageSection'
 import { AccountBadge, accountDetail } from './accounts'
 import { ClaudeCodeVersion } from './ClaudeCodeVersion'
 import { InstallCodex } from './InstallCodex'
+import { loadState } from './loadState'
 import { arrowForFocar } from './orderFocus'
 import { PlanMeter } from './PlanMeter'
 import { ProvidersSummary } from './ProvidersSummary'
@@ -247,7 +248,14 @@ function AiAccounts({
     return arrows?.[arrowForFocar(m.posicao, group.length, m.passo) === -1 ? 0 : 1]
   }, [accounts])
 
-  if (aba === 'agentes') return <WhoThinks contas={visible} provedores={provider} />
+  if (aba === 'agentes') {
+    const state = loadState(accounts, failed)
+    if (state === 'failed')
+      return <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />
+    if (state === 'loading')
+      return <Skeleton rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+    return <WhoThinks contas={visible} provedores={provider} />
+  }
 
   return (
     <>

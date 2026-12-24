@@ -5,13 +5,13 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { currentLanguage, useT } from '../../comum/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../comum/NewRoutine'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Campo, Etiqueta, hora, Interruptor, quando, Segmentado, Vazio } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Button, baseHour, Empty, Field, Interruptor, Label, Segmented, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
-import { AcoesDaPagina } from '../../primitivas/Pagina'
+import { PageActions } from '../../primitivas/Page'
 import { proximaVez, ultimaVez } from './momento'
 import { RoutineTrust } from './RoutineTrust'
 import { fraseDoAviso } from './rotinaAviso'
@@ -30,7 +30,7 @@ export function Rotinas() {
   const [url, setUrl] = useState<{ id: string; url: string } | null>(null)
   const [erro, setErro] = useState('')
   const fuso = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
-  useCarrega(
+  useLoad(
     () =>
       api
         .rotinas(ws)
@@ -67,9 +67,9 @@ export function Rotinas() {
           </span>
           {r.trustedSource && (
             <div>
-              <Etiqueta papel="neutro" icone="escudo">
+              <Label papel="neutro" icone="escudo">
                 {t('work.routines.trust.badge')}
-              </Etiqueta>
+              </Label>
             </div>
           )}
           {(falhou || r.aviso) && (
@@ -77,7 +77,7 @@ export function Rotinas() {
               {falhou && (
                 <span className="rotina-falhou">
                   {r.ultimaEm
-                    ? t('work.routines.failedWhen', { when: quando(r.ultimaEm) })
+                    ? t('work.routines.failedWhen', { when: when(r.ultimaEm) })
                     : t('work.routines.failedLabel')}
                 </span>
               )}
@@ -94,7 +94,7 @@ export function Rotinas() {
             )
           ) : r.proximaEm ? (
             <>
-              <Icone nome="relogio" tamanho={13} />
+              <Icon nome="relogio" tamanho={13} />
               {proximaVez(r.proximaEm)}
             </>
           ) : (
@@ -175,8 +175,8 @@ export function Rotinas() {
   const vazio = rotinas.length === 0 && !nova
   return (
     <>
-      <AcoesDaPagina>
-        <Segmentado
+      <PageActions>
+        <Segmented
           rotulo={t('work.routines.view')}
           valor={vista}
           muda={setVista}
@@ -186,10 +186,10 @@ export function Rotinas() {
           ]}
         />
         <button type="button" className="secoes-botao principal" onClick={() => setNova(true)}>
-          <Icone nome="mais" tamanho={15} />
+          <Icon nome="mais" tamanho={15} />
           {t('work.routines.new')}
         </button>
-      </AcoesDaPagina>
+      </PageActions>
       <div className={vista === 'semana' && !vazio ? 'rotinas-semana-area' : 'secoes-coluna rotinas'}>
         {nova && (
           <section className="cartao">
@@ -198,11 +198,11 @@ export function Rotinas() {
         )}
         {erro && <p className="erro-texto">{erro}</p>}
         {vazio ? (
-          <Vazio titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
-            <Botao tipo="principal" icone="mais" onClick={() => setNova(true)}>
+          <Empty titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
+            <Button tipo="principal" icone="mais" onClick={() => setNova(true)}>
               {t('work.routines.new')}
-            </Botao>
-          </Vazio>
+            </Button>
+          </Empty>
         ) : vista === 'semana' ? (
           <SemanaRotinas rotinas={rotinas} fuso={fuso} verLista={() => setVista('lista')} />
         ) : (
@@ -219,10 +219,10 @@ export function Rotinas() {
           fecha={() => setApagar(null)}
           rodape={
             <>
-              <Botao tipo="fantasma" onClick={() => setApagar(null)}>
+              <Button tipo="fantasma" onClick={() => setApagar(null)}>
                 {t('work.routines.cancel')}
-              </Botao>
-              <Botao
+              </Button>
+              <Button
                 tipo="perigo"
                 onClick={async () => {
                   const r = apagar
@@ -232,7 +232,7 @@ export function Rotinas() {
                 }}
               >
                 {t('work.routines.delete')}
-              </Botao>
+              </Button>
             </>
           }
         />
@@ -244,12 +244,12 @@ export function Rotinas() {
           fecha={() => setNovaUrl(null)}
           rodape={
             <>
-              <Botao tipo="fantasma" onClick={() => setNovaUrl(null)}>
+              <Button tipo="fantasma" onClick={() => setNovaUrl(null)}>
                 {t('work.routines.cancel')}
-              </Botao>
-              <Botao tipo="principal" onClick={() => geraUrl(novaUrl)}>
+              </Button>
+              <Button tipo="principal" onClick={() => geraUrl(novaUrl)}>
                 {t('work.routines.newUrl')}
-              </Botao>
+              </Button>
             </>
           }
         />
@@ -274,7 +274,7 @@ function DetalheRotina({
   const [instrucao, setInstrucao] = useState(r.instrucao)
   const [vezes, setVezes] = useState<Run[] | null>(null)
   const [erro, setErro] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     api
       .execucoesDaRotina(ws, r.id)
       .then(setVezes)
@@ -299,13 +299,13 @@ function DetalheRotina({
           }
         }}
       >
-        <Campo rotulo={t('work.routines.name')}>
+        <Field rotulo={t('work.routines.name')}>
           <input value={nome} onChange={(e) => setNome(e.target.value)} required />
-        </Campo>
+        </Field>
         {quandoR && <ScheduleEditor valor={quandoR} muda={setQuandoR} />}
-        <Campo rotulo={t('work.routines.whatToDo')}>
+        <Field rotulo={t('work.routines.whatToDo')}>
           <textarea value={instrucao} onChange={(e) => setInstrucao(e.target.value)} rows={3} required />
-        </Campo>
+        </Field>
         {r.trustedSource && instrucao.trim() !== r.instrucao && (
           <p className="discreto pequeno" role="status">
             {t('work.routines.trust.willAsk')}
@@ -314,13 +314,13 @@ function DetalheRotina({
         {erro && <p className="erro-texto">{erro}</p>}
         <div className="linha">
           <span className="espaco" />
-          <Botao pequeno tipo="fantasma" onClick={fecha}>
+          <Button pequeno tipo="fantasma" onClick={fecha}>
             {t('work.routines.close')}
-          </Botao>
+          </Button>
           {mudou && (
-            <Botao pequeno tipo="principal" type="submit">
+            <Button pequeno tipo="principal" type="submit">
               {t('work.routines.save')}
-            </Botao>
+            </Button>
           )}
         </div>
       </form>
@@ -334,14 +334,14 @@ function DetalheRotina({
         <ul className="historico-rotina">
           {vezes.map((e) => (
             <li key={e.id}>
-              <Icone
+              <Icon
                 nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
                 tamanho={14}
                 className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
               />
               <span className="item-textos">
                 <span className="item-nome">
-                  {quando(e.criadoEm)} · {hora(e.criadoEm)}
+                  {when(e.criadoEm)} · {baseHour(e.criadoEm)}
                 </span>
                 <span className="item-sub">
                   {e.erro ??

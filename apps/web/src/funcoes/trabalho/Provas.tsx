@@ -1,7 +1,7 @@
 import { readStates, type TaskProof } from '@broto/types'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
-import { Icone } from '../../primitivas/Icone'
+import { Icon } from '../../primitivas/Icon'
 
 export function Provas({ ws, provas }: { ws: string; provas: TaskProof[] }) {
   const { t } = useT()
@@ -40,7 +40,7 @@ function Estados({ texto }: { texto: string }) {
       {transicoes.map((tr) => (
         <li key={`${tr.de}>${tr.para}:${tr.acao}`}>
           <span className="prova-estado">{tr.de}</span>
-          <Icone nome="direita" tamanho={12} />
+          <Icon nome="direita" tamanho={12} />
           <span className="prova-estado">{tr.para}</span>
           {tr.acao && <small className="discreto">{tr.acao}</small>}
         </li>

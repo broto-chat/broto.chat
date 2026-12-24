@@ -2,9 +2,9 @@ import type { Approval } from '@broto/types'
 import { useRef } from 'react'
 import { useEstado } from '../../cliente/store'
 import { t, useT } from '../../comum/i18n'
-import { useFoco } from '../../ganchos/dom'
-import { horaMensagem } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useFocus } from '../../ganchos/dom'
+import { messageHour } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 const vistosPendentes = new Set<string>()
 export const lembraPendente = (id: string) => vistosPendentes.add(id)
@@ -37,11 +37,11 @@ export function VistaAprovacao({
 }) {
   const { t } = useT()
   const titulo = useRef<HTMLElement>(null)
-  useFoco(() => (vistosPendentes.delete(ap.id) ? titulo.current : null), [ap.id])
+  useFocus(() => (vistosPendentes.delete(ap.id) ? titulo.current : null), [ap.id])
   if (ap.estado === 'pending') return null
   const aprovada = ap.estado === 'approved'
   const quem = ap.decididaPor ? (nomeQuem ?? t('chat.approval.someone')) : null
-  const quando = ap.decididaEm ? horaMensagem(ap.decididaEm) : ''
+  const quando = ap.decididaEm ? messageHour(ap.decididaEm) : ''
   const estado = aprovada ? t('chat.approval.approved') : t('chat.approval.declined')
   const rastro = `${quem ? t('chat.approval.traceBy', { estado, quem }) : t('chat.approval.traceByRule', { estado })}${quando ? `, ${quando}` : ''}`
   const detalhe = ap.ferramenta !== 'cofre_pedir' && Boolean(ap.resumo || ap.motivo)
@@ -50,7 +50,7 @@ export function VistaAprovacao({
     <section className={`cartao-aprovacao ${ap.estado}`} aria-labelledby={idTitulo}>
       <div className="cartao-aprovacao-topo">
         <span className="cartao-aprovacao-selo">
-          <Icone nome={aprovada ? 'feito' : 'falhou'} tamanho={13} />
+          <Icon nome={aprovada ? 'feito' : 'falhou'} tamanho={13} />
           {estado}
         </span>
         {agente && (

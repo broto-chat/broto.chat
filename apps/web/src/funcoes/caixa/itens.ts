@@ -5,8 +5,8 @@ import { go } from '../../cliente/route'
 import { change, useEstado } from '../../cliente/store'
 import type { Key } from '../../comum/i18n'
 import { t } from '../../comum/i18n'
-import { useDepois } from '../../ganchos/tempo'
-import { avisa, avisaErro } from '../../primitivas/Avisos'
+import { useAfter } from '../../ganchos/time'
+import { noticesNotify, notifyError } from '../../primitivas/Notices'
 import type { ItemAgrupado } from './caixaAgrupa'
 
 export const FRASE: Record<InboxItem['tipo'], Key> = {
@@ -49,7 +49,7 @@ export function useCaixa() {
   const vistaAoAbrir = useRef<number | null>(null)
   if (caixa && vistaAoAbrir.current === null) vistaAoAbrir.current = caixa.vistaEm
 
-  useDepois(
+  useAfter(
     () =>
       api
         .caixaVista(ws)
@@ -60,7 +60,7 @@ export function useCaixa() {
   )
 
   const desarquiva = async (chaves: string[]) => {
-    const c = await api.caixaDesarquiva(ws, chaves).catch(avisaErro)
+    const c = await api.caixaDesarquiva(ws, chaves).catch(notifyError)
     if (c) change(() => ({ caixa: c }))
   }
   const arquiva = async (chaves: string[]) => {
@@ -71,7 +71,7 @@ export function useCaixa() {
     const c = await api.caixaArquiva(ws, chaves).catch(() => null)
     if (!c) return
     change(() => ({ caixa: c }))
-    avisa(t('inbox.archived'), { desfazer: () => desarquiva(chaves) })
+    noticesNotify(t('inbox.archived'), { desfazer: () => desarquiva(chaves) })
   }
   const abre = (i: InboxItem | ItemAgrupado) => {
     if ('semConta' in i && i.semConta) return go(`/w/${ws}/ajustes/ia`)

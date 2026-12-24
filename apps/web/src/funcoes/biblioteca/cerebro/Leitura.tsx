@@ -14,8 +14,8 @@ import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { Texto } from '../../../comum/TextBlock'
 import { Broto } from '../../../primitivas/Broto'
-import { Botao, quando } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
+import { Button, when } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 import { Menu } from '../../../primitivas/Menu'
 import { type Autor, Aviso, fmt, Ponto, tokens, type Vista, Voltar } from './comum'
 import { Proposta } from './Editor'
@@ -90,7 +90,7 @@ export function Leitura({
               title={nota.fixada ? t('library.reading.unpin') : t('library.reading.pin')}
               onClick={() => age(() => api.mudaPagina(ws, nota.id, { fixada: !nota.fixada }))}
             >
-              <Icone nome="fixar" tamanho={15} />
+              <Icon nome="fixar" tamanho={15} />
             </button>
             <button
               type="button"
@@ -99,7 +99,7 @@ export function Leitura({
               title={t('library.reading.edit')}
               onClick={edita}
             >
-              <Icone nome="lapis" tamanho={15} />
+              <Icon nome="lapis" tamanho={15} />
             </button>
             <Menu
               rotulo={t('library.reading.more')}
@@ -142,7 +142,7 @@ export function Leitura({
             <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={18} />
           )}
           <span>
-            {t('library.reading.editedBy', { name: editor?.nome ?? '?', when: quando(nota.atualizadoEm) })}
+            {t('library.reading.editedBy', { name: editor?.nome ?? '?', when: when(nota.atualizadoEm) })}
           </span>
           {nota.tags.map((tag) => (
             <span key={tag}>#{tag}</span>
@@ -155,7 +155,7 @@ export function Leitura({
           <span className="papel-texto-erro">
             {t('library.reading.confirmDelete', { title: nota.titulo })}
           </span>
-          <Botao
+          <Button
             pequeno
             tipo="perigo"
             onClick={() =>
@@ -166,10 +166,10 @@ export function Leitura({
             }
           >
             {t('library.reading.delete')}
-          </Botao>
-          <Botao pequeno tipo="fantasma" onClick={() => setApagar(false)}>
+          </Button>
+          <Button pequeno tipo="fantasma" onClick={() => setApagar(false)}>
             {t('library.reading.cancel')}
-          </Botao>
+          </Button>
         </div>
       )}
 
@@ -179,10 +179,10 @@ export function Leitura({
             <b>{autor(nota.autorTipo, nota.autorId)?.nome ?? t('library.review.anAgent')}</b>{' '}
             {t('library.reading.suggested')}
           </span>
-          <Botao pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
+          <Button pequeno tipo="principal" onClick={() => age(() => api.revisaNota(ws, nota.id, 'aceitar'))}>
             {t('library.review.accept')}
-          </Botao>
-          <Botao
+          </Button>
+          <Button
             pequeno
             tipo="fantasma"
             onClick={() =>
@@ -193,7 +193,7 @@ export function Leitura({
             }
           >
             {t('library.review.discard')}
-          </Botao>
+          </Button>
         </Aviso>
       )}
       {nota.proposta && <Proposta nota={nota} autor={autor} age={age} />}
@@ -206,12 +206,12 @@ export function Leitura({
               n: tipo.revisarDias ?? 0,
             })}
           </span>
-          <Botao pequeno tipo="secundario" onClick={() => age(() => api.confirmaNota(ws, nota.id))}>
+          <Button pequeno tipo="secundario" onClick={() => age(() => api.confirmaNota(ws, nota.id))}>
             {t('library.reading.stillValid')}
-          </Botao>
-          <Botao pequeno tipo="fantasma" onClick={edita}>
+          </Button>
+          <Button pequeno tipo="fantasma" onClick={edita}>
             {t('library.reading.update')}
-          </Botao>
+          </Button>
         </Aviso>
       )}
       {nota.sempre && (

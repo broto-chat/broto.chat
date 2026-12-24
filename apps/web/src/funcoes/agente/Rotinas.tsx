@@ -5,8 +5,8 @@ import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
 import { NewRoutine } from '../../comum/NewRoutine'
 import { Broto } from '../../primitivas/Broto'
-import { Etiqueta, quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { Label, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 
 export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: RoutineDetail[] }) {
   const { t } = useT()
@@ -52,7 +52,7 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Rout
             <div className="pf-lista">
               {sugestoes.map((s) => (
                 <div key={s.cron} className="pf-item">
-                  <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                  <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
                   <span className="pf-item-textos">
                     <span>{t(s.nome)}</span>
                     <small>{t(s.quando)}</small>
@@ -80,20 +80,20 @@ export function RotinasDoAgente({ agente, rotinas }: { agente: Ag; rotinas: Rout
           <div className="pf-lista">
             {rotinas.map((r) => (
               <div key={r.id} className="pf-item">
-                <Icone nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
                 <span className="pf-item-textos">
                   <span>{r.nome}</span>
                   <small>
                     {r.descricao}
                     {r.proximaEm && r.ativa
-                      ? ` · ${t('agent.routines.next', { when: quando(r.proximaEm) })}`
+                      ? ` · ${t('agent.routines.next', { when: when(r.proximaEm) })}`
                       : ''}
                   </small>
                 </span>
                 {r.trustedSource && (
-                  <Etiqueta papel="neutro" icone="escudo">
+                  <Label papel="neutro" icone="escudo">
                     {t('work.routines.trust.badge')}
-                  </Etiqueta>
+                  </Label>
                 )}
                 <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
                   {t('agent.routines.run')}

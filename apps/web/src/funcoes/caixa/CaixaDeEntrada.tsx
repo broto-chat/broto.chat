@@ -6,11 +6,11 @@ import { reload, useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
 import { IN_INBOX } from '../../comum/inboxCount'
 import { InboxAction } from '../../comum/OtherPlaceQuestions'
-import { useMidia } from '../../ganchos/dom'
-import { useEvento } from '../../ganchos/evento'
+import { useMedia } from '../../ganchos/dom'
+import { useEvent } from '../../ganchos/event'
 import { Broto } from '../../primitivas/Broto'
-import { iniciais } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { initial } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { Aprovar } from './Caixa'
 import { CaixaCarregando } from './CaixaCarregando'
 import { agrupaFalhas, type ItemAgrupado } from './caixaAgrupa'
@@ -63,7 +63,7 @@ export function CaixaDeEntrada() {
   const [marcadas, setMarcadas] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const largo = useMidia('(min-width: 64rem)')
+  const largo = useMedia('(min-width: 64rem)')
 
   const itens = useMemo(() => {
     const f = FILTROS_CAIXA.find(([k]) => k === filtro)?.[2] ?? (() => true)
@@ -113,7 +113,7 @@ export function CaixaDeEntrada() {
     arquiva(i.chaves)
   }
 
-  useEvento('janela', 'keydown', (e) => {
+  useEvent('janela', 'keydown', (e) => {
     if (digitando(e)) return
     const i = ordem.findIndex((x) => x.chave === aberto?.chave)
     const atual = ordem[i]
@@ -143,7 +143,7 @@ export function CaixaDeEntrada() {
     return ag ? (
       <Broto cor={ag.cor} estado={ag.estado} expressao={ag.expressao} agenteId={ag.id} tamanho={tamanho} />
     ) : (
-      <span className="avatar-pessoa">{iniciais(i.autor)}</span>
+      <span className="avatar-pessoa">{initial(i.autor)}</span>
     )
   }
 
@@ -174,7 +174,7 @@ export function CaixaDeEntrada() {
             disabled={!pode}
             onClick={() => marca(i)}
           >
-            <span aria-hidden="true">{marcadas.includes(i.chave) && <Icone nome="ok" tamanho={11} />}</span>
+            <span aria-hidden="true">{marcadas.includes(i.chave) && <Icon nome="ok" tamanho={11} />}</span>
           </button>
         )}
         <button
@@ -188,7 +188,7 @@ export function CaixaDeEntrada() {
             <span className="cxa-titulo">
               {ehProblema(i) && (
                 <span className="cxa-perigo">
-                  <Icone nome="aviso" tamanho={14} />
+                  <Icon nome="aviso" tamanho={14} />
                 </span>
               )}
               <span>
@@ -251,7 +251,7 @@ export function CaixaDeEntrada() {
           <span className="cxa-sub">
             {ehProblema(i) && (
               <span className="cxa-perigo">
-                <Icone nome="aviso" tamanho={14} />
+                <Icon nome="aviso" tamanho={14} />
               </span>
             )}
             <span>{i.texto}</span>
@@ -267,7 +267,7 @@ export function CaixaDeEntrada() {
       className="cxa-botao fantasma cxa-arquiva-resto"
       onClick={() => arquiva(resto.flatMap((i) => i.chaves))}
     >
-      <Icone nome="arquivar" tamanho={16} />
+      <Icon nome="arquivar" tamanho={16} />
       {t('inbox.archiveRest')}
     </button>
   )

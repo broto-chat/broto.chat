@@ -5,14 +5,14 @@ import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { Broto } from '../../primitivas/Broto'
-import { baixa } from '../../primitivas/baixar'
-import { Botao, Campo } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Button, Field } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { download } from '../../primitivas/download'
+import { Icon } from '../../primitivas/Icon'
 import { Menu } from '../../primitivas/Menu'
 import { Modal } from '../../primitivas/Modal'
-import { opcaoAgente } from '../../primitivas/opcoes'
-import { AcoesDaPagina } from '../../primitivas/Pagina'
+import { agentOption } from '../../primitivas/options'
+import { PageActions } from '../../primitivas/Page'
 
 export function Habilidades() {
   const { t } = useT()
@@ -54,14 +54,14 @@ export function Habilidades() {
 
   return (
     <>
-      <AcoesDaPagina>
+      <PageActions>
         <Menu
           rotulo={t('library.skills.addMenu')}
           classeBase="secoes-botao"
           gatilho={
             <>
               {t('library.skills.add')}
-              <Icone nome="baixo" tamanho={13} />
+              <Icon nome="baixo" tamanho={13} />
             </>
           }
           itens={[
@@ -76,7 +76,7 @@ export function Habilidades() {
         <button type="button" className="secoes-botao principal" onClick={() => setEditando('nova')}>
           {t('library.skills.new')}
         </button>
-      </AcoesDaPagina>
+      </PageActions>
       <input
         ref={arquivo}
         type="file"
@@ -123,7 +123,7 @@ export function Habilidades() {
                 <li key={h.id} className="habilidade">
                   <div className="habilidade-topo">
                     <span className="habilidade-caixa" aria-hidden="true">
-                      <Icone nome="raio" tamanho={16} />
+                      <Icon nome="raio" tamanho={16} />
                     </span>
                     <div>
                       <h3>{h.titulo}</h3>
@@ -138,7 +138,7 @@ export function Habilidades() {
                         {
                           rotulo: t('library.skills.downloadTitle'),
                           icone: 'download',
-                          faz: () => baixa(`${h.nome}.SKILL.md`, forSkillMd(h)),
+                          faz: () => download(`${h.nome}.SKILL.md`, forSkillMd(h)),
                         },
                         {
                           rotulo: t('library.skills.delete', { name: h.nome }),
@@ -172,7 +172,7 @@ export function Habilidades() {
             <li>
               <button type="button" className="habilidade-ensinar" onClick={() => setEditando('nova')}>
                 <strong>
-                  <Icone nome="mais" tamanho={15} />
+                  <Icon nome="mais" tamanho={15} />
                   {t('library.skills.teach')}
                 </strong>
                 <span>{t('library.skills.teachHint')}</span>
@@ -218,10 +218,10 @@ export function Habilidades() {
           fecha={() => setApagar(null)}
           rodape={
             <>
-              <Botao tipo="fantasma" onClick={() => setApagar(null)}>
+              <Button tipo="fantasma" onClick={() => setApagar(null)}>
                 {t('library.skillEditor.cancel')}
-              </Botao>
-              <Botao
+              </Button>
+              <Button
                 tipo="perigo"
                 onClick={() => {
                   api.apagaHabilidade(ws, apagar.id)
@@ -229,7 +229,7 @@ export function Habilidades() {
                 }}
               >
                 {t('library.skills.deleteTitle')}
-              </Botao>
+              </Button>
             </>
           }
         />
@@ -301,9 +301,9 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
           aria-label={t('library.github.link')}
           required
         />
-        <Botao tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !url.trim()}>
+        <Button tipo="secundario" pequeno icone="busca" type="submit" disabled={ocupado || !url.trim()}>
           {t('library.github.search')}
-        </Botao>
+        </Button>
       </form>
       <p className="discreto">{t('library.github.hint')}</p>
       {erro && <p className="erro-texto">{erro}</p>}
@@ -319,7 +319,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                 return (
                   <li key={s.caminho} className="loja-linha">
                     <span className="habilidade-icone">
-                      <Icone nome="raio" tamanho={16} />
+                      <Icon nome="raio" tamanho={16} />
                     </span>
                     <span className="loja-linha-textos">
                       <span>
@@ -342,7 +342,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                       disabled={s.existe}
                       onClick={() => alterna(s.caminho)}
                     >
-                      <Icone nome={marcado ? 'ok' : 'mais'} tamanho={14} />{' '}
+                      <Icon nome={marcado ? 'ok' : 'mais'} tamanho={14} />{' '}
                       {marcado ? t('library.github.chosen') : t('library.github.choose')}
                     </button>
                   </li>
@@ -363,7 +363,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
           {previa.skills.length > 0 && (
             <div className="linha">
               <span className="espaco" />
-              <Botao
+              <Button
                 tipo="principal"
                 pequeno
                 icone="download"
@@ -373,7 +373,7 @@ function HabilidadesDoGithub({ fecha }: { fecha: (mensagem: string) => void }) {
                 {marcadas.size === 1
                   ? t('library.github.import.one')
                   : t('library.github.import.other', { n: marcadas.size })}
-              </Botao>
+              </Button>
             </div>
           )}
         </>
@@ -412,7 +412,7 @@ export function EditorHabilidade({
   return (
     <form className="nova-rotina" onSubmit={salva}>
       <div className="grade-2">
-        <Campo rotulo={t('library.skillEditor.title')}>
+        <Field rotulo={t('library.skillEditor.title')}>
           <input
             value={titulo}
             onChange={(e) => {
@@ -422,22 +422,22 @@ export function EditorHabilidade({
             required
             placeholder={t('library.skillEditor.titlePlaceholder')}
           />
-        </Campo>
-        <Campo rotulo={t('library.skillEditor.shortcut')} dica={t('library.skillEditor.shortcutHint')}>
+        </Field>
+        <Field rotulo={t('library.skillEditor.shortcut')} dica={t('library.skillEditor.shortcutHint')}>
           <span className="campo-barra">
             <span aria-hidden="true">/</span>
             <input value={nome} onChange={(e) => setNome(e.target.value)} required className="mono" />
           </span>
-        </Campo>
+        </Field>
       </div>
-      <Campo rotulo={t('library.skillEditor.purpose')}>
+      <Field rotulo={t('library.skillEditor.purpose')}>
         <input
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
           placeholder={t('library.skillEditor.purposePlaceholder')}
         />
-      </Campo>
-      <Campo rotulo={t('library.skillEditor.steps')} dica={t('library.skillEditor.stepsHint')}>
+      </Field>
+      <Field rotulo={t('library.skillEditor.steps')} dica={t('library.skillEditor.stepsHint')}>
         <textarea
           value={instrucao}
           onChange={(e) => setInstrucao(e.target.value)}
@@ -445,31 +445,31 @@ export function EditorHabilidade({
           rows={6}
           placeholder={t('library.skillEditor.stepsPlaceholder')}
         />
-      </Campo>
-      <Campo rotulo={t('library.skillEditor.whoCanUse')}>
-        <Escolha
+      </Field>
+      <Field rotulo={t('library.skillEditor.whoCanUse')}>
+        <Choice
           rotulo={t('library.skillEditor.whoCanUse')}
           cheia
           valor={agenteId}
           opcoes={[
             { valor: '', rotulo: t('library.skillEditor.anyAgent') },
             ...agentes.map((a) => ({
-              ...opcaoAgente(a),
+              ...agentOption(a),
               rotulo: t('library.skillEditor.onlyAgent', { name: a.nome }),
             })),
           ]}
           muda={setAgenteId}
         />
-      </Campo>
+      </Field>
       {erro && <p className="erro-texto">{erro}</p>}
       <div className="linha">
         <span className="espaco" />
-        <Botao tipo="fantasma" onClick={() => fecha()}>
+        <Button tipo="fantasma" onClick={() => fecha()}>
           {t('library.skillEditor.cancel')}
-        </Botao>
-        <Botao tipo="principal" type="submit" icone="ok">
+        </Button>
+        <Button tipo="principal" type="submit" icone="ok">
           {t('library.skillEditor.save')}
-        </Botao>
+        </Button>
       </div>
     </form>
   )

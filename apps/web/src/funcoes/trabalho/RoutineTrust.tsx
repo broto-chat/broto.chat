@@ -4,7 +4,7 @@ import { api, type RoutineDetail } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { approve } from '../../comum/team'
-import { Botao, Interruptor } from '../../primitivas/base'
+import { Button, Interruptor } from '../../primitivas/base'
 import { Modal } from '../../primitivas/Modal'
 
 export function RoutineTrust({
@@ -72,12 +72,12 @@ export function RoutineTrust({
           fecha={() => setAsking(false)}
           rodape={
             <>
-              <Botao tipo="fantasma" onClick={() => setAsking(false)}>
+              <Button tipo="fantasma" onClick={() => setAsking(false)}>
                 {t('work.routines.cancel')}
-              </Botao>
-              <Botao tipo="principal" onClick={() => save(true)}>
+              </Button>
+              <Button tipo="principal" onClick={() => save(true)}>
                 {t('work.routines.trust.confirm')}
-              </Botao>
+              </Button>
             </>
           }
         />

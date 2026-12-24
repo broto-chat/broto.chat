@@ -8,11 +8,11 @@ import { agentSituation } from '../../comum/agentSituation'
 import { type Key, useT } from '../../comum/i18n'
 import { requestsByAgent } from '../../comum/requests'
 import { manage } from '../../comum/team'
-import { useCarrega } from '../../ganchos/carga'
-import { useDepois } from '../../ganchos/tempo'
-import { Broto, reage } from '../../primitivas/Broto'
-import { duracao, Vazio } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { useAfter } from '../../ganchos/time'
+import { Broto, react } from '../../primitivas/Broto'
+import { duration, Empty } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
 import { AcessoAba } from './Acesso'
 import { Aparencia } from './Aparencia'
 import { CerebroAba } from './CerebroAba'
@@ -40,7 +40,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   const painel = useEstado((e) => e.painel)
   const agente = painel?.agentes.find((a) => a.id === id)
   const [execucoes, setExecucoes] = useState<Run[]>([])
-  useDepois(() => reage(id, 'varre-sala', { prioridade: 'ocioso' }), 600, [id])
+  useAfter(() => react(id, 'varre-sala', { prioridade: 'ocioso' }), 600, [id])
   const [rotinas, setRotinas] = useState<RoutineDetail[]>([])
   const [uso, setUso] = useState({ execucoes: 0, entrada: 0, saida: 0 })
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -49,7 +49,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   const [menu, setMenu] = useState(false)
   const [confirmaArquivo, setConfirmaArquivo] = useState(false)
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .agente(ws, id)
@@ -71,7 +71,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
   if (!agente)
     return (
       <div className="pagina">
-        <Vazio titulo={t('agent.notFound.title')} texto={t('agent.notFound.text')} />
+        <Empty titulo={t('agent.notFound.title')} texto={t('agent.notFound.text')} />
       </div>
     )
 
@@ -106,7 +106,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
         <div className="pf-linha-nome">
           <div className="pf-textos">
             <button type="button" className="pf-volta" onClick={() => go(`/w/${ws}/equipe`)}>
-              <Icone nome="esquerda" tamanho={12} />
+              <Icon nome="esquerda" tamanho={12} />
               {t('agent.profile.back')}
             </button>
             <h1>{agente.nome}</h1>
@@ -116,13 +116,13 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
               <span className={`pf-situacao ${situacao.tom}`}>
                 {situacao.tom !== 'quieto' && <i />}
                 {situacao.tom === 'ao-vivo'
-                  ? t('agent.profile.workingFor', { time: duracao(agente.estadoDesde) })
+                  ? t('agent.profile.workingFor', { time: duration(agente.estadoDesde) })
                   : t(situacao.chave, { title: situacao.titulo ?? '' })}
               </span>
             </p>
           </div>
           <button type="button" className="tm-btn claro" onClick={conversar}>
-            <Icone nome="conversa" tamanho={15} />
+            <Icon nome="conversa" tamanho={15} />
             {t('agent.profile.chat')}
           </button>
           <div className="menu-ancora">
@@ -135,7 +135,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                 setConfirmaArquivo(false)
               }}
             >
-              <Icone nome="pontos" tamanho={17} />
+              <Icon nome="pontos" tamanho={17} />
             </button>
             {menu && (
               <div className="menu">
@@ -146,7 +146,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                     await api.mudaAgente(ws, agente.id, { pausado: !agente.pausado })
                   }}
                 >
-                  <Icone nome={agente.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
+                  <Icon nome={agente.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
                   {agente.pausado
                     ? t('agent.profile.resume', { name: agente.nome })
                     : t('agent.profile.pause', { name: agente.nome })}
@@ -159,7 +159,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                     go(`/w/${ws}/a/${d.agente.id}`)
                   }}
                 >
-                  <Icone nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
+                  <Icon nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
                 </button>
                 <button
                   type="button"
@@ -168,7 +168,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                     exportaAgente(agente)
                   }}
                 >
-                  <Icone nome="download" tamanho={15} /> {t('agent.profile.export')}
+                  <Icon nome="download" tamanho={15} /> {t('agent.profile.export')}
                 </button>
                 {manage(painel, eu, agente) && (
                   <button
@@ -184,7 +184,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
                       go(`/w/${ws}`)
                     }}
                   >
-                    <Icone nome="lixo" tamanho={15} />{' '}
+                    <Icon nome="lixo" tamanho={15} />{' '}
                     {confirmaArquivo
                       ? t('agent.profile.archiveConfirm')
                       : t('agent.profile.archive', { name: agente.nome })}
@@ -212,7 +212,7 @@ export function Agente({ id, aba }: { id: string; aba: string }) {
         <div className="pf-corpo">
           {agente.pausado && (
             <p className="aviso-faixa pf-largo">
-              <Icone nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agente.nome })}
+              <Icon nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agente.nome })}
               <button
                 type="button"
                 className="link-botao"

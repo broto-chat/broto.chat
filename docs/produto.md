@@ -108,7 +108,7 @@ The structure has a familiar layout and way of use, with our own code and identi
 
 ## Web measures and contrast
 
-They apply to `apps/web/src/molde.css`:
+They apply to `apps/web/src/frame.css`:
 
 - **Touch target**: on the phone, Approve and Reject of the open request take the full width,
   stacked, with a minimum height of 44px.

@@ -19,6 +19,7 @@
     "packages/engine/src/tools/common.ts": 1,
     "packages/engine/src/tools/processes.ts": 1
   },
+  "depuracao-sem-porta": {},
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
   "cor-so-por-token": {

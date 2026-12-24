@@ -74,10 +74,16 @@ const alive = (pid: number) => {
 export class ProcessManager {
   private filhosDestaExecucao = new Map<string, ReturnType<typeof Bun.spawn>>()
 
-  constructor(private o: { ambiente?: (agent: string) => Record<string, string | undefined> } = {}) {}
+  constructor(
+    private o: {
+      ambiente?: (agent: string) => Record<string, string | undefined>
+      wrap?: ((command: string[]) => string[]) | undefined
+      records?: ((folder: string) => string) | undefined
+    } = {},
+  ) {}
 
   private folderOf(folder: string) {
-    const p = join(folder, FOLDER)
+    const p = this.o.records?.(folder) ?? join(folder, FOLDER)
     mkdirSync(p, { recursive: true })
     return p
   }
@@ -138,7 +144,7 @@ export class ProcessManager {
         : ['bash', '-lc', `set -o pipefail\n${d.comando}`]
     let child: ReturnType<typeof Bun.spawn>
     try {
-      child = Bun.spawn(cmd, {
+      child = Bun.spawn(this.o.wrap?.(cmd) ?? cmd, {
         cwd: d.cwd ?? d.pasta,
         env: { ...this.o.ambiente?.(d.agente), ...d.env },
         stdin: 'ignore',

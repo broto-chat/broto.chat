@@ -7,9 +7,15 @@ import { describeError, redact, screenLanguage } from '@broto/types'
 import { moveSecretsToStdin, readStdinSecrets } from '@broto/types/stdinSecrets'
 import { connectMachine } from './connect'
 import { writeError } from './errorLog'
+import { JOB_FLAG } from './guard'
+import { serveJob } from './guardedJob'
 import { setLanguage, t } from './i18n'
 import { restoreIfStuck } from './update'
 
+if (process.argv.includes(JOB_FLAG)) {
+  await serveJob()
+  process.exit(0)
+}
 const received = readStdinSecrets(process.env)
 const env = { ...process.env, ...received }
 const { values } = parseArgs({
@@ -61,6 +67,8 @@ const m = connectMachine({
   servidor: server,
   token,
   raiz: root,
+  env,
+  idioma: values.idioma,
   computador: Boolean(values.computador),
   usa: (agent, action) =>
     console.log(`@uso ${JSON.stringify({ agente: agent, acao: action, em: Date.now() })}`),

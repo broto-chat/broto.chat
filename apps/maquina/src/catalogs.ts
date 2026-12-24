@@ -52,6 +52,10 @@ export const en = {
   'conn.wokeUp': 'woke up after {s} s idle; reconnecting',
   'files.notAFile': 'not a file',
   'files.outside': "path outside the agent's folder",
+  'guard.path': 'this path is not available to agents on this computer',
+  'guard.address': 'on this computer the browser only opens web addresses',
+  'guard.unavailable':
+    'commands cannot be isolated on this computer, so they do not run. Use a Docker computer.',
   'files.tooBig': 'file larger than 10 MB',
   'files.unknownOrder': 'unknown file order: {acao}',
   'update.hash': 'new program does not match the announced hash; keeping the current one',
@@ -124,6 +128,10 @@ export const ptBR: Record<keyof typeof en, string> = {
   'conn.wokeUp': 'acordou depois de {s} s parada; reconectando',
   'files.notAFile': 'não é um arquivo',
   'files.outside': 'caminho fora da pasta do agente',
+  'guard.path': 'este caminho não está disponível para os agentes neste computador',
+  'guard.address': 'neste computador o navegador só abre endereços da web',
+  'guard.unavailable':
+    'não dá para isolar os comandos neste computador, então eles não rodam. Use um computador em Docker.',
   'files.tooBig': 'arquivo maior que 10 MB',
   'files.unknownOrder': 'ordem de arquivo desconhecida: {acao}',
   'update.hash': 'programa novo não bate com o hash anunciado; mantendo o atual',

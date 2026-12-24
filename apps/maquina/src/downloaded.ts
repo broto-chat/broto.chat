@@ -14,8 +14,7 @@ export interface Downloaded {
   em: number
 }
 
-export function downloadedList(agentFolder: string): Downloaded[] {
-  const dir = downloadedFolder(agentFolder)
+export function downloadedList(dir: string): Downloaded[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter((n) => !n.startsWith('.') && !halfway(n))
@@ -31,11 +30,11 @@ export function downloadedList(agentFolder: string): Downloaded[] {
     .slice(0, 50)
 }
 
-export function readDownloaded(agentFolder: string, name: string): Downloaded & { base64: string } {
+export function readDownloaded(dir: string, name: string): Downloaded & { base64: string } {
   if (!name || basename(name) !== name || name.startsWith('.') || name.includes('\0'))
     throw new Error(t('downloads.invalidName'))
   if (halfway(name)) throw new Error(t('downloads.unfinished'))
-  const path = join(downloadedFolder(agentFolder), name)
+  const path = join(dir, name)
   let s: ReturnType<typeof statSync>
   try {
     s = statSync(path)
@@ -53,8 +52,7 @@ export function readDownloaded(agentFolder: string, name: string): Downloaded & 
   }
 }
 
-export function prepareDownloads(profile: string, agentFolder: string) {
-  const dir = downloadedFolder(agentFolder)
+export function prepareDownloads(profile: string, dir: string) {
   mkdirSync(dir, { recursive: true })
   const folder = join(profile, 'Default')
   mkdirSync(folder, { recursive: true })

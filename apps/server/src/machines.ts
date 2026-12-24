@@ -532,7 +532,9 @@ export class CentralMachines implements MaquinasDoMotor {
     const cmd = this.o.programaMaquina
       ? [this.o.programaMaquina, ...args]
       : [process.execPath, resolve(import.meta.dir, '../../maquina/src/main.ts'), ...args]
-    return { cmd, ...moveSecretsToStdin({ ...safeEnvironment(origin), BROTO_TOKEN: token }) }
+    const { BROTO_GUARD } = origin
+    const guard = BROTO_GUARD ? { BROTO_GUARD } : {}
+    return { cmd, ...moveSecretsToStdin({ ...safeEnvironment(origin), ...guard, BROTO_TOKEN: token }) }
   }
 
   dockerEnvironment(

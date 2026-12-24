@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, join, resolve } from 'node:path'
 import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import type { VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
@@ -134,6 +134,8 @@ function freePort(preferred: number): Promise<number> {
   return attempt(preferred).catch(() => attempt(0))
 }
 
+export const guardEnvironment = () => ({ BROTO_GUARD: app.getPath('userData') })
+
 let pathCache = ''
 export function terminalPath(): Promise<string> {
   if (pathCache) return Promise.resolve(pathCache)
@@ -210,6 +212,7 @@ export async function enableServer(onFall: (error: string) => void): Promise<str
     ENDERECO_INTERNO: address(),
     DATA_DIR: data,
     APP_TOKEN: appToken,
+    ...guardEnvironment(),
     ...(empacotado ? { MAQUINA_BIN: join(resources, 'servidor', `broto-maquina${exe}`) } : {}),
     WEB_DIR: empacotado ? join(resources, 'web') : join(repoRoot, 'apps', 'web', 'dist'),
     ...(secret ? { BROTO_SECRET: secret } : {}),

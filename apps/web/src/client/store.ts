@@ -3,6 +3,7 @@ import { translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { type Account, api, type Inbox, type Panel } from './api'
 import { drafts } from './deviceDraft'
+import { activeSkills } from './skillList'
 
 export interface State {
   conta: Account | null
@@ -208,13 +209,7 @@ function apply(a: Notice) {
       }))
       break
     case 'habilidade':
-      changePanel((p) => ({
-        habilidades: a.removida
-          ? p.habilidades.filter((h) => h.id !== a.habilidade.id)
-          : p.habilidades.some((h) => h.id === a.habilidade.id)
-            ? p.habilidades.map((h) => (h.id === a.habilidade.id ? a.habilidade : h))
-            : [...p.habilidades, a.habilidade],
-      }))
+      changePanel((p) => ({ habilidades: activeSkills(p.habilidades, a.habilidade, a.removida) }))
       break
     case 'conexao':
       changePanel((p) => ({

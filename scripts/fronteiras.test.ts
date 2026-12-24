@@ -72,7 +72,7 @@ describe('desktop app preload', () => {
 
   test('the rest of the desktop app follows the usual table', () => {
     expect(
-      verificar('apps/desktop/src/principal/inicio/main.ts', "import { config } from '@broto/config'"),
+      verificar('apps/desktop/src/main/start/main.ts', "import { config } from '@broto/config'"),
     ).toEqual([])
     expect(verificar('apps/desktop/src/preload/notch.test.ts', "import { x } from './canais'")).toEqual([])
   })
@@ -174,7 +174,7 @@ describe('boundaries between folders of an app', () => {
   })
 
   test('the desktop app main process does not import the preload', () => {
-    const janelas = 'apps/desktop/src/principal/janelas/janelas.ts'
+    const janelas = 'apps/desktop/src/main/janelas/janelas.ts'
     expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['principal-nao-importa-preload'])
     expect(pegos(janelas, "import { config } from '../config/config'")).toEqual([])
   })

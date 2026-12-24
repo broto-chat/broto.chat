@@ -107,13 +107,14 @@ export class Skills extends BaseDatabase {
 
   createSkill(
     d: Pick<Skill, 'workspaceId' | 'nome' | 'titulo' | 'instrucao'> &
-      Partial<Pick<Skill, 'agenteId' | 'descricao'>>,
+      Partial<Pick<Skill, 'agenteId' | 'descricao' | 'origem'>>,
   ) {
     const id = newId()
     const now = Date.now()
     this.exec(
-      `INSERT INTO skills (id, workspace_id, agent_id, name, title, description, instruction, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO skills (id, workspace_id, agent_id, name, title, description, instruction, created_at, updated_at,
+        source_repo, source_path, source_commit)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId ?? null,
@@ -123,6 +124,9 @@ export class Skills extends BaseDatabase {
       d.instrucao,
       now,
       now,
+      d.origem?.repositorio ?? null,
+      d.origem?.caminho ?? null,
+      d.origem?.commit ?? null,
     )
     return this.skill(id) as Skill
   }

@@ -13,6 +13,9 @@ import { Menu } from '../../primitives/Menu'
 import { Modal } from '../../primitives/Modal'
 import { agentOption } from '../../primitives/options'
 import { PageActions } from '../../primitives/Page'
+import { GithubItem } from './GithubItem'
+import { SkillOriginLink } from './SkillReading'
+import { ToReview } from './ToReview'
 
 export function Skills() {
   const { t } = useT()
@@ -45,7 +48,11 @@ export function Skills() {
     if (!f) return
     try {
       const h = await api.importaSkill(ws, await f.text())
-      setNotice(t('library.skills.imported', { name: h.nome }))
+      setNotice(
+        h.estado === 'proposed'
+          ? t('library.skills.waiting.one', { n: 1 })
+          : t('library.skills.imported', { name: h.nome }),
+      )
     } catch (x) {
       setError((x as Error).message)
     }
@@ -106,6 +113,10 @@ export function Skills() {
             />
           </section>
         )}
+        <ToReview
+          activated={(h) => setNotice(t('library.skills.activated', { name: h.nome }))}
+          discard={setDelete}
+        />
         <section className="habilidades-time">
           <header>
             <h2>{t('library.skills.team')}</h2>
@@ -149,6 +160,7 @@ export function Skills() {
                     />
                   </div>
                   <p>{h.descricao}</p>
+                  {h.origem && <SkillOriginLink origem={h.origem} />}
                   <div className="habilidade-rodape">
                     <span>
                       <span>{usages} ·</span>
@@ -258,9 +270,8 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
     setPreview(null)
     setBusy(true)
     try {
-      const p = await api.previaSkillsGithub(ws, url)
-      setPreview(p)
-      setMarked(new Set(p.skills.filter((s) => !s.existe).map((s) => s.caminho)))
+      setPreview(await api.previaSkillsGithub(ws, url))
+      setMarked(new Set())
     } catch (x) {
       setError((x as Error).message)
     } finally {
@@ -268,18 +279,27 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
     }
   }
   const importing = async () => {
+    if (!preview) return
     setError('')
     setBusy(true)
     try {
-      const r = await api.importaSkillsGithub(ws, url, [...marcadas])
-      const n = r.criadas.length
-      fecha(
-        n === 0
-          ? t('library.github.noneNew')
-          : n === 1
-            ? t('library.skills.imported', { name: r.criadas[0]?.nome ?? '' })
-            : t('library.github.importedMany', { n }),
-      )
+      const escolhidas = preview.skills
+        .filter((s) => marcadas.has(s.caminho))
+        .map((s) => ({ caminho: s.caminho, anexos: s.arquivos.slice(1).map((a) => a.caminho) }))
+      const r = await api.importaSkillsGithub(ws, url, preview.sha, escolhidas)
+      const prontas = r.criadas.filter((h) => h.estado !== 'proposed')
+      const esperam = r.criadas.length - prontas.length
+      const partes = [
+        prontas.length === 1 && t('library.skills.imported', { name: prontas[0]?.nome ?? '' }),
+        prontas.length > 1 && t('library.github.importedMany', { n: prontas.length }),
+        esperam === 1 && t('library.skills.waiting.one', { n: esperam }),
+        esperam > 1 && t('library.skills.waiting.other', { n: esperam }),
+        r.puladas.length > 0 &&
+          t('library.github.skipped', {
+            list: r.puladas.map((p) => `/${p.nome} (${p.motivo})`).join('; '),
+          }),
+      ].filter(Boolean)
+      fecha(partes.join(' ') || t('library.github.noneNew'))
     } catch (x) {
       setError((x as Error).message)
     } finally {
@@ -318,40 +338,14 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
             <p className="discreto">{t('library.github.none', { source: preview.fonte })}</p>
           ) : (
             <ul className="loja-lista">
-              {preview.skills.map((s) => {
-                const marcado = marcadas.has(s.caminho)
-                return (
-                  <li key={s.caminho} className="loja-linha">
-                    <span className="habilidade-icone">
-                      <Icon nome="raio" tamanho={16} />
-                    </span>
-                    <span className="loja-linha-textos">
-                      <span>
-                        <strong>{s.titulo}</strong> <code className="discreto">/{s.nome}</code>
-                        {s.anexos > 0 && (
-                          <span className="discreto">
-                            {' '}
-                            {t('library.github.attachments', { n: s.anexos })}
-                          </span>
-                        )}
-                      </span>
-                      <span className="discreto">
-                        {s.existe ? t('library.github.exists') : s.descricao || s.caminho}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className="botao botao-secundario botao-p"
-                      aria-pressed={marcado}
-                      disabled={s.existe}
-                      onClick={() => toggle(s.caminho)}
-                    >
-                      <Icon nome={marcado ? 'ok' : 'mais'} tamanho={14} />{' '}
-                      {marcado ? t('library.github.chosen') : t('library.github.choose')}
-                    </button>
-                  </li>
-                )
-              })}
+              {preview.skills.map((s) => (
+                <GithubItem
+                  key={s.caminho}
+                  skill={s}
+                  marked={marcadas.has(s.caminho)}
+                  toggle={() => toggle(s.caminho)}
+                />
+              ))}
             </ul>
           )}
           {preview.falhas.length > 0 && (

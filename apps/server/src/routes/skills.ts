@@ -1,14 +1,33 @@
 import { AttachmentTable } from '@broto/db/skillAttachments'
 import { nomeDeHabilidade } from '@broto/engine'
-import { forSkillMd, type Id, ofSkillMd } from '@broto/types'
+import {
+  ATTACHMENT_LIMITS,
+  asksToRun,
+  forSkillMd,
+  type Id,
+  ofSkillMd,
+  type ReadSkill,
+  SKILL_FILE,
+  type SkillAttachment,
+  type SkillReview,
+  skillRequests,
+} from '@broto/types'
 import { z } from 'zod'
-import { findSkills, readGithubLink, withTokenIfNeeded } from '../githubSkills'
+import { type ChosenFiles, findSkills, readGithubLink, withTokenIfNeeded } from '../githubSkills'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
 import { skillSchema } from '../http/schemas'
 
+function reviewOf(skill: ReadSkill, text: string, attachments: SkillAttachment[]): SkillReview {
+  const files = [{ caminho: SKILL_FILE, conteudo: text }, ...attachments]
+  return { arquivos: files, ...skillRequests(files, [skill.titulo, skill.descricao, skill.instrucao]) }
+}
+
 export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteContext) {
+  const create = (asked: SkillReview, d: Parameters<typeof db.proposeSkill>[0]) =>
+    asksToRun(asked.pede) ? db.proposeSkill(d) : db.createSkill(d)
+
   w.get('/skills', (c) => c.json(db.skills(c.get('workspace').id, true)))
 
   w.post('/skills', async (c) => {
@@ -42,6 +61,11 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     return c.body(forSkillMd(h))
   })
 
+  w.get('/skills/:id/review', (c) => {
+    const h = ofWs(db.skill(c.req.param('id')), c.get('workspace'))
+    return c.json(reviewOf(h, forSkillMd(h), new AttachmentTable(db).list(h.id)))
+  })
+
   w.post('/skills/import', async (c) => {
     const ws = c.get('workspace')
     const b = await body(
@@ -58,7 +82,12 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const name = nomeDeHabilidade(read.nome)
     if (db.skillByName(ws.id, name, true))
       throw new RequestError(409, 'The skill /{name} already exists.', { name: name })
-    const h = db.createSkill({ workspaceId: ws.id, ...read, nome: name, agenteId: b.agenteId })
+    const h = create(reviewOf(read, b.texto, []), {
+      workspaceId: ws.id,
+      ...read,
+      nome: name,
+      agenteId: b.agenteId,
+    })
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
   })
@@ -72,11 +101,12 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
       )
     return link
   }
-  const findInGithub = async (url: string, ws: Id) => {
-    const link = skillsLink(url)
+  const findInGithub = async (url: string, ws: Id, sha?: string, only?: ChosenFiles) => {
+    const parsed = skillsLink(url)
+    const link = sha ? { ...parsed, ref: sha } : parsed
     try {
       return await withTokenIfNeeded(
-        (token) => findSkills(link, buscaGithub ?? fetch, token),
+        (token) => findSkills(link, buscaGithub ?? fetch, token, only),
         () => tokenGithub(ws),
       )
     } catch (error) {
@@ -92,6 +122,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const a = await findInGithub(b.url, ws.id)
     return c.json({
       fonte: a.fonte,
+      sha: a.sha,
       comAppDoGithub: a.comAppDoGithub,
       cortadas: a.cortadas,
       falhas: a.falhas,
@@ -102,8 +133,8 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
           nome: name,
           titulo: s.titulo,
           descricao: s.descricao,
-          anexos: s.anexos.length,
           existe: Boolean(db.skillByName(ws.id, name, true)),
+          ...reviewOf(s, s.texto, s.anexos),
         }
       }),
     })
@@ -114,24 +145,42 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const b = await body(
       c,
       skillsLinkSchema.extend({
-        caminhos: z.array(z.string().max(500)).min(1).max(50),
+        skills: z
+          .array(
+            z.object({
+              caminho: z.string().max(500),
+              anexos: z.array(z.string().max(ATTACHMENT_LIMITS.caminho)).max(ATTACHMENT_LIMITS.arquivos),
+            }),
+          )
+          .min(1)
+          .max(50),
+        sha: z.string().regex(/^[0-9a-f]{40}$/),
         agenteId: z.string().nullable().default(null),
       }),
     )
     if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
-    const a = await findInGithub(b.url, ws.id)
-    const querem = new Set(b.caminhos)
+    const chosen: ChosenFiles = new Map(b.skills.map((s) => [s.caminho, new Set(s.anexos)]))
+    const a = await findInGithub(b.url, ws.id, b.sha, chosen)
     const created: ReturnType<typeof db.createSkill>[] = []
     const puladas: { nome: string; motivo: string }[] = []
     for (const s of a.skills) {
-      if (!querem.has(s.caminho)) continue
       const name = nomeDeHabilidade(s.nome)
       if (db.skillByName(ws.id, name, true)) {
         puladas.push({ nome: name, motivo: tr(c, 'already exists') })
         continue
       }
-      const { caminho: _path, anexos, ...lida } = s
-      const h = db.createSkill({ workspaceId: ws.id, ...lida, nome: name, agenteId: b.agenteId })
+      const { caminho, texto, anexos, ...lida } = s
+      if (anexos.length !== chosen.get(caminho)?.size) {
+        puladas.push({ nome: name, motivo: tr(c, 'could not read every file the preview showed') })
+        continue
+      }
+      const h = create(reviewOf(lida, texto, anexos), {
+        workspaceId: ws.id,
+        ...lida,
+        nome: name,
+        agenteId: b.agenteId,
+        origem: { repositorio: a.repositorio, caminho, commit: a.sha },
+      })
       new AttachmentTable(db).swap(h.id, anexos)
       avisa(ws.id, { tipo: 'habilidade', habilidade: h })
       created.push(h)
@@ -143,7 +192,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
         atorTipo: 'person',
         atorId: c.get('pessoa').id,
         resumo: `${created.length === 1 ? 'Skill imported' : `${created.length} skills imported`} from ${a.fonte}`,
-        dados: { fonte: a.fonte, nomes: created.map((h) => h.nome) },
+        dados: { fonte: a.fonte, sha: a.sha, nomes: created.map((h) => h.nome) },
       })
     return c.json({ criadas: created, puladas }, created.length ? 201 : 200)
   })
@@ -156,10 +205,12 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     return c.json({ ok: true })
   })
 
-  w.post('/skills/:id/activate', (c) => {
+  w.post('/skills/:id/activate', async (c) => {
     const ws = c.get('workspace')
     const h = ofWs(db.skill(c.req.param('id')), ws)
     if (h.estado !== 'proposed') throw new RequestError(409, 'This skill is already active.')
+    const b = await body(c, z.object({ confirmo: z.boolean().default(false) }))
+    if (!b.confirmo) throw new RequestError(400, 'Read the skill and confirm before turning it on.')
     const fresh = db.enableSkill(h.id)
     db.register({
       workspaceId: ws.id,

@@ -36,6 +36,7 @@ export const en = {
   'adia.esperaMaquina': 'Waiting for the machine to come back',
   'adia.vezSegundoPlano': 'Waiting for a turn: other background jobs are running',
   'adia.vezAutomaticos': 'Waiting for a turn: other automatic jobs are running',
+  'desfecho.conferenciaFalhou': 'The automatic check did not respond. The action is waiting for your OK.',
   'desfecho.barrou': 'Verifier blocked {acao}: {motivo}',
   'desfecho.calouRepetir': '{nome} was about to repeat what was just said and kept quiet',
   'desfecho.naoAcordou': "{alvo} was not woken: {nome}'s message had nothing for them",

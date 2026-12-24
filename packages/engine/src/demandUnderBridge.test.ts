@@ -152,3 +152,26 @@ test("through the dispatcher, the approval is the real tool's", async () => {
   expect(response.erro).toBe(true)
   expect(response.texto).toContain('declined')
 })
+
+test('through the bridge, without an answer from the model verifier the action waits for the ok', async () => {
+  let response: { texto: string; erro?: boolean } = { texto: '' }
+  const { db, motor, e, w, p } = prepare(async (call) => {
+    response = await call(USE_TOOL, { nome: 'git__fechar_issue', argumentos: { repo: 'broto' } })
+    return 'ok'
+  })
+  const settings = db.workspace(w.id)?.ajustes
+  if (!settings) throw new Error('sem workspace')
+  db.updateWorkspace(w.id, { ajustes: { autonomia: { ...settings.autonomia, verificador: 'modelo' } } })
+  db.updateAgent(e.agenteId, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+  motor.enqueue(e)
+  let app = db.approvals(w.id, 'pending')[0]
+  for (let i = 0; i < 200 && !app; i++) {
+    await Bun.sleep(10)
+    app = db.approvals(w.id, 'pending')[0]
+  }
+  expect(app).toMatchObject({ ferramenta: 'git__fechar_issue', liberavel: false })
+  expect(response.texto).toBe('')
+  motor.decide(app?.id ?? '', 'approved', p.id, 'conversation')
+  await motor.idle()
+  expect(response.texto).toContain('git__fechar_issue ok em broto')
+})

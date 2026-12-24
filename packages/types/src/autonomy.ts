@@ -318,6 +318,7 @@ export const MAX_BLOCKS = 20
 export interface Check {
   permitir: boolean
   motivo: string
+  falhou?: boolean
 }
 
 const DESTRUCTIVE_COMMANDS: [RegExp, string][] = [

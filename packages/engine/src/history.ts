@@ -64,6 +64,7 @@ export interface RequestRecord {
   }
   sinal?: AbortSignal
   leve?: boolean
+  mantemModelo?: boolean
 }
 
 export interface Provider {

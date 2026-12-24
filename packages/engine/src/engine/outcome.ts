@@ -81,7 +81,7 @@ export abstract class OutcomeEngine extends ControlEngine {
     f: Tool,
     c: Call,
     spend: (usage: ResponseRecord['uso']) => void,
-  ) {
+  ): Promise<Check> {
     const detail = `${c.nome} ${summaryOf(c)}`
     const byRules = verifyByRules(actionOf(f, c.argumentos), detail, e.pedido)
     let v: Check = byRules
@@ -90,6 +90,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         const r = await this.provider(agent).responde({
           sistema: VERIFIER_SYSTEM,
           leve: true,
+          mantemModelo: true,
           turnos: [
             {
               papel: 'usuario',
@@ -105,9 +106,13 @@ export abstract class OutcomeEngine extends ControlEngine {
         v = readCheck(r.texto)
       } catch (error) {
         console.error(engineLabel(e.id, 'verificador'), describeError(error))
+        return {
+          permitir: false,
+          falhou: true,
+          motivo: coreTranslator(this.languageOf(agent)).t('desfecho.conferenciaFalhou'),
+        }
       }
     }
-    this.ultimaVerificacao = v
     if (!v.permitir)
       this.db.register({
         workspaceId: ws.id,
@@ -478,6 +483,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       const r = await this.provider(agent).responde({
         sistema: EVALUATOR_SYSTEM,
         leve: true,
+        mantemModelo: true,
         turnos: [{ papel: 'usuario', texto: evaluationRequest({ ...t, resposta: response }) }],
         ferramentas: [],
         modelo: agent.modelo,

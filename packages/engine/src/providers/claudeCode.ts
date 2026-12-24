@@ -17,6 +17,14 @@ export function lightModel(model: string) {
   return /haiku|sonnet/i.test(model) ? model : 'sonnet'
 }
 
+function modelArguments(p: RequestRecord) {
+  const args: string[] = []
+  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('--model', p.modelo)
+  const effort = p.esforco ? EFFORT[p.esforco] : undefined
+  if (effort) args.push('--effort', effort)
+  return args
+}
+
 function lightArguments(bin: string, p: RequestRecord, turn: string) {
   return [
     bin,
@@ -33,8 +41,7 @@ function lightArguments(bin: string, p: RequestRecord, turn: string) {
     'json',
     '--strict-mcp-config',
     '--disable-slash-commands',
-    '--model',
-    lightModel(p.modelo),
+    ...(p.mantemModelo ? modelArguments(p) : ['--model', lightModel(p.modelo)]),
   ]
 }
 
@@ -51,10 +58,8 @@ function completeArguments(bin: string, p: RequestRecord, turn: string) {
     'acceptEdits',
     '--strict-mcp-config',
     '--disable-slash-commands',
+    ...modelArguments(p),
   ]
-  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('--model', p.modelo)
-  const effort = p.esforco ? EFFORT[p.esforco] : undefined
-  if (effort) args.push('--effort', effort)
   if (p.ponte) {
     const mcp = {
       mcpServers: {

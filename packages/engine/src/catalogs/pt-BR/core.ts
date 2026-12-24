@@ -37,6 +37,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'adia.esperaMaquina': 'Esperando a máquina voltar',
   'adia.vezSegundoPlano': 'Esperando a vez: outros trabalhos em segundo plano estão rodando',
   'adia.vezAutomaticos': 'Esperando a vez: outros trabalhos automáticos estão rodando',
+  'desfecho.conferenciaFalhou': 'A conferência automática não respondeu. A ação espera o seu ok.',
   'desfecho.barrou': 'Verificador barrou {acao}: {motivo}',
   'desfecho.calouRepetir': '{nome} ia repetir o que acabou de dizer e ficou quieto',
   'desfecho.naoAcordou': '{alvo} não foi chamado: a mensagem de {nome} não pedia nada agora',

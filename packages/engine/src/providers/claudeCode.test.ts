@@ -88,6 +88,17 @@ describe('provedor Claude Code', () => {
     expect(f.args()[f.args().indexOf('--model') + 1]).toBe('claude-haiku-5-5')
   })
 
+  test("a light request that keeps the model runs on the agent's own, still without tools", async () => {
+    const f = fake()
+    await claudeCode(f.bin).responde({ ...base, leve: true, mantemModelo: true, modelo: 'opus' })
+    const a = f.args()
+    expect(a[a.indexOf('--model') + 1]).toBe('opus')
+    expect(a[a.indexOf('--tools') + 1]).toBe('')
+    expect(a[a.indexOf('--setting-sources') + 1]).toBe('')
+    await claudeCode(f.bin).responde({ ...base, leve: true, mantemModelo: true, modelo: 'default' })
+    expect(f.args()).not.toContain('--model')
+  })
+
   test('200K context cap and the cache counts toward the input', async () => {
     const f = fake(
       '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',

@@ -432,7 +432,16 @@ export abstract class EngineRun extends RoutineEngine {
                 texto: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
                 erro: true,
               }
-            if (v.decisao === 'perguntar') {
+            const ver =
+              v.decisao !== 'perguntar' && v.verificar
+                ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+                : null
+            if (ver && !ver.permitir && !ver.falhou)
+              return {
+                texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`,
+                erro: true,
+              }
+            if (v.decisao === 'perguntar' || ver?.falhou) {
               const app = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
@@ -444,8 +453,8 @@ export abstract class EngineRun extends RoutineEngine {
                 titulo: f.titulo(args),
                 resumo: summaryOf(c, language),
                 risco: f.risco(args),
-                motivo: v.motivo,
-                liberavel: v.liberavel,
+                motivo: ver?.falhou ? ver.motivo : v.motivo,
+                liberavel: ver?.falhou ? false : v.liberavel,
                 irreversivel: isIrreversible(actionOf(f, args)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
@@ -462,13 +471,6 @@ export abstract class EngineRun extends RoutineEngine {
                         ? 'Nobody has taken it yet. The request stays open in the conversation: when the person does it, you are called back here and continue from where you stopped. End your turn saying, in one line, what you expect from them; do not ask again.'
                         : 'Nobody decided in 30 minutes. The request stays open: if the person decides later, you are called back. Say in one line that the action is waiting for their OK.'
                       : 'The person declined this action. Do not try again; say what was left missing.',
-                  erro: true,
-                }
-            } else if (v.verificar) {
-              const ver = await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
-              if (!ver.permitir)
-                return {
-                  texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`,
                   erro: true,
                 }
             }
@@ -579,46 +581,54 @@ export abstract class EngineRun extends RoutineEngine {
             )
           )
             pending.push({ c, v })
-          else if (
-            f &&
-            v?.verificar &&
-            !(await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))).permitir
-          ) {
-            const ver = this.ultimaVerificacao
-            rejected++
-            blockedConsecutive++
-            if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
+          else {
+            const ver =
+              f && v?.verificar
+                ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+                : null
+            if (f && v && ver?.falhou) {
               pending.push({
                 c,
-                v: {
-                  decisao: 'perguntar',
-                  motivo: tr.t('roda.verificadorBarrouVezes', {
-                    n: blockedConsecutive,
-                    motivo: ver.motivo,
-                  }),
-                  origem: v.origem,
-                  liberavel: false,
-                },
+                v: { decisao: 'perguntar', motivo: ver.motivo, origem: v.origem, liberavel: false },
               })
-              blockedConsecutive = 0
-            } else {
-              steps = [
-                ...steps,
-                {
-                  texto: tr.t('roda.barradoVerificador', { titulo: f.titulo(c.argumentos) }),
-                  estado: 'falhou',
-                  em: now(),
-                },
-              ]
-              results.push({
-                chamadaId: c.id,
-                nome: c.nome,
-                conteudo: `The auto-mode verifier blocked this action: ${ver.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
-                erro: true,
-              })
+              continue
             }
-          } else {
-            if (v?.verificar) blockedConsecutive = 0
+            if (f && v && ver && !ver.permitir) {
+              rejected++
+              blockedConsecutive++
+              if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
+                pending.push({
+                  c,
+                  v: {
+                    decisao: 'perguntar',
+                    motivo: tr.t('roda.verificadorBarrouVezes', {
+                      n: blockedConsecutive,
+                      motivo: ver.motivo,
+                    }),
+                    origem: v.origem,
+                    liberavel: false,
+                  },
+                })
+                blockedConsecutive = 0
+              } else {
+                steps = [
+                  ...steps,
+                  {
+                    texto: tr.t('roda.barradoVerificador', { titulo: f.titulo(c.argumentos) }),
+                    estado: 'falhou',
+                    em: now(),
+                  },
+                ]
+                results.push({
+                  chamadaId: c.id,
+                  nome: c.nome,
+                  conteudo: `The auto-mode verifier blocked this action: ${ver.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
+                  erro: true,
+                })
+              }
+              continue
+            }
+            if (ver) blockedConsecutive = 0
             const res = await execute(c)
             if (res.aguarda) waiting.push(res.aguarda)
             else results.push(res)

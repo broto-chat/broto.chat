@@ -8,6 +8,7 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import type { Agent } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
+import { EVALUATOR_SYSTEM } from './curation'
 import { Engine } from './engine'
 import type { Provider, RequestRecord, ResponseRecord } from './history'
 
@@ -113,6 +114,42 @@ describe('fluxos entre agentes', () => {
       'Rui: Abri o PR 12 da #1. @Lia, revisa por favor.',
       'Lia: Revisei o PR 12: aprovado.',
     ])
+  })
+
+  test("the evaluation of a finished task keeps the agent's model", async () => {
+    const judged: RequestRecord[] = []
+    const f = prepare(
+      { Max: ['Done.'] },
+      {
+        provedor: 'claude-code',
+        juiz: (request) => {
+          judged.push(request)
+          return 'APPROVED: all checked'
+        },
+      },
+    )
+    const task = f.db.createTask({ workspaceId: f.w.id, titulo: 'Guide', agenteId: f.max.id })
+    f.db.updateTask(task.id, {
+      plano: [
+        { id: '1', texto: 'write', feito: true, verificacao: 'read' },
+        { id: '2', texto: 'review', feito: true, verificacao: 'read' },
+      ],
+    })
+    f.motor.enqueue(
+      f.db.createRun({
+        workspaceId: f.w.id,
+        agenteId: f.max.id,
+        conversaId: f.canal.id,
+        tarefaId: task.id,
+        pedido: 'finish the guide',
+      }),
+    )
+    await f.motor.idle(10_000)
+    expect(judged.find((r) => r.sistema === EVALUATOR_SYSTEM)).toMatchObject({
+      mantemModelo: true,
+      modelo: f.max.modelo,
+      ferramentas: [],
+    })
   })
 
   test('a colleague is woken only when the message has something for them', async () => {

@@ -148,6 +148,33 @@ describe('modo automático', () => {
     }
   })
 
+  test('without an answer from the model verifier, the action waits for the ok and only then runs', async () => {
+    const provider = script([
+      call('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      () => {
+        throw new Error('model unavailable')
+      },
+      speech('pronto'),
+    ])
+    const { db, p, w, motor, agente, pede } = scene(provider)
+    const settings = db.workspace(w.id)?.ajustes
+    if (!settings) throw new Error('sem workspace')
+    db.updateWorkspace(w.id, { ajustes: { autonomia: { ...settings.autonomia, verificador: 'modelo' } } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+    const e = pede('rode o comando')
+    await motor.idle()
+    expect(provider.pedidos[1]).toMatchObject({ leve: true, mantemModelo: true, ferramentas: [] })
+    expect(provider.pedidos).toHaveLength(2)
+    expect(db.getRun(e.id)?.estado).toBe('waiting')
+    const [app] = db.approvals(w.id, 'pending')
+    expect(app).toMatchObject({ ferramenta: 'rodar_comando', liberavel: false })
+    expect(app?.motivo).toContain('conferência automática não respondeu')
+    motor.decide(app?.id ?? '', 'approved', p.id)
+    await motor.idle()
+    expect(JSON.stringify(provider.pedidos[2]?.turnos)).toContain('DEVOLVIDO_42')
+    expect(db.getRun(e.id)?.estado).toBe('ready')
+  })
+
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
     const provider = script([call('rodar_comando', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = scene(provider)

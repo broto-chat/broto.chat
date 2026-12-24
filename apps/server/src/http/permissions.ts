@@ -25,7 +25,7 @@ import {
   type Workspace,
 } from '@broto/types'
 import type { Context } from 'hono'
-import { aprovacaoPara, entregaVisivel, execucaoPara } from '../avisoVisivel'
+import { approvalFor, runFor, visibleDelivery } from '../visibleNotice'
 import { ofWs, RequestError, type Vars, type WithWho } from './request'
 
 export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: Notice) => void }) {
@@ -62,9 +62,9 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
     return {
       participa,
       decide,
-      execucao: (e: Run) => execucaoPara(e, participa),
+      execucao: (e: Run) => runFor(e, participa),
       trabalho: (e: Run) => !e.conversaId || participa(e.conversaId) === true || decide(e.agenteId),
-      aprovacao: (approval: Approval) => aprovacaoPara(approval, participa, decide),
+      aprovacao: (approval: Approval) => approvalFor(approval, participa, decide),
     }
   }
   const reader = (c: Context<{ Variables: Vars }>) =>
@@ -76,7 +76,7 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
   const deliveriesFor = (c: Context<{ Variables: Vars }>) => {
     const v = view(c)
     const l = reader(c)
-    return (e: Delivery) => entregaVisivel(e, { ve: v.ve, decide: l.decide }, l.participa, runConversation)
+    return (e: Delivery) => visibleDelivery(e, { ve: v.ve, decide: l.decide }, l.participa, runConversation)
   }
 
   const permissions = (c: Context<{ Variables: Vars }>) => permissionsOf(context(c))

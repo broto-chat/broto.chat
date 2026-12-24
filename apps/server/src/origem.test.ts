@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Db } from '@broto/db'
-import { CentralMaquinas } from './maquinas'
+import { CentralMachines } from './machines'
 
 const cria = (permitida: boolean) => {
   const db = new Db()
@@ -10,7 +10,7 @@ const cria = (permitida: boolean) => {
     consultou++
     return original(h)
   }) as typeof db.sessionPerson
-  const central = new CentralMaquinas({
+  const central = new CentralMachines({
     db,
     avisa: () => {},
     enderecoInterno: () => 'http://localhost:3000',

@@ -3,8 +3,8 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, 
 import { join } from 'node:path'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaCifra } from './cifra'
-import { ErroTroca, geraSegredo, trocaSegredo } from './trocaSegredo'
+import { createCipher } from './cipher'
+import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
 
 const ANTIGO = 'a'.repeat(40)
 const NOVO = 'b'.repeat(40)
@@ -12,7 +12,7 @@ const NOVO = 'b'.repeat(40)
 async function cenario() {
   const dir = temporaryFolder('troca-')
   const db = new Db(join(dir, 'broto.db'))
-  const c = await criaCifra(ANTIGO)
+  const c = await createCipher(ANTIGO)
   const p = db.createPerson('a@b.c', 'Ana', 'hash')
   const wsId = db.createWorkspace('W', p.id).id
   db.saveSecret(wsId, 'OPENAI', await c.cifra('sk-token-1'))
@@ -38,10 +38,10 @@ async function cenario() {
 describe('master secret rotation', () => {
   test('re-encrypts vault, secrets and 2FA; opens with the new one and not with the old', async () => {
     const { dir, wsId, pessoaId } = await cenario()
-    const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
+    const r = await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(r).toMatchObject({ cofre: 1, segredos: 2, doisFatores: 1 })
-    const novo = await criaCifra(NOVO)
-    const velho = await criaCifra(ANTIGO)
+    const novo = await createCipher(NOVO)
+    const velho = await createCipher(ANTIGO)
     const db = new Db(join(dir, 'broto.db'))
     const seg = db.sql
       .query('SELECT value FROM secrets WHERE workspace_id = ? AND name = ?')
@@ -59,10 +59,10 @@ describe('master secret rotation', () => {
 
   test('makes a backup first, and the backup still opens with the old secret', async () => {
     const { dir } = await cenario()
-    const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
+    const r = await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(existsSync(r.copia)).toBe(true)
     expect(statSync(r.copia).mode & 0o777).toBe(0o600)
-    const velho = await criaCifra(ANTIGO)
+    const velho = await createCipher(ANTIGO)
     const copia = new Db(r.copia)
     const seg = copia.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
     expect(await velho.decifra(seg.value)).toBe('sk-token-1')
@@ -71,7 +71,7 @@ describe('master secret rotation', () => {
 
   test('stores the new secret in DATA_DIR/segredo (600) and leaves no spare', async () => {
     const { dir } = await cenario()
-    const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
+    const r = await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(r.guardadoEm).toBe(join(dir, 'segredo'))
     expect(readFileSync(r.guardadoEm, 'utf8').trim()).toBe(NOVO)
     expect(statSync(r.guardadoEm).mode & 0o777).toBe(0o600)
@@ -83,10 +83,10 @@ describe('master secret rotation', () => {
     const { dir } = await cenario()
     mkdirSync(join(dir, 'segredo'))
     writeFileSync(join(dir, 'segredo', 'ocupa'), '')
-    const erro = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO }).catch(
+    const erro = await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO }).catch(
       (e: Error) => e,
     )
-    expect(erro).toBeInstanceOf(ErroTroca)
+    expect(erro).toBeInstanceOf(RotationError)
     expect(String((erro as Error).message)).toContain(join(dir, 'segredo.novo'))
     expect(String((erro as Error).message)).not.toContain(NOVO)
     expect(readFileSync(join(dir, 'segredo.novo'), 'utf8').trim()).toBe(NOVO)
@@ -94,7 +94,7 @@ describe('master secret rotation', () => {
     expect(readdirSync(dir).filter((f) => f.endsWith('.tmp'))).toEqual([])
     const db = new Db(join(dir, 'broto.db'))
     const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
-    expect(await (await criaCifra(NOVO)).decifra(seg.value)).toBe('sk-token-1')
+    expect(await (await createCipher(NOVO)).decifra(seg.value)).toBe('sk-token-1')
     db.close()
   })
 
@@ -103,7 +103,7 @@ describe('master secret rotation', () => {
     const amb = join(dir, 'broto.env')
     writeFileSync(amb, `PORT=3000\nBROTO_SECRET=${ANTIGO}\nHOST=0.0.0.0\n`)
     chmodSync(amb, 0o640)
-    await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb })
+    await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb })
     expect(readFileSync(amb, 'utf8')).toBe(`PORT=3000\nBROTO_SECRET=${NOVO}\nHOST=0.0.0.0\n`)
     expect(statSync(amb).mode & 0o777).toBe(0o640) // mantém o modo do original
     expect(existsSync(`${amb}.tmp`)).toBe(false)
@@ -113,11 +113,11 @@ describe('master secret rotation', () => {
     const { dir } = await cenario()
     const antes = readFileSync(join(dir, 'broto.db'))
     await expect(
-      trocaSegredo({ dataDir: dir, segredoAntigo: 'c'.repeat(40), segredoNovo: NOVO }),
+      rotateSecret({ dataDir: dir, segredoAntigo: 'c'.repeat(40), segredoNovo: NOVO }),
     ).rejects.toThrow(/Nothing was changed/)
     const db = new Db(join(dir, 'broto.db'))
     const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
+    expect(await (await createCipher(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.close()
     expect(antes.length).toBeGreaterThan(0)
     expect(existsSync(join(dir, 'segredo'))).toBe(false)
@@ -126,19 +126,19 @@ describe('master secret rotation', () => {
   test('refuses a short new secret or one equal to the current', async () => {
     const { dir } = await cenario()
     await expect(
-      trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: 'curto' }),
-    ).rejects.toBeInstanceOf(ErroTroca)
+      rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: 'curto' }),
+    ).rejects.toBeInstanceOf(RotationError)
     await expect(
-      trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: ANTIGO }),
-    ).rejects.toBeInstanceOf(ErroTroca)
+      rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: ANTIGO }),
+    ).rejects.toBeInstanceOf(RotationError)
   })
 
   test('the report and the errors never carry any of the secrets or the values', async () => {
     const { dir } = await cenario()
-    const r = await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
+    const r = await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     const texto = JSON.stringify(r)
     for (const s of [ANTIGO, NOVO, 'sk-token-1', 'ghp_valor']) expect(texto).not.toContain(s)
-    const erro = await trocaSegredo({
+    const erro = await rotateSecret({
       dataDir: dir,
       segredoAntigo: ANTIGO,
       segredoNovo: 'x'.repeat(40),
@@ -147,14 +147,14 @@ describe('master secret rotation', () => {
   })
 
   test('generated secrets are unique and long', () => {
-    const a = geraSegredo()
+    const a = generateSecret()
     expect(a.length).toBeGreaterThanOrEqual(32)
-    expect(a).not.toBe(geraSegredo())
+    expect(a).not.toBe(generateSecret())
   })
 
   test('the backups folder is only readable by the owner', async () => {
     const { dir } = await cenario()
-    await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
+    await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })
     expect(statSync(join(dir, 'copias')).mode & 0o777).toBe(0o700)
     expect(readdirSync(join(dir, 'copias')).length).toBe(1)
   })
@@ -166,7 +166,7 @@ describe('master secret rotation', () => {
       amb,
       `PORT=3000\nBROTO_SECRET=${ANTIGO}\nexport BROTO_SECRET="${ANTIGO}"\n  BROTO_SECRET = ${ANTIGO}\n`,
     )
-    await trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb })
+    await rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb })
     const txt = readFileSync(amb, 'utf8')
     expect(txt).not.toContain(ANTIGO)
     expect(txt.match(new RegExp(NOVO, 'g'))?.length).toBe(3)
@@ -179,14 +179,14 @@ describe('master secret rotation', () => {
     const falso = join(dir, 'amb-com-segredo-solto.env')
     writeFileSync(falso, `# ${ANTIGO}\nPORT=1\n`)
     await expect(
-      trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: falso }),
+      rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: falso }),
     ).rejects.toThrow(/Nothing was changed/)
     await expect(
-      trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb }),
+      rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO, ambiente: amb }),
     ).rejects.toThrow()
     const db = new Db(join(dir, 'broto.db'))
     const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
+    expect(await (await createCipher(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.close()
     expect(existsSync(join(dir, 'segredo.novo'))).toBe(false)
   })
@@ -195,7 +195,7 @@ describe('master secret rotation', () => {
     const { dir } = await cenario()
     const outro = new Db(join(dir, 'broto.db'))
     outro.sql.exec('BEGIN IMMEDIATE')
-    await expect(trocaSegredo({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })).rejects.toThrow(
+    await expect(rotateSecret({ dataDir: dir, segredoAntigo: ANTIGO, segredoNovo: NOVO })).rejects.toThrow(
       /in use/,
     )
     outro.sql.exec('ROLLBACK')
@@ -204,7 +204,7 @@ describe('master secret rotation', () => {
     expect(existsSync(join(dir, 'segredo'))).toBe(false)
     const db = new Db(join(dir, 'broto.db'))
     const seg = db.sql.query("SELECT value FROM secrets WHERE name = 'OPENAI'").get() as { value: string }
-    expect(await (await criaCifra(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
+    expect(await (await createCipher(ANTIGO)).decifra(seg.value)).toBe('sk-token-1')
     db.close()
   })
 })

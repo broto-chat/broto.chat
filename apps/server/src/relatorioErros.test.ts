@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { criaLog, RegistroErros, semDadosPessoais } from './observabilidade'
-import type { PreviasDeLink } from './previaLink'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import type { LinkPreviews } from './linkPreview'
+import { createLog, ErrorLog, withoutPersonalData } from './observabilidade'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
 
 test('cleanup: email, token, personal folder and quoted content go out', () => {
-  const t = semDadosPessoais(
+  const t = withoutPersonalData(
     `Falhou para ana.souza@exemplo.com com ${TOKEN} em /Users/anasouza/broto/app.ts e C:\\Users\\Ana\\x.js e /home/ana/y: mensagem "oi Ana, tudo bem?" ao ler 'nome'`,
   )
   expect(t).not.toContain('ana.souza@exemplo.com')
@@ -24,26 +24,26 @@ test('cleanup: email, token, personal folder and quoted content go out', () => {
 })
 
 test('log sums repeats and keeps only the most recent', () => {
-  const r = new RegistroErros(2)
-  r.registra('servidor', new TypeError('a'), 'GET /api/x')
-  r.registra('servidor', new TypeError('a'), 'GET /api/x')
-  r.registra('web', { mensagem: 'b' })
-  r.registra('web', { mensagem: 'c' })
-  const l = r.lista()
+  const r = new ErrorLog(2)
+  r.register('servidor', new TypeError('a'), 'GET /api/x')
+  r.register('servidor', new TypeError('a'), 'GET /api/x')
+  r.register('web', { mensagem: 'b' })
+  r.register('web', { mensagem: 'c' })
+  const l = r.list()
   expect(l.map((e) => e.mensagem)).toEqual(['c', 'b'])
-  const s = new RegistroErros()
-  s.registra('servidor', new TypeError('a'))
-  expect(s.registra('servidor', new TypeError('a')).vezes).toBe(2)
+  const s = new ErrorLog()
+  s.register('servidor', new TypeError('a'))
+  expect(s.register('servidor', new TypeError('a')).vezes).toBe(2)
 })
 
 async function sobe() {
   const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1' })
-  const erros = new RegistroErros()
-  const r = criaApp({
+  const erros = new ErrorLog()
+  const r = createApp({
     config: cfg,
     db: new Db(),
-    cifra: await criaCifra('z'.repeat(32)),
-    log: criaLog('error', 'json', () => {}),
+    cifra: await createCipher('z'.repeat(32)),
+    log: createLog('error', 'json', () => {}),
     erros,
   })
   return { ...r, erros }
@@ -72,13 +72,13 @@ const contaErro = (app: Awaited<ReturnType<typeof sobe>>['app'], ws: string, coo
   })
 
 test('log separates by workspace: one does not push out the errors of the other', () => {
-  const r = new RegistroErros(2)
-  r.registra('web', { mensagem: 'de A' }, undefined, 'A')
-  for (const m of ['b1', 'b2', 'b3']) r.registra('web', { mensagem: m }, undefined, 'B')
-  r.registra('servidor', new Error('sem dono'))
-  expect(r.lista('A').map((e) => e.mensagem)).toEqual(['de A'])
-  expect(r.lista('B').map((e) => e.mensagem)).toEqual(['b3', 'b2'])
-  expect(r.relatorio('0', 'A').erros.map((e) => e.mensagem)).toEqual(['de A'])
+  const r = new ErrorLog(2)
+  r.register('web', { mensagem: 'de A' }, undefined, 'A')
+  for (const m of ['b1', 'b2', 'b3']) r.register('web', { mensagem: m }, undefined, 'B')
+  r.register('servidor', new Error('sem dono'))
+  expect(r.list('A').map((e) => e.mensagem)).toEqual(['de A'])
+  expect(r.list('B').map((e) => e.mensagem)).toEqual(['b3', 'b2'])
+  expect(r.report('0', 'A').erros.map((e) => e.mensagem)).toEqual(['de A'])
 })
 
 test('app counts error only with a session; report only for the owner, without personal data and as an attachment', async () => {
@@ -87,7 +87,7 @@ test('app counts error only with a session; report only for the owner, without p
   expect(cookie).toBeTruthy()
   const semSessao = await contaErro(app, ws, '', { mensagem: 'x' })
   expect(semSessao.status).toBe(401)
-  expect(erros.lista(ws)).toHaveLength(0)
+  expect(erros.list(ws)).toHaveLength(0)
 
   const ok = await contaErro(app, ws, cookie, {
     tipo: 'TypeError',
@@ -115,7 +115,7 @@ test('owner of another workspace neither sees nor sends errors in the workspace 
   expect(
     (await contaErro(app, a.ws, a.cookie, { mensagem: 'error only from A', onde: 'conversa' })).status,
   ).toBe(200)
-  erros.registra('servidor', new Error('promessa sem dono'), 'promessa')
+  erros.register('servidor', new Error('promessa sem dono'), 'promessa')
 
   // B, dono do próprio workspace, não lê o relatório de A nem escreve nele
   expect((await app.request(`/api/w/${a.ws}/errors/report`, { headers: { cookie: b.cookie } })).status).toBe(
@@ -145,32 +145,32 @@ test('each account sends at most 30 errors per minute', async () => {
   encerra()
   expect(passou.status).toBe(429)
   expect(passou.headers.get('retry-after')).toBeTruthy()
-  expect(erros.lista(ws).map((e) => e.mensagem)).not.toContain('demais')
+  expect(erros.list(ws).map((e) => e.mensagem)).not.toContain('demais')
 })
 
 test('without room for more workspaces, the one idle for longest goes out', () => {
-  const r = new RegistroErros(100, 2)
-  r.registra('web', { mensagem: 'a1' }, undefined, 'A')
-  r.registra('web', { mensagem: 'b1' }, undefined, 'B')
-  r.registra('web', { mensagem: 'a2' }, undefined, 'A')
-  r.registra('web', { mensagem: 'c1' }, undefined, 'C')
-  expect(r.lista('B')).toHaveLength(0)
-  expect(r.lista('A').map((e) => e.mensagem)).toEqual(['a2', 'a1'])
-  expect(r.lista('C').map((e) => e.mensagem)).toEqual(['c1'])
+  const r = new ErrorLog(100, 2)
+  r.register('web', { mensagem: 'a1' }, undefined, 'A')
+  r.register('web', { mensagem: 'b1' }, undefined, 'B')
+  r.register('web', { mensagem: 'a2' }, undefined, 'A')
+  r.register('web', { mensagem: 'c1' }, undefined, 'C')
+  expect(r.list('B')).toHaveLength(0)
+  expect(r.list('A').map((e) => e.mensagem)).toEqual(['a2', 'a1'])
+  expect(r.list('C').map((e) => e.mensagem)).toEqual(['c1'])
 })
 
 test('500 error on a workspace route goes into that workspace log, not the server one', async () => {
-  const erros = new RegistroErros()
+  const erros = new ErrorLog()
   const previas = {
-    previa: async () => {
+    preview: async () => {
       throw new Error('broke in the preview')
     },
-  } as unknown as PreviasDeLink
-  const r = criaApp({
+  } as unknown as LinkPreviews
+  const r = createApp({
     config: config({ OLLAMA_URL: 'http://127.0.0.1:1' }),
     db: new Db(),
-    cifra: await criaCifra('z'.repeat(32)),
-    log: criaLog('error', 'json', () => {}),
+    cifra: await createCipher('z'.repeat(32)),
+    log: createLog('error', 'json', () => {}),
     erros,
     previas,
   })
@@ -180,7 +180,7 @@ test('500 error on a workspace route goes into that workspace log, not the serve
   })
   r.encerra()
   expect(resposta.status).toBe(500)
-  expect(erros.lista(ws)).toHaveLength(1)
-  expect(erros.lista(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'broke in the preview' })
-  expect(erros.lista()).toHaveLength(0)
+  expect(erros.list(ws)).toHaveLength(1)
+  expect(erros.list(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'broke in the preview' })
+  expect(erros.list()).toHaveLength(0)
 })

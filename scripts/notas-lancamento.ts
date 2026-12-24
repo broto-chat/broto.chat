@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
-import { notasDaVersao } from '../apps/server/src/notasVersao'
+import { versionNotes } from '../apps/server/src/versionNotes'
 
 export const textoDasNotas = (versao: string): string => {
-  const linhas = notasDaVersao(versao.replace(/^v/, ''))
+  const linhas = versionNotes(versao.replace(/^v/, ''))
   return linhas.length ? `## What's new\n\n${linhas.map((l) => `- ${l}`).join('\n')}\n` : ''
 }
 
@@ -15,7 +15,7 @@ if (import.meta.main) {
   const texto = textoDasNotas(versao)
   if (!texto) {
     console.error(
-      `Version ${versao} has no notes in apps/server/src/notasVersao.ts. Write them before the tag.`,
+      `Version ${versao} has no notes in apps/server/src/versionNotes.ts. Write them before the tag.`,
     )
     process.exit(1)
   }

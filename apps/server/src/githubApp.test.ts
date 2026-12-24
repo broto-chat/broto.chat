@@ -9,19 +9,19 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 import {
-  assinaturaValida,
+  APP_GITHUB_SECRET,
+  appJwt,
   COAUTOR_GITHUB,
-  Estados,
-  EVENTOS_GITHUB,
-  jwtDoApp,
-  mensagemDeCommit,
-  PERMISSOES_GITHUB,
-  problemasDoManifest,
-  SEGREDO_GITHUB_APP,
-  urlPublicaValida,
+  commitMessage,
+  GITHUB_EVENTS,
+  GITHUB_PERMISSIONS,
+  manifestProblems,
+  publicUrlValidate,
+  States,
+  signatureValidate,
 } from './githubApp'
 
 setDefaultTimeout(30_000)
@@ -75,7 +75,7 @@ const falsoGithub = (async (url: string | URL | Request, init?: RequestInit) => 
   return json({}, 404)
 }) as typeof fetch
 
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 const logs: string[] = []
 
@@ -87,10 +87,10 @@ beforeAll(async () => {
     CADASTRO_ABERTO: 'true',
     LIMITE_TENTATIVAS: '1000',
   })
-  app = criaApp({
+  app = createApp({
     config: cfg,
     db: banco,
-    cifra: await criaCifra('s'.repeat(32)),
+    cifra: await createCipher('s'.repeat(32)),
     buscaGithub: falsoGithub,
     log: {
       debug: () => {},
@@ -136,14 +136,14 @@ const novo = async (email: string) => {
 
 describe('pure functions', () => {
   test('co-author: only Claude, never an agent', () => {
-    const m = mensagemDeCommit(
+    const m = commitMessage(
       'feat: x\n\nCo-authored-by: Davi <davi@exemplo.dev>\nco-authored-by: Outro <o@agents.127.0.0.1>',
     )
     expect(m).toBe(`feat: x\n\n${COAUTOR_GITHUB}\n`)
     expect(m.match(/co-authored-by/gi)).toHaveLength(1)
   })
   test('RS256 JWT with the app iss and at most 10 min', () => {
-    const jwt = jwtDoApp(42, privateKey, 1_800_000_000_000)
+    const jwt = appJwt(42, privateKey, 1_800_000_000_000)
     const [h, p, s] = jwt.split('.') as [string, string, string]
     const corpo = JSON.parse(Buffer.from(p, 'base64url').toString())
     expect(corpo.iss).toBe('42')
@@ -154,40 +154,40 @@ describe('pure functions', () => {
   })
   test('webhook signature', () => {
     const ok = `sha256=${createHmac('sha256', 'x').update('corpo').digest('hex')}`
-    expect(assinaturaValida('x', 'corpo', ok)).toBe(true)
-    expect(assinaturaValida('x', 'outro', ok)).toBe(false)
-    expect(assinaturaValida('x', 'corpo', undefined)).toBe(false)
-    expect(assinaturaValida('x', 'corpo', 'sha256=curto')).toBe(false)
+    expect(signatureValidate('x', 'corpo', ok)).toBe(true)
+    expect(signatureValidate('x', 'outro', ok)).toBe(false)
+    expect(signatureValidate('x', 'corpo', undefined)).toBe(false)
+    expect(signatureValidate('x', 'corpo', 'sha256=curto')).toBe(false)
   })
   test('state: single use, valid for 10 minutes and returns the person and the workspace', () => {
-    const estados = new Estados()
+    const estados = new States()
     const dono = { pessoaId: 'p1', workspaceId: 'w1', tipo: 'manifest' as const }
     const inicio = Date.now()
     try {
-      const s1 = estados.guarda(dono)
-      expect(estados.pega(s1)).toMatchObject(dono)
-      expect(estados.pega(s1)).toBeNull()
-      expect(estados.pega('inventado')).toBeNull()
+      const s1 = estados.save(dono)
+      expect(estados.get(s1)).toMatchObject(dono)
+      expect(estados.get(s1)).toBeNull()
+      expect(estados.get('inventado')).toBeNull()
 
-      const aos9 = estados.guarda(dono)
-      const aos11 = estados.guarda(dono)
+      const aos9 = estados.save(dono)
+      const aos11 = estados.save(dono)
       setSystemTime(new Date(inicio + 9 * 60_000))
-      expect(estados.pega(aos9)).toMatchObject(dono)
+      expect(estados.get(aos9)).toMatchObject(dono)
       setSystemTime(new Date(inicio + 11 * 60_000))
-      expect(estados.pega(aos11)).toBeNull()
+      expect(estados.get(aos11)).toBeNull()
     } finally {
       setSystemTime()
     }
   })
   test('only public https works', () => {
-    expect(urlPublicaValida('https://broto.exemplo.com.br')).toBe(true)
+    expect(publicUrlValidate('https://broto.exemplo.com.br')).toBe(true)
     for (const u of [
       'http://broto.exemplo.com.br',
       'https://localhost:3000',
       'https://192.168.0.5',
       'http://127.0.0.1:3000',
     ])
-      expect(urlPublicaValida(u)).toBe(false)
+      expect(publicUrlValidate(u)).toBe(false)
   })
 })
 
@@ -206,7 +206,7 @@ describe('fluxo completo', () => {
       pull_requests: 'write',
       issues: 'write',
     })
-    expect(problemasDoManifest(m.manifest)).toEqual([])
+    expect(manifestProblems(m.manifest)).toEqual([])
     expect(m.manifest.default_events).toEqual([
       'issues',
       'issue_comment',
@@ -229,7 +229,7 @@ describe('fluxo completo', () => {
     expect((await u('GET', `${base}/callback?code=codigo-bom&state=${state}`)).local).toContain('github=erro')
 
     // o cofre guarda cifrado; a chave nunca aparece
-    const cifrado = banco.secret(ws, SEGREDO_GITHUB_APP) as string
+    const cifrado = banco.secret(ws, APP_GITHUB_SECRET) as string
     expect(cifrado).not.toContain('PRIVATE KEY')
     expect(cifrado).not.toContain(SEGREDO_WEBHOOK)
 
@@ -319,7 +319,7 @@ describe('fluxo completo', () => {
 
     // desconectar apaga o cofre
     expect((await u('DELETE', base)).status).toBe(200)
-    expect(banco.secret(ws, SEGREDO_GITHUB_APP)).toBeNull()
+    expect(banco.secret(ws, APP_GITHUB_SECRET)).toBeNull()
     expect((await u('GET', base)).dados.estado).toBe('nao_criado')
     expect(banco.events(ws, 50, { tipo: 'github.desconectado' })).toHaveLength(1)
   })
@@ -344,10 +344,10 @@ describe('fluxo completo', () => {
       CADASTRO_ABERTO: 'true',
       LIMITE_TENTATIVAS: '1000',
     })
-    const local = criaApp({
+    const local = createApp({
       config: cfg,
       db: new Db(),
-      cifra: await criaCifra('s'.repeat(32)),
+      cifra: await createCipher('s'.repeat(32)),
       buscaGithub: falsoGithub,
     })
     const r = await local.app.request('http://localhost:3000/api/account/signup', {
@@ -376,20 +376,20 @@ describe('GitHub App manifest', () => {
   const permissoes = { metadata: 'read', contents: 'write', pull_requests: 'write', issues: 'write' }
   test('the app manifest has no problems', () => {
     expect(
-      problemasDoManifest({ default_permissions: PERMISSOES_GITHUB, default_events: EVENTOS_GITHUB }),
+      manifestProblems({ default_permissions: GITHUB_PERMISSIONS, default_events: GITHUB_EVENTS }),
     ).toEqual([])
   })
   test('refuses installation and event without permission', () => {
-    const p = problemasDoManifest({
+    const p = manifestProblems({
       default_permissions: permissoes,
       default_events: ['installation', 'installation_repositories'],
     })
     expect(p).toHaveLength(2)
     expect(
-      problemasDoManifest({ default_permissions: { metadata: 'read' }, default_events: ['push', 'issues'] }),
+      manifestProblems({ default_permissions: { metadata: 'read' }, default_events: ['push', 'issues'] }),
     ).toHaveLength(2)
     expect(
-      problemasDoManifest({
+      manifestProblems({
         default_permissions: permissoes,
         default_events: ['push', 'issues', 'pull_request'],
       }),

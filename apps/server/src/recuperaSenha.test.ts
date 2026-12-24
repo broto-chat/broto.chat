@@ -3,85 +3,85 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { hashSenha } from './auth'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { hashPassword } from './auth'
+import { createCipher } from './cipher'
 import type { Email } from './email'
-import { criaLog } from './observabilidade'
-import { PedidosDeSenha, VALIDADE_LINK_SENHA_MS } from './recuperaSenha'
+import { createLog } from './observabilidade'
+import { PASSWORD_LINK_VALIDITY_MS, PasswordRequests } from './recoverPassword'
 
 describe('new password links (#710)', () => {
   test('valid once, only the last one, and expires', () => {
     let agora = 1_000
-    const p = new PedidosDeSenha(60_000, () => agora)
-    const velho = p.cria('ana')
-    const novo = p.cria('ana')
-    expect(p.gasta(velho)).toBeNull()
-    expect(p.gasta(novo)).toBe('ana')
-    expect(p.gasta(novo)).toBeNull()
-    const t = p.cria('bia')
+    const p = new PasswordRequests(60_000, () => agora)
+    const velho = p.create('ana')
+    const novo = p.create('ana')
+    expect(p.spend(velho)).toBeNull()
+    expect(p.spend(novo)).toBe('ana')
+    expect(p.spend(novo)).toBeNull()
+    const t = p.create('bia')
     agora += 60_001
-    expect(p.gasta(t)).toBeNull()
+    expect(p.spend(t)).toBeNull()
   })
 
   test('forgetting deletes the person link and the token does not become a stored key', () => {
-    const p = new PedidosDeSenha()
-    const t = p.cria('ana')
+    const p = new PasswordRequests()
+    const t = p.create('ana')
     expect(t.length).toBeGreaterThanOrEqual(43)
     expect(JSON.stringify([...(p as unknown as { porHash: Map<string, unknown> }).porHash])).not.toContain(t)
-    p.esquece('ana')
-    expect(p.gasta(t)).toBeNull()
+    p.forget('ana')
+    expect(p.spend(t)).toBeNull()
   })
 
   test('by default the link expires in 30 minutes', () => {
-    expect(VALIDADE_LINK_SENHA_MS).toBe(30 * 60_000)
+    expect(PASSWORD_LINK_VALIDITY_MS).toBe(30 * 60_000)
     let agora = 0
-    const p = new PedidosDeSenha(undefined, () => agora)
-    const t = p.cria('ana')
-    const u = p.cria('bia')
+    const p = new PasswordRequests(undefined, () => agora)
+    const t = p.create('ana')
+    const u = p.create('bia')
     agora = 30 * 60_000 - 1
-    expect(p.gasta(t)).toBe('ana')
+    expect(p.spend(t)).toBe('ana')
     agora = 30 * 60_000
-    expect(p.gasta(u)).toBeNull()
+    expect(p.spend(u)).toBeNull()
   })
 
   test('too many requests: the oldest goes first', () => {
-    const p = new PedidosDeSenha(60_000, () => 0, 2)
-    const a = p.cria('a')
-    const b = p.cria('b')
-    const c = p.cria('c')
-    expect(p.gasta(a)).toBeNull()
-    expect(p.gasta(b)).toBe('b')
-    expect(p.gasta(c)).toBe('c')
+    const p = new PasswordRequests(60_000, () => 0, 2)
+    const a = p.create('a')
+    const b = p.create('b')
+    const c = p.create('c')
+    expect(p.spend(a)).toBeNull()
+    expect(p.spend(b)).toBe('b')
+    expect(p.spend(c)).toBe('c')
   })
 
   test('expired and excess ones go on their own', () => {
     let agora = 0
-    const p = new PedidosDeSenha(10, () => agora, 3)
-    for (const id of ['a', 'b', 'c', 'd']) p.cria(id)
+    const p = new PasswordRequests(10, () => agora, 3)
+    for (const id of ['a', 'b', 'c', 'd']) p.create(id)
     expect(p.tamanho).toBe(3)
     agora = 100
-    p.cria('e')
+    p.create('e')
     expect(p.tamanho).toBe(1)
   })
 })
 
 const dir = temporaryFolder('broto-senha-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 const enviados: Email[] = []
 const linhas: string[] = []
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     config: cfg,
     db: banco,
-    cifra: await criaCifra('s'.repeat(32)),
+    cifra: await createCipher('s'.repeat(32)),
     enviador: async (e) => {
       enviados.push(e)
     },
-    log: criaLog('debug', 'json', (l) => linhas.push(l)),
+    log: createLog('debug', 'json', (l) => linhas.push(l)),
   })
 })
 afterAll(() => {
@@ -110,7 +110,7 @@ const tokenDo = (e: Email | undefined) => e?.texto.match(/redefinir-senha#t=([\w
 describe('forgot password, for who only signed in through SSO (#710)', () => {
   test('SSO account (random password) creates a password through the link and gets in', async () => {
     // como o SSO criava a conta antes do #688: senha que ninguém sabe
-    banco.createPerson('sso@empresa.test', 'Sol', await hashSenha(crypto.randomUUID()))
+    banco.createPerson('sso@empresa.test', 'Sol', await hashPassword(crypto.randomUUID()))
     const r = await pede('/api/account/forgot', { email: ' SSO@empresa.test ' })
     expect(r.status).toBe(202)
     expect(r.dados.email).toBe(true)
@@ -145,7 +145,7 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
   })
 
   test('new password closes the open sessions and the old link dies on a normal change', async () => {
-    banco.createPerson('caio@empresa.test', 'Caio', await hashSenha('senha-antiga-1'))
+    banco.createPerson('caio@empresa.test', 'Caio', await hashPassword('senha-antiga-1'))
     const dentro = await pede('/api/account/sign-in', { email: 'caio@empresa.test', senha: 'senha-antiga-1' })
     const cookie = dentro.cookie.split(';')[0] ?? ''
     await pede('/api/account/forgot', { email: 'caio@empresa.test' }, '', '10.0.0.3')
@@ -169,7 +169,7 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
   }, 30_000)
 
   test('limit: requests per email and wrong tokens per IP', async () => {
-    banco.createPerson('dani@empresa.test', 'Dani', await hashSenha('qualquer-senha'))
+    banco.createPerson('dani@empresa.test', 'Dani', await hashPassword('qualquer-senha'))
     const ips = ['10.1.0.1', '10.1.0.2', '10.1.0.3', '10.1.0.4']
     const r = []
     for (const ip of ips)

@@ -2,13 +2,13 @@ import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body } from '../http/request'
-import { PREFIXO_APP, tokenDoAppValido } from '../pushApp'
-import { chavesVapid, cifraCorpo, endpointValido } from '../webpush'
+import { APP_PREFIX, validAppToken } from '../pushApp'
+import { bodyCipher, validEndpoint, vapidKeys } from '../webpush'
 
 export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
   app.get('/api/push/key', async (c) => {
     eu(c)
-    return c.json({ chave: (await chavesVapid(db, cifra)).publica })
+    return c.json({ chave: (await vapidKeys(db, cifra)).publica })
   })
   app.post('/api/push/subscriptions', async (c) => {
     const p = eu(c)
@@ -20,10 +20,10 @@ export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
         nome: z.string().trim().max(80).optional(),
       }),
     )
-    if (!endpointValido(b.endpoint))
+    if (!validEndpoint(b.endpoint))
       return c.json({ erro: tr(c, 'That notification address does not belong to a known browser.') }, 400)
     try {
-      cifraCorpo({ endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth }, Buffer.from('x'))
+      bodyCipher({ endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth }, Buffer.from('x'))
     } catch {
       return c.json({ erro: tr(c, 'The device keys are not valid.') }, 400)
     }
@@ -36,15 +36,14 @@ export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
       c,
       z.object({ token: z.string().trim().max(300), nome: z.string().trim().max(80).optional() }),
     )
-    if (!tokenDoAppValido(b.token))
-      return c.json({ erro: tr(c, 'That is not an app notification token.') }, 400)
-    db.savePush(p.id, { endpoint: `${PREFIXO_APP}${b.token}`, p256dh: '', auth: '', nome: b.nome })
+    if (!validAppToken(b.token)) return c.json({ erro: tr(c, 'That is not an app notification token.') }, 400)
+    db.savePush(p.id, { endpoint: `${APP_PREFIX}${b.token}`, p256dh: '', auth: '', nome: b.nome })
     return c.json({ ok: true })
   })
   app.delete('/api/push/app', async (c) => {
     const p = eu(c)
     const b = await body(c, z.object({ token: z.string().trim().max(300) }))
-    db.deletePush(`${PREFIXO_APP}${b.token}`, p.id)
+    db.deletePush(`${APP_PREFIX}${b.token}`, p.id)
     return c.json({ ok: true })
   })
   app.get('/api/push/subscriptions', (c) => c.json({ aparelhos: db.pushDevices(eu(c).id) }))

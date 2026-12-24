@@ -1,6 +1,6 @@
 import { type EventLauncher, englishText, LAUNCHERS, LAUNCHERS_WITHOUT_LOOK } from '@broto/types'
 import type { Context } from 'hono'
-import { emJsonLines, enviaAuditoria, eventoExportado, periodoDaAuditoria } from '../auditoria-exporta'
+import { auditPeriod, exportedEvent, inJsonLines, sendAudit } from '../audit-export'
 import type { RouteContext } from '../http/context'
 import { trError } from '../http/language'
 import { RequestError, type Vars } from '../http/request'
@@ -33,12 +33,12 @@ export function auditRoutes({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAud
   const EXPORT_LIMIT = 100_000
 
   const eventsForExport = (c: Context<{ Variables: Vars }>) => {
-    const f = periodoDaAuditoria(c.req.query('desde'), c.req.query('ate'))
+    const f = auditPeriod(c.req.query('desde'), c.req.query('ate'))
     if (typeof f === 'string') throw new RequestError(400, f)
     const inScope = eventoNoEscopo(c)
     const read = db.events(c.get('workspace').id, EXPORT_LIMIT, f)
     return {
-      lista: read.filter(inScope).reverse().map(eventoExportado),
+      lista: read.filter(inScope).reverse().map(exportedEvent),
       cortado: read.length >= EXPORT_LIMIT,
     }
   }
@@ -66,7 +66,7 @@ export function auditRoutes({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAud
     exige(c, 'auditoria.ver')
     const { lista, cortado } = eventsForExport(c)
     registerExport(c, 'download', lista.length)
-    return c.body(emJsonLines(lista), 200, {
+    return c.body(inJsonLines(lista), 200, {
       'content-type': 'application/x-ndjson; charset=utf-8',
       'content-disposition': 'attachment; filename="auditoria.jsonl"',
       'x-content-type-options': 'nosniff',
@@ -79,7 +79,7 @@ export function auditRoutes({ w, cfg, db, visao, eventoNoEscopo, exige, buscaAud
     exige(c, 'auditoria.ver')
     if (!cfg.AUDITORIA_WEBHOOK_URL) throw new RequestError(400, 'No audit webhook configured.')
     const { lista, cortado } = eventsForExport(c)
-    const r = await enviaAuditoria(cfg.AUDITORIA_WEBHOOK_URL, lista, buscaAuditoria)
+    const r = await sendAudit(cfg.AUDITORIA_WEBHOOK_URL, lista, buscaAuditoria)
     if (!r.ok) return c.json({ erro: trError(c, r.erro), enviados: 0 }, 502)
     registerExport(c, 'webhook', lista.length)
     return c.json({ enviados: lista.length, cortado })

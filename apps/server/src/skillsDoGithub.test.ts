@@ -9,9 +9,9 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { achaSkills, arquivosDoGithub, comTokenSePreciso, leLinkDoGithub } from './skillsDoGithub'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { findSkills, githubFiles, readGithubLink, withTokenIfNeeded } from './githubSkills'
 
 setDefaultTimeout(30_000)
 
@@ -60,35 +60,35 @@ const falso = (async (url: string | URL | Request, init?: RequestInit) => {
 
 describe('GitHub link', () => {
   test('repository, folder, file and the raw link', () => {
-    expect(leLinkDoGithub('https://github.com/time/skills')).toEqual({
+    expect(readGithubLink('https://github.com/time/skills')).toEqual({
       dono: 'time',
       repo: 'skills',
       ref: '',
       caminho: '',
     })
-    expect(leLinkDoGithub('github.com/time/skills.git')?.repo).toBe('skills')
-    expect(leLinkDoGithub('https://github.com/time/skills/tree/main/skills/revisar-pr')).toEqual({
+    expect(readGithubLink('github.com/time/skills.git')?.repo).toBe('skills')
+    expect(readGithubLink('https://github.com/time/skills/tree/main/skills/revisar-pr')).toEqual({
       dono: 'time',
       repo: 'skills',
       ref: 'main',
       caminho: 'skills/revisar-pr',
     })
-    expect(leLinkDoGithub('https://raw.githubusercontent.com/time/skills/v2/unica/SKILL.md')?.caminho).toBe(
+    expect(readGithubLink('https://raw.githubusercontent.com/time/skills/v2/unica/SKILL.md')?.caminho).toBe(
       'unica/SKILL.md',
     )
   })
 
   test('refuses what is not GitHub or leaves the repository', () => {
-    expect(leLinkDoGithub('https://gitlab.com/time/skills')).toBeNull()
-    expect(leLinkDoGithub('https://github.com.evil.com/time/skills')).toBeNull()
-    expect(leLinkDoGithub('https://github.com/time')).toBeNull()
-    expect(leLinkDoGithub('https://github.com/time/skills/issues')).toBeNull()
-    expect(leLinkDoGithub('https://github.com/time/skills/tree/main/a%2F..%2F..%2Fx')).toBeNull()
-    expect(leLinkDoGithub('não é link')).toBeNull()
+    expect(readGithubLink('https://gitlab.com/time/skills')).toBeNull()
+    expect(readGithubLink('https://github.com.evil.com/time/skills')).toBeNull()
+    expect(readGithubLink('https://github.com/time')).toBeNull()
+    expect(readGithubLink('https://github.com/time/skills/issues')).toBeNull()
+    expect(readGithubLink('https://github.com/time/skills/tree/main/a%2F..%2F..%2Fx')).toBeNull()
+    expect(readGithubLink('não é link')).toBeNull()
   })
 
   test('finds the SKILL.md files in the folder, reads each one and separates what failed', async () => {
-    const a = await achaSkills({ dono: 'time', repo: 'skills', ref: '', caminho: 'skills' }, falso)
+    const a = await findSkills({ dono: 'time', repo: 'skills', ref: '', caminho: 'skills' }, falso)
     expect(a.skills.map((s) => s.nome)).toEqual(['escrever-adr', 'revisar-pr'])
     expect(a.skills[1]?.anexos).toEqual([{ caminho: 'scripts/checa.sh', conteudo: 'gh pr diff "$1"' }])
     expect(a.skills[0]?.anexos).toEqual([])
@@ -101,7 +101,7 @@ describe('GitHub link', () => {
   })
 
   test('a link to the file brings only that file', async () => {
-    const a = await achaSkills({ dono: 'time', repo: 'skills', ref: 'v2', caminho: 'unica/SKILL.md' }, falso)
+    const a = await findSkills({ dono: 'time', repo: 'skills', ref: 'v2', caminho: 'unica/SKILL.md' }, falso)
     expect(a.skills.map((s) => s.nome)).toEqual(['unica'])
   })
 })
@@ -121,7 +121,7 @@ describe('GitHub quota', () => {
       pedidosCru.push(u)
       return pedidosCru.length <= 2 ? new Response('oi') : new Response('', { status: 429 })
     }) as typeof fetch
-    const r = await arquivosDoGithub(link, todos, 100, busca)
+    const r = await githubFiles(link, todos, 100, busca)
     expect(r.arquivos).toHaveLength(2)
     expect(r.falhas).toHaveLength(1)
     expect(r.cota).toBe(true)
@@ -133,29 +133,29 @@ describe('GitHub quota', () => {
       String(url).includes('/git/trees/')
         ? new Response(JSON.stringify(tree))
         : new Response('', { status: 403 })) as typeof fetch
-    await expect(arquivosDoGithub(link, todos, 100, busca)).rejects.toThrow('limiting')
+    await expect(githubFiles(link, todos, 100, busca)).rejects.toThrow('limiting')
   })
 })
 
 describe('private repository', () => {
   test('without a token it finds nothing; with the team token it reads, and only asks for the token when needed', async () => {
-    const link = leLinkDoGithub('github.com/time/privado') as NonNullable<ReturnType<typeof leLinkDoGithub>>
-    await expect(achaSkills(link, falso)).rejects.toThrow('connect the GitHub app to the team')
+    const link = readGithubLink('github.com/time/privado') as NonNullable<ReturnType<typeof readGithubLink>>
+    await expect(findSkills(link, falso)).rejects.toThrow('connect the GitHub app to the team')
     let pediu = 0
     const token = async () => {
       pediu++
       return 'ghp_time'
     }
-    const r = await comTokenSePreciso((t) => achaSkills(link, falso, t), token)
+    const r = await withTokenIfNeeded((t) => findSkills(link, falso, t), token)
     expect(r.comAppDoGithub).toBe(true)
     expect(r.skills.map((s) => s.nome)).toEqual(['segredo'])
-    const publico = leLinkDoGithub('github.com/time/skills') as NonNullable<ReturnType<typeof leLinkDoGithub>>
-    const p = await comTokenSePreciso((t) => achaSkills(publico, falso, t), token)
+    const publico = readGithubLink('github.com/time/skills') as NonNullable<ReturnType<typeof readGithubLink>>
+    const p = await withTokenIfNeeded((t) => findSkills(publico, falso, t), token)
     expect(p.comAppDoGithub).toBe(false)
     expect(pediu).toBe(1)
     await expect(
-      comTokenSePreciso(
-        (t) => achaSkills(link, falso, t),
+      withTokenIfNeeded(
+        (t) => findSkills(link, falso, t),
         async () => null,
       ),
     ).rejects.toThrow('connect the GitHub app')
@@ -164,12 +164,12 @@ describe('private repository', () => {
 
 describe('routes', () => {
   const dir = temporaryFolder('broto-skills-github-')
-  let app: ReturnType<typeof criaApp>
-  let cifra: Awaited<ReturnType<typeof criaCifra>>
+  let app: ReturnType<typeof createApp>
+  let cifra: Awaited<ReturnType<typeof createCipher>>
   const banco = new Db()
   beforeAll(async () => {
-    cifra = await criaCifra('s'.repeat(32))
-    app = criaApp({
+    cifra = await createCipher('s'.repeat(32))
+    app = createApp({
       config: config({
         DATA_DIR: dir,
         OLLAMA_URL: 'http://127.0.0.1:1',

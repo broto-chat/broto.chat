@@ -1,12 +1,12 @@
 import { diskLevel } from '@broto/types/versions'
-import { pessoaDoPedido } from '../auth'
+import { requestPerson } from '../auth'
+import { readDisk } from '../health'
 import type { RouteContext } from '../http/context'
 import { RequestError } from '../http/request'
-import { lerDisco } from '../saude'
 
-export function diskRoutes({ app, db, cfg }: RouteContext, read: typeof lerDisco = lerDisco) {
+export function diskRoutes({ app, db, cfg }: RouteContext, read: typeof readDisk = readDisk) {
   app.get('/api/server/disk/free', (c) => {
-    const p = pessoaDoPedido(c, db)
+    const p = requestPerson(c, db)
     if (!p) throw new RequestError(401, 'Sign in to your account.')
     const first = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
     if (!first || db.role(first.id, p.id) !== 'owner')

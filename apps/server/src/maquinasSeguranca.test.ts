@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Db } from '@broto/db'
 import type { Machine, Order } from '@broto/types'
-import { CentralMaquinas, novoToken } from './maquinas'
+import { CentralMachines, newToken } from './machines'
 
 const central = () =>
-  new CentralMaquinas({
+  new CentralMachines({
     db: new Db(),
     avisa: () => {},
     enderecoInterno: () => 'http://127.0.0.1:3000',
     dataDir: '/tmp/broto-teste',
   })
 
-type Ws = Parameters<CentralMaquinas['websocket']['open']>[0]
+type Ws = Parameters<CentralMachines['websocket']['open']>[0]
 const abertas: (() => void)[] = []
 afterEach(() => {
   for (const fecha of abertas.splice(0)) fecha()
 })
 
-const liga = (c: CentralMaquinas, maquinaId: string) => {
+const liga = (c: CentralMachines, maquinaId: string) => {
   const ws = {
     data: { tipo: 'canal', maquinaId },
     send: () => 0,
@@ -28,13 +28,13 @@ const liga = (c: CentralMaquinas, maquinaId: string) => {
   abertas.push(() => c.websocket.close(ws))
 }
 
-const manda = (c: CentralMaquinas, maquinaId: string, ordem: Order) =>
+const manda = (c: CentralMachines, maquinaId: string, ordem: Order) =>
   c.pede(maquinaId, ordem, 5).catch(() => null)
 
 describe('machine token', () => {
   test('starts with bm_: never with a hyphen, which the command line would read as an option', () => {
     for (let i = 0; i < 200; i++) {
-      const t = novoToken()
+      const t = newToken()
       expect(t).toStartWith('bm_')
       expect(t.length).toBeGreaterThan(40)
     }
@@ -51,9 +51,9 @@ describe('order log', () => {
       agente: 'a1',
       comando: `echo ${'x'.repeat(200)}\nexport SEGREDO=abc`,
     })
-    const [exec, teclado] = c.registro('m1')
+    const [exec, teclado] = c.record('m1')
     expect(teclado?.resumo).toBe('Digitou 19 caracteres')
-    expect(JSON.stringify(c.registro('m1'))).not.toContain('minha-senha-secreta')
+    expect(JSON.stringify(c.record('m1'))).not.toContain('minha-senha-secreta')
     expect(exec?.resumo.length).toBeLessThanOrEqual('Rodou: '.length + 80)
     expect(exec?.resumo).not.toContain('SEGREDO')
   })
@@ -64,7 +64,7 @@ describe('order log', () => {
     await manda(c, 'm2', { tipo: 'tela', agente: 'a1' })
     await manda(c, 'm2', { tipo: 'miniatura', agente: 'a1' })
     await manda(c, 'm2', { tipo: 'saude' })
-    expect(c.registro('m2')).toEqual([])
+    expect(c.record('m2')).toEqual([])
   })
 })
 
@@ -80,7 +80,7 @@ describe('machine in Docker', () => {
       return { exitCode: 0, stderr: Buffer.from('') }
     }) as unknown as typeof Bun.spawnSync)
     try {
-      await central().ligaNoDocker({ id: 'maq-d' } as Machine, token)
+      await central().enableInDocker({ id: 'maq-d' } as Machine, token)
     } finally {
       espiao.mockRestore()
     }

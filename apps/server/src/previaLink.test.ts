@@ -5,9 +5,9 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { extraiPrevia, PreviasDeLink } from './previaLink'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { extractPreview, LinkPreviews } from './linkPreview'
 
 setDefaultTimeout(30_000)
 
@@ -20,9 +20,9 @@ quebra'>
 <meta property="og:image" content="https://cdn.exemplo/x.png">
 </head><body>${'x'.repeat(1000)}</body></html>`
 
-describe('extraiPrevia', () => {
+describe('extractPreview', () => {
   test('Open Graph first, entities decoded, no image', () => {
-    expect(extraiPrevia(PAGINA, 'https://www.masp.org/a')).toEqual({
+    expect(extractPreview(PAGINA, 'https://www.masp.org/a')).toEqual({
       url: 'https://www.masp.org/a',
       site: 'MASP',
       titulo: 'MASP & tickets: o painel',
@@ -30,17 +30,17 @@ describe('extraiPrevia', () => {
     })
   })
   test('without Open Graph it uses <title> and the host name', () => {
-    expect(extraiPrevia('<head><title>Olá &#233;</title></head>', 'https://www.ex.com/')).toEqual({
+    expect(extractPreview('<head><title>Olá &#233;</title></head>', 'https://www.ex.com/')).toEqual({
       url: 'https://www.ex.com/',
       site: 'ex.com',
       titulo: 'Olá é',
     })
   })
   test('without a title there is no preview', () => {
-    expect(extraiPrevia('<head></head><body><h1>x</h1></body>', 'https://ex.com')).toBeNull()
+    expect(extractPreview('<head></head><body><h1>x</h1></body>', 'https://ex.com')).toBeNull()
   })
   test('ignores meta in the body and cuts long text', () => {
-    const p = extraiPrevia(
+    const p = extractPreview(
       `<head><title>${'a'.repeat(300)}</title></head><meta property="og:title" content="corpo">`,
       'https://e.x',
     )
@@ -51,31 +51,31 @@ describe('extraiPrevia', () => {
 
 const resolver = async (h: string) => (h === 'interno.test' ? ['10.0.0.5'] : ['93.184.216.34'])
 
-describe('PreviasDeLink', () => {
+describe('LinkPreviews', () => {
   test('fetches once, stores, and refuses scheme, credential and internal network', async () => {
     let chamadas = 0
-    const p = new PreviasDeLink({
+    const p = new LinkPreviews({
       resolver,
       fetch: async () => {
         chamadas++
         return new Response(PAGINA, { headers: { 'content-type': 'text/html; charset=utf-8' } })
       },
     })
-    const [a, b] = await Promise.all([p.previa('https://masp.org/a#x'), p.previa('https://masp.org/a')])
+    const [a, b] = await Promise.all([p.preview('https://masp.org/a#x'), p.preview('https://masp.org/a')])
     expect(a?.titulo).toBe('MASP & tickets: o painel')
     expect(b).toEqual(a)
-    await p.previa('https://masp.org/a')
+    await p.preview('https://masp.org/a')
     expect(chamadas).toBe(1)
-    expect(await p.previa('javascript:alert(1)')).toBeNull()
-    expect(await p.previa('https://u:s@masp.org/')).toBeNull()
-    expect(await p.previa('não é url')).toBeNull()
-    expect(await p.previa('https://interno.test/')).toBeNull()
+    expect(await p.preview('javascript:alert(1)')).toBeNull()
+    expect(await p.preview('https://u:s@masp.org/')).toBeNull()
+    expect(await p.preview('não é url')).toBeNull()
+    expect(await p.preview('https://interno.test/')).toBeNull()
     expect(chamadas).toBe(1)
   })
   test('what is not HTML does not become a preview, and the failure is also stored for a while', async () => {
     let agora = 0
     let chamadas = 0
-    const p = new PreviasDeLink(
+    const p = new LinkPreviews(
       {
         resolver,
         fetch: async () => {
@@ -85,11 +85,11 @@ describe('PreviasDeLink', () => {
       },
       () => agora,
     )
-    expect(await p.previa('https://ex.com/a.pdf')).toBeNull()
-    expect(await p.previa('https://ex.com/a.pdf')).toBeNull()
+    expect(await p.preview('https://ex.com/a.pdf')).toBeNull()
+    expect(await p.preview('https://ex.com/a.pdf')).toBeNull()
     expect(chamadas).toBe(1)
     agora += 16 * 60_000
-    await p.previa('https://ex.com/a.pdf')
+    await p.preview('https://ex.com/a.pdf')
     expect(chamadas).toBe(2)
   })
 })
@@ -108,7 +108,7 @@ describe('page body', () => {
     })
   }
   const previas = (corpo: ReadableStream<Uint8Array>) =>
-    new PreviasDeLink({
+    new LinkPreviews({
       resolver,
       fetch: async () => new Response(corpo, { headers: { 'content-type': 'text/html' } }),
     })
@@ -116,30 +116,30 @@ describe('page body', () => {
   test('stops at the end of <head>, even if the page does not end', async () => {
     const lidos = { bytes: 0 }
     const p = previas(corpoSemFim('<html><head><title>Curta</title></head><body>', lidos))
-    expect((await p.previa('https://ex.com/sem-fim'))?.titulo).toBe('Curta')
+    expect((await p.preview('https://ex.com/sem-fim'))?.titulo).toBe('Curta')
     expect(lidos.bytes).toBeLessThan(70 * 1024)
   })
 
   test('without </head>, reads at most 512 KB and does not store the whole page', async () => {
     const lidos = { bytes: 0 }
     const p = previas(corpoSemFim('<html><head><title>Enorme</title>', lidos))
-    expect((await p.previa('https://ex.com/enorme'))?.titulo).toBe('Enorme')
+    expect((await p.preview('https://ex.com/enorme'))?.titulo).toBe('Enorme')
     expect(lidos.bytes).toBeLessThan(700 * 1024)
   })
 })
 
 describe('rota /previa', () => {
   const dir = temporaryFolder('broto-previa-')
-  let app: ReturnType<typeof criaApp>
+  let app: ReturnType<typeof createApp>
   let cookie = ''
   let ws = ''
   beforeAll(async () => {
     const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-    const previas = new PreviasDeLink({
+    const previas = new LinkPreviews({
       resolver,
       fetch: async () => new Response(PAGINA, { headers: { 'content-type': 'text/html' } }),
     })
-    app = criaApp({ config: cfg, db: new Db(), cifra: await criaCifra('s'.repeat(32)), previas })
+    app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('s'.repeat(32)), previas })
     const r = await app.app.request('http://localhost/api/account/signup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

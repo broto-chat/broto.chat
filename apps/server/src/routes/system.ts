@@ -1,8 +1,8 @@
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
+import { registerCopy } from '../health'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
-import { registraCopia } from '../saude'
 
 export function systemRoutes({ app, db, doApp }: RouteContext) {
   app.get('/api/system/state', (c) => {
@@ -15,7 +15,7 @@ export function systemRoutes({ app, db, doApp }: RouteContext) {
     if (!isAbsolute(b.destino) || !b.destino.endsWith('.db'))
       throw new RequestError(400, 'Invalid destination.')
     db.copy(b.destino)
-    registraCopia(db, b.destino)
+    registerCopy(db, b.destino)
     return c.json({ ok: true })
   })
 }

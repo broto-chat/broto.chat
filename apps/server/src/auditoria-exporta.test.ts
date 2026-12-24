@@ -3,9 +3,9 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { enviaAuditoria, ocultaSegredos, periodoDaAuditoria } from './auditoria-exporta'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { auditPeriod, hiddenSecrets, sendAudit } from './audit-export'
+import { createCipher } from './cipher'
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste
 type Json = any
@@ -18,7 +18,7 @@ const falso = (async (url: string, init: RequestInit) => {
   return new Response('ok')
 }) as unknown as typeof fetch
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
@@ -40,7 +40,7 @@ beforeAll(async () => {
     PUBLIC_URL: 'http://broto.test',
     AUDITORIA_WEBHOOK_URL: 'http://webhook.test/audit',
   })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)), fetch: falso })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)), fetch: falso })
   const c = await chama('POST', '/api/account/signup', {
     nome: 'Rita',
     email: 'rita@acme.com',
@@ -109,16 +109,16 @@ describe('export audit', () => {
 })
 
 describe('helpers', () => {
-  test('ocultaSegredos and periodo', () => {
-    expect(ocultaSegredos({ a: [{ apiKey: 'x', b: 1 }] })).toEqual({ a: [{ apiKey: '[oculto]', b: 1 }] })
-    expect(periodoDaAuditoria('1000', '2000')).toEqual({ desde: 1000, ate: 2000 })
-    expect(typeof periodoDaAuditoria('x')).toBe('string')
+  test('hiddenSecrets and periodo', () => {
+    expect(hiddenSecrets({ a: [{ apiKey: 'x', b: 1 }] })).toEqual({ a: [{ apiKey: '[oculto]', b: 1 }] })
+    expect(auditPeriod('1000', '2000')).toEqual({ desde: 1000, ate: 2000 })
+    expect(typeof auditPeriod('x')).toBe('string')
   })
 
   test('data too deep goes out whole as hidden', () => {
     let fundo: unknown = { segredo: 'x' }
     for (let i = 0; i < 10; i++) fundo = { n: fundo }
-    expect(JSON.stringify(ocultaSegredos(fundo))).not.toContain('"x"')
+    expect(JSON.stringify(hiddenSecrets(fundo))).not.toContain('"x"')
   })
 
   test('the webhook does not follow redirects and a failure becomes a result, never an exception', async () => {
@@ -127,7 +127,7 @@ describe('helpers', () => {
       pedido = init
       return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/' } })
     }) as unknown as typeof fetch
-    const recusado = await enviaAuditoria('http://webhook.test/a', [], redireciona)
+    const recusado = await sendAudit('http://webhook.test/a', [], redireciona)
     expect(recusado.ok).toBe(false)
     expect(recusado.ok ? '' : recusado.erro.message).toBe('The webhook answered 302.')
     expect(pedido?.redirect).toBe('manual')
@@ -135,7 +135,7 @@ describe('helpers', () => {
     const quebra = (async () => {
       throw new Error('rede')
     }) as unknown as typeof fetch
-    const semRede = await enviaAuditoria('http://webhook.test/a', [], quebra)
+    const semRede = await sendAudit('http://webhook.test/a', [], quebra)
     expect(semRede.ok ? '' : semRede.erro.message).toBe('Could not reach the webhook.')
   })
 })

@@ -6,9 +6,9 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { autorizacaoVapid, chavesVapid, cifraCorpo, endpointValido, enviaPush } from './webpush'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { autorizacaoVapid, bodyCipher, sendPush, validEndpoint, vapidKeys } from './webpush'
 
 setDefaultTimeout(30_000)
 const b = (s: string) => Buffer.from(s, 'base64url')
@@ -22,7 +22,7 @@ const UA = {
 
 describe('cipher and signature', () => {
   test('the encrypted body matches the RFC 8291 vector', () => {
-    const r = cifraCorpo(UA, Buffer.from('When I grow up, I want to be a watermelon'), {
+    const r = bodyCipher(UA, Buffer.from('When I grow up, I want to be a watermelon'), {
       privada: b('yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw'),
       sal: b('DGv6ra1nlYgDCS1FRnbzlw'),
     })
@@ -31,8 +31,8 @@ describe('cipher and signature', () => {
     )
   })
   test('subscription with a bad key is refused', () => {
-    expect(() => cifraCorpo({ ...UA, auth: 'curto' }, Buffer.from('x'))).toThrow()
-    expect(() => cifraCorpo({ ...UA, p256dh: 'curto' }, Buffer.from('x'))).toThrow()
+    expect(() => bodyCipher({ ...UA, auth: 'curto' }, Buffer.from('x'))).toThrow()
+    expect(() => bodyCipher({ ...UA, p256dh: 'curto' }, Buffer.from('x'))).toThrow()
   })
   test('the VAPID is an ES256 JWT that the public key verifies', () => {
     const e = createECDH('prime256v1')
@@ -66,9 +66,9 @@ describe('cipher and signature', () => {
     expect(h).toContain(`k=${k.publica}`)
   })
   test('only browser push services, over https and without a port', () => {
-    expect(endpointValido('https://fcm.googleapis.com/fcm/send/x')).toBe(true)
-    expect(endpointValido('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true)
-    expect(endpointValido('https://web.push.apple.com/x')).toBe(true)
+    expect(validEndpoint('https://fcm.googleapis.com/fcm/send/x')).toBe(true)
+    expect(validEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true)
+    expect(validEndpoint('https://web.push.apple.com/x')).toBe(true)
     for (const ruim of [
       'http://fcm.googleapis.com/x',
       'https://127.0.0.1/x',
@@ -80,18 +80,18 @@ describe('cipher and signature', () => {
       'https://u:p@fcm.googleapis.com/x',
       'nao-e-url',
     ])
-      expect(endpointValido(ruim)).toBe(false)
+      expect(validEndpoint(ruim)).toBe(false)
   })
 })
 
 describe('chaves VAPID', () => {
   test('stay encrypted in the database; with another master secret a new pair is born, without error', async () => {
     const db = new Db()
-    const antiga = await criaCifra('a'.repeat(32))
-    const primeira = await chavesVapid(db, antiga)
-    expect(await chavesVapid(db, antiga)).toEqual(primeira)
+    const antiga = await createCipher('a'.repeat(32))
+    const primeira = await vapidKeys(db, antiga)
+    expect(await vapidKeys(db, antiga)).toEqual(primeira)
     expect(JSON.stringify(db.serverState('vapid')?.valor)).not.toContain(primeira.privada)
-    const segunda = await chavesVapid(db, await criaCifra('b'.repeat(32)))
+    const segunda = await vapidKeys(db, await createCipher('b'.repeat(32)))
     expect(segunda.publica).not.toBe(primeira.publica)
   })
 })
@@ -112,7 +112,7 @@ describe('sending', () => {
       visto = i
       return new Response(null, { status: 201 })
     }
-    expect(await enviaPush(UA, aviso, k, 'https://broto.chat', ok)).toBe('enviado')
+    expect(await sendPush(UA, aviso, k, 'https://broto.chat', ok)).toBe('enviado')
     expect(visto?.redirect).toBe('error')
     const cab = (visto?.headers ?? {}) as Record<string, string>
     expect(String(cab.authorization)).toStartWith('vapid t=')
@@ -120,20 +120,20 @@ describe('sending', () => {
     expect(Buffer.from(corpoEnviado).toString()).not.toContain('"titulo"')
     for (const status of [404, 410])
       expect(
-        await enviaPush(UA, aviso, k, 'https://broto.chat', async () => new Response(null, { status })),
+        await sendPush(UA, aviso, k, 'https://broto.chat', async () => new Response(null, { status })),
       ).toBe('expirada')
     expect(
-      await enviaPush(UA, aviso, k, 'https://broto.chat', async () => new Response(null, { status: 500 })),
+      await sendPush(UA, aviso, k, 'https://broto.chat', async () => new Response(null, { status: 500 })),
     ).toBe('falhou')
     expect(
-      await enviaPush(UA, aviso, k, 'https://broto.chat', async () => {
+      await sendPush(UA, aviso, k, 'https://broto.chat', async () => {
         throw new Error('rede')
       }),
     ).toBe('falhou')
   })
   test('address outside the list never becomes a request', async () => {
     let chamou = false
-    const r = await enviaPush(
+    const r = await sendPush(
       { ...UA, endpoint: 'https://127.0.0.1/x' },
       aviso,
       k,
@@ -150,12 +150,12 @@ describe('sending', () => {
 
 const dir = temporaryFolder('broto-push-')
 const banco = new Db()
-let criado: ReturnType<typeof criaApp>
+let criado: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 const pedidos: { url: string; init: RequestInit }[] = []
 let statusDoPush = 201
-let cifra: Awaited<ReturnType<typeof criaCifra>>
+let cifra: Awaited<ReturnType<typeof createCipher>>
 const pede = async (metodo: string, caminho: string, corpo?: unknown, comCookie = true) => {
   const r = await criado.app.request(`http://localhost${caminho}`, {
     method: metodo,
@@ -168,9 +168,9 @@ const pede = async (metodo: string, caminho: string, corpo?: unknown, comCookie 
 
 describe('routes', () => {
   beforeAll(async () => {
-    cifra = await criaCifra('s'.repeat(32))
+    cifra = await createCipher('s'.repeat(32))
     const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-    criado = criaApp({
+    criado = createApp({
       config: cfg,
       db: banco,
       cifra,
@@ -198,7 +198,7 @@ describe('routes', () => {
     expect(r.status).toBe(200)
     expect(b(r.dados.chave)).toHaveLength(65)
     expect(JSON.stringify(r.dados)).not.toContain('privada')
-    const k = await chavesVapid(banco, cifra)
+    const k = await vapidKeys(banco, cifra)
     expect(k.publica).toBe(r.dados.chave)
     const guardado = JSON.stringify(banco.serverState('vapid')?.valor)
     expect(guardado).not.toContain(k.privada)

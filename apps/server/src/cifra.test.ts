@@ -2,16 +2,16 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaCifra, segredoMestre } from './cifra'
+import { createCipher, masterSecret } from './cipher'
 
 describe('cipher', () => {
   test('encrypts and decrypts back', async () => {
-    const c = await criaCifra('s1')
+    const c = await createCipher('s1')
     expect(await c.decifra(await c.cifra('sk-abc'))).toBe('sk-abc')
   })
 
   test('the text does not appear in the encrypted value and the iv changes each time', async () => {
-    const c = await criaCifra('s1')
+    const c = await createCipher('s1')
     const a = await c.cifra('sk-abc')
     const b = await c.cifra('sk-abc')
     expect(a).not.toContain('sk-abc')
@@ -19,13 +19,13 @@ describe('cipher', () => {
   })
 
   test('another secret does not decrypt', async () => {
-    const a = await criaCifra('s1')
-    const b = await criaCifra('s2')
+    const a = await createCipher('s1')
+    const b = await createCipher('s2')
     await expect(b.decifra(await a.cifra('x'))).rejects.toThrow()
   })
 
   test('tampered or malformed value fails', async () => {
-    const c = await criaCifra('s1')
+    const c = await createCipher('s1')
     const [iv, dados] = (await c.cifra('x')).split('.')
     const alterado = `${iv}.${dados?.startsWith('A') ? 'B' : 'A'}${dados?.slice(1)}`
     await expect(c.decifra(alterado)).rejects.toThrow()
@@ -34,11 +34,11 @@ describe('cipher', () => {
 
   test('generated master secret is persisted with mode 0600', () => {
     const dir = temporaryFolder('broto-cifra-')
-    const s = segredoMestre(dir)
+    const s = masterSecret(dir)
     expect(s.length).toBeGreaterThanOrEqual(32)
-    expect(segredoMestre(dir)).toBe(s)
+    expect(masterSecret(dir)).toBe(s)
     expect(readFileSync(join(dir, 'segredo'), 'utf8').trim()).toBe(s)
     expect(statSync(join(dir, 'segredo')).mode & 0o777).toBe(0o600)
-    expect(segredoMestre(dir, 'definido')).toBe('definido')
+    expect(masterSecret(dir, 'definido')).toBe('definido')
   })
 })

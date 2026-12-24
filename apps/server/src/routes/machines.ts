@@ -1,10 +1,10 @@
 import type { HealthResponse, Id } from '@broto/types'
 import { z } from 'zod'
+import { type CloudProvider, hostName, vpsCloudInit } from '../cloud'
 import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
-import { hashToken, novoToken } from '../maquinas'
-import { cloudInitDaVps, nomeDeHost, type ProvedorNuvem } from '../nuvem'
+import { hashToken, newToken } from '../machines'
 
 export function machinesRoutes({
   w,
@@ -21,7 +21,7 @@ export function machinesRoutes({
   const machineCommand = (token: string) =>
     `curl -fsSL ${cfg.PUBLIC_URL.replace(/\/$/, '')}/api/machine/install.sh | sh -s -- --token ${token}`
 
-  const cloudKey = async (ws: Id, n: ProvedorNuvem) => {
+  const cloudKey = async (ws: Id, n: CloudProvider) => {
     const it = db.vaultItemByName(ws, n.chave)
     const v = it && db.vaultValue(it.id)
     return v ? await cifra.decifra(v) : null
@@ -64,7 +64,7 @@ export function machinesRoutes({
     }
   })
 
-  const waitIp = async (ws: Id, machineId: Id, n: ProvedorNuvem, token: string, externalId: string) => {
+  const waitIp = async (ws: Id, machineId: Id, n: CloudProvider, token: string, externalId: string) => {
     for (let i = 0; i < 30; i++) {
       await Bun.sleep(i === 0 ? 5_000 : 10_000)
       const m = db.machine(machineId)
@@ -126,17 +126,17 @@ export function machinesRoutes({
       if (!keyCloud)
         throw new RequestError(400, 'Save the API key as {name} in the vault first.', { name: cloud.chave })
     }
-    const token = novoToken()
+    const token = newToken()
     const m = db.createMachine({ workspaceId: ws.id, nome: b.nome, tipo: b.tipo }, hashToken(token))
     try {
       if (cloud && keyCloud) {
         const region = b.regiao ?? cloud.regioes[0]?.id ?? ''
         const size = b.tamanho ?? cloud.tamanhos[0]?.id ?? ''
         const { idExterno } = await cloud.cria(keyCloud, {
-          nome: nomeDeHost(b.nome, m.id),
+          nome: hostName(b.nome, m.id),
           regiao: region,
           tamanho: size,
-          cloudInit: cloudInitDaVps(cfg.PUBLIC_URL.replace(/\/$/, ''), token),
+          cloudInit: vpsCloudInit(cfg.PUBLIC_URL.replace(/\/$/, ''), token),
         })
         const fresh = db.updateMachine(m.id, {
           nuvem: { provedor: cloud.id, idExterno, regiao: region, tamanho: size, ip: null },
@@ -145,8 +145,8 @@ export function machinesRoutes({
         void waitIp(ws.id, m.id, cloud, keyCloud, idExterno)
       } else if (b.tipo === 'server') {
         db.saveSecret(ws.id, `maquina:${m.id}`, await cifra.cifra(token))
-        maquinas.ligaNoServidor(m, token)
-      } else if (b.tipo === 'docker') await maquinas.ligaNoDocker(m, token)
+        maquinas.enableInServer(m, token)
+      } else if (b.tipo === 'docker') await maquinas.enableInDocker(m, token)
     } catch (e) {
       db.deleteMachine(m.id)
       throw RequestError.from(400, e)
@@ -171,7 +171,7 @@ export function machinesRoutes({
     const ws = c.get('workspace')
     const m = ofWs(db.machine(c.req.param('id')), ws)
     if (m.tipo !== 'connected') throw new RequestError(400, 'Only connected machines can rotate their token.')
-    const token = novoToken()
+    const token = newToken()
     maquinas.remove(m)
     db.updateMachine(m.id, { tokenHash: hashToken(token), estado: 'new' })
     return c.json({ token, comando: machineCommand(token) })
@@ -260,7 +260,7 @@ export function machinesRoutes({
     const m = ofWs(db.machine(c.req.param('id')), ws)
     return c.json({
       eventos: db.events(ws.id, 50, { tipo: 'maquina.', dado: ['maquinaId', m.id] }),
-      ordens: maquinas.registro(m.id).slice(0, 100),
+      ordens: maquinas.record(m.id).slice(0, 100),
     })
   })
 
@@ -270,7 +270,7 @@ export function machinesRoutes({
     const a = ofWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
-    const t = await maquinas.tela(m.id, a.id).catch((e) => {
+    const t = await maquinas.screen(m.id, a.id).catch((e) => {
       throw RequestError.from(409, e)
     })
     return new Response(Buffer.from(t.png, 'base64'), {
@@ -285,7 +285,7 @@ export function machinesRoutes({
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     if (!maquinas.ligada(m.id)) return c.body(null, 204)
     const width = Math.min(960, Math.max(160, Number(c.req.query('largura')) || 480))
-    const t = await maquinas.miniatura(m.id, a.id, width).catch(() => null)
+    const t = await maquinas.thumbnail(m.id, a.id, width).catch(() => null)
     if (!t) return c.body(null, 204)
     return new Response(Buffer.from(t.jpg, 'base64'), {
       headers: { 'content-type': 'image/jpeg', 'cache-control': 'no-store' },
@@ -297,7 +297,7 @@ export function machinesRoutes({
     const m = ofWs(db.machine(c.req.param('id')), ws)
     const a = ofWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
-    return c.json(maquinas.estadoTela(m.id, a.id))
+    return c.json(maquinas.screenState(m.id, a.id))
   })
 
   w.get('/machines/:id/screen/:agente/usage', async (c) => {
@@ -309,7 +309,7 @@ export function machinesRoutes({
     const WINDOW = 120_000
     const empty = { agora: Date.now(), janelaMs: WINDOW, atual: null, ultimo: null, recentes: [] }
     if (!maquinas.ligada(m.id)) return c.json(empty)
-    const usage = await maquinas.usoDaTela(m.id, a.id).catch(() => null)
+    const usage = await maquinas.screenUsage(m.id, a.id).catch(() => null)
     if (!usage) return c.json(empty)
     const now = Date.now()
     const seen = (u: { conversaId: string | null; agenteId: string; em: number; acoes: number }) => {

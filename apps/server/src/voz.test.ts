@@ -8,33 +8,33 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import type { AiAccount, VoiceSituation } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { escolheMotorDeVoz, motorDeVoz, transcreve } from './voz'
-import { VozLocal } from './vozLocal'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { LocalVoice } from './localVoice'
+import { chooseVoiceEngine, transcribe, voiceEngine } from './voice'
 
 setDefaultTimeout(30_000)
 
 describe('which engine transcribes', () => {
   const de = (v: Record<string, string>) => (n: string) => v[n]
   test('the voice one wins; otherwise the OpenAI or Groq account; OpenRouter and nothing do not transcribe', () => {
-    expect(motorDeVoz(de({ VOZ_URL: 'http://whisper.local:8000/v1/', OPENAI_API_KEY: 'k' }))).toEqual({
+    expect(voiceEngine(de({ VOZ_URL: 'http://whisper.local:8000/v1/', OPENAI_API_KEY: 'k' }))).toEqual({
       url: 'http://whisper.local:8000/v1',
       chave: '',
       modelo: 'whisper-1',
     })
-    expect(motorDeVoz(de({ OPENAI_API_KEY: 'k' }))).toEqual({
+    expect(voiceEngine(de({ OPENAI_API_KEY: 'k' }))).toEqual({
       url: 'https://api.openai.com/v1',
       chave: 'k',
       modelo: 'whisper-1',
     })
     expect(
-      motorDeVoz(de({ OPENAI_API_KEY: 'g', OPENAI_BASE_URL: 'https://api.groq.com/openai/v1' }))?.modelo,
+      voiceEngine(de({ OPENAI_API_KEY: 'g', OPENAI_BASE_URL: 'https://api.groq.com/openai/v1' }))?.modelo,
     ).toBe('whisper-large-v3-turbo')
     expect(
-      motorDeVoz(de({ OPENAI_API_KEY: 'o', OPENAI_BASE_URL: 'https://openrouter.ai/api/v1' })),
+      voiceEngine(de({ OPENAI_API_KEY: 'o', OPENAI_BASE_URL: 'https://openrouter.ai/api/v1' })),
     ).toBeNull()
-    expect(motorDeVoz(de({}))).toBeNull()
+    expect(voiceEngine(de({}))).toBeNull()
   })
 
   test('sends the audio, the model and the team names; empty text is nothing', async () => {
@@ -47,7 +47,7 @@ describe('which engine transcribes', () => {
     }) as unknown as typeof fetch
     const m = { url: 'https://api.openai.com/v1', chave: 'k', modelo: 'whisper-1' }
     expect(
-      await transcreve(m, new Uint8Array([1, 2]), 'audio/webm', { nomes: ['Seiva', 'geral'], busca }),
+      await transcribe(m, new Uint8Array([1, 2]), 'audio/webm', { nomes: ['Seiva', 'geral'], busca }),
     ).toBe('Resuma o dia')
     const f = form as unknown as FormData
     expect(f.get('model')).toBe('whisper-1')
@@ -55,7 +55,7 @@ describe('which engine transcribes', () => {
     expect((f.get('file') as File).name).toBe('voz.webm')
     expect(auth).toBe('Bearer k')
     const vazio = (async () => Response.json({ text: '' })) as unknown as typeof fetch
-    expect(await transcreve(m, new Uint8Array([1]), 'audio/mp4', { busca: vazio })).toBeNull()
+    expect(await transcribe(m, new Uint8Array([1]), 'audio/mp4', { busca: vazio })).toBeNull()
   })
 })
 
@@ -78,10 +78,10 @@ describe('the engine chosen in Settings', () => {
     ...o,
   })
   const escolhe = (
-    motor: Parameters<typeof escolheMotorDeVoz>[0]['motor'],
+    motor: Parameters<typeof chooseVoiceEngine>[0]['motor'],
     o: { contas?: AiAccount[]; segredos?: Record<string, string>; chaveDaConta?: string } = {},
   ) =>
-    escolheMotorDeVoz({
+    chooseVoiceEngine({
       motor,
       chave: (n) => o.segredos?.[n],
       contas: o.contas ?? [],
@@ -136,7 +136,7 @@ describe('the engine chosen in Settings', () => {
 
 const dir = temporaryFolder('broto-voz-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 let falha = false
@@ -144,7 +144,7 @@ let chamadasVoz = 0
 const tokens = new TextEncoder().encode('tokens')
 const hash = createHash('sha256').update(tokens).digest('hex')
 // o modelo local de mentira: baixa sem rede e "ouve" sempre a mesma frase
-const vozLocal = new VozLocal({
+const vozLocal = new LocalVoice({
   dataDir: join(dir, 'voz-teste'),
   plataforma: 'teste-x64',
   pacote: { sha512: createHash('sha512').update(tokens).digest('base64'), bytes: tokens.length },
@@ -185,7 +185,7 @@ beforeAll(async () => {
       ? new Response('ocupado', { status: 503 })
       : Response.json({ text: 'Schedule the meeting for tomorrow' })
   }) as unknown as typeof fetch
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), buscaVoz, vozLocal })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)), buscaVoz, vozLocal })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -330,7 +330,7 @@ describe('dictation and chosen engine', () => {
     expect(await r.json()).toMatchObject({ transcreve: false, usando: null, local: false })
     expect((await dita(wav())).status).toBe(409)
     expect((await voz('POST', '/local/parakeet-tdt-v3')).status).toBe(202)
-    for (let i = 0; i < 100 && !vozLocal.pronto('parakeet-tdt-v3'); i++) await Bun.sleep(5)
+    for (let i = 0; i < 100 && !vozLocal.ready('parakeet-tdt-v3'); i++) await Bun.sleep(5)
     const s = (await (await voz('GET')).json()) as VoiceSituation
     expect(s).toMatchObject({ transcreve: true, usando: 'Parakeet TDT v3, on this server', local: true })
     expect(s.locais.find((x) => x.id === 'parakeet-tdt-v3')?.situacao).toEqual({ estado: 'pronto' })

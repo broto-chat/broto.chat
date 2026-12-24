@@ -5,8 +5,8 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
@@ -19,10 +19,10 @@ const cfg = config({
   LIMITE_TENTATIVAS: '1000',
 })
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()

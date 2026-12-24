@@ -1,7 +1,7 @@
 import type { Id, Notice } from '@broto/types'
 import { streamSSE } from 'hono/streaming'
-import { avisoVisivel, MUDA_VISAO, type VisaoDoAviso } from '../avisoVisivel'
 import type { RouteContext } from '../http/context'
+import { CHANGE_VIEW, type NoticeView, visibleNotice } from '../visibleNotice'
 
 export function eventsRoutes({
   w,
@@ -15,7 +15,7 @@ export function eventsRoutes({
   w.get('/events', (c) => {
     const ws = c.get('workspace')
     const eu = c.get('pessoa').id
-    let seen: { v: VisaoDoAviso; em: number } | null = null
+    let seen: { v: NoticeView; em: number } | null = null
     const nowView = () => {
       if (!seen || Date.now() - seen.em > 30_000) {
         const v = visao(c)
@@ -49,17 +49,17 @@ export function eventsRoutes({
           wake?.()
           return
         }
-        if (MUDA_VISAO.has(a.tipo)) seen = null
+        if (CHANGE_VIEW.has(a.tipo)) seen = null
         let filtrado: Notice | null = null
         try {
-          filtrado = avisoVisivel(a, nowView(), participa, conversaDaExecucao)
+          filtrado = visibleNotice(a, nowView(), participa, conversaDaExecucao)
         } catch {}
         if (!filtrado) return
         queue.push({ a: filtrado, id })
         wake?.()
       }
       const target = central.ouve(ws.id, delivery)
-      const miss = central.desde(ws.id, c.req.header('last-event-id'))
+      const miss = central.since(ws.id, c.req.header('last-event-id'))
       const missingNotices = 'avisos' in miss ? miss.avisos : []
       for (const x of missingNotices) delivery(x.a, x.id)
       s.onAbort(() => {

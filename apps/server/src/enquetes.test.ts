@@ -7,14 +7,14 @@ import { Db } from '@broto/db'
 import { FERRAMENTAS } from '@broto/engine'
 import { countPoll, type Part } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-enquete-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
@@ -36,7 +36,7 @@ const enquete = (multipla = false, fechaEm = Date.now() + 3600_000): Part => ({
 })
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -103,7 +103,7 @@ test('expired poll closes when the server starts', async () => {
     texto: 'Votem',
     partes: [enquete(true, Date.now() - 1000)],
   })
-  const outro = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  const outro = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
   const e = banco.message(m.id)?.partes[0]
   expect(e?.tipo === 'poll' && e.fechada).toBe(true)
   outro.encerra()

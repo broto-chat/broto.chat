@@ -4,12 +4,12 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import type { InboxHealthServer } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { comparaVersao, type EntradaSaude, montaSaude, registraVersao } from './saude'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { buildHealth, compareVersion, type HealthInput, registerVersion } from './health'
 
 const DIA = 86_400_000
-const base: EntradaSaude = {
+const base: HealthInput = {
   versao: '0.2.0',
   canal: 'estavel',
   publicUrl: 'https://broto.exemplo.com',
@@ -21,43 +21,43 @@ const base: EntradaSaude = {
 }
 const linha = (s: InboxHealthServer, id: string) => s.linhas.find((l) => l.id === id)
 
-describe('montaSaude', () => {
+describe('buildHealth', () => {
   test('all good: all ok and no action', () => {
-    const s = montaSaude(base)
+    const s = buildHealth(base)
     expect(s.estado).toBe('ok')
     expect(s.linhas.every((l) => l.acao === null)).toBe(true)
   })
 
   test('HTTP on a public address is a problem; local and https are ok', () => {
-    expect(linha(montaSaude({ ...base, publicUrl: 'http://broto.exemplo.com' }), 'https')).toMatchObject({
+    expect(linha(buildHealth({ ...base, publicUrl: 'http://broto.exemplo.com' }), 'https')).toMatchObject({
       estado: 'problema',
       acao: { id: 'https' },
     })
-    expect(linha(montaSaude({ ...base, publicUrl: 'http://localhost:3000' }), 'https')?.estado).toBe('ok')
+    expect(linha(buildHealth({ ...base, publicUrl: 'http://localhost:3000' }), 'https')?.estado).toBe('ok')
   })
 
   test('backup: never made is attention, old is attention and very old is a problem', () => {
-    expect(linha(montaSaude({ ...base, copia: null }), 'copia')).toMatchObject({
+    expect(linha(buildHealth({ ...base, copia: null }), 'copia')).toMatchObject({
       estado: 'atencao',
       acao: { id: 'copiar', rotulo: 'Back up now' },
     })
-    expect(linha(montaSaude({ ...base, agora: base.agora + 4 * DIA }), 'copia')?.estado).toBe('atencao')
-    expect(linha(montaSaude({ ...base, agora: base.agora + 9 * DIA }), 'copia')?.estado).toBe('problema')
+    expect(linha(buildHealth({ ...base, agora: base.agora + 4 * DIA }), 'copia')?.estado).toBe('atencao')
+    expect(linha(buildHealth({ ...base, agora: base.agora + 9 * DIA }), 'copia')?.estado).toBe('problema')
   })
 
   test('disk: little space becomes attention and then a problem', () => {
     const gb = 1024 ** 3
-    expect(linha(montaSaude({ ...base, disco: { livre: 10 * gb, total: 100 * gb } }), 'disco')?.estado).toBe(
+    expect(linha(buildHealth({ ...base, disco: { livre: 10 * gb, total: 100 * gb } }), 'disco')?.estado).toBe(
       'atencao',
     )
-    expect(linha(montaSaude({ ...base, disco: { livre: 3 * gb, total: 100 * gb } }), 'disco')?.estado).toBe(
+    expect(linha(buildHealth({ ...base, disco: { livre: 3 * gb, total: 100 * gb } }), 'disco')?.estado).toBe(
       'problema',
     )
-    expect(linha(montaSaude({ ...base, disco: null }), 'disco')?.estado).toBe('atencao')
+    expect(linha(buildHealth({ ...base, disco: null }), 'disco')?.estado).toBe('atencao')
   })
 
   test('an update that rolled back is a problem', () => {
-    const s = montaSaude({
+    const s = buildHealth({
       ...base,
       versaoRegistrada: { atual: '0.1.0', anterior: '0.2.0', voltou: true, desde: 1 },
     })
@@ -74,7 +74,7 @@ describe('montaSaude', () => {
       ultimoSinal: null,
       sistema: { so: 'linux', host: 'h', cpus: 2, memoriaMb: 1, tela: false, navegador: false, versao },
     })
-    const s = montaSaude({
+    const s = buildHealth({
       ...base,
       maquinas: [m('a', 'connected'), m('b', 'connected', '0.1.0'), m('c', 'disconnected'), m('d', 'error')],
     })
@@ -88,17 +88,17 @@ describe('montaSaude', () => {
 })
 
 test('comparaVersao', () => {
-  expect(comparaVersao('0.2.0', '0.10.0')).toBe(-1)
-  expect(comparaVersao('1.0.0', '1.0.0')).toBe(0)
-  expect(comparaVersao('1.0.1', '1.0.0-beta')).toBe(1)
+  expect(compareVersion('0.2.0', '0.10.0')).toBe(-1)
+  expect(compareVersion('1.0.0', '1.0.0')).toBe(0)
+  expect(compareVersion('1.0.1', '1.0.0-beta')).toBe(1)
 })
 
-test('registraVersao keeps the previous one, marks the return and does not repeat', () => {
+test('registerVersion keeps the previous one, marks the return and does not repeat', () => {
   const db = new Db()
-  expect(registraVersao(db, '0.2.0', 10)).toMatchObject({ anterior: null, voltou: false })
-  expect(registraVersao(db, '0.2.0', 20).desde).toBe(10)
-  expect(registraVersao(db, '0.3.0', 30)).toMatchObject({ anterior: '0.2.0', voltou: false, desde: 30 })
-  expect(registraVersao(db, '0.2.0', 40)).toMatchObject({ anterior: '0.3.0', voltou: true })
+  expect(registerVersion(db, '0.2.0', 10)).toMatchObject({ anterior: null, voltou: false })
+  expect(registerVersion(db, '0.2.0', 20).desde).toBe(10)
+  expect(registerVersion(db, '0.3.0', 30)).toMatchObject({ anterior: '0.2.0', voltou: false, desde: 30 })
+  expect(registerVersion(db, '0.2.0', 40)).toMatchObject({ anterior: '0.3.0', voltou: true })
   db.close()
 })
 
@@ -114,11 +114,11 @@ describe('rota /servidor/saude', () => {
       CADASTRO_ABERTO: 'true',
       ...extra,
     })
-    const r = criaApp({
+    const r = createApp({
       disco: () => ({ livre: 50 * 1024 ** 3, total: 100 * 1024 ** 3 }),
       config: cfg,
       db: new Db(),
-      cifra: await criaCifra('s'.repeat(32)),
+      cifra: await createCipher('s'.repeat(32)),
     })
     const pede = (caminho: string, o: { corpo?: unknown; cookie?: string; metodo?: string } = {}) =>
       r.app.request(caminho, {

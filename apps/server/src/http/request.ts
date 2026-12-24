@@ -1,23 +1,23 @@
 import type { Id, Person, Workspace } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { type Campos, Falha } from '../falha'
+import { Failure, type Fields } from '../failure'
 
 export type Vars = { pessoa: Person; workspace: Workspace; cargo: string }
 
 export type WithWho = Pick<Context<{ Variables: Vars }>, 'get'>
 
-export class RequestError extends Falha {
+export class RequestError extends Failure {
   constructor(
     readonly status: 400 | 401 | 403 | 404 | 409 | 415 | 502,
     key: string,
-    parameters?: Campos,
+    parameters?: Fields,
   ) {
     super(key, parameters)
   }
 
   static from(status: RequestError['status'], error: unknown) {
-    if (error instanceof Falha) return new RequestError(status, error.chave, error.parametros)
+    if (error instanceof Failure) return new RequestError(status, error.chave, error.parametros)
     return new RequestError(status, error instanceof Error ? error.message : String(error))
   }
 }

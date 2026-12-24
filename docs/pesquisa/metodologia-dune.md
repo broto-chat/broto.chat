@@ -108,7 +108,7 @@ blocked.
   `apps/`, `packages/` and `scripts/`, outside tests. Line comment, block, JSDoc, end of
   line and JSX. What was relevant has its own place: business rule in `docs/`, decision in an ADR,
   what must not break in a test or a `broto.json` rule. When cleaning the legacy, comments
-  that hold a security reason (for example `apps/server/src/limite.ts` and `apps/server/src/scim.ts`)
+  that hold a security reason (for example `apps/server/src/limit.ts` and `apps/server/src/scim.ts`)
   become a test before they go.
 - **Extend `timer-zero`** to `requestAnimationFrame` and `requestIdleCallback`, the other ordering
   patches she cites. We have 9 `requestAnimationFrame` on the web: some are legitimate animation (the

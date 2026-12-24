@@ -1,19 +1,19 @@
 import type { Agent, Id, Integration } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { hashDoToken } from '../auth'
+import { hashOfToken } from '../auth'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
-import { Limitador, recusaComEspera } from '../limite'
+import { Limitador, rejectWithWait } from '../limit'
 
 export function v1Routes({ app, db, avisa, motor, ipDe, porTokenIp }: RouteContext) {
   const byIntegration = new Limitador(60, 60_000)
   const integrationOf = (c: Context) => {
     const cab = c.req.header('authorization') ?? ''
     const token = /^Bearer\s+(brti_[\w-]{20,80})$/.exec(cab.trim())?.[1]
-    const i = token ? db.tokenIntegration(hashDoToken(token)) : null
+    const i = token ? db.tokenIntegration(hashOfToken(token)) : null
     if (!i) {
-      porTokenIp.falhou(ipDe(c))
+      porTokenIp.failed(ipDe(c))
       throw new RequestError(401, 'Invalid or revoked integration token.')
     }
     return i
@@ -28,9 +28,9 @@ export function v1Routes({ app, db, avisa, motor, ipDe, porTokenIp }: RouteConte
 
   app.post('/api/v1/messages', async (c) => {
     const i = integrationOf(c)
-    const wait = byIntegration.espera(i.id)
-    if (wait) return recusaComEspera(c, wait)
-    byIntegration.falhou(i.id)
+    const wait = byIntegration.wait(i.id)
+    if (wait) return rejectWithWait(c, wait)
+    byIntegration.failed(i.id)
     const b = await body(
       c,
       z.object({

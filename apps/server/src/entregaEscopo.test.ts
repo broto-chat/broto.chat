@@ -6,17 +6,17 @@ import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/engine'
 import type { Notice } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { avisoVisivel, entregaVisivel, type VisaoDoAviso } from './avisoVisivel'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { type NoticeView, visibleDelivery, visibleNotice } from './visibleNotice'
 
 const dir = temporaryFolder('broto-entrega-escopo-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', PUBLIC_URL: 'http://broto.test' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('z'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('z'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -170,8 +170,8 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
   })
 })
 
-describe('entregaVisivel and the delivery notice in /events (#675)', () => {
-  const v: VisaoDoAviso = {
+describe('visibleDelivery and the delivery notice in /events (#675)', () => {
+  const v: NoticeView = {
     pessoaId: 'p',
     tudo: false,
     ve: (id) => id === 'ag-meu',
@@ -190,20 +190,20 @@ describe('entregaVisivel and the delivery notice in /events (#675)', () => {
   const ent = (agenteId: string, execucaoId: string | null) => ({ agenteId, execucaoId })
 
   test('deleted run: only whoever decides', () => {
-    expect(entregaVisivel(ent('ag-meu', 'ex-apagada'), v, participa, conversaDe)).toBe(false)
+    expect(visibleDelivery(ent('ag-meu', 'ex-apagada'), v, participa, conversaDe)).toBe(false)
     expect(
-      entregaVisivel(ent('ag-meu', 'ex-apagada'), { ...v, decide: () => true }, participa, conversaDe),
+      visibleDelivery(ent('ag-meu', 'ex-apagada'), { ...v, decide: () => true }, participa, conversaDe),
     ).toBe(true)
-    expect(entregaVisivel(ent('ag-meu', 'ex-rotina'), v, participa, conversaDe)).toBe(true)
+    expect(visibleDelivery(ent('ag-meu', 'ex-rotina'), v, participa, conversaDe)).toBe(true)
   })
 
   test('rule', () => {
-    expect(entregaVisivel(ent('ag-meu', 'ex-minha'), v, participa, conversaDe)).toBe(true)
-    expect(entregaVisivel(ent('ag-meu', null), v, participa, conversaDe)).toBe(true)
-    expect(entregaVisivel(ent('ag-meu', 'ex-alheia'), v, participa, conversaDe)).toBe(false)
-    expect(entregaVisivel(ent('ag-outro', null), v, participa, conversaDe)).toBe(false)
+    expect(visibleDelivery(ent('ag-meu', 'ex-minha'), v, participa, conversaDe)).toBe(true)
+    expect(visibleDelivery(ent('ag-meu', null), v, participa, conversaDe)).toBe(true)
+    expect(visibleDelivery(ent('ag-meu', 'ex-alheia'), v, participa, conversaDe)).toBe(false)
+    expect(visibleDelivery(ent('ag-outro', null), v, participa, conversaDe)).toBe(false)
     expect(
-      entregaVisivel(ent('ag-meu', 'ex-alheia'), { ...v, decide: () => true }, participa, conversaDe),
+      visibleDelivery(ent('ag-meu', 'ex-alheia'), { ...v, decide: () => true }, participa, conversaDe),
     ).toBe(true)
   })
 
@@ -223,8 +223,8 @@ describe('entregaVisivel and the delivery notice in /events (#675)', () => {
         criadoEm: 0,
       },
     })
-    expect(avisoVisivel(aviso('ex-alheia'), v, participa, conversaDe)).toBeNull()
-    expect(avisoVisivel(aviso('ex-minha'), v, participa, conversaDe)).not.toBeNull()
-    expect(avisoVisivel(aviso(null), v, participa, conversaDe)).not.toBeNull()
+    expect(visibleNotice(aviso('ex-alheia'), v, participa, conversaDe)).toBeNull()
+    expect(visibleNotice(aviso('ex-minha'), v, participa, conversaDe)).not.toBeNull()
+    expect(visibleNotice(aviso(null), v, participa, conversaDe)).not.toBeNull()
   })
 })

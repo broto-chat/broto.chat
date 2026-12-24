@@ -3,11 +3,11 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 const dirs: string[] = []
-const apps: ReturnType<typeof criaApp>[] = []
+const apps: ReturnType<typeof createApp>[] = []
 afterAll(() => {
   for (const a of apps) a.encerra()
   for (const d of dirs) rmSync(d, { recursive: true, force: true })
@@ -17,7 +17,7 @@ const sobe = async (publica = 'http://localhost:3000') => {
   const dir = temporaryFolder('broto-gravacao-')
   dirs.push(dir)
   const db = new Db()
-  const a = criaApp({
+  const a = createApp({
     config: config({
       DATA_DIR: dir,
       PUBLIC_URL: publica,
@@ -25,7 +25,7 @@ const sobe = async (publica = 'http://localhost:3000') => {
       OLLAMA_URL: 'http://127.0.0.1:1',
     }),
     db,
-    cifra: await criaCifra('c'.repeat(32)),
+    cifra: await createCipher('c'.repeat(32)),
   })
   apps.push(a)
   const r = await a.app.request('/api/account/signup', {

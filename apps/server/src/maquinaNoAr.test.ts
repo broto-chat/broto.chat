@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Db } from '@broto/db'
 import type { ServerWebSocket } from 'bun'
-import { CentralMaquinas } from './maquinas'
+import { CentralMachines } from './machines'
 
 const sistema = {
   so: 'linux',
@@ -18,7 +18,7 @@ function monta(esperaMs: number) {
   const dono = db.createPerson('dono@exemplo.com', 'Dono', 'x')
   const w = db.createWorkspace('Time', dono.id)
   const m = db.createMachine({ workspaceId: w.id, nome: 'Mesa', tipo: 'connected' }, 'h')
-  const central = new CentralMaquinas({
+  const central = new CentralMachines({
     db,
     avisa: () => {},
     enderecoInterno: () => '',
@@ -49,30 +49,30 @@ function monta(esperaMs: number) {
 test('ligada ao dar olá; caiu sem fechar, fica dormindo com a hora da última vez vista', () => {
   const { db, m, central, liga, cai } = monta(50)
   const c = liga()
-  expect(central.situacao(m.id).situacao).toBe('ligada')
-  const vista = central.situacao(m.id).vistaEm
+  expect(central.situation(m.id).situacao).toBe('ligada')
+  const vista = central.situation(m.id).vistaEm
   cai(c, 1006)
   const guardada = db.machine(m.id)
   expect(guardada?.estado).toBe('disconnected')
   expect(guardada?.saiuSemAviso).toBe(true)
   expect(guardada?.ultimoSinal).toBe(vista)
-  expect(central.situacao(m.id).situacao).toBe('dormindo')
+  expect(central.situation(m.id).situacao).toBe('dormindo')
 })
 
 test('desligada de propósito está fora; voltar limpa a queda sem aviso', () => {
   const { db, m, central, liga, cai } = monta(50)
   cai(liga(), 1000)
   expect(db.machine(m.id)?.saiuSemAviso).toBe(false)
-  expect(central.situacao(m.id).situacao).toBe('fora')
+  expect(central.situation(m.id).situacao).toBe('fora')
   liga()
   expect(db.machine(m.id)?.saiuSemAviso).toBe(false)
-  expect(central.situacao(m.id).situacao).toBe('ligada')
+  expect(central.situation(m.id).situacao).toBe('ligada')
 })
 
 test('o trabalho espera a máquina voltar e segue quando ela dá olá', async () => {
   const { m, central, liga, cai } = monta(5_000)
   cai(liga(), 1006)
-  const espera = central.espera(m.id)
+  const espera = central.wait(m.id)
   setTimeout(liga, 30)
   await expect(espera).resolves.toBeUndefined()
 })
@@ -80,7 +80,7 @@ test('o trabalho espera a máquina voltar e segue quando ela dá olá', async ()
 test('passou do tempo, falha dizendo desde quando está fora e quanto esperou', async () => {
   const { m, central, liga, cai } = monta(40)
   cai(liga(), 1000)
-  const erro = await central.espera(m.id).then(
+  const erro = await central.wait(m.id).then(
     () => null,
     (e: Error) => e.message,
   )
@@ -91,7 +91,7 @@ test('máquina ligada não espera nada', async () => {
   const { m, central, liga } = monta(10_000)
   liga()
   const inicio = Date.now()
-  await central.espera(m.id)
+  await central.wait(m.id)
   expect(Date.now() - inicio).toBeLessThan(50)
 })
 
@@ -100,7 +100,7 @@ test('a pessoa interrompe a execução e a espera para na hora', async () => {
   cai(liga(), 1006)
   const ctrl = new AbortController()
   const inicio = Date.now()
-  const espera = central.espera(m.id, ctrl.signal)
+  const espera = central.wait(m.id, ctrl.signal)
   setTimeout(() => ctrl.abort(), 20)
   await expect(espera).rejects.toThrow('stopped while waiting for the machine')
   expect(Date.now() - inicio).toBeLessThan(1_000)
@@ -111,5 +111,5 @@ test('execução já interrompida não espera a máquina', async () => {
   cai(liga(), 1006)
   const ctrl = new AbortController()
   ctrl.abort()
-  await expect(central.espera(m.id, ctrl.signal)).rejects.toThrow('stopped while waiting for the machine')
+  await expect(central.wait(m.id, ctrl.signal)).rejects.toThrow('stopped while waiting for the machine')
 })

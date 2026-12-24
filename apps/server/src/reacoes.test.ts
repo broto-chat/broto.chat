@@ -7,14 +7,14 @@ import { Db } from '@broto/db'
 import { FERRAMENTAS } from '@broto/engine'
 import type { Message, Notice } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 
 setDefaultTimeout(30_000)
 
 const dir = temporaryFolder('broto-reacoes-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 
@@ -26,10 +26,10 @@ const reage = (id: string, emoji: string) =>
   })
 
 beforeAll(async () => {
-  app = criaApp({
+  app = createApp({
     config: config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' }),
     db: banco,
-    cifra: await criaCifra('s'.repeat(32)),
+    cifra: await createCipher('s'.repeat(32)),
   })
   const r = await app.app.request('http://localhost/api/account/signup', {
     method: 'POST',

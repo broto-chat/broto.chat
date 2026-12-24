@@ -3,17 +3,17 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { codigoTotp } from './auth'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { totpCode } from './auth'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-apagar-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('y'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('y'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -96,7 +96,7 @@ describe('delete your own account (#635)', () => {
     const i = await zeca('POST', '/api/account/two-factor/start')
     await zeca('POST', '/api/account/two-factor/enable', {
       segredo: i.dados.segredo,
-      codigo: codigoTotp(i.dados.segredo, Date.now() - 30_000),
+      codigo: totpCode(i.dados.segredo, Date.now() - 30_000),
     })
     const sem = await zeca('DELETE', '/api/account', { senha: '12345678', confirma: true })
     expect(sem.status).toBe(401)
@@ -105,7 +105,7 @@ describe('delete your own account (#635)', () => {
     const com = await zeca('DELETE', '/api/account', {
       senha: '12345678',
       confirma: true,
-      codigo: codigoTotp(i.dados.segredo, Date.now() + 30_000),
+      codigo: totpCode(i.dados.segredo, Date.now() + 30_000),
     })
     expect(com.status).toBe(200)
     expect(banco.personByEmail('zeca@ex.com')).toBeNull()

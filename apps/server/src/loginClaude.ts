@@ -1,36 +1,36 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Id } from '@broto/types'
-import { Falha } from './falha'
+import { Failure } from './failure'
 
-const LOGIN_DE_FORA =
+const OUTSIDE_LOGIN =
   /^(ANTHROPIC_(API_KEY|AUTH_TOKEN|BASE_URL|IDENTITY_TOKEN\w*)|CLAUDE_CODE_(OAUTH_\w+|USE_\w+|HOST_\w+|CUSTOM_OAUTH_URL|FORCE_WINDOWS_CREDMAN|\w+_FILE_DESCRIPTOR)|CLAUDE_SECURESTORAGE_CONFIG_DIR|CLAUDE_CONFIG_DIR|USE_STAGING_OAUTH|USE_LOCAL_OAUTH)$/
 
-export function ambienteDaConta(pasta: string, base: Record<string, string | undefined> = process.env) {
+export function accountEnvironment(folder: string, base: Record<string, string | undefined> = process.env) {
   const env: Record<string, string> = {}
-  for (const [k, v] of Object.entries(base)) if (v !== undefined && !LOGIN_DE_FORA.test(k)) env[k] = v
-  env.CLAUDE_CONFIG_DIR = pasta
+  for (const [k, v] of Object.entries(base)) if (v !== undefined && !OUTSIDE_LOGIN.test(k)) env[k] = v
+  env.CLAUDE_CONFIG_DIR = folder
   env.BROWSER = 'none'
   return env
 }
 
-export const pastaDaConta = (dataDir: string, id: string) => join(dataDir, 'contas-ia', id)
+export const accountFolder = (dataDir: string, id: string) => join(dataDir, 'contas-ia', id)
 
-export const ENTRADA_VALE_MS = 15 * 60_000
-const ESPERA_ENDERECO_MS = 15_000
-const ESPERA_FIM_DEPOIS_DO_CODIGO_MS = 60_000
-const ESPERA_STATUS_E_SAIDA_MS = 10_000
-const ENTRADAS_AO_MESMO_TEMPO = 4
-const MAIOR_CODIGO = 2000
-const GUARDA_SAIDA = 16_000
-const FALHA_FICA_VISIVEL_MS = 5 * 60_000
+export const LOGIN_VALID_MS = 15 * 60_000
+const WAIT_ADDRESS_MS = 15_000
+const WAIT_CODE_END_AFTER_MS = 60_000
+const WAIT_STATUS_AND_OUTPUT_MS = 10_000
+const CONCURRENT_INPUTS = 4
+const LARGEST_CODE = 2000
+const SAVE_OUTPUT = 16_000
+const FAILURE_STAYS_VISIBLE_MS = 5 * 60_000
 const EMAIL = /^[^\s@]+@[^\s@]+$/
-const ENDERECO_DA_ANTHROPIC = /https:\/\/(?:claude\.ai|claude\.com|console\.anthropic\.com)\/[^\s"'<>]+/
+const ANTHROPIC_ADDRESS = /https:\/\/(?:claude\.ai|claude\.com|console\.anthropic\.com)\/[^\s"'<>]+/
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips the colors (ESC [ ... ) from the terminal output
-const tiraAnsi = (t: string) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
+const stripAnsi = (t: string) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '')
 
-export const enderecoDeEntrada = (saida: string) => ENDERECO_DA_ANTHROPIC.exec(tiraAnsi(saida))?.[0] ?? ''
+export const loginAddress = (output: string) => ANTHROPIC_ADDRESS.exec(stripAnsi(output))?.[0] ?? ''
 
 export interface StatusClaude {
   logado: boolean
@@ -40,22 +40,22 @@ export interface StatusClaude {
   motivo?: string
 }
 
-export function leStatus(codigo: number | null, saida: string): StatusClaude {
+export function readStatus(code: number | null, output: string): StatusClaude {
   let o: Record<string, unknown>
   try {
-    o = JSON.parse(saida.trim() || 'null') as Record<string, unknown>
+    o = JSON.parse(output.trim() || 'null') as Record<string, unknown>
   } catch {
     return { logado: false, incerto: true }
   }
   if (!o || typeof o !== 'object' || typeof o.loggedIn !== 'boolean') return { logado: false, incerto: true }
   const email =
     typeof o.email === 'string' && o.email.length <= 254 && EMAIL.test(o.email) ? o.email : undefined
-  const plano =
+  const plan =
     typeof o.subscriptionType === 'string' && /^[a-z0-9_ -]{1,30}$/i.test(o.subscriptionType)
       ? o.subscriptionType
       : undefined
-  const logado = o.loggedIn === true && codigo === 0 && o.authMethod === 'claude.ai'
-  const motivo = logado
+  const logado = o.loggedIn === true && code === 0 && o.authMethod === 'claude.ai'
+  const reason = logado
     ? undefined
     : o.loggedIn !== true
       ? 'Claude Code on this account signed out. Sign in again.'
@@ -65,21 +65,21 @@ export function leStatus(codigo: number | null, saida: string): StatusClaude {
   return {
     logado,
     ...(email ? { email } : {}),
-    ...(plano ? { plano } : {}),
-    ...(motivo ? { motivo } : {}),
+    ...(plan ? { plano: plan } : {}),
+    ...(reason ? { motivo: reason } : {}),
   }
 }
 
-export function codigoValido(codigo: string): string | null {
-  const c = codigo.trim()
+export function validCode(code: string): string | null {
+  const c = code.trim()
   // biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the goal
-  if (!c || c.length > MAIOR_CODIGO || /[\s\x00-\x1f\x7f]/.test(c)) return null
+  if (!c || c.length > LARGEST_CODE || /[\s\x00-\x1f\x7f]/.test(c)) return null
   return c
 }
 
-type EstadoEntrada = 'esperando-codigo' | 'conferindo' | 'pronta' | 'falhou' | 'expirou'
+type LoginAttemptState = 'esperando-codigo' | 'conferindo' | 'pronta' | 'falhou' | 'expirou'
 
-export interface Entrada {
+export interface LoginAttempt {
   id: string
   workspaceId: Id
   pessoaId: Id
@@ -87,55 +87,55 @@ export interface Entrada {
   reservada: Id | null
   pasta: string
   url: string
-  estado: EstadoEntrada
+  estado: LoginAttemptState
   erro?: string
   status?: StatusClaude
   criadaEm: number
 }
 
-interface Processo {
-  escreve(texto: string): void
+interface Process {
+  escreve(text: string): void
   mata(): void
   saida(): string
   fim: Promise<number>
 }
 
-export type Executa = (args: string[], env: Record<string, string>) => Processo
+export type Run = (args: string[], env: Record<string, string>) => Process
 
-export const executaDeVerdade: Executa = (args, env) => {
+export const runForReal: Run = (args, env) => {
   const proc = Bun.spawn(args, { stdin: 'pipe', stdout: 'pipe', stderr: 'pipe', env })
-  let texto = ''
-  const le = async (s: ReadableStream<Uint8Array>) => {
+  let text = ''
+  const read = async (s: ReadableStream<Uint8Array>) => {
     const dec = new TextDecoder()
-    for await (const parte of s) {
-      texto += dec.decode(parte, { stream: true })
-      if (texto.length > GUARDA_SAIDA) texto = texto.slice(-GUARDA_SAIDA)
+    for await (const part of s) {
+      text += dec.decode(part, { stream: true })
+      if (text.length > SAVE_OUTPUT) text = text.slice(-SAVE_OUTPUT)
     }
   }
-  void le(proc.stdout)
-  void le(proc.stderr)
+  void read(proc.stdout)
+  void read(proc.stderr)
   return {
     escreve: (t) => {
       proc.stdin.write(t)
       proc.stdin.flush()
     },
     mata: () => proc.kill(),
-    saida: () => texto,
+    saida: () => text,
     fim: proc.exited,
   }
 }
 
-const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function comPrazo<T>(p: Promise<T>, ms: number, aoVencer: () => void): Promise<T | null> {
+async function withDeadline<T>(p: Promise<T>, ms: number, onExpire: () => void): Promise<T | null> {
   let t: ReturnType<typeof setTimeout> | undefined
-  const venceu = new Promise<null>((r) => {
+  const expired = new Promise<null>((r) => {
     t = setTimeout(() => {
-      aoVencer()
+      onExpire()
       r(null)
     }, ms)
   })
-  const r = await Promise.race([p, venceu])
+  const r = await Promise.race([p, expired])
   clearTimeout(t)
   return r
 }
@@ -143,87 +143,87 @@ async function comPrazo<T>(p: Promise<T>, ms: number, aoVencer: () => void): Pro
 export class LoginsClaude {
   private entradas = new Map<
     string,
-    Entrada & { proc: Processo | null; vence: ReturnType<typeof setTimeout> }
+    LoginAttempt & { proc: Process | null; vence: ReturnType<typeof setTimeout> }
   >()
 
   constructor(
     private readonly o: {
       dataDir: string
       bin: string
-      executa?: Executa
+      executa?: Run
       novoId: () => string
     },
   ) {}
 
   private get executa() {
-    return this.o.executa ?? executaDeVerdade
+    return this.o.executa ?? runForReal
   }
 
-  async status(pasta: string): Promise<StatusClaude> {
-    if (!existsSync(pasta)) return { logado: false }
-    const p = this.executa([this.o.bin, 'auth', 'status', '--json'], ambienteDaConta(pasta))
-    const codigo = await comPrazo(p.fim, ESPERA_STATUS_E_SAIDA_MS, () => p.mata())
-    if (codigo === null) return { logado: false, incerto: true }
-    return leStatus(codigo, p.saida())
+  async status(folder: string): Promise<StatusClaude> {
+    if (!existsSync(folder)) return { logado: false }
+    const p = this.executa([this.o.bin, 'auth', 'status', '--json'], accountEnvironment(folder))
+    const code = await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
+    if (code === null) return { logado: false, incerto: true }
+    return readStatus(code, p.saida())
   }
 
-  async remove(pasta: string) {
-    if (existsSync(pasta)) {
-      const p = this.executa([this.o.bin, 'auth', 'logout'], ambienteDaConta(pasta))
-      await comPrazo(p.fim, ESPERA_STATUS_E_SAIDA_MS, () => p.mata())
+  async remove(folder: string) {
+    if (existsSync(folder)) {
+      const p = this.executa([this.o.bin, 'auth', 'logout'], accountEnvironment(folder))
+      await withDeadline(p.fim, WAIT_STATUS_AND_OUTPUT_MS, () => p.mata())
     }
-    rmSync(pasta, { recursive: true, force: true })
+    rmSync(folder, { recursive: true, force: true })
   }
 
-  async comeca(workspaceId: Id, pessoaId: Id, contaId: Id | null): Promise<Entrada> {
-    const ativas = [...this.entradas.values()].filter(
+  async start(workspaceId: Id, personId: Id, accountId: Id | null): Promise<LoginAttempt> {
+    const active = [...this.entradas.values()].filter(
       (e) => e.estado === 'esperando-codigo' || e.estado === 'conferindo',
     )
-    if (ativas.length >= ENTRADAS_AO_MESMO_TEMPO)
-      throw new Falha('Too many sign-ins in progress. Finish one or wait a few minutes.')
-    for (const e of ativas) if (contaId && e.contaId === contaId) this.cancela(e.id)
+    if (active.length >= CONCURRENT_INPUTS)
+      throw new Failure('Too many sign-ins in progress. Finish one or wait a few minutes.')
+    for (const e of active) if (accountId && e.contaId === accountId) this.cancel(e.id)
     const id = this.o.novoId()
-    const reservada = contaId ? null : this.o.novoId()
-    const pasta = pastaDaConta(this.o.dataDir, contaId ?? (reservada as Id))
-    mkdirSync(pasta, { recursive: true, mode: 0o700 })
-    chmodSync(pasta, 0o700)
-    const proc = this.executa([this.o.bin, 'auth', 'login', '--claudeai'], ambienteDaConta(pasta))
+    const reservada = accountId ? null : this.o.novoId()
+    const folder = accountFolder(this.o.dataDir, accountId ?? (reservada as Id))
+    mkdirSync(folder, { recursive: true, mode: 0o700 })
+    chmodSync(folder, 0o700)
+    const proc = this.executa([this.o.bin, 'auth', 'login', '--claudeai'], accountEnvironment(folder))
     let url = ''
-    const ate = Date.now() + ESPERA_ENDERECO_MS
-    while (!url && Date.now() < ate) {
-      url = enderecoDeEntrada(proc.saida())
-      if (!url) await dorme(150)
+    const until = Date.now() + WAIT_ADDRESS_MS
+    while (!url && Date.now() < until) {
+      url = loginAddress(proc.saida())
+      if (!url) await sleep(150)
     }
     if (!url) {
       proc.mata()
-      if (!contaId) rmSync(pasta, { recursive: true, force: true })
-      throw new Falha(
+      if (!accountId) rmSync(folder, { recursive: true, force: true })
+      throw new Failure(
         'Claude Code did not show the sign-in address. Check that `claude` is installed on this server.',
       )
     }
-    const entrada = {
+    const input = {
       id,
       workspaceId,
-      pessoaId,
-      contaId,
+      pessoaId: personId,
+      contaId: accountId,
       reservada,
-      pasta,
+      pasta: folder,
       url,
-      estado: 'esperando-codigo' as EstadoEntrada,
+      estado: 'esperando-codigo' as LoginAttemptState,
       criadaEm: Date.now(),
       proc,
-      vence: setTimeout(() => this.expira(id), ENTRADA_VALE_MS),
+      vence: setTimeout(() => this.expire(id), LOGIN_VALID_MS),
     }
-    this.entradas.set(id, entrada)
+    this.entradas.set(id, input)
     void proc.fim.then(() => {
       const e = this.entradas.get(id)
       if (e?.estado === 'esperando-codigo')
-        this.falha(id, 'Claude Code stopped before the code. Start again.')
+        this.failure(id, 'Claude Code stopped before the code. Start again.')
     })
-    return this.publica(entrada)
+    return this.open(input)
   }
 
-  private publica(e: Entrada): Entrada {
+  private open(e: LoginAttempt): LoginAttempt {
     const { id, workspaceId, pessoaId, contaId, reservada, pasta, url, estado, erro, status, criadaEm } = e
     return {
       id,
@@ -240,26 +240,26 @@ export class LoginsClaude {
     }
   }
 
-  entrada(id: string): Entrada | null {
+  input(id: string): LoginAttempt | null {
     const e = this.entradas.get(id)
-    return e ? this.publica(e) : null
+    return e ? this.open(e) : null
   }
 
-  async codigo(id: string, bruto: string): Promise<Entrada> {
+  async code(id: string, raw: string): Promise<LoginAttempt> {
     const e = this.entradas.get(id)
     if (!e || e.estado !== 'esperando-codigo' || !e.proc)
-      throw new Falha('That sign-in is not waiting for a code. Start again.')
-    const codigo = codigoValido(bruto)
-    if (!codigo)
-      throw new Falha('That code does not look like the one on the Anthropic page. Copy the whole code.')
+      throw new Failure('That sign-in is not waiting for a code. Start again.')
+    const code = validCode(raw)
+    if (!code)
+      throw new Failure('That code does not look like the one on the Anthropic page. Copy the whole code.')
     e.estado = 'conferindo'
-    e.proc.escreve(`${codigo}\n`)
-    const fim = await comPrazo(e.proc.fim, ESPERA_FIM_DEPOIS_DO_CODIGO_MS, () => e.proc?.mata())
+    e.proc.escreve(`${code}\n`)
+    const end = await withDeadline(e.proc.fim, WAIT_CODE_END_AFTER_MS, () => e.proc?.mata())
     e.proc = null
-    if (fim === null) return this.falha(id, 'Claude Code did not finish signing in on time. Start again.')
+    if (end === null) return this.failure(id, 'Claude Code did not finish signing in on time. Start again.')
     const st = await this.status(e.pasta)
     if (!st.logado)
-      return this.falha(
+      return this.failure(
         id,
         st.incerto
           ? 'Could not verify the sign-in. Start again.'
@@ -268,26 +268,26 @@ export class LoginsClaude {
     clearTimeout(e.vence)
     e.estado = 'pronta'
     e.status = st
-    return this.publica(e)
+    return this.open(e)
   }
 
-  fixaPasta(id: string, contaId: Id): string {
+  pinFolder(id: string, accountId: Id): string {
     const e = this.entradas.get(id)
     if (!e) throw new Error('sign-in disappeared')
     if (e.contaId) return e.pasta
-    if (contaId !== e.reservada) throw new Error('the account is not the one reserved for this sign-in')
-    e.contaId = contaId
+    if (accountId !== e.reservada) throw new Error('the account is not the one reserved for this sign-in')
+    e.contaId = accountId
     return e.pasta
   }
 
-  fecha(id: string) {
+  close(id: string) {
     const e = this.entradas.get(id)
     if (!e) return
     clearTimeout(e.vence)
     this.entradas.delete(id)
   }
 
-  cancela(id: string) {
+  cancel(id: string) {
     const e = this.entradas.get(id)
     if (!e) return
     e.proc?.mata()
@@ -296,23 +296,23 @@ export class LoginsClaude {
     this.entradas.delete(id)
   }
 
-  private falha(id: string, erro: string): Entrada {
+  private failure(id: string, error: string): LoginAttempt {
     const e = this.entradas.get(id)
-    if (!e) throw new Error(erro)
+    if (!e) throw new Error(error)
     e.proc?.mata()
     e.proc = null
     clearTimeout(e.vence)
     if (!e.contaId) rmSync(e.pasta, { recursive: true, force: true })
     e.estado = 'falhou'
-    e.erro = erro
-    setTimeout(() => this.entradas.delete(id), FALHA_FICA_VISIVEL_MS).unref?.()
-    return this.publica(e)
+    e.erro = error
+    setTimeout(() => this.entradas.delete(id), FAILURE_STAYS_VISIBLE_MS).unref?.()
+    return this.open(e)
   }
 
-  private expira(id: string) {
+  private expire(id: string) {
     const e = this.entradas.get(id)
     if (!e || (e.estado !== 'esperando-codigo' && e.estado !== 'conferindo')) return
-    this.falha(id, 'The sign-in expired. Start again.')
+    this.failure(id, 'The sign-in expired. Start again.')
     e.estado = 'expirou'
   }
 }

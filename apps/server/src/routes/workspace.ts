@@ -28,7 +28,7 @@ export function workspaceRoutes({
   w.get('/preview', async (c) => {
     const url = c.req.query('url') ?? ''
     if (url.length > 2000) throw new RequestError(400, 'Address too long.')
-    const preview = await previas.previa(url)
+    const preview = await previas.preview(url)
     c.header('cache-control', 'private, max-age=3600')
     return c.json({ previa: preview })
   })

@@ -1,8 +1,8 @@
 import { installedCodex } from '@broto/config'
 import { z } from 'zod'
-import { SEGREDOS } from '../chaves'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
+import { SECRETS } from '../keys'
 
 export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambiente, exige }: RouteContext) {
   w.get('/providers', async (c) => {
@@ -14,7 +14,7 @@ export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambi
       .catch(() => null)
     const claude = Bun.which(cfg.CLAUDE_BIN)
     return c.json({
-      segredos: SEGREDOS.map((n) => ({
+      segredos: SECRETS.map((n) => ({
         nome: n,
         guardado: saved.includes(n),
         noAmbiente: Boolean(ambiente[n]),
@@ -29,7 +29,7 @@ export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambi
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new RequestError(400, 'Unknown secret.')
+    if (!SECRETS.includes(n as (typeof SECRETS)[number])) throw new RequestError(400, 'Unknown secret.')
     const b = await body(c, z.object({ valor: z.string().trim().min(1).max(2000) }))
     db.saveSecret(ws.id, n, await cifra.cifra(b.valor))
     await carregaChaves(ws.id)
@@ -48,7 +48,7 @@ export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambi
     exige(c, 'chaves.ia')
     const ws = c.get('workspace')
     const n = c.req.param('nome')
-    if (!SEGREDOS.includes(n as (typeof SEGREDOS)[number])) throw new RequestError(400, 'Unknown secret.')
+    if (!SECRETS.includes(n as (typeof SECRETS)[number])) throw new RequestError(400, 'Unknown secret.')
     db.deleteSecret(ws.id, n)
     await carregaChaves(ws.id)
     db.register({

@@ -2,15 +2,15 @@ import { VERSION } from '@broto/config'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
-import { Limitador, recusaComEspera } from '../limite'
+import { Limitador, rejectWithWait } from '../limit'
 
 export function errorsRoutes({ w, log, erros }: RouteContext) {
   const byErrorAccount = new Limitador(30, 60_000)
   w.post('/errors', async (c) => {
     const p = c.get('pessoa')
-    const wait = byErrorAccount.espera(p.id)
-    if (wait) return recusaComEspera(c, wait)
-    byErrorAccount.falhou(p.id)
+    const wait = byErrorAccount.wait(p.id)
+    if (wait) return rejectWithWait(c, wait)
+    byErrorAccount.failed(p.id)
     const b = await body(
       c,
       z.object({
@@ -20,7 +20,7 @@ export function errorsRoutes({ w, log, erros }: RouteContext) {
         onde: z.string().max(300).optional(),
       }),
     )
-    const r = erros.registra('web', b, b.onde, c.get('workspace').id)
+    const r = erros.register('web', b, b.onde, c.get('workspace').id)
     log.warn('app error', { origem: r.origem, tipo: r.tipo, mensagem: r.mensagem, onde: r.onde })
     return c.json({ ok: true })
   })
@@ -29,6 +29,6 @@ export function errorsRoutes({ w, log, erros }: RouteContext) {
     if (c.get('cargo') !== 'owner')
       throw new RequestError(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
-    return c.json(erros.relatorio(VERSION, c.get('workspace').id))
+    return c.json(erros.report(VERSION, c.get('workspace').id))
   })
 }

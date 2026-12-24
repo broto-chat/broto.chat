@@ -6,11 +6,11 @@ import {
   type VoiceSituation,
 } from '@broto/types'
 import { z } from 'zod'
+import { textForSpeak } from '../faladoText'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError } from '../http/request'
-import { textoParaFalar } from '../textoFalado'
-import { escreveWav } from '../wav'
+import { writeWav } from '../wav'
 
 export function voiceRoutes({
   w,
@@ -109,7 +109,7 @@ export function voiceRoutes({
         409,
         'Nothing transcribes voice in this space. Pick an engine in Settings › AI and usage › Voice.',
       )
-    if (m.tipo === 'local' && !voice.local.pronto(m.modelo))
+    if (m.tipo === 'local' && !voice.local.ready(m.modelo))
       throw new RequestError(409, 'The voice model is still downloading. Try again shortly.')
     const audio = new Uint8Array(await c.req.arrayBuffer())
     if (!audio.length) throw new RequestError(400, 'The audio was empty.')
@@ -144,7 +144,7 @@ export function voiceRoutes({
     exige(c, 'chaves.ia')
     const id = requestModel(c.req.param('modelo'))
     try {
-      voice.local.baixa(id)
+      voice.local.download(id)
     } catch (e) {
       throw RequestError.from(409, e)
     }
@@ -159,7 +159,7 @@ export function voiceRoutes({
       .allWorkspaces()
       .filter((x) => x.id !== ws.id && x.ajustes.voz?.tipo === 'local' && x.ajustes.voz.modelo === id)
     if (inUsage.length) throw new RequestError(409, 'Another space on this server uses this model.')
-    await voice.local.apaga(id).catch((e) => {
+    await voice.local.remove(id).catch((e) => {
       throw RequestError.from(409, e)
     })
     return c.json(voice.situacaoDe(c, ws))
@@ -184,19 +184,19 @@ export function voiceRoutes({
         rapido: z.boolean().default(false),
       }),
     )
-    const text = textoParaFalar(b.texto).slice(0, SPEECH_CHARACTERS_LIMIT)
+    const text = textForSpeak(b.texto).slice(0, SPEECH_CHARACTERS_LIMIT)
     if (!text) throw new RequestError(400, 'There is no text to speak.')
-    if (!voice.local.pronto(voice.local.modeloFala))
+    if (!voice.local.ready(voice.local.modeloFala))
       throw new RequestError(
         409,
         'The spoken voice has not been downloaded yet. Download it in Settings › AI and usage › Voice.',
       )
     const audio = await voice.local
-      .fala(text, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
+      .speech(text, { voz: b.voz, velocidade: b.velocidade, lingua: b.lingua, passos: b.rapido ? 5 : 8 })
       .catch((e) => {
         throw new RequestError(502, 'The voice failed: {reason}', { reason: e as Error })
       })
-    return new Response(escreveWav(audio.amostras, audio.taxa), {
+    return new Response(writeWav(audio.amostras, audio.taxa), {
       headers: { 'content-type': 'audio/wav', 'cache-control': 'no-store' },
     })
   })

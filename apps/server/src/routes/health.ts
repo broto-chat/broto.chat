@@ -6,7 +6,7 @@ import { tokenMetricasCerto } from '../observabilidade'
 export function healthRoutes({ app, cfg, travaDeDisco, metricas }: RouteContext) {
   app.get('/api/metrics', (c) => {
     if (!tokenMetricasCerto(cfg.METRICAS_TOKEN, c)) throw new RequestError(401, 'No access to the metrics.')
-    return c.text(metricas.texto())
+    return c.text(metricas.text())
   })
 
   app.get('/api/health', (c) =>

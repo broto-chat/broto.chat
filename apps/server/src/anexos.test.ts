@@ -8,8 +8,8 @@ import { Db } from '@broto/db'
 import { pastaDoAgente } from '@broto/engine'
 import { receivedPath } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 import { attachmentName, attachmentType } from './http/file'
 
 setDefaultTimeout(30_000)
@@ -34,7 +34,7 @@ describe('attachment name and type', () => {
 
 const dir = temporaryFolder('broto-anexos-')
 const banco = new Db()
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 let ws = ''
 const cookies: Record<string, string> = {}
 
@@ -62,7 +62,7 @@ const pede = async (
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('s'.repeat(32)) })
   const r = await pede('ana', 'POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@anexo.test',

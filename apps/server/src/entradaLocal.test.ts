@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { Bilhetes } from './entradaLocal'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { Tickets } from './localInput'
 
 const TOKEN = 'a'.repeat(40)
 const LOCAL = { ip: '127.0.0.1' }
@@ -18,7 +18,7 @@ async function monta(extra: Record<string, string> = {}) {
     ...extra,
   })
   const db = new Db()
-  const r = criaApp({ config: cfg, db, cifra: await criaCifra('e'.repeat(32)) })
+  const r = createApp({ config: cfg, db, cifra: await createCipher('e'.repeat(32)) })
   await r.app.request('/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -143,12 +143,12 @@ test('the session is no longer valid after leaving', async () => {
 })
 
 test('the ticket is stored only by hash, never by value', () => {
-  const b = new Bilhetes()
-  const t = b.emite()
+  const b = new Tickets()
+  const t = b.issue()
   const guardado = (b as unknown as { m: Map<string, number> }).m
   expect(guardado.size).toBe(1)
   expect(JSON.stringify([...guardado])).not.toContain(t)
   expect(JSON.stringify([...guardado])).not.toContain(t.slice(3))
-  expect(b.gasta(t)).toBe(true)
-  expect(b.gasta(t)).toBe(false)
+  expect(b.spend(t)).toBe(true)
+  expect(b.spend(t)).toBe(false)
 })

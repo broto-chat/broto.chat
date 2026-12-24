@@ -11,17 +11,17 @@ import {
   type Routine,
   readGithubWhen,
 } from '@broto/types'
-import { LimiteHora, MAX_DISPAROS_HORA } from '../limiteGithub'
-import type { Relogios } from '../relogios'
-import type { TravaDeDisco } from '../travaDeDisco'
-import { VigiaGithub } from '../vigiaGithub'
+import type { Clocks } from '../clocks'
+import type { DiskLock } from '../diskLock'
+import { HourLimit, MAX_TRIGGERS_PER_HOUR } from '../githubLimit'
+import { GithubWatcher } from '../githubWatcher'
 
 export interface DepsGithub {
   db: Db
   apps: Apps
   motor: Motor
-  relogios: Relogios
-  travaDeDisco: TravaDeDisco
+  relogios: Clocks
+  travaDeDisco: DiskLock
   avisa: (ws: Id, a: Notice) => void
   liga: (connection: Connection) => Promise<unknown>
   busca: typeof fetch
@@ -32,17 +32,17 @@ export function createGithub({ db, apps, motor, relogios, travaDeDisco, avisa, l
     const a = db.agent(r.agenteId)
     return !!a && !a.arquivado && apps.agentReadGithub(a)
   }
-  const githubLimit = new LimiteHora()
+  const githubLimit = new HourLimit()
   const githubDelivery = (ws: Id, e: GithubEvent) => {
     for (const r of db.routines(ws)) {
       if (!r.ativa || r.gatilho !== 'github' || !agentReadGithub(r)) continue
       const f = readGithubWhen(r.quando)
       if (!f || !matchWithRoutine(f, e)) continue
-      if (!githubLimit.tenta(r.id, Date.now())) continue
+      if (!githubLimit.attempt(r.id, Date.now())) continue
       motor.fireRoutine(r, e.resumo, e.chave, true, `${r.nome} · ${e.chave}`)
     }
   }
-  const githubWatcher = new VigiaGithub({
+  const githubWatcher = new GithubWatcher({
     busca,
     repos: () => {
       const m = new Map<string, Set<string>>()
@@ -57,14 +57,14 @@ export function createGithub({ db, apps, motor, relogios, travaDeDisco, avisa, l
     entrega: githubDelivery,
   })
   relogios.aCada(() => {
-    if (!travaDeDisco.travado) void githubWatcher.passo()
+    if (!travaDeDisco.travado) void githubWatcher.step()
   }, 15_000)
   const githubRoutineNotice = (r: Routine, repo: string): string => {
     if (!agentReadGithub(r)) return 'the agent has no access to GitHub'
-    const est = repo ? githubWatcher.estado(r.workspaceId, repo) : null
+    const est = repo ? githubWatcher.state(r.workspaceId, repo) : null
     if (est?.erro) return est.erro
-    if (githubLimit.cortou(r.id, Date.now()))
-      return `went over ${MAX_DISPAROS_HORA} triggers per hour and left facts out`
+    if (githubLimit.cut(r.id, Date.now()))
+      return `went over ${MAX_TRIGGERS_PER_HOUR} triggers per hour and left facts out`
     if (est?.publico) return 'public repository: anyone can write what the agent reads'
     return ''
   }

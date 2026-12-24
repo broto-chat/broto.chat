@@ -10,7 +10,7 @@ everything and publishes the release. To check a release after it is published, 
    - `version` in the root `package.json` and in `apps/desktop/package.json` (both the same). The server
      version comes from the root `package.json`, which `bun build --compile` embeds in the binary;
    - the `@broto/desktop` workspace line in `bun.lock`;
-   - a new entry in `apps/server/src/notasVersao.ts`, with up to three short sentences the person
+   - a new entry in `apps/server/src/versionNotes.ts`, with up to three short sentences the person
      reads after updating (no em dash).
    - if the person needs to do something after updating (update the server, reconnect an app),
      a step in `PASSOS` in the same file, with a `tipo` (steps of the same type in consecutive versions

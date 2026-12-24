@@ -12,17 +12,17 @@ const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/engine/src', 'p
 const SEGURO = /\b(redact|describeError|argsWithoutSecret|urlWithoutSecret|logRaw)\(/
 // what is known not to be a secret: data path, port, text from the command line itself
 const PERMITIDOS: RegExp[] = [
-  /backup ready at \$\{destino\}/,
+  /backup ready at \$\{destination\}/,
   /backup failed: \$\{e instanceof Error/,
   /backup ready, but it could not be recorded: \$\{e instanceof Error/,
-  /broto\.chat at http:\/\/localhost:\$\{servidor\.port\}/,
-  // broto-servidor segredo-trocar (ADR 0079): only port, paths, counts and fixed ErroTroca messages
-  /The server is running on port \$\{porta\}/,
+  /broto\.chat at http:\/\/localhost:\$\{server\.port\}/,
+  // broto-servidor segredo-trocar (ADR 0079): only port, paths, counts and fixed RotationError messages
+  /The server is running on port \$\{port\}/,
   /Backup before the swap: \$\{r\.copia\}/,
   /Re-encrypted: \$\{r\.cofre\} vault items/,
   /New secret saved in \$\{r\.guardadoEm\}/,
   /Keep the old secret until you check/,
-  /e instanceof ErroTroca \? e\.message/,
+  /e instanceof RotationError \? e\.message/,
   /@uso \$\{JSON\.stringify\(\{ agente, acao, em: Date\.now\(\) \}\)\}/,
 ]
 

@@ -5,24 +5,24 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
-import { decideNoTelegram, PonteTelegram, pedacos } from './telegram'
+import { createApp } from './app'
+import { createCipher } from './cipher'
+import { pieces, TelegramBridge, telegramDecide } from './telegram'
 
 setDefaultTimeout(30_000)
 
 describe('chunks and decisions', () => {
   test('long text becomes chunks that fit, cut at a line', () => {
     const t = `${'a'.repeat(30)}\n${'b'.repeat(30)}\n${'c'.repeat(30)}`
-    expect(pedacos(t, 70)).toEqual([`${'a'.repeat(30)}\n${'b'.repeat(30)}`, 'c'.repeat(30)])
-    expect(pedacos('   ')).toEqual([])
+    expect(pieces(t, 70)).toEqual([`${'a'.repeat(30)}\n${'b'.repeat(30)}`, 'c'.repeat(30)])
+    expect(pieces('   ')).toEqual([])
   })
   test('only what comes back and asks for nothing typed is decided on Telegram', () => {
-    expect(decideNoTelegram({ ferramenta: 'navegador_abrir', irreversivel: false })).toBe(true)
-    expect(decideNoTelegram({ ferramenta: 'enviar_email', irreversivel: true })).toBe(false)
-    expect(decideNoTelegram({ ferramenta: 'cofre_pedir' })).toBe(false)
-    expect(decideNoTelegram({ ferramenta: 'perguntar' })).toBe(false)
-    expect(decideNoTelegram({ ferramenta: 'x', reservada: true })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'navegador_abrir', irreversivel: false })).toBe(true)
+    expect(telegramDecide({ ferramenta: 'enviar_email', irreversivel: true })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'cofre_pedir' })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'perguntar' })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'x', reservada: true })).toBe(false)
   })
 })
 
@@ -43,7 +43,7 @@ const falsa = (async (url: string, init?: RequestInit) => {
   return Response.json({ ok: true, result: true })
 }) as unknown as typeof fetch
 
-let criado: ReturnType<typeof criaApp>
+let criado: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
 const pede = async (metodo: string, caminho: string, corpo?: unknown) => {
@@ -59,7 +59,12 @@ const ultima = (metodo: string) => [...enviadas].reverse().find((x) => x.metodo 
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1', LIMITE_TENTATIVAS: '1000' })
-  criado = criaApp({ config: cfg, db: banco, cifra: await criaCifra('s'.repeat(32)), fetchTelegram: falsa })
+  criado = createApp({
+    config: cfg,
+    db: banco,
+    cifra: await createCipher('s'.repeat(32)),
+    fetchTelegram: falsa,
+  })
   const r = await criado.app.request('http://localhost/api/account/signup', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -177,18 +182,18 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
 })
 
 test('the connect link is valid for 15 minutes and only in the workspace that generated it', async () => {
-  const ponte = new PonteTelegram({
+  const ponte = new TelegramBridge({
     db: banco,
-    cifra: await criaCifra('s'.repeat(32)),
+    cifra: await createCipher('s'.repeat(32)),
     chamaApi: async () => new Response(null, { status: 403 }),
     publicUrl: 'http://localhost',
     fetch: falsa,
   })
-  await ponte.configura(ws, TOKEN_BOT)
+  await ponte.configure(ws, TOKEN_BOT)
   const pessoaId = banco.personByEmail('ana@tg.test')?.id ?? ''
   const [seiva] = banco.agents(ws)
   if (!seiva) throw new Error('sem agente')
-  const novoCodigo = () => String(ponte.codigo(ws, pessoaId, seiva.id)?.link).split('start=')[1] ?? ''
+  const novoCodigo = () => String(ponte.code(ws, pessoaId, seiva.id)?.link).split('start=')[1] ?? ''
   const abre = (noWorkspace: string, codigo: string) =>
     ponte.trata(noWorkspace, TOKEN_BOT, {
       update_id: 1,

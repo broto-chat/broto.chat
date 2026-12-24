@@ -3,17 +3,17 @@ import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { codigoTotp, confereTotp, novoSegredoTotp, passoTotp } from './auth'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { checkTotp, newTotpSecret, totpCode, totpStep } from './auth'
+import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-conta-')
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-let app: ReturnType<typeof criaApp>
+let app: ReturnType<typeof createApp>
 const banco = new Db()
 
 beforeAll(async () => {
-  app = criaApp({ config: cfg, db: banco, cifra: await criaCifra('y'.repeat(32)) })
+  app = createApp({ config: cfg, db: banco, cifra: await createCipher('y'.repeat(32)) })
 })
 afterAll(() => {
   app.encerra()
@@ -55,29 +55,29 @@ let ws = ''
 
 describe('account, invites and preferences', () => {
   test('TOTP checks the current code and the neighbor', () => {
-    const s = novoSegredoTotp()
+    const s = newTotpSecret()
     const t = 1_700_000_000_000
-    expect(confereTotp(s, codigoTotp(s, t), t)).toBe(true)
-    expect(confereTotp(s, codigoTotp(s, t - 30_000), t)).toBe(true)
-    expect(confereTotp(s, codigoTotp(s, t - 120_000), t)).toBe(false)
+    expect(checkTotp(s, totpCode(s, t), t)).toBe(true)
+    expect(checkTotp(s, totpCode(s, t - 30_000), t)).toBe(true)
+    expect(checkTotp(s, totpCode(s, t - 120_000), t)).toBe(false)
   })
 
   test('TOTP refuses an already used step and a code outside the format', () => {
-    const s = novoSegredoTotp()
+    const s = newTotpSecret()
     const t = 1_700_000_000_000
     const agora = Math.floor(t / 30_000)
-    expect(passoTotp(s, codigoTotp(s, t), t)).toBe(agora)
-    expect(passoTotp(s, codigoTotp(s, t), t, agora)).toBeNull()
-    expect(passoTotp(s, codigoTotp(s, t + 30_000), t, agora)).toBe(agora + 1)
-    expect(passoTotp(s, codigoTotp(s, t - 30_000), t, agora)).toBeNull()
-    expect(passoTotp(s, 'abcdef', t)).toBeNull()
+    expect(totpStep(s, totpCode(s, t), t)).toBe(agora)
+    expect(totpStep(s, totpCode(s, t), t, agora)).toBeNull()
+    expect(totpStep(s, totpCode(s, t + 30_000), t, agora)).toBe(agora + 1)
+    expect(totpStep(s, totpCode(s, t - 30_000), t, agora)).toBeNull()
+    expect(totpStep(s, 'abcdef', t)).toBeNull()
   })
 
   test('TOTP matches the RFC 6238 vector (SHA-1)', () => {
     // segredo "12345678901234567890" em base32
     const s = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
-    expect(codigoTotp(s, 59_000)).toBe('287082')
-    expect(codigoTotp(s, 1_111_111_109_000)).toBe('081804')
+    expect(totpCode(s, 59_000)).toBe('287082')
+    expect(totpCode(s, 1_111_111_109_000)).toBe('081804')
   })
 
   test('signup, profile and language', async () => {
@@ -126,19 +126,19 @@ describe('account, invites and preferences', () => {
     // cada passo vale uma vez: liga com o anterior, entra com o atual, desliga com o seguinte
     const ok = await dona('POST', '/api/account/two-factor/enable', {
       segredo: i.dados.segredo,
-      codigo: codigoTotp(i.dados.segredo, Date.now() - 30_000),
+      codigo: totpCode(i.dados.segredo, Date.now() - 30_000),
     })
     expect(ok.dados.doisFatores).toBe(true)
     // com 2FA ligado, a sessão sozinha não troca o autenticador
     const antes = await dona('GET', '/api/account')
     const troca = await dona('POST', '/api/account/two-factor/enable', {
       segredo: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
-      codigo: codigoTotp('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
+      codigo: totpCode('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
     })
     expect(troca.status).toBe(409)
     expect((await dona('GET', '/api/account')).dados.pessoa.doisFatores).toBe(antes.dados.pessoa.doisFatores)
     // um código só, para o passo não virar entre o entrar e o repetir (máquina lenta)
-    const agora = codigoTotp(i.dados.segredo)
+    const agora = totpCode(i.dados.segredo)
     const outro = navegador()
     const sem = await outro('POST', '/api/account/sign-in', { email: 'rita@ex.com', senha: '12345678' })
     expect(sem.status).toBe(401)
@@ -174,7 +174,7 @@ describe('account, invites and preferences', () => {
     expect(senhaSemCodigo.dados.precisaCodigo).toBe(true)
     const off = await dona('POST', '/api/account/two-factor/disable', {
       senha: '12345678',
-      codigo: codigoTotp(i.dados.segredo, Date.now() + 30_000),
+      codigo: totpCode(i.dados.segredo, Date.now() + 30_000),
     })
     expect(off.status).toBe(200)
     expect(off.dados.doisFatores).toBe(false)

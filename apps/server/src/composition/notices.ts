@@ -10,23 +10,23 @@ import {
   timezoneHour,
   type Workspace,
 } from '@broto/types'
-import { entregaVisivel } from '../avisoVisivel'
-import type { Cifra } from '../cifra'
-import type { Enviador } from '../email'
-import type { Campos } from '../falha'
+import type { Cipher } from '../cipher'
+import type { Sender } from '../email'
+import type { Fields } from '../failure'
 import type { Permissions } from '../http/context'
 import { personLanguage, translateInLanguage } from '../http/language'
 import type { Log } from '../observabilidade'
-import { ehDoApp, enviaPushApp } from '../pushApp'
-import { type AvisoPush, chavesVapid, enviaPush, type Inscricao } from '../webpush'
+import { isFromApp, sendPushApp } from '../pushApp'
+import { visibleDelivery } from '../visibleNotice'
+import { type Inscricao, type PushNotice, sendPush, vapidKeys } from '../webpush'
 
-type Translate = (text: string, fields?: Campos) => string
+type Translate = (text: string, fields?: Fields) => string
 
 export interface DepsNotices {
   db: Db
   cfg: Config
-  cifra: Cifra
-  enviador: Enviador | null
+  cifra: Cipher
+  enviador: Sender | null
   log: Log
   permissoes: Permissions
   buscaPush?: (url: string, init: RequestInit) => Promise<Response>
@@ -133,20 +133,20 @@ export function createNoticesOutsideApp({
         }).catch((e) => log.error('push', { erro: describeError(e) }))
     }
   }
-  const push = async (devices: Inscricao[], notice: AvisoPush) => {
-    const fromApp = devices.filter((i) => ehDoApp(i.endpoint)).map((i) => i.endpoint)
+  const push = async (devices: Inscricao[], notice: PushNotice) => {
+    const fromApp = devices.filter((i) => isFromApp(i.endpoint)).map((i) => i.endpoint)
     let sent = 0
     if (fromApp.length) {
-      const deadSubscriptions = await enviaPushApp(fromApp, notice, buscaPush)
+      const deadSubscriptions = await sendPushApp(fromApp, notice, buscaPush)
       for (const dead of deadSubscriptions) db.deletePush(dead)
       sent += fromApp.length - deadSubscriptions.length
     }
-    const browsers = devices.filter((i) => !ehDoApp(i.endpoint))
+    const browsers = devices.filter((i) => !isFromApp(i.endpoint))
     if (!browsers.length) return sent
-    const k = await chavesVapid(db, cifra)
+    const k = await vapidKeys(db, cifra)
     const contact = cfg.PUBLIC_URL.startsWith('https://') ? cfg.PUBLIC_URL : 'https://broto.chat'
     for (const i of browsers) {
-      const r = await enviaPush(i, notice, k, contact, buscaPush)
+      const r = await sendPush(i, notice, k, contact, buscaPush)
       if (r === 'expirada') db.deletePush(i.endpoint)
       if (r === 'enviado') sent++
     }
@@ -159,7 +159,7 @@ export function createNoticesOutsideApp({
     }
     if (a.tipo === 'entrega') {
       const l = leitorDe(ws, personId, permissionsOf(contextoDe(ws, personId)))
-      return entregaVisivel(
+      return visibleDelivery(
         a.entrega,
         { ve: visaoDe(ws, personId).ve, decide: l.decide },
         l.participa,

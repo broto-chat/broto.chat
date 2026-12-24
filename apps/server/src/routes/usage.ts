@@ -1,6 +1,6 @@
 import { cost, type Id, PRICE_VERSION } from '@broto/types'
 import type { RouteContext } from '../http/context'
-import { conexaoDoPlano, contaDoPlano, somaPeriodo, type UsoDoPlano } from '../usoPlano'
+import { type PlanUsage, periodSum, planAccount, planConnection } from '../planUsage'
 
 export function usageRoutes({ w, db, exige }: RouteContext) {
   w.get('/usage', (c) => {
@@ -46,7 +46,7 @@ export function usageRoutes({ w, db, exige }: RouteContext) {
     exige(c, 'custos.ver')
     const ws = c.get('workspace')
     const accounts = db.aiAccounts(ws.id)
-    const account = contaDoPlano(accounts)
+    const account = planAccount(accounts)
     const ids = new Set(accounts.filter((x) => x.provedor === 'claude-code').map((x) => x.id))
     const now = new Date()
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
@@ -54,9 +54,9 @@ export function usageRoutes({ w, db, exige }: RouteContext) {
     const sevenDays = Date.now() - 7 * 86_400_000
     const price = (p: Parameters<typeof cost>[0], m: string, e: number, s: number) =>
       cost(p, m, e, s, ws.ajustes.precos)
-    const period = (since: number) => somaPeriodo(db.aggregateUsage(ws.id, since), ids, price)
-    const body: UsoDoPlano & { versaoPrecos: string } = {
-      conexao: conexaoDoPlano(account),
+    const period = (since: number) => periodSum(db.aggregateUsage(ws.id, since), ids, price)
+    const body: PlanUsage & { versaoPrecos: string } = {
+      conexao: planConnection(account),
       hoje: period(today),
       seteDias: period(sevenDays),
       mes: period(month),

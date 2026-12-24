@@ -3,20 +3,20 @@ import { type Config, engineProviders, simultaneousRuns, stdioConnections } from
 import type { Db } from '@broto/db'
 import { Apps, type GanchosGestao, Motor } from '@broto/engine'
 import { type Connection, describeError, type Id, type Notice, type Workspace } from '@broto/types'
-import type { Cifra } from '../cifra'
-import type { Enviador } from '../email'
-import { ipPrivadoLiberado } from '../enderecoLocal'
-import type { Central } from '../eventos'
-import type { Campos } from '../falha'
+import type { Cipher } from '../cipher'
+import type { Sender } from '../email'
+import type { Central } from '../events'
+import type { Fields } from '../failure'
 import { personLanguage, translateInLanguage } from '../http/language'
-import type { CentralMaquinas } from '../maquinas'
+import { privateReleasedIp } from '../localAddress'
+import type { CentralMachines } from '../machines'
 import type { Log } from '../observabilidade'
 import type { createAiAccounts } from './aiAccounts'
 
 export interface DepsApps {
   db: Db
   cfg: Config
-  cifra: Cifra
+  cifra: Cipher
   central: Central
   tokenGithubApp: (ws: Id) => Promise<string>
 }
@@ -26,7 +26,7 @@ export function createApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps
     db,
     publicUrl: cfg.PUBLIC_URL,
     stdio: stdioConnections(cfg),
-    avisa: (ws, a) => central.avisa(ws, a),
+    avisa: (ws, a) => central.notify(ws, a),
     rede: {
       excecoes: [
         ...cfg.CONEXOES_REDE_INTERNA,
@@ -48,9 +48,9 @@ export function createApps({ db, cfg, cifra, central, tokenGithubApp }: DepsApps
 export interface DepsEngine {
   db: Db
   cfg: Config
-  cifra: Cifra
+  cifra: Cipher
   apps: Apps
-  maquinas: CentralMaquinas
+  maquinas: CentralMachines
   chaves: Map<string, string>
   ambiente: Record<string, string | undefined>
   contas: ReturnType<typeof createAiAccounts>
@@ -86,7 +86,7 @@ export function createEngine(d: DepsEngine) {
     ...(cfg.MEMORIA_EMBEDDINGS === 'ligado' ? { embeddings: { modelo: cfg.MEMORIA_EMBEDDING_MODELO } } : {}),
     openaiBase: cfg.OPENAI_BASE_URL,
     redeContasIa: (base) => {
-      const released = cfg.CONTAS_IA_REDE_PRIVADA ? ipPrivadoLiberado(base) : null
+      const released = cfg.CONTAS_IA_REDE_PRIVADA ? privateReleasedIp(base) : null
       return { excecoes: released ? [released] : [] }
     },
     maquinas: d.maquinas,
@@ -106,10 +106,10 @@ export interface DepsHooks {
   ganchos: GanchosGestao
   db: Db
   cfg: Config
-  enviador: Enviador | null
+  enviador: Sender | null
   log: Log
   apps: Apps
-  maquinas: CentralMaquinas
+  maquinas: CentralMachines
   avisa: (ws: Id, a: Notice) => void
 }
 
@@ -117,7 +117,7 @@ export function fillManagementHooks({ ganchos, db, cfg, enviador, log, apps, maq
   ganchos.convidou = (cv, ws, who) => {
     if (!enviador) return
     const convidante = who ? db.person(who) : null
-    const t = (text: string, fields?: Campos) => translateInLanguage(personLanguage(convidante), text, fields)
+    const t = (text: string, fields?: Fields) => translateInLanguage(personLanguage(convidante), text, fields)
     const fields = {
       inviter: convidante?.nome || t('Someone'),
       workspace: ws.nome,

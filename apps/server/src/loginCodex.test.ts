@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
 import { temporaryFolder } from '@broto/types/temporary'
-import type { Executa } from './loginClaude'
-import { ambienteDoCodex, LoginsCodex, leEnderecoECodigo, leStatusCodex } from './loginCodex'
+import type { Run } from './loginClaude'
+import { codexEnvironment, LoginsCodex, readAddressAndCode, readStatusCodex } from './loginCodex'
 
 const dir = temporaryFolder('broto-login-codex-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
@@ -22,31 +22,31 @@ const SAIDA_DE_VERDADE = [
 ].join('\n')
 
 test('reads the address and the code from the output of codex login --device-auth', () => {
-  expect(leEnderecoECodigo(SAIDA_DE_VERDADE)).toEqual({
+  expect(readAddressAndCode(SAIDA_DE_VERDADE)).toEqual({
     url: 'https://auth.openai.com/codex/device',
     codigo: 'ABCD-12345',
   })
-  expect(leEnderecoECodigo('Welcome to Codex')).toBeNull()
+  expect(readAddressAndCode('Welcome to Codex')).toBeNull()
 })
 
 test('status: logged in only with exit 0 and "Logged in"', () => {
-  expect(leStatusCodex(0, 'Logged in using ChatGPT')).toEqual({
+  expect(readStatusCodex(0, 'Logged in using ChatGPT')).toEqual({
     logado: true,
     incerto: false,
     comChave: false,
   })
-  expect(leStatusCodex(0, 'Logged in using an API key - sk-...')).toMatchObject({
+  expect(readStatusCodex(0, 'Logged in using an API key - sk-...')).toMatchObject({
     logado: true,
     comChave: true,
   })
-  expect(leStatusCodex(1, 'Not logged in')).toMatchObject({ logado: false, incerto: false })
-  expect(leStatusCodex(null, '')).toMatchObject({ logado: false, incerto: true })
+  expect(readStatusCodex(1, 'Not logged in')).toMatchObject({ logado: false, incerto: false })
+  expect(readStatusCodex(null, '')).toMatchObject({ logado: false, incerto: true })
 })
 
 test('the account environment uses its folder and drops the outside login', () => {
   process.env.OPENAI_API_KEY = 'chave-de-fora'
   try {
-    const e = ambienteDoCodex('/dados/contas-ia/c1')
+    const e = codexEnvironment('/dados/contas-ia/c1')
     expect(e.CODEX_HOME).toBe('/dados/contas-ia/c1')
     expect(e.OPENAI_API_KEY).toBeUndefined()
     expect(e.BROWSER).toBe('none')
@@ -58,7 +58,7 @@ test('the account environment uses its folder and drops the outside login', () =
 function falso(o: { fimDoLogin?: number; status?: string; statusCodigo?: number } = {}) {
   const chamadas: string[][] = []
   let terminaLogin: (n: number) => void = () => {}
-  const executa: Executa = (args) => {
+  const executa: Run = (args) => {
     chamadas.push(args)
     if (args[1] === 'login' && args[2] === '--device-auth') {
       return {
@@ -86,7 +86,7 @@ test('new sign-in: shows the code, is ready when codex finishes and the folder b
   const f = falso()
   let n = 0
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => `e${++n}`, executa: f.executa })
-  const e = await l.comeca('ws1', 'p1', null)
+  const e = await l.start('ws1', 'p1', null)
   expect(e).toMatchObject({
     estado: 'esperando',
     codigo: 'ABCD-12345',
@@ -95,8 +95,8 @@ test('new sign-in: shows the code, is ready when codex finishes and the folder b
   expect(f.chamadas[0]).toEqual(['codex', 'login', '--device-auth'])
   f.terminaLogin(0)
   await espera()
-  expect(l.entrada(e.id)?.estado).toBe('pronta')
-  const pasta = l.fixaPasta(e.id, 'conta1')
+  expect(l.input(e.id)?.estado).toBe('pronta')
+  const pasta = l.pinFolder(e.id, 'conta1')
   expect(pasta.endsWith('contas-ia/conta1')).toBe(true)
   expect(existsSync(pasta)).toBe(true)
 })
@@ -104,18 +104,18 @@ test('new sign-in: shows the code, is ready when codex finishes and the folder b
 test('login that ends with an error becomes a failure and the temporary folder disappears', async () => {
   const f = falso()
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e9', executa: f.executa })
-  const e = await l.comeca('ws1', 'p1', null)
+  const e = await l.start('ws1', 'p1', null)
   f.terminaLogin(1)
   await espera()
-  expect(l.entrada(e.id)).toMatchObject({ estado: 'falhou' })
+  expect(l.input(e.id)).toMatchObject({ estado: 'falhou' })
   expect(existsSync(e.pasta)).toBe(false)
 })
 
 test('codex that says it did not sign in becomes a failure even exiting with 0', async () => {
   const f = falso({ status: 'Not logged in', statusCodigo: 1 })
   const l = new LoginsCodex({ bin: 'codex', dataDir: dir, novoId: () => 'e10', executa: f.executa })
-  const e = await l.comeca('ws1', 'p1', null)
+  const e = await l.start('ws1', 'p1', null)
   f.terminaLogin(0)
   await espera()
-  expect(l.entrada(e.id)?.erro).toBe('Codex did not confirm the sign-in. Start again.')
+  expect(l.input(e.id)?.erro).toBe('Codex did not confirm the sign-in. Start again.')
 })

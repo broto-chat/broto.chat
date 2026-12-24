@@ -9,22 +9,22 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { criaApp } from './app'
-import { criaCifra } from './cifra'
+import { createApp } from './app'
+import { createCipher } from './cipher'
 import {
-  ambienteDaConta,
-  codigoValido,
-  type Executa,
-  enderecoDeEntrada,
+  accountEnvironment,
   LoginsClaude,
-  leStatus,
+  loginAddress,
+  type Run,
+  readStatus,
+  validCode,
 } from './loginClaude'
 
 setDefaultTimeout(30_000)
 
 describe('loose rules', () => {
   test('the claude environment carries no other login', () => {
-    const env = ambienteDaConta('/dados/contas-ia/x', {
+    const env = accountEnvironment('/dados/contas-ia/x', {
       PATH: '/bin',
       HOME: '/root',
       ANTHROPIC_API_KEY: 'sk',
@@ -55,43 +55,43 @@ describe('loose rules', () => {
       email: 'a@b.co',
       subscriptionType: 'max',
     })
-    expect(leStatus(0, ok)).toEqual({ logado: true, email: 'a@b.co', plano: 'max' })
-    expect(leStatus(1, ok).logado).toBe(false)
-    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).logado).toBe(false)
-    expect(leStatus(0, JSON.stringify({ loggedIn: false })).logado).toBe(false)
-    expect(leStatus(0, 'not json').incerto).toBe(true)
-    expect(leStatus(0, '{}').incerto).toBe(true)
+    expect(readStatus(0, ok)).toEqual({ logado: true, email: 'a@b.co', plano: 'max' })
+    expect(readStatus(1, ok).logado).toBe(false)
+    expect(readStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).logado).toBe(false)
+    expect(readStatus(0, JSON.stringify({ loggedIn: false })).logado).toBe(false)
+    expect(readStatus(0, 'not json').incerto).toBe(true)
+    expect(readStatus(0, '{}').incerto).toBe(true)
     expect(
-      leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', email: 'sem arroba' })).email,
+      readStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', email: 'sem arroba' })).email,
     ).toBe(undefined)
   })
 
   test('status explains why the account is not valid', () => {
-    expect(leStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('signed out')
-    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain(
+    expect(readStatus(0, JSON.stringify({ loggedIn: false })).motivo).toContain('signed out')
+    expect(readStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'api_key' })).motivo).toContain(
       'another method',
     )
-    expect(leStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
+    expect(readStatus(0, JSON.stringify({ loggedIn: true, authMethod: 'claude.ai' })).motivo).toBeUndefined()
   })
 
   test('the sign-in address only counts if it is Anthropic', () => {
-    expect(enderecoDeEntrada('Abra:\n\x1b[1mhttps://claude.ai/oauth/authorize?x=1\x1b[0m\n')).toBe(
+    expect(loginAddress('Abra:\n\x1b[1mhttps://claude.ai/oauth/authorize?x=1\x1b[0m\n')).toBe(
       'https://claude.ai/oauth/authorize?x=1',
     )
-    expect(enderecoDeEntrada('Abra: https://console.anthropic.com/login?a=b')).toBe(
+    expect(loginAddress('Abra: https://console.anthropic.com/login?a=b')).toBe(
       'https://console.anthropic.com/login?a=b',
     )
-    expect(enderecoDeEntrada('Abra: https://claude.ai.golpe.com/oauth')).toBe('')
-    expect(enderecoDeEntrada('Abra: https://golpe.com/claude.ai/oauth')).toBe('')
-    expect(enderecoDeEntrada('Abra: http://claude.ai/oauth')).toBe('')
+    expect(loginAddress('Abra: https://claude.ai.golpe.com/oauth')).toBe('')
+    expect(loginAddress('Abra: https://golpe.com/claude.ai/oauth')).toBe('')
+    expect(loginAddress('Abra: http://claude.ai/oauth')).toBe('')
   })
 
   test('code: one line, no spaces or control characters, up to 2000', () => {
-    expect(codigoValido('  abc#def  ')).toBe('abc#def')
-    expect(codigoValido('')).toBe(null)
-    expect(codigoValido('a b')).toBe(null)
-    expect(codigoValido('a\nrm -rf')).toBe(null)
-    expect(codigoValido('x'.repeat(2001))).toBe(null)
+    expect(validCode('  abc#def  ')).toBe('abc#def')
+    expect(validCode('')).toBe(null)
+    expect(validCode('a b')).toBe(null)
+    expect(validCode('a\nrm -rf')).toBe(null)
+    expect(validCode('x'.repeat(2001))).toBe(null)
   })
 })
 
@@ -99,7 +99,7 @@ describe('loose rules', () => {
 function claudeFalso() {
   const logados = new Map<string, string>()
   const chamadas: string[][] = []
-  const executa: Executa = (args, env) => {
+  const executa: Run = (args, env) => {
     chamadas.push(args)
     const pasta = env.CLAUDE_CONFIG_DIR ?? ''
     let saida = ''
@@ -158,7 +158,7 @@ describe('Claude accounts by login', () => {
     executa: falso.executa,
     novoId: () => `e${++n}`,
   })
-  let app: ReturnType<typeof criaApp>
+  let app: ReturnType<typeof createApp>
   let ws = ''
 
   const pessoa = () => {
@@ -183,10 +183,10 @@ describe('Claude accounts by login', () => {
   const base = () => `/api/w/${ws}/ai-accounts`
 
   beforeAll(async () => {
-    app = criaApp({
+    app = createApp({
       config: cfg,
       db: new Db(),
-      cifra: await criaCifra('s'.repeat(32)),
+      cifra: await createCipher('s'.repeat(32)),
       loginsClaude: logins,
     })
     ws = (

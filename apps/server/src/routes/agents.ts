@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { dentro, pastaDoAgente } from '@broto/engine'
 import { type Agent, automaticAppearance, automaticExpression, type Workspace } from '@broto/types'
 import { z } from 'zod'
+import { bestBrain } from '../bestBrain'
 import type { RouteContext } from '../http/context'
 import { fileHeaders } from '../http/file'
 import { body, ofWs, RequestError } from '../http/request'
@@ -11,6 +12,9 @@ export function agentsRoutes({
   w,
   cfg,
   db,
+  chaves,
+  ambiente,
+  loginsClaude,
   avisa,
   motor,
   validaOrganizacao,
@@ -44,6 +48,12 @@ export function agentsRoutes({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await body(c, agentSchema)
+    const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
+    if (!('provedor' in sent)) {
+      const sources = { db, cfg, chaves, ambiente, loginsClaude }
+      const chosen = b.somenteLocal ? null : ws.ajustes.cerebroPadrao
+      Object.assign(b, chosen ?? (await bestBrain(sources, ws.id, b.somenteLocal)))
+    }
     if (db.agentByName(ws.id, b.nome))
       throw new RequestError(409, 'An agent named {name} already exists.', { name: b.nome })
     if (b.setorId) ofWs(db.department(b.setorId), ws)
@@ -51,7 +61,6 @@ export function agentsRoutes({
     validateReserveModel(b.modeloReserva)
     validateReserveAccounts(ws, b.modeloReserva)
     const { somenteLocal, modeloReserva, politicaTroca, ...resto } = b
-    const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const auto =
       b.chapeu === undefined && !('cor' in sent)
         ? automaticAppearance(db.agents(ws.id).map((x) => ({ chapeu: x.chapeu, cor: x.cor })))

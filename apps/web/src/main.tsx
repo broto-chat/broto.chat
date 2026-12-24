@@ -12,6 +12,7 @@ import './biblioteca.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './casca/App'
+import { ligaErrosAoServidor } from './casca/errosDoApp'
 import { ligaIdiomaAoStore } from './casca/idiomaNoStore'
 import { ligaMascoteAoStore } from './casca/mascoteNoStore'
 import { aplicaTema, temaSalvo } from './primitivas/tema'
@@ -19,6 +20,7 @@ import { aplicaTema, temaSalvo } from './primitivas/tema'
 aplicaTema(temaSalvo())
 ligaMascoteAoStore()
 ligaIdiomaAoStore()
+ligaErrosAoServidor()
 
 const raiz = document.getElementById('raiz')
 if (!raiz) throw new Error('element #raiz not found')

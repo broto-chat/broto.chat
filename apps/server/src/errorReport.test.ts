@@ -7,6 +7,7 @@ import type { LinkPreviews } from './linkPreview'
 import { createLog, ErrorLog, withoutPersonalData } from './observability'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
+const CONFIG_SECRET = 'Qq7Ww6Ee'.repeat(5)
 
 test('cleanup: email, token, personal folder and quoted content go out', () => {
   const t = withoutPersonalData(
@@ -37,7 +38,11 @@ test('log sums repeats and keeps only the most recent', () => {
 })
 
 async function boot() {
-  const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1' })
+  const cfg = config({
+    OLLAMA_URL: 'http://127.0.0.1:1',
+    METRICAS_TOKEN: CONFIG_SECRET,
+    SMTP_URL: 'smtp://eu:senhaDoSmtp9@smtp.exemplo.com:587',
+  })
   const errors = new ErrorLog()
   const r = createApp({
     config: cfg,
@@ -183,4 +188,19 @@ test('500 error on a workspace route goes into that workspace log, not the serve
   expect(errors.list(ws)).toHaveLength(1)
   expect(errors.list(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'broke in the preview' })
   expect(errors.list()).toHaveLength(0)
+})
+
+test('the report carries the health and the configuration without secrets', async () => {
+  const { app, encerra } = await boot()
+  const { cookie, ws } = await enter(app)
+  const rel = await app.request(`/api/w/${ws}/errors/report`, { headers: { cookie } })
+  encerra()
+  const body = await rel.text()
+  expect(body).not.toContain(CONFIG_SECRET)
+  expect(body).not.toContain('senhaDoSmtp9')
+  const j = JSON.parse(body)
+  expect(j.configuracao.METRICAS_TOKEN).toBe('[definido]')
+  expect(j.configuracao.SMTP_URL).toContain('smtp.exemplo.com')
+  expect(j.configuracao.LOG_NIVEL).toBe('info')
+  expect(j.saude.linhas.map((l: { id: string }) => l.id)).toContain('versao')
 })

@@ -62,7 +62,7 @@ export const ajustesConta: Record<keyof typeof en, string> = {
   'settings.data.download': ' Baixar',
   'settings.data.errors.title': 'Relatório de erros',
   'settings.data.errors.hint':
-    'Os erros recentes deste servidor, sem chaves: o motivo de quando um agente não conseguiu terminar.',
+    'Os erros recentes, a saúde e os ajustes deste servidor, sem chaves. Mande para quem vai te ajudar.',
   'settings.data.danger': 'Zona de perigo',
   'settings.data.delete.title': 'Apagar {nome}',
   'settings.data.delete.hint':

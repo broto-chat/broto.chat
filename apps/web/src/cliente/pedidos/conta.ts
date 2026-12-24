@@ -40,7 +40,7 @@ export const apiConta = {
   notasVersao: () => pede<import('@broto/types/versions').VersionNotes>('GET', '/conta/notas-versao'),
   vistoNotasVersao: () => pede<{ ok: boolean }>('POST', '/account/release-notes/viewed'),
   mudaAtualizacao: (automatica: boolean) => pede<UpdateState>('PATCH', '/server/update', { automatica }),
-  relataErro: (ws: string, d: { tipo: string; mensagem: string; onde?: string }) =>
+  relataErro: (ws: string, d: { tipo: string; mensagem: string; pilha?: string; onde?: string }) =>
     pede<{ ok: boolean }>('POST', w(ws, '/errors'), d),
   cadastro: (d: { nome: string; email: string; senha: string; workspace?: string; convite?: string }) =>
     pede<Conta>('POST', '/account/signup', d),

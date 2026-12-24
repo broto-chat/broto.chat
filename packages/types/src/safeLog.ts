@@ -88,3 +88,22 @@ export function describeError(error: unknown): string {
     return redact(String(error))
   }
 }
+
+const SECRET_NAME = /token|key|secret|segredo|senha|password|passwd|credential/i
+const LOOKS_LIKE_WEB_URL = /^https?:\/\//i
+
+export function configWithoutSecret(
+  values: Record<string, unknown>,
+): Record<string, string | number | boolean | null> {
+  const output: Record<string, string | number | boolean | null> = {}
+  for (const [name, value] of Object.entries(values)) {
+    if (value === undefined || value === null || value === '') output[name] = null
+    else if (SECRET_NAME.test(name)) output[name] = '[definido]'
+    else if (typeof value === 'number' || typeof value === 'boolean') output[name] = value
+    else {
+      const text = String(value)
+      output[name] = LOOKS_LIKE_WEB_URL.test(text) ? urlWithoutSecret(text) : redact(text)
+    }
+  }
+  return output
+}

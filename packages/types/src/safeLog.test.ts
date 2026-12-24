@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { argsWithoutSecret, describeError, redact, urlWithoutSecret } from './safeLog'
+import { argsWithoutSecret, configWithoutSecret, describeError, redact, urlWithoutSecret } from './safeLog'
 
 const fake = (n: number) => 'x'.repeat(n)
 
@@ -146,5 +146,51 @@ describe('what redaction covers', () => {
     redact(`${'a+'.repeat(30000)}:`)
     expect(performance.now() - start).toBeLessThan(50)
     expect(redact('xpostgres://u:s@h')).toBe('xpostgres://[oculto]@h')
+  })
+})
+
+describe('configuration without secrets', () => {
+  test('hides keys by name and only shows whether they are set', () => {
+    const v = fake(40)
+    const c = configWithoutSecret({
+      APP_TOKEN: v,
+      BROTO_SECRET: v,
+      ANTHROPIC_API_KEY: undefined,
+      GOOGLE_CLIENT_SECRET: v,
+      METRICAS_TOKEN: v,
+      PORT: 3000,
+      CANAL: 'beta',
+      CADASTRO_ABERTO: undefined,
+    })
+    expect(JSON.stringify(c)).not.toContain(v)
+    expect(c).toEqual({
+      APP_TOKEN: '[definido]',
+      BROTO_SECRET: '[definido]',
+      ANTHROPIC_API_KEY: null,
+      GOOGLE_CLIENT_SECRET: '[definido]',
+      METRICAS_TOKEN: '[definido]',
+      PORT: 3000,
+      CANAL: 'beta',
+      CADASTRO_ABERTO: null,
+    })
+  })
+
+  test('takes user, password and token out of addresses', () => {
+    const v = `a1${fake(30)}`
+    const c = configWithoutSecret({
+      SMTP_URL: 'smtps://eu:minhasenha@smtp.exemplo.com:465',
+      AUDITORIA_WEBHOOK_URL: `https://hooks.exemplo.com/servicos/${v}?chave=${v}`,
+      PUBLIC_URL: 'https://broto.exemplo.com',
+    })
+    const text = JSON.stringify(c)
+    expect(text).not.toContain('minhasenha')
+    expect(text).not.toContain(v)
+    expect(c.SMTP_URL).toContain('smtp.exemplo.com')
+    expect(c.PUBLIC_URL).toBe('https://broto.exemplo.com/')
+  })
+
+  test('loose text that looks like a secret goes out too', () => {
+    const v = fake(20)
+    expect(configWithoutSecret({ OUTRA: `Bearer ${v}` }).OUTRA).not.toContain(v)
   })
 })

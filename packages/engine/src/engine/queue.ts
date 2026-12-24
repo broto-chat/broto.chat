@@ -4,7 +4,7 @@ import type { Turn } from '../history'
 import { type RunSkill, runSkill, SkillError } from '../runSkill'
 import { available } from '../tools'
 import { OF_MACHINE } from '../tools/common'
-import { engineLabel, now } from './common'
+import { now, runFields } from './common'
 import { EngineRun } from './exec'
 
 export abstract class QueueEngine extends EngineRun {
@@ -137,9 +137,16 @@ export abstract class QueueEngine extends EngineRun {
       this.emCurso.set(e.id, ctrl)
       this.notify(e.workspaceId, { tipo: 'execucao', execucao: running })
       this.delegationMark(running, 'working')
+      const start = now()
+      this.log.info('run started', runFields(e))
       this.runWithBrake(running, ctrl.signal)
-        .catch((error) => console.error(engineLabel(e.id), describeError(error)))
+        .catch((error) => this.log.error('run failed', { ...runFields(e), erro: describeError(error) }))
         .finally(() => {
+          this.log.info('run finished', {
+            ...runFields(e),
+            estado: this.db.getRun(e.id)?.estado ?? null,
+            ms: now() - start,
+          })
           this.emCurso.delete(e.id)
           this.closeEvents(e.id)
           this.processa()

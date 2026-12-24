@@ -1,10 +1,13 @@
 import { VERSION } from '@broto/config'
+import { configWithoutSecret } from '@broto/types'
 import { z } from 'zod'
+import { workspaceHealth } from '../health'
 import type { RouteContext } from '../http/context'
+import { requestLanguage } from '../http/language'
 import { body, RequestError } from '../http/request'
 import { Limitador, rejectWithWait } from '../limit'
 
-export function errorsRoutes({ w, log, erros }: RouteContext) {
+export function errorsRoutes({ w, log, erros, db, cfg, disco }: RouteContext) {
   const byErrorAccount = new Limitador(30, 60_000)
   w.post('/errors', async (c) => {
     const p = c.get('pessoa')
@@ -29,6 +32,11 @@ export function errorsRoutes({ w, log, erros }: RouteContext) {
     if (c.get('cargo') !== 'owner')
       throw new RequestError(403, 'Only an owner can download the error report.')
     c.header('content-disposition', 'attachment; filename="broto-relatorio-de-erros.json"')
-    return c.json(erros.report(VERSION, c.get('workspace').id))
+    const ws = c.get('workspace')
+    return c.json({
+      ...erros.report(VERSION, ws.id),
+      saude: workspaceHealth(db, cfg, disco, ws, requestLanguage(c)),
+      configuracao: configWithoutSecret(cfg),
+    })
   })
 }

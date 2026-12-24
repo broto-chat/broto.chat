@@ -1,4 +1,3 @@
-import { VERSION } from '@broto/config'
 import { lerLaco } from '@broto/engine'
 import {
   buildInbox,
@@ -15,7 +14,7 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { buildHealth, type LastCopy, type VersionState } from '../health'
+import { workspaceHealth } from '../health'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr } from '../http/language'
 import { body, RequestError, type Vars } from '../http/request'
@@ -78,19 +77,7 @@ export function inboxRoutes({
   }
 
   const healthOf = (c: Context<{ Variables: Vars }>, ws: Workspace) =>
-    buildHealth(
-      {
-        versao: VERSION,
-        canal: cfg.CANAL,
-        publicUrl: cfg.PUBLIC_URL,
-        versaoRegistrada: db.serverState<VersionState>('versao')?.valor ?? null,
-        copia: db.serverState<LastCopy>('copia')?.valor ?? null,
-        disco: disco?.(cfg.DATA_DIR) ?? null,
-        maquinas: db.machines(ws.id),
-        agora: Date.now(),
-      },
-      requestLanguage(c),
-    )
+    workspaceHealth(db, cfg, disco, ws, requestLanguage(c))
 
   const inboxOf = (c: Context<{ Variables: Vars }>) => {
     const ws = c.get('workspace')

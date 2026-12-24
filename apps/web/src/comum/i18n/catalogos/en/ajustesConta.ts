@@ -60,7 +60,7 @@ export const ajustesConta = {
   'settings.data.download': ' Download',
   'settings.data.errors.title': 'Error report',
   'settings.data.errors.hint':
-    'This server’s recent errors, without keys: the reason an agent could not finish.',
+    'This server’s recent errors, health and settings, without keys. Send it to whoever is helping you.',
   'settings.data.danger': 'Danger zone',
   'settings.data.delete.title': 'Delete {nome}',
   'settings.data.delete.hint':

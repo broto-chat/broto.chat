@@ -137,9 +137,13 @@ export abstract class RoutineEngine extends WatcherEngine {
       if (this.trava) return
       this.verifyRoutines()
       this.verifyDeadlines()
-      this.verifyWatchers().catch((error) => console.error('[motor] vigias', describeError(error)))
+      this.verifyWatchers().catch((error) =>
+        this.log.error('watchers failed', { erro: describeError(error) }),
+      )
       this.enqueue()
-      this.curateMemories().catch((error) => console.error('[motor] curadoria', describeError(error)))
+      this.curateMemories().catch((error) =>
+        this.log.error('memory curation failed', { erro: describeError(error) }),
+      )
     }, intervalMs)
     this.verifyRoutines()
     this.verifyDeadlines()

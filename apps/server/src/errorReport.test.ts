@@ -213,7 +213,7 @@ test('only the server owner gets the configuration; another workspace owner gets
   const rel = await app.request(`/api/w/${b.ws}/errors/report`, { headers: { cookie: b.cookie } })
   encerra()
   expect(rel.status).toBe(200)
-  const j = await rel.json()
+  const j = JSON.parse(await rel.text())
   expect(j).not.toHaveProperty('configuracao')
   expect(j.erros).toHaveLength(1)
   expect(j.saude.linhas.length).toBeGreaterThan(0)

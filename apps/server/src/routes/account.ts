@@ -1,11 +1,5 @@
 import { openRegistration } from '@broto/config'
-import {
-  inLanguage,
-  type Person,
-  READY_SKILLS,
-  type Workspace,
-  type WorkspaceLanguage,
-} from '@broto/types'
+import { inLanguage, type Person, READY_SKILLS, type Workspace, type WorkspaceLanguage } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {

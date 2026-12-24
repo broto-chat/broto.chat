@@ -130,6 +130,15 @@ describe('provedor Claude Code', () => {
     expect(f.args()[f.args().indexOf('--model') + 1]).toBe('claude-haiku-5-5')
   })
 
+  test('a full run loads only the user settings, with or without a bridge', async () => {
+    const f = fake()
+    for (const p of [{}, { ponte: { url: 'http://x/api/mcp/bridge', token: 'brt_abc' } }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p })
+      const a = f.args()
+      expect(a[a.indexOf('--setting-sources') + 1]).toBe('user')
+    }
+  })
+
   test('200K context cap and the cache counts toward the input', async () => {
     const f = fake(
       '{"input_tokens":10,"output_tokens":5,"cache_creation_input_tokens":1000,"cache_read_input_tokens":90000}',

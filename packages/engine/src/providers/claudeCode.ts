@@ -59,6 +59,8 @@ function completeArguments(bin: string, p: RequestRecord, turn: string, bridgeCo
     'json',
     '--permission-mode',
     'acceptEdits',
+    '--setting-sources',
+    'user',
     '--strict-mcp-config',
     '--disable-slash-commands',
   ]

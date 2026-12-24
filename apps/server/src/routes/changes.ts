@@ -6,10 +6,18 @@ import {
   type GanchosGestao,
   permissaoParaDesfazer,
 } from '@broto/engine'
-import type { Notice, Proposal, Workspace } from '@broto/types'
+import {
+  type ManagementItem,
+  type Notice,
+  type Proposal,
+  TEAM_MODELS,
+  teamItems,
+  type Workspace,
+} from '@broto/types'
+import { z } from 'zod'
 import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
-import { RequestError } from '../http/request'
+import { body, RequestError } from '../http/request'
 
 export function changesRoutes({
   w,
@@ -21,6 +29,92 @@ export function changesRoutes({
   doEscopo,
   exige,
 }: RouteContext) {
+  const applyItems = (
+    ws: Workspace,
+    items: ManagementItem[],
+    author: Parameters<typeof aplicaItem>[3],
+    before?: () => void,
+  ) => {
+    const notices: Notice[] = []
+    const after: (() => void)[] = []
+    const postponed: GanchosGestao = {
+      convidou: (...x) => after.push(() => ganchosGestao.convidou?.(...x)),
+      conexaoMudou: (...x) => after.push(() => ganchosGestao.conexaoMudou?.(...x)),
+      conexaoApagada: (...x) => after.push(() => ganchosGestao.conexaoApagada?.(...x)),
+      maquinaApagada: (...x) => after.push(() => ganchosGestao.maquinaApagada?.(...x)),
+    }
+    try {
+      db.transaction(() => {
+        before?.()
+        for (const item of items) {
+          const current = db.workspace(ws.id) as Workspace
+          confereItem(db, current, item, author.emNomeDe)
+          aplicaItem(db, current, item, author, (a) => notices.push(a), postponed)
+        }
+      })
+    } catch (error) {
+      throw new RequestError(409, 'Could not apply: {reason}.', { reason: error as Error })
+    }
+    for (const f of after) f()
+    for (const a of notices) avisa(ws.id, a)
+  }
+
+  const teamSchema = z.object({
+    department: z.string().trim().min(1).max(40),
+    members: z
+      .array(
+        z.object({
+          template: z.string(),
+          name: z.string().trim().min(1).max(40),
+          role: z.string().trim().max(120).optional(),
+        }),
+      )
+      .min(1)
+      .max(10),
+  })
+
+  w.get('/team-templates', (c) => {
+    exige(c, 'equipe.organizar')
+    exige(c, 'agentes.criar')
+    return c.json({ names: db.agents(c.get('workspace').id).map((a) => a.nome) })
+  })
+
+  w.post('/team-templates/:id', async (c) => {
+    exige(c, 'equipe.organizar')
+    exige(c, 'agentes.criar')
+    const ws = c.get('workspace')
+    const template = TEAM_MODELS.find((m) => m.id === c.req.param('id'))
+    if (!template) throw new RequestError(404, 'Template not found.')
+    const d = await body(c, teamSchema)
+    const department = db.departments(ws.id).find((s) => s.nome.toLowerCase() === d.department.toLowerCase())
+    const taken = d.members.find((m) => db.agentByName(ws.id, m.name))
+    if (taken) throw new RequestError(409, 'An agent named {name} already exists.', { name: taken.name })
+    const person = c.get('pessoa')
+    let items: ManagementItem[]
+    try {
+      items = teamItems(
+        template,
+        { nome: department?.nome ?? d.department, exists: Boolean(department) },
+        d.members.map((m) => ({ modelo: m.template, nome: m.name, funcao: m.role })),
+      )
+    } catch (error) {
+      throw new RequestError(400, '{reason}.', { reason: error as Error })
+    }
+    try {
+      for (const item of items) confereItem(db, ws, item, person.id)
+    } catch (error) {
+      throw new RequestError(403, 'Cannot apply: {reason}.', { reason: error as Error })
+    }
+    applyItems(ws, items, {
+      tipo: 'person',
+      id: person.id,
+      emNomeDe: person.id,
+      propostaId: null,
+      motivo: template.titulo,
+    })
+    return c.json({ names: d.members.map((m) => m.name) }, 201)
+  })
+
   w.get('/changes', (c) => {
     const ws = c.get('workspace')
     const target = c.req.query('alvo')
@@ -78,36 +172,15 @@ export function changesRoutes({
     } catch (error) {
       throw new RequestError(403, 'Cannot apply: {reason}.', { reason: error as Error })
     }
-    const notices: Notice[] = []
-    const after: (() => void)[] = []
-    const postponed: GanchosGestao = {
-      convidou: (...x) => after.push(() => ganchosGestao.convidou?.(...x)),
-      conexaoMudou: (...x) => after.push(() => ganchosGestao.conexaoMudou?.(...x)),
-      conexaoApagada: (...x) => after.push(() => ganchosGestao.conexaoApagada?.(...x)),
-      maquinaApagada: (...x) => after.push(() => ganchosGestao.maquinaApagada?.(...x)),
-    }
-    try {
-      db.transaction(() => {
+    applyItems(
+      ws,
+      p.itens,
+      { tipo: 'person', id: person.id, emNomeDe: person.id, propostaId: p.id, motivo: p.titulo },
+      () => {
         if (!db.decideProposal(p.id, 'applied', person.id))
           throw new Failure('this proposal has already been decided')
-        for (const item of p.itens) {
-          const current = db.workspace(ws.id) as Workspace
-          confereItem(db, current, item, person.id)
-          aplicaItem(
-            db,
-            current,
-            item,
-            { tipo: 'person', id: person.id, emNomeDe: person.id, propostaId: p.id, motivo: p.titulo },
-            (a) => notices.push(a),
-            postponed,
-          )
-        }
-      })
-    } catch (error) {
-      throw new RequestError(409, 'Could not apply: {reason}.', { reason: error as Error })
-    }
-    for (const f of after) f()
-    for (const a of notices) avisa(ws.id, a)
+      },
+    )
     const x = db.proposal(p.id) as Proposal
     avisa(ws.id, { tipo: 'proposta', proposta: x })
     return c.json(x)

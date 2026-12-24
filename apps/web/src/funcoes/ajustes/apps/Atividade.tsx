@@ -4,10 +4,10 @@ import { api } from '../../../cliente/api'
 import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
+import { useLoad } from '../../../ganchos/load'
 import { Broto } from '../../../primitivas/Broto'
-import { quando, Segmentado } from '../../../primitivas/base'
-import { Icone } from '../../../primitivas/Icone'
+import { Segmented, when } from '../../../primitivas/base'
+import { Icon } from '../../../primitivas/Icon'
 import { duracao } from './usos'
 
 type Filtro = 'todas' | 'escrever' | 'falharam'
@@ -19,7 +19,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
   const [usos, setUsos] = useState<ConnectionUsage[] | null | undefined>(undefined)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const versao = conexao.atualizadoEm
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .usosDaConexao(ws, conexao.id)
@@ -38,7 +38,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
       <div className="titulo-com-acao">
         <h3>{t('settings.apps.activity.title')}</h3>
         {!!usos?.length && (
-          <Segmentado<Filtro>
+          <Segmented<Filtro>
             rotulo={t('settings.apps.activity.filter')}
             valor={filtro}
             opcoes={[
@@ -65,7 +65,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
             return (
               <li key={u.id} className={u.ok ? '' : 'falhou'}>
                 <span className={`uso-estado ${u.ok ? 'papel-texto-pronto' : 'papel-texto-erro'}`}>
-                  <Icone nome={u.ok ? 'ok' : 'x'} tamanho={14} />
+                  <Icon nome={u.ok ? 'ok' : 'x'} tamanho={14} />
                 </span>
                 <span className="item-textos">
                   <span className="item-nome">
@@ -75,7 +75,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
                     )}
                   </span>
                   <span className="item-sub">
-                    {a ? a.nome : t('settings.apps.activity.removedAgent')} · {quando(u.em)} ·{' '}
+                    {a ? a.nome : t('settings.apps.activity.removedAgent')} · {when(u.em)} ·{' '}
                     {duracao(u.duracaoMs)}
                   </span>
                   {u.erro && <span className="item-sub papel-texto-erro">{u.erro}</span>}
@@ -89,7 +89,7 @@ export function AtividadeDaConexao({ conexao }: { conexao: Connection }) {
                     title={t('settings.apps.activity.openChat')}
                     onClick={() => go(`/w/${ws}/c/${u.conversaId}`)}
                   >
-                    <Icone nome="direita" tamanho={16} />
+                    <Icon nome="direita" tamanho={16} />
                   </button>
                 )}
               </li>

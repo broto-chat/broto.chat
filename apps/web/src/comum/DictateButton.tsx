@@ -1,15 +1,15 @@
 import { DICTATION_LIMIT_MS } from '@broto/types'
 import { type RefObject, useRef } from 'react'
 import { api } from '../cliente/api'
-import { avisa } from '../primitivas/Avisos'
-import { BotaoIcone } from '../primitivas/base'
-import { insereDitado, paraWav } from '../primitivas/ditado'
-import { relogio } from '../primitivas/gravador'
+import { IconButton } from '../primitivas/base'
+import { insertDictation, toWav } from '../primitivas/dictation'
+import { noticesNotify } from '../primitivas/Notices'
+import { clock } from '../primitivas/recorder'
 import { useT } from './i18n'
 import { useLiveDictation } from './liveDictation'
 
 export async function listen(ws: string, audio: Blob, durationMs: number): Promise<string> {
-  return durationMs <= DICTATION_LIMIT_MS ? api.dita(ws, await paraWav(audio)) : ''
+  return durationMs <= DICTATION_LIMIT_MS ? api.dita(ws, await toWav(audio)) : ''
 }
 
 type Field = HTMLTextAreaElement | HTMLInputElement
@@ -33,7 +33,7 @@ export function useFieldDictation(o: {
   const put = (spoken: string, final: boolean) => {
     const a = before.current
     if (!a) return
-    const r = insereDitado(a.texto, spoken, a.inicio, a.fim)
+    const r = insertDictation(a.texto, spoken, a.inicio, a.fim)
     o.muda(r.texto)
     if (!final) return
     before.current = null
@@ -101,7 +101,7 @@ export function DictateButton({
   muda: (t: string) => void
 }) {
   const { t } = useT()
-  const d = useFieldDictation({ campo, texto, muda, aoErro: (m) => avisa(m, { erro: true }) })
+  const d = useFieldDictation({ campo, texto, muda, aoErro: (m) => noticesNotify(m, { erro: true }) })
 
   if (d.estado === 'terminando')
     return (
@@ -115,15 +115,15 @@ export function DictateButton({
         <button
           type="button"
           className="botao botao-secundario botao-p"
-          aria-label={t('common.dictation.listening', { time: relogio(d.decorrido) })}
+          aria-label={t('common.dictation.listening', { time: clock(d.decorrido) })}
           title={t('common.dictation.finish')}
           onClick={d.termina}
         >
           <span className="ponto-gravando" aria-hidden="true" />
-          {relogio(d.decorrido)}
+          {clock(d.decorrido)}
         </button>
-        <BotaoIcone icone="x" rotulo={t('common.dictation.cancel')} onClick={d.cancela} />
+        <IconButton icone="x" rotulo={t('common.dictation.cancel')} onClick={d.cancela} />
       </>
     )
-  return <BotaoIcone icone="mic" rotulo={t('common.dictation.dictate')} onClick={() => d.comeca(ws)} />
+  return <IconButton icone="mic" rotulo={t('common.dictation.dictate')} onClick={() => d.comeca(ws)} />
 }

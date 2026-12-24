@@ -3,9 +3,9 @@ import { type ReactNode, useState } from 'react'
 import { claudeCode } from '../../../cliente/claudeCode'
 import { codex } from '../../../cliente/codex'
 import { t as tg, useT } from '../../../comum/i18n'
-import { useCarrega } from '../../../ganchos/carga'
-import { avisa } from '../../../primitivas/Avisos'
-import { Botao } from '../../../primitivas/base'
+import { useLoad } from '../../../ganchos/load'
+import { Button } from '../../../primitivas/base'
+import { noticesNotify } from '../../../primitivas/Notices'
 
 export function textoDaVersao(v: Versao, bin = 'claude'): string {
   if (!v.instalada) return tg('settings.ai.version.unreadable', { bin })
@@ -31,7 +31,7 @@ export function VersaoClaudeCode({
   const nome = programa === 'codex' ? 'Codex' : 'Claude Code'
   const [v, setV] = useState<Versao | null>(null)
   const [atualizando, setAtualizando] = useState(false)
-  useCarrega(
+  useLoad(
     (vivo) =>
       cliente
         .versao(ws)
@@ -45,13 +45,13 @@ export function VersaoClaudeCode({
     try {
       const r = await cliente.atualiza(ws)
       setV(r)
-      avisa(
+      noticesNotify(
         r.instalada
           ? t('settings.ai.version.nowAt', { nome, versao: r.instalada })
           : t('settings.ai.version.updated', { nome }),
       )
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setAtualizando(false)
     }
@@ -72,9 +72,9 @@ export function VersaoClaudeCode({
             <span className="item-sub">{textoDaVersao(v, programa)}</span>
           </span>
           {v.atrasada && pode && (
-            <Botao pequeno disabled={atualizando} onClick={atualiza}>
+            <Button pequeno disabled={atualizando} onClick={atualiza}>
               {atualizando ? t('settings.ai.version.updating') : t('settings.ai.version.update')}
-            </Botao>
+            </Button>
           )}
         </li>
       </ul>

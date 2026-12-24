@@ -3,8 +3,8 @@ import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api } from '../cliente/api'
 import { listenNotices, useEstado } from '../cliente/store'
 import { Broto } from '../primitivas/Broto'
-import { type Papel, quando } from '../primitivas/base'
-import { Icone } from '../primitivas/Icone'
+import { type Role, when } from '../primitivas/base'
+import { Icon } from '../primitivas/Icon'
 import { type Key, useT } from './i18n'
 
 const cache = new Map<string, Delegation>()
@@ -49,7 +49,7 @@ export function useDelegation(id: string) {
   return useSyncExternalStore(sign, read, read)
 }
 
-export const DELEGATION_STATE: Record<DelegationState, { texto: Key; papel: Papel }> = {
+export const DELEGATION_STATE: Record<DelegationState, { texto: Key; papel: Role }> = {
   sent: { texto: 'common.delegation.sent', papel: 'agendado' },
   working: { texto: 'common.delegation.working', papel: 'ao-vivo' },
   needs_info: { texto: 'common.delegation.needsInfo', papel: 'atencao' },
@@ -74,7 +74,7 @@ export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
     <div className={`cartao-delegacao papel-${e.papel}`}>
       <div className="delegacao-quem">
         {from && <Broto cor={from.cor} agenteId={from.id} expressao={from.expressao} tamanho={18} />}
-        <Icone nome="direita" tamanho={12} />
+        <Icon nome="direita" tamanho={12} />
         {target && <Broto cor={target.cor} agenteId={target.id} expressao={target.expressao} tamanho={18} />}
       </div>
       <div className="item-textos">
@@ -90,7 +90,7 @@ export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
         {error && <span className="delegacao-erro">{error}</span>}
       </div>
       <span className="delegacao-lado discreto pequeno">
-        {openItem ? t('common.delegation.due', { when: quando(d.prazoEm) }) : quando(d.atualizadoEm)}
+        {openItem ? t('common.delegation.due', { when: when(d.prazoEm) }) : when(d.atualizadoEm)}
         {d.espera && openItem && <span> · {t('common.delegation.waits', { name: from?.nome ?? '' })}</span>}
       </span>
       {openItem && (
@@ -101,7 +101,7 @@ export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
           title={t('common.delegation.cancel')}
           onClick={() => api.cancelaDelegacao(ws, d.id).catch((x) => setError((x as Error).message))}
         >
-          <Icone nome="x" tamanho={13} />
+          <Icon nome="x" tamanho={13} />
         </button>
       )}
     </div>

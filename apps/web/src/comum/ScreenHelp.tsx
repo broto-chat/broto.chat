@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { api, decisionError } from '../cliente/api'
 import { reload, useEstado } from '../cliente/store'
 import { Broto } from '../primitivas/Broto'
-import { Botao } from '../primitivas/base'
+import { Button } from '../primitivas/base'
 import { useT } from './i18n'
 import { LiveScreen } from './LiveScreen'
 import { agentMachine } from './machines'
@@ -59,7 +59,7 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
         <p className="discreto pequeno">{t('common.helpScreen.off', { name: agent.nome })}</p>
       ) : null}
       <div className="linha">
-        <Botao
+        <Button
           pequeno
           tipo="principal"
           icone="computador"
@@ -68,14 +68,14 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
           onClick={() => setOpenItem(true)}
         >
           {t('common.helpScreen.open', { name: agent.nome })}
-        </Botao>
-        <Botao pequeno disabled={busy} onClick={ready}>
+        </Button>
+        <Button pequeno disabled={busy} onClick={ready}>
           {t('common.helpScreen.did')}
-        </Botao>
+        </Button>
         <span className="espaco" />
-        <Botao pequeno tipo="fantasma" disabled={busy} onClick={notOf}>
+        <Button pequeno tipo="fantasma" disabled={busy} onClick={notOf}>
           {t('common.helpScreen.cantNow')}
-        </Botao>
+        </Button>
       </div>
       {error && <p className="erro-texto">{error}</p>}
       {openItem && m && (
@@ -107,12 +107,12 @@ export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
                 maxLength={500}
                 onChange={(e) => setNote(e.target.value)}
               />
-              <Botao pequeno tipo="principal" icone="desfazer" disabled={busy} onClick={ready}>
+              <Button pequeno tipo="principal" icone="desfazer" disabled={busy} onClick={ready}>
                 {t('common.helpScreen.handBack')}
-              </Botao>
-              <Botao pequeno tipo="fantasma" disabled={busy} onClick={notOf}>
+              </Button>
+              <Button pequeno tipo="fantasma" disabled={busy} onClick={notOf}>
                 {t('common.helpScreen.cant')}
-              </Botao>
+              </Button>
             </div>
           </div>
         </div>

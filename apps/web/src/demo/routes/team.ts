@@ -3,10 +3,13 @@ import {
   type Department,
   limitOf,
   monthStart,
+  TEAM_MODELS,
   type TeamRole,
+  teamItems,
   usageSumByPerson,
 } from '@broto/types'
 import { addParticipant, agent, conversationForList, createDemoDepartment, register } from '../criadores'
+import { applyDemo } from '../management'
 import { demoOwner, demoPrice, ensure, personUsage, type RequestRecord, type ResponseRecord } from '../server'
 import {
   agents,
@@ -46,6 +49,31 @@ export function teamRoutes(p: RequestRecord): ResponseRecord | undefined {
   const b = p.corpo
   const m = p.metodo
   switch (r2) {
+    case 'team-templates': {
+      if (m === 'GET') return [200, { names: agents.map((a) => a.nome) }]
+      const modelo = TEAM_MODELS.find((x) => x.id === r3)
+      if (!modelo) throw new RequestError(404, 'Template not found.')
+      const escolhas = b.members as { template: string; name: string; role?: string }[]
+      const nome = String(b.department)
+      const setor = departments.find((s) => s.nome.toLowerCase() === nome.toLowerCase())
+      const itens = teamItems(
+        modelo,
+        { nome: setor?.nome ?? nome, exists: Boolean(setor) },
+        escolhas.map((x) => ({ modelo: x.template, nome: x.name, funcao: x.role })),
+      )
+      for (const item of itens) {
+        if (item.tipo === 'criar_agente') {
+          const { setorNome, ...dados } = item.dados
+          const setorId = departments.find((s) => s.nome === setorNome)?.id ?? null
+          applyDemo(
+            { tipo: 'criar_agente', dados: { ...dados, setorId } },
+            { tipo: 'person', id: eu.id },
+            null,
+          )
+        } else applyDemo(item, { tipo: 'person', id: eu.id }, null)
+      }
+      return [201, { names: escolhas.map((x) => x.name) }]
+    }
     case 'setores': {
       if (r3 === 'ordem' && m === 'POST') {
         ;(b.ids as string[]).forEach((id, i) => {

@@ -6,12 +6,12 @@ import { useT } from '../../comum/i18n'
 import { LiveScreen } from '../../comum/LiveScreen'
 import { agentMachine, MachineState } from '../../comum/machines'
 import { approve } from '../../comum/team'
-import { useVisivel } from '../../ganchos/dom'
-import { useMiniaturaDaTela } from '../../ganchos/telaRemota'
+import { useVisible } from '../../ganchos/dom'
+import { useScreenThumbnail } from '../../ganchos/remoteScreen'
 import { Broto } from '../../primitivas/Broto'
-import { Botao } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { Button } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { UsoDaTela } from './UsoDaTela'
 
 export function ComputadorDoAgente({ agente }: { agente: Agent }) {
@@ -36,7 +36,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
     <div className="computador-agente">
       <label className="campo-painel">
         <span>{t('chat.computer.machine')}</span>
-        <Escolha
+        <Choice
           rotulo={t('chat.computer.machine')}
           cheia
           desativado={painel.cargo === 'member'}
@@ -83,7 +83,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
                 />
               ) : (
                 <button type="button" className="tela-parada" onClick={() => setModo('assistir')}>
-                  <Icone nome="play" tamanho={18} /> {t('chat.computer.watchScreen', { nome: agente.nome })}
+                  <Icon nome="play" tamanho={18} /> {t('chat.computer.watchScreen', { nome: agente.nome })}
                 </button>
               )}
               {outraPessoa && tela?.assumidaPor && (
@@ -93,11 +93,11 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
               )}
               <div className="linha computador-acoes">
                 {modo === 'assumir' ? (
-                  <Botao pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
+                  <Button pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
                     {t('chat.computer.handBackTo', { nome: agente.nome })}
-                  </Botao>
+                  </Button>
                 ) : (
-                  <Botao
+                  <Button
                     pequeno
                     tipo="secundario"
                     icone="lapis"
@@ -111,16 +111,16 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
                     }}
                   >
                     {t('chat.computer.takeOver')}
-                  </Botao>
+                  </Button>
                 )}
                 {modo !== 'nada' && (
                   <>
-                    <Botao pequeno tipo="fantasma" icone="externo" onClick={() => setGrande(true)}>
+                    <Button pequeno tipo="fantasma" icone="externo" onClick={() => setGrande(true)}>
                       {t('chat.computer.enlarge')}
-                    </Botao>
-                    <Botao pequeno tipo="fantasma" onClick={() => setModo('nada')}>
+                    </Button>
+                    <Button pequeno tipo="fantasma" onClick={() => setModo('nada')}>
                       {t('chat.computer.close')}
-                    </Botao>
+                    </Button>
                   </>
                 )}
               </div>
@@ -147,18 +147,18 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
                       </span>
                       <span className="espaco" />
                       {modo === 'assumir' ? (
-                        <Botao pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
+                        <Button pequeno tipo="principal" icone="desfazer" onClick={() => setModo('assistir')}>
                           {t('chat.computer.handBack')}
-                        </Botao>
+                        </Button>
                       ) : (
-                        <Botao
+                        <Button
                           pequeno
                           icone="lapis"
                           disabled={Boolean(outraPessoa) || !possoAssumir}
                           onClick={() => setModo('assumir')}
                         >
                           {t('chat.computer.takeOver')}
-                        </Botao>
+                        </Button>
                       )}
                       <button
                         type="button"
@@ -166,7 +166,7 @@ export function ComputadorDoAgente({ agente }: { agente: Agent }) {
                         aria-label={t('chat.computer.close')}
                         onClick={() => setGrande(false)}
                       >
-                        <Icone nome="x" tamanho={16} />
+                        <Icon nome="x" tamanho={16} />
                       </button>
                     </div>
                     <LiveScreen
@@ -221,13 +221,13 @@ export function MiniaturaTela({ agente, abre }: { agente: Agent; abre: () => voi
     e.painel?.maquinas.find((x) => x.id === agentMachine(agente, e.painel?.workspace)),
   )
   const caixa = useRef<HTMLButtonElement>(null)
-  const visivel = useVisivel(caixa)
+  const visivel = useVisible(caixa)
   const trabalhando =
     agente.estado === 'working' || agente.estado === 'thinking' || agente.estado === 'waiting'
   const ligada = Boolean(m && m.estado === 'connected' && m.sistema?.tela)
   const maquinaId = m?.id
 
-  const foto = useMiniaturaDaTela({
+  const foto = useScreenThumbnail({
     url: ligada && maquinaId && visivel ? api.urlMiniaturaTela(ws, maquinaId, agente.id) : null,
     aCada: trabalhando ? 2500 : 15_000,
     temConteudo,

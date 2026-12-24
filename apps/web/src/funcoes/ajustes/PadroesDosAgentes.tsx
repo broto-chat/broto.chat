@@ -3,11 +3,11 @@ import { useState } from 'react'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { Interruptor, Segmentado } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
-import { Linha } from '../../primitivas/Linha'
-import { opcaoAgente } from '../../primitivas/opcoes'
+import { Interruptor, Segmented } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
+import { agentOption } from '../../primitivas/options'
 import { useAjustaWorkspace } from './ajustaWorkspace'
 
 export function PadroesDosAgentes() {
@@ -30,16 +30,16 @@ export function PadroesDosAgentes() {
       {erro && <p className="erro-texto">{erro}</p>}
       <section className="grupo-ajustes">
         <div className="lista-ajustes">
-          <Linha
+          <Line
             titulo={t('settings.agentDefaults.rightHand.title')}
             texto={t('settings.agentDefaults.rightHand.hint')}
           >
-            <Escolha
+            <Choice
               rotulo={t('settings.agentDefaults.rightHand.title')}
               desativado={!pode}
               valor={principal?.id ?? ''}
               vazio={t('settings.agentDefaults.rightHand.none')}
-              opcoes={agentes.map((a) => opcaoAgente(a, a.funcao || undefined))}
+              opcoes={agentes.map((a) => agentOption(a, a.funcao || undefined))}
               muda={(id) =>
                 ajusta(
                   { ajustes: { principalId: id || null } },
@@ -51,8 +51,8 @@ export function PadroesDosAgentes() {
                 )
               }
             />
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.agentDefaults.autonomy.title')}
             texto={t('settings.agentDefaults.autonomy.hint')}
           >
@@ -64,14 +64,14 @@ export function PadroesDosAgentes() {
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: modeName(ws.ajustes.autonomia.modo),
               })}
-              <Icone nome="direita" tamanho={13} />
+              <Icon nome="direita" tamanho={13} />
             </button>
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.agentDefaults.language.title')}
             texto={t('settings.agentDefaults.language.hint')}
           >
-            <Segmentado
+            <Segmented
               rotulo={t('settings.agentDefaults.language.label')}
               valor={ws.ajustes.linguagem}
               opcoes={[
@@ -89,8 +89,8 @@ export function PadroesDosAgentes() {
                 )
               }
             />
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.agentDefaults.howIDid.title')}
             texto={t('settings.agentDefaults.howIDid.hint')}
           >
@@ -108,7 +108,7 @@ export function PadroesDosAgentes() {
                 )
               }
             />
-          </Linha>
+          </Line>
         </div>
       </section>
     </>

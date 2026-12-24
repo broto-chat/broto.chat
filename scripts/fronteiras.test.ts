@@ -117,7 +117,7 @@ describe('boundaries between folders of an app', () => {
   })
 
   test('the shell only finds the functions through the generated list', () => {
-    const casca = 'apps/web/src/casca/Casca.tsx'
+    const casca = 'apps/web/src/casca/Shell.tsx'
     const modulos = new Set(['apps/web/src/funcoes/indice', 'apps/web/src/funcoes/conversa/Conversa'])
     expect(
       verificarPastas(casca, "import { FUNCOES } from '../funcoes/indice'", REGRAS_DE_PASTA, modulos),

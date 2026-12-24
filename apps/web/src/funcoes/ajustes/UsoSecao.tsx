@@ -4,13 +4,13 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { reload, useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, quando } from '../../primitivas/base'
-import { Escolha } from '../../primitivas/Escolha'
-import { dinheiro } from '../../primitivas/Gente'
-import { Icone } from '../../primitivas/Icone'
-import { opcaoAgente } from '../../primitivas/opcoes'
+import { Button, when } from '../../primitivas/base'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
+import { agentOption } from '../../primitivas/options'
+import { dinheiro } from '../../primitivas/People'
 import { AbasDoHistorico } from './AbasDoHistorico'
 import { AvatarPessoa } from './Conta'
 import { TopoAjustes } from './TopoAjustes'
@@ -33,7 +33,7 @@ export function useGastoDoMes() {
   const painel = useEstado((e) => e.painel)
   const [gasto, setGasto] = useState<number | null>(null)
   const ws = painel?.workspace
-  useCarrega(() => {
+  useLoad(() => {
     if (!ws) return
     const inicio = new Date()
     inicio.setDate(1)
@@ -125,9 +125,9 @@ export function TetoDoMes() {
             className="campo-curto"
           />
           {mudou && pode && (
-            <Botao pequeno type="submit" disabled={!valido}>
+            <Button pequeno type="submit" disabled={!valido}>
               {t('settings.cap.save')}
-            </Botao>
+            </Button>
           )}
         </form>
       </div>
@@ -202,9 +202,9 @@ export function PrecosProprios() {
                 onChange={(x) => setEdita((d) => ({ ...d, [m]: { ...e, saida: x.target.value } }))}
               />
               {edita[m] && pode && (
-                <Botao pequeno type="submit" disabled={!ok}>
+                <Button pequeno type="submit" disabled={!ok}>
                   {t('settings.prices.save')}
-                </Botao>
+                </Button>
               )}
             </form>
           )
@@ -269,7 +269,7 @@ export function Auditoria() {
   const [grupo, setGrupo] = useState('tudo')
   const [periodo, setPeriodo] = useState('30')
   const [ator, setAtor] = useState('')
-  useCarrega(() => {
+  useLoad(() => {
     const desde = periodo === 'tudo' ? undefined : Date.now() - Number(periodo) * 86_400_000
     api
       .auditoria(ws, { ...(desde ? { desde } : {}), ...(ator ? { ator } : {}) })
@@ -297,7 +297,7 @@ export function Auditoria() {
   return (
     <>
       <TopoAjustes titulo={t('settings.history.title')} texto={t('settings.history.hint')}>
-        <Botao
+        <Button
           pequeno
           tipo="fantasma"
           icone="download"
@@ -315,11 +315,11 @@ export function Auditoria() {
           }
         >
           CSV
-        </Botao>
+        </Button>
       </TopoAjustes>
       <AbasDoHistorico atual="auditoria" />
       <div className="linha filtros-linha margem-baixo">
-        <Escolha
+        <Choice
           rotulo={t('settings.audit.period')}
           tamanho="p"
           valor={periodo}
@@ -332,7 +332,7 @@ export function Auditoria() {
           ]}
           muda={setPeriodo}
         />
-        <Escolha
+        <Choice
           rotulo={t('settings.audit.who')}
           tamanho="p"
           valor={ator}
@@ -344,7 +344,7 @@ export function Auditoria() {
               grupo: t('settings.audit.people'),
               marca: <AvatarPessoa nome={m.nome} tamanho={20} />,
             })),
-            ...(painel?.agentes ?? []).map((a) => ({ ...opcaoAgente(a), grupo: t('settings.audit.agents') })),
+            ...(painel?.agentes ?? []).map((a) => ({ ...agentOption(a), grupo: t('settings.audit.agents') })),
           ]}
           muda={setAtor}
         />
@@ -369,11 +369,11 @@ export function Auditoria() {
             <div className="item-textos">
               <span className="item-nome">{e.resumo}</span>
               <span className="item-sub">
-                {nome(e) ?? t('settings.audit.system')} · {quando(e.criadoEm)}
+                {nome(e) ?? t('settings.audit.system')} · {when(e.criadoEm)}
               </span>
             </div>
             <span className="auditoria-tipo" title={e.tipo}>
-              <Icone nome={iconeDoEvento(e.tipo)} tamanho={15} />
+              <Icon nome={iconeDoEvento(e.tipo)} tamanho={15} />
             </span>
           </div>
         ))}

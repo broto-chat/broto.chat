@@ -3,89 +3,89 @@ import { api } from '../cliente/api'
 import { go, matches, usePath } from '../cliente/route'
 import { change, useEstado } from '../cliente/store'
 import { useT } from '../comum/i18n'
-import { useCarrega } from '../ganchos/carga'
-import { useWorkspaceDaRota } from '../ganchos/workspace'
-import { Avisos } from '../primitivas/Avisos'
-import { ChapeuDoAgente } from '../primitivas/Broto'
-import { Dicas } from '../primitivas/Dicas'
-import { Casca } from './Casca'
-import { buscaConvite, type ConviteDaRota, conviteAberto } from './conviteDaRota'
-import { Entrar } from './Entrar'
-import { ErroConexao } from './ErroConexao'
-import { ParearCelular } from './ParearCelular'
-import { RedefinirSenha } from './RedefinirSenha'
+import { useLoad } from '../ganchos/load'
+import { useRouteWorkspace } from '../ganchos/workspace'
+import { AgentHat } from '../primitivas/Broto'
+import { Hints } from '../primitivas/Hints'
+import { Notices } from '../primitivas/Notices'
+import { ConnectionError } from './ConnectionError'
+import { PairPhone } from './PairPhone'
+import { ResetPassword } from './ResetPassword'
+import { inviteSearch, openInvite, type RouteInvite } from './routeInvite'
+import { Shell } from './Shell'
+import { SignIn } from './SignIn'
 
-const useChapeuDoStore = (agenteId: string | undefined) =>
-  useEstado((e) => (agenteId ? e.painel?.agentes.find((a) => a.id === agenteId)?.chapeu : undefined))
+const useStoreHat = (agentId: string | undefined) =>
+  useEstado((e) => (agentId ? e.painel?.agentes.find((a) => a.id === agentId)?.chapeu : undefined))
 
 export function App() {
   return (
-    <ChapeuDoAgente.Provider value={useChapeuDoStore}>
-      <Dicas />
-      <Conteudo />
-      <Avisos />
-    </ChapeuDoAgente.Provider>
+    <AgentHat.Provider value={useStoreHat}>
+      <Hints />
+      <Content />
+      <Notices />
+    </AgentHat.Provider>
   )
 }
 
-function Conteudo() {
+function Content() {
   const { t } = useT()
-  const caminho = usePath()
-  const conta = useEstado((e) => e.conta)
-  const painel = useEstado((e) => e.painel)
-  const [erro, setErro] = useState(false)
-  const [tentativa, setTentativa] = useState(0)
+  const path = usePath()
+  const account = useEstado((e) => e.conta)
+  const panel = useEstado((e) => e.painel)
+  const [error, setError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [tentando, setTentando] = useState(false)
-  const token = matches('/convite/:token', caminho)?.token ?? null
-  const [convite, setConvite] = useState<ConviteDaRota>(null)
-  const [tentativaConvite, setTentativaConvite] = useState(0)
-  const conviteSemConexao = token !== null && convite === 'semConexao'
-  useCarrega(
-    async (vivo) => {
+  const token = matches('/convite/:token', path)?.token ?? null
+  const [invite, setInvite] = useState<RouteInvite>(null)
+  const [inviteAttempt, setInviteAttempt] = useState(0)
+  const inviteWithoutConnection = token !== null && invite === 'semConexao'
+  useLoad(
+    async (alive) => {
       if (!token) return
-      const c = await buscaConvite(token)
-      if (vivo()) setConvite(c)
+      const c = await inviteSearch(token)
+      if (alive()) setInvite(c)
     },
-    [token, tentativaConvite],
+    [token, inviteAttempt],
   )
 
-  useCarrega(
+  useLoad(
     () =>
       api
         .conta()
         .then((c) => {
-          setErro(false)
+          setError(false)
           change(() => ({ conta: c }))
         })
-        .catch(() => setErro(true))
+        .catch(() => setError(true))
         .finally(() => setTentando(false)),
-    [tentativa],
+    [attempt],
   )
 
-  const ws = matches('/w/:ws', caminho.split('/').slice(0, 3).join('/'))?.ws ?? null
+  const ws = matches('/w/:ws', path.split('/').slice(0, 3).join('/'))?.ws ?? null
 
-  useWorkspaceDaRota(conta, ws, token, conviteAberto(convite))
+  useRouteWorkspace(account, ws, token, openInvite(invite))
 
-  if (caminho === '/redefinir-senha') return <RedefinirSenha />
-  if (caminho === '/parear') return <ParearCelular />
-  const tentarDeNovo = () => {
-    if (erro) {
+  if (path === '/redefinir-senha') return <ResetPassword />
+  if (path === '/parear') return <PairPhone />
+  const tryFromNew = () => {
+    if (error) {
       setTentando(true)
-      setTentativa((n) => n + 1)
+      setAttempt((n) => n + 1)
     }
-    if (conviteSemConexao) {
-      setConvite(null)
-      setTentativaConvite((n) => n + 1)
+    if (inviteWithoutConnection) {
+      setInvite(null)
+      setInviteAttempt((n) => n + 1)
     }
   }
-  if (erro || conviteSemConexao) return <ErroConexao aoTentar={tentarDeNovo} tentando={tentando} />
-  if (!conta)
+  if (error || inviteWithoutConnection) return <ConnectionError aoTentar={tryFromNew} tentando={tentando} />
+  if (!account)
     return (
       <main className="tela-cheia" aria-busy="true">
         <broto-pet state="conectando" size={96} />
       </main>
     )
-  if (token && convite === 'invalido')
+  if (token && invite === 'invalido')
     return (
       <main className="tela-cheia">
         <p>{t('shell.app.inviteUsed')}</p>
@@ -94,19 +94,19 @@ function Conteudo() {
         </button>
       </main>
     )
-  if (!conta.pessoa)
-    return token && !convite ? (
+  if (!account.pessoa)
+    return token && !invite ? (
       <main className="tela-cheia" aria-busy="true">
         <broto-pet state="conectando" size={96} />
       </main>
     ) : (
-      <Entrar primeiroAcesso={Boolean(conta.primeiroAcesso)} convite={conviteAberto(convite)} />
+      <SignIn primeiroAcesso={Boolean(account.primeiroAcesso)} convite={openInvite(invite)} />
     )
-  if (!painel)
+  if (!panel)
     return (
       <main className="tela-cheia" aria-busy="true">
         <broto-pet state="conectando" size={96} />
       </main>
     )
-  return <Casca caminho={caminho} />
+  return <Shell caminho={path} />
 }

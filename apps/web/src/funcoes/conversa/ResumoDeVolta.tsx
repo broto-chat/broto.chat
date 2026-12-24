@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { api, type RollbackSummary as Resumo } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { useCarrega } from '../../ganchos/carga'
-import { useIntervalo } from '../../ganchos/tempo'
+import { useLoad } from '../../ganchos/load'
+import { useInterval } from '../../ganchos/time'
 import { destinoDe, dispositivo, ResumoDeVoltaVista } from './ResumoDeVoltaVista'
 import { cacheDeResumo } from './resumoCache'
 
@@ -23,7 +23,7 @@ export function ResumoDeVolta() {
       return null
     }
   }
-  useCarrega(
+  useLoad(
     (vivo) => {
       const id = deste()
       if (!id) return
@@ -37,7 +37,7 @@ export function ResumoDeVolta() {
     },
     [ws],
   )
-  useIntervalo(() => {
+  useInterval(() => {
     const id = deste()
     if (id && document.visibilityState === 'visible') api.resumoVisita(ws, id).catch(() => {})
   }, PULSO)

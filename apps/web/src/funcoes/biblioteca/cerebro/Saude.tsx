@@ -9,7 +9,7 @@ import {
 } from '@broto/types'
 import { useState } from 'react'
 import { useT } from '../../../comum/i18n'
-import { Icone } from '../../../primitivas/Icone'
+import { Icon } from '../../../primitivas/Icon'
 import { fmt, tokens, type Vista, Voltar } from './comum'
 
 export function custoDoIndice(notas: WikiPage[], regras: BrainRules) {
@@ -115,14 +115,14 @@ export function Saude({
               onClick={() => setAberto(aberto === b.chave ? null : b.chave)}
             >
               <span className={`cerebro-saude-n papel-${b.notas.length ? b.papel : 'pronto'}`}>
-                {b.notas.length || <Icone nome="ok" tamanho={13} />}
+                {b.notas.length || <Icon nome="ok" tamanho={13} />}
               </span>
               <span>
                 <b>{b.titulo}</b>
                 <span className="discreto pequeno"> · {b.dica}</span>
               </span>
               <span className="espaco" />
-              {b.notas.length > 0 && <Icone nome={aberto === b.chave ? 'cima' : 'baixo'} tamanho={12} />}
+              {b.notas.length > 0 && <Icon nome={aberto === b.chave ? 'cima' : 'baixo'} tamanho={12} />}
             </button>
             {aberto === b.chave && (
               <div className="filtros cerebro-saude-notas">

@@ -4,11 +4,11 @@ import { api } from '../../cliente/api'
 import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
+import { useLoad } from '../../ganchos/load'
 import { Broto } from '../../primitivas/Broto'
-import { quando } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { AcoesDaPagina } from '../../primitivas/Pagina'
+import { when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { PageActions } from '../../primitivas/Page'
 import { LacoProjeto } from './LacoProjeto'
 import { PrsVerificados } from './PrsVerificados'
 import { RegrasDoContrato } from './RegrasDoContrato'
@@ -29,7 +29,7 @@ export function Operacao() {
   const [p, setP] = useState<OperationPanel | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const [secao, setSecao] = useState<'prs' | 'contratos' | null>(null)
-  useCarrega(
+  useLoad(
     (vivo) =>
       api
         .operacao(ws)
@@ -68,7 +68,7 @@ export function Operacao() {
           </button>
         </h2>
         <span>{resumo}</span>
-        <Icone nome={secao === chave ? 'baixo' : 'direita'} tamanho={14} />
+        <Icon nome={secao === chave ? 'baixo' : 'direita'} tamanho={14} />
       </div>
       {secao === chave && <div className="operacao-secao-corpo">{corpo}</div>}
     </div>
@@ -76,14 +76,14 @@ export function Operacao() {
   return (
     <div className="secoes-coluna operacao">
       {todas.length > 0 && (
-        <AcoesDaPagina>
+        <PageActions>
           <SegureParaParar
             rotulo={t('work.operation.stopAll')}
             faz={() => {
               for (const id of todas) api.para(ws, id)
             }}
           />
-        </AcoesDaPagina>
+        </PageActions>
       )}
       <div className="operacao-resumo">
         <p>{t('work.operation.summary', { working: p.rodando, waiting: p.esperando, queued: p.naFila })}</p>
@@ -111,7 +111,7 @@ export function Operacao() {
                   <h3>{a.trabalho?.titulo || a.atividade}</h3>
                   <span>
                     {a.nome}
-                    {a.trabalho && ` · ${quando(a.trabalho.desde)}`}
+                    {a.trabalho && ` · ${when(a.trabalho.desde)}`}
                     {a.naFila > 0 && ` · ${t('work.operation.queuedMore', { n: a.naFila })}`}
                   </span>
                 </div>
@@ -141,7 +141,7 @@ export function Operacao() {
                     <h3>{a.atividade || a.trabalho?.titulo}</h3>
                     <span>
                       {a.nome} · {t(pede ? 'work.operation.needsOk' : 'work.operation.question')}
-                      {a.trabalho && ` · ${quando(a.trabalho.desde)}`}
+                      {a.trabalho && ` · ${when(a.trabalho.desde)}`}
                     </span>
                   </div>
                   <button type="button" className="secoes-botao mini" onClick={() => go(`/w/${ws}/caixa`)}>
@@ -248,7 +248,7 @@ export function Operacao() {
                         : t('work.operation.nothingFailing')}
                     </span>
                     <RegrasDoContrato projeto={r} />
-                    <span className="discreto pequeno">{quando(r.ultimaEm)}</span>
+                    <span className="discreto pequeno">{when(r.ultimaEm)}</span>
                   </button>
                   {aberto === r.repositorio && (
                     <LacoProjeto

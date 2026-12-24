@@ -4,13 +4,13 @@ import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useCan, useEstado } from '../../cliente/store'
 import { type Key, useT } from '../../comum/i18n'
-import { useMudancasDoComputador } from '../../ganchos/ponte'
-import { useIntervalo } from '../../ganchos/tempo'
-import { avisa } from '../../primitivas/Avisos'
+import { useComputerChanges } from '../../ganchos/bridge'
+import { useInterval } from '../../ganchos/time'
 import { Broto } from '../../primitivas/Broto'
-import { Botao, Etiqueta, Interruptor, quando, Segmentado } from '../../primitivas/base'
-import { Icone } from '../../primitivas/Icone'
-import { Linha } from '../../primitivas/Linha'
+import { Button, Interruptor, Label, Segmented, when } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
+import { noticesNotify } from '../../primitivas/Notices'
 import { partesDoBuild, textoParaCopiar } from './linhaDoBuild'
 import { TamanhoDoNotch, TelasDoNotch } from './NotchAjustes'
 import { Atividade, OApp } from './ServidorLocal'
@@ -30,8 +30,8 @@ export function ComputadorSecao() {
       .then(setE)
       .catch((x) => setErro((x as Error).message))
   }, [pc])
-  useMudancasDoComputador(pc, recarrega)
-  useIntervalo(recarrega, pc ? 5000 : null)
+  useComputerChanges(pc, recarrega)
+  useInterval(recarrega, pc ? 5000 : null)
   if (!pc)
     return (
       <div className="vazio-ajustes">
@@ -60,7 +60,7 @@ export function ComputadorSecao() {
     <>
       <header className="ajustes-topo computador-topo">
         <span className="computador-icone">
-          <Icone nome="computador" tamanho={30} />
+          <Icon nome="computador" tamanho={30} />
           <Broto cor="ouro" tamanho={18} estado={e.emUso.length ? 'working' : 'idle'} />
         </span>
         <div>
@@ -75,7 +75,7 @@ export function ComputadorSecao() {
           </p>
         </div>
       </header>
-      <Segmentado rotulo={t('settings.computer.parts')} valor={aba} opcoes={abas} muda={setAba} />
+      <Segmented rotulo={t('settings.computer.parts')} valor={aba} opcoes={abas} muda={setAba} />
       {aba === 'geral' && <Geral e={e} pc={pc} />}
       {aba === 'pastas' && <Pastas e={e} pc={pc} />}
       {aba === 'servidor' && <Servidor e={e} pc={pc} />}
@@ -105,7 +105,7 @@ export function VersaoInstalada({ e }: { e: ComputerState }) {
       })
   }
   return (
-    <Linha
+    <Line
       titulo={t('settings.computer.version.title')}
       texto={
         <span className="computador-build">
@@ -128,7 +128,7 @@ export function VersaoInstalada({ e }: { e: ComputerState }) {
         </span>
       }
     >
-      <Botao pequeno onClick={copia}>
+      <Button pequeno onClick={copia}>
         <span className="computador-copiar" aria-live="polite">
           {copiado
             ? t('settings.computer.copied')
@@ -136,8 +136,8 @@ export function VersaoInstalada({ e }: { e: ComputerState }) {
               ? t('settings.computer.copyFailed')
               : t('settings.computer.copy')}
         </span>
-      </Botao>
-    </Linha>
+      </Button>
+    </Line>
   )
 }
 
@@ -170,19 +170,19 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
           <h3>{mac ? t('settings.computer.perm.mac') : t('settings.computer.perm.screen')}</h3>
           <div className="lista-ajustes">
             {e.permissoes.map((p) => (
-              <Linha
+              <Line
                 key={p.id}
                 titulo={p.nome}
                 texto={p.dica && p.estado !== 'sim' ? `${p.para}. ${p.dica}` : p.para}
               >
                 <span className="linha">
-                  <Etiqueta papel={PAPEL[p.estado]?.papel ?? 'neutro'}>
+                  <Label papel={PAPEL[p.estado]?.papel ?? 'neutro'}>
                     {p.estado === 'sim' && !mac
                       ? t('settings.computer.perm.ready')
                       : rotuloDaPermissao(p.estado)}
-                  </Etiqueta>
+                  </Label>
                   {mac && p.estado !== 'sim' && (
-                    <Botao
+                    <Button
                       pequeno
                       tipo={p.estado === 'nao' ? 'principal' : 'secundario'}
                       onClick={() => pc.pedePermissao(p.id)}
@@ -190,10 +190,10 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
                       {p.id === 'notificacoes'
                         ? t('settings.computer.perm.test')
                         : t('settings.computer.perm.allow')}
-                    </Botao>
+                    </Button>
                   )}
                 </span>
-              </Linha>
+              </Line>
             ))}
           </div>
           {mac && <p className="discreto pequeno">{t('settings.computer.perm.macHint')}</p>}
@@ -204,7 +204,7 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
         <h3>{t('settings.computer.ready')}</h3>
         <div className="lista-ajustes">
           {e.modo === 'local' && (
-            <Linha
+            <Line
               titulo={t('settings.computer.reach.title')}
               texto={
                 e.alcance.tipo === 'local'
@@ -212,12 +212,12 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
                   : t('settings.computer.reach.at', { endereco: e.servidor?.publico ?? '' })
               }
             >
-              <Etiqueta papel={e.alcance.tipo === 'local' ? 'neutro' : 'pronto'}>
+              <Label papel={e.alcance.tipo === 'local' ? 'neutro' : 'pronto'}>
                 {t(ALCANCE_ROTULO[e.alcance.tipo])}
-              </Etiqueta>
-            </Linha>
+              </Label>
+            </Line>
           )}
-          <Linha
+          <Line
             titulo={mac ? t('settings.computer.open.mac') : t('settings.computer.open.pc')}
             texto={t('settings.computer.open.hint')}
           >
@@ -226,23 +226,23 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
               ligado={e.abreAoLigar}
               muda={(v) => pc.muda({ abreAoLigar: v })}
             />
-          </Linha>
+          </Line>
           {mac && (
-            <Linha
+            <Line
               titulo={t('settings.computer.autologin.title')}
               texto={t('settings.computer.autologin.hint')}
             >
-              <Botao pequeno onClick={() => pc.abreAjustesDoSistema('login')}>
+              <Button pequeno onClick={() => pc.abreAjustesDoSistema('login')}>
                 {t('settings.computer.autologin.open')}
-              </Botao>
-            </Linha>
+              </Button>
+            </Line>
           )}
           {e.modo === 'local' && (
-            <Linha
+            <Line
               titulo={t('settings.computer.backup.title')}
               texto={
                 e.copias.ultima
-                  ? t('settings.computer.backup.last', { quando: quando(e.copias.ultima) })
+                  ? t('settings.computer.backup.last', { quando: when(e.copias.ultima) })
                   : t('settings.computer.backup.none')
               }
             >
@@ -251,16 +251,16 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 ligado={e.copias.ligadas}
                 muda={(v) => pc.muda({ copias: { ligadas: v } })}
               />
-            </Linha>
+            </Line>
           )}
-          <Linha titulo={t('settings.computer.auto.title')} texto={t('settings.computer.auto.hint')}>
+          <Line titulo={t('settings.computer.auto.title')} texto={t('settings.computer.auto.hint')}>
             <Interruptor
               rotulo={t('settings.computer.auto.label')}
               ligado={e.atualizacao.automatica}
               muda={(v) => pc.muda({ atualizacao: { automatica: v } })}
             />
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.computer.sleep.title')}
             texto={e.acordado ? t('settings.computer.sleep.awake') : t('settings.computer.sleep.normal')}
           >
@@ -269,9 +269,9 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
               ligado={e.naoDormir}
               muda={(v) => pc.muda({ naoDormir: v })}
             />
-          </Linha>
+          </Line>
           {(mac || e.plataforma === 'win32') && e.notch?.disponivel && (
-            <Linha
+            <Line
               titulo={t('settings.computer.notch.title')}
               texto={
                 !mac
@@ -286,7 +286,7 @@ function Geral({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 ligado={e.notch.ligado}
                 muda={(v) => pc.muda({ notch: v })}
               />
-            </Linha>
+            </Line>
           )}
           {(mac || e.plataforma === 'win32') && e.notch?.disponivel && e.notch.ligado && (
             <>
@@ -305,7 +305,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
   const { t } = useT()
   if (!lista.length) return null
   return (
-    <Linha titulo={t('settings.computer.noAsk.title')} texto={t('settings.computer.noAsk.hint')}>
+    <Line titulo={t('settings.computer.noAsk.title')} texto={t('settings.computer.noAsk.hint')}>
       <ul className="apps-sem-chamada">
         {lista.map((id) => (
           <li key={id}>
@@ -320,7 +320,7 @@ function AppsSemChamada({ lista, pc }: { lista: string[]; pc: Ponte }) {
           </li>
         ))}
       </ul>
-    </Linha>
+    </Line>
   )
 }
 
@@ -360,7 +360,7 @@ function QuemUsa({ e, pc }: { e: ComputerState; pc: Ponte }) {
     <section className="grupo-ajustes">
       <h3>{t('settings.computer.who.title')}</h3>
       <div className="lista-ajustes">
-        <Linha
+        <Line
           titulo={ws.nome}
           texto={
             daqui
@@ -379,24 +379,24 @@ function QuemUsa({ e, pc }: { e: ComputerState; pc: Ponte }) {
               />
             </span>
           ) : (
-            <Botao pequeno tipo="principal" disabled={!podeMaquinas || ocupado} onClick={libera}>
+            <Button pequeno tipo="principal" disabled={!podeMaquinas || ocupado} onClick={libera}>
               {ocupado ? t('settings.computer.who.releasing') : t('settings.computer.who.release')}
-            </Botao>
+            </Button>
           )}
-        </Linha>
+        </Line>
         {outros.map((m) => (
-          <Linha key={m.workspaceId} titulo={m.workspaceNome} texto={t('settings.computer.who.other')}>
+          <Line key={m.workspaceId} titulo={m.workspaceNome} texto={t('settings.computer.who.other')}>
             <span className="linha">
               <Interruptor
                 rotulo={t('settings.computer.who.agentsOfOther', { nome: m.workspaceNome })}
                 ligado={m.ligada}
                 muda={(v) => pc.ligaMaquina({ ...m, ligada: v })}
               />
-              <Botao pequeno tipo="fantasma" onClick={() => pc.esqueceMaquina(m.workspaceId)}>
+              <Button pequeno tipo="fantasma" onClick={() => pc.esqueceMaquina(m.workspaceId)}>
                 {t('settings.computer.who.forget')}
-              </Botao>
+              </Button>
             </span>
-          </Linha>
+          </Line>
         ))}
       </div>
       {!daqui && !podeMaquinas && <p className="discreto pequeno">{t('settings.computer.who.needPerm')}</p>}
@@ -412,9 +412,9 @@ function QuemUsa({ e, pc }: { e: ComputerState; pc: Ponte }) {
               )
               .join(' · ')}
           </span>
-          <Botao pequeno tipo="perigo" icone="parar" onClick={() => pc.paraTodas()}>
+          <Button pequeno tipo="perigo" icone="parar" onClick={() => pc.paraTodas()}>
             {t('settings.computer.who.stopAll')}
-          </Botao>
+          </Button>
         </div>
       )}
     </section>
@@ -437,11 +437,11 @@ function Pastas({ e, pc }: { e: ComputerState; pc: Ponte }) {
           {pastas
             .filter((p): p is [string, string] => Boolean(p[1]))
             .map(([nome, caminho]) => (
-              <Linha key={nome} titulo={nome} texto={caminho}>
-                <Botao pequeno icone="pasta" onClick={() => pc.abre(caminho)}>
+              <Line key={nome} titulo={nome} texto={caminho}>
+                <Button pequeno icone="pasta" onClick={() => pc.abre(caminho)}>
                   {t('settings.computer.folders.open')}
-                </Botao>
-              </Linha>
+                </Button>
+              </Line>
             ))}
         </div>
       </section>
@@ -449,11 +449,11 @@ function Pastas({ e, pc }: { e: ComputerState; pc: Ponte }) {
         <h3>{t('settings.computer.tools.title')}</h3>
         <div className="lista-ajustes ferramentas-pc">
           {e.ferramentas.map((f) => (
-            <Linha key={f.nome} titulo={f.nome} texto={f.caminho ?? t('settings.computer.tools.missing')}>
-              <Etiqueta papel={f.caminho ? 'pronto' : 'neutro'}>
+            <Line key={f.nome} titulo={f.nome} texto={f.caminho ?? t('settings.computer.tools.missing')}>
+              <Label papel={f.caminho ? 'pronto' : 'neutro'}>
                 {f.caminho ? t('settings.computer.tools.has') : '—'}
-              </Etiqueta>
-            </Linha>
+              </Label>
+            </Line>
           ))}
         </div>
         <p className="discreto pequeno">{t('settings.computer.tools.hint')}</p>
@@ -486,7 +486,7 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
       <section className="grupo-ajustes">
         <h3>{t('settings.computer.server.title')}</h3>
         <div className="lista-ajustes">
-          <Linha
+          <Line
             titulo={s?.rodando ? t('settings.computer.server.on') : t('settings.computer.server.off')}
             texto={
               t('settings.computer.server.at', { endereco: e.endereco }) +
@@ -494,14 +494,14 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
             }
           >
             <span className="linha">
-              <Etiqueta papel={s?.rodando ? 'pronto' : 'erro'}>
+              <Label papel={s?.rodando ? 'pronto' : 'erro'}>
                 {s?.rodando ? t('settings.computer.server.running') : t('settings.computer.server.stopped')}
-              </Etiqueta>
-              <Botao pequeno icone="reiniciar" onClick={() => pc.reinicia()}>
+              </Label>
+              <Button pequeno icone="reiniciar" onClick={() => pc.reinicia()}>
                 {t('settings.computer.server.restart')}
-              </Botao>
+              </Button>
             </span>
-          </Linha>
+          </Line>
         </div>
       </section>
       <section className="grupo-ajustes">
@@ -542,7 +542,7 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Icone nome="download" tamanho={14} />
+                    <Icon nome="download" tamanho={14} />
                     {t('settings.computer.reach.getTailscale')}
                   </a>
                 </>
@@ -586,17 +586,17 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
           </label>
           {muda && (
             <div className="linha-ajuste fim">
-              <Botao pequeno tipo="fantasma" onClick={() => setTipo(e.alcance.tipo)}>
+              <Button pequeno tipo="fantasma" onClick={() => setTipo(e.alcance.tipo)}>
                 {t('settings.computer.reach.cancel')}
-              </Botao>
-              <Botao
+              </Button>
+              <Button
                 pequeno
                 tipo="principal"
                 disabled={ocupado || (tipo === 'endereco' && !endereco)}
                 onClick={aplica}
               >
                 {ocupado ? t('settings.computer.reach.linking') : t('settings.computer.reach.apply')}
-              </Botao>
+              </Button>
             </div>
           )}
         </div>
@@ -606,11 +606,11 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
       <section className="grupo-ajustes">
         <h3>{t('settings.computer.backups.title')}</h3>
         <div className="lista-ajustes">
-          <Linha
+          <Line
             titulo={t('settings.computer.backups.night')}
             texto={
               e.copias.ultima
-                ? t('settings.computer.backup.last', { quando: quando(e.copias.ultima) })
+                ? t('settings.computer.backup.last', { quando: when(e.copias.ultima) })
                 : t('settings.computer.backup.none')
             }
           >
@@ -637,17 +637,17 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 muda={(v) => pc.muda({ copias: { ligadas: v } })}
               />
             </span>
-          </Linha>
-          <Linha
+          </Line>
+          <Line
             titulo={t('settings.computer.backups.also')}
             texto={e.copias.outraPasta ?? t('settings.computer.backups.onlyHere')}
           >
-            <Botao pequeno onClick={() => pc.escolheOutraPasta()}>
+            <Button pequeno onClick={() => pc.escolheOutraPasta()}>
               {t('settings.computer.backups.choose')}
-            </Botao>
-          </Linha>
-          <Linha titulo={t('settings.computer.backups.now')} texto={t('settings.computer.backups.nowHint')}>
-            <Botao
+            </Button>
+          </Line>
+          <Line titulo={t('settings.computer.backups.now')} texto={t('settings.computer.backups.nowHint')}>
+            <Button
               pequeno
               icone="download"
               disabled={copiando}
@@ -655,7 +655,7 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 setCopiando(true)
                 const r = await pc.copiaAgora().catch((x) => ({ ok: false, erro: (x as Error).message }))
                 setCopiando(false)
-                avisa(
+                noticesNotify(
                   r.ok
                     ? t('settings.computer.backups.done')
                     : t('settings.computer.backups.failed', {
@@ -666,15 +666,15 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
               }}
             >
               {copiando ? t('settings.computer.backups.copying') : t('settings.computer.backups.copyNow')}
-            </Botao>
-          </Linha>
+            </Button>
+          </Line>
           {e.copias.lista.slice(0, 7).map((c) => (
-            <Linha
+            <Line
               key={c.caminho}
               titulo={new Date(c.em).toLocaleString(screenLocale())}
               texto={`${(c.bytes / 1024 / 1024).toFixed(1)} MB`}
             >
-              <Botao
+              <Button
                 pequeno
                 tipo="fantasma"
                 icone="desfazer"
@@ -682,9 +682,9 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
                   const r = await pc
                     .restaura(c.caminho)
                     .catch((x) => ({ ok: false, erro: (x as Error).message }))
-                  if (r.ok) avisa(t('settings.computer.backups.restored'))
+                  if (r.ok) noticesNotify(t('settings.computer.backups.restored'))
                   else if (r.erro !== 'cancelado')
-                    avisa(
+                    noticesNotify(
                       t('settings.computer.backups.restoreFailed', {
                         erro: r.erro ?? t('settings.computer.backups.tryAgain'),
                       }),
@@ -693,8 +693,8 @@ function Servidor({ e, pc }: { e: ComputerState; pc: Ponte }) {
                 }}
               >
                 {t('settings.computer.backups.restore')}
-              </Botao>
-            </Linha>
+              </Button>
+            </Line>
           ))}
         </div>
       </section>

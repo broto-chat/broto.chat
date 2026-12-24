@@ -103,7 +103,7 @@ blocked.
   (for example `apps/web/src/ganchos/`). Before the rule, create the hooks that cover today's uses:
   subscribe to an event, load data, focus and scroll. Who concentrates the most uses: `ui/Broto.tsx` (11),
   `telas/Conversa.tsx` (7), `Casca.tsx` (6). Message: "useEffect only inside ganchos/. Use
-  useEstado, useCarrega or useAssina; a hook missing? It goes in ganchos/."
+  useEstado, useLoad or useAssina; a hook missing? It goes in ganchos/."
 - **`sem-comentario`** (adopted on 2026-12-17, 5,104 cases in 429 files in the ratchet): no new comment in
   `apps/`, `packages/` and `scripts/`, outside tests. Line comment, block, JSDoc, end of
   line and JSX. What was relevant has its own place: business rule in `docs/`, decision in an ADR,

@@ -1,4 +1,4 @@
-import { useIntervalo } from '../../ganchos/tempo'
+import { useInterval } from '../../ganchos/time'
 import type { Funcao, RotaDaFuncao } from '../funcao'
 import { reenviaGuardados } from './gravaReuniao'
 import { AvisoReuniaoComecando, LembreteReuniao, Reunioes } from './Reunioes'
@@ -16,6 +16,6 @@ export const funcao: Funcao = {
   faixas: [AvisoReuniaoComecando, LembreteReuniao],
   useNaCasca: () => {
     useReuniaoNoApp()
-    useIntervalo(() => void reenviaGuardados().catch(() => 0), 120_000, true)
+    useInterval(() => void reenviaGuardados().catch(() => 0), 120_000, true)
   },
 }

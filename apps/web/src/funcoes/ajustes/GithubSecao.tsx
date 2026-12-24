@@ -2,14 +2,14 @@ import { useCallback, useState } from 'react'
 import { api, type GithubAppState } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
-import { useCarrega } from '../../ganchos/carga'
-import { useVoltaNoEndereco } from '../../ganchos/endereco'
-import { avisa } from '../../primitivas/Avisos'
-import { Botao, Etiqueta } from '../../primitivas/base'
-import { Esqueleto, Falha } from '../../primitivas/Estados'
-import { Icone } from '../../primitivas/Icone'
-import { IconeApp } from '../../primitivas/IconeApp'
-import { Linha } from '../../primitivas/Linha'
+import { useAddressRollback } from '../../ganchos/address'
+import { useLoad } from '../../ganchos/load'
+import { AppIcon } from '../../primitivas/AppIcon'
+import { Button, Label } from '../../primitivas/base'
+import { Icon } from '../../primitivas/Icon'
+import { Line } from '../../primitivas/Line'
+import { noticesNotify } from '../../primitivas/Notices'
+import { Failure, Skeleton } from '../../primitivas/States'
 import { ConectarApp } from './Apps'
 
 function enviaManifest(acao: string, manifest: unknown) {
@@ -43,11 +43,11 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
       .then(setEstado)
       .catch(() => setFalhou(true))
   }, [ws])
-  useCarrega(carrega, [carrega], { aviso: (a) => a.tipo === 'conexao' })
-  useVoltaNoEndereco(({ busca }) => {
+  useLoad(carrega, [carrega], { aviso: (a) => a.tipo === 'conexao' })
+  useAddressRollback(({ busca }) => {
     const msg = busca.get('mensagem')
     if (!busca.get('github') || !msg) return false
-    avisa(msg, busca.get('github') === 'erro' ? { erro: true } : {})
+    noticesNotify(msg, busca.get('github') === 'erro' ? { erro: true } : {})
     return true
   })
 
@@ -56,7 +56,7 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
     try {
       await f()
     } catch (e) {
-      avisa((e as Error).message, { erro: true })
+      noticesNotify((e as Error).message, { erro: true })
     } finally {
       setOcupado(false)
     }
@@ -79,27 +79,27 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
     faz(async () => {
       await api.githubDesconecta(ws)
       setRepos(null)
-      avisa(t('settings.github.disconnected'))
+      noticesNotify(t('settings.github.disconnected'))
       carrega()
     })
 
   const selo = !estado ? null : estado.estado === 'instalado' ? (
-    <Etiqueta papel="pronto">{t('settings.github.badge.connected')}</Etiqueta>
+    <Label papel="pronto">{t('settings.github.badge.connected')}</Label>
   ) : estado.estado === 'criado' ? (
-    <Etiqueta papel="atencao">{t('settings.github.badge.install')}</Etiqueta>
+    <Label papel="atencao">{t('settings.github.badge.install')}</Label>
   ) : estado.estado === 'erro' ? (
-    <Etiqueta papel="erro" icone="aviso">
+    <Label papel="erro" icone="aviso">
       {t('settings.github.badge.problem')}
-    </Etiqueta>
+    </Label>
   ) : null
 
   return (
     <>
       <button type="button" className="link-voltar" onClick={voltar}>
-        <Icone nome="esquerda" tamanho={14} /> {t('settings.github.back')}
+        <Icon nome="esquerda" tamanho={14} /> {t('settings.github.back')}
       </button>
       <header className="detalhe-app-topo">
-        <IconeApp app="github" nome="GitHub" tamanho={56} />
+        <AppIcon app="github" nome="GitHub" tamanho={56} />
         <div className="item-textos">
           <h2>{t('settings.github.title')}</h2>
           <span className="item-sub">{selo ?? t('settings.github.badge.notCreated')}</span>
@@ -109,9 +109,9 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
       <section className="grupo-ajustes">
         <h3>{t('settings.github.section')}</h3>
         {falhou ? (
-          <Falha nivel="h3" titulo={t('settings.github.failed')} aoTentar={carrega} />
+          <Failure nivel="h3" titulo={t('settings.github.failed')} aoTentar={carrega} />
         ) : !estado ? (
-          <Esqueleto rotulo={t('settings.github.loading')} linhas={2} alturaMinima={100} />
+          <Skeleton rotulo={t('settings.github.loading')} linhas={2} alturaMinima={100} />
         ) : (
           <div className="lista-ajustes">
             {!estado.podeConectar && <p className="aviso-claude">{estado.motivo}</p>}
@@ -121,7 +121,7 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
               </p>
             )}
             {estado.estado === 'nao_criado' && (
-              <Linha titulo={t('settings.github.create.title')} texto={t('settings.github.create.hint')}>
+              <Line titulo={t('settings.github.create.title')} texto={t('settings.github.create.hint')}>
                 <span className="linha">
                   <input
                     aria-label={t('settings.github.org.label')}
@@ -131,19 +131,19 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
                     onChange={(e) => setOrg(e.target.value)}
                     disabled={!dono || !estado.podeConectar}
                   />
-                  <Botao
+                  <Button
                     tipo="principal"
                     pequeno
                     onClick={cria}
                     disabled={!dono || !estado.podeConectar || ocupado}
                   >
                     {t('settings.github.create.button')}
-                  </Botao>
+                  </Button>
                 </span>
-              </Linha>
+              </Line>
             )}
             {estado.app && (
-              <Linha
+              <Line
                 titulo={
                   estado.instalacao
                     ? t('settings.github.installedOn', {
@@ -159,11 +159,11 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
               >
                 <span className="linha">
                   {estado.instalacao && (
-                    <Botao pequeno onClick={testa} disabled={!dono || ocupado}>
+                    <Button pequeno onClick={testa} disabled={!dono || ocupado}>
                       {t('settings.github.test')}
-                    </Botao>
+                    </Button>
                   )}
-                  <Botao
+                  <Button
                     pequeno
                     tipo={estado.instalacao ? 'secundario' : 'principal'}
                     icone="externo"
@@ -173,9 +173,9 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
                     {estado.instalacao
                       ? t('settings.github.repositories')
                       : t('settings.github.install.button')}
-                  </Botao>
+                  </Button>
                 </span>
-              </Linha>
+              </Line>
             )}
             {repos && (
               <div className="linha-ajuste coluna">
@@ -184,14 +184,14 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
               </div>
             )}
             {estado.app && (
-              <Linha
+              <Line
                 titulo={t('settings.github.disconnect.title')}
                 texto={t('settings.github.disconnect.hint')}
               >
-                <Botao pequeno tipo="perigo" onClick={desconecta} disabled={!dono || ocupado}>
+                <Button pequeno tipo="perigo" onClick={desconecta} disabled={!dono || ocupado}>
                   {t('settings.github.disconnect.title')}
-                </Botao>
-              </Linha>
+                </Button>
+              </Line>
             )}
             {!dono && <p className="discreto pequeno">{t('settings.github.ownerOnly')}</p>}
           </div>
@@ -200,11 +200,11 @@ export function GithubAppDetalhe({ voltar }: { voltar: () => void }) {
       <section className="grupo-ajustes">
         <h3>{t('settings.github.token.section')}</h3>
         <div className="lista-ajustes">
-          <Linha titulo={t('settings.github.token.title')} texto={t('settings.github.token.hint')}>
-            <Botao pequeno onClick={() => setToken(true)}>
+          <Line titulo={t('settings.github.token.title')} texto={t('settings.github.token.hint')}>
+            <Button pequeno onClick={() => setToken(true)}>
               {t('settings.github.token.button')}
-            </Botao>
-          </Linha>
+            </Button>
+          </Line>
         </div>
       </section>
       {token && <ConectarApp app="github" fecha={() => setToken(false)} />}

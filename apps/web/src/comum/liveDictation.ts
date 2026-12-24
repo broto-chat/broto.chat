@@ -1,9 +1,9 @@
 import { DICTATION_LIMIT_MS } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../cliente/api'
-import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'
-import { codificaWav, Fatiador, juntaDitos, Reamostrador, TAXA_DITADO } from '../primitivas/ditado'
-import { marcaMicrofone } from '../primitivas/microfoneEmUso'
+import { useDropMicrophoneOnExit } from '../ganchos/microphone'
+import { DICTATION_RATE, encodeWav, mergeSaid, Resampler, Slicer } from '../primitivas/dictation'
+import { microphoneMark } from '../primitivas/microphoneInUse'
 import { t } from './i18n'
 
 export const withoutSound = () => t('common.dictation.noSound')
@@ -45,7 +45,7 @@ export async function openMicrophone(receive: (x: Float32Array, rate: number) =>
     .catch(() => {
       throw new Error(t('common.dictation.noMic'))
     })
-  const drop = marcaMicrofone()
+  const drop = microphoneMark()
   const fecha = await listenFlow(stream, receive).catch((e) => {
     drop()
     throw e
@@ -91,8 +91,8 @@ export async function listenFlow(
 interface Session {
   ws: string
   fecha: () => void
-  fatiador: Fatiador
-  reamostrador: Reamostrador | null
+  fatiador: Slicer
+  reamostrador: Resampler | null
   fila: { i: number; audio: Float32Array }[]
   ditos: string[]
   proximo: number
@@ -124,14 +124,14 @@ export function useLiveDictation(o: {
     if (clock.current) clearInterval(clock.current)
     clock.current = null
   }
-  useSoltaMicrofoneAoSair(() => {
+  useDropMicrophoneOnExit(() => {
     if (clock.current) clearInterval(clock.current)
     s.current?.fecha()
     s.current = null
   })
 
   const show = (x: Session) => {
-    if (s.current === x) callback.current.aoMudar(juntaDitos([...x.ditos, x.provisorio]))
+    if (s.current === x) callback.current.aoMudar(mergeSaid([...x.ditos, x.provisorio]))
   }
 
   const pump = (x: Session) => {
@@ -140,7 +140,7 @@ export function useLiveDictation(o: {
     if (t) {
       x.emVoo = true
       api
-        .dita(x.ws, codificaWav(t.audio, TAXA_DITADO))
+        .dita(x.ws, encodeWav(t.audio, DICTATION_RATE))
         .then((spoken) => {
           x.ditos[t.i] = spoken
           if (t.i >= x.proximo - 1 && !x.fila.length) x.provisorio = ''
@@ -160,14 +160,15 @@ export function useLiveDictation(o: {
       x.aoFicarOciosa?.()
       return
     }
-    const open = x.comProvisorio && Date.now() - x.provisorioEm > 900 ? x.fatiador.aberto() : null
-    if (!open || open.length < TAXA_DITADO * 0.6 || open.length - x.provisorioDe < TAXA_DITADO * 0.4) return
+    const open = x.comProvisorio && Date.now() - x.provisorioEm > 900 ? x.fatiador.open() : null
+    if (!open || open.length < DICTATION_RATE * 0.6 || open.length - x.provisorioDe < DICTATION_RATE * 0.4)
+      return
     const from = x.proximo
     x.emVoo = true
     x.provisorioEm = Date.now()
     x.provisorioDe = open.length
     api
-      .dita(x.ws, codificaWav(open, TAXA_DITADO))
+      .dita(x.ws, encodeWav(open, DICTATION_RATE))
       .then((spoken) => {
         if (x.proximo === from) x.provisorio = spoken
       })
@@ -181,10 +182,10 @@ export function useLiveDictation(o: {
 
   const receive = (x: Session, raw: Float32Array, rate: number) => {
     if (s.current !== x || x.terminando) return
-    x.reamostrador ??= new Reamostrador(rate)
-    const sound = x.reamostrador.empurra(raw)
+    x.reamostrador ??= new Resampler(rate)
+    const sound = x.reamostrador.push(raw)
     if (!x.recebeuSom && sound.some((v) => v !== 0)) x.recebeuSom = true
-    for (const audio of x.fatiador.empurra(sound)) {
+    for (const audio of x.fatiador.push(sound)) {
       x.fila.push({ i: x.proximo++, audio })
       x.provisorioDe = 0
     }
@@ -198,7 +199,7 @@ export function useLiveDictation(o: {
     const x: Session = {
       ws,
       fecha: () => {},
-      fatiador: new Fatiador(),
+      fatiador: new Slicer(),
       reamostrador: null,
       fila: [],
       ditos: [],
@@ -240,7 +241,7 @@ export function useLiveDictation(o: {
     toClock()
     x.fecha()
     setState('terminando')
-    const last = x.fatiador.fecha()
+    const last = x.fatiador.close()
     if (last) x.fila.push({ i: x.proximo++, audio: last })
     await new Promise<void>((ok) => {
       x.aoFicarOciosa = ok
@@ -249,7 +250,7 @@ export function useLiveDictation(o: {
     if (s.current !== x) return
     s.current = null
     setState('parado')
-    const text = juntaDitos(x.ditos)
+    const text = mergeSaid(x.ditos)
     if (text) callback.current.aoAcabar(text)
     if (x.erro) callback.current.aoErro(x.erro)
     else if (!text) callback.current.aoErro(x.recebeuSom ? withoutSpeech() : withoutSound())

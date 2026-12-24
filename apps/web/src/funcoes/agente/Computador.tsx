@@ -6,9 +6,9 @@ import { AgentScreen } from '../../comum/AgentScreen'
 import { useT } from '../../comum/i18n'
 import { LiveScreen } from '../../comum/LiveScreen'
 import { agentMachine } from '../../comum/machines'
-import { useCarrega } from '../../ganchos/carga'
-import { Escolha } from '../../primitivas/Escolha'
-import { Icone } from '../../primitivas/Icone'
+import { useLoad } from '../../ganchos/load'
+import { Choice } from '../../primitivas/Choice'
+import { Icon } from '../../primitivas/Icon'
 import { Esqueleto } from './Visao'
 
 export function Computador({ agente }: { agente: Ag }) {
@@ -68,7 +68,7 @@ export function Computador({ agente }: { agente: Ag }) {
             <span>{t('agent.computer.machine')}</span>
             <small>{situacao}</small>
           </span>
-          <Escolha
+          <Choice
             rotulo={t('agent.computer.machine')}
             desativado={painel.cargo === 'member'}
             valor={agente.maquinaId ?? ''}
@@ -100,7 +100,7 @@ function Pasta({ agente }: { agente: Ag }) {
   const ws = useEstado((e) => e.ws) as string
   const [pasta, setPasta] = useState('.')
   const [itens, setItens] = useState<FileEntry[] | null>(null)
-  useCarrega(() => {
+  useLoad(() => {
     setItens(null)
     api
       .arquivos(ws, agente.id, pasta)
@@ -125,7 +125,7 @@ function Pasta({ agente }: { agente: Ag }) {
               className="tm-btn mini"
               onClick={() => setPasta(pasta.split('/').slice(0, -1).join('/') || '.')}
             >
-              <Icone nome="esquerda" tamanho={14} />
+              <Icon nome="esquerda" tamanho={14} />
               {t('common.computer.back')}
             </button>
           )}
@@ -144,7 +144,7 @@ function Pasta({ agente }: { agente: Ag }) {
                   className="pf-arquivo"
                   onClick={() => setPasta(caminho(f.nome))}
                 >
-                  <Icone nome="pasta" tamanho={15} />
+                  <Icon nome="pasta" tamanho={15} />
                   <code className="tm-corta">{f.nome}</code>
                 </button>
               ) : (
@@ -155,7 +155,7 @@ function Pasta({ agente }: { agente: Ag }) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  <Icone nome="arquivo" tamanho={15} />
+                  <Icon nome="arquivo" tamanho={15} />
                   <code className="tm-corta">{f.nome}</code>
                   <small>{f.tamanho < 1024 ? `${f.tamanho} B` : `${Math.round(f.tamanho / 1024)} KB`}</small>
                 </a>

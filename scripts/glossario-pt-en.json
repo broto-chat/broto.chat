@@ -2954,7 +2954,8 @@
     "useSincronizaAntesDePintar": "useSyncBeforePaint",
     "useTrocaDeRascunho": "useDraftSwitch",
     "apps/web/src/primitivas/TextBlock.tsx#Texto": "TextBlock",
-    "apps/web/src/primitivas/Choice.tsx#Numero": "NumberChoice"
+    "apps/web/src/primitivas/Choice.tsx#Numero": "NumberChoice",
+    "apps/web/src/primitivas/Texto.tsx#Texto": "TextBlock"
   },
   "arquivos": {
     "comumGestao": "commonManagement",
@@ -2978,7 +2979,8 @@
     "Texto.tsx": "TextBlock.tsx",
     "Texto.test.tsx": "TextBlock.test.tsx",
     "microfoneEmUso": "microphoneInUse",
-    "ganchosNomeados": "namedHooks"
+    "ganchosNomeados": "namedHooks",
+    "equipe.css": "shared.css"
   },
   "pastasFixas": [
     "pt-BR",

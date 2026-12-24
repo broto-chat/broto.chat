@@ -3,10 +3,12 @@ import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { createApp } from './app'
 import { createCipher } from './cipher'
+import { registerCopy } from './health'
 import type { LinkPreviews } from './linkPreview'
 import { createLog, ErrorLog, withoutPersonalData } from './observability'
 
 const TOKEN = `brt_${'Zz9Yy8Xx'.repeat(5)}`
+const CONFIG_SECRET = 'Qq7Ww6Ee'.repeat(5)
 
 test('cleanup: email, token, personal folder and quoted content go out', () => {
   const t = withoutPersonalData(
@@ -37,16 +39,21 @@ test('log sums repeats and keeps only the most recent', () => {
 })
 
 async function boot() {
-  const cfg = config({ OLLAMA_URL: 'http://127.0.0.1:1' })
+  const cfg = config({
+    OLLAMA_URL: 'http://127.0.0.1:1',
+    METRICAS_TOKEN: CONFIG_SECRET,
+    SMTP_URL: 'smtp://eu:senhaDoSmtp9@smtp.exemplo.com:587',
+  })
   const errors = new ErrorLog()
+  const db = new Db()
   const r = createApp({
     config: cfg,
-    db: new Db(),
+    db,
     cifra: await createCipher('z'.repeat(32)),
     log: createLog('error', 'json', () => {}),
     erros: errors,
   })
-  return { ...r, erros: errors }
+  return { ...r, erros: errors, db }
 }
 
 async function enter(app: Awaited<ReturnType<typeof boot>>['app'], name = 'Ana') {
@@ -183,4 +190,56 @@ test('500 error on a workspace route goes into that workspace log, not the serve
   expect(errors.list(ws)).toHaveLength(1)
   expect(errors.list(ws)[0]).toMatchObject({ origem: 'servidor', mensagem: 'broke in the preview' })
   expect(errors.list()).toHaveLength(0)
+})
+
+test('the report carries the health and the configuration without secrets', async () => {
+  const { app, encerra } = await boot()
+  const { cookie, ws } = await enter(app)
+  const rel = await app.request(`/api/w/${ws}/errors/report`, { headers: { cookie } })
+  encerra()
+  const body = await rel.text()
+  expect(body).not.toContain(CONFIG_SECRET)
+  expect(body).not.toContain('senhaDoSmtp9')
+  const j = JSON.parse(body)
+  expect(j.configuracao.METRICAS_TOKEN).toBe('[definido]')
+  expect(j.configuracao.SMTP_URL).toContain('smtp.exemplo.com')
+  expect(j.configuracao.LOG_NIVEL).toBe('info')
+  expect(j.saude.linhas.map((l: { id: string }) => l.id)).toContain('versao')
+})
+
+test('only the server owner gets the configuration; another workspace owner gets errors and health', async () => {
+  const { app, encerra } = await boot()
+  await enter(app, 'Ana')
+  const b = await enter(app, 'Beto')
+  await countError(app, b.ws, b.cookie, { mensagem: 'erro do Beto' })
+  const rel = await app.request(`/api/w/${b.ws}/errors/report`, { headers: { cookie: b.cookie } })
+  encerra()
+  expect(rel.status).toBe(200)
+  const j = JSON.parse(await rel.text())
+  expect(j).not.toHaveProperty('configuracao')
+  expect(j.erros).toHaveLength(1)
+  expect(j.saude.linhas.length).toBeGreaterThan(0)
+})
+
+test('the screen of an error does not keep the invite token', async () => {
+  const { app, encerra, erros } = await boot()
+  const { cookie, ws } = await enter(app)
+  await countError(app, ws, cookie, { mensagem: 'x', onde: '/convite/tokencurto' })
+  encerra()
+  expect(erros.list(ws)[0]?.onde).toBe('/convite/[oculto]')
+})
+
+test('health lines in the report carry no personal folder', async () => {
+  const { app, encerra, db } = await boot()
+  const { cookie, ws } = await enter(app)
+  registerCopy(db, '/Users/anasouza/broto/copias/broto.db')
+  const m = db.createMachine({ workspaceId: ws, nome: 'Mesa', tipo: 'connected' }, 'h')
+  db.updateMachine(m.id, { estado: 'error', erro: `refused ${TOKEN}` })
+  const rel = await app.request(`/api/w/${ws}/errors/report`, { headers: { cookie } })
+  const text = await rel.text()
+  encerra()
+  expect(text).toContain('/Users/[pessoa]/broto/copias')
+  expect(text).not.toContain('anasouza')
+  expect(text).toContain('refused')
+  expect(text).not.toContain('Zz9Yy8Xx')
 })

@@ -57,6 +57,7 @@ export interface DepsEngine {
   ganchos: GanchosGestao
   avisa: (ws: Id, a: Notice) => void
   registraErro: (wsId: Id, error: { tipo: string; mensagem: string }, where: string) => void
+  log: Log
   maquinaDoTime: (ws: Workspace) => Promise<Id | null>
 }
 
@@ -92,6 +93,7 @@ export function createEngine(d: DepsEngine) {
     maquinas: d.maquinas,
     maquinaPadrao: d.maquinaDoTime,
     registraErro: d.registraErro,
+    log: d.log,
     cofre: async (id) => {
       const v = db.vaultValue(id)
       return v ? await cifra.decifra(v) : null

@@ -204,6 +204,10 @@ describe('api', () => {
     await app.motor.idle()
     const ex = await request('GET', `/api/w/${ws}/runs`)
     expect(ex.dados[0].pedido).toContain('Three lines.')
+    const ready = await request('GET', `/api/w/${ws}/runs?estados=ready`)
+    expect(ready.dados.length).toBeGreaterThan(0)
+    expect((await request('GET', `/api/w/${ws}/runs?estados=pronta`)).dados).toEqual(ready.dados)
+    expect((await request('GET', `/api/w/${ws}/runs?estados=qualquer`)).dados).toEqual([])
     expect(
       (await request('GET', `/api/w/${ws}/skills`)).dados.find((h: { id: string }) => h.id === r.dados.id)
         .usos,

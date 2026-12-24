@@ -68,4 +68,14 @@ export const translate = (key: string, parameters?: Parameters) =>
 export const translatePlural = (key: string, n: number, parameters?: Parameters) =>
   active ? active.plural(key, n, parameters) : defaultValue.plural(key, n, parameters)
 
+export function inLanguage<T>(language: WorkspaceLanguage, build: () => T): T {
+  const before = active
+  active = { ...createTranslator<string>(typeCatalogs, language), idioma: () => language }
+  try {
+    return build()
+  } finally {
+    active = before
+  }
+}
+
 export const screenLocale = (): WorkspaceLanguage => active?.idioma() ?? 'en'

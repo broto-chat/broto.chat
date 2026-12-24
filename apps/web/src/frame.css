@@ -2314,6 +2314,9 @@ button.painel-linha {
   font-weight: 500;
   cursor: pointer;
 }
+.abas-pagina button:focus-visible {
+  outline-offset: -2px;
+}
 .abas-pagina button.sel {
   background: var(--superficie);
   color: var(--texto);

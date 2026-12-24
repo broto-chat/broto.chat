@@ -220,3 +220,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0217](0217-one-sidebar-with-names-and-a-conversation-header.md) | One sidebar with names replaces the tab bar, the icon rail and the list; agents grouped by what needs you; each conversation has a header; the panel starts closed (accepted) |
 | [0218](0218-runs-started-by-outside-text-wait-for-a-person.md) | Runs started by a trigger link or GitHub event ask a person before acting, in any autonomy mode, unless a person marked the routine source as their own system (accepted) |
 | [0219](0219-no-release-without-the-mac-files.md) | A release is only published with the Mac files in it; otherwise it stays a draft and the run ends red, and re-running the failed jobs completes it (accepted) |
+| [0220](0220-outside-runs-ask-before-opening-an-address.md) | A run started by outside text asks a person before opening an address, because the address itself can carry data out (accepted) |

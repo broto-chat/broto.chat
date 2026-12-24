@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
 import { t } from './i18n'
+import type { Allows } from './networkFilter'
 
 export type AcaoPagina =
   | { acao: 'ler' }
@@ -30,7 +31,21 @@ export interface Navegador {
   kill(): void
 }
 
-type Resposta = { id?: number; result?: unknown; error?: { message: string } }
+type Resposta = {
+  id?: number
+  result?: unknown
+  error?: { message: string }
+  method?: string
+  params?: {
+    sessionId?: string
+    requestId?: string
+    targetInfo?: { targetId: string }
+    request?: { url: string }
+    responseStatusCode?: number
+    responseHeaders?: { name: string; value: string }[]
+  }
+  sessionId?: string
+}
 
 export const ARGS_DEPURACAO = ['--remote-debugging-pipe']
 
@@ -38,10 +53,13 @@ export function lancaNavegador(
   bin: string,
   args: string[],
   env?: Record<string, string | undefined>,
+  allows?: Allows,
 ): Navegador {
   if (args.some((a) => a.startsWith('--remote-debugging-port') || a.startsWith('--remote-debugging-address')))
     throw new Error(t('browser.debugPort'))
-  const proc = spawn(bin, [...ARGS_DEPURACAO, ...args], {
+  const first = allows ? args.filter((a) => /^https?:/i.test(a)) : []
+  const launch = args.map((a) => (first.includes(a) ? 'about:blank' : a))
+  const proc = spawn(bin, [...ARGS_DEPURACAO, ...launch], {
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
     ...(env ? { env: env as NodeJS.ProcessEnv } : {}),
   })
@@ -71,6 +89,7 @@ export function lancaNavegador(
         const m = JSON.parse(linha) as Resposta
         if (m.id !== undefined) espera.get(m.id)?.(m)
         if (m.id !== undefined) espera.delete(m.id)
+        else if (allows) guard(m, allows)
       } catch {}
       i = resto.indexOf('\0')
     }
@@ -90,7 +109,70 @@ export function lancaNavegador(
       })
       entra.write(`${JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })}\0`)
     })
+  const autoAttach = (sessionId?: string) =>
+    manda(
+      'Target.setAutoAttach',
+      { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
+      sessionId,
+    )
+  const guarded = new Map<string, ReturnType<typeof Promise.withResolvers<string>>>()
+  const sessionOf = (targetId: string) => {
+    const known = guarded.get(targetId) ?? Promise.withResolvers<string>()
+    guarded.set(targetId, known)
+    return known
+  }
+  const intercepted = new Set<string>()
+  const guard = (m: Resposta, allowed: Allows) => {
+    const p = m.params
+    if (m.method === 'Target.attachedToTarget' && p?.sessionId && p.targetInfo) {
+      const session = p.sessionId
+      const { targetId } = p.targetInfo
+      if (intercepted.has(targetId)) return
+      intercepted.add(targetId)
+      Promise.allSettled([manda('Fetch.enable', { patterns: INTERCEPT }, session), autoAttach(session)]).then(
+        () => {
+          sessionOf(targetId).resolve(session)
+          manda('Runtime.runIfWaitingForDebugger', {}, session).catch(() => {})
+        },
+      )
+    }
+    if (m.method === 'Fetch.requestPaused' && p?.requestId) {
+      const requestId = p.requestId
+      Promise.resolve()
+        .then(() => allowed(nextAddress(p)))
+        .catch(() => false)
+        .then((ok) =>
+          ok
+            ? manda('Fetch.continueRequest', { requestId }, m.sessionId)
+            : manda('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' }, m.sessionId),
+        )
+        .catch(() => {})
+    }
+  }
+  const openTab = async (url: string) => {
+    const r = await manda<{ targetId: string }>('Target.createTarget', { url: allows ? 'about:blank' : url })
+    ultima = r.targetId
+    if (!allows) return
+    const session = await sessionOf(r.targetId).promise
+    await manda('Page.navigate', { url }, session, 30_000).catch(() => {})
+  }
+  const closeBlankTabs = async () => {
+    const { targetInfos } = await manda<{ targetInfos: { targetId: string; type: string; url: string }[] }>(
+      'Target.getTargets',
+    )
+    for (const { targetId, type, url } of targetInfos)
+      if (type === 'page' && url === 'about:blank' && targetId !== ultima)
+        await manda('Target.closeTarget', { targetId })
+  }
+  const ready = allows
+    ? autoAttach().then(async () => {
+        for (const url of first) await openTab(url)
+        if (first.length) await closeBlankTabs()
+      })
+    : Promise.resolve()
+  ready.catch(() => proc.kill())
   const naAba = async <T>(metodo: string, params: object = {}, ms = 10_000): Promise<T> => {
+    await ready
     const { targetInfos } = await manda<{ targetInfos: { targetId: string; type: string }[] }>(
       'Target.getTargets',
     )
@@ -112,8 +194,8 @@ export function lancaNavegador(
       return aberto
     },
     async abre(url) {
-      const r = await manda<{ targetId: string }>('Target.createTarget', { url })
-      ultima = r.targetId
+      await ready
+      await openTab(url)
     },
     naAba,
     async avalia<T>(expressao: string, ms = 10_000) {
@@ -135,6 +217,18 @@ export function lancaNavegador(
       proc.kill()
     },
   }
+}
+
+const INTERCEPT = [
+  { urlPattern: '*', requestStage: 'Request' },
+  { urlPattern: '*', requestStage: 'Response' },
+]
+
+function nextAddress(p: NonNullable<Resposta['params']>) {
+  const url = p.request?.url ?? ''
+  const status = p.responseStatusCode ?? 0
+  const location = p.responseHeaders?.find((h) => h.name.toLowerCase() === 'location')?.value
+  return status >= 300 && status < 400 && location ? new URL(location, url).toString() : url
 }
 
 const JS_ACHA = `

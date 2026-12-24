@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { requestPerson } from '../auth'
+import { isServerOwner, requestPerson } from '../auth'
 import { registerCopy } from '../health'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
@@ -12,9 +12,7 @@ export function serverRoutes({ app, cfg, db, log, disco, atualizador }: RouteCon
   const requireServerOwner = (c: Context) => {
     const p = requestPerson(c, db)
     if (!p) throw new RequestError(401, 'Sign in to your account.')
-    const first = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
-    if (!first || db.role(first.id, p.id) !== 'owner')
-      throw new RequestError(403, "Only this server's owner can update it.")
+    if (!isServerOwner(db, p.id)) throw new RequestError(403, "Only this server's owner can update it.")
     return p
   }
   app.get('/api/server/update', (c) => {

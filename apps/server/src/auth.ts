@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import type { Person } from '@broto/types'
+import type { Id, Person } from '@broto/types'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
@@ -150,4 +150,9 @@ export function checkTotp(secret: string, code: string, t = Date.now()) {
 
 export function linkTotp(secret: string, email: string) {
   return `otpauth://totp/broto.chat:${encodeURIComponent(email)}?secret=${secret}&issuer=broto.chat`
+}
+
+export function isServerOwner(db: Db, personId: Id): boolean {
+  const first = db.allWorkspaces().sort((a, b) => a.criadoEm - b.criadoEm)[0]
+  return !!first && db.role(first.id, personId) === 'owner'
 }

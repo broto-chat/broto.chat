@@ -9,6 +9,7 @@ import { atualizaPrograma } from './atualiza'
 import { leBaixado, listaBaixados } from './baixados'
 import { Computador, recursosDoComputador } from './computador'
 import { t } from './i18n'
+import { setNetwork } from './networkFilter'
 import { Retratos } from './retratos'
 import { Andamento, confereConexao, vigiaSono } from './sono'
 import { filtroSomenteVer, recursos, Telas } from './tela'
@@ -88,6 +89,8 @@ export function conectaMaquina(op: OpcoesMaquina) {
       o.tipo === 'pagina'
     )
       usos.registra(o.agente, o.agente, o.conversa)
+    if ((o.tipo === 'navegador' || o.tipo === 'pagina') && o.network)
+      setNetwork(o.agente, o.network.exceptions)
     switch (o.tipo) {
       case 'uso-tela':
         return usos.usos(o.agente)

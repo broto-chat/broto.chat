@@ -149,6 +149,7 @@ function applyInDatabase(
     }
     case 'alterar_ajustes': {
       const d = { ...item.dados }
+      delete (d as Record<string, unknown>).networkExceptions
       if (d.autonomia) d.autonomia = { ...ws.ajustes.autonomia, ...(d.autonomia as object) }
       const before = only(ws.ajustes, Object.keys(d))
       db.updateWorkspace(ws.id, { ajustes: d })

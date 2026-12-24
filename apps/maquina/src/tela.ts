@@ -6,6 +6,7 @@ import { preparaVisual, Sessao, temAreaCompleta } from './areaDeTrabalho'
 import { ligaCompartilhada } from './arquivos'
 import { preparaDownloads } from './baixados'
 import { acharNavegador } from './computador'
+import { networkFilter } from './networkFilter'
 import {
   type AcaoPagina,
   argsSemTela,
@@ -296,7 +297,7 @@ export class Telas {
     }
     spawnSync(['pkill', '-f', '--', `--user-data-dir=${perfil}`])
     preparaDownloads(perfil, this.pasta(agente))
-    d.navegador = lancaNavegador(r.navegador, args, this.env(d, agente))
+    d.navegador = lancaNavegador(r.navegador, args, this.env(d, agente), networkFilter(agente))
     await Bun.sleep(1500)
     return { ok: true }
   }
@@ -317,7 +318,7 @@ export class Telas {
     if (process.platform !== 'win32') spawnSync(['pkill', '-f', '--', `--user-data-dir=${perfil}`])
     preparaDownloads(perfil, this.pasta(agente))
     const args = argsSemTela(perfil, url, LARGURA, ALTURA, process.getuid?.() === 0)
-    this.navegadoresSemTela.set(agente, lancaNavegador(bin, args))
+    this.navegadoresSemTela.set(agente, lancaNavegador(bin, args, undefined, networkFilter(agente)))
     await Bun.sleep(1500)
     return { ok: true }
   }

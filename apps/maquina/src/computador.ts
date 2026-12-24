@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
 import { t } from './i18n'
+import { networkFilter } from './networkFilter'
 import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './pagina'
 
 type Mouse = {
@@ -422,7 +423,7 @@ export class Computador {
           await Bun.sleep(500)
         }
       }
-      this.navegadores.set(agente, lancaNavegador(bin, args))
+      this.navegadores.set(agente, lancaNavegador(bin, args, undefined, networkFilter(agente)))
       await Bun.sleep(1500)
       return { ok: true }
     })

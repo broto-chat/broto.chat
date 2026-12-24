@@ -59,6 +59,7 @@ const nomeDe = (m: Msg) => {
 }
 const nomePessoa = () => pega().conta?.pessoa?.nome ?? ''
 
+import { MenuConversa } from './MenuConversa'
 import { VazioConversa } from './VazioConversa'
 
 export function Conversa({
@@ -86,8 +87,6 @@ export function Conversa({
   const [erro, setErro] = useState('')
   const [busca, setBusca] = useState<string | null>(null)
   const [achado, setAchado] = useState(0)
-  const [mais, setMais] = useState(false)
-  useEvento('documento', 'keydown', (e) => e.key === 'Escape' && setMais(false), { ligado: mais })
   const rolagem = useRef<HTMLElement>(null)
   const [ligada, setLigada] = useState<string | null>(null)
   const [abertaEm] = useState(() => Date.now())
@@ -408,40 +407,14 @@ export function Conversa({
           >
             <Icone nome="busca" tamanho={17} />
           </button>
-          <div className="conversa-topo-mais">
-            <button
-              type="button"
-              className="conversa-topo-botao"
-              aria-label={t('chat.header.more')}
-              title={t('chat.header.more')}
-              aria-expanded={mais}
-              onClick={() => setMais((v) => !v)}
-            >
-              <Icone nome="pontos" tamanho={17} />
-            </button>
-            {mais && (
-              <button
-                type="button"
-                className="fundo-transparente"
-                aria-label={t('chat.search.close')}
-                tabIndex={-1}
-                onClick={() => setMais(false)}
-              />
-            )}
-            <div className="menu conversa-menu" hidden={!mais}>
-              <BaixarConversa
-                ws={ws}
-                conversaId={id}
-                threadId={null}
-                vazia={mensagens.length === 0}
-                className="busca-conversa-abre exporta-conversa"
-                rotulo={t('chat.download.conversation')}
-                tamanho={15}
-              />
-              <SeletorFundo ws={ws} conversaId={id} cor={corDoFundo} />
-              {agente && <VozNaConversa ws={ws} conversaId={id} agente={agente} />}
-            </div>
-          </div>
+          <MenuConversa
+            ws={ws}
+            conversaId={id}
+            chave={conversa.agenteId ?? id}
+            agente={agente ?? undefined}
+            vazia={mensagens.length === 0}
+            busca={() => setBusca((v) => v ?? '')}
+          />
           <button
             type="button"
             className="conversa-topo-detalhes"

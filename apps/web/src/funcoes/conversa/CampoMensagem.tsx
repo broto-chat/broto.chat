@@ -208,14 +208,16 @@ export function CampoMensagem({
       }),
     [agenteId],
   )
+  const [dispensado, setDispensado] = useState<string | null>(null)
+  const aberta = texto !== dispensado
   const mencao = texto.match(/@([\p{L}\d_-]*)$/u)?.[1]
   const sugestoes =
-    mencao !== undefined
+    aberta && mencao !== undefined
       ? (agentes ?? []).filter((a) => a.nome.toLowerCase().startsWith(mencao.toLowerCase())).slice(0, 6)
       : []
   const barra = texto.match(/^\/([a-z0-9-]*)$/)?.[1]
   const skills =
-    barra !== undefined
+    aberta && barra !== undefined
       ? (habilidades ?? [])
           .filter((h) => (!h.agenteId || h.agenteId === agente?.id) && h.nome.startsWith(barra))
           .slice(0, 6)
@@ -265,6 +267,11 @@ export function CampoMensagem({
       setSel((s) => (s + (e.key === 'ArrowDown' ? 1 : opcoes - 1)) % opcoes)
       return
     }
+    if (e.key === 'Escape' && opcoes) {
+      e.preventDefault()
+      setDispensado(texto)
+      return
+    }
     if ((e.key === 'Enter' || e.key === 'Tab') && opcoes && !e.shiftKey) {
       e.preventDefault()
       escolhe(sel)
@@ -296,7 +303,8 @@ export function CampoMensagem({
               >
                 <Broto cor={a.cor} agenteId={a.id} estado={a.estado} expressao={a.expressao} tamanho={22} />
                 <strong>{a.nome}</strong>
-                <span className="discreto">{a.funcao}</span>
+                <span className="sugestao-funcao">{a.funcao}</span>
+                {sel === i && <kbd aria-hidden="true">↵</kbd>}
               </button>
             </Fragment>
           ))}
@@ -318,6 +326,11 @@ export function CampoMensagem({
               </button>
             </Fragment>
           ))}
+          <p className="sugestoes-dica" aria-hidden="true">
+            <span>↑↓ {t('chat.compose.pick')}</span>
+            <span>↵ {sugestoes.length ? t('chat.compose.call') : t('chat.compose.use')}</span>
+            <span>esc {t('chat.compose.dismiss')}</span>
+          </p>
         </div>
       )}
       {pendentes.length > 0 && (

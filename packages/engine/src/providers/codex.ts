@@ -11,6 +11,7 @@ const BRIDGE_VAR = 'BROTO_PONTE_TOKEN'
 const TOOL_WAIT_S = 30 * 60 + 30
 
 export interface CodexAccount {
+  withheld?: readonly string[]
   pasta?: string
   chave?: string
 }
@@ -86,7 +87,7 @@ export function codexEnvironment(p: RequestRecord, o: CodexAccount): Record<stri
   if (p.ponte) by[BRIDGE_VAR] = p.ponte.token
   if (o.pasta) by.CODEX_HOME = o.pasta
   if (o.chave) by.CODEX_API_KEY = o.chave
-  return processEnvironment(o.pasta || o.chave ? OUTSIDE_LOGIN : [], by)
+  return processEnvironment([...(o.pasta || o.chave ? OUTSIDE_LOGIN : []), ...(o.withheld ?? [])], by)
 }
 
 export function codex(bin: string, o: CodexAccount = {}): Provider {

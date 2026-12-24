@@ -15,7 +15,6 @@
     "apps/maquina/src/screen.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
-    "packages/engine/src/providers/claudeCode.ts": 2,
     "packages/engine/src/tools/common.ts": 1,
     "packages/engine/src/tools/processes.ts": 1
   },

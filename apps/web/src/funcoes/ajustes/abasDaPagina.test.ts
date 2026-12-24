@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const web = join(import.meta.dir, '../..')
-const css = readFileSync(join(web, 'molde.css'), 'utf8')
+const css = readFileSync(join(web, 'frame.css'), 'utf8')
 
 test('the focus ring of a page tab stays inside the strip that clips it', () => {
   expect(css).toMatch(/\.abas-pagina button:focus-visible \{\s*outline-offset: -2px;/)

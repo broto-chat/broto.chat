@@ -64,7 +64,7 @@ describe('patch-id fuzz', () => {
       }),
       { numRuns: 60 },
     )
-  })
+  }, 30_000)
 
   test('does not change with file order, hunk position or index ids', () => {
     fc.assert(

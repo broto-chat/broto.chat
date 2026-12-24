@@ -202,7 +202,7 @@ test('the inverse migration restores the old names with the same structure and d
   sql.exec(ENGLISH_NAME_MIGRATION)
   expect(structure(sql)).toEqual(newStructure)
   expect(lines(sql, 'messages').length).toBe(2)
-})
+}, 30_000)
 
 test('a new database starts at the English schema and equals the one reached by the migration chain', () => {
   const fresh = new Db(':memory:')

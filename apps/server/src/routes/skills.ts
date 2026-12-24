@@ -27,9 +27,9 @@ function reviewOf(skill: ReadSkill, text: string, attachments: SkillAttachment[]
   return { arquivos: files, ...skillRequests(files, [skill.titulo, skill.descricao, skill.instrucao]) }
 }
 
-const digestOf = (files: SkillAttachment[]) =>
+const digestOf = (agentId: Id | null, files: SkillAttachment[]) =>
   createHash('sha256')
-    .update(JSON.stringify(files.map((f) => [f.caminho, f.conteudo])))
+    .update(JSON.stringify([agentId, files.map((f) => [f.caminho, f.conteudo])]))
     .digest('hex')
 
 export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteContext) {
@@ -38,7 +38,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
 
   const toActivate = (h: Skill): SkillToActivate => {
     const review = reviewOf(h, forSkillMd(h), new AttachmentTable(db).list(h.id))
-    return { ...review, lida: digestOf(review.arquivos) }
+    return { ...review, lida: digestOf(h.agenteId, review.arquivos) }
   }
 
   w.get('/skills', (c) => c.json(db.skills(c.get('workspace').id, true)))
@@ -220,9 +220,9 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
 
   w.post('/skills/:id/activate', async (c) => {
     const ws = c.get('workspace')
+    const b = await body(c, z.object({ confirmo: z.boolean().default(false), lida: z.string().default('') }))
     const h = ofWs(db.skill(c.req.param('id')), ws)
     if (h.estado !== 'proposed') throw new RequestError(409, 'This skill is already active.')
-    const b = await body(c, z.object({ confirmo: z.boolean().default(false), lida: z.string().default('') }))
     if (!b.confirmo || !b.lida)
       throw new RequestError(400, 'Read the skill and confirm before turning it on.')
     if (b.lida !== toActivate(h).lida)

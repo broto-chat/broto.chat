@@ -267,6 +267,8 @@ export const library = {
   'library.skills.more': 'More on /{name}',
   'library.skills.deleteQuestion': 'Delete /{name}?',
   'library.skills.deleteText': 'The team can no longer call it.',
+  'library.skills.discardQuestion': 'Discard /{name}?',
+  'library.skills.discardText': 'It was never used. The proposal will be deleted.',
   'library.catalog.addOne': 'Add {title}',
   'library.brain.moreNotes.one': '{n} more note',
   'library.brain.moreNotes.other': '{n} more notes',

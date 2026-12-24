@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { conectaMaquina } from '../src/conecta'
 
 const raiz = temporaryFolder('maquina-retrato-')

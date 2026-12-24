@@ -1,4 +1,4 @@
-import type { HousekeepingPanel } from '@broto/tipos'
+import type { HousekeepingPanel } from '@broto/types'
 import { pede } from './api'
 
 export const zeladoria = {

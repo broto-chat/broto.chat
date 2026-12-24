@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { TOOL_GROUPS } from '@broto/tipos'
+import { TOOL_GROUPS } from '@broto/types'
 import { comoComeca } from './comoComeca'
 
 test('default: no terminal and with the vault key names', () => {

@@ -1,4 +1,4 @@
-import { type Run, timezoneWhen, whenParts } from '@broto/tipos'
+import { type Run, timezoneWhen, whenParts } from '@broto/types'
 import { t } from './i18n'
 
 export const emPausa = (e: Run, agora = Date.now()) =>

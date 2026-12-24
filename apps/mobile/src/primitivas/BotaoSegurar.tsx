@@ -1,5 +1,5 @@
-import { translate } from '@broto/tipos'
 import { dark } from '@broto/tokens'
+import { translate } from '@broto/types'
 import * as Haptics from 'expo-haptics'
 import { useRef, useState } from 'react'
 import { Animated, Easing, Platform, Pressable, StyleSheet } from 'react-native'

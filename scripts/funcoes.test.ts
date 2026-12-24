@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { validateMap } from '../packages/tipos/src/contract'
+import { validateMap } from '../packages/types/src/contract'
 import {
   indiceDasFuncoes,
   indiceEsperado,

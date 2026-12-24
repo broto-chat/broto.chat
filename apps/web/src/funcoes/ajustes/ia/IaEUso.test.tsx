@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { AiAccount } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Logo, temLogo } from '../../../primitivas/Logo'
 import { detalheDaConta, mascaraEmail, SeloConta } from './contas'

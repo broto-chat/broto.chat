@@ -23,7 +23,7 @@ import {
   visibleAgents,
   visibleDepartments,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context } from 'hono'
 import { aprovacaoPara, entregaVisivel, execucaoPara } from '../avisoVisivel'
 import { type ComQuem, doWs, ErroPedido, type Vars } from './pedido'

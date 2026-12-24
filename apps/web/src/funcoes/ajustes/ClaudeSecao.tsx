@@ -1,4 +1,4 @@
-import { screenLocale } from '@broto/tipos'
+import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'

@@ -1,4 +1,4 @@
-import { readIcon, symbolOfId } from '@broto/tipos'
+import { readIcon, symbolOfId } from '@broto/types'
 import { IconePerfil } from './IconePerfil'
 
 export function MarcaWorkspace({

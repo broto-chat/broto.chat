@@ -8,7 +8,7 @@ import {
   type NotchRequest,
   readNotchOutput,
   writeNotch,
-} from '@broto/tipos'
+} from '@broto/types'
 import { tr } from '../i18n'
 import { VERSAO_AUSENTE } from './notchServidor'
 

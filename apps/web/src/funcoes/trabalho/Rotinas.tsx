@@ -1,5 +1,5 @@
-import type { Run } from '@broto/tipos'
-import { next } from '@broto/tipos/cron'
+import type { Run } from '@broto/types'
+import { next } from '@broto/types/cron'
 import { useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

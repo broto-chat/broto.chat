@@ -1,6 +1,6 @@
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade } from '@broto/motor'
-import { forSkillMd, type Id, ofSkillMd } from '@broto/tipos'
+import { nomeDeHabilidade } from '@broto/engine'
+import { forSkillMd, type Id, ofSkillMd } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaHabilidade } from '../http/esquemas'

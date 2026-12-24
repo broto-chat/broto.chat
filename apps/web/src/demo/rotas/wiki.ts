@@ -6,7 +6,7 @@ import {
   scoreNote,
   snippetOf,
   type WikiPage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { criaPagina, nomeDeSlug, ordenaPaginas, registra, slugLivre } from '../criadores'
 import { agora, avisa, ErroPedido, eu, paginas, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'

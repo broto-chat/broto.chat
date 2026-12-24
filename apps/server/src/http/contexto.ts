@@ -1,6 +1,6 @@
 import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
-import type { Apps, GanchosGestao, Motor } from '@broto/motor'
+import type { Apps, GanchosGestao, Motor } from '@broto/engine'
 import type {
   Agent,
   Connection,
@@ -13,7 +13,7 @@ import type {
   Routine,
   VoiceSituation,
   Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context, Hono } from 'hono'
 import type { AgendaGoogle } from '../agendaGoogle'
 import type { Atualizador } from '../atualizacao'

@@ -35,7 +35,7 @@ justification. **Never** use Mochi, the name, the sounds, the icons or the image
 ### 2.1 Risks we found in our code by comparing
 
 1. **Outside content reaches the model unmarked.** `abrir_pagina` strips only `<script>` and `<style>`
-   and delivers the rest (`packages/motor/src/tools.ts`, near line 316); `navegador_ler`
+   and delivers the rest (`packages/engine/src/tools.ts`, near line 316); `navegador_ler`
    returns the page text directly. Hidden text (`display:none`, `aria-hidden`, color equal to the
    background, bidi or invisible characters) goes through whole. Team chat solved this in ADR 0117:
    a single HTML converter that discards what the person does not see, a cleaner for characters

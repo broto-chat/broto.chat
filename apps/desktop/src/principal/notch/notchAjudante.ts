@@ -15,7 +15,7 @@ import {
   readNotchInput,
   type WorkspaceLanguage,
   writeNotch,
-} from '@broto/tipos'
+} from '@broto/types'
 
 export type VistaNotch = 'recolhido' | 'aviso' | 'aberto'
 export type AbaNotch = 'pede' | 'conversa' | 'reuniao'

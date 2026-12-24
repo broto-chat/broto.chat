@@ -1,4 +1,4 @@
-import type { Agent, Conversation, Department } from '@broto/tipos'
+import type { Agent, Conversation, Department } from '@broto/types'
 import { type Chave, t } from '../comum/i18n'
 
 export type Agrupamento = 'setor' | 'tipo' | 'atividade'

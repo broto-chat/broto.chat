@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { NotchSize } from '@broto/tipos'
-import { type UpdateChannel, validChannel } from '@broto/tipos/versions'
+import type { NotchSize } from '@broto/types'
+import { type UpdateChannel, validChannel } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 
 export type Modo = 'local' | 'servidor' | 'nuvem'

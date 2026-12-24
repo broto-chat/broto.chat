@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
-import { RENAMED_VALUES } from '@broto/tipos'
+import { RENAMED_VALUES } from '@broto/types'
 import mapa from '../english-values.json'
 import { Db } from './index'
 import { MIGRATIONS } from './migrations'

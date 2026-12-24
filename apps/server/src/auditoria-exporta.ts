@@ -1,4 +1,4 @@
-import type { BrotoEvent } from '@broto/tipos'
+import type { BrotoEvent } from '@broto/types'
 import { Falha } from './falha'
 
 const PROFUNDIDADE_MAXIMA = 6

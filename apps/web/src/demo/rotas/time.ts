@@ -1,4 +1,4 @@
-import { claudeCodePackage, readPackage } from '@broto/tipos'
+import { claudeCodePackage, readPackage } from '@broto/types'
 import {
   agentes,
   cofre,

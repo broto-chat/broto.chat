@@ -1,4 +1,4 @@
-import type { HealthResponse, Id } from '@broto/tipos'
+import type { HealthResponse, Id } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'

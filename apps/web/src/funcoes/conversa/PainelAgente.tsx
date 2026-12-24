@@ -1,4 +1,4 @@
-import { type Conversation as Conv, effectiveAccess, type Participant, type Run } from '@broto/tipos'
+import { type Conversation as Conv, effectiveAccess, type Participant, type Run } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

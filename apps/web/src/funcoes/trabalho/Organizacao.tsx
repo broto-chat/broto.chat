@@ -3,7 +3,7 @@ import {
   type HousekeepingFinding,
   type HousekeepingPanel,
   readableSpace,
-} from '@broto/tipos'
+} from '@broto/types'
 import { useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { zeladoria } from '../../cliente/zeladoria'

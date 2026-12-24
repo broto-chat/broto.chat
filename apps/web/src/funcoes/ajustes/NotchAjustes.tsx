@@ -1,4 +1,4 @@
-import type { ComputerState, NotchSize as Tamanho } from '@broto/tipos'
+import type { ComputerState, NotchSize as Tamanho } from '@broto/types'
 import { useT } from '../../comum/i18n'
 import { Interruptor, Segmentado } from '../../primitivas/base'
 import { Linha } from '../../primitivas/Linha'

@@ -1,4 +1,4 @@
-import type { BrotoEvent, HealthResponse, Machine, RegisteredOrder } from '@broto/tipos'
+import type { BrotoEvent, HealthResponse, Machine, RegisteredOrder } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

@@ -1,4 +1,4 @@
-import type { AiAccount, InboxHealthServer } from '@broto/tipos'
+import type { AiAccount, InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

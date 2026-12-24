@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { Db } from '@broto/db'
-import type { Machine, Order } from '@broto/tipos'
+import type { Machine, Order } from '@broto/types'
 import { CentralMaquinas, novoToken } from './maquinas'
 
 const central = () =>

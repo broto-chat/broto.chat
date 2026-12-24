@@ -1,4 +1,4 @@
-import { LANGUAGES, type Preferences, type WorkspaceLanguage } from '@broto/tipos'
+import { LANGUAGES, type Preferences, type WorkspaceLanguage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

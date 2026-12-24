@@ -1,4 +1,4 @@
-import type { Agent, Approval, Conversation, Message, Notice, Person, Task } from '@broto/tipos'
+import type { Agent, Approval, Conversation, Message, Notice, Person, Task } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import type { Cliente } from './api'
 

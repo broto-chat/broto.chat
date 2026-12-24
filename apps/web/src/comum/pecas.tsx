@@ -1,4 +1,4 @@
-import type { Agent, Approval, Message as Msg, Step } from '@broto/tipos'
+import type { Agent, Approval, Message as Msg, Step } from '@broto/types'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { recarrega, useEstado } from '../cliente/store'
 import { useAvisoDeDigitacao } from '../ganchos/digitacao'

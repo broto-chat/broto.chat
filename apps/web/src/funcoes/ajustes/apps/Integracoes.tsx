@@ -1,4 +1,4 @@
-import type { Integration } from '@broto/tipos'
+import type { Integration } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

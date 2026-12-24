@@ -15,9 +15,9 @@
     "apps/maquina/src/tela.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
-    "packages/motor/src/providers/claudeCode.ts": 2,
-    "packages/motor/src/tools/common.ts": 1,
-    "packages/motor/src/tools/processes.ts": 1
+    "packages/engine/src/providers/claudeCode.ts": 2,
+    "packages/engine/src/tools/common.ts": 1,
+    "packages/engine/src/tools/processes.ts": 1
   },
   "hora-no-fuso": {},
   "caminho-de-url-decodificado": {},
@@ -52,13 +52,13 @@
     "apps/web/src/funcoes/equipe/Lista.tsx": 1,
     "apps/web/src/funcoes/equipe/ListaPessoas.tsx": 3,
     "apps/web/src/funcoes/equipe/Pedidos.tsx": 2,
-    "packages/motor/src/curation.ts": 2,
-    "packages/motor/src/engine/common.ts": 3,
-    "packages/motor/src/engine/context.ts": 1,
-    "packages/motor/src/outsideContent.ts": 1,
-    "packages/motor/src/tools/commonManagement.ts": 3,
-    "packages/motor/src/tools/management.ts": 1,
-    "packages/motor/src/tools/wiki.ts": 1
+    "packages/engine/src/curation.ts": 2,
+    "packages/engine/src/engine/common.ts": 3,
+    "packages/engine/src/engine/context.ts": 1,
+    "packages/engine/src/outsideContent.ts": 1,
+    "packages/engine/src/tools/commonManagement.ts": 3,
+    "packages/engine/src/tools/management.ts": 1,
+    "packages/engine/src/tools/wiki.ts": 1
   },
   "nome-antigo-do-repositorio": {},
   "timer-zero": {
@@ -88,7 +88,7 @@
     "apps/web/src/primitivas/Estados.tsx": 1,
     "apps/web/src/primitivas/Jardim.tsx": 1,
     "apps/web/src/primitivas/Modal.tsx": 1,
-    "packages/motor/src/outsideContent.ts": 2
+    "packages/engine/src/outsideContent.ts": 2
   },
   "sem-any": {},
   "markdown-fora-de-docs": {
@@ -127,19 +127,19 @@
     "apps/web/src/primitivas/Estados.tsx": 1,
     "apps/web/src/primitivas/Jardim.tsx": 1,
     "apps/web/src/primitivas/Modal.tsx": 1,
-    "packages/mascote/src/engine/accessories.ts": 8,
-    "packages/mascote/src/engine/actions.ts": 26,
-    "packages/mascote/src/engine/base.ts": 13,
-    "packages/mascote/src/engine/colors.ts": 6,
-    "packages/mascote/src/engine/dHats3.ts": 4,
-    "packages/mascote/src/engine/engine.ts": 56,
-    "packages/mascote/src/engine/expressions.ts": 5,
-    "packages/mascote/src/engine/eyes.ts": 45,
-    "packages/mascote/src/engine/marks.ts": 12,
-    "packages/mascote/src/engine/reactions.ts": 29,
-    "packages/mascote/src/engine/shape.ts": 15,
-    "packages/mascote/src/engine/vida.ts": 18,
-    "packages/motor/src/outsideContent.ts": 2
+    "packages/engine/src/outsideContent.ts": 2,
+    "packages/mascot/src/engine/accessories.ts": 8,
+    "packages/mascot/src/engine/actions.ts": 26,
+    "packages/mascot/src/engine/base.ts": 13,
+    "packages/mascot/src/engine/colors.ts": 6,
+    "packages/mascot/src/engine/dHats3.ts": 4,
+    "packages/mascot/src/engine/engine.ts": 56,
+    "packages/mascot/src/engine/expressions.ts": 5,
+    "packages/mascot/src/engine/eyes.ts": 45,
+    "packages/mascot/src/engine/marks.ts": 12,
+    "packages/mascot/src/engine/reactions.ts": 29,
+    "packages/mascot/src/engine/shape.ts": 15,
+    "packages/mascot/src/engine/vida.ts": 18
   },
   "remendo-de-ordem": {
     "apps/web/src/comum/BotaoDitar.tsx": 1,
@@ -151,7 +151,7 @@
   "arquivo-grande": {
     "apps/desktop/src/principal/inicio/main.ts": 1135,
     "packages/db/src/migrations.ts": 1039,
-    "packages/mascote/src/engine/reactions.ts": 997
+    "packages/mascot/src/engine/reactions.ts": 997
   },
   "temporaria-de-teste": {},
   "fora-da-estrutura": {},

@@ -1,4 +1,4 @@
-import type { InboxItem } from '@broto/tipos'
+import type { InboxItem } from '@broto/types'
 
 export const DA_CAIXA = (i: InboxItem) => i.tipo !== 'entrega' && i.tipo !== 'wiki'
 

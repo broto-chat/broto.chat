@@ -1,4 +1,4 @@
-import { type Approval, countPoll, type Part } from '@broto/tipos'
+import { type Approval, countPoll, type Part } from '@broto/types'
 import { type CSSProperties, useState } from 'react'
 import { api, erroDaDecisao } from '../cliente/api'
 import { vai } from '../cliente/rota'

@@ -1,4 +1,4 @@
-import { readStates, type TaskProof } from '@broto/tipos'
+import { readStates, type TaskProof } from '@broto/types'
 import { api } from '../../cliente/api'
 import { useT } from '../../comum/i18n'
 import { Icone } from '../../primitivas/Icone'

@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 
 export function acaoDoErro(codigo?: string): { rotulo: string } | null {
   switch (codigo) {

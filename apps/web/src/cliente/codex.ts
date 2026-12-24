@@ -1,5 +1,5 @@
-import type { AiAccount } from '@broto/tipos'
-import type { ClaudeCodeVersion } from '@broto/tipos/versions'
+import type { AiAccount } from '@broto/types'
+import type { ClaudeCodeVersion } from '@broto/types/versions'
 import { type Provedores, pede } from './api'
 
 export interface EntradaCodex {

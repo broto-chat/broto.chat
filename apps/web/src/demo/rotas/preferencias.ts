@@ -1,4 +1,4 @@
-import { DEFAULT_PREFERENCES, type Preferences } from '@broto/tipos'
+import { DEFAULT_PREFERENCES, type Preferences } from '@broto/types'
 import type { Pedido, Resposta } from '../servidor'
 
 let preferencias: Preferences = structuredClone(DEFAULT_PREFERENCES)

@@ -6,7 +6,7 @@ this guide is the checklist.
 ## What each thing is
 
 - **Catalog app:** an official MCP server that we checked, in `APPS_CATALOG`
-  (`packages/tipos/src/appsCatalog.ts`). It has an address, a way to sign in, documentation and a guide.
+  (`packages/types/src/appsCatalog.ts`). It has an address, a way to sign in, documentation and a guide.
 - **Connection:** an app connected in a workspace, with someone's account. An app can have several connections
   (0128). Each connection has its own tool prefix.
 - **Guide (the app's plugin):** the text the model reads about the app. `indice` goes in the prompt, one line
@@ -30,7 +30,7 @@ this guide is the checklist.
    - `uso`: up to 500 characters. How to find things (search, identifiers), what to read before
      writing and what has a real effect (money, messages to people, production).
    - Do not cite a tool name you did not see on the server.
-7. **Run** `bun test packages/tipos/src/appsCatalog.test.ts` and really connect once, through the Apps
+7. **Run** `bun test packages/types/src/appsCatalog.test.ts` and really connect once, through the Apps
    screen, before the PR.
 
 ## What to avoid

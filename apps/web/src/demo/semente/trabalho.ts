@@ -1,4 +1,4 @@
-import type { Agent, Approval, Task } from '@broto/tipos'
+import type { Agent, Approval, Task } from '@broto/types'
 import { criaEntrega, criaExecucao, criaRotina, criaTarefa, defineEstado } from '../criadores'
 import {
   aprovacoes,

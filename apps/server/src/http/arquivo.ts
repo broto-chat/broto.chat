@@ -1,4 +1,4 @@
-import { looksLikeText } from '@broto/tipos'
+import { looksLikeText } from '@broto/types'
 
 export function nomeDeAnexo(bruto: string) {
   const base = bruto.split(/[\\/]/).pop() ?? ''

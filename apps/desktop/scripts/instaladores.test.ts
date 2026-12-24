@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { podeSeTrocar } from '../src/principal/atualizacao/trocaPasta'
 import { controlDeb, nomesDosInstaladores, scriptNsis } from './instaladores'
 import { notasDeInstalacao } from './notasDeInstalacao'

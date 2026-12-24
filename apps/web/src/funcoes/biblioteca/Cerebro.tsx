@@ -1,4 +1,4 @@
-import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@broto/tipos'
+import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

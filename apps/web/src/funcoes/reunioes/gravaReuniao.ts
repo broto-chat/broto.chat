@@ -5,7 +5,7 @@ import {
   MINIMUM_MEETING_SNIPPET_MS,
   type SpeechSide,
   TARGET_MEETING_SNIPPET_MS,
-} from '@broto/tipos'
+} from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import { ouveAvisos } from '../../cliente/store'

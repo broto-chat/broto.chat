@@ -1,4 +1,4 @@
-import { type Approval, HOLD_MIN_MS, type InboxItem } from '@broto/tipos'
+import { type Approval, HOLD_MIN_MS, type InboxItem } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'

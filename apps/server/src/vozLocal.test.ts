@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { LocalVoiceCatalog } from '@broto/tipos'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import type { LocalVoiceCatalog } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { type AddonSherpa, lePcm, plataformaSherpa, VozLocal } from './vozLocal'
 
 /** WAV PCM de 16 bits com estas amostras inteiras. */

@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Id } from '@broto/tipos'
+import type { Id } from '@broto/types'
 import { Falha } from './falha'
 
 const LOGIN_DE_FORA =

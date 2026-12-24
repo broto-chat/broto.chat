@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { LocalSpeechCatalog } from '@broto/tipos'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import type { LocalSpeechCatalog } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { type AddonSherpa, VozLocal } from './vozLocal'
 
 const conteudo = new TextEncoder().encode('modelo de mentira')

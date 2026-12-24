@@ -5,7 +5,7 @@ import {
   type MeetingModel,
   type MeetingSnippet,
   type MeetingSummary,
-} from '@broto/tipos'
+} from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

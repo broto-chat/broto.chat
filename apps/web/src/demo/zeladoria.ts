@@ -1,4 +1,4 @@
-import type { HousekeepingPanel } from '@broto/tipos'
+import type { HousekeepingPanel } from '@broto/types'
 
 const HORA = 60 * 60_000
 const GB = 1024 * 1024

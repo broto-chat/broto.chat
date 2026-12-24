@@ -4,7 +4,7 @@ import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, wri
 import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import type { VersionsHealthServer } from '@broto/tipos/versions'
+import type { VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
 import { tr } from '../i18n'

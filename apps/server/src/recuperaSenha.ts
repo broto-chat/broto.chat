@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import type { Id } from '@broto/tipos'
+import type { Id } from '@broto/types'
 
 export const VALIDADE_LINK_SENHA_MS = 30 * 60_000
 

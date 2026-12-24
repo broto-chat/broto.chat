@@ -1,4 +1,4 @@
-import type { Approval } from '@broto/tipos'
+import type { Approval } from '@broto/types'
 import { useState } from 'react'
 import { api, erroDaDecisao } from '../cliente/api'
 import { recarrega, useEstado } from '../cliente/store'

@@ -4,7 +4,7 @@ import {
   type Connection,
   type ConnectionUsage,
   type UsageSummary,
-} from '@broto/tipos'
+} from '@broto/types'
 import { criaConexao, registra } from '../criadores'
 import { agentes, agora, avisa, conexoes, eu, FERRAMENTAS_DEMO } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'

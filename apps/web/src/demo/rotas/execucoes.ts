@@ -1,4 +1,4 @@
-import { OPEN_DELEGATION } from '@broto/tipos'
+import { OPEN_DELEGATION } from '@broto/types'
 import { agora, avisa, delegacoes, ErroPedido, esperasDelegacao, execucoes, ws } from '../estado'
 import { exige, type Pedido, para, type Resposta } from '../servidor'
 

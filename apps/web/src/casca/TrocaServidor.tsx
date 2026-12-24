@@ -1,4 +1,4 @@
-import type { AppBridge, AppServers } from '@broto/tipos'
+import type { AppBridge, AppServers } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { t, useT } from '../comum/i18n'
 import { useCarrega } from '../ganchos/carga'

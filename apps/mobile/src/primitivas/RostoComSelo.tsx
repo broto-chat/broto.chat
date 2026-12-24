@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { StyleSheet, View } from 'react-native'
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated'
 import { BrotoDoAgente } from './Broto'

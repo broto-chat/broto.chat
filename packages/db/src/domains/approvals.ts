@@ -1,4 +1,4 @@
-import type { Approval, DecisionMethod, DecisionPlace, Id, Routine, Task, TaskComment } from '@broto/tipos'
+import type { Approval, DecisionMethod, DecisionPlace, Id, Routine, Task, TaskComment } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { n, newId, toApproval, toRoutine, toTask, triggerHash } from '../lines'

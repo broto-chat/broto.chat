@@ -1,4 +1,4 @@
-import type { EventSchedule } from '@broto/tipos'
+import type { EventSchedule } from '@broto/types'
 import { Falha } from './falha'
 import { aleatorio, pkce } from './sso'
 

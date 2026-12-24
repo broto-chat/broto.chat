@@ -1,5 +1,5 @@
-import { ErroHabilidade } from '@broto/motor'
-import { redact } from '@broto/tipos'
+import { ErroHabilidade } from '@broto/engine'
+import { redact } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { esquemaHabilidade } from '../http/esquemas'

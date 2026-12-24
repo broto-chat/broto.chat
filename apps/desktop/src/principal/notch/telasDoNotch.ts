@@ -1,4 +1,4 @@
-import type { NotchInput, NotchSize, WorkspaceLanguage } from '@broto/tipos'
+import type { NotchInput, NotchSize, WorkspaceLanguage } from '@broto/types'
 import { screen } from 'electron'
 
 export const idsDasTelas = () => screen.getAllDisplays().map((d) => d.id)

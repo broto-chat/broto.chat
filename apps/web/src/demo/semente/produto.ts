@@ -1,4 +1,4 @@
-import type { Agent, Delegation, Proposal } from '@broto/tipos'
+import type { Agent, Delegation, Proposal } from '@broto/types'
 import { falasAntigasDoGeral } from '../conversaLonga'
 import { criaEntrega, direta, disco } from '../criadores'
 import { DIA, delegacoes, eu, HORA, MIN, memorias, novoId, type PessoaD, propostasDemo, ws } from '../estado'

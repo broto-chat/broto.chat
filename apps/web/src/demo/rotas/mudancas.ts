@@ -1,4 +1,4 @@
-import type { ManagementChange } from '@broto/tipos'
+import type { ManagementChange } from '@broto/types'
 import { agente } from '../criadores'
 import {
   agora,

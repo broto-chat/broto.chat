@@ -1,4 +1,4 @@
-import type { StepAfter } from '@broto/tipos/versions'
+import type { StepAfter } from '@broto/types/versions'
 import { comparaVersao } from './saude'
 
 const NOTAS: Record<string, string[]> = {

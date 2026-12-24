@@ -12,8 +12,8 @@
   "dependencies": {
     "@broto/config": "workspace:*",
     "@broto/db": "workspace:*",
-    "@broto/motor": "workspace:*",
-    "@broto/tipos": "workspace:*",
+    "@broto/engine": "workspace:*",
+    "@broto/types": "workspace:*",
     "@node-saml/node-saml": "5.2.0",
     "hono": "4.13.27",
     "zod": "4.6.7"

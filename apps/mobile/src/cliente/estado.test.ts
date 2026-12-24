@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Conversation, Message } from '@broto/tipos'
+import type { Conversation, Message } from '@broto/types'
 import { aplicaAviso, type Estado, emOrdem } from './estado'
 
 const conversa = (id: string, ultimaEm: number): Conversation => ({

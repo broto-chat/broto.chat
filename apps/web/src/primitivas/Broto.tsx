@@ -1,5 +1,5 @@
-import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascote/comportamento'
-import { type AgentState, BROTO_EXPRESSIONS, BROTO_HATS, BROTO_STATE, EXPRESSION_NAME } from '@broto/tipos'
+import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascot/comportamento'
+import { type AgentState, BROTO_EXPRESSIONS, BROTO_HATS, BROTO_STATE, EXPRESSION_NAME } from '@broto/types'
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import type { BrotoPetElement } from '../broto.d'
 import { useVisivel } from '../ganchos/dom'

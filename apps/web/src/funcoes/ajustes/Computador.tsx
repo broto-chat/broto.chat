@@ -1,5 +1,5 @@
-import type { AppBridge, AppScope, ComputerState } from '@broto/tipos'
-import { screenLocale } from '@broto/tipos'
+import type { AppBridge, AppScope, ComputerState } from '@broto/types'
+import { screenLocale } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado, usePode } from '../../cliente/store'

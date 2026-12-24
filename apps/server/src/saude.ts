@@ -1,8 +1,8 @@
 import { statfsSync } from 'node:fs'
 import { localAddress } from '@broto/config'
 import type { Db } from '@broto/db'
-import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/tipos'
-import { compareSemver } from '@broto/tipos/versions'
+import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/types'
+import { compareSemver } from '@broto/types/versions'
 import { traduzNoIdioma } from './http/idioma'
 
 const DIA = 86_400_000

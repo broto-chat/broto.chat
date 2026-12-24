@@ -1,4 +1,4 @@
-import { AUTHORSHIP_NAMES, type PanelPr, type PanelPrState, PR_STATE_NAMES } from '@broto/tipos'
+import { AUTHORSHIP_NAMES, type PanelPr, type PanelPrState, PR_STATE_NAMES } from '@broto/types'
 import { useT } from '../../comum/i18n'
 import { Etiqueta, type Papel, quando } from '../../primitivas/base'
 

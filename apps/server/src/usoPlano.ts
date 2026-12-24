@@ -1,4 +1,4 @@
-import type { AiAccount, Id, Provider } from '@broto/tipos'
+import type { AiAccount, Id, Provider } from '@broto/types'
 
 export interface LinhaDeUso {
   provedor: Provider | null

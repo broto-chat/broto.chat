@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import { conectaMaquina } from '../../maquina/src/conecta'
 import { filtroSomenteVer, recursos } from '../../maquina/src/tela'
 import { criaApp } from './app'
@@ -153,7 +153,7 @@ describe('machines', () => {
     expect(JSON.stringify(c.dados)).not.toContain('segredo-123456')
     const minusculo = await pede('POST', `/api/w/${ws}/vault`, { tipo: 'chave', nome: 'token', valor: 'x' })
     expect(minusculo.status).toBe(400)
-    const { FERRAMENTAS } = await import('@broto/motor')
+    const { FERRAMENTAS } = await import('@broto/engine')
     const rodar = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
     const agente = banco.agent(seiva.id)
     if (!rodar || !agente) throw new Error('faltou algo')

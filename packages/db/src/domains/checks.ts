@@ -6,7 +6,7 @@ import {
   type PrAuthorship,
   type PrVerdict,
   VALID_VERDICT_BY_MS,
-} from '@broto/tipos'
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import { type Line, n, newId, or, s } from '../lines'
 

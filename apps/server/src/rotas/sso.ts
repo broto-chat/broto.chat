@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Db } from '@broto/db'
-import type { Id, Person, Workspace } from '@broto/tipos'
+import type { Id, Person, Workspace } from '@broto/types'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'

@@ -1,4 +1,4 @@
-import type { Department, Id, TeamRole } from '@broto/tipos'
+import type { Department, Id, TeamRole } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, n, newId, toDepartment, toTeamRole } from '../lines'

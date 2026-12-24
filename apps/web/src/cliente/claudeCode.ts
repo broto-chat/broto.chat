@@ -1,4 +1,4 @@
-import type { ClaudeCodeVersion } from '@broto/tipos/versions'
+import type { ClaudeCodeVersion } from '@broto/types/versions'
 import { pede } from './api'
 
 export const claudeCode = {

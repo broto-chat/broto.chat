@@ -12,7 +12,7 @@ import type {
   ScreenResponse,
   ScreenState,
   ThumbnailResponse,
-} from '@broto/tipos'
+} from '@broto/types'
 import {
   currentPath,
   fellWithoutNotice,
@@ -20,7 +20,7 @@ import {
   machineSituation,
   outsideMachineReason,
   safeEnvironment,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Falha } from './falha'

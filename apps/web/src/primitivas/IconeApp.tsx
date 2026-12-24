@@ -1,4 +1,4 @@
-import { APPS_CATALOG } from '@broto/tipos'
+import { APPS_CATALOG } from '@broto/types'
 import { Icone } from './Icone'
 import { Logo, temLogo } from './Logo'
 

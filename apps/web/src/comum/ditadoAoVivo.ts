@@ -1,4 +1,4 @@
-import { DICTATION_LIMIT_MS } from '@broto/tipos'
+import { DICTATION_LIMIT_MS } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../cliente/api'
 import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'

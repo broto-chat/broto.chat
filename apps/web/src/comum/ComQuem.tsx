@@ -1,4 +1,4 @@
-import { type Agent, createCycle, type WhoSpeaks } from '@broto/tipos'
+import { type Agent, createCycle, type WhoSpeaks } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'

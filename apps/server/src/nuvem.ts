@@ -1,4 +1,4 @@
-import type { MachineCloud } from '@broto/tipos'
+import type { MachineCloud } from '@broto/types'
 import { Falha } from './falha'
 
 export interface PedidoVps {

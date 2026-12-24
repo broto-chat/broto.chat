@@ -1,4 +1,4 @@
-import type { Id, Person, Workspace } from '@broto/tipos'
+import type { Id, Person, Workspace } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { type Campos, Falha } from '../falha'

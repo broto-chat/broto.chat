@@ -58,7 +58,7 @@ text. The interface around it is neutral (graphite), so the Broto and what needs
 ## How broto.chat writes
 
 It applies to the interface text, the documents and the agents' replies. For the agents, the
-rule is in the system prompt of every run (`AS_WRITE` in `packages/motor/src/engine.ts`).
+rule is in the system prompt of every run (`AS_WRITE` in `packages/engine/src/engine.ts`).
 
 - The language is English. The interface is translated with i18n (English is the source, `pt-BR`
   and others are catalogs), and agents answer in the language of the person (`pessoa.idioma`).
@@ -77,7 +77,7 @@ An agent has a **person's name**, short and subtle: Lia, Tutu, Max. What it does
 name ("Dev SIM 1" is a role disguised as a name).
 
 - The suggestion list is `AGENT_NAMES` and `suggestNames` returns the ones the team does not use yet
-  (`packages/tipos/src/management.ts`). The app shows the suggestions when creating an agent.
+  (`packages/types/src/management.ts`). The app shows the suggestions when creating an agent.
 - `nameProblem` rejects a name with a number, with more than two words, with more than 14 letters or that
   is a role (dev, agent, bot and the like). The right-hand agent gets the rejection with suggestions.
 

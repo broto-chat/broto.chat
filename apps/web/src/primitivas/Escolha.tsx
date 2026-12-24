@@ -1,4 +1,4 @@
-import { screenLocale, translate } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/types'
 import { type KeyboardEvent, type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePosicaoDoBalao } from '../ganchos/balao'

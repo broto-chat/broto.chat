@@ -1,5 +1,5 @@
-import { nomeDeSlug, slugLivre } from '@broto/motor'
-import { checkSensitive, forMarkdown, healthOf, ofMarkdown, type Workspace } from '@broto/tipos'
+import { nomeDeSlug, slugLivre } from '@broto/engine'
+import { checkSensitive, forMarkdown, healthOf, ofMarkdown, type Workspace } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'

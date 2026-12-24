@@ -3,8 +3,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, VERSAO_MINIMA_APP, VERSION } from '@broto/config'
 import { Db } from '@broto/db'
-import { novoGancho } from '@broto/motor'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { novoGancho } from '@broto/engine'
+import { temporaryFolder } from '@broto/types/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 
@@ -317,7 +317,7 @@ describe('api', () => {
   })
 
   test('connections: local MCP connects, gives agents access, disconnects and leaves', async () => {
-    const servidor = join(import.meta.dir, '../../../packages/motor/src/test/stdio-server.ts')
+    const servidor = join(import.meta.dir, '../../../packages/engine/src/test/stdio-server.ts')
     const http = await pede('POST', `/api/w/${ws}/connections`, {
       app: 'mcp',
       nome: 'X',

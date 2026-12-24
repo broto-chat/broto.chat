@@ -1,4 +1,4 @@
-import type { Approval } from '@broto/tipos'
+import type { Approval } from '@broto/types'
 import { agente, criaItemCofreDemo, registra } from '../criadores'
 import { agora, aprovacoes, avisa, cofre, continuacoes, ErroPedido, eu } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'

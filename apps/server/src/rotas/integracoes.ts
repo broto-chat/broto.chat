@@ -1,4 +1,4 @@
-import type { Id } from '@broto/tipos'
+import type { Id } from '@broto/types'
 import { z } from 'zod'
 import { hashDoToken } from '../auth'
 import type { Contexto } from '../http/contexto'

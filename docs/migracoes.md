@@ -40,7 +40,7 @@ The stored enumerated values (task state, routine trigger, and the next groups) 
 
 SQLite cannot change a column default in place, so a column with a default is rebuilt: add `column__v` with the new default, copy through a `CASE`, drop the old column, rename. The column order changes; code always names columns. A column without a default is rewritten with one `UPDATE`.
 
-Input that may still carry the old values (request bodies, old clients, team packs, agent tool calls) goes through `englishValue` (`packages/tipos/src/renamedValues.ts`), which accepts both; the output is always English. `RENAMED_VALUES` there must equal the migrated groups of the map (a test checks it).
+Input that may still carry the old values (request bodies, old clients, team packs, agent tool calls) goes through `englishValue` (`packages/types/src/renamedValues.ts`), which accepts both; the output is always English. `RENAMED_VALUES` there must equal the migrated groups of the map (a test checks it).
 
 ## Index by position
 

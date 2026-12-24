@@ -1,4 +1,4 @@
-import type { SpeechSide } from '@broto/tipos'
+import type { SpeechSide } from '@broto/types'
 
 export interface TrechoGuardado {
   id: string

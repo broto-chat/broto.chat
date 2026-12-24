@@ -1,4 +1,4 @@
-import type { Id, Meeting, MeetingAction, MeetingAudio, MeetingSnippet, MeetingSummary } from '@broto/tipos'
+import type { Id, Meeting, MeetingAction, MeetingAudio, MeetingSnippet, MeetingSummary } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, s, toAction, toMeeting, toMeetingAudio, toSnippet } from '../lines'
 

@@ -7,7 +7,7 @@ import type {
   Proposal,
   Provider,
   UsageSummary,
-} from '@broto/tipos'
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import {
   DAY_MS,

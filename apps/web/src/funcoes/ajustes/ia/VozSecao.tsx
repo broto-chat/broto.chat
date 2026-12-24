@@ -10,7 +10,7 @@ import {
   type VoiceProvider,
   type VoiceSituation,
   voiceModelSize,
-} from '@broto/tipos'
+} from '@broto/types'
 import { type FormEvent, useCallback, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { useEstado } from '../../../cliente/store'

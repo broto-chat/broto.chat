@@ -1,4 +1,4 @@
-import type { Approval } from '@broto/tipos'
+import type { Approval } from '@broto/types'
 import { useRef } from 'react'
 import { useEstado } from '../../cliente/store'
 import { t, useT } from '../../comum/i18n'

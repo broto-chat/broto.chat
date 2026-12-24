@@ -1,4 +1,4 @@
-import type { BrotoEvent, EventLauncher, Id } from '@broto/tipos'
+import type { BrotoEvent, EventLauncher, Id } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { newId, toEvent } from '../lines'

@@ -1,4 +1,4 @@
-import { type Agent, createCycle, sameMemory } from '@broto/tipos'
+import { type Agent, createCycle, sameMemory } from '@broto/types'
 import {
   agente,
   agentePorNome,

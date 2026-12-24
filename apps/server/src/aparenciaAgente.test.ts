@@ -7,7 +7,7 @@ import {
   automaticExpression,
   BROTO_COLORS,
   BROTO_HATS,
-} from '@broto/tipos'
+} from '@broto/types'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 

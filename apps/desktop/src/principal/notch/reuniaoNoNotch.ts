@@ -8,7 +8,7 @@ import {
   type NotchOutput,
   readNotchInput,
   writeNotch,
-} from '@broto/tipos'
+} from '@broto/types'
 import { localeAtual, tr } from '../i18n'
 
 export type AcaoNaPagina =

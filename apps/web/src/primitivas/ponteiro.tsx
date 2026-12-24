@@ -1,4 +1,4 @@
-import { type PointerWay, temperament } from '@broto/mascote/comportamento'
+import { type PointerWay, temperament } from '@broto/mascot/comportamento'
 import { type ReactNode, type RefObject, useRef } from 'react'
 import { usePonteiroNoElemento } from '../ganchos/mascote'
 import { reage } from './Broto'

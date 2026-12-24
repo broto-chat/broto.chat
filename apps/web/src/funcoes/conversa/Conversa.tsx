@@ -1,3 +1,4 @@
+import { agentColor } from '@broto/tokens'
 import {
   type Approval,
   type Conversation as Conv,
@@ -5,9 +6,8 @@ import {
   canSpeak,
   type Message as Msg,
   type Participant,
-} from '@broto/tipos'
-import { ruleRequest } from '@broto/tipos/contract'
-import { agentColor } from '@broto/tokens'
+} from '@broto/types'
+import { ruleRequest } from '@broto/types/contract'
 import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { api, ErroApi } from '../../cliente/api'
 import { rascunhos } from '../../cliente/rascunhoNoAparelho'

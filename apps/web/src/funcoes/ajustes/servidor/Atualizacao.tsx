@@ -1,4 +1,4 @@
-import type { ComputerState, UpdateState } from '@broto/tipos'
+import type { ComputerState, UpdateState } from '@broto/types'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api, ErroApi } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'

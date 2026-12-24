@@ -1,4 +1,4 @@
-import { describeError } from '@broto/tipos'
+import { describeError } from '@broto/types'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'
 import { enumeraAceitandoAntigo } from '../http/esquemas'

@@ -5,7 +5,7 @@ import {
   screenFirstLanguage,
   screenLanguage,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import { pega, useEstado } from '../cliente/store'
 import { en } from './i18n/catalogos/en'
 import { ptBR } from './i18n/catalogos/pt-BR'

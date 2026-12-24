@@ -1,4 +1,4 @@
-import type { Scope } from '@broto/tipos'
+import type { Scope } from '@broto/types'
 import { registra } from '../criadores'
 import {
   avisa,

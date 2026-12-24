@@ -1,4 +1,4 @@
-import { REACTION_EMOJIS, type Reaction } from '@broto/tipos'
+import { REACTION_EMOJIS, type Reaction } from '@broto/types'
 import { agendadas, avisa, conversas, ErroPedido, eu, mensagens } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 

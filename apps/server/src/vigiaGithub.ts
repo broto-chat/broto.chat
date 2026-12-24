@@ -1,4 +1,4 @@
-import { type GithubEvent, leEventoGithub, validRepo } from '@broto/tipos'
+import { type GithubEvent, leEventoGithub, validRepo } from '@broto/types'
 
 const API = 'https://api.github.com'
 export const INTERVALO_MIN_MS = 60_000

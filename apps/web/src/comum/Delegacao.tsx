@@ -1,4 +1,4 @@
-import { type Delegation, type DelegationState, OPEN_DELEGATION } from '@broto/tipos'
+import { type Delegation, type DelegationState, OPEN_DELEGATION } from '@broto/types'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api } from '../cliente/api'
 import { ouveAvisos, useEstado } from '../cliente/store'

@@ -1,5 +1,5 @@
-import { createTyping, sendWithGesture } from '@broto/mascote/comportamento'
-import { type Agent, readableSize } from '@broto/tipos'
+import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
+import { type Agent, readableSize } from '@broto/types'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
 import { useEstado } from '../../cliente/store'
 import { ouve, useDitadoNoCampo } from '../../comum/BotaoDitar'

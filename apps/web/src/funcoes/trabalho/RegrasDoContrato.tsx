@@ -1,4 +1,4 @@
-import type { OperationProject } from '@broto/tipos'
+import type { OperationProject } from '@broto/types'
 
 const variacao = (agora: number, antes: number) => {
   const d = agora - antes

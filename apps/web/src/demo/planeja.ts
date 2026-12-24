@@ -6,7 +6,7 @@ import {
   type Run,
   scoreNote,
   TOOL_GROUPS,
-} from '@broto/tipos'
+} from '@broto/types'
 import {
   agente,
   agentePorNome,

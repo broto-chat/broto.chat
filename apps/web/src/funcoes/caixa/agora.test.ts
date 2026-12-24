@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Run } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import { agoraAVista } from './agora'
 
 const ex = (id: string, estado: Run['estado'], criadoEm: number) => ({ id, estado, criadoEm }) as Run

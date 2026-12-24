@@ -1,4 +1,4 @@
-import { screenLocale, translate } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/types'
 
 export interface Armazem {
   getItem(chave: string): string | null

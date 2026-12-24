@@ -1,4 +1,4 @@
-import type { OperationPanel, QueuePriority } from '@broto/tipos'
+import type { OperationPanel, QueuePriority } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

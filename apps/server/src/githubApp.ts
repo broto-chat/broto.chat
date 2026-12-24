@@ -1,6 +1,6 @@
 import { createHmac, createSign, timingSafeEqual } from 'node:crypto'
 import { localAddress } from '@broto/config'
-import type { Id } from '@broto/tipos'
+import type { Id } from '@broto/types'
 import { aleatorio } from './sso'
 
 export const COAUTOR_GITHUB = 'Co-authored-by: Claude Sonnet 5.5 <noreply@anthropic.com>'

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Step } from '@broto/tipos'
+import type { Step } from '@broto/types'
 import { renderToString } from 'react-dom/server'
 import { PassoBusca } from './DetalheExecucao'
 import { etiquetasEmOrdem, ferramentasDoRodape, textoDaBusca } from './tracoBusca'

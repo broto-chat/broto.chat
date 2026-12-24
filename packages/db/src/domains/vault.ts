@@ -1,4 +1,4 @@
-import type { AiAccount, Id, VaultItem } from '@broto/tipos'
+import type { AiAccount, Id, VaultItem } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, s, toAiAccount, toVaultItem } from '../lines'
 

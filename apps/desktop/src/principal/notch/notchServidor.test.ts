@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type Approval, readNotchInput, writeNotch } from '@broto/tipos'
+import { type Approval, readNotchInput, writeNotch } from '@broto/types'
 import { type Busca, pedidoDoNotch, ServidorDoNotch, soNoApp } from './notchServidor'
 
 /** The card, or the test fails: no `!` in the middle. */

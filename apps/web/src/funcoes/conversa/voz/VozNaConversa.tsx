@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../cliente/api'
 import { fala } from '../../../cliente/fala'

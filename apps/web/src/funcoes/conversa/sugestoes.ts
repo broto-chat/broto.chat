@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { t } from '../../comum/i18n'
 
 export function sugestoesPara(a: Agent): string[] {

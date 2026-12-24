@@ -1,4 +1,4 @@
-import type { Run } from '@broto/tipos'
+import type { Run } from '@broto/types'
 
 export const AGORA_A_VISTA = 3
 

@@ -1,4 +1,4 @@
-import type { AiAccount, Approval, Delegation, Delivery, Integration, Routine, Run, Task } from '@broto/tipos'
+import type { AiAccount, Approval, Delegation, Delivery, Integration, Routine, Run, Task } from '@broto/types'
 import { type EstadoGithubApp, pede, type RotinaD, w } from '../api'
 
 export const apiTrabalho = {

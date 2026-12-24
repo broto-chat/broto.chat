@@ -10,8 +10,8 @@ import {
   INSTALL_SERVER,
   installCommand,
   installInstructions,
-} from '@broto/tipos'
-import { versionNotice } from '@broto/tipos/versions'
+} from '@broto/types'
+import { versionNotice } from '@broto/types/versions'
 import {
   app,
   BrowserWindow,

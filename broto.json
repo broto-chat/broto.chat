@@ -40,11 +40,11 @@
         "apps/*.ts",
         "apps/*.tsx",
         "packages/*.ts",
-        ":!packages/tipos/src/secretMask.ts",
+        ":!packages/types/src/secretMask.ts",
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use valueMask de @broto/tipos, que troca o valor e as formas codificadas.",
+      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use valueMask de @broto/types, que troca o valor e as formas codificadas.",
       "exemplos": {
         "casa": ["texto.split(valor).join('••••')"],
         "naoCasa": ["valueMask(texto, valores)", "partes.join(', ')"]
@@ -70,8 +70,8 @@
     {
       "id": "hora-no-fuso",
       "padrao": "toLocale(Time|Date)?String\\(",
-      "arquivos": ["packages/motor/*.ts", "apps/server/*.ts", ":!*.test.ts"],
-      "mensagem": "Times shown to people or agents use the workspace time zone: use timezoneHour, dateTimeInTimezone, dateInTimezone or timezoneWhen from @broto/tipos. The server runs in UTC, and the agent kept repeating the wrong time.",
+      "arquivos": ["packages/engine/*.ts", "apps/server/*.ts", ":!*.test.ts"],
+      "mensagem": "Times shown to people or agents use the workspace time zone: use timezoneHour, dateTimeInTimezone, dateInTimezone or timezoneWhen from @broto/types. The server runs in UTC, and the agent kept repeating the wrong time.",
       "exemplos": {
         "casa": ["d.toLocaleTimeString('pt-BR')", "d.toLocaleDateString()", "d.toLocaleString()"],
         "naoCasa": ["timezoneHour(d, fuso)", "d.toISOString()"]
@@ -146,7 +146,7 @@
         "apps/web/src/*.tsx",
         "apps/web/src/*.ts",
         "apps/server/src/*.ts",
-        "packages/motor/src/*.ts",
+        "packages/engine/src/*.ts",
         "apps/mobile/src/*.ts",
         "apps/mobile/src/*.tsx",
         ":!*.test.ts",
@@ -223,7 +223,7 @@
       "arquivos": ["*", ":(exclude)docs/*", ":(exclude,glob)*.md", ":(exclude)*.LICENSE.md"],
       "mensagem": "Markdown outside docs/ becomes a note nobody maintains. What is a rule becomes a check in broto.json; what is a decision becomes an ADR in docs/adr.",
       "exemplos": {
-        "casa": ["apps/web/NOTAS.md", "packages/motor/src/PLANO.md"],
+        "casa": ["apps/web/NOTAS.md", "packages/engine/src/PLANO.md"],
         "naoCasa": ["README.md", "docs/adr/0001-x.md", "apps/web/src/a.ts", "apps/web/dist/x.LICENSE.md"]
       }
     },
@@ -357,7 +357,7 @@
         "apps/*.tsx",
         "packages/*.ts",
         "packages/*.tsx",
-        ":!packages/mascote/*",
+        ":!packages/mascot/*",
         ":!apps/web/src/primitivas/Broto.tsx",
         ":!apps/mobile/src/ganchos/quadros.quente.ts",
         ":!*.test.ts",
@@ -421,7 +421,7 @@
       "id": "temporaria-de-teste",
       "padrao": "mkdtemp(Sync)?\\(",
       "arquivos": ["*.test.ts", "*.test.tsx"],
-      "mensagem": "A temporary folder in a test only through temporaryFolder('prefixo-') from @broto/tipos/temporary. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
+      "mensagem": "A temporary folder in a test only through temporaryFolder('prefixo-') from @broto/types/temporary. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
       "exemplos": {
         "casa": [
           "const dir = mkdtempSync(join(tmpdir(), 'broto-x-'))",

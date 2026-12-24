@@ -1,4 +1,4 @@
-import { routeAddress } from '../packages/tipos/src/contract'
+import { routeAddress } from '../packages/types/src/contract'
 
 export async function esperaOServidor(o: {
   endereco: string

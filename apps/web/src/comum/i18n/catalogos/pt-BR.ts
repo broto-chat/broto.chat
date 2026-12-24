@@ -1,4 +1,4 @@
-import { typeCatalogs } from '@broto/tipos'
+import { typeCatalogs } from '@broto/types'
 import type { en } from './en'
 import { agente } from './pt-BR/agente'
 import { ajustes } from './pt-BR/ajustes'

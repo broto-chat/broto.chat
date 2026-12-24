@@ -1,4 +1,4 @@
-import type { AiAccount } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { avisa, contaDemo, contasIa, ErroPedido, ws } from '../estado'
 import { exige, type Pedido, type Resposta } from '../servidor'
 

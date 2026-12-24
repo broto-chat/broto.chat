@@ -1,4 +1,4 @@
-import { type Agent as Ag, effectiveAccess, type Run, screenLocale } from '@broto/tipos'
+import { type Agent as Ag, effectiveAccess, type Run, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'

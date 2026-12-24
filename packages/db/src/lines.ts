@@ -67,7 +67,7 @@ import {
   type Workspace,
   type WorkspaceSettings,
   workspacePolicyOf,
-} from '@broto/tipos'
+} from '@broto/types'
 
 export type Line = Record<string, unknown>
 

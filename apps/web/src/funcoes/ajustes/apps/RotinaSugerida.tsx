@@ -1,4 +1,4 @@
-import type { Connection } from '@broto/tipos'
+import type { Connection } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../cliente/api'
 import { vai } from '../../../cliente/rota'

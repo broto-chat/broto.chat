@@ -1,4 +1,4 @@
-import { buildInbox } from '@broto/tipos'
+import { buildInbox } from '@broto/types'
 import { comDescricao } from '../criadores'
 import {
   agentes,

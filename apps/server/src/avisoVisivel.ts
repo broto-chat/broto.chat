@@ -1,4 +1,4 @@
-import type { Approval, Delivery, Id, Notice, Run } from '@broto/tipos'
+import type { Approval, Delivery, Id, Notice, Run } from '@broto/types'
 
 export interface VisaoDoAviso {
   pessoaId: Id

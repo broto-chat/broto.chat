@@ -1,4 +1,4 @@
-import type { Delegation, Effect, InputEventRecord, Step } from '@broto/tipos'
+import type { Delegation, Effect, InputEventRecord, Step } from '@broto/types'
 import { useId, useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'

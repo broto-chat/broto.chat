@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { temporaryFolder } from '@broto/types/temporary'
 import type { Executa } from './loginClaude'
 import { ambienteDoCodex, LoginsCodex, leEnderecoECodigo, leStatusCodex } from './loginCodex'
 

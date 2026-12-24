@@ -1,5 +1,5 @@
-import type { Notice } from '@broto/tipos'
-import { translate } from '@broto/tipos'
+import type { Notice } from '@broto/types'
+import { translate } from '@broto/types'
 import * as Device from 'expo-device'
 import { ouveAvisos } from './aoVivo'
 import { criaCliente, entraComBilhete } from './api'

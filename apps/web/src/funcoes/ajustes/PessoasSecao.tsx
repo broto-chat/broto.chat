@@ -1,4 +1,4 @@
-import { type Invite, type Role, SCOPES, type Scope } from '@broto/tipos'
+import { type Invite, type Role, SCOPES, type Scope } from '@broto/types'
 import { useState } from 'react'
 import { api, type Membro } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

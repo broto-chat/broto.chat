@@ -21,8 +21,8 @@ import type {
   VoiceSituation,
   Workspace,
   WorkspaceSettings,
-} from '@broto/tipos'
-import { translate } from '@broto/tipos'
+} from '@broto/types'
+import { translate } from '@broto/types'
 import {
   type AchadoMensagem,
   type Agendada,

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { PROTOCOL_VERSION } from '@broto/tipos'
+import { PROTOCOL_VERSION } from '@broto/types'
 import { t } from './i18n'
 
 export interface OpcoesAtualiza {

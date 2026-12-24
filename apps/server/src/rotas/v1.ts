@@ -1,4 +1,4 @@
-import type { Agent, Id, Integration } from '@broto/tipos'
+import type { Agent, Id, Integration } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { hashDoToken } from '../auth'

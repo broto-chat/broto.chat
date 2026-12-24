@@ -1,4 +1,4 @@
-import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/tipos'
+import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'

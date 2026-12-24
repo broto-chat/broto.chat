@@ -1,4 +1,4 @@
-import { DEFAULT_LIMITS, limitOf, type PersonLimits, screenLocale } from '@broto/tipos'
+import { DEFAULT_LIMITS, limitOf, type PersonLimits, screenLocale } from '@broto/types'
 import { useCallback, useMemo, useState } from 'react'
 import { api, type UsoEquipe } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

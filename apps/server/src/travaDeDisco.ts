@@ -1,4 +1,4 @@
-import type { WorkspaceLanguage } from '@broto/tipos'
+import type { WorkspaceLanguage } from '@broto/types'
 import { traduzNoIdioma } from './http/idioma'
 
 const GB = 1024 ** 3

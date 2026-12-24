@@ -7,7 +7,7 @@ import {
   type Proposal,
   readableValue,
   changeSummary as resumoGeral,
-} from '@broto/tipos'
+} from '@broto/types'
 import { useState } from 'react'
 import { api } from '../cliente/api'
 import { useEstado } from '../cliente/store'

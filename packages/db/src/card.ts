@@ -1,4 +1,4 @@
-import { type CardOrigin, type Id, type Message, type RecordedCard, validateCard } from '@broto/tipos'
+import { type CardOrigin, type Id, type Message, type RecordedCard, validateCard } from '@broto/types'
 import type { Db } from './index'
 
 export const REJECTED_CARD_NOTICE = 'I could not build the card. Continuing in text only.'

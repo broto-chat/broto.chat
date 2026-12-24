@@ -11,8 +11,8 @@ import {
   type Run,
   TOOL_GROUPS,
   usageSumByPerson,
-} from '@broto/tipos'
-import { next } from '@broto/tipos/cron'
+} from '@broto/types'
+import { next } from '@broto/types/cron'
 import { agente, conversaParaLista, criaExecucao, defineEstado, direta } from './criadores'
 import {
   agentes,

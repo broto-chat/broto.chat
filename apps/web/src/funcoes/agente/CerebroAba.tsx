@@ -1,4 +1,4 @@
-import type { Agent as Ag, AiAccount, Provider } from '@broto/tipos'
+import type { Agent as Ag, AiAccount, Provider } from '@broto/types'
 import { useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import type { ProvedoresComCodex } from '../../cliente/codex'

@@ -1,4 +1,4 @@
-import type { Message } from '@broto/tipos'
+import type { Message } from '@broto/types'
 import { t } from '../../comum/i18n'
 
 export const minha = (m: Message, eu: string) => m.autorTipo === 'person' && m.autorId === eu

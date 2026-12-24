@@ -1,4 +1,4 @@
-import type { WorkspaceSettings } from '@broto/tipos'
+import type { WorkspaceSettings } from '@broto/types'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'
 import { avisa } from '../../primitivas/Avisos'

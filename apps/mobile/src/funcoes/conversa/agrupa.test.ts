@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { Message } from '@broto/tipos'
+import type { Message } from '@broto/types'
 import { agrupa, rotuloDoDia } from './agrupa'
 
 const DIA = 86_400_000

@@ -1,4 +1,4 @@
-import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/tipos'
+import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { recarrega, useEstado } from '../../cliente/store'

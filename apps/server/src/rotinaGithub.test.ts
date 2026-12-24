@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from '
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { type GithubEvent, leEventoGithub } from '@broto/tipos'
-import { temporaryFolder } from '@broto/tipos/temporary'
+import { type GithubEvent, leEventoGithub } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { criaApp } from './app'
 import { criaCifra } from './cifra'
 import { VigiaGithub } from './vigiaGithub'
@@ -141,7 +141,7 @@ describe('routes and trigger', () => {
     etag = 'x1'
     await app.vigiaGithub.passo()
     const antes = banco.runs(ws, { rotinaId: r.id, limite: 10 }).length
-    const ev = await import('@broto/tipos').then((t) =>
+    const ev = await import('@broto/types').then((t) =>
       t.leEventoGithub('PullRequestEvent', pr('201', 11).payload, 'time/app'),
     )
     if (!ev) throw new Error('sem evento')

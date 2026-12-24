@@ -1,3 +1,4 @@
+import { brotoColor } from '@broto/tokens'
 import {
   type Agent,
   BROTO_COLORS,
@@ -9,8 +10,7 @@ import {
   type Provider,
   suggestNames,
   workspacePolicyOf,
-} from '@broto/tipos'
-import { brotoColor } from '@broto/tokens'
+} from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
 import { api, type Provedores } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

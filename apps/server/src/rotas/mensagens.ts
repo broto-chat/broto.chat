@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { caminhoDoAnexo, linhaDeAnexos } from '@broto/motor'
+import { caminhoDoAnexo, linhaDeAnexos } from '@broto/engine'
 import {
   type Agent,
   type Conversation,
@@ -7,7 +7,7 @@ import {
   type ScheduledMessage,
   textMarked,
   whoReplyWithoutMark,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import type { Campos } from '../falha'
 import type { Contexto } from '../http/contexto'

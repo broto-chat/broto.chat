@@ -5,7 +5,7 @@ import {
   READY_SKILLS,
   type Workspace,
   type WorkspaceLanguage,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import {

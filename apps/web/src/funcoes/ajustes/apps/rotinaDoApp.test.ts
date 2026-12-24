@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { quemFaz, rotinaDoApp } from './rotinaDoApp'
 
 test('apps with and without a routine', () => {

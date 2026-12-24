@@ -1,4 +1,4 @@
-import { translate } from '@broto/tipos'
+import { translate } from '@broto/types'
 import { useRef, useState } from 'react'
 import { useSoltaMicrofoneAoSair } from '../ganchos/microfone'
 import { marcaMicrofone } from './microfoneEmUso'

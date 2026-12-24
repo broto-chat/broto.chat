@@ -7,7 +7,7 @@ import {
   type Notice,
   type Person,
   type TeamMember,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context, Env, Hono } from 'hono'
 import { hashSenha } from '../auth'
 import type { Contexto } from '../http/contexto'

@@ -1,5 +1,5 @@
 import type { Db } from '@broto/db'
-import type { Person } from '@broto/tipos'
+import type { Person } from '@broto/types'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 

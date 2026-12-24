@@ -15,7 +15,7 @@ import {
   type TeamRole,
   usageSumByPerson,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Run } from '@broto/tipos'
+import type { Run } from '@broto/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AguardandoRespostas } from './AguardandoRespostas'
 

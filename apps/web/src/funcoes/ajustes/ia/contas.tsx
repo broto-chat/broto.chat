@@ -1,4 +1,4 @@
-import type { AiAccount } from '@broto/tipos'
+import type { AiAccount } from '@broto/types'
 import { t, useT } from '../../../comum/i18n'
 import { Etiqueta, quando } from '../../../primitivas/base'
 

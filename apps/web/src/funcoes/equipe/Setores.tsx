@@ -1,5 +1,5 @@
-import { type Agent, type AutonomyPolicy, type Department, modeName, policySummary } from '@broto/tipos'
 import { agentColor } from '@broto/tokens'
+import { type Agent, type AutonomyPolicy, type Department, modeName, policySummary } from '@broto/types'
 import { type DragEvent, useState } from 'react'
 import { api, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

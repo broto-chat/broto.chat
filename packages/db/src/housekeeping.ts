@@ -7,7 +7,7 @@ import type {
   HousekeepingFinding,
   Id,
   Run,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Db } from './index'
 
 export const HOUSEKEEPING_MIGRATION = `

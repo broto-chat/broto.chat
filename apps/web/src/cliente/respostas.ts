@@ -1,4 +1,4 @@
-import type { Delegation, Effect, InputEventRecord, Run } from '@broto/tipos'
+import type { Delegation, Effect, InputEventRecord, Run } from '@broto/types'
 
 export type CapacidadeLocal = 'bom_com_ferramentas' | 'so_conversa' | 'nao_testado'
 

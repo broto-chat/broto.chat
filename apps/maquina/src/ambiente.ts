@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
-import { safeEnvironment } from '@broto/tipos'
+import { safeEnvironment } from '@broto/types'
 
 export function ambienteDoAgente(o: {
   pasta: string

@@ -1,6 +1,6 @@
 import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
-import type { VoiceSituation, Workspace } from '@broto/tipos'
+import type { VoiceSituation, Workspace } from '@broto/types'
 import type { Contexto } from '../http/contexto'
 import type { Log } from '../observabilidade'
 import { escolheMotorDeVoz, type MotorEscolhido, transcreve } from '../voz'

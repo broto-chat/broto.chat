@@ -1,4 +1,4 @@
-import type { Id, Notice } from '@broto/tipos'
+import type { Id, Notice } from '@broto/types'
 import { streamSSE } from 'hono/streaming'
 import { avisoVisivel, MUDA_VISAO, type VisaoDoAviso } from '../avisoVisivel'
 import type { Contexto } from '../http/contexto'

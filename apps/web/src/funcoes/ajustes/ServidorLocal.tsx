@@ -1,4 +1,4 @@
-import type { ComputerState } from '@broto/tipos'
+import type { ComputerState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'

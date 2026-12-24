@@ -1,4 +1,4 @@
-import { modeName } from '@broto/tipos'
+import { modeName } from '@broto/types'
 import { useState } from 'react'
 import { vai } from '../../cliente/rota'
 import { useEstado } from '../../cliente/store'

@@ -1,4 +1,4 @@
-import { screenLocale, translate } from '@broto/tipos'
+import { screenLocale, translate } from '@broto/types'
 import { Esqueleto } from './Estados'
 
 export type NivelUso = 'livre' | 'ok' | 'perto' | 'no-teto'

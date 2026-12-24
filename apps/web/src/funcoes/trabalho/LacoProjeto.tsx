@@ -1,4 +1,4 @@
-import type { PanelPr, ProjectLoop } from '@broto/tipos'
+import type { PanelPr, ProjectLoop } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
 import { idiomaAtual, useT } from '../../comum/i18n'

@@ -1,4 +1,4 @@
-import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from '@broto/tipos'
+import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

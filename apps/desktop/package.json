@@ -17,6 +17,6 @@
     "electron": "45.7.0"
   },
   "dependencies": {
-    "@broto/tipos": "workspace:*"
+    "@broto/types": "workspace:*"
   }
 }

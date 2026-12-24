@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { caminhoDoAnexo, escopoDoMotor } from '@broto/motor'
+import { caminhoDoAnexo, escopoDoMotor } from '@broto/engine'
 import {
   type Agent,
   type Conversation,
@@ -12,7 +12,7 @@ import {
   REACTION_EMOJIS,
   UNDO_SCOPE_MS,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import { nomeDeAnexo, tipoDeAnexo } from '../http/arquivo'
 import type { Contexto } from '../http/contexto'

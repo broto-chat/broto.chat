@@ -1,4 +1,4 @@
-import { descreve, nomeDeHabilidade } from '@broto/motor'
+import { descreve, nomeDeHabilidade } from '@broto/engine'
 import {
   type ActionCategory,
   BROTO_COLORS,
@@ -12,7 +12,7 @@ import {
   type Routine,
   type SsoSettings,
   type ValueField,
-} from '@broto/tipos'
+} from '@broto/types'
 import { z } from 'zod'
 import { ErroPedido } from './pedido'
 

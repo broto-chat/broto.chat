@@ -10,7 +10,7 @@ import {
   type Run,
   type Step,
   verifyByRules,
-} from '@broto/tipos'
+} from '@broto/types'
 import { agente, criaExecucao, criaMensagem, defineEstado } from './criadores'
 import {
   agora,

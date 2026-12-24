@@ -1,4 +1,4 @@
-import type { Agent, Machine, Workspace } from '@broto/tipos'
+import type { Agent, Machine, Workspace } from '@broto/types'
 import { useState } from 'react'
 import { quando } from '../primitivas/base'
 import { Icone } from '../primitivas/Icone'

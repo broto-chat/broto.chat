@@ -1,4 +1,4 @@
-import type { Agent, Conversation } from '@broto/tipos'
+import type { Agent, Conversation } from '@broto/types'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Redirect, router } from 'expo-router'
 import { useMemo, useState } from 'react'

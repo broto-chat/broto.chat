@@ -1,4 +1,4 @@
-import type { Agent, Department, Invite, ManagementChange, ManagementItem, TeamRole } from '@broto/tipos'
+import type { Agent, Department, Invite, ManagementChange, ManagementItem, TeamRole } from '@broto/types'
 import { agente, criaAgente, criaRotina } from './criadores'
 import {
   agora,

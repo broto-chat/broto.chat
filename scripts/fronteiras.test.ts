@@ -43,11 +43,11 @@ describe('exceptions with an expiry date', () => {
 describe('desktop app preload', () => {
   const preload = 'apps/desktop/src/preload/notch.ts'
 
-  test('imports electron and @broto/tipos', () => {
+  test('imports electron and @broto/types', () => {
     const texto = [
       "import { contextBridge, ipcRenderer } from 'electron'",
-      "import type { Notch } from '@broto/tipos'",
-      "import { voz } from '@broto/tipos/voz'",
+      "import type { Notch } from '@broto/types'",
+      "import { voz } from '@broto/types/voz'",
     ].join('\n')
     expect(verificar(preload, texto)).toEqual([])
   })
@@ -66,7 +66,7 @@ describe('desktop app preload', () => {
       [4, 'node:fs'],
     ])
     expect(verificar(preload, "import { x } from './canais'")[0]?.destino).toContain(
-      'desktop app preload only imports electron and @broto/tipos',
+      'desktop app preload only imports electron and @broto/types',
     )
   })
 
@@ -175,16 +175,16 @@ describe('boundaries between folders of an app', () => {
   })
 
   test('a types domain file does not import the index, in any way', () => {
-    const voz = 'packages/tipos/src/voice.ts'
+    const voz = 'packages/types/src/voice.ts'
     expect(pegos(voz, "import type { Id } from './index'")).toEqual(['dominio-nao-importa-index'])
     expect(pegos(voz, "import type { Id } from '.'")).toEqual(['dominio-nao-importa-index'])
     expect(pegos(voz, "import type { Id } from './id'")).toEqual([])
-    expect(pegos('packages/tipos/src/index.ts', "export * from './voz'")).toEqual([])
+    expect(pegos('packages/types/src/index.ts', "export * from './voz'")).toEqual([])
   })
 
   test('tests are left out, and a package import is not a folder rule', () => {
-    expect(pegos('packages/tipos/src/voz.test.ts', "import { x } from './index'")).toEqual([])
-    expect(pegos('apps/web/src/primitivas/Botao.tsx', "import type { Agente } from '@broto/tipos'")).toEqual(
+    expect(pegos('packages/types/src/voz.test.ts', "import { x } from './index'")).toEqual([])
+    expect(pegos('apps/web/src/primitivas/Botao.tsx', "import type { Agente } from '@broto/types'")).toEqual(
       [],
     )
   })
@@ -218,7 +218,7 @@ describe('boundaries between folders of an app', () => {
 
 describe('packages table', () => {
   test('what is not in the table is forbidden, and a package does not import an app', () => {
-    expect(verificar('packages/tipos/src/a.ts', "import { config } from '@broto/config'")[0]?.destino).toBe(
+    expect(verificar('packages/types/src/a.ts', "import { config } from '@broto/config'")[0]?.destino).toBe(
       'packages/config',
     )
     expect(verificar('packages/db/src/a.ts', "import { x } from '../../../apps/server/src/x'").length).toBe(1)
@@ -226,7 +226,7 @@ describe('packages table', () => {
 
   test('reading package.json is allowed anywhere', () => {
     expect(
-      verificar('packages/tipos/src/a.ts', "import pacote from '../../../apps/web/package.json'"),
+      verificar('packages/types/src/a.ts', "import pacote from '../../../apps/web/package.json'"),
     ).toEqual([])
   })
 
@@ -237,7 +237,7 @@ describe('packages table', () => {
   })
 
   test('finds multi-line imports, dynamic imports and require', () => {
-    const ruim = 'packages/tipos/src/a.ts'
+    const ruim = 'packages/types/src/a.ts'
     expect(verificar(ruim, "} from '@broto/db'").length).toBe(1)
     expect(verificar(ruim, "const m = await import('@broto/db')").length).toBe(1)
     expect(verificar(ruim, "const m = require('@broto/db')").length).toBe(1)

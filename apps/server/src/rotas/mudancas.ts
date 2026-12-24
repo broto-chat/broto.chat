@@ -5,8 +5,8 @@ import {
   desfaz,
   type GanchosGestao,
   permissaoParaDesfazer,
-} from '@broto/motor'
-import type { Notice, Proposal, Workspace } from '@broto/tipos'
+} from '@broto/engine'
+import type { Notice, Proposal, Workspace } from '@broto/types'
 import { Falha } from '../falha'
 import type { Contexto } from '../http/contexto'
 import { ErroPedido } from '../http/pedido'

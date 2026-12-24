@@ -1,4 +1,4 @@
-import type { Agent } from '@broto/tipos'
+import type { Agent } from '@broto/types'
 import { type DragEvent, useCallback, useRef, useState } from 'react'
 import { api, type MapaEquipe, type RotinaD } from '../../cliente/api'
 import { vai } from '../../cliente/rota'

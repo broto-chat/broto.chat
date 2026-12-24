@@ -2,7 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const DESTINO = join(import.meta.dir, '..', 'packages/mascote/src/engine')
+export const DESTINO = join(import.meta.dir, '..', 'packages/mascot/src/engine')
 
 export function arquivosDoMotor(pasta: string): string[] {
   return readdirSync(join(pasta, 'src/motor'))

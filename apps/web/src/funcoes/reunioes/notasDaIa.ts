@@ -1,4 +1,4 @@
-import type { MeetingSnippet } from '@broto/tipos'
+import type { MeetingSnippet } from '@broto/types'
 
 export type Origem = 'pessoa' | 'ia'
 

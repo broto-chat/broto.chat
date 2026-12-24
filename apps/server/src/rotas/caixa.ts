@@ -1,5 +1,5 @@
 import { VERSION } from '@broto/config'
-import { lerLaco } from '@broto/motor'
+import { lerLaco } from '@broto/engine'
 import {
   buildInbox,
   buildLoop,
@@ -12,7 +12,7 @@ import {
   type Run,
   requestDestination,
   type Workspace,
-} from '@broto/tipos'
+} from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import type { Contexto } from '../http/contexto'

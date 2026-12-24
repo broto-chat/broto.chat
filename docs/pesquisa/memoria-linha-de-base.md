@@ -1,6 +1,6 @@
 # Memory: evaluation baseline (2026-12-12, #676)
 
-Fixed set in `packages/motor/src/evaluation/memory` (33 memories, 36 questions: 28 with an answer, 5 with a replaced fact, 8 with no answer). It runs in `bun test`, with no network. Hybrid search uses fake vectors (bag of words). Memories are in write order, the newest last; for a replaced fact, the new version comes after the old one. A question with no answer expects no id: nothing should pass the cutoff.
+Fixed set in `packages/engine/src/evaluation/memory` (33 memories, 36 questions: 28 with an answer, 5 with a replaced fact, 8 with no answer). It runs in `bun test`, with no network. Hybrid search uses fake vectors (bag of words). Memories are in write order, the newest last; for a replaced fact, the new version comes after the old one. A question with no answer expects no id: nothing should pass the cutoff.
 
 | search | hit at the top | within the first 5 | new above old (replaced fact) |
 | --- | --- | --- | --- |

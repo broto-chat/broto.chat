@@ -4,15 +4,15 @@
     "apps/broto/src/main.ts": 12,
     "apps/desktop/scripts/empacota.ts": 6,
     "apps/desktop/scripts/notarizaMac.ts": 1,
-    "apps/desktop/src/principal/computador/computador.ts": 3,
-    "apps/desktop/src/principal/inicio/main.ts": 1,
-    "apps/desktop/src/principal/servidor/alcance.ts": 1,
-    "apps/desktop/src/principal/servidor/servidorLocal.ts": 4,
-    "apps/maquina/src/ambiente.ts": 1,
-    "apps/maquina/src/computador.ts": 5,
+    "apps/desktop/src/main/computer/computer.ts": 3,
+    "apps/desktop/src/main/server/localServer.ts": 4,
+    "apps/desktop/src/main/server/scope.ts": 1,
+    "apps/desktop/src/main/start/main.ts": 1,
+    "apps/maquina/src/computer.ts": 5,
+    "apps/maquina/src/environment.ts": 1,
     "apps/maquina/src/main.ts": 4,
-    "apps/maquina/src/retratos.ts": 3,
-    "apps/maquina/src/tela.ts": 2,
+    "apps/maquina/src/portraits.ts": 3,
+    "apps/maquina/src/screen.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
     "packages/engine/src/providers/claudeCode.ts": 2,
@@ -60,7 +60,7 @@
   },
   "nome-antigo-do-repositorio": {},
   "timer-zero": {
-    "apps/desktop/src/principal/notch/notchEventos.test.ts": 1
+    "apps/desktop/src/main/notch/notchEvents.test.ts": 1
   },
   "console-solto": {},
   "checagem-desligada": {
@@ -147,7 +147,7 @@
   },
   "alocacao-no-quadro": {},
   "arquivo-grande": {
-    "apps/desktop/src/principal/inicio/main.ts": 1135,
+    "apps/desktop/src/main/start/main.ts": 1135,
     "packages/db/src/migrations.ts": 1039,
     "packages/mascot/src/engine/reactions.ts": 997
   },

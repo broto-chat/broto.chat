@@ -83,13 +83,8 @@ export class Recordings extends BaseDatabase {
 
   proposeSkill(
     this: Db,
-    d: {
-      workspaceId: Id
-      nome: string
-      titulo: string
-      descricao: string
-      instrucao: string
-    },
+    d: Pick<Skill, 'workspaceId' | 'nome' | 'titulo' | 'descricao' | 'instrucao'> &
+      Partial<Pick<Skill, 'agenteId' | 'origem'>>,
   ) {
     let id = ''
     this.sql.transaction(() => {

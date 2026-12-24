@@ -1,29 +1,29 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-const pede =
-  (canal: string) =>
+const request =
+  (channel: string) =>
   (...args: unknown[]) =>
-    ipcRenderer.invoke(`broto:pc:${canal}`, ...args)
+    ipcRenderer.invoke(`broto:pc:${channel}`, ...args)
 
-function expoeInicio() {
+function exposeStart() {
   contextBridge.exposeInMainWorld('brotoInicio', {
     plataforma: process.platform,
     info: () => ipcRenderer.invoke('broto:inicio:info'),
-    comando: (jeito: string, dominio: string) => ipcRenderer.invoke('broto:inicio:comando', jeito, dominio),
+    comando: (way: string, domain: string) => ipcRenderer.invoke('broto:inicio:comando', way, domain),
     usaAqui: () => ipcRenderer.invoke('broto:inicio:local'),
-    entra: (endereco: string) => ipcRenderer.invoke('broto:inicio:entra', endereco),
+    entra: (address: string) => ipcRenderer.invoke('broto:inicio:entra', address),
     nuvem: () => ipcRenderer.invoke('broto:inicio:nuvem'),
     nuvemAberta: () => ipcRenderer.invoke('broto:inicio:nuvem-aberta'),
     procura: () => ipcRenderer.invoke('broto:inicio:procura'),
     copia: (t: string) => ipcRenderer.invoke('broto:inicio:copia', t),
     abreLink: (url: string) => ipcRenderer.invoke('broto:inicio:link', url),
-    progresso: (f: (passo: string) => void) => {
+    progresso: (f: (step: string) => void) => {
       ipcRenderer.on('broto:inicio:progresso', (_e, p: string) => f(p))
     },
   })
 }
 
-function expoeApp() {
+function exposeApp() {
   contextBridge.exposeInMainWorld('brotoApp', {
     plataforma: process.platform,
     marca: (n: number) => ipcRenderer.send('broto:marca', n),
@@ -31,8 +31,8 @@ function expoeApp() {
       estado: (e: unknown) => ipcRenderer.send('broto:reuniao:estado', e),
     },
     servidor: {
-      lista: pede('servidores') as () => Promise<{ atual: string | null; lista: string[] }>,
-      troca: pede('troca-servidor') as (alvo: string) => Promise<{ ok: boolean; erro?: string }>,
+      lista: request('servidores') as () => Promise<{ atual: string | null; lista: string[] }>,
+      troca: request('troca-servidor') as (target: string) => Promise<{ ok: boolean; erro?: string }>,
     },
     som: {
       comeca: () => ipcRenderer.invoke('broto:som:comeca') as Promise<boolean>,
@@ -49,31 +49,31 @@ function expoeApp() {
       },
     },
     entradaLocal: {
-      bilhete: pede('entrada-local-bilhete') as () => Promise<string | null>,
+      bilhete: request('entrada-local-bilhete') as () => Promise<string | null>,
     },
     computador: {
-      estado: pede('estado'),
+      estado: request('estado'),
       ouve: (f: () => void) => {
         const h = () => f()
         ipcRenderer.on('broto:pc:mudou', h)
         return () => ipcRenderer.removeListener('broto:pc:mudou', h)
       },
-      pedePermissao: pede('permissao'),
-      abreAjustesDoSistema: pede('ajustes-sistema'),
-      muda: pede('muda'),
-      alcance: pede('alcance'),
-      copiaAgora: pede('copia'),
-      restaura: pede('restaura'),
-      escolheOutraPasta: pede('outra-pasta'),
-      procuraAtualizacao: pede('procura-atualizacao'),
-      atualizaAgora: pede('atualiza'),
-      tentaAtualizacaoDeNovo: pede('tenta-de-novo'),
-      reinicia: pede('reinicia'),
-      ligaMaquina: pede('liga-maquina'),
-      esqueceMaquina: pede('esquece-maquina'),
-      paraTodas: pede('para-todas'),
-      trocaModo: pede('troca-modo'),
-      abre: pede('abre'),
+      pedePermissao: request('permissao'),
+      abreAjustesDoSistema: request('ajustes-sistema'),
+      muda: request('muda'),
+      alcance: request('alcance'),
+      copiaAgora: request('copia'),
+      restaura: request('restaura'),
+      escolheOutraPasta: request('outra-pasta'),
+      procuraAtualizacao: request('procura-atualizacao'),
+      atualizaAgora: request('atualiza'),
+      tentaAtualizacaoDeNovo: request('tenta-de-novo'),
+      reinicia: request('reinicia'),
+      ligaMaquina: request('liga-maquina'),
+      esqueceMaquina: request('esquece-maquina'),
+      paraTodas: request('para-todas'),
+      trocaModo: request('troca-modo'),
+      abre: request('abre'),
     },
   })
 
@@ -82,5 +82,5 @@ function expoeApp() {
   })
 }
 
-if (window.location.protocol === 'file:') expoeInicio()
-else expoeApp()
+if (window.location.protocol === 'file:') exposeStart()
+else exposeApp()

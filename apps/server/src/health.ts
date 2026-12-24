@@ -1,7 +1,14 @@
 import { statfsSync } from 'node:fs'
-import { localAddress } from '@broto/config'
+import { type Config, localAddress, VERSION } from '@broto/config'
 import type { Db } from '@broto/db'
-import type { HealthLine, HealthState, InboxHealthServer, Machine, WorkspaceLanguage } from '@broto/types'
+import type {
+  HealthLine,
+  HealthState,
+  InboxHealthServer,
+  Machine,
+  Workspace,
+  WorkspaceLanguage,
+} from '@broto/types'
 import { compareSemver } from '@broto/types/versions'
 import { translateInLanguage } from './http/language'
 
@@ -207,3 +214,24 @@ export function buildHealth(e: HealthInput, language: WorkspaceLanguage = 'en'):
 
   return { geradoEm: e.agora, estado: pior(lines), linhas: lines }
 }
+
+export const workspaceHealth = (
+  db: Db,
+  cfg: Config,
+  disk: typeof readDisk | undefined,
+  ws: Workspace,
+  language: WorkspaceLanguage = 'en',
+): InboxHealthServer =>
+  buildHealth(
+    {
+      versao: VERSION,
+      canal: cfg.CANAL,
+      publicUrl: cfg.PUBLIC_URL,
+      versaoRegistrada: db.serverState<VersionState>('versao')?.valor ?? null,
+      copia: db.serverState<LastCopy>('copia')?.valor ?? null,
+      disco: disk?.(cfg.DATA_DIR) ?? null,
+      maquinas: db.machines(ws.id),
+      agora: Date.now(),
+    },
+    language,
+  )

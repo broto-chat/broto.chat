@@ -49,20 +49,26 @@ export function readGithubLink(text: string): GithubLink | null {
   repo = repo?.replace(/\.git$/, '')
   if (!owner || !repo || !GH_NAME.test(owner) || !GH_NAME.test(repo)) return null
   if (ref && !/^[\w./-]{1,200}$/.test(ref)) return null
+  if (ref.split('/').some((p) => p === '..' || p === '.')) return null
   if (rest.some((p) => p.split(/[/\\]/).some((q) => q === '..' || q === '.'))) return null
   return { dono: owner, repo, ref, caminho: rest.join('/') }
 }
 
 export interface FoundSkill extends ReadSkill {
   caminho: string
+  texto: string
   anexos: SkillAttachment[]
 }
 
+export type ChosenFiles = ReadonlyMap<string, ReadonlySet<string>>
+
 export interface Findings {
+  repositorio: string
   fonte: string
   skills: FoundSkill[]
   falhas: { caminho: string; motivo: string }[]
   cortadas: number
+  sha: string
 }
 
 type Search = typeof fetch
@@ -190,6 +196,7 @@ export async function findSkills(
   link: GithubLink,
   search: Search = fetch,
   token: string | null = null,
+  only?: ChosenFiles,
 ): Promise<Findings> {
   const base = `${link.dono}/${link.repo}`
   let ref = link.ref
@@ -199,9 +206,10 @@ export async function findSkills(
     }
     ref = typeof info.default_branch === 'string' ? info.default_branch : 'main'
   }
+  const sha = await commitOf(search, base, ref, token)
   const file = /\.md$/i.test(link.caminho)
-  const blobs = await treeOf(search, base, ref, token).catch((error) => {
-    if (file) return []
+  const { blobs, truncated } = await treeOf(search, base, sha, token).catch((error) => {
+    if (file) return { blobs: [], truncated: false }
     throw error
   })
   const inside = link.caminho ? `${link.caminho.replace(/\/$/, '')}/` : ''
@@ -212,48 +220,95 @@ export async function findSkills(
         .filter((p) => (!inside || p.startsWith(inside)) && /(^|\/)SKILL\.md$/i.test(p))
         .sort()
   const source = `github.com/${base}${link.caminho ? `/${link.caminho}` : ''}`
-  if (paths.length === 0) return { fonte: source, skills: [], falhas: [], cortadas: 0 }
-  const cut = Math.max(0, paths.length - MAX_SKILLS_PER_LINK)
+  const failures: Findings['falhas'] = truncated
+    ? [
+        {
+          caminho: link.caminho || base,
+          motivo: 'GitHub cut the file list short: some skills may be missing',
+        },
+      ]
+    : []
+  const listed = paths.slice(0, MAX_SKILLS_PER_LINK)
+  const wanted = only ? listed.filter((p) => only.has(p)) : listed
+  if (wanted.length === 0)
+    return { repositorio: base, fonte: source, skills: [], falhas: failures, cortadas: 0, sha }
+  const cut = only ? 0 : Math.max(0, paths.length - MAX_SKILLS_PER_LINK)
   const folders = blobs.filter((b) => /(^|\/)SKILL\.md$/i.test(b.caminho)).map((b) => folderOf(b.caminho))
   const skills: FoundSkill[] = []
-  const failures: Findings['falhas'] = []
   const rawText = (path: string, max?: number) =>
-    request(search, `${RAW}/${enc(base)}/${enc(ref)}/${enc(path)}`, 'texto', token, max) as Promise<string>
-  let readings = 0
-  for (const path of paths.slice(0, MAX_SKILLS_PER_LINK)) {
+    request(search, `${RAW}/${enc(base)}/${sha}/${enc(path)}`, 'texto', token, max) as Promise<string>
+  const allowed = attachmentsWithinLimits(listed, blobs, folders)
+  for (const path of wanted) {
     try {
-      const parsed = ofSkillMd(await rawText(path))
+      const text = await rawText(path)
+      const parsed = ofSkillMd(text)
       const folder = folderOf(path)
+      const chosen = only?.get(path)
       const loaded: SkillAttachment[] = []
-      for (const b of blobs) {
-        const relative = b.caminho.slice(folder.length)
-        if (!b.caminho.startsWith(folder) || b.caminho === path || !acceptedAttachment(relative)) continue
-        if (folders.some((o) => o !== folder && o.startsWith(folder) && b.caminho.startsWith(o))) continue
-        if (b.tamanho > ATTACHMENT_LIMITS.bytes || readings >= MAX_ATTACHMENTS_PER_LINK) {
-          failures.push({
-            caminho: b.caminho,
-            motivo: 'left out: too large or past the link limit',
-          })
+      for (const { blob, read } of allowed.get(path) ?? []) {
+        if (chosen && !chosen.has(blob.slice(folder.length))) continue
+        if (!read) {
+          failures.push({ caminho: blob, motivo: 'left out: too large or past the link limit' })
           continue
         }
-        readings++
         try {
-          loaded.push({ caminho: relative, conteudo: await rawText(b.caminho, ATTACHMENT_LIMITS.bytes) })
+          loaded.push({
+            caminho: blob.slice(folder.length),
+            conteudo: await rawText(blob, ATTACHMENT_LIMITS.bytes),
+          })
         } catch (error) {
-          failures.push({ caminho: b.caminho, motivo: (error as Error).message })
+          failures.push({ caminho: blob, motivo: (error as Error).message })
         }
       }
       const { aceitos, fora } = filterAttachments(loaded)
       for (const f of fora) failures.push({ caminho: folder + f.caminho, motivo: f.motivo })
-      skills.push({ ...parsed, caminho: path, anexos: aceitos })
+      skills.push({ ...parsed, caminho: path, texto: text, anexos: aceitos })
     } catch (error) {
       failures.push({ caminho: path, motivo: (error as Error).message })
     }
   }
-  return { fonte: source, skills, falhas: failures, cortadas: cut }
+  return { repositorio: base, fonte: source, skills, falhas: failures, cortadas: cut, sha }
 }
 
 const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1)
+
+function attachmentsWithinLimits(
+  listed: string[],
+  blobs: { caminho: string; tamanho: number }[],
+  folders: string[],
+) {
+  const allowed = new Map<string, { blob: string; read: boolean }[]>()
+  let readings = 0
+  for (const path of listed) {
+    const folder = folderOf(path)
+    const nested = folders.filter((o) => o !== folder && o.startsWith(folder))
+    const own = blobs.filter(
+      (b) =>
+        b.caminho.startsWith(folder) &&
+        b.caminho !== path &&
+        acceptedAttachment(b.caminho.slice(folder.length)) &&
+        !nested.some((o) => b.caminho.startsWith(o)),
+    )
+    allowed.set(
+      path,
+      own.map((b) => {
+        const read = b.tamanho <= ATTACHMENT_LIMITS.bytes && readings < MAX_ATTACHMENTS_PER_LINK
+        if (read) readings++
+        return { blob: b.caminho, read }
+      }),
+    )
+  }
+  return allowed
+}
+
+async function commitOf(search: Search, base: string, ref: string, token: string | null) {
+  const commit = (await request(search, `${API}/repos/${enc(base)}/commits/${enc(ref)}`, 'json', token)) as {
+    sha?: unknown
+  }
+  if (typeof commit.sha !== 'string' || !/^[0-9a-f]{40}$/.test(commit.sha))
+    throw new Error('GitHub did not say which commit this is')
+  return commit.sha
+}
 
 async function treeOf(search: Search, base: string, ref: string, token: string | null) {
   const tree = (await request(
@@ -261,10 +316,11 @@ async function treeOf(search: Search, base: string, ref: string, token: string |
     `${API}/repos/${enc(base)}/git/trees/${enc(ref)}?recursive=1`,
     'json',
     token,
-  )) as { tree?: { path?: unknown; type?: unknown; size?: unknown }[] }
-  return (tree.tree ?? [])
+  )) as { tree?: { path?: unknown; type?: unknown; size?: unknown }[]; truncated?: unknown }
+  const blobs = (tree.tree ?? [])
     .filter((n) => n.type === 'blob' && typeof n.path === 'string')
     .map((n) => ({ caminho: n.path as string, tamanho: typeof n.size === 'number' ? n.size : 0 }))
+  return { blobs, truncated: tree.truncated === true }
 }
 
 export async function withTokenIfNeeded<T>(

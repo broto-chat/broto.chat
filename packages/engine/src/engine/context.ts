@@ -27,6 +27,7 @@ import { anthropic } from '../providers/anthropic'
 import { cliProvider, cliText } from '../providers/clis'
 import { demo } from '../providers/demo'
 import { openai } from '../providers/openai'
+import { isFromOpenAi } from '../providers/openaiResponses'
 import type { NetworkOptions } from '../safeDestination'
 import { teamRules } from '../teamRules'
 import { BaseEngine } from './base'
@@ -106,6 +107,8 @@ export function oServerOThatHas(has: (program: string) => boolean = (p) => Boole
   ].join(' ')
 }
 
+export { isFromOpenAi }
+
 export abstract class ContextEngine extends BaseEngine {
   provider(agent: Agent, onUseAccount?: (accountId: Id) => void): Provider {
     if (this.o.provedorDe) return this.o.provedorDe(agent)
@@ -123,6 +126,7 @@ export abstract class ContextEngine extends BaseEngine {
         return providerWithAccounts(agent, this.o.contas, (c) => anthropic(c.chave), old, onUseAccount)
       }
       case 'openai': {
+        const idioma = this.timeLanguage(null, agent)
         const ofVault = this.o.chave(ws, 'OPENAI_BASE_URL')
         const base = ofVault ?? this.o.openaiBase ?? 'https://api.openai.com/v1'
         const ofRealVault = ofVault !== undefined && ofVault !== this.o.openaiBase ? ofVault : undefined
@@ -132,7 +136,7 @@ export abstract class ContextEngine extends BaseEngine {
         const old = () => {
           const k = this.o.chave(ws, 'OPENAI_API_KEY')
           if (!k && isFromOpenAi(base)) throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
-          return openai(base, k, oldNetwork ? { rede: oldNetwork } : {})
+          return openai(base, k, { idioma, ...(oldNetwork ? { rede: oldNetwork } : {}) })
         }
         if (!this.o.contas) return old()
         return providerWithAccounts(
@@ -140,8 +144,8 @@ export abstract class ContextEngine extends BaseEngine {
           this.o.contas,
           (c) =>
             c.enderecoBase && this.o.redeContasIa
-              ? openai(c.enderecoBase, c.chave, { rede: this.o.redeContasIa(c.enderecoBase) })
-              : openai(c.enderecoBase ?? base, c.chave),
+              ? openai(c.enderecoBase, c.chave, { idioma, rede: this.o.redeContasIa(c.enderecoBase) })
+              : openai(c.enderecoBase ?? base, c.chave, { idioma }),
           old,
           onUseAccount,
         )
@@ -549,14 +553,4 @@ export function attachmentLine(parts: Part[]) {
       : `${base}, voice message of ${sec}s without a transcript: say you could not listen to it and ask for it in writing`
   }
   return [`[Attachments in your folder: ${as.map(um).join('; ')}]`, deliveryLine].filter(Boolean).join('\n')
-}
-
-export function isFromOpenAi(base: string) {
-  let host: string
-  try {
-    host = new URL(base).hostname
-  } catch {
-    return false
-  }
-  return host === 'openai.com' || host.endsWith('.openai.com')
 }

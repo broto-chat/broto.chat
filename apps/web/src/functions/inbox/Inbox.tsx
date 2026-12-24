@@ -12,6 +12,7 @@ import { IN_INBOX } from '../../common/inboxCount'
 import { useEvent } from '../../hooks/event'
 import { useLoad } from '../../hooks/load'
 import { usePreference } from '../../hooks/preference'
+import { useWhenChange } from '../../hooks/whenChange'
 import { ApproveButton, type HowApproved } from '../../primitives/ApproveButton'
 import { Broto } from '../../primitives/Broto'
 import { baseHour, duration, initial } from '../../primitives/base'
@@ -24,6 +25,7 @@ import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
 import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
+import { createShortcut } from './shortcut'
 import { has, timeShort } from './teamPackage'
 
 const DAY = 86_400_000
@@ -263,16 +265,18 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
     }
   }
   const vault = approval?.ferramenta === 'cofre_pedir'
+  const [shortcut] = useState(() => createShortcut())
+  const target = teclado && approval && !vault ? `${approval.id}:${approval.versao}` : null
+  useWhenChange([target], () => shortcut.aim(target))
   useEvent(
     'janela',
     'keydown',
     (e) => {
       if (typing(e) || busy || !approval) return
-      const key = e.key.toLowerCase()
-      if (key === 'a' && !approval.irreversivel) decide('approved', { metodo: 'tap' })
-      else if (key === 'r') decide('declined')
+      const decision = shortcut.decision(e, Boolean(approval.irreversivel))
+      if (decision) decide(decision, decision === 'approved' ? { metodo: 'tap' } : undefined)
     },
-    { ligado: Boolean(teclado) && !vault },
+    { ligado: target !== null },
   )
   if (approval && vault) return <FormSecret aprovacao={approval} compacto />
   const recusar = (

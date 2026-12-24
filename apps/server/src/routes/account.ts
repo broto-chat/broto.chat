@@ -40,6 +40,7 @@ import {
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
 import { urlInsegura } from '../safeUrl'
 import { domainWorkspaces } from '../ssoRoutes'
+import { switchTeamLanguage } from '../teamLanguageSwitch'
 
 export function accountRoutes({
   app,
@@ -209,6 +210,7 @@ export function accountRoutes({
         idioma: z.enum(['pt-BR', 'en', 'es']).optional(),
       }),
     )
+    if (b.idioma) switchTeamLanguage(db, p, b.idioma)
     return c.json(db.updatePerson(p.id, b))
   })
 

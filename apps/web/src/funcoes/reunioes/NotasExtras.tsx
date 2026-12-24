@@ -8,7 +8,7 @@ import {
 } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { avisa } from '../../primitivas/Avisos'
@@ -60,7 +60,7 @@ function VirarTarefa({
   const { t } = useT()
   const [virando, setVirando] = useState(false)
   return a.tarefaId ? (
-    <button type="button" className="link-botao virar-tarefa" onClick={() => vai(`/w/${ws}/trabalho`)}>
+    <button type="button" className="link-botao virar-tarefa" onClick={() => go(`/w/${ws}/trabalho`)}>
       {t('meetings.actions.seeTask')}
     </button>
   ) : (

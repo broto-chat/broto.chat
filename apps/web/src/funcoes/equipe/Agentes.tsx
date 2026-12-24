@@ -1,12 +1,12 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
+import { MODELS } from '../../comum/agentModels'
+import { agentSituation } from '../../comum/agentSituation'
 import { useT } from '../../comum/i18n'
-import { MODELOS } from '../../comum/modelosDeAgente'
-import { pedidosPorAgente } from '../../comum/pedidos'
-import { situacaoDoAgente } from '../../comum/situacaoDoAgente'
-import { estaTrabalhando, nomePessoa } from '../../comum/time'
+import { requestsByAgent } from '../../comum/requests'
+import { isWorking, personName } from '../../comum/team'
 import { Broto } from '../../primitivas/Broto'
 import { Icone } from '../../primitivas/Icone'
 import { Menu } from '../../primitivas/Menu'
@@ -20,7 +20,7 @@ export function useSituacoes() {
   const painel = useEstado((e) => e.painel)
   const caixa = useEstado((e) => e.caixa)
   const execucoes = useEstado((e) => e.execucoes)
-  const pedidos = pedidosPorAgente(caixa?.itens, painel?.aprovacoes ?? [])
+  const pedidos = requestsByAgent(caixa?.itens, painel?.aprovacoes ?? [])
   const espera = (a: Agent) => {
     const p = pedidos.get(a.id)
     return !a.pausado && !!p && p !== 'falha'
@@ -29,7 +29,7 @@ export function useSituacoes() {
     pedidos,
     espera,
     de: (a: Agent) =>
-      situacaoDoAgente(
+      agentSituation(
         a,
         pedidos.get(a.id),
         Object.values(execucoes).find((e) => e.agenteId === a.id && e.estado === 'running')?.titulo,
@@ -37,7 +37,7 @@ export function useSituacoes() {
     peso: (a: Agent) =>
       espera(a)
         ? 0
-        : estaTrabalhando(a)
+        : isWorking(a)
           ? 1
           : pedidos.get(a.id) === 'falha' || a.estado === 'failed'
             ? 2
@@ -73,7 +73,7 @@ export function Agentes({
   const termo = busca.trim().toLowerCase()
   const testes: Record<Filtro, (a: Agent) => boolean> = {
     todos: () => true,
-    trabalhando: estaTrabalhando,
+    trabalhando: isWorking,
     esperando: situacoes.espera,
   }
   const agentes = painel.agentes
@@ -85,7 +85,7 @@ export function Agentes({
         !termo ||
         a.nome.toLowerCase().includes(termo) ||
         a.funcao.toLowerCase().includes(termo) ||
-        (nomePessoa(painel, a.responsavelId) ?? '').toLowerCase().includes(termo),
+        (personName(painel, a.responsavelId) ?? '').toLowerCase().includes(termo),
     )
   const marcado = (sim: boolean) => (sim ? 'feito' : 'x')
 
@@ -192,12 +192,12 @@ function SemAgentes({ novoAgente, podeCriar }: { novoAgente: () => void; podeCri
             </button>
             <span className="tm-vazio-ou">{t('team.empty.ready')}</span>
             <div className="tm-fichas">
-              {MODELOS.filter((m) => m.id !== 'zero').map((m) => (
+              {MODELS.filter((m) => m.id !== 'zero').map((m) => (
                 <button
                   key={m.id}
                   type="button"
                   className="tm-ficha"
-                  onClick={() => vai(`/w/${ws}/novo/${m.id}`)}
+                  onClick={() => go(`/w/${ws}/novo/${m.id}`)}
                 >
                   <Broto cor={m.cor} tamanho={28} />
                   {m.funcao ? t(m.funcao) : ''}

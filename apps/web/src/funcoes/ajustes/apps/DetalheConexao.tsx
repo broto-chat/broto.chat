@@ -1,7 +1,7 @@
 import type { Access } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../cliente/api'
-import { vai } from '../../../cliente/rota'
+import { go } from '../../../cliente/route'
 import { useEstado } from '../../../cliente/store'
 import { useT } from '../../../comum/i18n'
 import { avisa } from '../../../primitivas/Avisos'
@@ -170,7 +170,7 @@ export function DetalheConexao({ id, voltar }: { id: string; voltar: () => void 
       {c.autenticacao === 'github-app' && (
         <p className="discreto pequeno">
           {t('settings.apps.detail.usesGithubApp')}{' '}
-          <button type="button" className="link-botao" onClick={() => vai(`/w/${ws}/ajustes/apps/github`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/apps/github`)}>
             {t('settings.apps.detail.manageApp')}
           </button>
         </p>

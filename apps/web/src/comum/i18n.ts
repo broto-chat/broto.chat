@@ -6,42 +6,42 @@ import {
   screenLanguage,
   type WorkspaceLanguage,
 } from '@broto/types'
-import { pega, useEstado } from '../cliente/store'
-import { en } from './i18n/catalogos/en'
-import { ptBR } from './i18n/catalogos/pt-BR'
+import { current, useEstado } from '../cliente/store'
+import { en } from './i18n/catalogs/en'
+import { ptBR } from './i18n/catalogs/pt-BR'
 
-export type Chave = keyof typeof en
+export type Key = keyof typeof en
 
-const tradutores = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<Chave>>>()
+const translators = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<Key>>>()
 
-function tradutorDe(idioma: WorkspaceLanguage) {
-  let t = tradutores.get(idioma)
+function translatorOf(language: WorkspaceLanguage) {
+  let t = translators.get(language)
   if (!t) {
-    t = createTranslator<Chave>({ en, 'pt-BR': ptBR }, idioma)
-    tradutores.set(idioma, t)
+    t = createTranslator<Key>({ en, 'pt-BR': ptBR }, language)
+    translators.set(language, t)
   }
   return t
 }
 
-const doNavegador = (): WorkspaceLanguage =>
+const ofBrowser = (): WorkspaceLanguage =>
   screenFirstLanguage(typeof navigator === 'undefined' ? [] : (navigator.languages ?? []))
 
-const escolhido = (idioma: WorkspaceLanguage | undefined): WorkspaceLanguage =>
-  idioma ? screenLanguage(idioma) : doNavegador()
+const chosen = (language: WorkspaceLanguage | undefined): WorkspaceLanguage =>
+  language ? screenLanguage(language) : ofBrowser()
 
-export const idiomaAtual = (): WorkspaceLanguage => escolhido(pega().conta?.pessoa?.idioma)
+export const currentLanguage = (): WorkspaceLanguage => chosen(current().conta?.pessoa?.idioma)
 
-export function t(chave: Chave, parametros?: Parameters) {
-  return tradutorDe(idiomaAtual()).t(chave, parametros)
+export function t(key: Key, parameters?: Parameters) {
+  return translatorOf(currentLanguage()).t(key, parameters)
 }
 
-export function plural(chave: string, n: number, parametros?: Parameters) {
-  return tradutorDe(idiomaAtual()).plural(chave, n, parametros)
+export function plural(key: string, n: number, parameters?: Parameters) {
+  return translatorOf(currentLanguage()).plural(key, n, parameters)
 }
 
-registerTranslator({ t: (chave, parametros) => t(chave as Chave, parametros), plural, idioma: idiomaAtual })
+registerTranslator({ t: (key, parameters) => t(key as Key, parameters), plural, idioma: currentLanguage })
 
 export function useT() {
-  const idioma = useEstado((e) => e.conta?.pessoa?.idioma)
-  return tradutorDe(escolhido(idioma))
+  const language = useEstado((e) => e.conta?.pessoa?.idioma)
+  return translatorOf(chosen(language))
 }

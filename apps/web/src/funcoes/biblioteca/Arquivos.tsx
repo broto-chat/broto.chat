@@ -2,7 +2,7 @@ import type { Delivery } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../cliente/api'
 import { useEstado } from '../../cliente/store'
-import { type Chave, useT } from '../../comum/i18n'
+import { type Key, useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { Broto } from '../../primitivas/Broto'
 import { quando, Vazio } from '../../primitivas/base'
@@ -12,7 +12,7 @@ import { opcoesAgentes } from '../../primitivas/opcoes'
 import { AcoesDaPagina } from '../../primitivas/Pagina'
 import { PreviaArquivo } from './PreviaArquivo'
 
-const TIPOS_ARQUIVO: [string, Chave][] = [
+const TIPOS_ARQUIVO: [string, Key][] = [
   ['todos', 'library.type.all'],
   ['documento', 'library.type.document'],
   ['planilha', 'library.type.spreadsheet'],

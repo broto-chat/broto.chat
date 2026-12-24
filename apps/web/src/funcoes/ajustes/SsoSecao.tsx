@@ -2,7 +2,7 @@ import type { SsoSettings } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../cliente/api'
-import { recarrega, useEstado } from '../../cliente/store'
+import { reload, useEstado } from '../../cliente/store'
 import { useT } from '../../comum/i18n'
 import { useCarrega } from '../../ganchos/carga'
 import { useQuandoMuda } from '../../ganchos/quandoMuda'
@@ -71,7 +71,7 @@ export function SsoSecao() {
         setSegredo('')
       }
       await api.ajusta(ws, { ajustes: { sso: s } })
-      await recarrega()
+      await reload()
       setSalvo(true)
     } catch (x) {
       setErro((x as Error).message)

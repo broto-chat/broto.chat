@@ -2,11 +2,11 @@ import { agentColor } from '@broto/tokens'
 import { type Agent, createCycle, type Department, modeName, modeOf } from '@broto/types'
 import { type DragEvent, type ReactNode, useState } from 'react'
 import { api } from '../../cliente/api'
-import { vai } from '../../cliente/rota'
+import { go } from '../../cliente/route'
 import { useEstado } from '../../cliente/store'
-import { ComQuem } from '../../comum/ComQuem'
 import { useT } from '../../comum/i18n'
-import { arvore, gerencio, mudaEmLote, type No } from '../../comum/time'
+import { changeInBatch, manage, type Node, tree } from '../../comum/team'
+import { WithWho } from '../../comum/WithWho'
 import { avisa, avisaErro } from '../../primitivas/Avisos'
 import { Broto } from '../../primitivas/Broto'
 import { Segmentado } from '../../primitivas/base'
@@ -112,7 +112,7 @@ export function Organograma() {
           texto={organiza.funcao || undefined}
           fecha={() => setOrganiza(null)}
         >
-          <ComQuem agente={organiza} compacto />
+          <WithWho agente={organiza} compacto />
         </Modal>
       )}
     </div>
@@ -198,8 +198,8 @@ function ColunaPessoa({
     (a) => {
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.responsavelId === id) return
-      if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
-      mudaEmLote([ag], { responsavelId: id }, (n) =>
+      if (!manage(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
+      changeInBatch([ag], { responsavelId: id }, (n) =>
         id ? t('team.org.nowLooksAfter', { who: nome ?? titulo, n }) : t('team.org.adminsNow', { n }),
       )
     },
@@ -219,7 +219,7 @@ function ColunaPessoa({
 }
 
 function Arvore({ agentes, organiza }: { agentes: Agent[]; organiza: (a: Agent) => void }) {
-  const nos = arvore(agentes)
+  const nos = tree(agentes)
   if (!nos.length) return null
   return (
     <ul className="org-arvore">
@@ -230,7 +230,7 @@ function Arvore({ agentes, organiza }: { agentes: Agent[]; organiza: (a: Agent) 
   )
 }
 
-function Galho({ no, organiza, raiz = false }: { no: No; organiza: (a: Agent) => void; raiz?: boolean }) {
+function Galho({ no, organiza, raiz = false }: { no: Node; organiza: (a: Agent) => void; raiz?: boolean }) {
   return (
     <li>
       <CartaoAgente agente={no.agente} organiza={organiza} mostraChefe={raiz} />
@@ -270,10 +270,10 @@ function CartaoAgente({
       }
       const ag = painel.agentes.find((y) => y.id === x.id)
       if (!ag || ag.respondeA === a.id) return
-      if (!gerencio(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
+      if (!manage(painel, eu, ag)) return avisa(t('team.org.onlyOwner', { name: ag.nome }), { erro: true })
       if (createCycle(ag.id, a.id, painel.agentes))
         return avisa(t('team.org.cycle', { a: a.nome, b: ag.nome }), { erro: true })
-      mudaEmLote([ag], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
+      changeInBatch([ag], { respondeA: a.id }, (n) => t('team.org.answersNow', { n, name: a.nome }))
     },
   )
   if (!painel) return null
@@ -290,7 +290,7 @@ function CartaoAgente({
       }}
       {...alvo.props}
     >
-      <button type="button" className="org-agente-abre" onClick={() => vai(`/w/${ws}/a/${a.id}`)}>
+      <button type="button" className="org-agente-abre" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
         <Broto
           cor={a.cor}
           agenteId={a.id}
@@ -379,9 +379,9 @@ function ColunaSetor({
     (a) => {
       const ag = painel?.agentes.find((x) => x.id === a.id)
       if (!ag || !painel || ag.setorId === (s?.id ?? null)) return
-      if (!gerencio(painel, eu, ag))
+      if (!manage(painel, eu, ag))
         return avisa(t('team.org.onlyOwnerDepartment', { name: ag.nome }), { erro: true })
-      mudaEmLote([ag], { setorId: s?.id ?? null }, (n) =>
+      changeInBatch([ag], { setorId: s?.id ?? null }, (n) =>
         s ? t('team.org.wentTo', { n, department: s.nome }) : t('team.org.noDepartment', { n }),
       )
     },

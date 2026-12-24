@@ -23,11 +23,11 @@ test('the function map is valid and the proofs only ask for functions in it', ()
 })
 
 test('every route in the map opens a function screen', () => {
-  const pastas = readdirSync(join(RAIZ, 'apps/web/src/funcoes'), { withFileTypes: true }).filter((d) =>
+  const pastas = readdirSync(join(RAIZ, 'apps/web/src/functions'), { withFileTypes: true }).filter((d) =>
     d.isDirectory(),
   )
   const padroes = pastas.flatMap((d) => {
-    const c = join(RAIZ, 'apps/web/src/funcoes', d.name, 'route.tsx')
+    const c = join(RAIZ, 'apps/web/src/functions', d.name, 'route.tsx')
     return existsSync(c)
       ? [...readFileSync(c, 'utf8').matchAll(/padrao: '(\/[^']*)'/g)].map((m) => m[1] as string)
       : []
@@ -36,11 +36,11 @@ test('every route in the map opens a function screen', () => {
 })
 
 test('every settings section and every agent tab is in the map', () => {
-  const ajustes = le('apps/web/src/funcoes/settings/Settings.tsx')
+  const ajustes = le('apps/web/src/functions/settings/Settings.tsx')
   const bloco = ajustes.slice(0, ajustes.indexOf('export type Tema'))
   for (const [, k] of bloco.matchAll(/\['([a-z]+)', '[^']+', '[a-z]+'\]/g))
     expect(rotas).toContain(`/ajustes/${k}`)
-  const agente = le('apps/web/src/funcoes/agent/Agent.tsx')
+  const agente = le('apps/web/src/functions/agent/Agent.tsx')
   const abas = agente.slice(
     agente.indexOf('const ABAS'),
     agente.indexOf(']\n\n', agente.indexOf('const ABAS')),

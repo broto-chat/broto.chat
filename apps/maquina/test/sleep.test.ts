@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Andamento, confereConexao, vigiaSono } from '../src/sono'
+import { Andamento, confereConexao, vigiaSono } from '../src/sleep'
 
 const semRelogio = () => ({ para: () => {} })
 

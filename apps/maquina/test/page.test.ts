@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { ARGS_DEPURACAO, lancaNavegador, type Navegador } from '../src/pagina'
+import { ARGS_DEPURACAO, lancaNavegador, type Navegador } from '../src/page'
 
-const falso = join(import.meta.dir, 'falso-chrome.ts')
+const falso = join(import.meta.dir, 'fake-chrome.ts')
 let nav: Navegador | null = null
 afterEach(() => nav?.kill())
 

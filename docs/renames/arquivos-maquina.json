@@ -1,0 +1,37 @@
+{
+  "arquivos": {
+    "apps/maquina/src/ambiente.test.ts": "apps/maquina/src/environment.test.ts",
+    "apps/maquina/src/ambiente.ts": "apps/maquina/src/environment.ts",
+    "apps/maquina/src/areaDeTrabalho.test.ts": "apps/maquina/src/workArea.test.ts",
+    "apps/maquina/src/areaDeTrabalho.ts": "apps/maquina/src/workArea.ts",
+    "apps/maquina/src/arquivos.test.ts": "apps/maquina/src/files.test.ts",
+    "apps/maquina/src/arquivos.ts": "apps/maquina/src/files.ts",
+    "apps/maquina/src/atualiza.ts": "apps/maquina/src/update.ts",
+    "apps/maquina/src/baixados.ts": "apps/maquina/src/downloaded.ts",
+    "apps/maquina/src/catalogos.ts": "apps/maquina/src/catalogs.ts",
+    "apps/maquina/src/computador.test.ts": "apps/maquina/src/computer.test.ts",
+    "apps/maquina/src/computador.ts": "apps/maquina/src/computer.ts",
+    "apps/maquina/src/conecta.ts": "apps/maquina/src/connect.ts",
+    "apps/maquina/src/pagina.test.ts": "apps/maquina/src/page.test.ts",
+    "apps/maquina/src/pagina.ts": "apps/maquina/src/page.ts",
+    "apps/maquina/src/retratos.ts": "apps/maquina/src/portraits.ts",
+    "apps/maquina/src/sono.ts": "apps/maquina/src/sleep.ts",
+    "apps/maquina/src/tela.test.ts": "apps/maquina/src/screen.test.ts",
+    "apps/maquina/src/tela.ts": "apps/maquina/src/screen.ts",
+    "apps/maquina/src/uso.ts": "apps/maquina/src/usage.ts",
+    "apps/maquina/teste/atualiza.test.ts": "apps/maquina/test/update.test.ts",
+    "apps/maquina/teste/baixados.test.ts": "apps/maquina/test/downloaded.test.ts",
+    "apps/maquina/teste/conecta-retrato.test.ts": "apps/maquina/test/connect-portrait.test.ts",
+    "apps/maquina/teste/conecta-seguranca.test.ts": "apps/maquina/test/connect-security.test.ts",
+    "apps/maquina/teste/conecta-sono.test.ts": "apps/maquina/test/connect-sleep.test.ts",
+    "apps/maquina/teste/conecta-voltar.test.ts": "apps/maquina/test/connect-return.test.ts",
+    "apps/maquina/teste/falso-chrome.ts": "apps/maquina/test/fake-chrome.ts",
+    "apps/maquina/teste/pagina.test.ts": "apps/maquina/test/page.test.ts",
+    "apps/maquina/teste/retratos.test.ts": "apps/maquina/test/portraits.test.ts",
+    "apps/maquina/teste/sono.test.ts": "apps/maquina/test/sleep.test.ts",
+    "apps/maquina/teste/uso.test.ts": "apps/maquina/test/usage.test.ts"
+  },
+  "pastas": {
+    "apps/maquina/teste": "apps/maquina/test"
+  }
+}

@@ -4,8 +4,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { redact, screenLanguage } from '@broto/types'
-import { restauraSeTravou } from './atualiza'
-import { conectaMaquina } from './conecta'
+import { restauraSeTravou } from './update'
+import { conectaMaquina } from './connect'
 import { defineIdioma, t } from './i18n'
 
 const { values } = parseArgs({

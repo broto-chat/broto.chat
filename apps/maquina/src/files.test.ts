@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { arquivo, dentroDaPasta, ligaCompartilhada } from './arquivos'
+import { arquivo, dentroDaPasta, ligaCompartilhada } from './files'
 
 const pastas: string[] = []
 afterEach(() => {

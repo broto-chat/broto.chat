@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
 import { t } from './i18n'
-import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './pagina'
+import { type AcaoPagina, lancaNavegador, type Navegador, naPagina } from './page'
 
 type Mouse = {
   acao: string

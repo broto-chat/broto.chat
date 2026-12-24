@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { conectaMaquina } from '../src/conecta'
+import { conectaMaquina } from '../src/connect'
 
 const raiz = temporaryFolder('maquina-voltar-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))

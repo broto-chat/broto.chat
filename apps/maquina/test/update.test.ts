@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PROTOCOL_VERSION } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { atualizaPrograma, confirmaInicio, destinoSeguro, restauraSeTravou } from '../src/atualiza'
+import { atualizaPrograma, confirmaInicio, destinoSeguro, restauraSeTravou } from '../src/update'
 
 const dir = temporaryFolder('maquina-atualiza-')
 afterAll(() => rmSync(dir, { recursive: true, force: true }))

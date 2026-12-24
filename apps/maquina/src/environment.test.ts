@@ -1,6 +1,6 @@
 /** ADR 0082: o ambiente dos comandos do agente e o que a máquina conta ter. */
 import { describe, expect, test } from 'bun:test'
-import { ambienteDoAgente, programasInstalados } from './ambiente'
+import { ambienteDoAgente, programasInstalados } from './environment'
 
 describe('ambienteDoAgente', () => {
   test('on the agent machine: HOME, npm -g and PATH in its folder, without process variables', () => {

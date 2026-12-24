@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { temporaryFolder } from '@broto/types/temporary'
-import { conectaMaquina } from '../src/conecta'
+import { conectaMaquina } from '../src/connect'
 
 const raiz = temporaryFolder('maquina-sono-')
 afterAll(() => rmSync(raiz, { recursive: true, force: true }))

@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
 import { join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
-import { preparaVisual, Sessao, temAreaCompleta } from './areaDeTrabalho'
-import { ligaCompartilhada } from './arquivos'
-import { preparaDownloads } from './baixados'
-import { acharNavegador } from './computador'
+import { preparaVisual, Sessao, temAreaCompleta } from './workArea'
+import { ligaCompartilhada } from './files'
+import { preparaDownloads } from './downloaded'
+import { acharNavegador } from './computer'
 import {
   type AcaoPagina,
   argsSemTela,
@@ -15,14 +15,14 @@ import {
   type MouseNaPagina,
   type Navegador,
   naPagina,
-} from './pagina'
+} from './page'
 
 const LARGURA = 1280
 const ALTURA = 800
 
-export { tem } from './areaDeTrabalho'
+export { tem } from './workArea'
 
-import { tem } from './areaDeTrabalho'
+import { tem } from './workArea'
 import { t } from './i18n'
 
 export function recursos() {

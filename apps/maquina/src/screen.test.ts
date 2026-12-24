@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { argsDoXtigervnc, filtroSomenteVer } from './tela'
+import { argsDoXtigervnc, filtroSomenteVer } from './screen'
 
 const depois = (args: string[], opcao: string) => args[args.indexOf(opcao) + 1]
 

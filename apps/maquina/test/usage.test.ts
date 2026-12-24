@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { JANELA_USO_MS, RegistroDeUso } from '../src/uso'
+import { JANELA_USO_MS, RegistroDeUso } from '../src/usage'
 
 describe('screen usage', () => {
   test('records conversation, agent and time', () => {

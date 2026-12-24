@@ -13,7 +13,7 @@ import {
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { spawnSync } from 'bun'
-import { Retratos } from '../src/retratos'
+import { Retratos } from '../src/portraits'
 
 let raiz = ''
 let pasta = ''

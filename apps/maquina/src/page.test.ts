@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { argsSemTela, eventosDoMouse, eventosDoTeclado, jsPreencher } from './pagina'
-import { tamanhoDoPng } from './tela'
+import { argsSemTela, eventosDoMouse, eventosDoTeclado, jsPreencher } from './page'
+import { tamanhoDoPng } from './screen'
 
 /** Roda o script da página num DOM mínimo: um só campo, do tipo dado. */
 function roda(

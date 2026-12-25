@@ -2,7 +2,7 @@ import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
 import { forSkillMd, TEAM_FORMAT, type TeamPackage, type Workspace } from '@broto/types'
 
-export function exportaTime(db: Db, ws: Workspace): TeamPackage {
+export function exportTeam(db: Db, ws: Workspace): TeamPackage {
   const agents = db.agents(ws.id).filter((a) => !a.arquivado)
   const ids = new Set(agents.map((a) => a.id))
   const skills = db.skills(ws.id)

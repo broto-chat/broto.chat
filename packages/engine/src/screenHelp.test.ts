@@ -28,8 +28,8 @@ function prepare(calls: Call[], teamWithMachine = true) {
   const seen: RequestRecord[] = []
   let i = 0
   const provider: Provider = {
-    async responde(pedido: RequestRecord): Promise<ResponseRecord> {
-      seen.push(pedido)
+    async responde(ask: RequestRecord): Promise<ResponseRecord> {
+      seen.push(ask)
       const c = calls[i++]
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
@@ -37,10 +37,10 @@ function prepare(calls: Call[], teamWithMachine = true) {
   let assumed: Id | null = null
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => true,
-    assumidaPor: () => assumed,
+    enabled: () => true,
+    assumedBy: () => assumed,
     wait: async () => {},
-    async pede<T>(_m: Id, o: Order) {
+    async request<T>(_m: Id, o: Order) {
       orders.push(o)
       return { png: 'iVBORw0KGgo=', largura: 1280, altura: 800 } as T
     },

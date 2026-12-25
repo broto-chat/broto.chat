@@ -107,7 +107,7 @@ export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: Team
     }
     db.updateWorkspace(wsId, { ajustes: { maquinaPadraoId: m.id } })
     avisa(wsId, { tipo: 'workspace' })
-    for (let i = 0; i < 40 && !maquinas.ligada(m.id); i++) await Bun.sleep(250)
+    for (let i = 0; i < 40 && !maquinas.enabled(m.id); i++) await Bun.sleep(250)
     return m.id
   }
   const teamMachine = async (ws: Workspace): Promise<Id | null> => {

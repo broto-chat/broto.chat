@@ -2615,7 +2615,18 @@
     "sc",
     "doOpen",
     "resumeSpeech",
-    "ItemWithPointer"
+    "ItemWithPointer",
+    "item",
+    "series",
+    "resume",
+    "DO_NOT_CLICK",
+    "WHAT_TO_DO",
+    "CONTRACT_TOOLS_ORDER",
+    "toolsFor",
+    "checkItemSite",
+    "threadsResponsesOf",
+    "tools",
+    "gates"
   ],
   "identificadores": {
     "contaAchados": "countFindings",
@@ -3161,7 +3172,13 @@
     "setAlturaDoPe": "setFooterHeight",
     "apps/mobile/src/client/api.ts#Entrada": "SignInResult",
     "apps/mobile/src/primitives/LargeTitle.tsx#fundo": "backgroundStyle",
-    "fotosBaixadas": "downloadedPhotos"
+    "fotosBaixadas": "downloadedPhotos",
+    "ehPreLancamento": "isPreRelease",
+    "brotoPetDentroDaPagina": "brotoPetInsidePage",
+    "janela5h": "window5h",
+    "criaRelator": "createReporter",
+    "dela": "herOwn",
+    "ITEMS_WITHOUT_ROLLBACK": "ITEMS_WITHOUT_ROLLBACK"
   },
   "arquivos": {
     "comumGestao": "commonManagement",

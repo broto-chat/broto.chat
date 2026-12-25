@@ -2,7 +2,7 @@ import { type Invite, type Role, SCOPES, type Scope } from '@broto/types'
 import { useState } from 'react'
 import { api, type Member } from '../../client/api'
 import { go } from '../../client/route'
-import { closeWorkspace, reload, useEstado } from '../../client/store'
+import { closeWorkspace, reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button, Label, Segmented, when } from '../../primitives/base'
@@ -23,9 +23,9 @@ export const ROLES: Record<Role, Key> = {
 
 export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites' }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa)
   const [data, setData] = useState<{ membros: Member[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'member' | 'admin'>('member')
@@ -370,8 +370,8 @@ function viewText(
 
 function PersonView({ membro: m, fecha }: { membro: Member; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [scope, setScope] = useState<Scope | 'padrao'>(m.escopo ?? 'padrao')
   const [departments, setDepartments] = useState<string[]>(m.setores)
   const [error, setError] = useState('')

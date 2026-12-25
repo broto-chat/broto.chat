@@ -2,7 +2,7 @@ import type { Agent as Ag } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { when } from '../../primitives/base'
@@ -94,7 +94,7 @@ export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boole
 
 function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) | undefined }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [list, setList] = useState<{ em: number; por: string; instrucoes: string }[] | null>(null)
   useLoad(() => {
     api

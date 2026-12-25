@@ -9,7 +9,7 @@ import { useAfter } from '../../hooks/teamPackage'
 import { MessageField } from './MessageField'
 
 export interface FieldHandle {
-  receive: (conversaId: string, threadId: string | null, text: string) => boolean
+  receive: (conversationId: string, threadId: string | null, text: string) => boolean
 }
 
 type Props = ComponentProps<typeof MessageField> & {
@@ -108,8 +108,8 @@ export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
   useEvent(inbox, 'focusout', listen)
 
   useImperativeHandle(ref, () => ({
-    receive: (conversaId, threadId, text) => {
-      const target = { ...current.current, conversa: conversaId, thread: threadId }
+    receive: (conversationId, threadId, text) => {
+      const target = { ...current.current, conversa: conversationId, thread: threadId }
       if (keyOf(target) !== keyOf(current.current)) {
         if (drafts.abre(target)) return false
         drafts.guarda(target, text)

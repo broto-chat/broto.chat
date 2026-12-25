@@ -2,12 +2,12 @@ import { type Agent as Ag, type Memory, type Run, screenLocale } from '@broto/ty
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { agentMachine } from '../../common/machines'
 import { RunDetail } from '../../common/RunDetail'
-import { Texto } from '../../common/TextBlock'
+import { TextBlock } from '../../common/TextBlock'
 import { WithWho } from '../../common/WithWho'
 import { useLoad } from '../../hooks/load'
 import { useScreenThumbnail } from '../../hooks/remoteScreen'
@@ -42,10 +42,10 @@ export function View({
   uso: { execucoes: number; entrada: number; saida: number }
 }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const alive = useEstado((e) => e.execucoes)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const alive = useAppState((e) => e.execucoes)
   const [detail, setDetail] = useState<string | null>(null)
   const [organize, setOrganize] = useState(false)
   const [memories, setMemories] = useState<Memory[] | null>(null)
@@ -254,7 +254,7 @@ export function View({
           </div>
           <div className="pf-faz">
             {agente.instrucoes ? (
-              <Texto texto={agente.instrucoes.slice(0, 600)} />
+              <TextBlock texto={agente.instrucoes.slice(0, 600)} />
             ) : (
               <p className="pf-fraco">{t('agent.overview.noInstructions')}</p>
             )}
@@ -279,7 +279,7 @@ export function View({
 
 function Thumbnail({ agente, maquinaId, abre }: { agente: Ag; maquinaId: string; abre: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const photo = useScreenThumbnail({
     url: api.urlMiniaturaTela(ws, maquinaId, agente.id),
     aCada: 3000,

@@ -1,7 +1,7 @@
 import { FIELD_NAME, type ManagementChange, readableValue, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { changeSummary } from '../../common/Management'
 import { useLoad } from '../../hooks/load'
@@ -35,7 +35,7 @@ function dayName(t: ReturnType<typeof useT>['t'], ms: number) {
 
 export function HistorySection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const ws = panel?.workspace.id ?? ''
   const [list, setList] = useState<ManagementChange[] | null>(null)
   const [filter, setFilter] = useState('')

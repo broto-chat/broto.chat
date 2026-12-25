@@ -7,7 +7,7 @@ const av = (n: number) => ({ tipo: 'escopo', conversaId: `c${n}`, agenteId: 'a' 
 /** Pega o id que a central deu a cada aviso. */
 const ids = (c: Central, ws: string) => {
   const list: string[] = []
-  c.ouve(ws, (_a, id) => list.push(id))
+  c.listen(ws, (_a, id) => list.push(id))
   return list
 }
 
@@ -84,7 +84,7 @@ describe('hub: resuming notices (#694)', () => {
 
   test('a listener that throws does not stop the others from receiving', () => {
     const c = new Central()
-    c.ouve('w', () => {
+    c.listen('w', () => {
       throw new Error('quebrou')
     })
     const received = ids(c, 'w')

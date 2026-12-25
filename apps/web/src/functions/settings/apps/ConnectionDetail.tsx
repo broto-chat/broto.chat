@@ -2,7 +2,7 @@ import type { Access } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { AppIcon } from '../../../primitives/AppIcon'
 import { Broto } from '../../../primitives/Broto'
@@ -17,10 +17,10 @@ import { useCanConnect } from './useCanConnect'
 
 export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => void }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
-  const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === id))
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const c = useAppState((e) => e.painel?.conexoes.find((x) => x.id === id))
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [signIn, setSignIn] = useState('')
   const [apagar, setDelete] = useState(false)
   const [busy, setBusy] = useState(false)

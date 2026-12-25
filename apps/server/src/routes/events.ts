@@ -58,7 +58,7 @@ export function eventsRoutes({
         queue.push({ a: filtrado, id })
         wake?.()
       }
-      const target = central.ouve(ws.id, delivery)
+      const target = central.listen(ws.id, delivery)
       const miss = central.since(ws.id, c.req.header('last-event-id'))
       const missingNotices = 'avisos' in miss ? miss.avisos : []
       for (const x of missingNotices) delivery(x.a, x.id)

@@ -1,7 +1,7 @@
 import type { Integration } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Broto } from '../../../primitives/Broto'
@@ -20,8 +20,8 @@ const copy = (text: string, notice: string) => {
 
 export function Integrations() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const conversations = useEstado((e) => e.painel?.conversas)
+  const ws = useAppState((e) => e.ws) as string
+  const conversations = useAppState((e) => e.painel?.conversas)
   const channels = (conversations ?? []).filter((c) => c.tipo === 'channel' && !c.arquivada)
   const [list, setList] = useState<Integration[] | null>(null)
   const [failed, setFailed] = useState(false)

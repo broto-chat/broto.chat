@@ -236,16 +236,16 @@ export function machinesRoutes({
 
   w.get('/machines/:id/health', async (c) => {
     const m = ofWs(db.machine(c.req.param('id')), c.get('workspace'))
-    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
-    return c.json(await maquinas.pede<HealthResponse>(m.id, { tipo: 'saude' }, 10_000))
+    if (!maquinas.enabled(m.id)) throw new RequestError(409, 'The machine is off.')
+    return c.json(await maquinas.request<HealthResponse>(m.id, { tipo: 'saude' }, 10_000))
   })
 
   w.post('/machines/:id/restart', async (c) => {
     exige(c, 'maquinas.gerenciar')
     const ws = c.get('workspace')
     const m = ofWs(db.machine(c.req.param('id')), ws)
-    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
-    await maquinas.pede(m.id, { tipo: 'reinicia' }, 10_000)
+    if (!maquinas.enabled(m.id)) throw new RequestError(409, 'The machine is off.')
+    await maquinas.request(m.id, { tipo: 'reinicia' }, 10_000)
     db.register({
       workspaceId: ws.id,
       tipo: 'maquina.reiniciada',
@@ -274,7 +274,7 @@ export function machinesRoutes({
     const m = ofWs(db.machine(c.req.param('id')), ws)
     const a = ofWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
-    if (!maquinas.ligada(m.id)) throw new RequestError(409, 'The machine is off.')
+    if (!maquinas.enabled(m.id)) throw new RequestError(409, 'The machine is off.')
     const t = await maquinas.screen(m.id, a.id).catch((e) => {
       throw RequestError.from(409, e)
     })
@@ -288,7 +288,7 @@ export function machinesRoutes({
     const m = ofWs(db.machine(c.req.param('id')), ws)
     const a = ofWs(db.agent(c.req.param('agente')), ws)
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
-    if (!maquinas.ligada(m.id)) return c.body(null, 204)
+    if (!maquinas.enabled(m.id)) return c.body(null, 204)
     const width = Math.min(960, Math.max(160, Number(c.req.query('largura')) || 480))
     const t = await maquinas.thumbnail(m.id, a.id, width).catch(() => null)
     if (!t) return c.body(null, 204)
@@ -313,7 +313,7 @@ export function machinesRoutes({
     if (!visao(c).ve(a.id)) throw new RequestError(404, 'Not found.')
     const WINDOW = 120_000
     const empty = { agora: Date.now(), janelaMs: WINDOW, atual: null, ultimo: null, recentes: [] }
-    if (!maquinas.ligada(m.id)) return c.json(empty)
+    if (!maquinas.enabled(m.id)) return c.json(empty)
     const usage = await maquinas.screenUsage(m.id, a.id).catch(() => null)
     if (!usage) return c.json(empty)
     const now = Date.now()

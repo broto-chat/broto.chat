@@ -1,7 +1,7 @@
 import type { Task, TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -26,8 +26,8 @@ const WEIGHT: Record<Task['prioridade'], number> = { high: 0, normal: 1, low: 2 
 
 export function Tasks() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [tasks, setTasks] = useState<Task[]>([])
   const [compondo, setCompondo] = useState(false)
   const [filter, setFilter] = useState('')
@@ -287,8 +287,8 @@ export function Tasks() {
 
 function NewTask({ fecha }: { fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [title, setTitle] = useState('')
   const [agentId, setAgentId] = useState('')
   const create = async (e: FormEvent) => {

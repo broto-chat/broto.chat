@@ -1,7 +1,7 @@
 import type { ComputerState } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useComputerChanges } from '../../../hooks/bridge'
 import { Icon } from '../../../primitives/Icon'
@@ -50,7 +50,7 @@ export function Percentage({ valor }: { valor: number }) {
 
 export function UpdatePill() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const server = useServerUpdate()
   const app = useAppUpdate()
   const [after, setAfter] = useState(readAfter)

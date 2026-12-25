@@ -70,8 +70,8 @@ export abstract class WatcherEngine extends PreparationEngine {
       try {
         if (machineId) {
           const central = this.o.maquinas
-          if (!central?.ligada(machineId)) continue
-          await central.pede(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
+          if (!central?.enabled(machineId)) continue
+          await central.request(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
         } else {
           await this.processos.target(v.agenteId, agentFolder(this.o.dataDir, v.agenteId), id)
         }
@@ -160,9 +160,9 @@ export abstract class WatcherEngine extends PreparationEngine {
     try {
       if (machineId) {
         const central = this.o.maquinas
-        if (!central?.ligada(machineId))
+        if (!central?.enabled(machineId))
           return void this.db.updateWatcher(v.id, { proximaEm: now() + 60_000 })
-        p = await central.pede<SeenProcess>(machineId, {
+        p = await central.request<SeenProcess>(machineId, {
           tipo: 'processo',
           agente: v.agenteId,
           acao: 'ver',

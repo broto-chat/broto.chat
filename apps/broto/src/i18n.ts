@@ -1,14 +1,14 @@
 import { createTranslator, type WorkspaceLanguage } from '@broto/types'
 import { en, ptBR } from './catalogs'
 
-type Chave = keyof typeof en
+type Key = keyof typeof en
 
-const monta = (idioma: WorkspaceLanguage) => createTranslator<Chave>({ en, 'pt-BR': ptBR }, idioma)
+const build = (language: WorkspaceLanguage) => createTranslator<Key>({ en, 'pt-BR': ptBR }, language)
 
-let ativo = monta('en')
+let active = build('en')
 
-export const defineIdioma = (idioma: WorkspaceLanguage) => {
-  ativo = monta(idioma)
+export const setLanguage = (language: WorkspaceLanguage) => {
+  active = build(language)
 }
 
-export const t = (chave: Chave, parametros?: Record<string, string | number>) => ativo.t(chave, parametros)
+export const t = (key: Key, parameters?: Record<string, string | number>) => active.t(key, parameters)

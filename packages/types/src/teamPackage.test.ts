@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { createTranslator, registerTranslator } from './i18n'
-import { typeCatalogs } from './texts'
 import {
   outsideReasonText,
   PREVIEW_SNIPPET,
@@ -11,6 +10,7 @@ import {
   TEAM_FORMAT,
   withoutSecret,
 } from './teamPackage'
+import { typeCatalogs } from './texts'
 
 /** Um pacote como o que outro gerenciador de agentes exporta, com nomes inventados. */
 const bundle = {

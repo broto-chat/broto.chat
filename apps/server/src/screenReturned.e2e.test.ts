@@ -69,7 +69,7 @@ async function connectMachine(token: string) {
 
 beforeAll(async () => {
   const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
-  const cifra = await createCipher('e'.repeat(32))
+  const cipher = await createCipher('e'.repeat(32))
   srv = Bun.serve({
     port: 0,
     fetch(req, s) {
@@ -84,7 +84,7 @@ beforeAll(async () => {
     },
   })
   base = `http://localhost:${srv.port}`
-  app = createApp({ config: cfg, db: db, cifra })
+  app = createApp({ config: cfg, db: db, cifra: cipher })
 })
 
 afterAll(() => {
@@ -105,7 +105,7 @@ describe('screen handed back, end to end', () => {
     const created = await request(`/api/w/${w}/machines`, { nome: 'Notebook', tipo: 'conectada' })
     const machineId = created.maquina.id
     const machine = await connectMachine(created.token)
-    await until(() => app.maquinas.ligada(machineId))
+    await until(() => app.maquinas.enabled(machineId))
 
     const agent = db.createAgent(w, {
       nome: 'Teo',
@@ -124,7 +124,7 @@ describe('screen handed back, end to end', () => {
         `${base.replace('http', 'ws')}/api/w/${w}/machines/${machineId}/screen/${agent.id}?modo=assumir`,
         { headers: { cookie } } as never,
       )
-      await until(() => app.maquinas.assumidaPor(machineId, agent.id) !== null)
+      await until(() => app.maquinas.assumedBy(machineId, agent.id) !== null)
       page.text = 'Cancel the subscription'
       screen.close()
       await until(() => db.screenReturn(w, machineId, agent.id) !== null)
@@ -152,8 +152,8 @@ describe('screen handed back, end to end', () => {
       provedorDe: () => ({
         async responde(turn) {
           seen = JSON.stringify(turn.turnos)
-          const chamadas = (await script.shift()?.()) ?? []
-          return { texto: chamadas.length ? '' : 'done', chamadas, uso: { entrada: 1, saida: 1 } }
+          const calls = (await script.shift()?.()) ?? []
+          return { texto: calls.length ? '' : 'done', chamadas: calls, uso: { entrada: 1, saida: 1 } }
         },
       }),
     })

@@ -10,9 +10,9 @@ import {
 } from '@broto/types'
 import { type MouseEvent, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
-import { Texto } from '../../../common/TextBlock'
+import { TextBlock } from '../../../common/TextBlock'
 import { Broto } from '../../../primitives/Broto'
 import { Button, when } from '../../../primitives/base'
 import { Icon } from '../../../primitives/Icon'
@@ -36,8 +36,8 @@ export function Reading({
   edita: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [remove, setDelete] = useState(false)
   const [error, setError] = useState('')
   const type = typeOf(regras, nota.tipo)
@@ -239,7 +239,7 @@ export function Reading({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only delegates the click of [[...]] links */}
       <div className="wiki-corpo" onClick={clique}>
         {nota.corpo.trim() ? (
-          <Texto
+          <TextBlock
             texto={nota.corpo.replace(/^\s*#\s+(.+)\n+/, (l, txt: string) =>
               txt.trim() === nota.titulo ? '' : l,
             )}

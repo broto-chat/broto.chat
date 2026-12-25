@@ -187,12 +187,12 @@ test('importing again does not move a skill into an agent that became managing',
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'broto', ref: 'move', nome: 'move' },
-      agentes: ['rex', 'gil'].map((chave) => ({
-        chave,
-        nome: chave,
+      agentes: ['rex', 'gil'].map((key) => ({
+        chave: key,
+        nome: key,
         funcao: 'Apoio',
         instrucoes: '',
-        habilidades: chave === skillOf ? ['fechar'] : [],
+        habilidades: key === skillOf ? ['fechar'] : [],
       })),
       habilidades: [
         { chave: 'fechar', markdown: `---\nname: fechar\ndescription: Fecha o dia\n---\n${text}` },
@@ -210,7 +210,7 @@ test('importing again does not move a skill into an agent that became managing',
   expect(first.status).toBe(200)
   expect(first.dados.itens).toContainEqual(expect.objectContaining({ tipo: 'habilidade', acao: 'criar' }))
   const agents = (await ana('GET', `${base}/agents`)).dados
-  const id = (nome: string): string => agents.find((a: Json) => a.nome === nome).id
+  const id = (name: string): string => agents.find((a: Json) => a.nome === name).id
   await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { gestao: 'escrever' } })
   expect((await bia('POST', `${base}/team/import`, file('gil', 'b'))).status).toBe(200)
   expect(database.skillByName(ws, 'fechar', true)?.agenteId).toBe(id('rex'))
@@ -218,7 +218,7 @@ test('importing again does not move a skill into an agent that became managing',
 
 test('importing again with only another schedule keeps the routine in the member name', async () => {
   const { ana, bia, ws, base, member } = await pair('when')
-  const file = (quando: string, instrucao: string) => ({
+  const file = (when: string, instruction: string) => ({
     arquivo: {
       formato: 'broto.time',
       versao: 1,
@@ -226,7 +226,7 @@ test('importing again with only another schedule keeps the routine in the member
       agentes: [{ chave: 'sol', nome: 'sol', funcao: 'Apoio', instrucoes: '', habilidades: [] }],
       habilidades: [],
       canais: [],
-      rotinas: [{ chave: 'dia', nome: 'Dia', agente: 'sol', quando, instrucao }],
+      rotinas: [{ chave: 'dia', nome: 'Dia', agente: 'sol', quando: when, instrucao: instruction }],
       memorias: [],
     },
   })

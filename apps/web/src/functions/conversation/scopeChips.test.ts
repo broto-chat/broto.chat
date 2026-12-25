@@ -2,12 +2,12 @@ import { expect, test } from 'bun:test'
 import type { ScopeItem } from '@broto/types'
 import { changesOnAgent, chipsOf, hasAppAccess, lowerLevels, reasonText, rowState } from './scopeChips'
 
-const item = (grupo: string, motivo: ScopeItem['motivo']): ScopeItem => ({
-  grupo,
-  nome: grupo,
+const item = (group: string, reason: ScopeItem['motivo']): ScopeItem => ({
+  grupo: group,
+  nome: group,
   acesso: 'nenhum',
   doAgente: 'nenhum',
-  motivo,
+  motivo: reason,
 })
 
 test('offers only the current level and the ones below', () => {

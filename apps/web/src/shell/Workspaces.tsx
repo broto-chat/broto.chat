@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../client/api'
 import { go } from '../client/route'
-import { change, useEstado } from '../client/store'
+import { change, useAppState } from '../client/store'
 import { useT } from '../common/i18n'
 import { Button, Field } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
@@ -10,8 +10,8 @@ import { WorkspaceMark } from '../primitives/WorkspaceMark'
 
 export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   const [open, setOpen] = useState(false)
   const [fresh, setNew] = useState(false)
   if (!panel || !account?.pessoa) return null

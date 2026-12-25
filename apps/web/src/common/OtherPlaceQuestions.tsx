@@ -2,14 +2,14 @@ import type { InboxItem } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../client/api'
 import { go } from '../client/route'
-import { reloadInbox, useEstado } from '../client/store'
+import { reloadInbox, useAppState } from '../client/store'
 import { Button } from '../primitives/base'
 import { missFor } from '../primitives/missFor'
 import { useT } from './i18n'
 
 export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [marked, setMarked] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -74,8 +74,8 @@ export function InboxAction({ acao }: { acao: NonNullable<InboxItem['acao']> }) 
 
 export function OtherPlaceQuestions({ agenteId, conversaId }: { agenteId: string; conversaId: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const items = (useEstado((e) => e.caixa?.itens) ?? []).filter(
+  const ws = useAppState((e) => e.ws) as string
+  const items = (useAppState((e) => e.caixa?.itens) ?? []).filter(
     (i) =>
       i.pendente &&
       i.acao &&

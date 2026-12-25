@@ -17,7 +17,7 @@ import { domainWorkspaces, SSO_SECRET } from '../ssoRoutes'
 
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
   const pending = new PendingStore()
-  const ligandoSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
+  const turningOnSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
   const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
 
@@ -176,8 +176,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     let relay = `entrar:${t}`
     if (personId) {
       const now = Date.now()
-      for (const [k, v] of ligandoSaml) if (v.ate < now) ligandoSaml.delete(k)
-      ligandoSaml.set(t, { workspaceId: ws.id, pessoaId: personId, ate: now + 10 * 60_000 })
+      for (const [k, v] of turningOnSaml) if (v.ate < now) turningOnSaml.delete(k)
+      turningOnSaml.set(t, { workspaceId: ws.id, pessoaId: personId, ate: now + 10 * 60_000 })
       relay = `ligar:${t}`
     }
     setCookie(c, cookieSaml(t), t, {
@@ -231,8 +231,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       if (!stuck || !equal(stuck, t) || (type !== 'entrar' && type !== 'ligar'))
         throw new Failure('the sign-in did not start in this browser. Start again from the sign-in screen')
       if (type === 'ligar') {
-        const l = ligandoSaml.get(t)
-        ligandoSaml.delete(t)
+        const l = turningOnSaml.get(t)
+        turningOnSaml.delete(t)
         if (!l || l.ate < Date.now() || l.workspaceId !== ws.id)
           throw new Failure('the request to connect expired')
         enable(ws, l.pessoaId, { email, origem: origin, sujeito: subject })

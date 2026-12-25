@@ -342,9 +342,9 @@ export function Conversation({
   const howIDidIt = panel.workspace.ajustes.comoFizAberto
   const withoutRequest = !messages.some((m) => m.autorTipo === 'person')
   const thinking = agent && (agent.estado === 'thinking' || active.some((e) => willStart(e)))
-  const lastFromAgent = active.length
-    ? undefined
-    : [...messages].reverse().find((m) => m.autorTipo === 'agent')
+  const redoable =
+    !active.length && [...messages].reverse().find((m) => m.autorTipo === 'person')?.autorId === eu
+  const lastFromAgent = !redoable ? undefined : [...messages].reverse().find((m) => m.autorTipo === 'agent')
   const arrivals = arrivalsSummary(arrived, nameOf, personName())
   const label = buttonLabel(arrivals, readingResponse)
   const showButton = readingResponse || arrivals.n > 0 || longe

@@ -1,5 +1,5 @@
 import { RETIRED_OPENAI_MODELS, type WorkspaceLanguage } from '@broto/types'
-import { classifyHttp } from '../accountError'
+import { classifyHttp, ProviderError } from '../accountError'
 import { coreTranslator } from '../catalogs/core'
 import type { Call, Provider, RequestRecord, ResponseRecord, Turn } from '../history'
 import { type NetworkOptions, safeSearch } from '../safeDestination'
@@ -48,10 +48,11 @@ export function openai(
       }
       if (!r.ok) {
         const text = await r.text()
+        const head = text.slice(0, 2000)
         if (
           options.local &&
-          /model|not.*loaded|pull/i.test(text) &&
-          /not found|not.*loaded|pull|404/i.test(`${r.status} ${text}`)
+          /model|not.*loaded|pull/i.test(head) &&
+          /not found|not.*loaded|pull|404/i.test(`${r.status} ${head}`)
         )
           throw new Error(t('openai.naoBaixado', { modelo: p.modelo }))
         if (options.local && r.status === 404) throw new Error(t('openai.http404', { base }))
@@ -59,7 +60,7 @@ export function openai(
           const account = classifyHttp('OpenAI', r.status, text)
           if (account) throw account
         }
-        throw new Error(`${base} responded ${r.status}: ${text}`)
+        throw new ProviderError(`${base} responded ${r.status}`, text)
       }
       if (responses) return readResponses((await r.json()) as ResponsesReply, p.modelo)
       return readChat((await r.json()) as ChatReply)

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { RequestRecord } from '../history'
+import { isTransient } from '../repeat'
 import { anthropic } from './anthropic'
 
 const realFetch = globalThis.fetch
@@ -67,4 +68,27 @@ test('a long refusal keeps a vault value whole, so it can be masked before the c
     .catch((e) => e)
   const safe = error.masked((t: string) => t.replaceAll(secret, '••••'))
   expect(safe.bruto).not.toContain(secret.slice(0, 6))
+})
+
+test('a long refusal that is not about the account comes out short and masked before the cut', async () => {
+  const secret = 'S3nh4-do-homolog-bem-comprida'
+  globalThis.fetch = (async () =>
+    new Response(`${'x'.repeat(292)}${secret} ${'y'.repeat(5000)} 503 unavailable`, {
+      status: 400,
+    })) as unknown as typeof fetch
+  const error = await anthropic('k')
+    .responde({
+      sistema: 's',
+      turnos: [],
+      ferramentas: [],
+      modelo: 'claude-sonnet-5-5',
+      pasta: '.',
+      esforco: 'medium',
+    })
+    .catch((e) => e)
+  expect(error.message.length).toBeLessThan(340)
+  expect(isTransient(error)).toBe(false)
+  const safe = error.masked((t: string) => t.replaceAll(secret, '••••'))
+  expect(safe.message.length).toBeLessThan(340)
+  expect(safe.message).not.toContain(secret.slice(0, 6))
 })

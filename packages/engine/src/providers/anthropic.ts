@@ -1,4 +1,4 @@
-import { classifyHttp } from '../accountError'
+import { classifyHttp, ProviderError } from '../accountError'
 import type { Call, Provider, RequestRecord, ResponseRecord, Result, ToolDefinition, Turn } from '../history'
 
 const CUT_REASONS = new Set(['max_tokens', 'model_context_window_exceeded'])
@@ -29,7 +29,8 @@ export function anthropic(key: string, base = 'https://api.anthropic.com'): Prov
       if (!r.ok) {
         const text = await r.text()
         throw (
-          classifyHttp('Anthropic', r.status, text) ?? new Error(`Anthropic responded ${r.status}: ${text}`)
+          classifyHttp('Anthropic', r.status, text) ??
+          new ProviderError(`Anthropic responded ${r.status}`, text)
         )
       }
       const d = (await r.json()) as {

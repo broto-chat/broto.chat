@@ -14,6 +14,24 @@ export type AccountErrorCode =
 
 type RawText = (mask: (text: string) => string) => string
 
+const PROVIDER_DETAIL_LIMIT = 300
+const PROVIDER_HEAD_LIMIT = 2000
+
+export class ProviderError extends Error {
+  readonly #origin: string
+  readonly #body: string
+
+  constructor(origin: string, body: string, mask: (text: string) => string = (text) => text) {
+    super(`${origin}: ${redact(mask(body)).slice(0, PROVIDER_DETAIL_LIMIT)}`)
+    this.#origin = origin
+    this.#body = body
+  }
+
+  masked(mask: (text: string) => string): ProviderError {
+    return new ProviderError(this.#origin, this.#body, mask)
+  }
+}
+
 export class AccountError extends Error {
   readonly codigo: AccountErrorCode
   readonly provedor: string
@@ -230,9 +248,9 @@ export function classifyCliOutput(
 export function classifyHttp(provider: string, status: number, body: string): AccountError | null {
   const e = classifyText(
     provider,
-    body,
+    body.slice(0, PROVIDER_HEAD_LIMIT),
     status,
-    (mask) => `${provider} respondeu ${status}: ${mask(body).slice(0, 2000)}`,
+    (mask) => `${provider} respondeu ${status}: ${mask(body).slice(0, PROVIDER_HEAD_LIMIT)}`,
   )
   return e.codigo === 'falha_do_provedor' || e.codigo === 'limite_esgotado' ? null : e
 }

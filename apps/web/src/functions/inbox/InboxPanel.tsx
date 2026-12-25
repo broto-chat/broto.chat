@@ -234,7 +234,7 @@ export function InboxPanel() {
           {approval && approval.ferramenta !== 'ask' && <span className="cxa-pedido-sub">{i.texto}</span>}
         </button>
         {i.acao && <InboxAction acao={i.acao} />}
-        {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'pedir_ajuda_na_tela' ? (
+        {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
           <Approve id={approval.id} sempre />
         ) : i.acao ? null : (
           <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>

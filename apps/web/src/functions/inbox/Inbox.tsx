@@ -235,9 +235,7 @@ function NeedsFromYou({
                 </span>
               </button>
               <span className="ini-acoes">
-                {approval &&
-                approval.ferramenta !== 'ask' &&
-                approval.ferramenta !== 'pedir_ajuda_na_tela' ? (
+                {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
                   <Approve id={approval.id} teclado={i === first} />
                 ) : (
                   <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>

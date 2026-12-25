@@ -63,7 +63,7 @@ function prepare(calls: Call[], teamWithMachine = true) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversations: 'write', computador: 'write' },
+    acessos: { conversations: 'write', computer: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, teo)
@@ -100,17 +100,17 @@ describe('team machine', () => {
     pede('abra o site')
     await motor.idle()
     expect(names(vistos[0])).toEqual(
-      expect.arrayContaining(['navegador_abrir', 'tela_ver', 'pedir_ajuda_na_tela']),
+      expect.arrayContaining(['browser_open', 'screen_view', 'ask_help_on_screen']),
     )
-    expect(vistos[0]?.sistema).toContain('pedir_ajuda_na_tela')
+    expect(vistos[0]?.sistema).toContain('ask_help_on_screen')
   })
 
   test('without a team machine, no screen', async () => {
     const { motor, pede, vistos } = prepare([], false)
     pede('abra o site')
     await motor.idle()
-    expect(names(vistos[0])).not.toContain('navegador_abrir')
-    expect(names(vistos[0])).not.toContain('pedir_ajuda_na_tela')
+    expect(names(vistos[0])).not.toContain('browser_open')
+    expect(names(vistos[0])).not.toContain('ask_help_on_screen')
   })
 
   test('a machine from another workspace does not count', async () => {
@@ -120,20 +120,20 @@ describe('team machine', () => {
     ;(motor as unknown as { o: { maquinaPadrao: () => string } }).o.maquinaPadrao = () => foreign.id
     pede('abra o site')
     await motor.idle()
-    expect(names(vistos[0])).not.toContain('navegador_abrir')
+    expect(names(vistos[0])).not.toContain('browser_open')
   })
 })
 
-describe('pedir_ajuda_na_tela', () => {
+describe('ask_help_on_screen', () => {
   test('waits for the person, and carries on with their note and the screen again', async () => {
     const { db, motor, p, w, pede, vistos, ordens } = prepare([
-      { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Entrar na conta Google da empresa' } },
+      { id: 'c1', nome: 'ask_help_on_screen', argumentos: { o_que: 'Entrar na conta Google da empresa' } },
     ])
     const e = pede('veja as experiências do site')
     await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.ferramenta).toBe('pedir_ajuda_na_tela')
+    expect(app?.ferramenta).toBe('ask_help_on_screen')
     expect(app?.titulo).toBe('Preciso de você na tela: Entrar na conta Google da empresa')
     db.replyApproval(app?.id ?? '', 'Entrei com a conta suporte@')
     motor.decide(app?.id ?? '', 'approved', p.id)
@@ -148,7 +148,7 @@ describe('pedir_ajuda_na_tela', () => {
 
   test('"I can\'t right now": the agent finds out and does not look at the screen', async () => {
     const { db, motor, p, w, pede, ordens } = prepare([
-      { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Resolver o captcha' } },
+      { id: 'c1', nome: 'ask_help_on_screen', argumentos: { o_que: 'Resolver o captcha' } },
     ])
     const e = pede('entre no painel')
     await motor.idle()
@@ -162,7 +162,7 @@ describe('pedir_ajuda_na_tela', () => {
 
 describe('page that renders in the browser', () => {
   test('almost empty: with a machine, tells to open in the browser; without, says what is missing', () => {
-    expect(emptyPageHint('MASP Exposições', true)).toContain('navegador_abrir')
+    expect(emptyPageHint('MASP Exposições', true)).toContain('browser_open')
     expect(emptyPageHint('MASP Exposições', false)).toContain('computer with a browser')
     expect(emptyPageHint('x'.repeat(500), true)).toBe('')
   })
@@ -171,7 +171,7 @@ describe('page that renders in the browser', () => {
 describe('decision after the agent stopped', () => {
   test('approved when the work had already finished: the agent wakes in the same conversation to carry on', async () => {
     const { db, motor, p, w, pede, vistos } = prepare([
-      { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Digitar a senha do homolog' } },
+      { id: 'c1', nome: 'ask_help_on_screen', argumentos: { o_que: 'Digitar a senha do homolog' } },
     ])
     const e = pede('teste o login do homolog')
     await motor.idle()
@@ -191,7 +191,7 @@ describe('decision after the agent stopped', () => {
 
   test('decidida a tempo, nada de trabalho a mais', async () => {
     const { db, motor, p, w, pede } = prepare([
-      { id: 'c1', nome: 'pedir_ajuda_na_tela', argumentos: { o_que: 'Entrar na conta' } },
+      { id: 'c1', nome: 'ask_help_on_screen', argumentos: { o_que: 'Entrar na conta' } },
     ])
     pede('entre na conta')
     await motor.idle()

@@ -9,7 +9,7 @@ const GROUP_DEFAULT: [string, Access][] = [
   ['web', 'read'],
   ['tasks', 'write'],
   ['memory', 'write'],
-  ['computador', 'write'],
+  ['computer', 'write'],
   ['cofre', 'read'],
   ['wiki', 'write'],
   ['conversations', 'write'],

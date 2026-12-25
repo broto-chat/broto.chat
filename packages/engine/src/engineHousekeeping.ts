@@ -210,7 +210,7 @@ export class Housekeeping {
         tasks: 'write',
         files: 'none',
         web: 'none',
-        computador: 'none',
+        computer: 'none',
         memory: 'none',
         cofre: 'none',
         wiki: 'none',

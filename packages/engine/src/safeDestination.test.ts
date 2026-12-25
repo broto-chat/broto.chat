@@ -513,7 +513,7 @@ describe('ferramentas de rede', () => {
     }
   })
 
-  test('navegador_abrir does not open the internal network (#994)', async () => {
+  test('browser_open does not open the internal network (#994)', async () => {
     const requests: string[] = []
     const machine = {
       id: 'm1',
@@ -530,10 +530,10 @@ describe('ferramentas de rede', () => {
     const withMachine = (sites: string[] | null) =>
       ({ ...ctx(sites, []), maquina: machine, execucao: {} }) as unknown as Context
     await expect(
-      tool('navegador_abrir').executa(withMachine(null), { url: 'http://169.254.169.254/latest' }),
+      tool('browser_open').executa(withMachine(null), { url: 'http://169.254.169.254/latest' }),
     ).rejects.toThrow('internal network')
     await expect(
-      tool('navegador_abrir').executa(withMachine(null), { url: 'http://nome.exemplo/x' }),
+      tool('browser_open').executa(withMachine(null), { url: 'http://nome.exemplo/x' }),
     ).rejects.toThrow('internal network')
     expect(requests).toHaveLength(0)
   })

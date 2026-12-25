@@ -212,10 +212,10 @@ describe('engine: every outside result goes in the envelope', () => {
       'run_command',
       'open_page',
       'call_api',
-      'navegador_ler',
-      'navegador_clicar',
-      'navegador_preencher',
-      'navegador_baixados',
+      'browser_read',
+      'browser_click',
+      'browser_fill',
+      'browser_downloads',
     ])
       expect(ofOutside).toContain(name)
     // o que é do próprio broto não vai embrulhado

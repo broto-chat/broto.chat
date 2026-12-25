@@ -165,7 +165,7 @@ const BY_GROUP: Record<string, ActionCategory> = {
   tasks: 'tarefas',
   memory: 'conhecimento',
   wiki: 'conhecimento',
-  computador: 'computador',
+  computer: 'computador',
   cofre: 'segredos',
   conversations: 'agentes',
   habilidades: 'conhecimento',

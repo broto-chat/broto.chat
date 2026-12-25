@@ -926,7 +926,7 @@
       }
     },
     "tools-computer": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "tela_ver": "screen_view",

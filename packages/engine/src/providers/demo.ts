@@ -39,14 +39,14 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('schedule_return'))
           return r(t('demo.retorno', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('memorize')) return r(t('demo.memorizou'))
-        if (names.includes('navegador_abrir')) return r(t('demo.abriuNavegador'))
+        if (names.includes('browser_open')) return r(t('demo.abriuNavegador'))
         if (names.includes('cofre_pedir'))
           return r(
             res[0]?.erro ? t('demo.cofreRecusado') : t('demo.cofreOk', { conteudo: res[0]?.conteudo ?? '' }),
           )
-        if (names.includes('navegador_ler'))
+        if (names.includes('browser_read'))
           return r(t('demo.leuPagina', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('tela_ver')) return r(t('demo.olhouTela'))
+        if (names.includes('screen_view')) return r(t('demo.olhouTela'))
         if (names.includes('write_note')) return r(t('demo.nota', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('search_brain') || names.includes('read_note'))
           return r(t('demo.cerebro', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
@@ -104,9 +104,9 @@ export function demo(language?: WorkspaceLanguage): Provider {
       if (
         address &&
         /\b(abra|abre|abrir|entre|acesse|navegue|open|go to|visit|browse)\b/.test(low) &&
-        has('navegador_abrir')
+        has('browser_open')
       )
-        return r('', [call('navegador_abrir', { url: address })])
+        return r('', [call('browser_open', { url: address })])
       if (
         /\b(peça|pede|pedir|precisa d[ae]|ask for|request|need)\b.*\b(chave|senha|login|token|key|password)\b/.test(
           low,
@@ -127,14 +127,14 @@ export function demo(language?: WorkspaceLanguage): Provider {
       }
       if (
         /\b(leia|ler|resuma) (a|essa|esta) p[aá]gina\b|\b(read|summarize) (the|this) page\b/.test(low) &&
-        has('navegador_ler')
+        has('browser_read')
       )
-        return r('', [call('navegador_ler', {})])
+        return r('', [call('browser_read', {})])
       if (
         /\b(sua tela|olhe a tela|veja a tela|your screen|look at the screen)\b/.test(low) &&
-        has('tela_ver')
+        has('screen_view')
       )
-        return r('', [call('tela_ver', {})])
+        return r('', [call('screen_view', {})])
       if (
         /\b(documente|registre|coloque|escreva|anote|document|record|write|note)\b.*\b(wiki|c[ée]rebro|brain)\b/.test(
           low,

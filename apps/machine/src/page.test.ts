@@ -66,7 +66,7 @@ describe('jsPreencher with type (cofre_digitar)', () => {
     expect(exec(jsPreencher('q', 'ana', false, 'usuario'), 'text').campo.value).toBe('ana')
   })
 
-  test('without a type (navegador_preencher) nothing changes', () => {
+  test('without a type (browser_fill) nothing changes', () => {
     expect(exec(jsPreencher('q', 'x', false), 'text').campo.value).toBe('x')
   })
 

@@ -485,20 +485,20 @@ export function gitHubEnvironment(
 }
 
 export const OF_MACHINE = new Set([
-  'tela_ver',
-  'tela_clicar',
-  'tela_digitar',
-  'tela_tecla',
-  'tela_rolar',
-  'navegador_abrir',
+  'screen_view',
+  'screen_click',
+  'screen_type',
+  'screen_key',
+  'screen_scroll',
+  'browser_open',
   'cofre_digitar',
-  'navegador_ler',
-  'navegador_clicar',
-  'navegador_preencher',
-  'pedir_ajuda_na_tela',
-  'navegador_baixados',
-  'navegador_reiniciar',
-  'entregar_baixado',
+  'browser_read',
+  'browser_click',
+  'browser_fill',
+  'ask_help_on_screen',
+  'browser_downloads',
+  'browser_restart',
+  'deliver_downloaded',
 ])
 
 type PageAction =

@@ -230,7 +230,7 @@ describe('a request to a person does not expire', () => {
     }
     const screen = db.createApproval({
       ...base,
-      ferramenta: 'pedir_ajuda_na_tela',
+      ferramenta: 'ask_help_on_screen',
       chamadaId: 'c1',
       titulo: 'tela',
     })

@@ -103,7 +103,7 @@ export function approvalsRoutes({
         throw new RequestError(400, 'Pick one of the options.')
       db.replyApproval(approval.id, b.resposta)
     }
-    if (approval.ferramenta === 'pedir_ajuda_na_tela' && b.decisao === 'approved') {
+    if (approval.ferramenta === 'ask_help_on_screen' && b.decisao === 'approved') {
       if (approval.estado !== 'pending')
         throw new RequestError(409, 'That request has already been answered.')
       db.replyApproval(approval.id, b.resposta ?? 'feito')

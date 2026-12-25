@@ -24,24 +24,24 @@ export const BROWSER_ORDER = 12
 
 export const browserTools: Tool[] = [
   {
-    nome: 'navegador_reiniciar',
-    grupo: 'computador',
+    nome: 'browser_restart',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:
-      'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
+      'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with browser_open. Logins are kept: the profile is the same.',
     parametros: obj({}),
     risco: () => 'low',
     titulo: (_, t) => t('titulo.navegador.reiniciar'),
     async executa(ctx) {
       const m = await freeMachine(ctx)
       await m.central.request(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
-      return 'Browser closed. Open it again with navegador_abrir; the logins are still there.'
+      return 'Browser closed. Open it again with browser_open; the logins are still there.'
     },
   },
   {
-    nome: 'navegador_baixados',
-    grupo: 'computador',
+    nome: 'browser_downloads',
+    grupo: 'computer',
     nivel: 'read',
     descricao:
       'Lists what your browser downloaded (spreadsheets, PDFs, reports), newest first. After clicking download, wait a few seconds and check here.',
@@ -69,13 +69,13 @@ export const browserTools: Tool[] = [
     },
   },
   {
-    nome: 'entregar_baixado',
-    grupo: 'computador',
+    nome: 'deliver_downloaded',
+    grupo: 'computer',
     nivel: 'read',
     descricao:
-      'Delivers in the conversation a file your browser downloaded (see the name in navegador_baixados). It becomes a card for the person to open and download, and it is also kept in your folder, in baixados/. Up to 10 MB.',
+      'Delivers in the conversation a file your browser downloaded (see the name in browser_downloads). It becomes a card for the person to open and download, and it is also kept in your folder, in baixados/. Up to 10 MB.',
     parametros: obj(
-      { nome: str('the file name, as shown in navegador_baixados'), titulo: str('short title') },
+      { nome: str('the file name, as shown in browser_downloads'), titulo: str('short title') },
       ['nome'],
     ),
     risco: () => 'low',
@@ -115,8 +115,8 @@ export const browserTools: Tool[] = [
     },
   },
   {
-    nome: 'pedir_ajuda_na_tela',
-    grupo: 'computador',
+    nome: 'ask_help_on_screen',
+    grupo: 'computer',
     nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',

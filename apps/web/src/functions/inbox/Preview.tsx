@@ -101,7 +101,7 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
               )}
               {approval.ferramenta === 'ask' ? (
                 <FormQuestion aprovacao={approval} />
-              ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
+              ) : approval.ferramenta === 'ask_help_on_screen' ? (
                 <FormScreenHelp aprovacao={approval} />
               ) : (
                 <Decision request={approval} />

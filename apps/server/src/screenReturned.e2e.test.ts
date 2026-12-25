@@ -114,7 +114,7 @@ describe('screen handed back, end to end', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversations: 'write', computador: 'write' },
+      acessos: { conversations: 'write', computer: 'write' },
       responsavelId: account.pessoa.id,
     })
 
@@ -133,12 +133,12 @@ describe('screen handed back, end to end', () => {
 
     let seen = ''
     const script = [
-      async () => [{ id: 'a', nome: 'navegador_ler', argumentos: {} }],
+      async () => [{ id: 'a', nome: 'browser_read', argumentos: {} }],
       async () => {
         await takeChangeAndReturn()
-        return [{ id: 'b', nome: 'navegador_clicar', argumentos: { alvo: 'Send' } }]
+        return [{ id: 'b', nome: 'browser_click', argumentos: { alvo: 'Send' } }]
       },
-      async () => [{ id: 'c', nome: 'navegador_clicar', argumentos: { alvo: 'Keep the subscription' } }],
+      async () => [{ id: 'c', nome: 'browser_click', argumentos: { alvo: 'Keep the subscription' } }],
     ]
     const engine = new Motor({
       db: db,

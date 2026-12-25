@@ -18,7 +18,7 @@ const CATEGORY: Record<string, ActionCategory> = {
   tasks: 'tarefas',
   memory: 'conhecimento',
   wiki: 'conhecimento',
-  computador: 'computador',
+  computer: 'computador',
   cofre: 'segredos',
   gestao: 'gestao',
   apps: 'apps',
@@ -28,7 +28,7 @@ const ICON: Record<string, string> = {
   files: 'pasta',
   commands: 'terminal',
   web: 'globo',
-  computador: 'computador',
+  computer: 'computador',
   tasks: 'ok',
   memory: 'broto',
   wiki: 'broto',
@@ -94,7 +94,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           : t('agent.access.level.write')
   const withoutMachine = !hasMachine(agente, panel.workspace, panel.maquinas)
   const how = (l: Line) => {
-    if (l.id === 'computador' && withoutMachine)
+    if (l.id === 'computer' && withoutMachine)
       return (
         <span className="pf-como">
           <b>{t('agent.access.noMachine')}</b>

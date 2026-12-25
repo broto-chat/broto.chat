@@ -211,8 +211,8 @@ export const access: Record<keyof typeof en, string> = {
   'access.tools.tasks.desc': 'Criar tarefas e marcar retornos',
   'access.tools.memory.name': 'Memória',
   'access.tools.memory.desc': 'Lembrar preferências e fatos entre conversas',
-  'access.tools.computador.name': 'Computador e navegador',
-  'access.tools.computador.desc': 'Ver a tela da máquina do agente, usar mouse, teclado e o navegador dela',
+  'access.tools.computer.name': 'Computador e navegador',
+  'access.tools.computer.desc': 'Ver a tela da máquina do agente, usar mouse, teclado e o navegador dela',
   'access.tools.cofre.name': 'Cofre',
   'access.tools.cofre.desc':
     'Ler: ver os nomes, pedir um login ou chave a você e digitar os que recebeu, sem ver os valores. Escrever: também usar as chaves nos comandos',

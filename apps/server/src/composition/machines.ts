@@ -43,7 +43,7 @@ export function createMachines({ db, cfg, central, log, motor, quemDecideAgente 
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
       for (const approval of db.approvals(workspaceId, 'pending')) {
-        if (approval.agenteId !== agenteId || approval.ferramenta !== 'pedir_ajuda_na_tela') continue
+        if (approval.agenteId !== agenteId || approval.ferramenta !== 'ask_help_on_screen') continue
         db.replyApproval(approval.id, 'feito')
         try {
           motor().decide(approval.id, 'approved', pessoaId, 'conversation')

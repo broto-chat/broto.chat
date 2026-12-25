@@ -22,8 +22,8 @@ export const SCREEN_ORDER = 10
 
 export const screenTools: Tool[] = [
   {
-    nome: 'tela_ver',
-    grupo: 'computador',
+    nome: 'screen_view',
+    grupo: 'computer',
     nivel: 'read',
     descricao:
       'Takes a picture of your computer screen (1280×800). Use it before clicking, to know where things are.',
@@ -33,8 +33,8 @@ export const screenTools: Tool[] = [
     executa: (ctx) => photo(ctx, 'This is your screen now.'),
   },
   {
-    nome: 'tela_clicar',
-    grupo: 'computador',
+    nome: 'screen_click',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:
@@ -65,8 +65,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_digitar',
-    grupo: 'computador',
+    nome: 'screen_type',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao: 'Types text where the cursor is. For passwords and keys, use cofre_digitar.',
@@ -85,8 +85,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_tecla',
-    grupo: 'computador',
+    nome: 'screen_key',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:
@@ -106,8 +106,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_rolar',
-    grupo: 'computador',
+    nome: 'screen_scroll',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao: 'Scrolls the screen (or whatever is under the point x, y) up or down.',
@@ -137,8 +137,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_abrir',
-    grupo: 'computador',
+    nome: 'browser_open',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:
@@ -174,11 +174,11 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_ler',
-    grupo: 'computador',
+    nome: 'browser_read',
+    grupo: 'computer',
     nivel: 'read',
     descricao:
-      'Reads the page open in your browser from the inside: address, title, text, links and fields (with the names that work for navegador_clicar and navegador_preencher). More precise than the picture for reading.',
+      'Reads the page open in your browser from the inside: address, title, text, links and fields (with the names that work for browser_click and browser_fill). More precise than the picture for reading.',
     parametros: obj({}),
     risco: () => 'low',
     titulo: (_, t) => t('titulo.tela.lerPagina'),
@@ -189,8 +189,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_clicar',
-    grupo: 'computador',
+    nome: 'browser_click',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:
@@ -205,8 +205,8 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_preencher',
-    grupo: 'computador',
+    nome: 'browser_fill',
+    grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
     descricao:

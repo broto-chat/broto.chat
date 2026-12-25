@@ -7,7 +7,7 @@ const PHRASES: Record<string, { read?: Key; write: Key }> = {
   web: { read: 'newAgent.can.web.read', write: 'newAgent.can.web.write' },
   tasks: { read: 'newAgent.can.tasks.read', write: 'newAgent.can.tasks.write' },
   memory: { read: 'newAgent.can.memory.read', write: 'newAgent.can.memory.write' },
-  computador: { read: 'newAgent.can.computer.read', write: 'newAgent.can.computer.write' },
+  computer: { read: 'newAgent.can.computer.read', write: 'newAgent.can.computer.write' },
   cofre: { read: 'newAgent.can.vault.read', write: 'newAgent.can.vault.write' },
   wiki: { read: 'newAgent.can.wiki.read', write: 'newAgent.can.wiki.write' },
   conversations: { read: 'newAgent.can.conversations.read', write: 'newAgent.can.conversations.write' },

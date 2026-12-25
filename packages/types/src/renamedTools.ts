@@ -53,6 +53,19 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   buscar_memoria: 'search_memory',
   usar_habilidade: 'use_skill',
   salvar_habilidade: 'save_skill',
+  tela_ver: 'screen_view',
+  tela_clicar: 'screen_click',
+  tela_digitar: 'screen_type',
+  tela_tecla: 'screen_key',
+  tela_rolar: 'screen_scroll',
+  navegador_abrir: 'browser_open',
+  navegador_ler: 'browser_read',
+  navegador_clicar: 'browser_click',
+  navegador_preencher: 'browser_fill',
+  navegador_reiniciar: 'browser_restart',
+  navegador_baixados: 'browser_downloads',
+  entregar_baixado: 'deliver_downloaded',
+  pedir_ajuda_na_tela: 'ask_help_on_screen',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
@@ -61,6 +74,7 @@ export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   tarefas: 'tasks',
   conversas: 'conversations',
   memoria: 'memory',
+  computador: 'computer',
 }
 
 const RULE_PREFIX = 'ferramenta:'

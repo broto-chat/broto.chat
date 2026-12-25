@@ -187,7 +187,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           }),
         ])
       }
-      if (/\b(crie|cria|criar|monte|create|build)\b.*\bagent(?:e|es|s)?\b/.test(low) && has('criar_agente')) {
+      if (/\b(crie|cria|criar|monte|create|build)\b.*\bagent(?:e|es|s)?\b/.test(low) && has('create_agent')) {
         const freeStillName =
           AGENT_NAMES.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
         const fn = /\b(dev|c[oó]digo|programa|code|program)/.test(low)
@@ -196,7 +196,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
               .match(/agent(?:e|es|s)? (?:de|para|que cuide de|for|to handle) ([^.,!?]{3,40})/i)?.[1]
               ?.trim() ?? t('demo.funcaoGeral'))
         return r('', [
-          call('criar_agente', {
+          call('create_agent', {
             dados: {
               nome: freeStillName,
               funcao: fn,

@@ -62,7 +62,7 @@ function scene(language: WorkspaceLanguage, tool?: Call) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { commands: 'write', gestao: 'write' },
+    acessos: { commands: 'write', management: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -108,12 +108,12 @@ describe('the approval speaks the language of the person (#1228)', () => {
 describe('the change card speaks the language of the person (#1228)', () => {
   const create: Call = {
     id: 'c1',
-    nome: 'criar_agente',
+    nome: 'create_agent',
     argumentos: { dados: { nome: 'Max' }, motivo: 'ajuda' },
   }
   const rename: Call = {
     id: 'c1',
-    nome: 'alterar_agente',
+    nome: 'update_agent',
     argumentos: { agente: 'Teo', mudancas: { funcao: 'QA' }, motivo: 'ajuda' },
   }
   for (const [language, call, title] of [

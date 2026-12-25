@@ -67,7 +67,7 @@ test('skills, memories and routines of a managing agent only change with the tea
     instrucoes: '',
     provedor: 'ollama',
     modelo: 'x',
-    acessos: { gestao: 'write' },
+    acessos: { management: 'write' },
   })
   const managing: string = created.dados.agente.id
   const skill = { titulo: 'Fechar', instrucao: 'Feche o dia.' }
@@ -139,7 +139,7 @@ test('a routine written by a member runs in their name, not in the owner name', 
     instrucoes: '',
     provedor: 'ollama',
     modelo: 'x',
-    acessos: { gestao: 'write' },
+    acessos: { management: 'write' },
   })
   const plain: string = (
     await ana('POST', `${base}/agents`, {
@@ -148,7 +148,7 @@ test('a routine written by a member runs in their name, not in the owner name', 
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { gestao: 'none' },
+      acessos: { management: 'none' },
     })
   ).dados.agente.id
   const owner = database.agent(plain)?.responsavelId
@@ -203,7 +203,7 @@ test('importing again does not move a skill into an agent that became managing',
     },
   })
   for (const a of (await ana('GET', `${base}/agents`)).dados) {
-    await ana('PATCH', `${base}/agents/${a.id}`, { acessos: { gestao: 'none' } })
+    await ana('PATCH', `${base}/agents/${a.id}`, { acessos: { management: 'none' } })
     await ana('PATCH', `${base}`, { ajustes: { principalId: null } })
   }
   const first = await bia('POST', `${base}/team/import`, file('rex', 'a'))
@@ -211,7 +211,7 @@ test('importing again does not move a skill into an agent that became managing',
   expect(first.dados.itens).toContainEqual(expect.objectContaining({ tipo: 'habilidade', acao: 'criar' }))
   const agents = (await ana('GET', `${base}/agents`)).dados
   const id = (name: string): string => agents.find((a: Json) => a.nome === name).id
-  await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { gestao: 'write' } })
+  await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { management: 'write' } })
   expect((await bia('POST', `${base}/team/import`, file('gil', 'b'))).status).toBe(200)
   expect(database.skillByName(ws, 'fechar', true)?.agenteId).toBe(id('rex'))
 })

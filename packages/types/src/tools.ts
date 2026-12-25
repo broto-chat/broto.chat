@@ -13,7 +13,7 @@ const GROUP_DEFAULT: [string, Access][] = [
   ['vault', 'read'],
   ['wiki', 'write'],
   ['conversations', 'write'],
-  ['gestao', 'none'],
+  ['management', 'none'],
 ]
 
 export const TOOL_GROUPS: { id: string; nome: string; descricao: string; padrao: Access }[] =
@@ -24,7 +24,7 @@ export const TOOL_GROUPS: { id: string; nome: string; descricao: string; padrao:
     ),
   )
 
-const ONLY_BY_CHOICE = new Set(['gestao'])
+const ONLY_BY_CHOICE = new Set(['management'])
 
 export const DEFAULT_ACCESSES: Record<string, Access> = Object.fromEntries(
   TOOL_GROUPS.filter((g) => !ONLY_BY_CHOICE.has(g.id)).map((g) => [g.id, g.padrao]),
@@ -37,7 +37,7 @@ export function effectiveAccess(
 ): Access {
   const defined = agent.acessos[group]
   if (defined) return defined
-  if (group === 'gestao') return agent.id === mainId ? 'write' : 'none'
+  if (group === 'management') return agent.id === mainId ? 'write' : 'none'
   return TOOL_GROUPS.find((g) => g.id === group)?.padrao ?? 'none'
 }
 
@@ -46,8 +46,8 @@ export function raisesManagement(
   next: Record<string, Access>,
   mainId: Id | null,
 ): boolean {
-  const level = effectiveAccess({ id: agent.id, acessos: next }, 'gestao', mainId)
-  return level !== 'none' && level !== effectiveAccess(agent, 'gestao', mainId)
+  const level = effectiveAccess({ id: agent.id, acessos: next }, 'management', mainId)
+  return level !== 'none' && level !== effectiveAccess(agent, 'management', mainId)
 }
 
 export function editsManagerPrompt(
@@ -55,6 +55,6 @@ export function editsManagerPrompt(
   next: { funcao?: string; instrucoes?: string },
   mainId: Id | null,
 ): boolean {
-  if (effectiveAccess(agent, 'gestao', mainId) === 'none') return false
+  if (effectiveAccess(agent, 'management', mainId) === 'none') return false
   return (['funcao', 'instrucoes'] as const).some((k) => next[k] !== undefined && next[k] !== agent[k])
 }

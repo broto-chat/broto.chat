@@ -223,8 +223,8 @@ export const acesso = {
   'access.tools.wiki.desc': 'Read and write the pages the whole team consults',
   'access.tools.conversations.name': 'Conversations',
   'access.tools.conversations.desc': 'Write in channels and call other agents',
-  'access.tools.gestao.name': 'Team management',
-  'access.tools.gestao.desc':
+  'access.tools.management.name': 'Team management',
+  'access.tools.management.desc':
     "Read: see all agents, settings and history. Write: create and change agents, settings and routines, always within the requester's limit",
   'voice.local.parakeet-tdt-v3.desc':
     '25 European languages, Portuguese included. The fastest and the most accurate here.',

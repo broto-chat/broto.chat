@@ -70,6 +70,24 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   cofre_digitar: 'vault_type',
   banco_consultar: 'query_database',
   cofre_pedir: 'vault_request',
+  ver_time: 'view_team',
+  ver_agente: 'view_agent',
+  historico_de_mudancas: 'change_history',
+  criar_agente: 'create_agent',
+  alterar_agente: 'update_agent',
+  alterar_ajustes: 'update_settings',
+  agendar_rotina_para: 'schedule_routine_for',
+  ver_acessos: 'view_access',
+  gerir_pessoas: 'manage_people',
+  gerir_cargos: 'manage_roles',
+  gerir_setores: 'manage_departments',
+  gerir_canais: 'manage_channels',
+  gerir_cofre: 'manage_vault',
+  gerir_apps: 'manage_apps',
+  gerir_maquinas: 'manage_machines',
+  propor_time: 'propose_team',
+  propor_mudancas: 'propose_changes',
+  mandar_fazer: 'delegate_work',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
@@ -80,6 +98,7 @@ export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   memoria: 'memory',
   computador: 'computer',
   cofre: 'vault',
+  gestao: 'management',
 }
 
 const RULE_PREFIX = 'ferramenta:'

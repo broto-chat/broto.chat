@@ -112,6 +112,23 @@ describe('integrations', () => {
     expect(database.participants(product).some((p) => p.id === seiva?.id)).toBe(true)
   })
 
+  test('@ with a compound name calls only that agent', async () => {
+    const make = async (nome: string) =>
+      (await asOwner('POST', `/api/w/${ws}/agents`, { nome, funcao: 'QA' })).dados.agente.id
+    const short = await make('Teste')
+    const long = await make('Teste Nina')
+    const r = await request(
+      'POST',
+      '/api/v1/messages',
+      { canal: '#produto', texto: '@Teste Nina pode olhar?' },
+      { authorization: `Bearer ${token}` },
+    )
+    expect(r.status).toBe(201)
+    const inChannel = database.participants(product).map((p) => p.id)
+    expect(inChannel).toContain(long)
+    expect(inChannel).not.toContain(short)
+  })
+
   test('channel not allowed, wrong token and revoked token are refused', async () => {
     const auth = { authorization: `Bearer ${token}` }
     expect((await request('POST', '/api/v1/messages', { canal: sales, texto: 'oi' }, auth)).status).toBe(403)

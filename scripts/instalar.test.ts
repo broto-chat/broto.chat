@@ -627,10 +627,10 @@ test('--atualizar refuses a version older than the installed one before download
   expect(script.indexOf('versao_menor "$VERSAO"')).toBeLessThan(script.indexOf('diz "downloading broto.chat'))
 })
 
-function tamanho(mb: number, tela: 0 | 1) {
+function tamanho(mb: number, tela: 0 | 1, cpus = 2) {
   return rodar(
     `echo 'MemTotal: ${mb * 1024} kB' > "$D/meminfo"\nMEMINFO="$D/meminfo"\navisa_tamanho ${tela}\necho seguiu`,
-    { nproc: 'echo 2' },
+    { nproc: `echo ${cpus}` },
     funcao('avisa_tamanho'),
   )
 }
@@ -644,16 +644,29 @@ test('a small machine gets a warning and the install goes on', () => {
 })
 
 test('a big enough machine gets the recommended size and how many agents fit', () => {
-  for (const [mb, cabem] of [
-    [1968, 1],
-    [3900, 3],
-    [7900, 10],
+  for (const [mb, cpus, cabem] of [
+    [1968, 2, 1],
+    [3900, 2, 3],
+    [7900, 2, 3],
+    [7900, 4, 10],
+    [3900, 4, 3],
   ] as const) {
-    const r = tamanho(mb, 1)
+    const r = tamanho(mb, 1, cpus)
     expect(r.saida).toContain('recommended size')
     expect(r.saida).toContain(`up to ${cabem} agent(s)`)
     expect(r.saida).not.toContain('is small')
   }
+})
+
+test('with the screen, one vCPU is never called comfortable', () => {
+  for (const mb of [1968, 7900]) {
+    const r = tamanho(mb, 1, 1)
+    expect(r.codigo).toBe(0)
+    expect(r.saida).toContain('this machine has 1 vCPU')
+    expect(r.saida).not.toContain('comfortable')
+    expect(r.saida).toContain('seguiu')
+  }
+  expect(tamanho(968, 0, 1).saida).not.toContain('vCPU:')
 })
 
 test('without the screen the minimum is smaller', () => {

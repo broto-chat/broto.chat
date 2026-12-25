@@ -174,9 +174,14 @@ avisa_tamanho() {
     return 0
   fi
   [ "$1" = 1 ] || return 0
+  if [ "$CPUS" -lt 2 ]; then
+    printf '\033[1;31m!\033[0m this machine has %s vCPU: the agents\047 screen needs at least 2. It may be slow: use a bigger one or run again with --sem-tela.\n' \
+      "$CPUS" >&2
+    return 0
+  fi
   CABEM=1
   [ "$MEM" -lt 3500 ] || CABEM=3
-  [ "$MEM" -lt 7400 ] || CABEM=10
+  if [ "$MEM" -ge 7400 ] && [ "$CPUS" -ge 4 ]; then CABEM=10; fi
   diz "this machine has $MEM MB and $CPUS vCPU: comfortable for up to $CABEM agent(s) with screen at the same time"
 }
 

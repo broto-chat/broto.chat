@@ -44,6 +44,7 @@ function addScimRoutes<E extends Env>(d: {
   db: Db
   avisa: (ws: Id, a: Notice) => void
   publico: string
+  stopDeparted: () => void
 }) {
   const { app, db, avisa } = d
 
@@ -121,6 +122,7 @@ function addScimRoutes<E extends Env>(d: {
         'An owner cannot be deactivated through SCIM: transfer ownership in broto first.',
       )
     db.removeMember(ws, p.id)
+    d.stopDeparted()
     register(ws, 'pessoa.saiu', `${p.nome} deactivated by the provider`, { pessoaId: p.id })
     avisa(ws, { tipo: 'membros' })
   }
@@ -439,8 +441,14 @@ const LIST = 'urn:ietf:params:scim:api:messages:2.0:ListResponse'
 const ERROR = 'urn:ietf:params:scim:api:messages:2.0:Error'
 const PATCH = 'urn:ietf:params:scim:api:messages:2.0:PatchOp'
 
-export function scimRoutes({ app, w, cfg, db, exige, avisa }: RouteContext) {
-  addScimRoutes({ app, db, publico: cfg.PUBLIC_URL, avisa: (ws, a) => avisa(ws, a) })
+export function scimRoutes({ app, w, cfg, db, exige, avisa, motor }: RouteContext) {
+  addScimRoutes({
+    app,
+    db,
+    publico: cfg.PUBLIC_URL,
+    avisa: (ws, a) => avisa(ws, a),
+    stopDeparted: () => motor.stopDeparted(),
+  })
 
   w.get('/scim', (c) => {
     exige(c, 'workspace.ajustes')

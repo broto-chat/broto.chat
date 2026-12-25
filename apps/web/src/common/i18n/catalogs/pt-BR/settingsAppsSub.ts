@@ -197,6 +197,8 @@ export const settingsAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.integrations.modal.namePlaceholder': 'Robô de suporte',
   'settings.apps.integrations.modal.channelsLabel': 'Canais em que pode escrever',
   'settings.apps.integrations.modal.createChannel': 'Crie um canal antes.',
+  'settings.apps.connected.none': 'Nenhum app ligado ainda.',
+  'settings.apps.askManager': 'Seu cargo não deixa conectar apps. Peça a quem cuida do time.',
   'settings.apps.connectOne': 'Conectar um app',
   'settings.apps.suggestions': 'Para conectar',
   'settings.apps.seeAll': 'Ver os {n} apps',

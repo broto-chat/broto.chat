@@ -285,6 +285,7 @@ export function accountRoutes({
         if (m.length <= 1) db.deleteWorkspace(w.id)
         else {
           db.removeMember(w.id, p.id)
+          motor.stopDeparted()
           db.register({
             workspaceId: w.id,
             tipo: 'pessoa.saiu',

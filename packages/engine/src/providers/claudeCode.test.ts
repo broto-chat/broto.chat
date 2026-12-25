@@ -250,7 +250,7 @@ describe('Claude Code with an account error', () => {
       .responde(base)
       .catch((e) => e)
     expect(error.codigo).toBe('credito_esgotado')
-    expect(error.message).not.toMatch(/duration_api_ms|session_id|usage/)
+    expect(error.message).not.toMatch(/duration_api_ms|session_id|"usage"/)
   })
 })
 

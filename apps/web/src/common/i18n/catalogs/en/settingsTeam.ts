@@ -74,5 +74,7 @@ export const settingsTeam = {
   'settings.team.download.title': 'Download the team as an open file',
   'settings.team.download.hint':
     'Agents, skills, channels with their agents, routines and memories, in a .json that another workspace imports right here. It does not take passwords, keys, accounts, machines or conversations.',
+  'settings.team.download.askManager':
+    'Your role does not allow downloading the team. Ask whoever manages the team.',
   'settings.team.download': 'Download',
 } as const

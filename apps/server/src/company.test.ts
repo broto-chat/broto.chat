@@ -426,4 +426,14 @@ describe('SSO by SAML 2.0', () => {
     const ok = await post(response(other.id, 'bia@acme.com'), other)
     expect(ok.headers.get('location')).toBe(`http://broto.test/w/${ws}`)
   })
+
+  test('a removed member does not come back through SAML', async () => {
+    const bia = database.personByEmail('bia@acme.com')?.id ?? ''
+    expect((await owner('DELETE', `/api/w/${ws}/members/${bia}`)).status).toBe(200)
+    const a = await start()
+    const v = await post(response(a.id, 'bia@acme.com'), a)
+    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('no longer on this team')
+    expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
+    expect(database.role(ws, bia)).toBeNull()
+  })
 })

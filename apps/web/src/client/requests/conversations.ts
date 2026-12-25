@@ -1,8 +1,10 @@
 import type {
+  Access,
   Agent,
   ChannelException,
   ChatTelegram,
   Conversation,
+  ConversationScope,
   LocalVoiceModel,
   Meeting,
   MeetingAction,
@@ -79,6 +81,22 @@ export const apiConversations = {
         `/messages/search?${new URLSearchParams({ q, ...(f.de ? { de: f.de } : {}), ...(f.em ? { em: f.em } : {}) })}`,
       ),
     ),
+  escopo: (ws: string, id: string, agentId: string) =>
+    pede<{ agenteId: string; escopo: ConversationScope }[]>(
+      'GET',
+      w(ws, `/conversations/${id}/scope?agente=${agentId}`),
+    ),
+  reduzEscopo: (ws: string, id: string, agentId: string, group: string, access: Access) =>
+    pede<{ escopo: ConversationScope; desfazerAte: number }>(
+      'POST',
+      w(ws, `/conversations/${id}/scope/reduce`),
+      { agenteId: agentId, grupo: group, acesso: access },
+    ),
+  desfazEscopo: (ws: string, id: string, agentId: string, group: string) =>
+    pede<{ escopo: ConversationScope }>('POST', w(ws, `/conversations/${id}/scope/undo`), {
+      agenteId: agentId,
+      grupo: group,
+    }),
   previa: (ws: string, url: string) =>
     pede<{ previa: LinkPreview | null }>('GET', w(ws, `/preview?url=${encodeURIComponent(url)}`)),
   reage: (ws: string, messageId: string, emoji: string) =>
@@ -97,6 +115,7 @@ export const apiConversations = {
     }),
   agendadas: (ws: string) => pede<Scheduled[]>('GET', w(ws, '/scheduled')),
   cancelaAgendada: (ws: string, id: string) => pede<Scheduled>('DELETE', w(ws, `/scheduled/${id}`)),
+  restauraAgendada: (ws: string, id: string) => pede<Scheduled>('POST', w(ws, `/scheduled/${id}/restore`)),
   tentaAgendadaDeNovo: (ws: string, id: string) => pede<Scheduled>('POST', w(ws, `/scheduled/${id}/retry`)),
   vota: (ws: string, messageId: string, options: number[]) =>
     pede<Message>('POST', w(ws, `/messages/${messageId}/vote`), { opcoes: options }),

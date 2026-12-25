@@ -1,12 +1,17 @@
 import { classifyHttp } from '../accountError'
 import type { Call, Provider, RequestRecord, ResponseRecord, Result, ToolDefinition, Turn } from '../history'
 
+const CUT_REASONS = new Set(['max_tokens', 'model_context_window_exceeded'])
+
+const TAKES_EFFORT = /^claude-(fable|mythos|(opus|sonnet|haiku)-5|opus-4-[5-8](?!\d)|sonnet-4-6)/
+
 export function anthropic(key: string, base = 'https://api.anthropic.com'): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
       const body = {
         model: p.modelo,
-        max_tokens: p.esforco === 'high' ? 8000 : 4000,
+        max_tokens: p.esforco === 'high' ? 16_000 : 8000,
+        ...(TAKES_EFFORT.test(p.modelo) ? { output_config: { effort: p.leve ? 'low' : p.esforco } } : {}),
         system: [{ type: 'text', text: p.sistema, cache_control: CACHE }],
         messages: lastTurnWithCache(translate(p.turnos)),
         tools: anthropicTools(p.ferramentas),
@@ -29,6 +34,7 @@ export function anthropic(key: string, base = 'https://api.anthropic.com'): Prov
         )
       }
       const d = (await r.json()) as {
+        stop_reason?: string | null
         content: (
           | { type: 'text'; text: string }
           | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
@@ -49,6 +55,7 @@ export function anthropic(key: string, base = 'https://api.anthropic.com'): Prov
       return {
         texto: text.trim(),
         chamadas: calls,
+        ...(CUT_REASONS.has(d.stop_reason ?? '') ? { cut: true as const } : {}),
         uso: { entrada: inputOf(d.usage), saida: d.usage?.output_tokens ?? 0 },
       }
     },

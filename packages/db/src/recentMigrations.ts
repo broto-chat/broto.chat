@@ -96,6 +96,29 @@ export const AI_ACCOUNT_WINDOWS_MIGRATION = `
   );
 `
 
+export const DEPARTED_MEMBERS_MIGRATION = `
+  CREATE TABLE departed_members (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    departed_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, email)
+  );
+`
+
+export const STOPPED_AUTOMATIONS_MIGRATION = `
+  ALTER TABLE routines ADD COLUMN stopped_at INTEGER;
+  ALTER TABLE watchers ADD COLUMN stopped_at INTEGER;
+`
+
+export const RUN_DONE_MIGRATION = `CREATE TABLE IF NOT EXISTS run_done (
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    "key" TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    PRIMARY KEY (run_id, "key")
+  );`
+
+export const ADDRESS_OWNER_MIGRATION = 'ALTER TABLE routines ADD COLUMN token_by TEXT;'
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -127,4 +150,8 @@ export const RECENT_MIGRATIONS = [
   SERVER_OWNER_MIGRATION,
   'ALTER TABLE routines ADD COLUMN limited_to TEXT;',
   AI_ACCOUNT_WINDOWS_MIGRATION,
+  DEPARTED_MEMBERS_MIGRATION,
+  STOPPED_AUTOMATIONS_MIGRATION,
+  RUN_DONE_MIGRATION,
+  ADDRESS_OWNER_MIGRATION,
 ]

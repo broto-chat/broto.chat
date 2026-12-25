@@ -1458,7 +1458,7 @@ kbd {
   flex-direction: column;
   gap: 22px;
 }
-.ajustes-conteudo > * {
+.ajustes-conteudo > :not(:where(.fundo-modal)) {
   max-width: 860px;
 }
 .ajustes-topo {
@@ -3831,6 +3831,13 @@ kbd {
   .linha-app:hover {
     background: color-mix(in srgb, var(--texto) 4%, transparent);
   }
+}
+.linha-app:disabled,
+.vitrine-cartao:disabled {
+  cursor: default;
+}
+.linha-app:disabled:hover {
+  background: transparent;
 }
 .quem-usa-contagem {
   white-space: nowrap;

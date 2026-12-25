@@ -534,7 +534,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
             quando: when,
             instrucao: t(d.instrucao),
             conversaId: conversationId,
-            limitedTo: routineLimit(db, ws, personId),
+            limitedTo: routineLimit(db, ws, personId, agentId),
             gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
             proximaEm: when === 'once' ? (d.em as number) : null,

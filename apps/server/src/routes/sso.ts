@@ -34,6 +34,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const email = who.email.trim().toLowerCase()
     const enabled = db.ssoPerson(ws.id, who.origem, who.sujeito)
     let person: Person | null = enabled ? db.person(enabled) : null
+    let firstTime = false
+    const invitation = (to: string) => db.invites(ws.id).find((i) => i.email.toLowerCase() === to)
     if (person && !accountOwner(ws, person.email))
       throw new Failure('the domain of {email} no longer belongs to this workspace', { email: person.email })
     if (!person) {
@@ -53,7 +55,11 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         }
         db.enableSso(ws.id, person.id, { origem: who.origem, sujeito: who.sujeito, dona: true })
       } else {
-        if (!sso.provisionar) throw new Failure('Ask whoever manages the workspace for an invitation.')
+        const departed = db.departed(ws.id, email)
+        if (departed && !invitation(email)) throw new Failure(GONE)
+        if (!departed && !sso.provisionar)
+          throw new Failure('Ask whoever manages the workspace for an invitation.')
+        firstTime = !departed
         person = db.createPerson(
           email,
           who.nome || email.split('@')[0] || email,
@@ -63,8 +69,12 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       }
     }
     if (!db.role(ws.id, person.id)) {
-      if (!sso.provisionar) throw new Failure('Ask whoever manages the workspace for an invitation.')
-      db.addMember(ws.id, person.id, sso.cargoPadrao)
+      if (firstTime) db.addMember(ws.id, person.id, sso.cargoPadrao)
+      else {
+        const invite = invitation(person.email)
+        if (!invite) throw new Failure(GONE)
+        db.acceptInvite(invite.token, person.id)
+      }
       db.register({
         workspaceId: ws.id,
         tipo: 'pessoa.entrou',
@@ -385,6 +395,8 @@ const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'
+
+const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
 
 const oidcOrigin = (issuer: string, clientId: string, iss: string) =>
   `oidc|${issuer.replace(/\/+$/, '')}|${clientId}|${iss}`

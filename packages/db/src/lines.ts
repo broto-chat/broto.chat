@@ -529,6 +529,7 @@ export const toRoutine = (l: Line): Routine => ({
   temEndereco: or(l.token_hash) !== null,
   ...(l.trusted_source ? { trustedSource: true } : {}),
   ...(l.limited_to ? { limitedTo: s(l.limited_to) } : {}),
+  ...(l.stopped_at ? { stoppedAt: n(l.stopped_at) } : {}),
   criadoEm: n(l.created_at),
 })
 
@@ -711,4 +712,5 @@ export const toWatcher = (l: Record<string, unknown>): Watcher => ({
   expiraEm: n(l.expires_at),
   criadoEm: n(l.created_at),
   disparouEm: l.fired_at == null ? null : n(l.fired_at),
+  ...(l.stopped_at == null ? {} : { stoppedAt: n(l.stopped_at) }),
 })

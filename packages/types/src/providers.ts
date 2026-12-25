@@ -40,6 +40,10 @@ export const RETIRED_OPENAI_MODELS: Record<string, string> = {
   'gpt-5-2025-08-07': 'gpt-6.2-sol',
   'gpt-5-mini': 'gpt-6.1-terra',
   'gpt-5-mini-2025-08-07': 'gpt-6.1-terra',
+  'gpt-5-nano': 'gpt-6-luna',
+  'gpt-5-nano-2025-08-07': 'gpt-6-luna',
+  'gpt-5-pro': 'gpt-6.2-sol',
+  'gpt-5-pro-2025-10-06': 'gpt-6.2-sol',
 }
 
 export const PRICE_VERSION = '2026-12c'

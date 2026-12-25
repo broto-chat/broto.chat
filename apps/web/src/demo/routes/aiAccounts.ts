@@ -1,6 +1,20 @@
-import type { AiAccount } from '@broto/types'
+import type { AiAccount, AiAccountUsage, AiAccountWindowUsage } from '@broto/types'
 import { ensure, type RequestRecord, type ResponseRecord } from '../server'
 import { aiAccounts, demoAccount, notify, RequestError, ws } from '../state'
+
+const sample = (execucoes: number, percentual: number | null = null, hours = 0): AiAccountWindowUsage => ({
+  execucoes,
+  entrada: execucoes * 5200,
+  saida: execucoes * 900,
+  percentual,
+  voltaEm: hours ? Date.now() + hours * 3_600_000 : null,
+})
+
+const demoAccountUsage = (): AiAccountUsage[] => [
+  { contaId: 'ci-1', janela5h: sample(14, 46, 3), semana: sample(112, 81, 96), agentes: [] },
+  { contaId: 'ci-2', janela5h: sample(31, 100, 2), semana: sample(204, 83, 50), agentes: [] },
+  { contaId: 'ci-3', janela5h: sample(0), semana: sample(9), agentes: [] },
+]
 
 export function aiAccountsRoutes(p: RequestRecord): ResponseRecord | undefined {
   const [, , r2, r3, r4] = p.partes
@@ -23,6 +37,7 @@ export function aiAccountsRoutes(p: RequestRecord): ResponseRecord | undefined {
         }
         return [200, aiAccounts]
       }
+      if (r3 === 'uso') return [200, demoAccountUsage()]
       if (r3 === 'reordenar') {
         const ids = b.ids as string[]
         aiAccounts.sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id))

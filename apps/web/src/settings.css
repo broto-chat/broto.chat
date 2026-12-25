@@ -179,7 +179,7 @@
   padding: 0 0 48px;
   font-size: 13px;
 }
-.pagina-ajustes .ajustes-conteudo > * {
+.pagina-ajustes .ajustes-conteudo > :not(:where(.fundo-modal)) {
   flex: none;
   width: min(760px, 100% - 48px);
   max-width: none;
@@ -306,10 +306,43 @@
   font-size: 12px;
   line-height: 18px;
 }
+.ajustes-conteudo .linha-app .item-sub.papel-texto-erro {
+  color: var(--erro);
+}
 
-.ajustes-conteudo .quem-pensa .item-sub,
-.ajustes-conteudo .uso-da-conta {
+.ajustes-conteudo .quem-pensa .item-sub {
   white-space: normal;
+}
+.ajustes-conteudo .uso-da-conta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ajustes-conteudo .linha-conta.com-uso {
+  align-items: flex-start;
+}
+.uso-da-conta .barra-uso-texto {
+  white-space: normal;
+}
+.uso-da-conta .barra-uso-texto strong {
+  color: var(--texto);
+}
+.uso-da-conta .barra-uso-trilho {
+  margin-top: auto;
+}
+.uso-medido {
+  color: var(--texto-fraco);
+  font-size: 12px;
+  line-height: 18px;
+}
+@media (min-width: 64rem) {
+  .ajustes-conteudo .uso-da-conta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 240px));
+    align-items: stretch;
+    gap: 16px;
+  }
 }
 
 .ajustes-conteudo .segmentado {
@@ -469,7 +502,7 @@
   color: var(--texto-suave);
 }
 @media (max-width: 63.99rem) {
-  .pagina-ajustes .ajustes-conteudo > * {
+  .pagina-ajustes .ajustes-conteudo > :not(:where(.fundo-modal)) {
     width: calc(100% - 8px);
   }
   .ajustes-conteudo .cartao-perfil.linha-ajuste {

@@ -30,7 +30,7 @@ export const settingsPage: Record<keyof typeof en, string> = {
   'settings.page.backToTeam': 'Voltar ao time',
   'settings.page.version': 'Versão {atual}',
   'settings.page.versionReady': 'Versão {atual} · a {nova} está pronta',
-  'settings.page.title': 'Configurações',
+  'settings.page.title': 'Ajustes',
   'settings.page.searchPlaceholder': 'Buscar um ajuste',
   'settings.page.found': 'Achados',
   'settings.page.nothingFound': 'Nada com esse nome',

@@ -209,7 +209,7 @@ export function guardFor(
   platform: NodeJS.Platform = process.platform,
 ): Guard | null {
   if (platform !== 'darwin' || !env.BROTO_GUARD) return null
-  return new Guard({ raiz, private: env.BROTO_GUARD, path: env.PATH ?? process.env.PATH })
+  return new Guard({ raiz, private: env.BROTO_GUARD, path: env.PATH })
 }
 
 export const isolatedEnvironment = (folder: string) => ({

@@ -210,7 +210,7 @@ docs/
   marca/      the logo with the name, for light and dark backgrounds
   pesquisa/   references (competitors)
 scripts/
-  verificar.ts     the project contract (rules and ratchet)
+  verify.ts        the project contract (rules and ratchet)
   instalar-vps.sh  old shortcut to the root instalar.sh
 ```
 

@@ -102,7 +102,7 @@ Settings › Actions › General:
   key is refused before reaching GitHub. What is already in the history becomes an alert in
   Security › Secret scanning.
 - CI's **varredura de segredos** job covers our own patterns (AI key, private key).
-  It runs `bun scripts/varrer-segredos.ts` (no network) over the versioned files, except
+  It runs `bun scripts/scan-secrets.ts` (no network) over the versioned files, except
   images, fonts, zips and lockfiles, and exits with 1 if it finds something. It prints only the file, the line and the
   rule, never the snippet found. A fake AI key is only accepted in `*.test.ts`; the other patterns
   apply in tests too. The patterns are assembled in pieces so the script does not flag

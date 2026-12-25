@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { type ContractChange, compareRatchet, type Ratchet } from '../packages/types/src/contract'
 
-export const PERMITIDO: Record<string, string[]> = {
+export const ALLOWED: Record<string, string[]> = {
   'packages/types': [],
   'packages/tokens': [],
   'packages/config': ['packages/types'],
@@ -17,7 +17,7 @@ export const PERMITIDO: Record<string, string[]> = {
   'apps/broto': ['apps/machine', 'packages/types', 'packages/config'],
 }
 
-export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = [
+export const ONLY_IMPORT: { arquivos: RegExp; pode: string[]; quem: string }[] = [
   {
     arquivos: /^apps\/desktop\/src\/preload\/[^/]+\.ts$/,
     pode: ['electron', '@broto/types'],
@@ -25,20 +25,20 @@ export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = 
   },
 ]
 
-const restricaoDe = (arquivo: string) =>
-  arquivo.endsWith('.test.ts') ? undefined : SO_IMPORTA.find((r) => r.arquivos.test(arquivo))
+const restrictionOf = (file: string) =>
+  file.endsWith('.test.ts') ? undefined : ONLY_IMPORT.find((r) => r.arquivos.test(file))
 
-const podeImportar = (pode: string[], especificador: string) =>
-  pode.some((p) => especificador === p || especificador.startsWith(`${p}/`))
+const canImport = (can: string[], especificador: string) =>
+  can.some((p) => especificador === p || especificador.startsWith(`${p}/`))
 
-export interface Excecao {
+export interface Exception {
   de: string
   para: string
   motivo: string
   ate: string
 }
 
-export const EXCECOES: Excecao[] = [
+export const EXCEPTIONS: Exception[] = [
   {
     de: 'apps/server/src/machines.test.ts',
     para: 'apps/machine/src/',
@@ -52,22 +52,22 @@ const dataIso = (s: string) => {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(t) && new Date(t).toISOString().startsWith(s)
 }
 
-export function excecoesVencidas(excecoes: Excecao[], hoje: string): string[] {
-  return excecoes.flatMap((e) => {
-    const qual = `${e.de} imports ${e.para} (${e.motivo})`
-    if (!dataIso(e.ate)) return [`Exception without a valid ISO date (YYYY-MM-DD): ${qual}, ate "${e.ate}".`]
-    if (e.ate < hoje)
+export function expiredExceptions(exceptions: Exception[], today: string): string[] {
+  return exceptions.flatMap((e) => {
+    const which = `${e.de} imports ${e.para} (${e.motivo})`
+    if (!dataIso(e.ate)) return [`Exception without a valid ISO date (YYYY-MM-DD): ${which}, ate "${e.ate}".`]
+    if (e.ate < today)
       return [
-        `Exception expired on ${e.ate}: ${qual}. Resolve the import or, with a reason in the issue, renew the date in EXCECOES.`,
+        `Exception expired on ${e.ate}: ${which}. Resolve the import or, with a reason in the issue, renew the date in EXCEPTIONS.`,
       ]
     return []
   })
 }
 
-const casaPastaOuArquivo = (alvo: string, para: string) =>
+const matchFolderOrFile = (alvo: string, para: string) =>
   para.endsWith('/') ? alvo.startsWith(para) : alvo === para
 
-const NOMES: Record<string, string> = {
+const NAMES: Record<string, string> = {
   '@broto/types': 'packages/types',
   '@broto/tokens': 'packages/tokens',
   '@broto/config': 'packages/config',
@@ -82,67 +82,67 @@ const NOMES: Record<string, string> = {
   '@broto/cli': 'apps/broto',
 }
 
-export type Violacao = { arquivo: string; linha: number; importa: string; destino: string }
+export type Violation = { arquivo: string; linha: number; importa: string; destino: string }
 
-export const workspaceDe = (arquivo: string): string | undefined => {
-  const m = /^(apps|packages)\/[^/]+/.exec(arquivo)
+export const workspaceOf = (file: string): string | undefined => {
+  const m = /^(apps|packages)\/[^/]+/.exec(file)
   return m ? m[0] : undefined
 }
 
-const LINHA_DE_IMPORT =
+const IMPORT_LINE =
   /^\s*(?:import|export|\})[^'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\b(?:import|require)\s*\(\s*['"]([^'"]+)['"]/
 
-export function destinoDe(arquivo: string, especificador: string): string | undefined {
+export function destinationOf(file: string, especificador: string): string | undefined {
   if (especificador.startsWith('@broto/')) {
-    const nome = especificador.split('/').slice(0, 2).join('/')
-    return NOMES[nome] ?? nome
+    const name = especificador.split('/').slice(0, 2).join('/')
+    return NAMES[name] ?? name
   }
   if (!especificador.startsWith('.')) return undefined
-  return normalize(join(dirname(arquivo), especificador))
+  return normalize(join(dirname(file), especificador))
 }
 
-export function verificar(arquivo: string, texto: string): Violacao[] {
-  const origem = workspaceDe(arquivo)
-  if (!origem) return []
-  const permitidos = PERMITIDO[origem]
-  const restricao = restricaoDe(arquivo)
-  const violacoes: Violacao[] = []
-  texto.split('\n').forEach((linha, i) => {
-    const m = LINHA_DE_IMPORT.exec(linha)
+export function verify(file: string, text: string): Violation[] {
+  const origin = workspaceOf(file)
+  if (!origin) return []
+  const allowed = ALLOWED[origin]
+  const restriction = restrictionOf(file)
+  const violations: Violation[] = []
+  text.split('\n').forEach((line, i) => {
+    const m = IMPORT_LINE.exec(line)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
     if (!especificador) return
-    if (restricao) {
-      if (!podeImportar(restricao.pode, especificador))
-        violacoes.push({
-          arquivo,
+    if (restriction) {
+      if (!canImport(restriction.pode, especificador))
+        violations.push({
+          arquivo: file,
           linha: i + 1,
           importa: especificador,
-          destino: `${restricao.quem} only imports ${restricao.pode.join(' and ')}`,
+          destino: `${restriction.quem} only imports ${restriction.pode.join(' and ')}`,
         })
       return
     }
-    const caminho = destinoDe(arquivo, especificador)
-    if (!caminho) return
-    const lePackageJson = caminho.endsWith('package.json')
-    if (lePackageJson) return
-    const destino = workspaceDe(caminho) ?? (especificador.startsWith('@broto/') ? caminho : undefined)
-    if (!destino || destino === origem) return
-    if (permitidos?.includes(destino)) return
-    const alvo = caminho.replace(/\.tsx?$/, '')
-    if (EXCECOES.some((e) => arquivo.startsWith(e.de) && casaPastaOuArquivo(alvo, e.para))) return
-    violacoes.push({ arquivo, linha: i + 1, importa: especificador, destino })
+    const path = destinationOf(file, especificador)
+    if (!path) return
+    const readPackageJson = path.endsWith('package.json')
+    if (readPackageJson) return
+    const destination = workspaceOf(path) ?? (especificador.startsWith('@broto/') ? path : undefined)
+    if (!destination || destination === origin) return
+    if (allowed?.includes(destination)) return
+    const target = path.replace(/\.tsx?$/, '')
+    if (EXCEPTIONS.some((e) => file.startsWith(e.de) && matchFolderOrFile(target, e.para))) return
+    violations.push({ arquivo: file, linha: i + 1, importa: especificador, destino: destination })
   })
-  return violacoes
+  return violations
 }
 
-export interface RegraDePasta {
+export interface FolderRule {
   id: string
   de: string
   naoImporta: string[]
   mensagem: string
 }
 
-export const REGRAS_DE_PASTA: RegraDePasta[] = [
+export const FOLDER_RULES: FolderRule[] = [
   {
     id: 'function-does-not-import-function',
     de: 'apps/web/src/functions/*/',
@@ -288,86 +288,86 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
   },
 ]
 
-const ARQUIVO_CATRACA_DE_PASTAS = 'broto.fronteiras.json'
+const FOLDER_RATCHET_FILE = 'broto.fronteiras.json'
 
-export const ATALHOS_DE_IMPORT: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
+export const IMPORT_SHORTCUTS: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
 
-export function caminhoDoImport(arquivo: string, especificador: string): string | undefined {
-  if (especificador.startsWith('.')) return normalize(join(dirname(arquivo), especificador))
+export function importPath(file: string, especificador: string): string | undefined {
+  if (especificador.startsWith('.')) return normalize(join(dirname(file), especificador))
   if (!especificador.startsWith('@/')) return undefined
-  const app = Object.keys(ATALHOS_DE_IMPORT).find((a) => arquivo.startsWith(a))
-  return app ? normalize(`${ATALHOS_DE_IMPORT[app]}${especificador.slice(2)}`) : undefined
+  const app = Object.keys(IMPORT_SHORTCUTS).find((a) => file.startsWith(a))
+  return app ? normalize(`${IMPORT_SHORTCUTS[app]}${especificador.slice(2)}`) : undefined
 }
 
-const padraoDePasta = (p: string) =>
+const folderDefault = (p: string) =>
   new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+')}`)
 
-const comecoDe = (padrao: string, caminho: string) => padraoDePasta(padrao).exec(caminho)?.[0]
+const startOf = (defaultValue: string, path: string) => folderDefault(defaultValue).exec(path)?.[0]
 
-function quebraDePasta(r: RegraDePasta, origem: string, alvo: string, ehArquivo: boolean): boolean {
+function breakFromFolder(r: FolderRule, origin: string, target: string, isFile: boolean): boolean {
   return r.naoImporta.some((p) => {
-    if (!p.endsWith('/')) return alvo === p || `${alvo}/index` === p
-    const destino = comecoDe(p, ehArquivo ? alvo : `${alvo}/`)
-    return destino !== undefined && destino !== origem
+    if (!p.endsWith('/')) return target === p || `${target}/index` === p
+    const destination = startOf(p, isFile ? target : `${target}/`)
+    return destination !== undefined && destination !== origin
   })
 }
 
-export type ViolacaoDePasta = { regra: string; arquivo: string; linha: number; importa: string }
+export type FolderViolation = { regra: string; arquivo: string; linha: number; importa: string }
 
-export function verificarPastas(
-  arquivo: string,
-  texto: string,
-  regras = REGRAS_DE_PASTA,
-  modulos?: Set<string>,
-): ViolacaoDePasta[] {
-  if (/\.test\.tsx?$/.test(arquivo)) return []
-  const aplicaveis = regras.flatMap((r) => {
-    const origem = comecoDe(r.de, arquivo)
-    return origem ? [{ r, origem }] : []
+export function verifyFolders(
+  file: string,
+  text: string,
+  rules = FOLDER_RULES,
+  modules?: Set<string>,
+): FolderViolation[] {
+  if (/\.test\.tsx?$/.test(file)) return []
+  const aplicaveis = rules.flatMap((r) => {
+    const origin = startOf(r.de, file)
+    return origin ? [{ r, origem: origin }] : []
   })
   if (!aplicaveis.length) return []
-  const violacoes: ViolacaoDePasta[] = []
-  texto.split('\n').forEach((linha, i) => {
-    const m = LINHA_DE_IMPORT.exec(linha)
+  const violations: FolderViolation[] = []
+  text.split('\n').forEach((line, i) => {
+    const m = IMPORT_LINE.exec(line)
     const especificador = m?.[1] ?? m?.[2] ?? m?.[3]
-    const caminho = especificador ? caminhoDoImport(arquivo, especificador) : undefined
-    if (!caminho) return
-    const alvo = caminho.replace(/\.(tsx?|m?js)$/, '')
-    const ehArquivo = modulos?.has(alvo) ?? false
+    const path = especificador ? importPath(file, especificador) : undefined
+    if (!path) return
+    const target = path.replace(/\.(tsx?|m?js)$/, '')
+    const isFile = modules?.has(target) ?? false
     for (const { r, origem } of aplicaveis)
-      if (quebraDePasta(r, origem, alvo, ehArquivo))
-        violacoes.push({ regra: r.id, arquivo, linha: i + 1, importa: especificador })
+      if (breakFromFolder(r, origem, target, isFile))
+        violations.push({ regra: r.id, arquivo: file, linha: i + 1, importa: especificador })
   })
-  return violacoes
+  return violations
 }
 
-export function contaPastas(regras: RegraDePasta[], violacoes: ViolacaoDePasta[]): Ratchet {
-  const c: Ratchet = Object.fromEntries(regras.map((r) => [r.id, {}]))
-  for (const v of violacoes) {
-    const porArquivo = c[v.regra] ?? {}
-    porArquivo[v.arquivo] = (porArquivo[v.arquivo] ?? 0) + 1
-    c[v.regra] = porArquivo
+export function folderAccount(rules: FolderRule[], violations: FolderViolation[]): Ratchet {
+  const c: Ratchet = Object.fromEntries(rules.map((r) => [r.id, {}]))
+  for (const v of violations) {
+    const byFile = c[v.regra] ?? {}
+    byFile[v.arquivo] = (byFile[v.arquivo] ?? 0) + 1
+    c[v.regra] = byFile
   }
   return c
 }
 
-export function desceCatracaDePastas(guardada: Ratchet, atual: Ratchet, regras: RegraDePasta[]): Ratchet {
+export function lowerFolderRatchet(saved: Ratchet, current: Ratchet, rules: FolderRule[]): Ratchet {
   return Object.fromEntries(
-    regras.map(({ id }) => {
-      const g = guardada[id] ?? {}
-      const a = atual[id] ?? {}
-      const fica = Object.keys(g)
+    rules.map(({ id }) => {
+      const g = saved[id] ?? {}
+      const a = current[id] ?? {}
+      const stays = Object.keys(g)
         .sort()
-        .flatMap((arq) => {
-          const n = Math.min(g[arq] ?? 0, a[arq] ?? 0)
-          return n > 0 ? [[arq, n] as const] : []
+        .flatMap((file) => {
+          const n = Math.min(g[file] ?? 0, a[file] ?? 0)
+          return n > 0 ? [[file, n] as const] : []
         })
-      return [id, Object.fromEntries(fica)]
+      return [id, Object.fromEntries(stays)]
     }),
   )
 }
 
-const ordenada = (c: Ratchet): Ratchet =>
+const sorted = (c: Ratchet): Ratchet =>
   Object.fromEntries(
     Object.keys(c)
       .sort()
@@ -377,71 +377,69 @@ const ordenada = (c: Ratchet): Ratchet =>
       ]),
   )
 
-const descreve = (m: ContractChange) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
+const explain = (m: ContractChange) => `${m.arquivo}: ${m.antes} in the ratchet, ${m.agora} now (${m.regra})`
 
 if (import.meta.main) {
-  const argumentos = process.argv.slice(2)
-  const lista = Bun.spawnSync(['git', 'ls-files', '-z', 'apps', 'packages'])
+  const args = process.argv.slice(2)
+  const list = Bun.spawnSync(['git', 'ls-files', '-z', 'apps', 'packages'])
     .stdout.toString()
     .split('\0')
     .filter((f) => /\.(ts|tsx|mts|js|mjs)$/.test(f) && existsSync(f))
-  const modulos = new Set(lista.map((f) => f.replace(/\.(tsx?|mts|m?js)$/, '')))
+  const modules = new Set(list.map((f) => f.replace(/\.(tsx?|mts|m?js)$/, '')))
   const desconhecidos = new Set<string>()
-  const violacoes: Violacao[] = []
-  const dePasta: ViolacaoDePasta[] = []
-  for (const f of lista) {
-    const ws = workspaceDe(f)
-    if (ws && !(ws in PERMITIDO)) desconhecidos.add(ws)
-    const texto = readFileSync(f, 'utf8')
-    violacoes.push(...verificar(f, texto))
-    dePasta.push(...verificarPastas(f, texto, REGRAS_DE_PASTA, modulos))
+  const violations: Violation[] = []
+  const inFolder: FolderViolation[] = []
+  for (const f of list) {
+    const ws = workspaceOf(f)
+    if (ws && !(ws in ALLOWED)) desconhecidos.add(ws)
+    const text = readFileSync(f, 'utf8')
+    violations.push(...verify(f, text))
+    inFolder.push(...verifyFolders(f, text, FOLDER_RULES, modules))
   }
-  const caminhoDaCatraca = join(import.meta.dir, '..', ARQUIVO_CATRACA_DE_PASTAS)
-  const guardada: Ratchet = existsSync(caminhoDaCatraca)
-    ? JSON.parse(readFileSync(caminhoDaCatraca, 'utf8'))
-    : {}
-  const atual = contaPastas(REGRAS_DE_PASTA, dePasta)
-  const adotar = argumentos.includes('--adotar') ? argumentos[argumentos.indexOf('--adotar') + 1] : undefined
+  const ratchetPath = join(import.meta.dir, '..', FOLDER_RATCHET_FILE)
+  const saved: Ratchet = existsSync(ratchetPath) ? JSON.parse(readFileSync(ratchetPath, 'utf8')) : {}
+  const current = folderAccount(FOLDER_RULES, inFolder)
+  const adotar = args.includes('--adotar') ? args[args.indexOf('--adotar') + 1] : undefined
   if (adotar !== undefined) {
-    if (!REGRAS_DE_PASTA.some((r) => r.id === adotar)) {
+    if (!FOLDER_RULES.some((r) => r.id === adotar)) {
       console.error(`There is no folder rule "${adotar}" in scripts/fronteiras.ts.`)
       process.exit(2)
     }
-    const nova = desceCatracaDePastas({ ...guardada, [adotar]: atual[adotar] ?? {} }, atual, REGRAS_DE_PASTA)
-    writeFileSync(caminhoDaCatraca, `${JSON.stringify(ordenada(nova), null, 2)}\n`)
+    const fresh = lowerFolderRatchet({ ...saved, [adotar]: current[adotar] ?? {} }, current, FOLDER_RULES)
+    writeFileSync(ratchetPath, `${JSON.stringify(sorted(fresh), null, 2)}\n`)
     console.log(
-      `Folder rule ${adotar} adopted with ${Object.keys(nova[adotar] ?? {}).length} file(s) in the ratchet.`,
+      `Folder rule ${adotar} adopted with ${Object.keys(fresh[adotar] ?? {}).length} file(s) in the ratchet.`,
     )
     process.exit(0)
   }
-  let comp = compareRatchet(guardada, atual)
-  if (argumentos.includes('--descer') && !comp.piorou.length) {
-    const nova = desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)
-    writeFileSync(caminhoDaCatraca, `${JSON.stringify(ordenada(nova), null, 2)}\n`)
-    comp = compareRatchet(nova, atual)
+  let comp = compareRatchet(saved, current)
+  if (args.includes('--descer') && !comp.piorou.length) {
+    const fresh = lowerFolderRatchet(saved, current, FOLDER_RULES)
+    writeFileSync(ratchetPath, `${JSON.stringify(sorted(fresh), null, 2)}\n`)
+    comp = compareRatchet(fresh, current)
   }
-  const vencidas = excecoesVencidas(EXCECOES, new Date().toISOString().slice(0, 10))
+  const expired = expiredExceptions(EXCEPTIONS, new Date().toISOString().slice(0, 10))
   for (const ws of desconhecidos) console.error(`${ws}: new package outside the boundaries table`)
-  for (const v of vencidas) console.error(v)
-  for (const v of violacoes) console.error(`${v.arquivo}:${v.linha} imports ${v.importa} (${v.destino})`)
-  for (const r of REGRAS_DE_PASTA) {
-    const piores = comp.piorou.filter((m) => m.regra === r.id)
-    if (!piores.length) continue
-    for (const m of piores) {
-      for (const v of dePasta.filter((x) => x.regra === r.id && x.arquivo === m.arquivo))
+  for (const v of expired) console.error(v)
+  for (const v of violations) console.error(`${v.arquivo}:${v.linha} imports ${v.importa} (${v.destino})`)
+  for (const r of FOLDER_RULES) {
+    const worses = comp.piorou.filter((m) => m.regra === r.id)
+    if (!worses.length) continue
+    for (const m of worses) {
+      for (const v of inFolder.filter((x) => x.regra === r.id && x.arquivo === m.arquivo))
         console.error(`${v.arquivo}:${v.linha} imports ${v.importa} (${r.id})`)
-      console.error(`  ${descreve(m)}`)
+      console.error(`  ${explain(m)}`)
     }
     console.error(`  ${r.mensagem}`)
   }
   if (comp.melhorou.length)
     console.error(
-      `The folder ratchet is above the code:\n${comp.melhorou.map((m) => `  ${descreve(m)}`).join('\n')}\nRun "bun scripts/fronteiras.ts --descer" and include ${ARQUIVO_CATRACA_DE_PASTAS}.`,
+      `The folder ratchet is above the code:\n${comp.melhorou.map((m) => `  ${explain(m)}`).join('\n')}\nRun "bun scripts/fronteiras.ts --descer" and include ${FOLDER_RATCHET_FILE}.`,
     )
   if (
-    violacoes.length ||
+    violations.length ||
     desconhecidos.size ||
-    vencidas.length ||
+    expired.length ||
     comp.piorou.length ||
     comp.melhorou.length
   ) {
@@ -451,6 +449,6 @@ if (import.meta.main) {
     process.exit(1)
   }
   console.log(
-    `Boundaries ok in ${lista.length} files, ${dePasta.length} old folder import(s) in the ratchet.`,
+    `Boundaries ok in ${list.length} files, ${inFolder.length} old folder import(s) in the ratchet.`,
   )
 }

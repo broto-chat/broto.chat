@@ -7,7 +7,7 @@ on:
       - "packages/types/**"
       - "broto.json"
       - "docs/mapa-de-funcoes.json"
-      - "scripts/prova*.ts"
+      - "scripts/*proof*.ts"
       - "packages/engine/src/pilot.ts"
       - "packages/engine/src/explorer.ts"
       - "broto.desempenho.json"

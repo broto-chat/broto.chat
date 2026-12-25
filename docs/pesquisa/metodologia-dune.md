@@ -121,7 +121,7 @@ blocked.
 - **Every rule proves it catches a real mistake.** An `exemplo` field in each `broto.json` rule, with a
   snippet that must match and one that must not. `bun run verificar` checks both. It prevents a rule with a
   broken regex that never fires (the risk ADR 0087 already cites with `\b`).
-- **Exception with a reason and an expiry.** The `EXCECOES` in `scripts/fronteiras.ts` already have `motivo`; they lack
+- **Exception with a reason and an expiry.** The `EXCEPTIONS` in `scripts/fronteiras.ts` already have `motivo`; they lack
   `ate` (date). Once expired, verification fails. The same goes for future rule exceptions.
 - **Rule → who enforces it table** in AGENTS.md, as her `/correct` asks: each rule in text points
   to the check that enforces it, or is marked "judgment only".

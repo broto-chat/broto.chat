@@ -27,6 +27,7 @@ interface Item {
 }
 
 export function StoppedByExit({
+  manages,
   routines,
   watchers,
   openItem,
@@ -36,13 +37,14 @@ export function StoppedByExit({
   onRoutineResumed,
   onWatchersChanged,
 }: {
+  manages: boolean
   routines: RoutineDetail[]
   watchers: StoppedWatcher[]
   openItem: string | null
   detail: (r: RoutineDetail) => ReactNode
   onEdit: (r: RoutineDetail) => void
   onDelete: (r: RoutineDetail) => void
-  onRoutineResumed: (fresh: RoutineDetail, url: string | null) => void
+  onRoutineResumed: (fresh: RoutineDetail, url: string | null, addressFailed: boolean) => void
   onWatchersChanged: () => void
 }) {
   const { t } = useT()
@@ -89,8 +91,16 @@ export function StoppedByExit({
     setBusy(item.id)
     try {
       if (item.routine) {
-        const address = usesLink(item) ? (await api.novaUrlRotina(ws, item.id)).url : null
-        onRoutineResumed(await api.mudaRotina(ws, item.id, { ativa: true }), address)
+        const fresh = await api.mudaRotina(ws, item.id, { ativa: true })
+        let address: string | null = null
+        let addressFailed = false
+        if (usesLink(item))
+          try {
+            address = (await api.novaUrlRotina(ws, item.id)).url
+          } catch {
+            addressFailed = true
+          }
+        onRoutineResumed(fresh, address, addressFailed)
       } else {
         setUrl((await api.resumeWatcher(ws, item.id)).url)
         onWatchersChanged()
@@ -106,13 +116,15 @@ export function StoppedByExit({
     const past = item.routine?.quando === 'once' && (item.routine.proximaEm ?? 0) <= Date.now()
     const process = item.watcher?.tipo === 'process'
     const speaks = !!a && !!panel && canSpeak(me, a, myContext(panel, me))
-    const reason = past
-      ? t('work.routines.stopped.timePassed')
-      : process
-        ? t('work.routines.stopped.noResume')
-        : speaks
-          ? ''
-          : t('work.routines.stopped.cannotSpeak', { agent: agentName(item.agentId) })
+    const reason = !manages
+      ? ''
+      : past
+        ? t('work.routines.stopped.timePassed')
+        : process
+          ? t('work.routines.stopped.noResume')
+          : speaks
+            ? ''
+            : t('work.routines.stopped.cannotSpeak', { agent: agentName(item.agentId) })
     return (
       <li key={item.id} className="rotina-linha saiu">
         <span className="rotina-broto">
@@ -132,7 +144,7 @@ export function StoppedByExit({
           )}
         </div>
         <span>
-          {!reason && (
+          {manages && !reason && (
             <button
               type="button"
               className="secoes-botao mini"
@@ -143,36 +155,38 @@ export function StoppedByExit({
             </button>
           )}
         </span>
-        <Menu
-          rotulo={t('work.routines.more', { name: item.name })}
-          classeBase="secoes-icone"
-          itens={
-            item.routine
-              ? [
-                  ...(past
-                    ? []
-                    : [
-                        {
-                          rotulo: t('work.routines.edit'),
-                          faz: () => onEdit(item.routine as RoutineDetail),
-                        },
-                      ]),
-                  {
-                    rotulo: t('work.routines.delete'),
-                    perigo: true,
-                    faz: () => onDelete(item.routine as RoutineDetail),
-                  },
-                ]
-              : [
-                  {
-                    rotulo: t('work.routines.stopped.dismiss'),
-                    faz: () => {
-                      api.dismissWatcher(ws, item.id).then(onWatchersChanged, () => setFailed(item.id))
+        {manages && (
+          <Menu
+            rotulo={t('work.routines.more', { name: item.name })}
+            classeBase="secoes-icone"
+            itens={
+              item.routine
+                ? [
+                    ...(past
+                      ? []
+                      : [
+                          {
+                            rotulo: t('work.routines.edit'),
+                            faz: () => onEdit(item.routine as RoutineDetail),
+                          },
+                        ]),
+                    {
+                      rotulo: t('work.routines.delete'),
+                      perigo: true,
+                      faz: () => onDelete(item.routine as RoutineDetail),
                     },
-                  },
-                ]
-          }
-        />
+                  ]
+                : [
+                    {
+                      rotulo: t('work.routines.stopped.dismiss'),
+                      faz: () => {
+                        api.dismissWatcher(ws, item.id).then(onWatchersChanged, () => setFailed(item.id))
+                      },
+                    },
+                  ]
+            }
+          />
+        )}
         {item.routine && openItem === item.id && detail(item.routine)}
       </li>
     )
@@ -185,7 +199,9 @@ export function StoppedByExit({
         <h2>{title}</h2>
         <span>{items.length}</span>
       </header>
-      <p className="discreto pequeno">{t('work.routines.stopped.text')}</p>
+      <p className="discreto pequeno">
+        {t(manages ? 'work.routines.stopped.text' : 'work.routines.stopped.askAdmin')}
+      </p>
       {url && <OneTimeUrl url={url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />}
       <ul className="secoes-lista">{items.map(line)}</ul>
       {asking && (

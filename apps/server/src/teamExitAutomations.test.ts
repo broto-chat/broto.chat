@@ -316,7 +316,7 @@ test('who manages lists stopped watches and turns them on or discards them', asy
   expect(await t.trigger(resumed.dados.url)).toBe(202)
 })
 
-test('only who manages sees stopped watches, and discarding removes them from the list', async () => {
+test('a member sees only their own stopped watches and cannot act; discarding removes them from the list', async () => {
   const t = await team('discard')
   const caio = browser()
   const invite = await t.ana('POST', `/api/w/${t.ws}/invites`, { email: 'caio@discard.com' })
@@ -329,11 +329,26 @@ test('only who manages sees stopped watches, and discarding removes them from th
   const base = `/api/w/${t.ws}/watchers`
   await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
 
-  expect((await caio('GET', `${base}/stopped`)).status).toBe(403)
+  const caioId = database.members(t.ws).find((m) => m.id !== t.anaId)?.id as string
+  const mine = database.createConversation(t.ws, 'channel', 'caixa', [
+    { tipo: 'person', id: caioId },
+    { tipo: 'agent', id: t.shared.id },
+  ])
+  const seen = database.createWatcher({
+    ...t.watcher,
+    conversaId: mine.id,
+    pessoaId: t.anaId,
+    tokenHash: hashOfToken('hook-mine'),
+  })
+  database.stopWatcher(seen.id)
+
+  expect((await caio('GET', `${base}/stopped`)).dados.map((w: Json) => w.id)).toEqual([seen.id])
+  expect((await caio('POST', `${base}/${seen.id}/resume`)).status).toBe(403)
+  expect((await caio('DELETE', `${base}/${seen.id}`)).status).toBe(403)
   expect((await caio('POST', `${base}/${t.watcher.id}/resume`)).status).toBe(403)
   expect((await caio('DELETE', `${base}/${t.watcher.id}`)).status).toBe(403)
   expect((await t.ana('DELETE', `${base}/${t.watcher.id}`)).status).toBe(200)
-  expect((await t.ana('GET', `${base}/stopped`)).dados).toEqual([])
+  expect((await t.ana('GET', `${base}/stopped`)).dados.map((w: Json) => w.id)).toEqual([seen.id])
   expect((await t.ana('POST', `${base}/${t.watcher.id}/resume`)).status).toBe(404)
 })
 

@@ -47,8 +47,12 @@ export const work = {
   'work.task.late.other': '{n} days late',
   'work.task.today': 'today',
   'work.task.tomorrow': 'tomorrow',
-  'work.routines.stopped.title': 'Stopped because someone left the team',
+  'work.routines.stopped.title': 'Stopped because the person responsible left the team',
   'work.routines.stopped.text': 'Nothing here runs until you turn it back on. It will then run in your name.',
+  'work.routines.stopped.askAdmin':
+    'Nothing here runs until it is turned back on. Ask someone who runs the team.',
+  'work.routines.stopped.addressFailed':
+    'The routine is on again, but the address was not made. Use “Generate new URL” in the menu.',
   'work.routines.stopped.routine': 'routine, {when}',
   'work.routines.stopped.linkRoutine': 'link routine',
   'work.routines.stopped.githubRoutine': 'GitHub routine',
@@ -66,9 +70,6 @@ export const work = {
   'work.routines.stopped.failed': "Couldn't turn it back on. Try again.",
   'work.routines.stopped.cannotSpeak': "You can't talk to {agent}. Ask someone who can.",
   'work.routines.stopped.dismiss': 'Dismiss',
-  'work.routines.stopped.reason': 'It stopped because the person it ran for left the team.',
-  'work.routines.stopped.onlyAdmins': 'Only team admins can turn it back on.',
-  'work.routines.stopped.history': 'History',
   'work.routines.privateRepo': '{reason} for this routine to run.',
   'work.routines.runNow': 'Run now',
   'work.routines.on': 'Routine {name} on',

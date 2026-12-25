@@ -13,13 +13,17 @@ const stoppedView = (v: Watcher): StoppedWatcher => ({
   stoppedAt: v.stoppedAt ?? 0,
 })
 
-export function watchersRoutes({ w, cfg, db, motor, visao, exige, exigeFalar }: RouteContext) {
+export function watchersRoutes({ w, cfg, db, motor, visao, permissoes, exige, exigeFalar }: RouteContext) {
+  const stopped = (c: Context) =>
+    db.stoppedWatchers(c.get('workspace').id, Date.now()).filter((v) => visao(c).ve(v.agenteId))
   const listed = (c: Context) => {
-    exige(c, 'workspace.ajustes')
-    return db.stoppedWatchers(c.get('workspace').id, Date.now()).filter((v) => visao(c).ve(v.agenteId))
+    if (permissoes(c).has('workspace.ajustes')) return stopped(c)
+    const person = c.get('pessoa').id
+    return stopped(c).filter((v) => v.conversaId && db.participates(v.conversaId, person))
   }
   const one = (c: Context) => {
-    const found = listed(c).find((v) => v.id === c.req.param('id'))
+    exige(c, 'workspace.ajustes')
+    const found = stopped(c).find((v) => v.id === c.req.param('id'))
     if (!found) throw new RequestError(404, 'Not found.')
     return found
   }

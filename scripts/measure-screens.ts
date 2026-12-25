@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Screens } from '../apps/maquina/src/screen'
+import { Screens } from '../apps/machine/src/screen'
 
 const PAGES = [
   'https://en.wikipedia.org/wiki/Linux',

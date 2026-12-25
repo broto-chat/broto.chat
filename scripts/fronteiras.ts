@@ -13,8 +13,8 @@ export const PERMITIDO: Record<string, string[]> = {
   'apps/mobile': ['packages/types', 'packages/tokens', 'packages/mascot'],
   'packages/mascot': ['packages/types'],
   'apps/desktop': ['packages/types', 'packages/config'],
-  'apps/maquina': ['packages/types', 'packages/config'],
-  'apps/broto': ['apps/maquina', 'packages/types', 'packages/config'],
+  'apps/machine': ['packages/types', 'packages/config'],
+  'apps/broto': ['apps/machine', 'packages/types', 'packages/config'],
 }
 
 export const SO_IMPORTA: { arquivos: RegExp; pode: string[]; quem: string }[] = [
@@ -41,7 +41,7 @@ export interface Excecao {
 export const EXCECOES: Excecao[] = [
   {
     de: 'apps/server/src/machines.test.ts',
-    para: 'apps/maquina/src/',
+    para: 'apps/machine/src/',
     motivo: 'end-to-end server test with the real machine client',
     ate: '2027-06-30',
   },
@@ -78,7 +78,7 @@ const NOMES: Record<string, string> = {
   '@broto/mobile': 'apps/mobile',
   '@broto/mascot': 'packages/mascot',
   '@broto/desktop': 'apps/desktop',
-  '@broto/maquina': 'apps/maquina',
+  '@broto/machine': 'apps/machine',
   '@broto/cli': 'apps/broto',
 }
 

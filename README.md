@@ -162,7 +162,7 @@ In **Settings › Machines** you choose where the agents work:
   agent to have a computer with a desktop (bar, dock, files, terminal and browser),
   run `broto preparar` on Linux: it installs Xtigervnc, the desktop pieces and
   Chrome or Chromium.
-- **Docker container:** `docker build -t broto-maquina apps/maquina` once; each machine becomes
+- **Docker container:** `docker build -t broto-maquina apps/machine` once; each machine becomes
   an isolated container.
 - **Another machine:** run the command that appears when you add it
   (`curl -fsSL URL/api/machine/install.sh | sh -s -- --token T`) on a laptop, the company
@@ -192,7 +192,7 @@ bun run lint
 ```text
 apps/
   server/     API (Hono), sessions, SSE, machine bridge and, in production, the built front end
-  maquina/    the agent machine program: terminal, screen, mouse, keyboard and browser
+  machine/    the agent machine program: terminal, screen, mouse, keyboard and browser
   broto/      the broto command: start, check, prepare, connect and service
   web/        the browser app (Vite + React)
   desktop/    the Mac, Windows and Linux app (Electron), the notch and the installers

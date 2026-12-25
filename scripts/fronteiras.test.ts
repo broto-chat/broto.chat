@@ -12,7 +12,7 @@ import {
 
 const excecao = (ate: string): Excecao => ({
   de: 'apps/server/src/a.test.ts',
-  para: 'apps/maquina/src/',
+  para: 'apps/machine/src/',
   motivo: 'teste de ponta a ponta',
   ate,
 })
@@ -26,7 +26,7 @@ describe('exceptions with an expiry date', () => {
   test('expired, says which one it is and what to do', () => {
     const [msg] = excecoesVencidas([excecao('2027-01-10')], '2027-01-11')
     expect(msg).toContain('expired on 2027-01-10')
-    expect(msg).toContain('apps/server/src/a.test.ts imports apps/maquina/src/')
+    expect(msg).toContain('apps/server/src/a.test.ts imports apps/machine/src/')
     expect(msg).toContain('renew the date')
   })
 
@@ -238,7 +238,7 @@ describe('packages table', () => {
   })
 
   test('an exception ending in / covers the whole folder, only for the source file', () => {
-    const linha = "import { x } from '../../maquina/src/cliente/conecta'"
+    const linha = "import { x } from '../../machine/src/cliente/conecta'"
     expect(verificar('apps/server/src/machines.test.ts', linha)).toEqual([])
     expect(verificar('apps/server/src/outro.ts', linha).length).toBe(1)
   })

@@ -61,8 +61,8 @@ export const libraries: Record<string, string> = {
   'the machine did not respond in time': 'a máquina não respondeu a tempo',
   'the machine shut down in the middle of the work': 'a máquina desligou no meio do trabalho',
   'the work was stopped while waiting for the machine': 'o trabalho parou enquanto esperava a máquina',
-  'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder':
-    'falta a imagem broto-maquina: rode "docker build -f apps/maquina/Dockerfile -t broto-maquina ." na pasta do projeto',
+  'the broto-maquina image is missing: run "docker build -f apps/machine/Dockerfile -t broto-maquina ." in the project folder':
+    'falta a imagem broto-maquina: rode "docker build -f apps/machine/Dockerfile -t broto-maquina ." na pasta do projeto',
   'Docker refused: {reason}': 'o Docker recusou: {reason}',
   'this proposal has already been decided': 'esta proposta já foi decidida',
   'the domain of {email} no longer belongs to this workspace':

@@ -345,8 +345,8 @@ describe('trustedFile', () => {
       'provas/x.json',
       'broto.desempenho.json',
       'docs/provas/a.png',
-      'scripts/prova.ts',
-      'scripts/verificar.ts',
+      'scripts/proof.ts',
+      'scripts/verify.ts',
     ])
       expect(confidenceFile(a)).toBe(true)
     expect(confidenceFile('mapas/outro.json', { mapa: 'mapas/outro.json' })).toBe(true)

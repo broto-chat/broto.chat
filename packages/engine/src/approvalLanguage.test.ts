@@ -83,14 +83,14 @@ describe('the approval speaks the language of the person (#1228)', () => {
       'pt-BR',
       'Rodar `ls /tmp`',
       'Comando: ls /tmp',
-      'Modo equilibrado do workspace (risco alto)',
+      'O workspace está no modo Equilibrado (risco alto)',
       'Preciso do seu ok: Rodar `ls /tmp`.',
     ],
     [
       'en',
       'Run `ls /tmp`',
       'Command: ls /tmp',
-      'Mode balanced of the workspace (risk high)',
+      'The workspace is in Balanced mode (risk high)',
       'I need your OK: Run `ls /tmp`.',
     ],
   ] as const) {

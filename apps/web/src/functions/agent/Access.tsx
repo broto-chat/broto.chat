@@ -52,6 +52,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
   const panel = useAppState((e) => e.painel)
   const { salva, estado } = useSave(agente)
   const [openItems, setOpenItems] = useState<string[]>([])
+  const [reason, setReason] = useState<string | null>(null)
   if (!panel) return null
   const mainId = panel.workspace.ajustes.principalId ?? null
   const layers = agentLayers(agente, panel.workspace, panel.setores)
@@ -110,18 +111,37 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
       )
     if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
     const v = decideCategory(l.categoria, layers)
-    if (v.decisao === 'permitir') return <span title={v.motivo}>{t('agent.access.alone')}</span>
-    if (v.decisao === 'negar') return <span title={v.motivo}>{t('agent.access.never')}</span>
+    const asks = v.decisao !== 'permitir' && v.decisao !== 'negar'
     return (
-      <span className="pf-como" title={v.motivo}>
-        <b>{t('agent.access.asks')}</b>
-        <small>
-          {l.categoria === 'comandos'
-            ? t('agent.access.how.commands')
-            : l.categoria === 'mensagens'
-              ? t('agent.access.how.messages')
-              : t('agent.access.how.change')}
-        </small>
+      <span className="pf-como">
+        <button
+          type="button"
+          className="pf-motivo"
+          aria-expanded={reason === l.id}
+          onClick={() => setReason(reason === l.id ? null : l.id)}
+        >
+          {asks ? (
+            <b>{t('agent.access.asks')}</b>
+          ) : v.decisao === 'permitir' ? (
+            t('agent.access.alone')
+          ) : (
+            t('agent.access.never')
+          )}
+        </button>
+        {asks && (
+          <small>
+            {l.categoria === 'comandos'
+              ? t('agent.access.how.commands')
+              : l.categoria === 'mensagens'
+                ? t('agent.access.how.messages')
+                : t('agent.access.how.change')}
+          </small>
+        )}
+        {reason === l.id && (
+          <small role="status" className="pf-porque">
+            {v.motivo}
+          </small>
+        )}
       </span>
     )
   }

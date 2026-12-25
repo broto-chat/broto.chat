@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
+import { AgentScreen } from '../../common/AgentScreen'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { agentMachine } from '../../common/machines'
 import { RunDetail } from '../../common/RunDetail'
 import { TextBlock } from '../../common/TextBlock'
+import { approve } from '../../common/team'
 import { WithWho } from '../../common/WithWho'
 import { useLoad } from '../../hooks/load'
 import { useScreenThumbnail } from '../../hooks/remoteScreen'
@@ -16,6 +18,7 @@ import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Modal } from '../../primitives/Modal'
 import { AvatarPerson } from '../../primitives/People'
+import { Failure, Skeleton } from '../../primitives/States'
 
 const BADGE: Partial<Record<Run['estado'], { papel: string; texto: Key }>> = {
   queued: { papel: 'quieto', texto: 'agent.overview.state.queued' },
@@ -35,11 +38,15 @@ export function View({
   execucoes,
   rotinas,
   uso,
+  falhou,
+  tentar,
 }: {
   agente: Ag
-  execucoes: Run[]
-  rotinas: number
-  uso: { execucoes: number; entrada: number; saida: number }
+  execucoes: Run[] | undefined
+  rotinas: number | undefined
+  uso: { execucoes: number; entrada: number; saida: number } | undefined
+  falhou: boolean
+  tentar: () => void
 }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
@@ -48,6 +55,7 @@ export function View({
   const alive = useAppState((e) => e.execucoes)
   const [detail, setDetail] = useState<string | null>(null)
   const [organize, setOrganize] = useState(false)
+  const [takingOver, setTakingOver] = useState(false)
   const [memories, setMemories] = useState<Memory[] | null>(null)
   useLoad(
     () =>
@@ -61,8 +69,9 @@ export function View({
   if (!panel) return null
   const now =
     Object.values(alive).find((e) => e.agenteId === agente.id && e.estado === 'running') ??
-    execucoes.find((e) => e.estado === 'running')
-  const recent = execucoes.filter((e) => e.id !== now?.id).slice(0, 8)
+    execucoes?.find((e) => e.estado === 'running')
+  const recent = execucoes?.filter((e) => e.id !== now?.id).slice(0, 8)
+  const canTakeOver = panel.permissoes.includes('maquinas.gerenciar') || approve(panel, eu, agente)
   const steps = now?.passos.filter((p) => !p.kit) ?? []
   const machine = panel.maquinas.find((m) => m.id === agentMachine(agente, panel.workspace))
   const hasScreen = machine?.estado === 'connected' && Boolean(machine.sistema?.tela)
@@ -89,6 +98,7 @@ export function View({
       .join(', ') || t('agent.overview.chatOnly')
   const tab = (a: string) => () => go(`/w/${ws}/a/${agente.id}/${a}`)
   const openWho = () => setOrganize(true)
+  const missing = falhou ? t('agent.overview.notLoaded') : ''
   const about: { rotulo: string; abre: () => void; valor: React.ReactNode }[] = [
     {
       rotulo: t('agent.overview.owner'),
@@ -151,19 +161,22 @@ export function View({
     {
       rotulo: t('agent.overview.routines'),
       abre: tab('rotinas'),
-      valor: rotinas || t('agent.overview.none'),
+      valor: rotinas === undefined ? missing : rotinas || t('agent.overview.none'),
     },
     {
       rotulo: t('agent.overview.week'),
       abre: () => go(`/w/${ws}/equipe/governanca`),
-      valor: `${uso.execucoes} ${t('agent.overview.runs', {
-        tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
-      })}`,
+      valor: uso
+        ? `${uso.execucoes} ${t('agent.overview.runs', {
+            tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
+          })}`
+        : missing,
     },
   ]
   return (
     <div className="pf-grade">
       {detail && <RunDetail id={detail} fecha={() => setDetail(null)} />}
+      {takingOver && <AgentScreen agent={agente} assumido close={() => setTakingOver(false)} />}
       {organize && (
         <Modal
           titulo={t('agent.overview.organize', { name: agente.nome })}
@@ -196,9 +209,11 @@ export function View({
                         <Icon nome="olho" tamanho={15} />
                         {t('agent.overview.watch')}
                       </button>
-                      <button type="button" className="tm-btn" onClick={tab('computador')}>
-                        {t('agent.overview.takeOver')}
-                      </button>
+                      {canTakeOver && (
+                        <button type="button" className="tm-btn" onClick={() => setTakingOver(true)}>
+                          {t('agent.overview.takeOver')}
+                        </button>
+                      )}
                     </>
                   )}
                   {now.conversaId && (
@@ -220,7 +235,13 @@ export function View({
         )}
         <section className="pf-cartao recente">
           <h2>{t('agent.overview.recent')}</h2>
-          {recent.length === 0 ? (
+          {!recent ? (
+            falhou ? (
+              <Failure nivel="h3" aoTentar={tentar} />
+            ) : (
+              <Skeleton />
+            )
+          ) : recent.length === 0 ? (
             <p className="pf-fraco pf-vazio">{t('agent.overview.nothing')}</p>
           ) : (
             <div>

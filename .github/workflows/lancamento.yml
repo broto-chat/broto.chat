@@ -34,7 +34,7 @@ jobs:
           test "$(jq -r .version package.json)" = "$(jq -r .version apps/desktop/package.json)"
       - if: startsWith(github.ref, 'refs/tags/v')
         name: the version has notes
-        run: bun scripts/notas-lancamento.ts "${GITHUB_REF_NAME}" > /dev/null
+        run: bun scripts/release-notes.ts "${GITHUB_REF_NAME}" > /dev/null
       - working-directory: apps/desktop
         run: |
           ARCH=x64 bun run scripts/empacota.ts --servidor
@@ -310,7 +310,7 @@ jobs:
           if [ "$ASSINADO" = "true" ]; then ARG=--assinado; else ARG=; fi
           bun run apps/desktop/scripts/installationNotes.ts "${GITHUB_REF_NAME}" $ARG > notas.md
           printf '\n' >> notas.md
-          bun scripts/notas-lancamento.ts "${GITHUB_REF_NAME}" >> notas.md
+          bun scripts/release-notes.ts "${GITHUB_REF_NAME}" >> notas.md
       # signs SHA256SUMS (ADR 0072); without the secret, continues unsigned
       - name: sign SHA256SUMS
         env:
@@ -319,7 +319,7 @@ jobs:
           if [ -n "$MINISIGN_CHAVE_SECRETA" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends minisign
           fi
-          sh scripts/assina-somas.sh arquivos
+          sh scripts/sign-sums.sh arquivos
       - id: proveniencia
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -374,7 +374,7 @@ jobs:
           if [ -n "$MINISIGN_CHAVE_SECRETA" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends minisign
           fi
-          sh scripts/assina-somas.sh arquivos
+          sh scripts/sign-sums.sh arquivos
       - id: proveniencia
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

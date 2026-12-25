@@ -21,7 +21,7 @@ Date: 2026-12-13. Scope: everything that writes to `console.*` in the server, th
 
 ## Lock
 
-`scripts/logsSemSegredo.test.ts` scans server, engine, machine and database: `console.*` with built text (`${...}`, `.message`, raw error) without redaction fails `bun test`. Without the fix above the test fails on the three lines; with it, it passes.
+`scripts/logsWithoutSecrets.test.ts` scans server, engine, machine and database: `console.*` with built text (`${...}`, `.message`, raw error) without redaction fails `bun test`. Without the fix above the test fails on the three lines; with it, it passes.
 
 ## Left out of this review
 

@@ -4,7 +4,7 @@
 #   docker build -f apps/machine/Dockerfile -t broto-maquina .
 # Without sudo for the agents (system packages stay as they are):
 #   docker build -f apps/machine/Dockerfile --build-arg SUDO_AGENTE=nao -t broto-maquina .
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS node
 
 FROM oven/bun:1-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709
 ARG SUDO_AGENTE=sim

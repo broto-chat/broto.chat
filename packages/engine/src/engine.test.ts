@@ -110,7 +110,7 @@ describe('motor', () => {
     pede('rode `echo um`')
     await motor.idle()
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.motivo).toBe('Modo equilibrado do workspace (risco alto)')
+    expect(app?.motivo).toBe('O workspace está no modo Equilibrado (risco alto)')
     expect(app?.liberavel).toBe(true)
 
     const st = db.createDepartment(w.id, { nome: 'Produto', cor: 'bleu' })

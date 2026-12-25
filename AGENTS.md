@@ -31,12 +31,12 @@ The `broto.json` at the root is the contract: gates that define "done" and rules
 - **Our own components on every screen** (rule `controle-nativo`).
 - **Text the way broto writes:** short, direct, no em dash (rule `sem-travessao`), at most one question at a time. An agent has a person's name (Lia, Tutu, Max); the job title goes in "role". See `docs/marca-e-escrita.md`.
 - **Our own code.** Competitors are an experience reference, never a source of code or files. Commits and PRs do not name competitors.
-- **Authorship:** everything the team sends to GitHub (commits and PRs) carries Claude's co-author, and only that (`Co-Authored-By: Claude ...`). No agent name as author or co-author. Do not rewrite old history. A PR from a fork does not need the co-author line; if a commit has one, it can only be Claude. CI checks this and the format of the PR title and of each commit (`bun scripts/regras-do-pr.ts`, step "regras do PR").
+- **Authorship:** everything the team sends to GitHub (commits and PRs) carries Claude's co-author, and only that (`Co-Authored-By: Claude ...`). No agent name as author or co-author. Do not rewrite old history. A PR from a fork does not need the co-author line; if a commit has one, it can only be Claude. CI checks this and the format of the PR title and of each commit (`bun scripts/pr-rules.ts`, step "regras do PR").
 - **Test the flow, not just the tests:** paths in `docs/como-testar.md`. Never type someone's password.
 
 ## Boundaries between packages
 
-Each app or package only imports what is on its row. CI checks it with `bun scripts/fronteiras.ts`.
+Each app or package only imports what is on its row. CI checks it with `bun scripts/boundaries.ts`.
 
 | Who | May import |
 | --- | --- |
@@ -51,11 +51,11 @@ Each app or package only imports what is on its row. CI checks it with `bun scri
 | `apps/desktop`, `apps/machine` | types, config |
 | `apps/broto` | machine, types, config |
 
-A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCECOES` list.
+A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCEPTIONS` list.
 
-Inside an app, the folder says what the file may import (`REGRAS_DE_PASTA` in the same script, with a ratchet in `broto.fronteiras.json`; ADR 0157): a function does not import another function, a primitive does not import a client or a function, `common/` (what more than one function uses) does not import a function, the shell only finds functions through the generated list (`bun run funcoes`), the desktop app's main process does not import the preload, and a domain file of the types does not import `index.ts`. Cleaned up an old case? `bun scripts/fronteiras.ts --descer`.
+Inside an app, the folder says what the file may import (`FOLDER_RULES` in the same script, with a ratchet in `broto.fronteiras.json`; ADR 0157): a function does not import another function, a primitive does not import a client or a function, `common/` (what more than one function uses) does not import a function, the shell only finds functions through the generated list (`bun run funcoes`), the desktop app's main process does not import the preload, and a domain file of the types does not import `index.ts`. Cleaned up an old case? `bun scripts/boundaries.ts --descer`.
 
-A new dependency needs a license compatible with AGPL-3.0 (`bun scripts/licencas.ts`) and a justification in the issue.
+A new dependency needs a license compatible with AGPL-3.0 (`bun scripts/licenses.ts`) and a justification in the issue.
 
 Dependabot PRs (`.github/dependabot.yml`): every Monday, one grouped PR with the minor and patch updates of `bun.lock` (major is left out and goes up by hand, with an issue), one with the GitHub actions and, monthly, the Docker image one. A new version only comes in after a few days published (7 for Bun, 3 for actions and Docker); a vulnerability fix does not wait. They follow the flow of any PR: all CI green (test, typecheck, lint, audit and licenses), QA checks the release notes of what went up and squashes. If something breaks, the PR stays closed and becomes an issue for the area owner.
 

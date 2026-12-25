@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import {
+  type AccountFailure,
   type Agent,
   type AgentState,
   type AiAccount,
@@ -298,6 +299,9 @@ export const toRun = (l: Line): Run => ({
   tokensEntrada: n(l.input_tokens),
   tokensSaida: n(l.output_tokens),
   erro: or(l.error),
+  ...(l.account_failure
+    ? { accountFailure: json<AccountFailure | undefined>(l.account_failure, undefined) }
+    : {}),
   delegacaoId: or(l.delegation_id),
   tentativas: n(l.attempts),
   tentarEm: or(l.retry_at),

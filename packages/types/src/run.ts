@@ -15,6 +15,12 @@ export function runStatesFilter(query: string | undefined): RunState[] | undefin
   return states.filter(isRunState)
 }
 
+export interface AccountFailure {
+  codigo: string
+  provedor?: string | undefined
+  voltaEm?: number | undefined
+}
+
 export interface Run {
   id: Id
   workspaceId: Id
@@ -31,6 +37,7 @@ export interface Run {
   tokensEntrada: number
   tokensSaida: number
   erro: string | null
+  accountFailure?: AccountFailure
   delegacaoId: Id | null
   tentativas: number
   tentarEm: number | null

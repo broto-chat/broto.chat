@@ -11,7 +11,6 @@ export const inbox = {
   'inbox.group.today': 'Today',
   'inbox.group.week': 'This week',
   'inbox.group.before': 'Before',
-  'inbox.connectAi': 'Connect AI accounts',
   'inbox.review': 'Review',
   'inbox.reply': 'Reply',
   'inbox.seeProposal': 'See the proposal',
@@ -147,6 +146,4 @@ export const inbox = {
   'inbox.limit.goOn': 'Agents keep going, and whoever looks after costs already knows.',
   'inbox.limit.left': '{valor} left.',
   'inbox.limit.view': 'See usage',
-  'inbox.noAccount.title': 'No AI account connected.',
-  'inbox.noAccount.text': 'Connect one so the agents can reply.',
 } as const

@@ -2,6 +2,7 @@ import { brotoColor } from '@broto/tokens'
 import {
   type Approval,
   brokenSummary,
+  isWaiting,
   type Message as Msg,
   type Part,
   REACTION_EMOJIS,
@@ -283,7 +284,7 @@ export function ChatBubble({
   const attached: ReactNode[] = []
   const outside: ReactNode[] = []
   const unanswered = m.partes.find((p) => p.tipo === 'unanswered')
-  const text = unanswered && !unanswered.cut ? '' : m.texto
+  const text = (unanswered && !unanswered.cut) || isWaiting(m) ? '' : m.texto
   m.partes.forEach((p, i) => {
     if (p.tipo === 'delivery') attached.push(<FileCard key={i} parte={p} />)
     else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} />)
@@ -292,8 +293,7 @@ export function ChatBubble({
     else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} parte={p} />)
     else if (p.tipo === 'change') inside.push(<ChangeCard key={i} parte={p} />)
     else if (p.tipo === 'proposal') inside.push(<ProposalCard key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error' && !unanswered)
-      inside.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'error' && !unanswered) inside.push(<AccountError key={i} part={p} compacto />)
     else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'poll') outside.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'attachment') attached.push(<MessageAttachment key={i} anexo={p} />)

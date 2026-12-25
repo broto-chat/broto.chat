@@ -51,6 +51,12 @@ export type Part =
       texto: string
       codigo?: string
       voltaEm?: number
+      provedor?: string
+      agentId?: Id
+      waiting?: boolean
+      runId?: Id
+      askerId?: Id
+      asked?: boolean
     }
   | { tipo: 'memory'; memoriaId: Id; texto: string }
   | { tipo: 'page'; paginaId: Id; titulo: string; nova: boolean }
@@ -103,6 +109,8 @@ export const englishPart = (p: Part): Part => {
   const fresh = OLD_PART_TYPES[p.tipo as string]
   return fresh ? ({ ...p, tipo: fresh } as Part) : p
 }
+
+export const isWaiting = (m: { partes: Part[] }) => m.partes.some((p) => p.tipo === 'error' && !!p.waiting)
 
 export function runKit(e: Pick<Run, 'passos'>): { carregadas: number; sobDemanda: number } | null {
   return e.passos.find((p) => p.kit)?.kit ?? null

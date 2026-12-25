@@ -79,6 +79,7 @@ export class Runs extends BaseDatabase {
         | 'passos'
         | 'titulo'
         | 'erro'
+        | 'accountFailure'
         | 'delegacaoId'
         | 'tentativas'
         | 'tentarEm'
@@ -95,7 +96,7 @@ export class Runs extends BaseDatabase {
     if (!e) return null
     this.exec(
       `UPDATE runs SET state = ?, steps = ?, title = ?, error = ?, delegation_id = ?, attempts = ?, retry_at = ?,
-        account_id = ?, provider = ?, model = ?, history = coalesce(?, history),
+        account_id = ?, provider = ?, model = ?, account_failure = ?, history = coalesce(?, history),
         input_tokens = input_tokens + ?, output_tokens = output_tokens + ?, updated_at = ? WHERE id = ?`,
       d.estado ?? e.estado,
       JSON.stringify(d.passos ?? e.passos),
@@ -107,6 +108,7 @@ export class Runs extends BaseDatabase {
       d.contaId === undefined ? e.contaId : d.contaId,
       d.provedor === undefined ? e.provedor : d.provedor,
       d.modelo === undefined ? e.modelo : d.modelo,
+      JSON.stringify(d.accountFailure ?? e.accountFailure) ?? null,
       d.historico ? JSON.stringify(d.historico) : null,
       d.tokens?.entrada ?? 0,
       d.tokens?.saida ?? 0,

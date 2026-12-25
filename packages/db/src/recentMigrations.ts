@@ -161,4 +161,5 @@ export const RECENT_MIGRATIONS = [
   PUSH_SESSION_MIGRATION,
   valueMigration('access', 'ida'),
   valueMigration('data', 'ida'),
+  'ALTER TABLE runs ADD COLUMN account_failure TEXT;',
 ]

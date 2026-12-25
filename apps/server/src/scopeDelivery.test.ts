@@ -231,6 +231,33 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
     expect((await again(ana)).status).toBe(409)
   })
 
+  test('asking again after a provider failure: once, and not for other account failures', async () => {
+    const anaId = database.participants(dmAnaId).find((x) => x.tipo === 'person')?.id ?? ''
+    const failed = (codigo: string) => {
+      const e = database.createRun({
+        workspaceId: ws,
+        agenteId: agentId,
+        conversaId: dmAnaId,
+        pessoaId: anaId,
+        pedido: 'p',
+      })
+      database.updateRun(e.id, { estado: 'failed' })
+      database.createMessage({
+        conversaId: dmAnaId,
+        autorTipo: 'agent',
+        autorId: agentId,
+        texto: '',
+        execucaoId: e.id,
+        partes: [{ tipo: 'error', texto: 'x', codigo, runId: e.id, askerId: anaId }],
+      })
+      return () => ana('POST', `/api/w/${ws}/runs/${e.id}/again`)
+    }
+    expect((await failed('credito_esgotado')()).status).toBe(400)
+    const again = failed('falha_do_provedor')
+    expect((await again()).status).toBe(201)
+    expect((await again()).status).toBe(409)
+  })
+
   test('agent outside the scope: file, pin and stop give 404', async () => {
     const department = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     const fresh = await ana('POST', `/api/w/${ws}/agents`, {

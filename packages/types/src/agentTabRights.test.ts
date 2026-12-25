@@ -17,14 +17,22 @@ const rights = (permissions: Permission[], a: Parameters<typeof agentTabRights>[
   agentTabRights('me', a, context(permissions), new Set(permissions), null)
 
 describe('agent profile tabs for someone who does not manage the agent', () => {
-  test('memory follows the permission to review', () => {
-    expect(rights(['memoria.revisar']).memory).toBe(true)
-    expect(rights([]).memory).toBe(false)
+  test('memory needs the permission and being able to talk to the agent', () => {
+    expect(rights(['memoria.revisar', 'agentes.conversar']).memory).toBe(true)
+    expect(rights(['agentes.conversar']).memory).toBe(false)
+    expect(rights(['memoria.revisar']).memory).toBe(false)
   })
 
-  test('organizing follows the permission to edit agents', () => {
-    expect(rights(['agentes.editar']).organize).toBe(true)
-    expect(rights(['memoria.revisar']).organize).toBe(false)
+  test('organizing needs the permission to edit agents and being able to talk to it', () => {
+    expect(rights(['agentes.editar', 'agentes.conversar']).organize).toBe(true)
+    expect(rights(['memoria.revisar', 'agentes.conversar']).organize).toBe(false)
+    expect(rights(['agentes.editar']).organize).toBe(false)
+  })
+
+  test('someone left out of who talks to the agent gets nothing', () => {
+    const closed = { ...agent, quemFala: { todos: false, cargos: [], pessoas: [] } }
+    const all: Permission[] = ['memoria.revisar', 'agentes.editar', 'rotinas.criar', 'agentes.conversar']
+    expect(rights(all, closed)).toEqual({ memory: false, organize: false, routines: false })
   })
 
   test('routines need the permission and being able to talk to the agent', () => {

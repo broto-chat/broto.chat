@@ -675,7 +675,7 @@ body {
   max-width: 620px;
   margin-top: 4px;
   padding: 12px;
-  background: var(--elevada);
+  background: var(--superficie);
   border: 1px solid var(--linha);
   border-radius: 10px;
   color: var(--texto-suave);

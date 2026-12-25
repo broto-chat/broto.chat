@@ -171,7 +171,7 @@ export const conversationsTools: Tool[] = [
         if (conversationId === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         where = person.nome
       }
-      const key = onceKey('message', conversationId, msg)
+      const key = onceKey('message', conversationId, '', msg)
       const before = ctx.db.runDone(ctx.execucao.id, key)
       if (before && ctx.db.message(before))
         return `This same message was already sent in ${where} in this run; it was not sent again.`

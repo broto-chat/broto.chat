@@ -243,3 +243,64 @@ describe('aprovar o resto deste trabalho', () => {
     expect(rollback).toBe(3)
   })
 })
+
+describe('resume after a decision', () => {
+  async function finished() {
+    const s = scene(['echo ok'])
+    const bia = s.db.createPerson('bia@a.com', 'Bia', 'x')
+    s.db.addMember(s.w.id, bia.id, 'member')
+    s.db.updateRun(s.e.id, { estado: 'stopped' })
+    const conversation = s.db.getRun(s.e.id)?.conversaId ?? null
+    const first = s.db.createRun({
+      workspaceId: s.w.id,
+      agenteId: s.e.agenteId,
+      conversaId: conversation,
+      pessoaId: bia.id,
+      pedido: 'rode',
+    })
+    s.motor.enqueue(first)
+    await s.motor.idle()
+    const app = s.db.runApprovals(first.id)[0]
+    if (!app) throw new Error('no approval')
+    s.db.updateRun(first.id, { estado: 'ready' })
+    const later = () => s.db.runs(s.w.id).filter((r) => r.id !== first.id && r.id !== s.e.id)
+    return { ...s, bia, first, app, conversation, later }
+  }
+
+  test('uses the original context', async () => {
+    const { motor, p, bia, app, later } = await finished()
+    motor.decide(app.id, 'approved', p.id, 'inbox')
+    await motor.idle()
+    expect(later().map((r) => r.pessoaId)).toEqual([bia.id])
+  })
+
+  test('is grouped apart from new messages', async () => {
+    const { motor, p, w, bia, app, conversation, first, later } = await finished()
+    motor.decide(app.id, 'approved', p.id, 'inbox')
+    motor.receive({
+      workspaceId: w.id,
+      agenteId: first.agenteId,
+      tipo: 'message',
+      conversaId: conversation,
+      pessoaId: p.id,
+      texto: 'outra coisa',
+      prontoEm: Date.now(),
+    })
+    await motor.idle()
+    expect(
+      later()
+        .map((r) => r.pessoaId)
+        .sort(),
+    ).toEqual([bia.id, p.id].sort())
+  })
+
+  test('records when it cannot resume', async () => {
+    const { db, motor, p, w, bia, app, later } = await finished()
+    db.removeMember(w.id, bia.id)
+    motor.decide(app.id, 'approved', p.id, 'inbox')
+    await motor.idle()
+    expect(later()).toHaveLength(0)
+    const [record] = db.events(w.id, 100, { tipo: 'aprovacao.sem_continuacao' })
+    expect(record?.dados).toMatchObject({ aprovacaoId: app.id, pessoaId: bia.id })
+  })
+})

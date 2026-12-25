@@ -122,7 +122,7 @@ export function ferramentaVerificarPr(d: DepsVerifyPr): Tool {
       ['pasta', 'numero', 'veredito', 'motivo', 'auditoria', 'prova'],
     ),
     risco: () => 'high',
-    titulo: (a) => `Verify PR ${text(String(a.numero ?? '')).slice(0, 10)}`,
+    titulo: (a, t) => t('titulo.pr.conferir', { numero: text(String(a.numero ?? '')).slice(0, 10) }),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const folder = text(a.pasta) || '.'

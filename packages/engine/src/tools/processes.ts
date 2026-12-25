@@ -132,7 +132,8 @@ export const processesTools: Tool[] = [
       [],
     ),
     risco: () => 'high',
-    titulo: (a) => `Explore the app${text(a.pasta) ? ` in ${text(a.pasta).slice(0, 60)}` : ''}`,
+    titulo: (a, t) =>
+      a.pasta ? t('titulo.app.explorarEm', { pasta: text(a.pasta).slice(0, 60) }) : t('titulo.app.explorar'),
     deFora: () => 'explorer output',
     async executa(ctx, a) {
       const folder = text(a.pasta) || '.'
@@ -244,7 +245,7 @@ export const processesTools: Tool[] = [
       ['comando'],
     ),
     risco: () => 'high',
-    titulo: (a) => `Start \`${text(a.comando).slice(0, 80)}\` in the background`,
+    titulo: (a, t) => t('titulo.processo.iniciar', { comando: text(a.comando).slice(0, 80) }),
     async executa(ctx, a) {
       const command = text(a.comando).trim()
       if (!command) throw new Error('missing the command')
@@ -352,7 +353,8 @@ export const processesTools: Tool[] = [
       linhas: { type: 'number', description: 'up to 400; default 80' },
     }),
     risco: () => 'low',
-    titulo: (a) => (text(a.id) ? `View the process ${text(a.id)}` : 'List processes'),
+    titulo: (a, t) =>
+      text(a.id) ? t('titulo.processo.ver', { id: text(a.id) }) : t('titulo.processo.listar'),
     deFora: () => 'process output',
     async executa(ctx, a) {
       const id = text(a.id).trim()
@@ -394,7 +396,7 @@ export const processesTools: Tool[] = [
     descricao: 'Stops one of your background processes, with everything it opened.',
     parametros: obj({ id: str('the process id') }, ['id']),
     risco: () => 'low',
-    titulo: (a) => `Stop the process ${text(a.id)}`,
+    titulo: (a, t) => t('titulo.processo.parar', { id: text(a.id) }),
     async executa(ctx, a) {
       const id = text(a.id).trim()
       const p = await requestProcess<Process>(ctx, { acao: 'parar', id }, () => {

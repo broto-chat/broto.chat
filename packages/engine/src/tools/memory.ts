@@ -32,7 +32,7 @@ export const memoryTools: Tool[] = [
       'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
     parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
     risco: () => 'low',
-    titulo: () => 'Save to memory',
+    titulo: (_, t) => t('titulo.memoria.guardar'),
     async executa(ctx, a) {
       const t = text(a.texto).trim().slice(0, 500)
       if (!t) throw new Error('nothing to save')
@@ -65,7 +65,7 @@ export const memoryTools: Tool[] = [
       'Searches your memory for memories that are not at the top (the oldest ones). Use it before acting on a subject where you may have a rule saved.',
     parametros: obj({ busca: str('words about the subject') }, ['busca']),
     risco: () => 'low',
-    titulo: (a) => `Search memory: ${text(a.busca)}`,
+    titulo: (a, t) => t('titulo.memoria.buscar', { busca: text(a.busca) }),
     async executa(ctx, a) {
       if (!searchTerms(text(a.busca)).length) throw new Error('say what to search for')
       const all = ctx.db.memories(ctx.agente.id, 'active')
@@ -90,7 +90,7 @@ export const memoryTools: Tool[] = [
     descricao: 'Reads the steps of a saved team skill, to follow to the letter.',
     parametros: obj({ nome: str('skill name, without the slash') }, ['nome']),
     risco: () => 'low',
-    titulo: (a) => `Follow /${skillName(text(a.nome))}`,
+    titulo: (a, t) => t('titulo.habilidade.seguir', { nome: skillName(text(a.nome)) }),
     async executa(ctx, a) {
       const h = ctx.db.skillByName(ctx.agente.workspaceId, skillName(text(a.nome)))
       if (!h || (h.agenteId && h.agenteId !== ctx.agente.id)) throw new Error('skill not found')
@@ -114,7 +114,7 @@ export const memoryTools: Tool[] = [
       ['nome', 'titulo', 'instrucao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Save the skill /${skillName(text(a.nome))}`,
+    titulo: (a, t) => t('titulo.habilidade.salvar', { nome: skillName(text(a.nome)) }),
     async executa(ctx, a) {
       const name = skillName(text(a.nome))
       if (!name) throw new Error('invalid name')

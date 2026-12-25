@@ -46,7 +46,7 @@ export const conversationsTools: Tool[] = [
       'Searches this conversation for old messages containing the given words: what someone said, decided or asked before.',
     parametros: obj({ palavras: str('words the message must contain') }, ['palavras']),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.palavras)}" in the conversation`,
+    titulo: (a, t) => t('titulo.conversa.buscar', { palavras: text(a.palavras) }),
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId) return 'This work is not in a conversation.'
       const found = ctx.db.conversationSearch(ctx.execucao.conversaId, text(a.palavras))
@@ -91,7 +91,7 @@ export const conversationsTools: Tool[] = [
       ['agente', 'pedido'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Ask ${text(a.agente)}`,
+    titulo: (a, t) => t('titulo.conversa.perguntarA', { agente: text(a.agente) }),
     async executa(ctx, a) {
       if (!ctx.delega) throw new Error('cannot call another agent from here')
       return ctx.delega({
@@ -123,7 +123,7 @@ export const conversationsTools: Tool[] = [
       ['para', 'texto'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Talk to ${text(a.para)}`,
+    titulo: (a, t) => t('titulo.conversa.falarCom', { para: text(a.para) }),
     async executa(ctx, a) {
       const target = text(a.para).trim()
       const msg = text(a.texto).trim().slice(0, 4000)
@@ -289,7 +289,7 @@ export const conversationsTools: Tool[] = [
       ['emoji'],
     ),
     risco: () => 'low',
-    titulo: (a) => `React ${text(a.emoji)}`,
+    titulo: (a, t) => t('titulo.conversa.reagir', { emoji: text(a.emoji) }),
     async executa(ctx, a) {
       const conversationId = ctx.execucao.conversaId
       if (!conversationId) return 'Reactions only in a conversation.'
@@ -334,7 +334,7 @@ export const conversationsTools: Tool[] = [
       ['pergunta', 'opcoes'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Poll: ${text(a.pergunta).slice(0, 160)}`,
+    titulo: (a, t) => t('titulo.conversa.enquete', { pergunta: text(a.pergunta).slice(0, 160) }),
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId || ctx.execucao.rotinaId)
         return 'Polls only in a conversation with people; here, just do the work.'

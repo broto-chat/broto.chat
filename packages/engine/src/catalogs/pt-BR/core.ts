@@ -1,6 +1,8 @@
 import type { en } from '../en/core'
+import { toolTitlesPtBR } from './tools'
 
 export const ptBR: Record<keyof typeof en, string> = {
+  ...toolTitlesPtBR,
   'resumo.sim': 'Sim',
   'resumo.nao': 'Não',
   'resumo.comando': 'Comando: {comando}',
@@ -205,4 +207,6 @@ export const ptBR: Record<keyof typeof en, string> = {
   'menu.agentAccess': 'Equipe › {nome} › Acesso',
   'menu.readAndWrite': 'Ler e escrever',
   'menu.inboxProblems': 'Caixa › Problemas',
+  'mudanca.doWorkspace': '{campos} do workspace',
+  'mudanca.de': '{campos} de {nome}',
 }

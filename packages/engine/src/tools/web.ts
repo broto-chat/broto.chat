@@ -25,10 +25,12 @@ export const webTools: Tool[] = [
     descricao: 'Opens a public page or API (GET) and returns the text.',
     parametros: obj({ url: str('https address') }, ['url']),
     risco: () => 'low',
-    titulo: (a) =>
-      `Open ${text(a.url)
-        .replace(/^https?:\/\//, '')
-        .slice(0, 60)}`,
+    titulo: (a, t) =>
+      t('titulo.web.abrir', {
+        url: text(a.url)
+          .replace(/^https?:\/\//, '')
+          .slice(0, 60),
+      }),
     deFora: (a) => `page ${text(a.url).slice(0, 200)}`,
     async executa(ctx, a) {
       const url = text(a.url)
@@ -66,7 +68,7 @@ export const webTools: Tool[] = [
       ['consulta'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Search “${text(a.consulta).slice(0, 80)}”`,
+    titulo: (a, t) => t('titulo.web.buscar', { consulta: text(a.consulta).slice(0, 80) }),
     deFora: (a) => `search for ${text(a.consulta).slice(0, 120)}`,
     async executa(ctx, a) {
       const query = text(a.consulta).trim().slice(0, 300)
@@ -108,7 +110,7 @@ export const webTools: Tool[] = [
       ['imagens'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Show ${Array.isArray(a.imagens) ? a.imagens.length : 0} image(s)`,
+    titulo: (a, t) => t('titulo.web.imagens', { n: Array.isArray(a.imagens) ? a.imagens.length : 0 }),
     async executa(ctx, a) {
       const requested = (Array.isArray(a.imagens) ? a.imagens : []).slice(0, 6) as {
         url?: unknown

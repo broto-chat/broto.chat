@@ -1,10 +1,19 @@
-import { filterSteps, HIDDEN, type RecordedStep, type Risk, type Run } from '@broto/types'
+import {
+  filterSteps,
+  HIDDEN,
+  inLanguage,
+  type RecordedStep,
+  type Risk,
+  type Run,
+  type WorkspaceLanguage,
+} from '@broto/types'
+import { coreTranslator, type TCore } from './catalogs/core'
 import type { Turn } from './history'
 
 export interface SkillTool {
   grupo: string
   risco: (args: Record<string, unknown>) => Risk
-  titulo: (args: Record<string, unknown>) => string
+  titulo: (args: Record<string, unknown>, t: TCore) => string
 }
 
 export interface RunSkill {
@@ -62,7 +71,9 @@ export function runSkill(
   history: Turn[],
   find: (name: string) => SkillTool | undefined,
   approvedCallIds: ReadonlySet<string> = new Set(),
+  language: WorkspaceLanguage = 'en',
 ): RunSkill {
+  const tr = coreTranslator(language)
   if (e.estado !== 'ready') throw new SkillError('Only a successfully completed run becomes a skill.')
   const errors = new Set<string>()
   for (const t of history)
@@ -82,7 +93,7 @@ export function runSkill(
       let originalTitleHasSecret = false
       if (f) {
         try {
-          const original = f.titulo(c.argumentos).slice(0, EMAIL_CUT_BEFORE)
+          const original = inLanguage(language, () => f.titulo(c.argumentos, tr.t)).slice(0, EMAIL_CUT_BEFORE)
           originalTitleHasSecret = Boolean(
             filterSteps([{ tipo: 'digitar', alvo: c.nome, valor: original }])[0]?.sensivel,
           )

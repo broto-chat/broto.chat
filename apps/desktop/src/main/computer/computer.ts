@@ -3,11 +3,13 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { REFUSED_TOKEN_EXIT } from '@broto/types'
 import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { type AppMachine, config, decrypt, moveTokensOutOfVault, save } from '../config/config'
 import { tr } from '../i18n'
 import { clearOrphans, guardEnvironment, note, program, take, terminalPath } from '../server/localServer'
+import { connectKeepingRefusal } from './reconnect'
 
 export type PermissionState = 'sim' | 'nao' | 'talvez'
 
@@ -280,6 +282,12 @@ export async function enableConnector(m: AppMachine) {
     take(p.pid)
     if (connectors.get(key(m)) !== p) return
     connectors.delete(key(m))
+    if (code === REFUSED_TOKEN_EXIT) {
+      lastUsage.delete(key(m))
+      save({ maquinas: config().maquinas.map((x) => (key(x) === key(m) ? { ...x, recusada: true } : x)) })
+      register({ tipo: 'erro', texto: tr('machine.log.refused', { nome: m.workspaceNome }) })
+      return
+    }
     register({
       tipo: 'app',
       texto: tr('machine.log.stopped', { nome: m.workspaceNome, codigo: code ?? '?' }),
@@ -304,7 +312,15 @@ export const enabledConnector = (m: AppMachine) => connectors.has(key(m))
 export async function enableSavedMachines() {
   await clearOrphans()
   await moveTokensOutOfVault()
-  for (const m of config().maquinas) if (m.ligada) await enableConnector(m).catch(() => {})
+  for (const m of config().maquinas) if (m.ligada && !m.recusada) await enableConnector(m).catch(() => {})
+}
+
+export function pendingCount(permissionSet: Permission[], server: string) {
+  const { maquinas } = config()
+  const refused = maquinas.filter((m) => m.servidor === server && m.recusada).length
+  if (!maquinas.some((m) => m.ligada)) return refused
+  const missing = permissionSet.filter((p) => p.estado === 'nao' && !['disco', 'microfone'].includes(p.id))
+  return refused + missing.length
 }
 
 export function toAll() {
@@ -314,10 +330,17 @@ export function toAll() {
   register({ tipo: 'app', texto: tr('machine.log.stoppedByYou') })
 }
 
-export function saveMachine(m: AppMachine) {
+function storeMachine(m: AppMachine) {
   const other = config().maquinas.filter((x) => key(x) !== key(m))
   save({ maquinas: [...other, m] })
-  if (m.ligada) return enableConnector(m)
+}
+
+export function saveMachine(m: AppMachine) {
+  if (m.ligada) {
+    const wasRefused = Boolean(config().maquinas.find((x) => key(x) === key(m))?.recusada)
+    return connectKeepingRefusal(m, wasRefused, storeMachine, enableConnector)
+  }
+  storeMachine(m)
   disableConnector(m)
   return Promise.resolve()
 }

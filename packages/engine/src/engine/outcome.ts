@@ -5,6 +5,7 @@ import {
   describeError,
   equalAlmost,
   type Id,
+  inLanguage,
   keyDepth,
   MAX_CHAIN,
   MAX_TASK_ROUNDS,
@@ -32,7 +33,16 @@ import { actionOf } from '../tools'
 import { agentFolder, type Tool } from '../tools/common'
 import { ofTask } from '../tools/result'
 import { judgeWakeBefore, shouldWake, WAKE_JUDGE_SYSTEM, wakeJudgeRequest } from '../wakeJudge'
-import { hasSilence, now, requestText, runFields, SILENCE, summaryOf, withoutSilence } from './common'
+import {
+  hasSilence,
+  now,
+  requestText,
+  runFields,
+  SILENCE,
+  summaryOf,
+  titleOf,
+  withoutSilence,
+} from './common'
 import { ControlEngine } from './control'
 import { wholeReply } from './cutReply'
 
@@ -86,8 +96,9 @@ export abstract class OutcomeEngine extends ControlEngine {
     c: Call,
     spend: (usage: ResponseRecord['uso']) => void,
   ) {
+    const language = this.timeLanguage(e.pessoaId, agent)
     const detail = `${c.nome} ${summaryOf(c)}`
-    const byRules = verifyByRules(actionOf(f, c.argumentos), detail, e.pedido)
+    const byRules = inLanguage(language, () => verifyByRules(actionOf(f, c.argumentos), detail, e.pedido))
     let v: Check = byRules
     if (byRules.permitir && ws.ajustes.autonomia.verificador === 'modelo') {
       try {
@@ -98,7 +109,7 @@ export abstract class OutcomeEngine extends ControlEngine {
           turnos: [
             {
               papel: 'usuario',
-              texto: `Person's request:\n${e.pedido.slice(0, 4000)}\n\nAction the agent wants to take:\n${f.titulo(c.argumentos)}\n${detail.slice(0, 2000)}`,
+              texto: `Person's request:\n${e.pedido.slice(0, 4000)}\n\nAction the agent wants to take:\n${titleOf(f, c.argumentos)}\n${detail.slice(0, 2000)}`,
             },
           ],
           ferramentas: [],
@@ -124,7 +135,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         atorTipo: 'agent',
         atorId: agent.id,
         resumo: coreTranslator(this.languageOf(agent)).t('desfecho.barrou', {
-          acao: f.titulo(c.argumentos),
+          acao: titleOf(f, c.argumentos, this.languageOf(agent)),
           motivo: v.motivo,
         }),
         dados: { execucaoId: e.id, ferramenta: c.nome },

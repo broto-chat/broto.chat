@@ -52,7 +52,7 @@ export const resultTools: Tool[] = [
       ['texto'],
     ),
     risco: () => 'low',
-    titulo: () => 'Record progress',
+    titulo: (_, t) => t('titulo.andamento.registrar'),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const line = text(a.texto).trim().slice(0, 1500)
@@ -76,7 +76,7 @@ export const resultTools: Tool[] = [
       ['em_minutos', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Schedule a return in ${Number(a.em_minutos) || 60} min`,
+    titulo: (a, t) => t('titulo.retorno.marcar', { minutos: Number(a.em_minutos) || 60 }),
     async executa(ctx, a) {
       const minutes = Math.max(1, Math.min(60 * 24 * 30, Number(a.em_minutos) || 60))
       const when = Date.now() + minutes * 60_000
@@ -130,14 +130,18 @@ export const resultTools: Tool[] = [
       ['tipo', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) =>
+    titulo: (a, t) =>
       englishVocabulary('watchType', text(a.tipo)) === 'link'
-        ? 'Create a return link'
-        : `Return ${describeCondition({ condicao: (englishVocabulary('watchCondition', text(a.condicao)) || 'change') as PageCondition, texto: text(a.texto) })} on ${text(
-            a.url,
-          )
-            .replace(/^https?:\/\//, '')
-            .slice(0, 50)}`,
+        ? t('titulo.retorno.link')
+        : t(
+            `titulo.retorno.${(englishVocabulary('watchCondition', text(a.condicao)) || 'change') as PageCondition}`,
+            {
+              texto: text(a.texto),
+              url: text(a.url)
+                .replace(/^https?:\/\//, '')
+                .slice(0, 50),
+            },
+          ),
     async executa(ctx, a) {
       const reason = text(a.motivo).trim().slice(0, 500)
       if (!reason) throw new Error('say what to do when it happens')
@@ -207,7 +211,7 @@ export const resultTools: Tool[] = [
     descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View watches',
+    titulo: (_, t) => t('titulo.vigia.ver'),
     async executa(ctx) {
       const list = ctx.db.agentWatchers(ctx.agente.id, true)
       if (!list.length) return 'You have no active watches.'
@@ -232,7 +236,7 @@ export const resultTools: Tool[] = [
     descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
     parametros: obj({ id: str('the watch id') }, ['id']),
     risco: () => 'low',
-    titulo: (a) => `Cancel the watch ${text(a.id)}`,
+    titulo: (a, t) => t('titulo.vigia.cancelar', { id: text(a.id) }),
     async executa(ctx, a) {
       const v = ctx.db.watcher(text(a.id).trim())
       if (!v || v.agenteId !== ctx.agente.id) throw new Error('that watch does not exist')
@@ -260,7 +264,7 @@ export const resultTools: Tool[] = [
       ['titulo', 'pedido'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Work in the background: ${text(a.titulo).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.trabalho.segundoPlano', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       if (ctx.execucao.segundoPlano) throw new Error('you are already in a background job: do it right here')
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
@@ -308,7 +312,7 @@ export const resultTools: Tool[] = [
     descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View background jobs',
+    titulo: (_, t) => t('titulo.trabalho.ver'),
     async executa(ctx) {
       const list = ctx.db.agentJobs(ctx.agente.id, 10)
       if (!list.length) return 'You have no background jobs.'
@@ -327,7 +331,7 @@ export const resultTools: Tool[] = [
     descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
     parametros: obj({ id: str('the job id') }, ['id']),
     risco: () => 'low',
-    titulo: (a) => `Stop the job ${text(a.id)}`,
+    titulo: (a, t) => t('titulo.trabalho.parar', { id: text(a.id) }),
     async executa(ctx, a) {
       const x = ctx.db.getRun(text(a.id).trim())
       if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('that job does not exist')

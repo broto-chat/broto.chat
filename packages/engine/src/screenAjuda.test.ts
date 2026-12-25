@@ -134,7 +134,7 @@ describe('pedir_ajuda_na_tela', () => {
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
     expect(app?.ferramenta).toBe('pedir_ajuda_na_tela')
-    expect(app?.titulo).toBe('I need you on the screen: Entrar na conta Google da empresa')
+    expect(app?.titulo).toBe('Preciso de você na tela: Entrar na conta Google da empresa')
     db.replyApproval(app?.id ?? '', 'Entrei com a conta suporte@')
     motor.decide(app?.id ?? '', 'approved', p.id)
     await motor.idle()
@@ -184,7 +184,7 @@ describe('decision after the agent stopped', () => {
     const first = vistos.at(-1)?.turnos?.[0]
     const request = first && 'texto' in first ? String(first.texto) : ''
     expect(request).toContain(
-      'Ana approved "I need you on the screen: Digitar a senha do homolog" after you stopped',
+      'Ana approved "Preciso de você na tela: Digitar a senha do homolog" after you stopped',
     )
     expect(request).not.toContain('Whoever woke you was a colleague')
   })

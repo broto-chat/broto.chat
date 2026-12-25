@@ -3,6 +3,7 @@ import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
+import { coreTranslator } from './catalogs/core'
 import { verifyProject } from './projectContract'
 import { tool } from './tools'
 
@@ -120,7 +121,8 @@ describe('tools that run the scripts of the project', () => {
       expect(t.deFora?.({})).toBe('command output')
     })
     test(`${name} says in the approval that the scripts of the project will run`, () => {
-      expect(t.titulo({ id: 'sem-antigo', pasta: 'x'.repeat(200) })).toContain('check scripts')
+      const title = t.titulo({ id: 'sem-antigo', pasta: 'x'.repeat(200) }, coreTranslator('en').t)
+      expect(title).toContain('check scripts')
     })
   }
 })

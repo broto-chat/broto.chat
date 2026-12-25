@@ -42,7 +42,7 @@ export const managementTools: Tool[] = [
       'Shows the whole team: agents (role, sector, brain, autonomy, state, who looks after them), sectors, main workspace settings and open proposals. Start here before changing anything.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View the team',
+    titulo: (_, t) => t('titulo.equipe.ver'),
     async executa(ctx) {
       const ws = wsOf(ctx)
       const departments = ctx.db.departments(ws.id)
@@ -80,7 +80,7 @@ export const managementTools: Tool[] = [
       'Shows the complete configuration of an agent: instructions, brain, access, autonomy, routines and recent work.',
     parametros: obj({ agente: str('agent name') }, ['agente']),
     risco: () => 'low',
-    titulo: (a) => `View ${txt(a.agente)}`,
+    titulo: (a, t) => t('titulo.equipe.verAgente', { agente: txt(a.agente) }),
     async executa(ctx, a) {
       const agentEntry = findAgent(ctx, txt(a.agente))
       const ws = wsOf(ctx)
@@ -116,7 +116,8 @@ export const managementTools: Tool[] = [
       'Lists the latest configuration changes (by people and by agents), for one agent or the whole team.',
     parametros: obj({ agente: str('agent name; empty for the whole team') }),
     risco: () => 'low',
-    titulo: (a) => (a.agente ? `History of ${txt(a.agente)}` : 'Change history'),
+    titulo: (a, t) =>
+      a.agente ? t('titulo.equipe.historicoDe', { agente: txt(a.agente) }) : t('titulo.equipe.historico'),
     async executa(ctx, a) {
       const target = a.agente ? findAgent(ctx, txt(a.agente)).id : undefined
       const ms = ctx.db.changes(ctx.agente.workspaceId, { ...(target ? { alvoId: target } : {}), limite: 25 })
@@ -145,7 +146,8 @@ export const managementTools: Tool[] = [
       ['dados', 'motivo'],
     ),
     risco: () => 'high',
-    titulo: (a) => `Create the agent ${txt((a.dados as Record<string, unknown> | undefined)?.nome)}`,
+    titulo: (a, t) =>
+      t('titulo.equipe.criarAgente', { nome: txt((a.dados as Record<string, unknown> | undefined)?.nome) }),
     async executa(ctx, a) {
       return apply(ctx, itemOf(ctx, { tipo: 'criar_agente', dados: a.dados }), txt(a.motivo))
     },
@@ -165,10 +167,13 @@ export const managementTools: Tool[] = [
       ['agente', 'mudancas', 'motivo'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Change ${Object.keys((a.mudancas as object) ?? {})
-        .map((k) => FIELD_NAME[k] ?? k)
-        .join(', ')} of ${txt(a.agente)}`,
+    titulo: (a, t) =>
+      t('titulo.equipe.mudarAgente', {
+        campos: Object.keys((a.mudancas as object) ?? {})
+          .map((k) => FIELD_NAME[k] ?? k)
+          .join(', '),
+        agente: txt(a.agente),
+      }),
     async executa(ctx, a) {
       return apply(
         ctx,
@@ -192,10 +197,12 @@ export const managementTools: Tool[] = [
       ['mudancas', 'motivo'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Change ${Object.keys((a.mudancas as object) ?? {})
-        .map((k) => FIELD_NAME[k] ?? k)
-        .join(', ')} of the workspace`,
+    titulo: (a, t) =>
+      t('titulo.equipe.mudarWorkspace', {
+        campos: Object.keys((a.mudancas as object) ?? {})
+          .map((k) => FIELD_NAME[k] ?? k)
+          .join(', '),
+      }),
     async executa(ctx, a) {
       return apply(ctx, itemOf(ctx, { tipo: 'alterar_ajustes', mudancas: a.mudancas }), txt(a.motivo))
     },
@@ -218,7 +225,7 @@ export const managementTools: Tool[] = [
       ['agente', 'nome', 'quando', 'instrucao', 'motivo'],
     ),
     risco: () => 'medium',
-    titulo: (a) => `Routine "${txt(a.nome)}" for ${txt(a.agente)}`,
+    titulo: (a, t) => t('titulo.equipe.rotina', { nome: txt(a.nome), agente: txt(a.agente) }),
     async executa(ctx, a) {
       return apply(
         ctx,
@@ -240,7 +247,7 @@ export const managementTools: Tool[] = [
       'Shows who can do what: people (role, team roles, sectors, what they see), team roles and their permissions, open invites, vault items (name, who uses it, expiry; never the value), connected apps and machines.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View people, roles and access',
+    titulo: (_, t) => t('titulo.equipe.verPessoas'),
     async executa(ctx) {
       const ws = wsOf(ctx)
       const roles = ctx.db.teamRoles(ws.id)
@@ -319,12 +326,12 @@ export const managementTools: Tool[] = [
       if (type === 'convidar_pessoa') return { tipo: type, dados: { email, cargo: papel } }
       return { tipo: type, pessoa, dados: { ...resto, ...(papel !== undefined ? { papel } : {}) } }
     },
-    (a) =>
+    (a, t) =>
       txt(a.acao) === 'convidar'
-        ? `Invite ${txt(a.email)}`
+        ? t('titulo.equipe.convidar', { email: txt(a.email) })
         : txt(a.acao) === 'remover'
-          ? `Remove ${txt(a.pessoa)} from the team`
-          : `Change the access of ${txt(a.pessoa)}`,
+          ? t('titulo.equipe.remover', { pessoa: txt(a.pessoa) })
+          : t('titulo.equipe.alterar', { pessoa: txt(a.pessoa) }),
   ),
   manage(
     'gerir_cargos',
@@ -339,8 +346,15 @@ export const managementTools: Tool[] = [
       cargo: a.cargo,
       dados: a.dados ?? {},
     }),
-    (a) =>
-      `${txt(a.acao) === 'apagar' ? 'Delete' : txt(a.acao) === 'criar' ? 'Create' : 'Change'} the role ${txt(a.cargo) || txt((a.dados as Record<string, unknown>)?.nome)}`,
+    (a, t) =>
+      t(
+        txt(a.acao) === 'apagar'
+          ? 'titulo.cargo.apagar'
+          : txt(a.acao) === 'criar'
+            ? 'titulo.cargo.criar'
+            : 'titulo.cargo.alterar',
+        { nome: txt(a.cargo) || txt((a.dados as Record<string, unknown>)?.nome) },
+      ),
   ),
   manage(
     'gerir_setores',
@@ -355,8 +369,15 @@ export const managementTools: Tool[] = [
       setor: a.setor,
       dados: a.dados ?? {},
     }),
-    (a) =>
-      `${txt(a.acao) === 'apagar' ? 'Delete' : txt(a.acao) === 'criar' ? 'Create' : 'Change'} the sector ${txt(a.setor) || txt((a.dados as Record<string, unknown>)?.nome)}`,
+    (a, t) =>
+      t(
+        txt(a.acao) === 'apagar'
+          ? 'titulo.setor.apagar'
+          : txt(a.acao) === 'criar'
+            ? 'titulo.setor.criar'
+            : 'titulo.setor.alterar',
+        { nome: txt(a.setor) || txt((a.dados as Record<string, unknown>)?.nome) },
+      ),
   ),
   manage(
     'gerir_canais',
@@ -376,12 +397,12 @@ export const managementTools: Tool[] = [
         ...resto,
       }
     },
-    (a) =>
+    (a, t) =>
       txt(a.acao) === 'criar'
-        ? `Create the channel #${channelName(a.nome)}`
+        ? t('titulo.canal.criar', { nome: channelName(a.nome) })
         : txt(a.acao) === 'apagar'
-          ? `Delete the channel #${channelName(a.canal)}`
-          : `Change the channel #${channelName(a.canal)}`,
+          ? t('titulo.canal.apagar', { nome: channelName(a.canal) })
+          : t('titulo.canal.alterar', { nome: channelName(a.canal) }),
   ),
   manage(
     'gerir_cofre',
@@ -396,7 +417,7 @@ export const managementTools: Tool[] = [
       item: a.item,
       dados: a.dados ?? {},
     }),
-    (a) => `Change ${txt(a.item)} in the vault`,
+    (a, t) => t('titulo.cofre.alterar', { item: txt(a.item) }),
   ),
   manage(
     'gerir_apps',
@@ -415,7 +436,17 @@ export const managementTools: Tool[] = [
         dados: t === 'r' ? { nome: a.nome } : { ligada: t === 'l' },
       }
     },
-    (a) => `${txt(a.acao).replace(/^./, (x) => x.toUpperCase())} the app ${txt(a.app)}`,
+    (a, t) =>
+      t(
+        txt(a.acao) === 'ligar'
+          ? 'titulo.app.ligar'
+          : txt(a.acao) === 'desligar'
+            ? 'titulo.app.desligar'
+            : txt(a.acao) === 'apagar'
+              ? 'titulo.app.apagar'
+              : 'titulo.app.renomear',
+        { app: txt(a.app) },
+      ),
   ),
   manage(
     'gerir_maquinas',
@@ -425,7 +456,7 @@ export const managementTools: Tool[] = [
       const t = actionIn(a, { renomear: 'alterar_maquina', apagar: 'apagar_maquina' })
       return { tipo: t, maquina: a.maquina, dados: { nome: a.nome } }
     },
-    (a) => `Rename the machine ${txt(a.maquina)}`,
+    (a, t) => t('titulo.maquina.renomear', { nome: txt(a.maquina) }),
   ),
   {
     nome: 'propor_time',
@@ -441,7 +472,7 @@ export const managementTools: Tool[] = [
       ['modelo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Propose the team for ${txt(a.modelo)}`,
+    titulo: (a, t) => t('titulo.equipe.proporTime', { modelo: txt(a.modelo) }),
     async executa(ctx, a) {
       const m = TEAM_MODELS.find((x) => equal(x.id, txt(a.modelo)))
       if (!m) throw new Error(`modelo: one of ${TEAM_MODELS.map((x) => x.id).join(', ')}`)
@@ -482,7 +513,7 @@ export const managementTools: Tool[] = [
       ['titulo', 'porque', 'itens'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Propose: ${txt(a.titulo)}`,
+    titulo: (a, t) => t('titulo.equipe.propor', { titulo: txt(a.titulo) }),
     async executa(ctx, a) {
       const raw = Array.isArray(a.itens) ? (a.itens as Record<string, unknown>[]) : []
       if (!raw.length) throw new Error('send at least one item')
@@ -516,7 +547,11 @@ export const managementTools: Tool[] = [
       ['agentes', 'titulo', 'pedido'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Send "${txt(a.titulo)}" to ${(Array.isArray(a.agentes) ? a.agentes : []).join(', ')}`,
+    titulo: (a, t) =>
+      t('titulo.equipe.enviar', {
+        titulo: txt(a.titulo),
+        agentes: (Array.isArray(a.agentes) ? a.agentes : []).join(', '),
+      }),
     async executa(ctx, a) {
       const names = (Array.isArray(a.agentes) ? a.agentes : []).map(txt).filter(Boolean).slice(0, 20)
       if (!names.length) throw new Error('say which agents')

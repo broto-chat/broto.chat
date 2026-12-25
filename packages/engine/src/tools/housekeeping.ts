@@ -39,7 +39,7 @@ export const housekeepingTools: Tool[] = [
       required: ['achado'],
     },
     risco: () => 'low',
-    titulo: () => 'Apply the housekeeping decision',
+    titulo: (_, t) => t('titulo.zeladoria.aplicar'),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws || ctx.agente.id !== ws.ajustes.zeladoria?.agenteId)

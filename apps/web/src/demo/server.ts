@@ -335,6 +335,8 @@ function handle(p: RequestRecord): [number, unknown] {
     ]
   }
   if (r0 === 'convite') {
+    if (r1 === 'demo-other-email')
+      return [200, { workspace: ws.nome, email: 'ana@example.com', cargo: eu.cargo }]
     const cv = ensure(
       invites.find((x) => x.token === r1 && !x.aceitoEm),
       'This invitation has already been used or was canceled.',

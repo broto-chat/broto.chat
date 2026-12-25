@@ -71,6 +71,8 @@ export const settingsAi = {
   'settings.ai.accounts.usage.near': 'Near the limit',
   'settings.ai.accounts.usage.reached': 'Limit reached',
   'settings.ai.accounts.usage.unavailable': 'Usage unavailable',
+  'settings.ai.accounts.usage.none': 'No usage',
+  'settings.ai.accounts.usage.noneInWeek': 'No usage in the last 7 days',
   'settings.ai.accounts.usage.resets': 'resets {quando}',
   'settings.ai.accounts.usage.resetsAt': 'resets at {hora}',
   'settings.ai.accounts.usage.failed': "Couldn't read usage.",

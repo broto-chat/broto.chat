@@ -15,6 +15,7 @@ export const settingsOverview = {
   'settings.overview.title': 'Overview',
   'settings.overview.hint': 'What is left for the team to be ready and what needs attention now.',
   'settings.overview.ready': 'Get the workspace ready · {feitos} of {total}',
+  'settings.overview.askManager': 'Ask whoever manages the team.',
   'settings.overview.do': 'Do it',
   'settings.overview.now': 'Now',
   'settings.overview.usage.title': 'Your usage this month',

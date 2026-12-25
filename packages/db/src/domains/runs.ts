@@ -3,6 +3,14 @@ import { BaseDatabase } from '../base'
 import { json, newId, or, toDelegation, toRun } from '../lines'
 
 export class Runs extends BaseDatabase {
+  runDone(runId: Id, key: string): Id | null {
+    return (this.um('SELECT ref FROM run_done WHERE run_id = ? AND "key" = ?', runId, key)?.ref as Id) ?? null
+  }
+
+  markRunDone(runId: Id, key: string, ref: Id) {
+    this.exec('INSERT OR REPLACE INTO run_done (run_id, "key", ref) VALUES (?, ?, ?)', runId, key, ref)
+  }
+
   createRun(
     d: Pick<Run, 'workspaceId' | 'agenteId' | 'pedido'> &
       Partial<

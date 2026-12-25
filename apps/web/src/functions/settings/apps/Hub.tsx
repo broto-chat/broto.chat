@@ -29,6 +29,7 @@ import { ConnectionDetail } from './ConnectionDetail'
 import { Integrations } from './Integrations'
 import { SuggestedRoutine } from './SuggestedRoutine'
 import { failingOften, usageLine } from './usages'
+import { useCanConnect } from './useCanConnect'
 
 export const hubKeyOf = (c: Connection) => `app:${c.id}`
 
@@ -80,28 +81,34 @@ function Sprouts({ agentes, max = 3 }: { agentes: Agent[]; max?: number }) {
 export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
+  const can = useCanConnect()
   const ir = (rest = '') => go(`/w/${ws}/ajustes/apps${rest}`)
   if (sub === 'loja') return <Store voltar={() => ir()} />
   if (sub === 'github') return <GithubAppDetail voltar={() => ir()} />
   if (sub === 'c' && id) return <ConnectionDetail id={id} voltar={() => ir()} />
-  const tab = sub === 'acesso' ? 'acesso' : sub === 'integracoes' ? 'integracoes' : 'apps'
+  const tab = sub === 'acesso' ? 'acesso' : sub === 'integracoes' && can ? 'integracoes' : 'apps'
   return (
     <>
       <SettingsTop titulo={t('settings.apps.title')} texto={t('settings.apps.intro')}>
-        <Button tipo="principal" onClick={() => ir('/loja')}>
-          {t('settings.apps.connectOne')}
-        </Button>
+        {can && (
+          <Button tipo="principal" onClick={() => ir('/loja')}>
+            {t('settings.apps.connectOne')}
+          </Button>
+        )}
       </SettingsTop>
+      {!can && <p className="discreto margem-baixo">{t('settings.apps.askManager')}</p>}
       <SettingsTabs
         rotulo={t('settings.apps.title')}
         atual={tab}
         abas={[
           { chave: 'apps', nome: t('settings.apps.title'), rota: 'apps' },
-          { chave: 'integracoes', nome: t('settings.apps.tab.integrations'), rota: 'apps/integracoes' },
+          ...(can
+            ? [{ chave: 'integracoes', nome: t('settings.apps.tab.integrations'), rota: 'apps/integracoes' }]
+            : []),
           { chave: 'acesso', nome: t('settings.apps.tab.access'), rota: 'apps/acesso' },
         ]}
       />
-      {tab === 'apps' ? <Connected ir={ir} /> : tab === 'integracoes' ? <Integrations /> : <AgentAccess />}
+      {tab === 'apps' ? <Connected ir={ir} /> : tab === 'acesso' ? <AgentAccess /> : <Integrations />}
     </>
   )
 }
@@ -109,6 +116,7 @@ export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string
 function Connected({ ir }: { ir: (rest?: string) => void }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
+  const can = useCanConnect()
   const connections = useEstado((e) => e.painel?.conexoes) ?? []
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const [github, setGithub] = useState<GithubAppState | null>(null)
@@ -150,7 +158,7 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
     : null
   const catalog = useCatalog(ws)
   const vitrine = catalog.filter((a) => a.destaque && !connections.some((c) => c.app === a.id)).slice(0, 4)
-  const githubMiss = githubRow(github?.estado)
+  const githubMiss = can ? githubRow(github?.estado) : null
   const pending = connections.filter(withoutFinish)
   const quebradas = connections.filter(quebrada)
   const ready = connections.filter((c) => !withoutFinish(c) && !quebrada(c))
@@ -217,13 +225,15 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
                     </a>
                   )}
                 </span>
-                <Button pequeno tipo="principal" disabled={finishing === c.id} onClick={() => finish(c)}>
-                  {finishing === c.id
-                    ? t('settings.apps.setup.opening')
-                    : c.autenticacao === 'oauth'
-                      ? t('settings.apps.setup.signin')
-                      : t('settings.apps.setup.retry')}
-                </Button>
+                {can && (
+                  <Button pequeno tipo="principal" disabled={finishing === c.id} onClick={() => finish(c)}>
+                    {finishing === c.id
+                      ? t('settings.apps.setup.opening')
+                      : c.autenticacao === 'oauth'
+                        ? t('settings.apps.setup.signin')
+                        : t('settings.apps.setup.retry')}
+                  </Button>
+                )}
                 <button
                   type="button"
                   className="botao-icone"
@@ -263,10 +273,14 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
                     {c.erro ?? t('settings.apps.broken.stopped')}
                   </span>
                 </span>
-                <Button pequeno disabled={testing === c.id} onClick={() => test(c)}>
-                  {testing === c.id ? t('settings.apps.broken.testing') : t('settings.apps.broken.testAgain')}
-                </Button>
-                {c.autenticacao === 'oauth' && (
+                {can && (
+                  <Button pequeno disabled={testing === c.id} onClick={() => test(c)}>
+                    {testing === c.id
+                      ? t('settings.apps.broken.testing')
+                      : t('settings.apps.broken.testAgain')}
+                  </Button>
+                )}
+                {can && c.autenticacao === 'oauth' && (
                   <Button pequeno tipo="principal" disabled={finishing === c.id} onClick={() => finish(c)}>
                     {t('settings.apps.broken.signinAgain')}
                   </Button>
@@ -289,10 +303,14 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
         <h3>{t('settings.apps.connected.title')}</h3>
         {ready.length === 0 ? (
           <div className="vazio-apps">
-            <p className="discreto">{t('settings.apps.connected.empty')}</p>
-            <Button pequeno icone="mais" onClick={() => ir('/loja')}>
-              {t('settings.apps.connected.connectOne')}
-            </Button>
+            <p className="discreto">
+              {t(can ? 'settings.apps.connected.empty' : 'settings.apps.connected.none')}
+            </p>
+            {can && (
+              <Button pequeno icone="mais" onClick={() => ir('/loja')}>
+                {t('settings.apps.connected.connectOne')}
+              </Button>
+            )}
           </div>
         ) : (
           <ul className="lista-apps">
@@ -328,12 +346,14 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
             })}
           </ul>
         )}
-        <p className="discreto pequeno">
-          {t('settings.apps.missing')}{' '}
-          <button type="button" className="link-botao" onClick={() => setOwn(true)}>
-            {t('settings.apps.byAddress')}
-          </button>
-        </p>
+        {can && (
+          <p className="discreto pequeno">
+            {t('settings.apps.missing')}{' '}
+            <button type="button" className="link-botao" onClick={() => setOwn(true)}>
+              {t('settings.apps.byAddress')}
+            </button>
+          </p>
+        )}
       </section>
       {recentlyConnected && <SuggestedRoutine conexao={recentlyConnected} />}
       {own && <ConnectApp app="mcp" fecha={() => setOwn(false)} />}
@@ -353,9 +373,11 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
                 <span className="item-nome">{a.nome}</span>
                 <span className="item-sub">{a.descricao}</span>
               </span>
-              <Button pequeno onClick={() => ir('/loja')}>
-                {t('settings.apps.connect')}
-              </Button>
+              {can && (
+                <Button pequeno onClick={() => ir('/loja')}>
+                  {t('settings.apps.connect')}
+                </Button>
+              )}
             </li>
           ))}
         </ul>
@@ -458,6 +480,7 @@ type Shelf = 'destaques' | AppCategory
 function Store({ voltar }: { voltar: () => void }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
+  const can = useCanConnect()
   const connections = useEstado((e) => e.painel?.conexoes) ?? []
   const [tab, setTab] = useState<Shelf>('destaques')
   const [search, setSearch] = useState('')
@@ -489,6 +512,7 @@ function Store({ voltar }: { voltar: () => void }) {
           />
         </label>
       </header>
+      {!can && <p className="discreto margem-baixo">{t('settings.apps.askManager')}</p>}
       {!term && (
         <nav className="abas-pagina" aria-label={t('settings.apps.store.shelves')}>
           {[{ id: 'destaques' as Shelf, nome: t('settings.apps.store.featured') }, ...categories].map((c) => (
@@ -521,6 +545,7 @@ function Store({ voltar }: { voltar: () => void }) {
                 className={`vitrine-cartao ${i === 0 ? 'grande' : ''}`}
                 style={{ '--cor-app': a.cor } as never}
                 onClick={() => doOpen(a.id)}
+                disabled={!can && !connections.some((c) => c.app === a.id)}
               >
                 <AppIcon app={a.id} nome={a.nome} tamanho={i === 0 ? 56 : 40} />
                 <span className="item-textos">
@@ -555,16 +580,18 @@ function Store({ voltar }: { voltar: () => void }) {
         <StoreList apps={catalog.filter((a) => a.categoria === tab).map((a) => a.id)} abre={doOpen} />
       )}
 
-      <section className="grupo-apps">
-        <button type="button" className="linha-app" onClick={() => setConnect('mcp')}>
-          <AppIcon app="mcp" nome="MCP" />
-          <span className="item-textos">
-            <span className="item-nome">{t('settings.apps.store.customMcp')}</span>
-            <span className="item-sub">{t('settings.apps.store.customMcpHint')}</span>
-          </span>
-          <Icon nome="direita" tamanho={16} />
-        </button>
-      </section>
+      {can && (
+        <section className="grupo-apps">
+          <button type="button" className="linha-app" onClick={() => setConnect('mcp')}>
+            <AppIcon app="mcp" nome="MCP" />
+            <span className="item-textos">
+              <span className="item-nome">{t('settings.apps.store.customMcp')}</span>
+              <span className="item-sub">{t('settings.apps.store.customMcpHint')}</span>
+            </span>
+            <Icon nome="direita" tamanho={16} />
+          </button>
+        </section>
+      )}
       {connect && <ConnectApp app={connect} fecha={() => setConnect(null)} />}
     </>
   )
@@ -572,6 +599,7 @@ function Store({ voltar }: { voltar: () => void }) {
 
 function StoreList({ apps, abre }: { apps: string[]; abre: (app: string) => void }) {
   const { t } = useT()
+  const can = useCanConnect()
   const connections = useEstado((e) => e.painel?.conexoes) ?? []
   return (
     <ul className="lista-loja">
@@ -581,7 +609,12 @@ function StoreList({ apps, abre }: { apps: string[]; abre: (app: string) => void
         const connected = connections.some((c) => c.app === a.id && !withoutFinish(c))
         return (
           <li key={a.id}>
-            <button type="button" className="linha-app" onClick={() => abre(a.id)}>
+            <button
+              type="button"
+              className="linha-app"
+              onClick={() => abre(a.id)}
+              disabled={!can && !connections.some((c) => c.app === a.id)}
+            >
               <AppIcon app={a.id} nome={a.nome} />
               <span className="item-textos">
                 <span className="item-nome">

@@ -4,7 +4,7 @@ import type { VoiceSituation, Workspace } from '@broto/types'
 import type { RouteContext } from '../http/context'
 import { LocalVoice, readPcm } from '../localVoice'
 import type { Log } from '../observability'
-import { type ChosenEngine, chooseVoiceEngine, transcribe } from '../voice'
+import { type ChosenEngine, chooseVoiceEngine, settingsAddress, transcribe } from '../voice'
 import { environmentFor } from './aiAccounts'
 
 export interface DepsVoice {
@@ -31,7 +31,9 @@ export function createVoice({
     chooseVoiceEngine({
       motor: ws.ajustes.voz,
       chave: (n) =>
-        chaves.get(`${ws.id}:${n}`) || environmentFor(db, ambiente, chaves, ws.id)[n] || undefined,
+        chaves.get(`${ws.id}:${n}`) ||
+        environmentFor(db, ambiente, chaves, ws.id, settingsAddress(ws.ajustes.voz))[n] ||
+        undefined,
       contas: db.aiAccounts(ws.id),
       chaveDaConta: (id) => chaves.get(`${ws.id}:conta-ia:${id}`) || '',
     })

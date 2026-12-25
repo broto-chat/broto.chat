@@ -49,7 +49,7 @@ async function agentRequest(): Promise<RequestRecord> {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: Object.fromEntries(groups.map((g) => [g, 'escrever'])),
+    acessos: Object.fromEntries(groups.map((g) => [g, 'write'])),
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

@@ -25,7 +25,7 @@ export const MODELS: AgentModelsModelOfAgent[] = [
     funcao: 'newAgent.template.dev.role',
     cor: 'turquoise',
     instrucoes: 'newAgent.template.dev.instructions',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
   },
   {
     id: 'pesquisa',
@@ -54,6 +54,6 @@ export const MODELS: AgentModelsModelOfAgent[] = [
     funcao: 'newAgent.template.qa.role',
     cor: 'rose',
     instrucoes: 'newAgent.template.qa.instructions',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
   },
 ]

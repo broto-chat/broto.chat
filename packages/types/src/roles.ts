@@ -10,5 +10,5 @@ export function programOrTest(fn: string) {
 
 export function roleAccesses(fn: string, requests: Record<string, Access> = {}): Record<string, Access> {
   if (!programOrTest(fn)) return requests
-  return { comandos: 'escrever', arquivos: 'escrever', ...requests }
+  return { comandos: 'write', arquivos: 'write', ...requests }
 }

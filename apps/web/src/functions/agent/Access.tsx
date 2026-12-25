@@ -65,7 +65,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
       categoria: CATEGORY[g.id] ?? 'apps',
       valor: effectiveAccess(agente, g.id, mainId),
       padrao: effectiveAccess({ id: agente.id, acessos: {} }, g.id, mainId),
-      muda: 'escrever' as Access,
+      muda: 'write' as Access,
     })),
     ...panel.conexoes.map((c) => ({
       id: `app:${c.id}`,
@@ -78,16 +78,16 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             ? t('agent.access.appOff')
             : t('agent.access.appAttention'),
       categoria: 'apps' as ActionCategory,
-      valor: (agente.acessos[`app:${c.id}`] ?? 'nenhum') as Access,
-      padrao: 'nenhum' as Access,
-      muda: 'escrever' as Access,
+      valor: (agente.acessos[`app:${c.id}`] ?? 'none') as Access,
+      padrao: 'none' as Access,
+      muda: 'write' as Access,
     })),
   ]
   const outside = lines.filter((l) => l.valor !== l.padrao).length
   const level = (v: Access, app: boolean) =>
-    v === 'nenhum'
+    v === 'none'
       ? t('agent.access.level.none')
-      : v === 'ler'
+      : v === 'read'
         ? t('agent.access.level.read')
         : app
           ? t('agent.access.level.change')
@@ -109,7 +109,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           )}
         </span>
       )
-    if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
+    if (l.valor === 'none') return <span className="pf-fraco">{t('agent.access.never')}</span>
     const v = decideCategory(l.categoria, layers)
     const asks = v.decisao !== 'permitir' && v.decisao !== 'negar'
     return (
@@ -215,7 +215,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
                           name: l.nome,
                         })}
                         valor={l.valor}
-                        opcoes={(['nenhum', 'ler', 'escrever'] as const).map((v) => ({
+                        opcoes={(['none', 'read', 'write'] as const).map((v) => ({
                           valor: v,
                           texto: level(v, app),
                         }))}

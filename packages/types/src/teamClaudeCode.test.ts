@@ -69,7 +69,7 @@ describe('Claude Code team', () => {
         funcao: 'Reviews the diff before the PR',
         instrucoes: 'You review the diff with an adversarial eye.',
         habilidades: [],
-        acessos: { comandos: 'escrever', arquivos: 'ler', web: 'nenhum' },
+        acessos: { comandos: 'write', arquivos: 'read', web: 'none' },
         modelo: 'opus',
       },
     ])

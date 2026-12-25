@@ -4,7 +4,7 @@ export const SHOWN_CAN = 3
 export const SHOWN_CANNOT = 2
 
 export const lowerLevels = (current: Access): Access[] =>
-  current === 'escrever' ? ['escrever', 'ler', 'nenhum'] : current === 'ler' ? ['ler', 'nenhum'] : []
+  current === 'write' ? ['write', 'read', 'none'] : current === 'read' ? ['read', 'none'] : []
 
 export function chipsOf(items: ScopeItem[], max: number) {
   const removedFirst = [...items].sort(
@@ -19,7 +19,7 @@ export const changesOnAgent = (item: ScopeItem) =>
   item.motivo === 'desligado-no-agente' || item.motivo === 'sem-maquina'
 
 export const hasAppAccess = (accesses: Agent['acessos']) =>
-  Object.entries(accesses).some(([key, access]) => key.startsWith('app:') && access !== 'nenhum')
+  Object.entries(accesses).some(([key, access]) => key.startsWith('app:') && access !== 'none')
 
 export function rowState(
   current: { scope: ConversationScope | null; failed: boolean } | null,

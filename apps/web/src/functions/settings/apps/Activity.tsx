@@ -10,7 +10,7 @@ import { Segmented, when } from '../../../primitives/base'
 import { Icon } from '../../../primitives/Icon'
 import { usagesDuration } from './usages'
 
-type Filter = 'todas' | 'escrever' | 'falharam'
+type Filter = 'todas' | 'write' | 'falharam'
 
 export function ConnectionActivity({ conexao }: { conexao: Connection }) {
   const { t } = useT()
@@ -29,7 +29,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
   )
 
   const list = (usages ?? []).filter((u) =>
-    filter === 'falharam' ? !u.ok : filter === 'escrever' ? u.nivel === 'escrever' : true,
+    filter === 'falharam' ? !u.ok : filter === 'write' ? u.nivel === 'write' : true,
   )
   const agent = (id: string) => agents.find((a) => a.id === id)
 
@@ -43,7 +43,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
             valor={filter}
             opcoes={[
               { valor: 'todas', texto: t('settings.apps.activity.all') },
-              { valor: 'escrever', texto: t('settings.apps.activity.writes') },
+              { valor: 'write', texto: t('settings.apps.activity.writes') },
               { valor: 'falharam', texto: t('settings.apps.activity.failed') },
             ]}
             muda={setFilter}
@@ -70,7 +70,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
                 <span className="item-textos">
                   <span className="item-nome">
                     {u.titulo.replace(`${conexao.nome}: `, '')}
-                    {u.nivel === 'escrever' && (
+                    {u.nivel === 'write' && (
                       <span className="uso-muda">{t('settings.apps.activity.changesSomething')}</span>
                     )}
                   </span>

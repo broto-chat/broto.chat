@@ -5,6 +5,7 @@ export type ValueIndex = { name: string; before: string; after: string }
 export type ValueGroup = {
   status: 'migrated' | 'planned'
   columns: Record<string, ValueColumn>
+  json?: Record<string, { values: Record<string, string> }>
   indexes?: ValueIndex[]
 }
 
@@ -51,6 +52,17 @@ export function valueMigration(group: string, direction: Direction): string {
       `UPDATE ${table} SET ${tmp} = ${cases(name, values)};`,
       `ALTER TABLE ${table} DROP COLUMN ${name};`,
       `ALTER TABLE ${table} RENAME COLUMN ${tmp} TO ${name};`,
+    )
+  }
+  for (const [key, column] of Object.entries(g.json ?? {})) {
+    const [table, name] = key.split('.') as [string, string]
+    const values = columnValues({ values: column.values }, direction)
+    const ofOf = Object.keys(values).map(quotes).join(', ')
+    sql.push(
+      `UPDATE ${table} SET ${name} = (SELECT json_group_object(key, ${cases('value', values)}) FROM json_each(${table}.${name}))
+    WHERE json_valid(${name}) AND json_type(${name}) = 'object'
+      AND EXISTS (SELECT 1 FROM json_each(${table}.${name}) WHERE value IN (${ofOf}))
+      AND NOT EXISTS (SELECT 1 FROM json_each(${table}.${name}) WHERE type != 'text');`,
     )
   }
   for (const i of g.indexes ?? []) sql.push(`${direction === 'ida' ? i.after : i.before};`)

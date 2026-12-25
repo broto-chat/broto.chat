@@ -75,7 +75,7 @@ function prepare(provider = obedient) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
     responsavelId: p.id,
   })
   db.updateAgent(agent.id, { autonomia: { modo: 'autonomo', regras: [], temporario: null } })

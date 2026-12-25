@@ -138,12 +138,12 @@ export interface Action {
   ferramenta: string
   categoria: ActionCategory
   risco: Risk
-  nivel: 'ler' | 'escrever'
+  nivel: 'read' | 'write'
   pedePessoa?: boolean
 }
 
 export const isIrreversible = (a: Action) =>
-  a.nivel === 'escrever' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
+  a.nivel === 'write' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
 
 const PATTERNS: [RegExp, ActionCategory][] = [
   [
@@ -238,7 +238,7 @@ const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferrame
 
 const heldFromOutside = (a: Action) =>
   carriesAddressOut(a) ||
-  (a.nivel === 'escrever' &&
+  (a.nivel === 'write' &&
     (HELD_FROM_OUTSIDE.includes(a.categoria) || SCHEDULES_LATER_RUN.includes(a.ferramenta)))
 
 export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict {
@@ -308,13 +308,13 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
   const m = effectiveMode(c, now)
   const request =
     m.modo === 'tudo'
-      ? !(a.nivel === 'ler' && ['arquivos', 'conhecimento', 'tarefas', 'agentes'].includes(a.categoria))
+      ? !(a.nivel === 'read' && ['arquivos', 'conhecimento', 'tarefas', 'agentes'].includes(a.categoria))
       : m.modo === 'escrita'
-        ? a.nivel === 'escrever'
+        ? a.nivel === 'write'
         : m.modo === 'arriscado'
           ? a.risco !== 'low'
           : false
-  const verify = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'low')
+  const verify = m.modo === 'automatico' && (a.nivel === 'write' || a.risco !== 'low')
   const ofOf =
     m.origem === 'agente'
       ? translate('autonomy.reason.from.agente', { nome: c.agente.nome })

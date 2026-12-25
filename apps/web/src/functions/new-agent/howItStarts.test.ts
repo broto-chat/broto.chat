@@ -10,13 +10,13 @@ test('default: no terminal and with the vault key names', () => {
 })
 
 test('Dev and QA show the terminal in "You can already"', () => {
-  const c = howItStarts(TOOL_GROUPS, { comandos: 'escrever' })
+  const c = howItStarts(TOOL_GROUPS, { comandos: 'write' })
   expect(c.jaPode).toContain('Uses the terminal in its folder')
   expect(c.aindaNao).not.toContain('Terminal')
 })
 
 test('imported agent follows the file', () => {
-  const c = howItStarts(TOOL_GROUPS, { cofre: 'escrever', web: 'nenhum' })
+  const c = howItStarts(TOOL_GROUPS, { cofre: 'write', web: 'none' })
   expect(c.jaPode).toContain('Uses the vault keys without seeing the values')
   expect(c.jaPode.some((x) => x.includes('web'))).toBe(false)
   expect(c.aindaNao).not.toContain('Use the vault keys')

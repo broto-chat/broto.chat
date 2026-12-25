@@ -15,11 +15,11 @@ type EngineAgent = Pick<Agent, 'id' | 'acessos' | 'maquinaId'>
 
 function tickedAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
   if (group === 'gestao') return effectiveAccess(agent, group, mainId)
-  return agent.acessos[group] ?? 'nenhum'
+  return agent.acessos[group] ?? 'none'
 }
 
 export function engineAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
-  if (group === 'computador' && !agent.maquinaId) return 'nenhum'
+  if (group === 'computador' && !agent.maquinaId) return 'none'
   return tickedAccess(agent, group, mainId)
 }
 
@@ -39,15 +39,15 @@ export function engineScope(agent: EngineAgent, mainId: Id | null, reductions: u
 export function applyReductions<T extends EngineAgent>(agent: T, mainId: Id | null, reductions: unknown): T {
   if (reductions === null) {
     const accesses: Record<string, Access> = {}
-    for (const key of Object.keys(agent.acessos)) accesses[key] = 'nenhum'
-    for (const g of TOOL_GROUPS) accesses[g.id] = 'nenhum'
+    for (const key of Object.keys(agent.acessos)) accesses[key] = 'none'
+    for (const g of TOOL_GROUPS) accesses[g.id] = 'none'
     return { ...agent, acessos: accesses, maquinaId: null }
   }
   const valid: ConversationReductions = validReductions(reductions)
   const base = asInEngine(agent, mainId)
   const accesses: Record<string, Access> = { ...base.acessos }
   for (const [group, request] of Object.entries(valid)) {
-    accesses[group] = smallerAccess(base.acessos[group] ?? 'nenhum', request)
+    accesses[group] = smallerAccess(base.acessos[group] ?? 'none', request)
   }
   return { ...agent, acessos: accesses }
 }

@@ -102,7 +102,7 @@ export function ferramentaVerificarPr(d: DepsVerifyPr): Tool {
   return {
     nome: 'verificar_pr',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       "Verifies another agent's PR as an independent verifier: runs the contract and the gates again on a copy of the PR branch (preparar_copia with base origin/<PR branch>) and records your verdict with the reason. " +
       'Read the whole diff (git diff origin/<main>...HEAD) before the PR description and distrust it: green CI and bot approval are not a verdict. ' +

@@ -10,7 +10,7 @@ import { ensure, type RequestRecord, type ResponseRecord } from '../server'
 import { agents, connections, DEMO_TOOLS, eu, notify, now } from '../state'
 
 function demoUsages(c: Connection): ConnectionUsage[] {
-  const who = agents.filter((a) => (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum')
+  const who = agents.filter((a) => (a.acessos[`app:${c.id}`] ?? 'none') !== 'none')
   if (!who.length || !c.ferramentas.length || c.estado !== 'connected') return []
   const n = connections.indexOf(c)
   return Array.from({ length: 6 + ((n * 5) % 9) }, (_, i) => {
@@ -25,7 +25,7 @@ function demoUsages(c: Connection): ConnectionUsage[] {
       agenteId: a.id,
       execucaoId: `demo-${i}`,
       conversaId: null,
-      nivel: t.soLeitura ? 'ler' : 'escrever',
+      nivel: t.soLeitura ? 'read' : 'write',
       ok: !failed,
       erro: failed ? 'The app took too long to respond (120 s).' : null,
       duracaoMs: failed ? 120_000 : 300 + ((i * 731) % 2400),
@@ -58,7 +58,7 @@ export function connectionsRoutes(p: RequestRecord): ResponseRecord | undefined 
           const who = (b.agentes as string[] | undefined) ?? agents.map((x) => x.id)
           for (const agentEntry of agents) {
             if (!who.includes(agentEntry.id)) continue
-            agentEntry.acessos = { ...agentEntry.acessos, [`app:${c.id}`]: 'escrever' }
+            agentEntry.acessos = { ...agentEntry.acessos, [`app:${c.id}`]: 'write' }
             notify({ tipo: 'agente', agente: agentEntry })
           }
           register('conexao.criada', `Added the connection ${c.nome}`, { tipo: 'person', id: eu.id })

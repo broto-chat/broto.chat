@@ -104,7 +104,7 @@ function prepare(script: Provider, extra: Partial<ConstructorParameters<typeof E
     provedor: 'demo',
     modelo: 'demo',
     responsavelId: p.id,
-    acessos: { [appKey(connection.id)]: 'escrever' },
+    acessos: { [appKey(connection.id)]: 'write' },
   })
   const conversation = engine.direct(w.id, p.id, agent)
   const request = (text: string) => {
@@ -184,7 +184,7 @@ describe('apps (MCP)', () => {
       ferramenta: 'buscar',
       titulo: 'Issues: Buscar issues',
       conversaId: conversa.id,
-      nivel: 'ler',
+      nivel: 'read',
       ok: true,
       erro: null,
     })
@@ -208,7 +208,7 @@ describe('apps (MCP)', () => {
     expect(db.messages(conversa.id).at(-1)?.texto).toContain('\napaguei 42\n')
     expect(db.connectionUsages(conexao.id)[0]).toMatchObject({
       ferramenta: 'apagar',
-      nivel: 'escrever',
+      nivel: 'write',
       ok: true,
     })
     await apps.encerra()
@@ -219,12 +219,12 @@ describe('apps (MCP)', () => {
     const enabled = await apps.test(conexao)
     const names = () => apps.toolsFor(db.agent(agente.id) as never).map((f) => f.nome)
     expect(names()).toEqual(['issues__buscar', 'issues__apagar'])
-    // a anotação do servidor não libera o acesso "ler": só a marcação da pessoa
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'ler' } })
+    // a anotação do servidor não libera o acesso "read": só a marcação da pessoa
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'read' } })
     expect(names()).toEqual([])
     apps.readingMark(enabled, 'buscar', true)
     expect(names()).toEqual(['issues__buscar'])
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'nenhum' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(conexao.id)]: 'none' } })
     expect(names()).toEqual([])
     await apps.encerra()
   })
@@ -233,7 +233,7 @@ describe('apps (MCP)', () => {
     const { db, apps, motor, conexao, agente, pede } = prepare(callTime('issues__buscar', { texto: 'login' }))
     await apps.test(conexao)
     const f = apps.toolsFor(db.agent(agente.id) as never).find((x) => x.nome === 'issues__buscar')
-    expect(f?.nivel).toBe('escrever')
+    expect(f?.nivel).toBe('write')
     expect(f?.risco({})).toBe('medium')
     const e = pede('procure issues de login')
     await motor.idle()
@@ -257,7 +257,7 @@ describe('apps (MCP)', () => {
     expect(t?.alterada).toBe(true)
     expect(t?.leituraDaPessoa).toBeUndefined()
     const f = apps.toolsFor(db.agent(agente.id) as never).find((x) => x.nome === 'issues__buscar')
-    expect(f?.nivel).toBe('escrever')
+    expect(f?.nivel).toBe('write')
     await apps.encerra()
   })
 
@@ -448,7 +448,7 @@ describe('apps (MCP)', () => {
     }
     // limite 1: as ferramentas do app ficam adiadas
     const { db, apps, motor, conexao, agente, pede } = prepare(script, { limiteFerramentas: 1 })
-    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'ler' } })
+    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'read' } })
     const enabled = await apps.test(conexao)
     apps.readingMark(enabled, 'buscar', true)
     const e = pede('ache e apague a issue 42')
@@ -487,7 +487,7 @@ describe('apps (MCP)', () => {
       },
     }
     const { db, apps, motor, conexao, agente, pede } = prepare(script, { limiteFerramentas: 1 })
-    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'escrever' } })
+    db.updateAgent(agente.id, { acessos: { [appKey(conexao.id)]: 'write' } })
     await apps.test(conexao)
     const e = pede('ache algo')
     await motor.idle()
@@ -499,7 +499,7 @@ describe('apps (MCP)', () => {
     const other = prepare({
       responde: async () => ({ texto: 'ok', chamadas: [], uso: { entrada: 1, saida: 1 } }),
     })
-    other.db.updateAgent(other.agente.id, { acessos: { [appKey(other.conexao.id)]: 'escrever' } })
+    other.db.updateAgent(other.agente.id, { acessos: { [appKey(other.conexao.id)]: 'write' } })
     await other.apps.test(other.conexao)
     const e2 = other.pede('oi')
     await other.motor.idle()
@@ -819,7 +819,7 @@ describe('apps oficiais (ADR 0061)', () => {
       args: [],
       autenticacao: 'none',
     })
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(gh.id)]: 'escrever' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, [appKey(gh.id)]: 'write' } })
     await apps.test(gh)
     const e = pede('procure')
     await motor.idle()
@@ -849,31 +849,29 @@ describe('git credential (ADR 0062)', () => {
     const { db, apps, agente, cofre } = prepare(callTime('x', {}))
     const c = fresh(db, agente.workspaceId)
     cofre.set(`conexao:${c.id}:token`, 'Bearer ghp_abc123')
-    const using = (access: 'ler' | 'escrever') =>
+    const using = (access: 'read' | 'write') =>
       ({ ...agente, acessos: { ...agente.acessos, [appKey(c.id)]: access } }) as never
-    expect(await apps.gitCredential(using('escrever'))).toBe('ghp_abc123')
-    expect(await apps.gitCredential(using('ler'))).toBeNull()
+    expect(await apps.gitCredential(using('write'))).toBe('ghp_abc123')
+    expect(await apps.gitCredential(using('read'))).toBeNull()
     cofre.set(`conexao:${c.id}:token`, 'Basic ZW1haWw6dG9rZW4=')
-    expect(await apps.gitCredential(using('escrever'))).toBeNull()
+    expect(await apps.gitCredential(using('write'))).toBeNull()
     const fake = fresh(db, agente.workspaceId, { slug: 'gh2', url: 'https://mal.exemplo/mcp/' })
     cofre.set(`conexao:${fake.id}:token`, 'ghp_falso')
     expect(
-      await apps.gitCredential({ ...agente, acessos: { [appKey(fake.id)]: 'escrever' } } as never),
+      await apps.gitCredential({ ...agente, acessos: { [appKey(fake.id)]: 'write' } } as never),
     ).toBeNull()
   })
 
   test('the agent only receives what the server reads from GitHub if it has at least read on the connection', () => {
     const { db, apps, agente } = prepare(callTime('x', {}))
     const c = fresh(db, agente.workspaceId)
-    const using = (access?: 'nenhum' | 'ler' | 'escrever') =>
+    const using = (access?: 'none' | 'read' | 'write') =>
       ({ ...agente, acessos: access ? { [appKey(c.id)]: access } : {} }) as never
     expect(apps.agentReadGithub(using())).toBe(false)
-    expect(apps.agentReadGithub(using('nenhum'))).toBe(false)
-    expect(apps.agentReadGithub(using('ler'))).toBe(true)
-    expect(apps.agentReadGithub(using('escrever'))).toBe(true)
+    expect(apps.agentReadGithub(using('none'))).toBe(false)
+    expect(apps.agentReadGithub(using('read'))).toBe(true)
+    expect(apps.agentReadGithub(using('write'))).toBe(true)
     const fake = fresh(db, agente.workspaceId, { slug: 'gh2', url: 'https://mal.exemplo/mcp/' })
-    expect(apps.agentReadGithub({ ...agente, acessos: { [appKey(fake.id)]: 'escrever' } } as never)).toBe(
-      false,
-    )
+    expect(apps.agentReadGithub({ ...agente, acessos: { [appKey(fake.id)]: 'write' } } as never)).toBe(false)
   })
 })

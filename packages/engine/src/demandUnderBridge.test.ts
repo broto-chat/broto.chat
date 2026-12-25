@@ -13,7 +13,7 @@ afterEach(() => {
   for (const p of folders.splice(0)) rmSync(p, { recursive: true, force: true })
 })
 
-const ofApp = (name: string, level: 'ler' | 'escrever', risk: 'low' | 'high'): Tool => ({
+const ofApp = (name: string, level: 'read' | 'write', risk: 'low' | 'high'): Tool => ({
   nome: name,
   grupo: 'app:con1',
   nivel: level,
@@ -25,9 +25,9 @@ const ofApp = (name: string, level: 'ler' | 'escrever', risk: 'low' | 'high'): T
 })
 
 const CONNECTOR = [
-  ofApp('git__listar_issue', 'ler', 'low'),
-  ofApp('git__fechar_issue', 'escrever', 'high'),
-  ...Array.from({ length: 8 }, (_, i) => ofApp(`git__outra_${i}`, 'ler', 'low')),
+  ofApp('git__listar_issue', 'read', 'low'),
+  ofApp('git__fechar_issue', 'write', 'high'),
+  ...Array.from({ length: 8 }, (_, i) => ofApp(`git__outra_${i}`, 'read', 'low')),
 ]
 
 type Call = (name: string, a: Record<string, unknown>) => Promise<{ texto: string; erro?: boolean }>
@@ -75,7 +75,7 @@ function prepare(script: (call: Call, list: string[]) => Promise<string>) {
     instrucoes: '',
     provedor: 'claude-code',
     modelo: 'default',
-    acessos: { memoria: 'escrever' },
+    acessos: { memoria: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

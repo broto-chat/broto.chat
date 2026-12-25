@@ -141,7 +141,7 @@ describe('machines', () => {
     const seiva = w.dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
       maquinaId: maq.id,
-      acessos: { ...seiva.acessos, comandos: 'escrever', cofre: 'escrever' },
+      acessos: { ...seiva.acessos, comandos: 'write', cofre: 'write' },
       sempreAprovado: ['rodar_comando'],
     })
     const c = await request('POST', `/api/w/${ws}/vault`, {

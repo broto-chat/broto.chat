@@ -51,7 +51,7 @@ export function teachesManager(db: Db, ws: Workspace, agentId: Id | null): boole
   const mainId = ws.ajustes.principalId ?? null
   const agent = agentId ? db.agent(agentId) : null
   const readers = agentId ? (agent ? [agent] : []) : db.agents(ws.id)
-  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'nenhum')
+  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'none')
 }
 
 export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id | null): boolean {

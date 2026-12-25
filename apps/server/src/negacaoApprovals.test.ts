@@ -64,7 +64,7 @@ describe('approvals: denial cases', () => {
     const w = await owner('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await owner('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
-      acessos: { ...seiva.acessos, comandos: 'escrever' },
+      acessos: { ...seiva.acessos, comandos: 'write' },
     })
     const cv = await owner('POST', `/api/w/${ws}/invites`, { email: 'beto@ap.com' })
     const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/convite/')[1] ?? cv.dados.token

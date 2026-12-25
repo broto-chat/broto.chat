@@ -97,7 +97,7 @@ describe('api', () => {
     const w = await request('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
-      acessos: { ...seiva.acessos, comandos: 'escrever' },
+      acessos: { ...seiva.acessos, comandos: 'write' },
     })
     const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     await request('POST', `/api/w/${ws}/conversations/${general.id}/messages`, {
@@ -376,7 +376,7 @@ describe('api', () => {
     expect(r.dados.conexao.ferramentas.map((f: { nome: string }) => f.nome)).toEqual(['eco'])
     const id = r.dados.conexao.id
     const panel = await request('GET', `/api/w/${ws}`)
-    expect(panel.dados.agentes[0].acessos[`app:${id}`]).toBe('escrever')
+    expect(panel.dados.agentes[0].acessos[`app:${id}`]).toBe('write')
     const off = await request('PATCH', `/api/w/${ws}/connections/${id}`, { ligada: false })
     expect(off.dados.estado).toBe('disconnected')
     expect((await request('GET', '/api/oauth/callback?state=nada&code=x')).status).toBe(400)

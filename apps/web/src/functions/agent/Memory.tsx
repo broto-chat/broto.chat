@@ -25,7 +25,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
     [ws, agente.id],
     { aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agente.id },
   )
-  const withoutAccess = (agente.acessos.memoria ?? 'nenhum') === 'nenhum'
+  const withoutAccess = (agente.acessos.memoria ?? 'none') === 'none'
   const add = async () => {
     const content = fresh.trim()
     if (!content) return

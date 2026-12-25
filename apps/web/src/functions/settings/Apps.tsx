@@ -107,7 +107,7 @@ export function ConnectApp({
   const [advanced, setAdvanced] = useState(Boolean(own && !reconectar))
   const [who, setWho] = useState<string[]>(() =>
     base
-      ? agents.filter((a) => (a.acessos[`app:${base.id}`] ?? 'nenhum') !== 'nenhum').map((a) => a.id)
+      ? agents.filter((a) => (a.acessos[`app:${base.id}`] ?? 'none') !== 'none').map((a) => a.id)
       : agents.map((a) => a.id),
   )
   const [busy, setBusy] = useState(false)

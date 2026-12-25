@@ -415,7 +415,7 @@ export function manage(
   return {
     nome: name,
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao: description,
     parametros: obj({ ...props, motivo: str('why (goes to the history)') }, ['acao', 'motivo']),

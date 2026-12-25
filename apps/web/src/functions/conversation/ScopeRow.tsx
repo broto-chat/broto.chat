@@ -223,7 +223,7 @@ export function ScopeRow({
       <output className="rascunho-linha escopo-desfazer">
         {pending && (
           <>
-            {t(pending.access === 'ler' ? 'chat.scope.nowReads' : 'chat.scope.nowNothing', {
+            {t(pending.access === 'read' ? 'chat.scope.nowReads' : 'chat.scope.nowNothing', {
               nome: groupName(pending.item),
             })}
             <button type="button" className="link-botao" onClick={revert}>

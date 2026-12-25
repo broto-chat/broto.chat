@@ -1,17 +1,17 @@
 import type { Access } from '@broto/types'
 import { type Key, t } from '../../common/i18n'
 
-const PHRASES: Record<string, { ler?: Key; escrever: Key }> = {
-  arquivos: { ler: 'newAgent.can.files.read', escrever: 'newAgent.can.files.write' },
-  comandos: { ler: 'newAgent.can.commands.read', escrever: 'newAgent.can.commands.write' },
-  web: { ler: 'newAgent.can.web.read', escrever: 'newAgent.can.web.write' },
-  tarefas: { ler: 'newAgent.can.tasks.read', escrever: 'newAgent.can.tasks.write' },
-  memoria: { ler: 'newAgent.can.memory.read', escrever: 'newAgent.can.memory.write' },
-  computador: { ler: 'newAgent.can.computer.read', escrever: 'newAgent.can.computer.write' },
-  cofre: { ler: 'newAgent.can.vault.read', escrever: 'newAgent.can.vault.write' },
-  wiki: { ler: 'newAgent.can.wiki.read', escrever: 'newAgent.can.wiki.write' },
-  conversas: { ler: 'newAgent.can.conversations.read', escrever: 'newAgent.can.conversations.write' },
-  gestao: { ler: 'newAgent.can.management.read', escrever: 'newAgent.can.management.write' },
+const PHRASES: Record<string, { read?: Key; write: Key }> = {
+  arquivos: { read: 'newAgent.can.files.read', write: 'newAgent.can.files.write' },
+  comandos: { read: 'newAgent.can.commands.read', write: 'newAgent.can.commands.write' },
+  web: { read: 'newAgent.can.web.read', write: 'newAgent.can.web.write' },
+  tarefas: { read: 'newAgent.can.tasks.read', write: 'newAgent.can.tasks.write' },
+  memoria: { read: 'newAgent.can.memory.read', write: 'newAgent.can.memory.write' },
+  computador: { read: 'newAgent.can.computer.read', write: 'newAgent.can.computer.write' },
+  cofre: { read: 'newAgent.can.vault.read', write: 'newAgent.can.vault.write' },
+  wiki: { read: 'newAgent.can.wiki.read', write: 'newAgent.can.wiki.write' },
+  conversas: { read: 'newAgent.can.conversations.read', write: 'newAgent.can.conversations.write' },
+  gestao: { read: 'newAgent.can.management.read', write: 'newAgent.can.management.write' },
 }
 
 export interface AccessGroup {
@@ -34,12 +34,12 @@ export function howItStarts(
   for (const g of groups) {
     const access = settings?.[g.id] ?? g.padrao
     const f = PHRASES[g.id]
-    if (access !== 'nenhum' && f) {
-      canAlready.push(t(access === 'escrever' ? f.escrever : (f.ler ?? f.escrever)))
+    if (access !== 'none' && f) {
+      canAlready.push(t(access === 'write' ? f.write : (f.read ?? f.write)))
     } else if (g.id === 'comandos') {
       notYet.push(t('newAgent.not.terminal'))
     }
-    if (g.id === 'cofre' && access !== 'escrever') notYet.push(t('newAgent.not.vault'))
+    if (g.id === 'cofre' && access !== 'write') notYet.push(t('newAgent.not.vault'))
   }
   return { jaPode: canAlready, aindaNao: notYet }
 }

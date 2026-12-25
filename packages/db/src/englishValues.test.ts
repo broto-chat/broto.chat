@@ -282,7 +282,7 @@ test('the access levels of uses, conversation scopes and the agent JSON go up an
   sql.exec(`
     INSERT INTO conversations (id, workspace_id, type, name, created_at) VALUES ('c1', 'w1', 'canal', 'g', 1);
     INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, created_at) VALUES
-      ('c1', 'a1', 'arquivos', 'ler', 'escrever', 1),
+      ('c1', 'a1', 'wiki', 'ler', 'escrever', 1),
       ('c1', 'a1', 'web', 'nenhum', NULL, 1);
     INSERT INTO connections (id, workspace_id, app, name, slug, transport, url, authentication, state, created_at, updated_at) VALUES ('k1', 'w1', 'github', 'x', 'x', 'http', 'u', 'nenhuma', 'ligada', 1, 1);
     INSERT INTO connection_uses (id, workspace_id, connection_id, tool, title, agent_id, run_id, level, ok, duration_ms, at) VALUES
@@ -295,14 +295,14 @@ test('the access levels of uses, conversation scopes and the agent JSON go up an
     scope: sql.query('SELECT group_name, access, previous FROM conversation_scope ORDER BY group_name').all(),
     uses: sql.query('SELECT id, level FROM connection_uses ORDER BY id').all(),
   })
-  set('{"arquivos":"escrever","web":"ler","cofre":"nenhum","app:k1":"escrever"}')
+  set('{"wiki":"escrever","web":"ler","misc":"nenhum","app:k1":"escrever"}')
   const before = read()
   for (const m of ida()) sql.exec(m)
   expect(read()).toEqual({
-    agent: { access: '{"arquivos":"write","web":"read","cofre":"none","app:k1":"write"}' },
+    agent: { access: '{"wiki":"write","web":"read","misc":"none","app:k1":"write"}' },
     scope: [
-      { group_name: 'arquivos', access: 'read', previous: 'write' },
       { group_name: 'web', access: 'none', previous: null },
+      { group_name: 'wiki', access: 'read', previous: 'write' },
     ],
     uses: [
       { id: 'u1', level: 'read' },

@@ -21,7 +21,7 @@ test('an agent on an OpenAI account runs a tool and answers', async () => {
         type: 'function_call',
         id: 'fc_1',
         call_id: 'call_1',
-        name: 'escrever_arquivo',
+        name: 'write_file',
         arguments: '{"caminho":"oi.txt","conteudo":"oi"}',
       },
     ],
@@ -53,7 +53,7 @@ test('an agent on an OpenAI account runs a tool and answers', async () => {
     instrucoes: '',
     provedor: 'openai',
     modelo: 'gpt-6.2-sol',
-    acessos: { arquivos: 'write' },
+    acessos: { files: 'write' },
     responsavelId: person.id,
   })
   const conversation = engine.direct(workspace.id, person.id, agent)

@@ -31,7 +31,7 @@ export function subagentAccesses(tools: string | undefined): {
     .filter(Boolean)
   if (!names.length || names.includes('*'))
     return {
-      acessos: { comandos: 'write', arquivos: 'write', web: 'read' },
+      acessos: { comandos: 'write', files: 'write', web: 'read' },
       apps: [],
       semEquivalente: [],
     }
@@ -43,7 +43,7 @@ export function subagentAccesses(tools: string | undefined): {
   return {
     acessos: {
       comandos: has(COMMANDS) ? 'write' : 'none',
-      arquivos: has(WRITE_FILES) ? 'write' : has(READ_FILES) ? 'read' : 'none',
+      files: has(WRITE_FILES) ? 'write' : has(READ_FILES) ? 'read' : 'none',
       web: has(WEB) ? 'read' : 'none',
     },
     apps,
@@ -66,7 +66,7 @@ export function subagentModel(
   return ALIASES.includes(m) ? (providerModels.find((x) => x.includes(`-${m}-`)) ?? null) : null
 }
 
-const PACKAGE_GROUPS = ['comandos', 'arquivos', 'web'] as const
+const PACKAGE_GROUPS = ['comandos', 'files', 'web'] as const
 const LEVELS: Access[] = ['none', 'read', 'write']
 
 export function packageAccesses(raw: Record<string, unknown>): PackageAccesses {
@@ -89,7 +89,7 @@ export function accessSummary(accesses: PackageAccesses | undefined): string {
         : accesses[g]
           ? `sem ${name}`
           : ''
-  return [part('comandos', 'terminal'), part('arquivos', 'arquivos'), part('web', 'internet')]
+  return [part('comandos', 'terminal'), part('files', 'arquivos'), part('web', 'internet')]
     .filter(Boolean)
     .join(', ')
 }

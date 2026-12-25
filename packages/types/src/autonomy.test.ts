@@ -36,8 +36,8 @@ test('category: name weighs more than the group', () => {
 })
 
 test('modes: from supervised to autonomous', () => {
-  const read = action({ nivel: 'read', risco: 'low', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
-  const write = action({ risco: 'low', categoria: 'arquivos', ferramenta: 'escrever_arquivo' })
+  const read = action({ nivel: 'read', risco: 'low', categoria: 'arquivos', ferramenta: 'read_file' })
+  const write = action({ risco: 'low', categoria: 'arquivos', ferramenta: 'write_file' })
   const ws = (mode: 'tudo' | 'escrita' | 'arriscado' | 'autonomo') =>
     layers({ workspace: { ...DEFAULT_WORKSPACE_POLICY, modo: mode, regras: [] } })
   expect(decide(read, ws('tudo')).decisao).toBe('permitir')

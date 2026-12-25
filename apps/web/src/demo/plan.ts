@@ -545,7 +545,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('arquivos') !== 'write') return without('arquivos', 'file writing')
+    if (access('files') !== 'write') return without('files', 'file writing')
     const subject =
       summaryOf(request)
         .replace(
@@ -566,7 +566,7 @@ export function planeja(e: Run, a: Agent): Plan {
     return {
       passos: ['Understood the request', 'Gathered context from the conversation and tasks', `Wrote ${path}`],
       aprova: {
-        ferramenta: 'escrever_arquivo',
+        ferramenta: 'write_file',
         titulo: `Write ${path}`,
         resumo: `${content.slice(0, 160)}…`,
         risco: 'low' as Risk,

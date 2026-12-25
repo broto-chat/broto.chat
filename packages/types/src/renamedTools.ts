@@ -1,6 +1,17 @@
-export const RENAMED_TOOLS: Readonly<Record<string, string>> = {}
+export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
+  listar_arquivos: 'list_files',
+  ver_imagem: 'view_image',
+  escrever_arquivo: 'write_file',
+  entregar: 'deliver',
+  ler_arquivo: 'read_file',
+  buscar_no_codigo: 'search_code',
+  achar_arquivos: 'find_files',
+  editar_arquivo: 'edit_file',
+}
 
-export const RENAMED_GROUPS: Readonly<Record<string, string>> = {}
+export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
+  arquivos: 'files',
+}
 
 const RULE_PREFIX = 'ferramenta:'
 

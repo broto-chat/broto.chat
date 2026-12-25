@@ -820,7 +820,7 @@
       ]
     },
     "tools-files": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "listar_arquivos": "list_files",

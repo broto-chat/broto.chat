@@ -23,7 +23,7 @@ describe('action titles follow the language of the person', () => {
   })
 
   test('the examples of the report', () => {
-    expect(title('listar_arquivos', 'pt-BR')).toBe('Listar a pasta')
-    expect(title('listar_arquivos', 'en')).toBe('List the folder')
+    expect(title('list_files', 'pt-BR')).toBe('Listar a pasta')
+    expect(title('list_files', 'en')).toBe('List the folder')
   })
 })

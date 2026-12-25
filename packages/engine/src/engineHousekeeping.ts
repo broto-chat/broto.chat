@@ -208,7 +208,7 @@ export class Housekeeping {
       acessos: {
         conversas: 'write',
         tarefas: 'write',
-        arquivos: 'none',
+        files: 'none',
         web: 'none',
         computador: 'none',
         memoria: 'none',

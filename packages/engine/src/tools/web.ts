@@ -11,7 +11,7 @@ const shown = new Map<string, number>()
 export function emptyPageHint(text: string, hasMachine: boolean) {
   if (text.replace(/\s+/g, ' ').trim().length >= 400) return ''
   return hasMachine
-    ? '\n\n[This page builds its content in the browser and arrived almost empty. Open it with navegador_abrir and read it with navegador_ler.]'
+    ? '\n\n[This page builds its content in the browser and arrived almost empty. Open it with browser_open and read it with browser_read.]'
     : '\n\n[This page builds its content in the browser and arrived almost empty. To really read it, you need a computer with a browser: tell the person that.]'
 }
 

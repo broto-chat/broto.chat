@@ -85,7 +85,7 @@ export function planeja(e: Run, a: Agent): Plan {
       textoAntes:
         'The dashboard asks to sign in to the company account, and only you can do that. I left the sign-in page open on my screen.',
       aprova: {
-        ferramenta: 'pedir_ajuda_na_tela',
+        ferramenta: 'ask_help_on_screen',
         titulo: 'I need you on the screen: Sign in to the company account on the dashboard',
         resumo: '',
         risco: 'low',

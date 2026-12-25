@@ -407,7 +407,7 @@ describe('machines', () => {
       execucaoId: e.id,
       agenteId: agentEntry,
       conversaId: null,
-      ferramenta: 'pedir_ajuda_na_tela',
+      ferramenta: 'ask_help_on_screen',
       argumentos: { o_que: 'Entrar na conta' },
       titulo: 'Preciso de você na tela: Entrar na conta',
       resumo: '',

@@ -1371,7 +1371,7 @@ describe('asTheComputer', () => {
       sistema: { so: 'darwin 25.0.0', tela: false, navegador: true } as never,
     })
     expect(withoutScreen).toContain('runs windowless')
-    expect(withoutScreen).toContain('navegador_abrir')
+    expect(withoutScreen).toContain('browser_open')
     expect(withoutScreen).not.toContain('computador de verdade')
     const nothing = asTheComputer({
       tipo: 'server',

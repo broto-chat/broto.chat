@@ -49,7 +49,7 @@ export function pieces(t: string, max = TEXT_LIMIT): string[] {
 }
 
 export const telegramDecide = (a: Pick<Approval, 'irreversivel' | 'ferramenta' | 'reservada'>) =>
-  !a.irreversivel && !a.reservada && !['cofre_pedir', 'ask', 'pedir_ajuda_na_tela'].includes(a.ferramenta)
+  !a.irreversivel && !a.reservada && !['cofre_pedir', 'ask', 'ask_help_on_screen'].includes(a.ferramenta)
 
 export class TelegramBridge {
   private bots = new Map<Id, { token: string; usuario: string; para: AbortController }>()

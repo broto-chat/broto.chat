@@ -165,8 +165,8 @@ describe('skill from a run (#590)', () => {
     const r = runSkill(
       exec(),
       history([
-        { id: 'c1', nome: 'tela_digitar', argumentos: { texto: 'Abc!2024xyz' } },
-        { id: 'c2', nome: 'navegador_preencher', argumentos: { alvo: 'Senha', texto: 'Abc!2024xyz' } },
+        { id: 'c1', nome: 'screen_type', argumentos: { texto: 'Abc!2024xyz' } },
+        { id: 'c2', nome: 'browser_fill', argumentos: { alvo: 'Senha', texto: 'Abc!2024xyz' } },
       ]),
       real,
     )

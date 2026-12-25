@@ -209,4 +209,6 @@ export const en = {
   'menu.agentAccess': 'Team › {nome} › Access',
   'menu.readAndWrite': 'Read and write',
   'menu.inboxProblems': 'Inbox › Problems',
+  'mudanca.doWorkspace': '{campos} of the workspace',
+  'mudanca.de': '{campos} of {nome}',
 } as const satisfies Record<string, string>

@@ -17,6 +17,7 @@ import {
   safeEnvironment,
   type TaskProof,
   valueMask,
+  type WorkspaceLanguage,
 } from '@broto/types'
 import type { ProcessManager } from '@broto/types/processes'
 import { brake, isHeavy, withCheckedDisk, withPipefail } from '../brake'
@@ -35,6 +36,7 @@ export interface Context {
   execucao: Run
   pasta: string
   avisa: (notice: Notice) => void
+  idioma?: WorkspaceLanguage
   partes: Part[]
   enfileira: (e: Run) => void
   maquina?: { id: Id; central: EngineMachines }

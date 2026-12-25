@@ -207,4 +207,6 @@ export const ptBR: Record<keyof typeof en, string> = {
   'menu.agentAccess': 'Equipe › {nome} › Acesso',
   'menu.readAndWrite': 'Ler e escrever',
   'menu.inboxProblems': 'Caixa › Problemas',
+  'mudanca.doWorkspace': '{campos} do workspace',
+  'mudanca.de': '{campos} de {nome}',
 }

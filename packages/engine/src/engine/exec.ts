@@ -109,6 +109,7 @@ export abstract class EngineRun extends RoutineEngine {
       agente: agent,
       execucao: e,
       pasta: folder,
+      idioma: language,
       avisa: (a) => this.notify(ws.id, a),
       partes: parts,
       enfileira: (x) => {

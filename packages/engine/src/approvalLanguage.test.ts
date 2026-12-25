@@ -16,7 +16,7 @@ afterEach(() => {
 const usage = { entrada: 1, saida: 1 }
 
 /** Primeiro pede os comandos de uma vez; depois só responde. */
-function script(commands: string[]): Provider & { pedidos: RequestRecord[] } {
+function script(commands: string[], tool?: Call): Provider & { pedidos: RequestRecord[] } {
   const requests: RequestRecord[] = []
   return {
     pedidos: requests,
@@ -25,24 +25,26 @@ function script(commands: string[]): Provider & { pedidos: RequestRecord[] } {
       if (requests.length > 1) return { texto: 'feito', chamadas: [], uso: usage }
       return {
         texto: '',
-        chamadas: commands.map(
-          (command, i) =>
-            ({ id: `c${i + 1}`, nome: 'rodar_comando', argumentos: { comando: command } }) as Call,
-        ),
+        chamadas: tool
+          ? [tool]
+          : commands.map(
+              (command, i) =>
+                ({ id: `c${i + 1}`, nome: 'rodar_comando', argumentos: { comando: command } }) as Call,
+            ),
         uso: usage,
       }
     },
   }
 }
 
-function scene(language: WorkspaceLanguage) {
+function scene(language: WorkspaceLanguage, tool?: Call) {
   const dataDir = temporaryFolder('broto-aprov-')
   folders.push(dataDir)
   const db = new Db()
   const p = db.createPerson('ana@a.com', 'Ana', 'x')
   db.updatePerson(p.id, { idioma: language })
   const w = db.createWorkspace('Time', p.id)
-  const provider = script(['ls /tmp'])
+  const provider = script(['ls /tmp'], tool)
   const engine = new Engine({
     db,
     dataDir,
@@ -60,7 +62,7 @@ function scene(language: WorkspaceLanguage) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'escrever', gestao: 'escrever' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -99,6 +101,34 @@ describe('the approval speaks the language of the person (#1228)', () => {
       expect(approval).toMatchObject({ titulo: title, resumo: summary, motivo: reason })
       expect(db.getRun(e.id)?.passos.map((p) => p.texto)).toEqual([title])
       expect(db.messages(e.conversaId ?? '').at(-1)?.texto).toBe(message)
+    })
+  }
+})
+
+describe('the change card speaks the language of the person (#1228)', () => {
+  const create: Call = {
+    id: 'c1',
+    nome: 'criar_agente',
+    argumentos: { dados: { nome: 'Max' }, motivo: 'ajuda' },
+  }
+  const rename: Call = {
+    id: 'c1',
+    nome: 'alterar_agente',
+    argumentos: { agente: 'Teo', mudancas: { funcao: 'QA' }, motivo: 'ajuda' },
+  }
+  for (const [language, call, title] of [
+    ['pt-BR', create, 'agente Max'],
+    ['en', create, 'the agent Max'],
+    ['pt-BR', rename, 'função de Teo'],
+    ['en', rename, 'function of Teo'],
+  ] as const) {
+    test(`${call.nome} in ${language}`, async () => {
+      const { db, motor, e, p } = scene(language, call)
+      await motor.idle()
+      for (const a of db.runApprovals(e.id)) await motor.decide(a.id, 'approved', p.id)
+      await motor.idle()
+      const parts = db.messages(e.conversaId ?? '').flatMap((m) => m.partes)
+      expect(parts.find((x) => x.tipo === 'change')).toMatchObject({ titulo: title })
     })
   }
 })

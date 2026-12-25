@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { processEnvironment } from '@broto/config'
 import { classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
+import { cliRequest } from './cliRequest'
 
 const OUTSIDE_LOGIN = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
 const EFFORT: Record<string, string> = { low: 'low', medium: 'medium', high: 'high' }
@@ -93,8 +94,7 @@ export function codexEnvironment(p: RequestRecord, o: CodexAccount): Record<stri
 export function codex(bin: string, o: CodexAccount = {}): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
-      const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const prompt = `${p.sistema}\n\n${last && last.papel === 'usuario' ? last.texto : ''}`
+      const prompt = `${p.sistema}\n\n${cliRequest(p.turnos)}`
       const tempFolder = await mkdtemp(join(tmpdir(), 'broto-codex-'))
       const lastOne = join(tempFolder, 'ultima.txt')
       try {

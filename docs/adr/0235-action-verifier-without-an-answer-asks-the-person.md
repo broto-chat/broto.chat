@@ -1,4 +1,4 @@
-# 0234. An action verifier that does not answer asks the person
+# 0235. An action verifier that does not answer asks the person
 
 Date: 2026-12-25 · Status: accepted
 

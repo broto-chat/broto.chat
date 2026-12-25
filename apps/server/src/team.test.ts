@@ -206,6 +206,42 @@ describe('team and governance', () => {
     expect(added().filter((id) => !before.includes(id))).toEqual([nina.id])
   })
 
+  test('without @, an agent only wakes for whoever can talk to it and call it there', async () => {
+    const lis = (await owner('POST', `/api/w/${ws}/agents`, { nome: 'Lis', funcao: 'QA' })).dados.agente
+    const room = (await owner('POST', `/api/w/${ws}/conversations`, { nome: 'unmarked' })).dados
+    database.addParticipant(room.id, { tipo: 'agent', id: lis.id })
+    const patchRoom = (body: unknown) => owner('PATCH', `/api/w/${ws}/conversations/${room.id}`, body)
+    const speakers = (todos: boolean) =>
+      owner('PATCH', `/api/w/${ws}/agents/${lis.id}`, { quemFala: { todos, cargos: [], pessoas: [] } })
+    const woken: string[] = []
+    const receive = app.motor.receive
+    app.motor.receive = (d) => {
+      woken.push(d.agenteId)
+      return receive.call(app.motor, d)
+    }
+    const wokenBy = async (texto: string) => {
+      woken.length = 0
+      const r = await caio('POST', `/api/w/${ws}/conversations/${room.id}/messages`, { texto })
+      expect(r.status).toBe(201)
+      return [...woken]
+    }
+    try {
+      await speakers(false)
+      expect(await wokenBy('Lis, can you look?')).toEqual([])
+      expect(await wokenBy('can anyone look?')).toEqual([])
+      await patchRoom({ respostas: { [lis.id]: 'sempre' } })
+      expect(await wokenBy('still there?')).toEqual([])
+
+      await speakers(true)
+      expect(await wokenBy('Lis, can you look?')).toEqual([lis.id])
+      await patchRoom({ permissoes: [{ alvo: `pessoa:${caioId}`, chamar: 'negar' }] })
+      expect(await wokenBy('Lis, can you look?')).toEqual([])
+      expect(await wokenBy('still there?')).toEqual([])
+    } finally {
+      app.motor.receive = receive
+    }
+  })
+
   test('per-person limit for new work and warns', () => {
     const w = database.workspace(ws)
     if (!w) throw new Error('sem workspace')

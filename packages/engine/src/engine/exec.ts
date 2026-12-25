@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Db } from '@broto/db'
@@ -44,24 +43,9 @@ import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
 import { languageWhen, now, requestText, runFields, summaryOf } from './common'
+import { MAX_CUT_REPLIES, notRun } from './cutReply'
 import { RoutineEngine } from './routines'
-
-export function enableShared(common: string, folder: string) {
-  try {
-    mkdirSync(common, { recursive: true })
-    const link = join(folder, 'compartilhada')
-    if (existsSync(link) || lstatOr(link)) return
-    symlinkSync(common, link, process.platform === 'win32' ? 'junction' : 'dir')
-  } catch {}
-}
-
-const lstatOr = (p: string) => {
-  try {
-    return lstatSync(p)
-  } catch {
-    return null
-  }
-}
+import { enableShared } from './shared'
 
 const CLI_TERMINAL = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
 
@@ -281,6 +265,17 @@ export abstract class EngineRun extends RoutineEngine {
         const message = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
         if (ef) db.closeEffect(ef.id, 'failed', message)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${message}`, erro: true }
+      }
+    }
+
+    const fail = (message: string, errorPart: Part, text = '') => {
+      const failure = save({ estado: 'failed', erro: message })
+      if (failure) this.closeDelegation(failure, 'failed', message)
+      this.post(e, agent, text, [...parts, errorPart])
+      this.state(ws.id, agent.id, 'failed', message.slice(0, 120))
+      if (e.rotinaId) {
+        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
+        if (rot) this.notify(ws.id, { tipo: 'rotina', rotina: rot })
       }
     }
 
@@ -504,6 +499,7 @@ export abstract class EngineRun extends RoutineEngine {
 
       let blockedConsecutive = 0
       let rejected = 0
+      let cutConsecutive = 0
       for (let rollback = 0; rollback < roundsOf(e, this.o.maxVoltas ?? 12); rollback++) {
         if (signal?.aborted) return
         const request = () =>
@@ -550,6 +546,13 @@ export abstract class EngineRun extends RoutineEngine {
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
+        cutConsecutive = r.cut ? cutConsecutive + 1 : 0
+        if ((r.cut && !r.chamadas.length) || cutConsecutive >= MAX_CUT_REPLIES) {
+          const message = tr.t('roda.respostaCortada')
+          fail(message, { tipo: 'error', texto: message }, r.texto)
+          return
+        }
+
         if (!r.chamadas.length) {
           this.conclude(e, agent, r.texto, steps, parts)
           save({ estado: 'ready' })
@@ -564,9 +567,12 @@ export abstract class EngineRun extends RoutineEngine {
           outsideOrigin: e.outsideOrigin,
         }
         for (const c of r.chamadas) {
-          const f = find(c.nome)
+          const broken = Boolean(r.cut || c.invalid)
+          const f = broken ? undefined : find(c.nome)
           const v = f ? decide(actionOf(f, c.argumentos), layers) : null
-          if (f && v?.decisao === 'negar') {
+          if (broken) {
+            results.push({ chamadaId: c.id, nome: c.nome, conteudo: notRun(Boolean(r.cut)), erro: true })
+          } else if (f && v?.decisao === 'negar') {
             steps = [
               ...steps,
               {
@@ -763,8 +769,6 @@ export abstract class EngineRun extends RoutineEngine {
         this.state(ws.id, agent.id, 'working', tr.t('roda.tentandoDeNovo'))
         return
       }
-      const failure = save({ estado: 'failed', erro: msg })
-      if (failure) this.closeDelegation(failure, 'failed', msg)
       const errorPart: Part =
         error instanceof AccountError
           ? {
@@ -774,12 +778,7 @@ export abstract class EngineRun extends RoutineEngine {
               ...(error.voltaEm ? { voltaEm: error.voltaEm } : {}),
             }
           : { tipo: 'error', texto: msg }
-      this.post(e, agent, '', [...parts, errorPart])
-      this.state(ws.id, agent.id, 'failed', msg.slice(0, 120))
-      if (e.rotinaId) {
-        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
-        if (rot) this.notify(ws.id, { tipo: 'rotina', rotina: rot })
-      }
+      fail(msg, errorPart)
     } finally {
       if (tokenBridge) this.pontes.delete(tokenBridge)
     }

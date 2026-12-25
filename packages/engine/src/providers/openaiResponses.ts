@@ -61,22 +61,24 @@ export function readResponses(d: ResponsesReply, model: string): ResponseRecord 
     .join('')
   const calls: Call[] = output
     .filter((i) => i.type === 'function_call')
-    .map((i) => ({ id: i.call_id ?? '', nome: i.name ?? '', argumentos: readJson(i.arguments ?? '') }))
+    .map((i) => ({ id: i.call_id ?? '', nome: i.name ?? '', ...readArguments(i.arguments ?? '') }))
+  const cut = d.status === 'incomplete'
   return {
     texto: text.trim(),
     chamadas: calls,
     uso: { entrada: d.usage?.input_tokens ?? 0, saida: d.usage?.output_tokens ?? 0 },
-    ...(calls.length ? { replay: { model, items: output } } : {}),
+    ...(cut ? { cut: true as const } : {}),
+    ...(calls.length && !cut && !calls.some((c) => c.invalid) ? { replay: { model, items: output } } : {}),
   }
 }
 
-export function readJson(s: string): Record<string, unknown> {
+export function readArguments(s: string): Pick<Call, 'argumentos' | 'invalid'> {
+  if (!s.trim()) return { argumentos: {} }
   try {
     const v = JSON.parse(s)
-    return v && typeof v === 'object' ? v : {}
-  } catch {
-    return {}
-  }
+    if (v && typeof v === 'object' && !Array.isArray(v)) return { argumentos: v }
+  } catch {}
+  return { argumentos: {}, invalid: true }
 }
 
 function toInput(turns: Turn[], model: string, replay: boolean) {

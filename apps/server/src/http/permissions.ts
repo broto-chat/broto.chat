@@ -189,6 +189,13 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
         { agent: a.nome },
       )
   }
+  const mayWake = (c: WithWho, conversation: Conversation, a: Agent) => {
+    const personId = c.get('pessoa').id
+    const ctx = context(c)
+    if (!canSpeak(personId, a, ctx)) return false
+    if (conversation.tipo !== 'channel') return true
+    return canInChannel('chamar', personId, ctx, conversation.permissoes ?? []).pode
+  }
   const visibleConversation = (c: { get: (k: 'workspace' | 'pessoa') => Workspace | Person }, id: Id) => {
     const ws = c.get('workspace') as Workspace
     const p = c.get('pessoa') as Person
@@ -216,6 +223,7 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
     exigeGerencia: requireManage,
     exigeNoCanal: requireInChannel,
     exigeFalar: requireSpeak,
+    podeAcordar: mayWake,
     conversaVisivel: visibleConversation,
   }
 }

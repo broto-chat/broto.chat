@@ -27,6 +27,7 @@ export function messagesRoutes({
   travaDeDisco,
   exigeNoCanal,
   exigeFalar,
+  podeAcordar,
   conversaVisivel,
 }: RouteContext) {
   const sendMessage = async (
@@ -172,6 +173,7 @@ export function messagesRoutes({
       }
     }
     for (const a of targets.values()) {
+      if (!podeAcordar(c, conversation, a)) continue
       motor.receive({
         workspaceId: ws.id,
         agenteId: a.id,

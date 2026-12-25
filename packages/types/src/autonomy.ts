@@ -162,7 +162,7 @@ const BY_GROUP: Record<string, ActionCategory> = {
   files: 'arquivos',
   commands: 'comandos',
   web: 'internet',
-  tarefas: 'tarefas',
+  tasks: 'tarefas',
   memoria: 'conhecimento',
   wiki: 'conhecimento',
   computador: 'computador',
@@ -233,7 +233,7 @@ const HELD_FROM_OUTSIDE: ActionCategory[] = [
   'gestao',
 ]
 
-const SCHEDULES_LATER_RUN = ['agendar_retorno', 'voltar_quando']
+const SCHEDULES_LATER_RUN = ['schedule_return', 'return_when']
 
 const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'search_web'
 

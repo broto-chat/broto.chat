@@ -1133,7 +1133,7 @@ describe('resilience', () => {
   test('restart and effects: what was already done does not repeat; what fell in the middle stays uncertain', async () => {
     const create = (id: string, title: string) => ({
       id,
-      nome: 'criar_tarefa',
+      nome: 'create_task',
       argumentos: { titulo: title },
     })
     let n = 0
@@ -1148,7 +1148,7 @@ describe('resilience', () => {
         }
       },
     })
-    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tarefas: 'write' } })
+    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tasks: 'write' } })
     const e = x.db.createRun({
       workspaceId: x.w.id,
       agenteId: x.agente.id,
@@ -1160,7 +1160,7 @@ describe('resilience', () => {
       workspaceId: x.w.id,
       execucaoId: e.id,
       chamadaId: 'a',
-      ferramenta: 'criar_tarefa',
+      ferramenta: 'create_task',
       argumentos: {},
     })
     x.db.closeEffect(done.id, 'done', 'Tarefa #1 criada.')
@@ -1168,7 +1168,7 @@ describe('resilience', () => {
       workspaceId: x.w.id,
       execucaoId: e.id,
       chamadaId: 'b',
-      ferramenta: 'criar_tarefa',
+      ferramenta: 'create_task',
       argumentos: {},
     })
     x.db.updateRun(e.id, {

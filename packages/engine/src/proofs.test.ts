@@ -35,7 +35,7 @@ function scene() {
     enfileira: () => {},
   }
   const attach = (a: Record<string, unknown>) =>
-    (tool('anexar_prova') as NonNullable<ReturnType<typeof tool>>).executa(ctx as never, a)
+    (tool('attach_proof') as NonNullable<ReturnType<typeof tool>>).executa(ctx as never, a)
   return { db, t, anexa: attach, partes: parts, w }
 }
 
@@ -51,7 +51,7 @@ describe('readStates', () => {
   })
 })
 
-describe('anexar_prova', () => {
+describe('attach_proof', () => {
   test('a screenshot becomes a delivery and task proof, with the map function', async () => {
     const { db, t, anexa, partes } = scene()
     mkdirSync(join(folder, 'prova'), { recursive: true })

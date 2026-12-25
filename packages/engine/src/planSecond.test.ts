@@ -26,7 +26,7 @@ function scene() {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { tarefas: 'write' },
+    acessos: { tasks: 'write' },
     responsavelId: p.id,
   })
   const conversation = db.createConversation(w.id, 'direct', '', [])
@@ -65,11 +65,11 @@ const exec = (name: string, ctx: unknown, a: Record<string, unknown>) =>
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
   (TOOLS.find((f) => f.nome === name) as any).executa(ctx, a) as Promise<string>
 
-describe('trabalhar_em_segundo_plano', () => {
+describe('work_in_background', () => {
   test('creates a run of the same agent in the same conversation, which does not occupy the agent', async () => {
     const c = scene()
     c.db.updateRun(c.origem.id, { estado: 'ready' })
-    const r = await exec('trabalhar_em_segundo_plano', c.ctx, {
+    const r = await exec('work_in_background', c.ctx, {
       titulo: 'revisar os erros de ontem',
       pedido: 'Leia os logs de ontem e diga o que mais falhou.',
     })
@@ -87,31 +87,30 @@ describe('trabalhar_em_segundo_plano', () => {
 
   test('does not nest, needs a conversation and has a limit of 3 running', async () => {
     const c = scene()
-    for (let i = 0; i < 3; i++)
-      await exec('trabalhar_em_segundo_plano', c.ctx, { titulo: `t${i}`, pedido: 'x' })
-    await expect(exec('trabalhar_em_segundo_plano', c.ctx, { titulo: 't4', pedido: 'x' })).rejects.toThrow(
+    for (let i = 0; i < 3; i++) await exec('work_in_background', c.ctx, { titulo: `t${i}`, pedido: 'x' })
+    await expect(exec('work_in_background', c.ctx, { titulo: 't4', pedido: 'x' })).rejects.toThrow(
       'already have 3',
     )
     const inside = { ...c.ctx, execucao: c.enfileiradas[0] }
-    await expect(exec('trabalhar_em_segundo_plano', inside, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
+    await expect(exec('work_in_background', inside, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
       'do it right here',
     )
     const without = { ...c.ctx, execucao: { ...c.origem, conversaId: null } }
-    await expect(exec('trabalhar_em_segundo_plano', without, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
+    await expect(exec('work_in_background', without, { titulo: 'y', pedido: 'y' })).rejects.toThrow(
       'conversation',
     )
   })
 
-  test('ver_trabalhos lists and parar_trabalho stops only your own', async () => {
+  test('view_jobs lists and stop_job stops only your own', async () => {
     const c = scene()
-    expect(await exec('ver_trabalhos', c.ctx, {})).toContain('no background jobs')
-    await exec('trabalhar_em_segundo_plano', c.ctx, { titulo: 'montar o site', pedido: 'x' })
+    expect(await exec('view_jobs', c.ctx, {})).toContain('no background jobs')
+    await exec('work_in_background', c.ctx, { titulo: 'montar o site', pedido: 'x' })
     const id = c.enfileiradas[0]?.id as string
-    expect(await exec('ver_trabalhos', c.ctx, {})).toContain(`${id} · montar o site · queued`)
-    await expect(exec('parar_trabalho', c.ctx, { id: c.origem.id })).rejects.toThrow('does not exist')
-    expect(await exec('parar_trabalho', c.ctx, { id })).toBe('Stopped.')
+    expect(await exec('view_jobs', c.ctx, {})).toContain(`${id} · montar o site · queued`)
+    await expect(exec('stop_job', c.ctx, { id: c.origem.id })).rejects.toThrow('does not exist')
+    expect(await exec('stop_job', c.ctx, { id })).toBe('Stopped.')
     expect(c.paradas).toEqual([id])
-    expect(await exec('parar_trabalho', c.ctx, { id })).toContain('already finished')
+    expect(await exec('stop_job', c.ctx, { id })).toContain('already finished')
   })
 })
 

@@ -160,8 +160,8 @@ export abstract class PreparationEngine extends OutcomeEngine {
       '',
       plan,
       daily,
-      'How to work on this task: if it has more than one step and no plan, create one with planejar. Take one open item at a time; ' +
-        'when done, check that it works and use marcar_item saying how you checked. Before ending, record with registrar_progresso ' +
+      'How to work on this task: if it has more than one step and no plan, create one with plan. Take one open item at a time; ' +
+        'when done, check that it works and use check_item saying how you checked. Before ending, record with log_progress ' +
         'what is done and what comes next. Leave everything in a clean state that another session can continue.',
     ]
       .filter((x, i) => i < 2 || x)

@@ -25,11 +25,28 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   buscar_cerebro: 'search_brain',
   ler_nota: 'read_note',
   escrever_nota: 'write_note',
+  criar_tarefa: 'create_task',
+  comentar_tarefa: 'comment_task',
+  ver_quadro: 'view_board',
+  ler_tarefa: 'read_task',
+  mover_tarefa: 'move_task',
+  planejar: 'plan',
+  marcar_item: 'check_item',
+  anexar_prova: 'attach_proof',
+  registrar_progresso: 'log_progress',
+  agendar_retorno: 'schedule_return',
+  voltar_quando: 'return_when',
+  ver_vigias: 'view_watchers',
+  cancelar_vigia: 'cancel_watcher',
+  trabalhar_em_segundo_plano: 'work_in_background',
+  ver_trabalhos: 'view_jobs',
+  parar_trabalho: 'stop_job',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   arquivos: 'files',
   comandos: 'commands',
+  tarefas: 'tasks',
 }
 
 const RULE_PREFIX = 'ferramenta:'

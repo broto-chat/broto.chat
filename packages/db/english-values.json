@@ -871,7 +871,7 @@
       "groupIds": {}
     },
     "tools-tasks": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "criar_tarefa": "create_task",

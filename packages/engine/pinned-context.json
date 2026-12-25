@@ -1,5 +1,5 @@
 {
-  "sistema": 7385,
+  "sistema": 7373,
   "ferramentas": {
     "cofre": 1837,
     "commands": 9804,
@@ -7,11 +7,11 @@
     "files": 3721,
     "gestao": 11617,
     "memoria": 1600,
-    "tarefas": 8519,
+    "tasks": 8481,
     "web": 1592,
     "wiki": 1944,
     "zeladoria": 413
   },
-  "totalFerramentas": 46955,
+  "totalFerramentas": 46917,
   "quantasFerramentas": 77
 }

@@ -1,0 +1,64 @@
+import { novoGancho } from '@broto/engine'
+import type { StoppedWatcher, Watcher } from '@broto/types'
+import type { Context } from 'hono'
+import type { RouteContext } from '../http/context'
+import { ofWs, RequestError } from '../http/request'
+
+const stoppedView = (v: Watcher): StoppedWatcher => ({
+  id: v.id,
+  agenteId: v.agenteId,
+  tipo: v.tipo,
+  motivo: v.motivo,
+  nome: String((v.tipo === 'page' ? v.alvo.url : v.alvo.nome) ?? ''),
+  stoppedAt: v.stoppedAt ?? 0,
+})
+
+export function watchersRoutes({ w, cfg, db, motor, visao, exige, exigeFalar }: RouteContext) {
+  const listed = (c: Context) => {
+    exige(c, 'workspace.ajustes')
+    return db.stoppedWatchers(c.get('workspace').id, Date.now()).filter((v) => visao(c).ve(v.agenteId))
+  }
+  const one = (c: Context) => {
+    const found = listed(c).find((v) => v.id === c.req.param('id'))
+    if (!found) throw new RequestError(404, 'Not found.')
+    return found
+  }
+  const register = (c: Context, v: Watcher, tipo: string, resumo: string) =>
+    db.register({
+      workspaceId: v.workspaceId,
+      tipo,
+      atorTipo: 'person',
+      atorId: c.get('pessoa').id,
+      resumo,
+      dados: { vigiaId: v.id, agenteId: v.agenteId },
+    })
+
+  w.get('/watchers/stopped', (c) => c.json(listed(c).map(stoppedView)))
+
+  w.post('/watchers/:id/resume', (c) => {
+    const v = one(c)
+    if (v.tipo === 'process') throw new RequestError(409, "A process watch can't be turned back on.")
+    const ws = c.get('workspace')
+    const person = c.get('pessoa').id
+    const agent = ofWs(db.agent(v.agenteId), ws)
+    exigeFalar(c, agent)
+    const moved = !v.conversaId || db.departedDirect(v.conversaId)
+    const hook = v.tipo === 'hook' ? novoGancho() : null
+    db.resumeWatcher(v.id, {
+      pessoaId: person,
+      conversaId: moved ? motor.direct(ws.id, person, agent).id : v.conversaId,
+      threadId: moved ? null : v.threadId,
+      proximaEm: hook ? v.expiraEm : Date.now(),
+      tokenHash: hook?.hash ?? null,
+    })
+    register(c, v, 'vigia.religada', 'Turned a watch back on')
+    return c.json({ url: hook ? `${cfg.PUBLIC_URL}/api/hook/${hook.token}` : null })
+  })
+
+  w.delete('/watchers/:id', (c) => {
+    const v = one(c)
+    db.updateWatcher(v.id, { alvo: { ...v.alvo, dismissed: true } })
+    register(c, v, 'vigia.descartada', 'Dismissed a stopped watch')
+    return c.json({ ok: true })
+  })
+}

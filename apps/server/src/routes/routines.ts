@@ -86,6 +86,7 @@ export function routinesRoutes({
       limitedTo: routineLimit(db, ws, c.get('pessoa').id, b.agenteId),
       quando: webhook ? 'webhook' : githubFilter || b.quando,
       token: webhook ? triggerToken() : null,
+      tokenBy: c.get('pessoa').id,
       proximaEm: webhook || githubFilter ? null : proxima(b.quando, Date.now(), ws.ajustes.fuso),
     })
     avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(r) })
@@ -117,6 +118,8 @@ export function routinesRoutes({
     if (b.quando && r.gatilho === 'webhook') throw new RequestError(400, 'A webhook routine has no schedule.')
     if (b.quando && r.gatilho === 'github') throw new RequestError(400, 'A GitHub routine has no schedule.')
     const when = b.quando ?? r.quando
+    if (r.stoppedAt && b.ativa && r.quando === 'once' && (r.proximaEm ?? 0) <= Date.now())
+      throw new RequestError(409, 'Its time has passed.')
     const recalcula = (b.quando || b.ativa) && when !== 'once' && r.gatilho === 'schedule'
     const fresh = db.updateRoutine(r.id, {
       ...b,
@@ -161,7 +164,10 @@ export function routinesRoutes({
     const ws = c.get('workspace')
     const r = changeableRoutine(c, c.req.param('id'))
     if (r.gatilho !== 'webhook') throw new RequestError(400, 'Only a webhook routine has an address.')
-    const fresh = db.swapRoutineToken(r.id, triggerToken())
+    const person = c.get('pessoa').id
+    const limit = routineLimit(db, c.get('workspace'), person, r.agenteId)
+    if (limit && limit !== r.limitedTo) db.updateRoutine(r.id, { limitedTo: limit, trustedSource: false })
+    const fresh = db.swapRoutineToken(r.id, triggerToken(), person)
     if (!fresh) throw new RequestError(404, 'Not found.')
     avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
     return c.json({

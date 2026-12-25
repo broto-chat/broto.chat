@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import type { Id, Role, RunState } from '@broto/types'
+import type { Id, Role, RunState, Watcher } from '@broto/types'
 import { BaseDatabase } from '../base'
-import { n, or, s } from '../lines'
+import { n, or, s, toWatcher } from '../lines'
 
 const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 16)
 
@@ -149,15 +149,16 @@ export class Push extends BaseDatabase {
     const theirDirect = `SELECT c.id FROM conversations c JOIN participants p ON p.conversation_id = c.id
       WHERE c.workspace_id = ? AND c.type = 'direct' AND p.type = 'person' AND p.ref_id = ?`
     this.exec(
-      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, stopped_at = ?,
+      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, token_by = NULL, stopped_at = ?,
          conversation_id = CASE WHEN conversation_id IN (${theirDirect}) THEN NULL ELSE conversation_id END
        WHERE workspace_id = ? AND NOT (schedule = 'once' AND active = 0)
          AND (coalesce(limited_to, (SELECT owner_id FROM agents WHERE agents.id = routines.agent_id)) = ?
-           OR conversation_id IN (${theirDirect}))`,
+           OR token_by = ? OR conversation_id IN (${theirDirect}))`,
       now,
       workspaceId,
       personId,
       workspaceId,
+      personId,
       personId,
       workspaceId,
       personId,
@@ -174,7 +175,7 @@ export class Push extends BaseDatabase {
 
   stopRoutine(id: Id) {
     this.exec(
-      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, stopped_at = ?,
+      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, token_by = NULL, stopped_at = ?,
          conversation_id = CASE WHEN conversation_id IN (
            SELECT c.id FROM conversations c JOIN participants p ON p.conversation_id = c.id
            WHERE c.type = 'direct' AND p.type = 'person' AND NOT EXISTS
@@ -190,6 +191,61 @@ export class Push extends BaseDatabase {
     this.exec(
       "UPDATE watchers SET state = 'canceled', token_hash = NULL, stopped_at = ? WHERE id = ?",
       Date.now(),
+      id,
+    )
+  }
+
+  departedDirect(conversationId: Id): boolean {
+    return !!this.um(
+      `SELECT 1 FROM conversations c JOIN participants p ON p.conversation_id = c.id
+       WHERE c.id = ? AND c.type = 'direct' AND p.type = 'person' AND NOT EXISTS
+         (SELECT 1 FROM members m WHERE m.workspace_id = c.workspace_id AND m.person_id = p.ref_id)`,
+      conversationId,
+    )
+  }
+
+  departedWork(): { events: Id[]; runs: Id[] } {
+    const gone = (table: string) =>
+      `person_id IS NOT NULL AND NOT EXISTS
+         (SELECT 1 FROM members m WHERE m.workspace_id = ${table}.workspace_id AND m.person_id = ${table}.person_id)`
+    return {
+      events: this.all(
+        `SELECT id FROM inbound_events WHERE state = 'pending' AND ${gone('inbound_events')}`,
+      ).map((l) => s(l.id)),
+      runs: this.all(
+        `SELECT id FROM runs WHERE state IN ('queued', 'running', 'waiting') AND ${gone('runs')}`,
+      ).map((l) => s(l.id)),
+    }
+  }
+
+  processesToEnd(): Watcher[] {
+    return this.all(
+      `SELECT * FROM watchers WHERE type = 'process' AND state = 'canceled' AND stopped_at IS NOT NULL
+         AND json_extract(target, '$.ended') IS NULL`,
+    ).map(toWatcher)
+  }
+
+  stoppedWatchers(workspaceId: Id, now: number): Watcher[] {
+    return this.all(
+      `SELECT * FROM watchers WHERE workspace_id = ? AND state = 'canceled' AND stopped_at IS NOT NULL
+         AND expires_at > ? AND json_extract(target, '$.dismissed') IS NULL ORDER BY stopped_at DESC`,
+      workspaceId,
+      now,
+    ).map(toWatcher)
+  }
+
+  resumeWatcher(
+    id: Id,
+    d: Pick<Watcher, 'pessoaId' | 'conversaId' | 'threadId' | 'proximaEm'> & { tokenHash: string | null },
+  ) {
+    this.exec(
+      `UPDATE watchers SET state = 'active', stopped_at = NULL, person_id = ?, conversation_id = ?,
+         thread_id = ?, next_at = ?, token_hash = ? WHERE id = ?`,
+      d.pessoaId,
+      d.conversaId,
+      d.threadId,
+      d.proximaEm,
+      d.tokenHash,
       id,
     )
   }

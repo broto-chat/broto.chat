@@ -1,4 +1,4 @@
-import type { Run } from '@broto/types'
+import type { Run, StoppedWatcher } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
@@ -16,6 +16,7 @@ import { lastTime, nextTime } from './moment'
 import { noticePhrase } from './noticeRoutine'
 import { RoutineTrust } from './RoutineTrust'
 import { RoutineWeek } from './RoutineWeek'
+import { StoppedByExit } from './StoppedByExit'
 
 export function Routines() {
   const { t } = useT()
@@ -30,17 +31,30 @@ export function Routines() {
   const [url, setUrl] = useState<{ id: string; url: string } | null>(null)
   const [error, setError] = useState('')
   const timezone = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
+  const manages = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
+  const [watchers, setWatchers] = useState<StoppedWatcher[]>([])
+  const loadWatchers = () =>
+    manages
+      ? api
+          .stoppedWatchers(ws)
+          .then(setWatchers)
+          .catch(() => {})
+      : setWatchers([])
   useLoad(
-    () =>
+    () => {
       api
         .rotinas(ws)
         .then(setRoutines)
-        .catch(() => {}),
-    [ws],
-    { aviso: (a) => a.tipo === 'rotina' },
+        .catch(() => {})
+      loadWatchers()
+    },
+    [ws, manages],
+    { aviso: (a) => a.tipo === 'rotina' || a.tipo === 'membros' },
   )
-  const active = routines.filter((r) => r.ativa)
-  const stopped = routines.filter((r) => !r.ativa)
+  const byExit = manages ? routines.filter((r) => !r.ativa && r.stoppedAt) : []
+  const listed = manages ? routines.filter((r) => r.ativa || !r.stoppedAt) : routines
+  const active = listed.filter((r) => r.ativa)
+  const stopped = listed.filter((r) => !r.ativa)
   const generateUrl = async (r: RoutineDetail) => {
     setError('')
     setNewUrl(null)
@@ -50,11 +64,25 @@ export function Routines() {
       setError(t('work.routines.urlKept', { message: (x as Error).message }))
     }
   }
+  const detail = (r: RoutineDetail, readOnly = false) => (
+    <DetalheRotina
+      rotina={r}
+      somenteLeitura={readOnly}
+      fecha={() => setOpenItem(null)}
+      changed={(fresh) =>
+        setRoutines((l) =>
+          l.map((x) => (x.id === fresh.id ? { ...x, ...fresh, trustedSource: !!fresh.trustedSource } : x)),
+        )
+      }
+    />
+  )
+  const toggle = (r: RoutineDetail) => setOpenItem(openItem === r.id ? null : r.id)
   const line = (r: RoutineDetail) => {
     const a = agents.find((x) => x.id === r.agenteId)
     const failed = r.ultimoEstado === 'failed'
     const webhook = r.gatilho === 'webhook'
-    const enable = r.quando !== 'once' && !webhook
+    const exited = !r.ativa && !!r.stoppedAt
+    const enable = r.quando !== 'once' && !webhook && !exited
     return (
       <li key={r.id} className={`rotina-linha ${r.ativa ? '' : 'parada'}`}>
         <span className="rotina-broto">
@@ -72,6 +100,12 @@ export function Routines() {
               </Label>
             </div>
           )}
+          {exited && (
+            <>
+              <span className="rotina-motivo">{t('work.routines.stopped.reason')}</span>
+              <span className="rotina-motivo">{t('work.routines.stopped.onlyAdmins')}</span>
+            </>
+          )}
           {(failed || r.aviso) && (
             <div className="rotina-alerta">
               {failed && (
@@ -87,7 +121,7 @@ export function Routines() {
         </div>
         <span className={`rotina-proxima ${r.ativa && r.proximaEm ? '' : 'fraca'}`}>
           {!r.ativa ? (
-            r.quando === 'once' ? (
+            r.quando === 'once' && !exited ? (
               t('work.routines.alreadyRan')
             ) : (
               t('work.routines.notWhilePaused')
@@ -124,33 +158,25 @@ export function Routines() {
         <Menu
           rotulo={t('work.routines.more', { name: r.nome })}
           classeBase="secoes-icone"
-          itens={[
-            { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
-            { rotulo: t('work.routines.edit'), faz: () => setOpenItem(openItem === r.id ? null : r.id) },
-            ...(webhook && r.temEndereco
-              ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }]
-              : []),
-            { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
-          ]}
+          itens={
+            exited
+              ? [{ rotulo: t('work.routines.stopped.history'), faz: () => toggle(r) }]
+              : [
+                  { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
+                  { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
+                  ...(webhook && r.temEndereco
+                    ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }]
+                    : []),
+                  { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
+                ]
+          }
         />
         {url?.id === r.id && (
           <div className="rotina-extra">
             <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
           </div>
         )}
-        {openItem === r.id && (
-          <DetalheRotina
-            rotina={r}
-            fecha={() => setOpenItem(null)}
-            changed={(fresh) =>
-              setRoutines((l) =>
-                l.map((x) =>
-                  x.id === fresh.id ? { ...x, ...fresh, trustedSource: !!fresh.trustedSource } : x,
-                ),
-              )
-            }
-          />
-        )}
+        {openItem === r.id && detail(r, exited)}
       </li>
     )
   }
@@ -172,7 +198,7 @@ export function Routines() {
         <ul className="secoes-lista">{list.map(line)}</ul>
       </section>
     )
-  const empty = routines.length === 0 && !fresh
+  const empty = !listed.length && !byExit.length && !watchers.length && !fresh
   return (
     <>
       <PageActions>
@@ -197,6 +223,23 @@ export function Routines() {
           </section>
         )}
         {error && <p className="erro-texto">{error}</p>}
+        {manages && (
+          <StoppedByExit
+            routines={byExit}
+            watchers={watchers}
+            openItem={openItem}
+            detail={detail}
+            onEdit={toggle}
+            onDelete={setDelete}
+            onRoutineResumed={(back, address) => {
+              setRoutines((l) =>
+                l.map((x) => (x.id === back.id ? { ...x, ...back, stoppedAt: undefined } : x)),
+              )
+              if (address) setUrl({ id: back.id, url: address })
+            }}
+            onWatchersChanged={loadWatchers}
+          />
+        )}
         {empty ? (
           <Empty titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
             <Button tipo="principal" icone="mais" onClick={() => setNew(true)}>
@@ -204,7 +247,7 @@ export function Routines() {
             </Button>
           </Empty>
         ) : seen === 'semana' ? (
-          <RoutineWeek rotinas={routines} fuso={timezone} verLista={() => setSeen('lista')} />
+          <RoutineWeek rotinas={listed} fuso={timezone} verLista={() => setSeen('lista')} />
         ) : (
           <>
             {group(t('work.routines.active'), active, true)}
@@ -228,6 +271,7 @@ export function Routines() {
                   const r = remove
                   setDelete(null)
                   await api.apagaRotina(ws, r.id)
+                  setOpenItem(null)
                   setRoutines((l) => l.filter((x) => x.id !== r.id))
                 }}
               >
@@ -260,10 +304,12 @@ export function Routines() {
 
 function DetalheRotina({
   rotina: r,
+  somenteLeitura,
   fecha,
   changed,
 }: {
   rotina: RoutineDetail
+  somenteLeitura: boolean
   fecha: () => void
   changed: (fresh: RoutineDetail) => void
 }) {
@@ -283,48 +329,57 @@ function DetalheRotina({
   const mudou = nome !== r.nome || instruction !== r.instrucao || (rWhen && rWhen !== r.quando)
   return (
     <div className="rotina-detalhe">
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault()
-          setError('')
-          try {
-            await api.mudaRotina(ws, r.id, {
-              nome,
-              instrucao: instruction,
-              ...(rWhen && rWhen !== r.quando ? { quando: rWhen } : {}),
-            })
-            fecha()
-          } catch (x) {
-            setError((x as Error).message)
-          }
-        }}
-      >
-        <Field rotulo={t('work.routines.name')}>
-          <input value={nome} onChange={(e) => setName(e.target.value)} required />
-        </Field>
-        {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
-        <Field rotulo={t('work.routines.whatToDo')}>
-          <textarea value={instruction} onChange={(e) => setInstruction(e.target.value)} rows={3} required />
-        </Field>
-        {r.trustedSource && instruction.trim() !== r.instrucao && (
-          <p className="discreto pequeno" role="status">
-            {t('work.routines.trust.willAsk')}
-          </p>
-        )}
-        {error && <p className="erro-texto">{error}</p>}
-        <div className="linha">
-          <span className="espaco" />
-          <Button pequeno tipo="fantasma" onClick={fecha}>
-            {t('work.routines.close')}
-          </Button>
-          {mudou && (
-            <Button pequeno tipo="principal" type="submit">
-              {t('work.routines.save')}
-            </Button>
-          )}
-        </div>
-      </form>
-      {r.gatilho !== 'schedule' && <RoutineTrust routine={r} changed={changed} />}
+      {!somenteLeitura && (
+        <>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              setError('')
+              try {
+                await api.mudaRotina(ws, r.id, {
+                  nome,
+                  instrucao: instruction,
+                  ...(rWhen && rWhen !== r.quando ? { quando: rWhen } : {}),
+                })
+                fecha()
+              } catch (x) {
+                setError((x as Error).message)
+              }
+            }}
+          >
+            <Field rotulo={t('work.routines.name')}>
+              <input value={nome} onChange={(e) => setName(e.target.value)} required />
+            </Field>
+            {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
+            <Field rotulo={t('work.routines.whatToDo')}>
+              <textarea
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+                rows={3}
+                required
+              />
+            </Field>
+            {r.trustedSource && instruction.trim() !== r.instrucao && (
+              <p className="discreto pequeno" role="status">
+                {t('work.routines.trust.willAsk')}
+              </p>
+            )}
+            {error && <p className="erro-texto">{error}</p>}
+            <div className="linha">
+              <span className="espaco" />
+              <Button pequeno tipo="fantasma" onClick={fecha}>
+                {t('work.routines.close')}
+              </Button>
+              {mudou && (
+                <Button pequeno tipo="principal" type="submit">
+                  {t('work.routines.save')}
+                </Button>
+              )}
+            </div>
+          </form>
+          {r.gatilho !== 'schedule' && <RoutineTrust routine={r} changed={changed} />}
+        </>
+      )}
       <p className="campo-rotulo">{t('work.routines.lastRuns')}</p>
       {times === null ? (
         <p className="discreto pequeno">{t('work.routines.loading')}</p>

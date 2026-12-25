@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
-import { aplicaItem } from '@broto/engine'
+import { aplicaItem, brake } from '@broto/engine'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { hashOfToken } from './auth'
@@ -134,6 +134,7 @@ async function team(tag: string) {
     biaId,
     shared,
     hers,
+    conversation,
     base,
     fields,
     own,
@@ -238,4 +239,109 @@ test('who manages turns a stopped routine back on, under their own name and with
   expect(database.routine(created.id)?.limitedTo).toBe(t.anaId)
   expect(await t.trigger(created.url)).toBe(202)
   expect(received(t.ws, created.id).map((e) => e.pessoaId)).toEqual([t.anaId])
+})
+
+test('an address made by who left stops working, whoever the routine runs as', async () => {
+  const t = await team('address')
+  await t.ana('PATCH', `/api/w/${t.ws}/members/${t.biaId}`, { cargo: 'admin' })
+  const theirs = (await t.bia('POST', `${t.base}/${t.kept.id}/new-url`)).dados
+  expect(database.routine(t.kept.id)?.limitedTo).toBeUndefined()
+  expect(await t.trigger(theirs.url)).toBe(202)
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+
+  expect(await t.trigger(theirs.url)).toBe(404)
+  expect(database.routine(t.kept.id)?.stoppedAt).toBeGreaterThan(0)
+})
+
+test('who makes a new address without managing the team becomes who the routine runs as', async () => {
+  const t = await team('narrow')
+  database.updateRoutine(t.kept.id, { trustedSource: true })
+  const theirs = (await t.bia('POST', `${t.base}/${t.kept.id}/new-url`)).dados
+  expect(database.routine(t.kept.id)?.limitedTo).toBe(t.biaId)
+  expect(database.routine(t.kept.id)?.trustedSource).toBeUndefined()
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+  expect(await t.trigger(theirs.url)).toBe(404)
+})
+
+test('work already queued in the name of who left does not run', async () => {
+  const t = await team('queued')
+  expect((await t.bia('POST', `${t.base}/${t.own.id}/run`)).status).toBe(200)
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+  app.motor.stopDeparted()
+
+  expect(received(t.ws, t.own.id).map((e) => e.estado)).not.toContain('pending')
+  const open = database.runs(t.ws, { estados: ['queued', 'running', 'waiting'], limite: 500 })
+  expect(open.filter((r) => r.pessoaId === t.biaId)).toEqual([])
+})
+
+test('a process watch of who left ends its process and frees the heavy slot', async () => {
+  const t = await team('process')
+  const slot = `p-${t.biaId}`
+  expect(brake.attempt(slot, slot, 'Otto', 'bun test')).toBe(true)
+  const watch = database.createWatcher({
+    workspaceId: t.ws,
+    agenteId: t.shared.id,
+    conversaId: null,
+    threadId: null,
+    pessoaId: t.biaId,
+    tipo: 'process',
+    alvo: { processo: slot, nome: 'build' },
+    motivo: 'the process build finishes',
+    proximaEm: later() * 2,
+    expiraEm: later() * 2,
+  })
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+  await app.motor.verifyWatchers()
+
+  expect(database.watcher(watch.id)?.alvo.ended).toBe(true)
+  expect(brake.whoUse(slot)).toEqual([])
+})
+
+test('who manages lists stopped watches and turns them on or discards them', async () => {
+  const t = await team('watches')
+  const base = `/api/w/${t.ws}/watchers`
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+
+  const listed = (await t.ana('GET', `${base}/stopped`)).dados
+  expect(listed.map((w: Json) => w.id)).toEqual([t.watcher.id])
+  expect(JSON.stringify(listed)).not.toContain('token')
+  const resumed = await t.ana('POST', `${base}/${t.watcher.id}/resume`)
+  expect(resumed.status).toBe(200)
+  expect((await t.ana('GET', `${base}/stopped`)).dados).toEqual([])
+  const fresh = database.watcher(t.watcher.id)
+  expect(fresh?.estado).toBe('active')
+  expect(fresh?.pessoaId).not.toBe(t.biaId)
+  expect(fresh?.conversaId).not.toBe(t.conversation.id)
+  expect(await t.trigger(`http://broto.test/api/hook/hook-watches`)).toBe(404)
+  expect(await t.trigger(resumed.dados.url)).toBe(202)
+})
+
+test('only who manages sees stopped watches, and discarding removes them from the list', async () => {
+  const t = await team('discard')
+  const caio = browser()
+  const invite = await t.ana('POST', `/api/w/${t.ws}/invites`, { email: 'caio@discard.com' })
+  await caio('POST', '/api/account/signup', {
+    nome: 'Caio',
+    email: 'caio@discard.com',
+    senha: '12345678',
+    convite: invite.dados.link.split('/convite/')[1],
+  })
+  const base = `/api/w/${t.ws}/watchers`
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+
+  expect((await caio('GET', `${base}/stopped`)).status).toBe(403)
+  expect((await caio('POST', `${base}/${t.watcher.id}/resume`)).status).toBe(403)
+  expect((await caio('DELETE', `${base}/${t.watcher.id}`)).status).toBe(403)
+  expect((await t.ana('DELETE', `${base}/${t.watcher.id}`)).status).toBe(200)
+  expect((await t.ana('GET', `${base}/stopped`)).dados).toEqual([])
+  expect((await t.ana('POST', `${base}/${t.watcher.id}/resume`)).status).toBe(404)
+})
+
+test('a one time routine that is already past is not turned back on', async () => {
+  const t = await team('once')
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+  database.updateRoutine(t.own.id, { quando: 'once', proximaEm: Date.now() - 60_000 })
+
+  expect((await t.ana('PATCH', `${t.base}/${t.own.id}`, { ativa: true })).status).toBe(409)
+  expect(database.routine(t.own.id)?.ativa).toBe(false)
 })

@@ -213,12 +213,15 @@ export class Approvals extends BaseDatabase {
 
   createRoutine(
     d: Pick<Routine, 'workspaceId' | 'agenteId' | 'nome' | 'quando' | 'instrucao'> &
-      Partial<Pick<Routine, 'conversaId' | 'proximaEm' | 'gatilho' | 'token'>> & { limitedTo?: Id | null },
+      Partial<Pick<Routine, 'conversaId' | 'proximaEm' | 'gatilho' | 'token'>> & {
+        limitedTo?: Id | null
+        tokenBy?: Id | null
+      },
   ): Routine {
     const id = newId()
     this.exec(
-      `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash, limited_to)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+      `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash, limited_to, token_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -231,14 +234,20 @@ export class Approvals extends BaseDatabase {
       d.gatilho ?? 'schedule',
       d.token ? triggerHash(d.token) : null,
       d.limitedTo ?? null,
+      d.token ? (d.tokenBy ?? null) : null,
     )
     return { ...(this.routine(id) as Routine), token: d.token ?? null }
   }
 
-  swapRoutineToken(id: Id, token: string): Routine | null {
+  swapRoutineToken(id: Id, token: string, by: Id): Routine | null {
     const r = this.um("SELECT id FROM routines WHERE id = ? AND trigger_type = 'webhook'", id)
     if (!r) return null
-    this.exec('UPDATE routines SET token_hash = ?, token = NULL WHERE id = ?', triggerHash(token), id)
+    this.exec(
+      'UPDATE routines SET token_hash = ?, token = NULL, token_by = ? WHERE id = ?',
+      triggerHash(token),
+      by,
+      id,
+    )
     return { ...(this.routine(id) as Routine), token }
   }
 

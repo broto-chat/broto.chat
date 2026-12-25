@@ -134,7 +134,8 @@ export function undo(
       break
     }
     case 'rotina':
-      if (db.routine(m.alvoId)) db.deleteRoutine(m.alvoId)
+      if (db.routine(m.alvoId))
+        for (const run of db.deleteRoutine(m.alvoId)) notify({ tipo: 'execucao', execucao: run })
       rollback = register(m.depois, { apagada: true })
       break
     case 'convite': {

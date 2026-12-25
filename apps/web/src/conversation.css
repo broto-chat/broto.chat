@@ -417,7 +417,7 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--linha);
-  border-radius: var(--raio-controle);
+  border-radius: 999px;
   background: var(--superficie);
   color: var(--texto);
   font-size: 13px;
@@ -632,9 +632,44 @@
   font-size: 13px;
 }
 
+.conversa-topo-mais > .conversa-topo-botao .icone {
+  stroke-width: 2.8;
+}
+.campo-mais:not(:hover) {
+  background: transparent;
+}
+.bolha-erro .erro-conta-texto {
+  color: var(--texto);
+  font-size: 15px;
+}
+.msg-bloco {
+  width: 100%;
+}
+.msg-bloco .bloco-codigo,
+.msg-bloco .tabela-md {
+  margin: 0;
+  border-radius: var(--raio-cartao);
+}
+.msg-bloco .tabela-md table {
+  width: 100%;
+}
+.msg-coluna > .anexo-arquivo {
+  min-height: 36px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.msg-coluna > :is(.anexo-imagem, .previa-link) {
+  margin-top: 0;
+}
+
 .cartao-aprovacao.approved,
 .cartao-aprovacao.declined,
 .cartao-aprovacao.expired {
+  width: 100%;
+  max-width: 100%;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:

@@ -14,7 +14,7 @@ import { drafts } from '../../client/deviceDraft'
 import { go } from '../../client/route'
 import { change, current, listenNotices, useEstado } from '../../client/store'
 import { AgentScreen, useMachineWithScreen } from '../../common/AgentScreen'
-import { backgroundOf, useBackgrounds } from '../../common/conversationBackground'
+import { backgroundShown, useBackgrounds } from '../../common/conversationBackground'
 import { useT } from '../../common/i18n'
 import { ModelAgent } from '../../common/Model'
 import { OtherPlaceQuestions } from '../../common/OtherPlaceQuestions'
@@ -61,6 +61,7 @@ const personName = () => current().conta?.pessoa?.nome ?? ''
 
 import { ConversationMenu } from './ConversationMenu'
 import { EmptyConversation } from './EmptyConversation'
+import { fieldHint } from './fieldHint'
 import { merge } from './merge'
 import { PausedBand } from './PausedBand'
 import { Thread } from './Thread'
@@ -348,6 +349,9 @@ export function Conversation({
   const canSpeakHere = !agent || canSpeak(eu, agent, ctx)
   const conversationName = channel ? `#${conversation.nome}` : (agent?.nome ?? conversation.nome)
   const backgroundColor = !channel && agent ? (agentColor[agent.cor] ?? 'var(--acento)') : 'var(--acento)'
+  const background = backgroundShown(backgrounds, id, Boolean(agent) && messages.length === 0)
+  const asks = pending.length
+  const hint = fieldHint(t, conversationName, { channel, canCall, paused: agent?.pausado, asks })
   const howIDidIt = panel.workspace.ajustes.comoFizAberto
   const withoutRequest = !messages.some((m) => m.autorTipo === 'person')
   const thinking = agent && (agent.estado === 'thinking' || active.some((e) => willStart(e)))
@@ -516,7 +520,7 @@ export function Conversation({
         )}
         <div
           className="lugar-area fundo-conversa"
-          data-fundo={backgroundOf(backgrounds, id)}
+          data-fundo={background}
           style={{ '--fundo-cor': backgroundColor } as CSSProperties}
         >
           <section
@@ -677,13 +681,7 @@ export function Conversation({
                   setReadingResponse(false)
                   await api.envia(ws, id, text, null, attachments, voice)
                 }}
-                placeholder={
-                  channel
-                    ? canCall
-                      ? t('chat.compose.channelPlaceholder', { nome: conversationName })
-                      : t('chat.compose.channelNoCall', { nome: conversationName })
-                    : undefined
-                }
+                placeholder={hint}
               />
             </>
           )}

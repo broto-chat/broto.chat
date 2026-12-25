@@ -27,7 +27,7 @@ import { currentLanguage, t, useT } from '../../common/i18n'
 import { ProposalCard } from '../../common/Management'
 import { authorName } from '../../common/pieces'
 import { FormScreenHelp } from '../../common/ScreenHelp'
-import { Texto } from '../../common/TextBlock'
+import { Texto, type TextPiece, textPieces } from '../../common/TextBlock'
 import { approve, handledBy } from '../../common/team'
 import { useRememberPending } from '../../hooks/approvals'
 import { ApproveButton, type HowApproved } from '../../primitives/ApproveButton'
@@ -267,11 +267,12 @@ export function ChatBubble({
 
   const steps = m.partes.filter((p) => p.tipo === 'steps')
   const inside: ReactNode[] = []
+  const attached: ReactNode[] = []
   const outside: ReactNode[] = []
   const unanswered = m.partes.find((p) => p.tipo === 'unanswered')
   const text = unanswered && !unanswered.cut ? '' : m.texto
   m.partes.forEach((p, i) => {
-    if (p.tipo === 'delivery') inside.push(<FileCard key={i} parte={p} />)
+    if (p.tipo === 'delivery') attached.push(<FileCard key={i} parte={p} />)
     else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} />)
     else if (p.tipo === 'page') inside.push(<PageCard key={i} parte={p} />)
     else if (p.tipo === 'delegation') inside.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
@@ -282,15 +283,17 @@ export function ChatBubble({
       inside.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
     else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'poll') outside.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'attachment') inside.push(<MessageAttachment key={i} anexo={p} />)
+    else if (p.tipo === 'attachment') attached.push(<MessageAttachment key={i} anexo={p} />)
     else if (p.tipo === 'approval') {
       const approval = aprovacoes.find((a) => a.id === p.aprovacaoId)
       if (approval && approval.estado !== 'pending') outside.push(<CartaoAprovacao key={i} ap={approval} />)
     }
   })
   const previewLink = m.autorTipo !== 'system' ? firstLink(m.texto, ownOrigin) : null
-  if (previewLink) inside.push(<PreviewOfLink key="previa" url={previewLink} />)
-  const hasBubble = Boolean(text.trim()) || inside.length > 0
+  if (previewLink) attached.push(<PreviewOfLink key="previa" url={previewLink} />)
+  const pieces: TextPiece[] = my ? (text.trim() ? [{ kind: 'prose', text }] : []) : textPieces(text)
+  const lastProse = pieces.at(-1)?.kind === 'prose' ? pieces.length - 1 : -1
+  const bubbleNames = first ? [first] : []
 
   const stopped = m.partes.find((p) => p.tipo === 'stopped')
   if (system && stopped) return <StoppedLine part={stopped} />
@@ -361,12 +364,16 @@ export function ChatBubble({
             </span>
           </form>
         ) : (
-          hasBubble && (
-            <div className="bolha">
-              {text.trim() && <Texto texto={text} nomes={first ? [first] : []} />}
-              {inside}
-            </div>
-          )
+          <>
+            {pieces.map((p, i) => (
+              <div key={i} className={p.kind === 'prose' ? 'bolha' : 'msg-bloco'}>
+                <Texto texto={p.text} nomes={bubbleNames} />
+                {i === lastProse && inside}
+              </div>
+            ))}
+            {lastProse < 0 && inside.length > 0 && <div className="bolha">{inside}</div>}
+            {attached}
+          </>
         )}
         {unanswered && (
           <UnansweredCard part={unanswered} withText={Boolean(text.trim())} withSteps={steps.length > 0} />

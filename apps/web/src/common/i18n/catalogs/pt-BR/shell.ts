@@ -54,6 +54,7 @@ export const shell: Record<keyof typeof en, string> = {
   'shell.signIn.subtitle': 'Agentes de IA trabalhando com você e com o seu time.',
   'shell.signIn.yourName': 'Seu nome',
   'shell.signIn.email': 'E-mail',
+  'shell.signIn.emailPlaceholder': 'voce@empresa.com',
   'shell.signIn.sso': 'Entrar com o login de {name}',
   'shell.signIn.password': 'Senha',
   'shell.signIn.passwordHint': 'Pelo menos 8 caracteres.',

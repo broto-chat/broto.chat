@@ -218,7 +218,7 @@ The Broto and its animation engine live in [broto-chat-mascot](https://github.co
 
 ## Documents
 
-- **Use and install:** [Desktop app](apps/desktop/README.md) · [Phone app](docs/app-celular.md) · [VPS](docs/vps.md) · [Docker on a VPS](docs/docker-vps.md) · [Backup on the VPS](docs/copia-na-vps.md) · [Server configuration](docs/configuracao.md) · [Server limits](docs/limites-do-servidor.md) · [Team format](docs/formato-do-time.md)
+- **Use and install:** [Questions before you try it](docs/faq.md) · [Desktop app](apps/desktop/README.md) · [Phone app](docs/app-celular.md) · [VPS](docs/vps.md) · [Docker on a VPS](docs/docker-vps.md) · [Backup on the VPS](docs/copia-na-vps.md) · [Server configuration](docs/configuracao.md) · [Server limits](docs/limites-do-servidor.md) · [Team format](docs/formato-do-time.md)
 - **Product:** [Product and design](docs/produto.md) · [Brand, mascot and writing](docs/marca-e-escrita.md) · [Selling points](docs/selling-points.md) · [Decisions (ADRs)](docs/adr/README.md) · [Research and competitors](docs/pesquisa/concorrentes.md)
 - **Develop and operate:** [How to test](docs/como-testar.md) · [Database migrations](docs/migracoes.md) · [Observability](docs/observabilidade.md) · [Logs and secrets](docs/revisao-logs-e-segredos.md) · [Release a version](docs/lancar-versao.md) · [Verify a release](docs/verificar-lancamento.md) · [App rebuild](docs/rebuild-do-app.md)
 

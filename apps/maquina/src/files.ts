@@ -53,7 +53,8 @@ export async function file(folder: string, o: FileOrder) {
     const info = await stat(target)
     if (!info.isFile()) throw new Error(t('files.notAFile'))
     if (info.size > MAX_FILE) throw new Error(t('files.tooBig'))
-    return { base64: (await readFile(target)).toString('base64'), tamanho: info.size }
+    const content = await readFile(target)
+    return { base64: content.toString('base64'), tamanho: info.size }
   }
   if (o.acao === 'buscar') {
     const { acao: _, caminho: __, ...opcoes } = o

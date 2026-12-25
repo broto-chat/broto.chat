@@ -14,6 +14,18 @@ export interface EngineOfVoice {
   modelo: string
 }
 
+export const DEFAULT_ADDRESS = 'https://api.openai.com/v1'
+
+const trimmed = (url: string | undefined) => url?.trim().replace(/\/+$/, '') || undefined
+
+export const sameAddress = (chosen: string | undefined, server: string | undefined) =>
+  trimmed(chosen) === (trimmed(server) ?? DEFAULT_ADDRESS)
+
+export function settingsAddress(m: VoiceEngine | null | undefined) {
+  if (m?.tipo !== 'chave') return undefined
+  return trimmed(m.provedor === 'outro' ? m.url : VOICE_PROVIDERS.find((p) => p.id === m.provedor)?.url)
+}
+
 export function voiceEngine(key: (name: string) => string | undefined): EngineOfVoice | null {
   const url = key('VOZ_URL')?.trim()
   const k = key('VOZ_API_KEY')?.trim()
@@ -98,7 +110,7 @@ export function chooseVoiceEngine(o: {
     return { tipo: 'api', url, chave: key, modelo: m.modelo, descricao: `${account.apelido}, ${m.modelo}` }
   }
   const provider = VOICE_PROVIDERS.find((p) => p.id === m.provedor)
-  const url = (m.provedor === 'outro' ? m.url : provider?.url)?.trim().replace(/\/+$/, '')
+  const url = settingsAddress(m)
   const key = o.chave('VOZ_API_KEY')?.trim() ?? ''
   if (!url || (!key && m.provedor !== 'outro')) return null
   return {

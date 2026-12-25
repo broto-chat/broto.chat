@@ -286,8 +286,12 @@ export const errors: Record<string, string> = {
   'This message has no options.': 'Esta mensagem não tem opções.',
   'Invalid option.': 'Opção inválida.',
   'Someone has already answered.': 'Alguém já respondeu.',
+  "Only this server's owner can open the internal network.":
+    'Só quem é dono deste servidor pode liberar a rede interna.',
   'There is no request to redo.': 'Não há pedido para refazer.',
   'No agent to redo.': 'Nenhum agente para refazer.',
+  'Only the person who made this request can ask again.': 'Só quem fez o pedido pode pedir de novo.',
+  'This request was already asked again.': 'Este pedido já foi feito de novo.',
   'Thread not found.': 'Thread não encontrada.',
   'Send the file as application/octet-stream.': 'Envie o arquivo como application/octet-stream.',
   'The file name is missing.': 'Falta o nome do arquivo.',

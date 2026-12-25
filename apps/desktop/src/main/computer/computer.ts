@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { type AppMachine, config, decrypt, moveTokensOutOfVault, save } from '../config/config'
 import { tr } from '../i18n'
-import { clearOrphans, note, program, take, terminalPath } from '../server/localServer'
+import { clearOrphans, guardEnvironment, note, program, take, terminalPath } from '../server/localServer'
 
 export type PermissionState = 'sim' | 'nao' | 'talvez'
 
@@ -243,11 +244,19 @@ export async function enableConnector(m: AppMachine) {
   const root = computerRoot()
   mkdirSync(root, { recursive: true })
   const [cmd, base] = program('broto-maquina', 'maquina')
+  const { env, input } = moveSecretsToStdin({
+    ...process.env,
+    PATH: await terminalPath(),
+    ...guardEnvironment(),
+    BROTO_TOKEN: decrypt(m.token),
+  })
   const p = spawn(cmd, [...base, '--servidor', m.servidor, '--raiz', root, '--computador'], {
-    env: { ...process.env, PATH: await terminalPath(), BROTO_TOKEN: decrypt(m.token) },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    env,
+    stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
   })
+  p.stdin?.on('error', () => {})
+  p.stdin?.end(input)
   connectors.set(key(m), p)
   note(p.pid)
   const lines = createInterface({ input: p.stdout as NodeJS.ReadableStream })

@@ -38,6 +38,7 @@ import { clock } from '../../primitives/recorder'
 import { CartaoAprovacao, rememberPending } from './ApprovalCard'
 import { firstLink } from './firstLink'
 import { PreviewOfLink } from './LinkPreview'
+import { StoppedLine } from './StoppedLine'
 
 const ownOrigin = typeof location === 'undefined' ? '' : location.origin
 
@@ -287,6 +288,9 @@ export function ChatBubble({
   const previewLink = m.autorTipo !== 'system' ? firstLink(m.texto, ownOrigin) : null
   if (previewLink) inside.push(<PreviewOfLink key="previa" url={previewLink} />)
   const hasBubble = Boolean(m.texto.trim()) || inside.length > 0
+
+  const stopped = m.partes.find((p) => p.tipo === 'stopped')
+  if (system && stopped) return <StoppedLine part={stopped} />
 
   if (system)
     return (

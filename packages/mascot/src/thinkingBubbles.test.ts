@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { BY_ACCESSORY_ID, measuresOf } from './engine/accessories'
 import { apply, VB } from './engine/base'
 import { Engine } from './engine/engine'
+import { BY_REACTION_ID } from './engine/reactions'
 
 function thinking(hat: string, t: number) {
   const engine = new Engine('pensando')
@@ -52,5 +53,42 @@ describe('thinking bubbles with a hat', () => {
       [82, -118],
       [107, -136],
     ])
+  })
+})
+
+describe('reaction marks with a hat', () => {
+  const cases = [
+    ['idle', 'chegou-mensagem'],
+    ['idle', 'percebe-alerta'],
+    ['idle', 'pensa-rapido'],
+    ['pensando', 'olha-horizonte'],
+    ['pensando', 'inclina-curioso'],
+    ['pensando', 'chegou-mensagem'],
+    ['pensando', 'percebe-alerta'],
+    ['pensando', 'pensa-rapido'],
+    ['pensando', 'rodopio'],
+  ] as const
+
+  test('the marks stay off the hat and inside the frame', () => {
+    const hats = [...BY_ACCESSORY_ID.keys()].filter((id) => measuresOf(id))
+    for (const hat of hats) {
+      for (const [state, reaction] of cases) {
+        const engine = new Engine(state)
+        engine.setAccessory(hat)
+        engine.react(reaction, 3)
+        for (let t = 3.1; t < 3 + BY_REACTION_ID.get(reaction)!.duracao; t += 1 / 30) {
+          const board = engine.sample(t)
+          const { m } = board.acessorio!
+          const outline = measuresOf(hat)!.contorno.map(([x, y]) => apply(m, { x, y }))
+          for (const b of board.frente) {
+            if (b.k !== 'ponto') continue
+            const c = { x: b.cx + board.ancora.x, y: b.cy + board.ancora.y }
+            expect(c.x + b.r).toBeLessThan(VB)
+            if (state === 'idle') expect(c.y - b.r).toBeGreaterThan(-VB)
+            expect(clearance(c, outline) - b.r).toBeGreaterThan(0)
+          }
+        }
+      }
+    }
   })
 })

@@ -137,6 +137,7 @@ export const trabalho = {
   'cron.daily': 'every day at {time}',
   'cron.weekdays': 'Monday to Friday at {time}',
   'cron.weekly': 'every {day} at {time}',
+  'cron.weeklyWeekend': 'every {day} at {time}',
   'cron.monthly': 'on day {day} at {time}',
   'cron.weekends': 'on weekends at {time}',
   'cron.listAnd': '{head} and {last}',
@@ -211,4 +212,6 @@ export const trabalho = {
   'github.whenAny': 'when something happens on GitHub',
   'github.when': 'on {event}',
   'github.whenRepo': 'on {event} in {repo}',
+  'routine.whenWebhook': 'when the address is called',
+  'routine.whenOnce': 'once',
 } as const

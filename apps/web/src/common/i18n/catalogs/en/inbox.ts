@@ -64,6 +64,7 @@ export const inbox = {
   'inbox.preview.replyThread': 'Reply in thread',
   'inbox.preview.reply': 'Reply',
   'inbox.preview.sent': 'Sent.',
+  'inbox.preview.notSent': 'Not sent. Your text is still here, try again.',
   'inbox.preview.approveRest': 'Approve the rest of this work',
   'inbox.preview.approveRestHint': 'Approves this and whatever else this work asks for',
   'inbox.preview.always': 'Always allow',

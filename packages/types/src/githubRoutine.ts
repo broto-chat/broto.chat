@@ -48,7 +48,8 @@ export function describeGithubWhen(when: string): string {
   const f = readGithubWhen(when)
   if (!f) return translate('github.whenAny')
   const raw = GITHUB_ROUTINE_EVENTS.find((e) => e.id === f.evento)?.nome ?? f.evento
-  const event = screenLocale() === 'pt-BR' ? raw.toLowerCase() : raw
+  const event =
+    screenLocale() === 'pt-BR' && !/^[A-Z]{2}/.test(raw) ? raw[0]?.toLowerCase() + raw.slice(1) : raw
   return f.repo
     ? translate('github.whenRepo', { event: event, repo: f.repo })
     : translate('github.when', { event: event })

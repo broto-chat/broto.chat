@@ -13,7 +13,7 @@ import {
   usageSumByPerson,
 } from '@broto/types'
 import { next } from '@broto/types/cron'
-import { agent, conversationForList, createRun, direct, setState } from './criadores'
+import { agent, conversationForList, createMessage, createRun, direct, setState } from './criadores'
 import { AREAS } from './routes/index'
 import { pushRoutes as rotasPush } from './routes/push'
 import { anda, closeDemoDelegation, enqueue, finish, save } from './run'
@@ -258,7 +258,21 @@ export function account() {
   return { pessoa, workspaces: [{ ...ws, cargo: eu.cargo }] }
 }
 
-export function stop(e: Run) {
+function stoppedLine(e: Run, agentName: string) {
+  if (!e.conversaId) return
+  const m = createMessage({
+    conversaId: e.conversaId,
+    threadId: e.threadId,
+    autorTipo: 'system',
+    autorId: null,
+    texto: `${eu.nome} stopped ${agentName}.`,
+    partes: [{ tipo: 'stopped', runId: e.id, agentId: e.agenteId, personId: eu.id, askerId: eu.id }],
+    execucaoId: e.id,
+  })
+  notify({ tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })
+}
+
+export function stop(e: Run, byPerson = false) {
   if (['ready', 'failed', 'stopped'].includes(e.estado)) return e
   stopped.add(e.id)
   save(e, { estado: 'stopped' })
@@ -272,6 +286,7 @@ export function stop(e: Run) {
   const a = agent(e.agenteId)
   if (a) setState(a, 'idle')
   continuations.delete(e.id)
+  if (byPerson) stoppedLine(e, a?.nome ?? '')
   return e
 }
 

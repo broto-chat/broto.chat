@@ -54,11 +54,13 @@ export const en = {
   'desfecho.avaliacaoMotivo': 'Evaluation: {motivo}',
   'controle.parouTudo.one': 'Stopped everything: {n} job',
   'controle.parouTudo.other': 'Stopped everything: {n} jobs',
+  'controle.parou': '{pessoa} stopped {agente}.',
   'controle.naoVolta': 'This action cannot be undone. Hold the button for 1 second to approve.',
   'controle.aprovou': 'Approved: {titulo}',
   'controle.recusou': 'Declined: {titulo}',
   'controle.ignoradaMudou': 'Decision ignored, the request changed: {titulo}',
   'controle.ignoradaJa': 'Decision ignored, the request was already {estado}: {titulo}',
+  'controle.semContinuacao': 'Not resumed, the person who asked is no longer on the team: {titulo}',
   'controle.pedidoDe': 'Request from {nome}',
   'controle.chamou': '{de} asked {para}: {pedido}',
   'controle.delegacaoResumo': 'Request from {de} to {para}: {estado}',
@@ -195,4 +197,7 @@ export const en = {
   'housekeeping.brain.reason': 'the team brain has {lista}',
   'housekeeping.brain.notice':
     'The team brain needs a review: {lista}. In Library › Team brain, the health view shows which ones; "still valid" renews a note without rewriting it.',
+  'menu.agentAccess': 'Team › {nome} › Access',
+  'menu.readAndWrite': 'Read and write',
+  'menu.inboxProblems': 'Inbox › Problems',
 } as const satisfies Record<string, string>

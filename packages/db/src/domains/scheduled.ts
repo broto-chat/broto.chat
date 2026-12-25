@@ -84,6 +84,16 @@ export class Scheduled extends BaseDatabase {
     return l ? (this.withReactions([toMessage(l)])[0] ?? null) : null
   }
 
+  stoppedMessage(conversationId: Id, runId: Id): Message | null {
+    const l = this.um(
+      `SELECT * FROM messages WHERE conversation_id = ? AND run_id = ? AND author_type = 'system'
+       ORDER BY created_at DESC, rowid DESC LIMIT 1`,
+      conversationId,
+      runId,
+    )
+    return l ? toMessage(l) : null
+  }
+
   protected withReactions(ms: Message[]): Message[] {
     if (ms.length === 0) return ms
     const by = new Map<Id, Reaction[]>()

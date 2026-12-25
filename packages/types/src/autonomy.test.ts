@@ -133,3 +133,15 @@ test('rule-based verifier: only the person request allows, never the action text
   expect(verifyByRules(email, detail, 'resuma minha caixa').permitir).toBe(false)
   expect(verifyByRules(email, detail, 'responda o e-mail do Rui').permitir).toBe(true)
 })
+
+test('a saved "always allow" never covers what cannot be undone', () => {
+  const irreversible: Action[] = [
+    action({ categoria: 'apagar', ferramenta: 'notion_delete_page', risco: 'high' }),
+    action({ categoria: 'dinheiro', ferramenta: 'stripe_create_refund', risco: 'high' }),
+    action({ categoria: 'mensagens', ferramenta: 'enviar_email', risco: 'high' }),
+  ]
+  const c = layers({
+    agente: { nome: 'Teo', politica: EMPTY_POLICY, sempreAprovado: irreversible.map((a) => a.ferramenta) },
+  })
+  for (const a of irreversible) expect(decide(a, c).decisao).toBe('perguntar')
+})

@@ -23,6 +23,7 @@ import {
 import { coreTranslator } from '../catalogs/core'
 import { EVALUATOR_SYSTEM, evaluationRequest, readEvaluation } from '../curation'
 import type { Call, ResponseRecord } from '../history'
+import { mayTeach, routineLimit } from '../management/check'
 import { afterOf, extractiveSummary, FOLD_FROM, SUMMARY_SYSTEM, summaryRequest, WINDOW } from '../memory'
 import { isStatusWithoutNews } from '../status'
 import { actionOf } from '../tools'
@@ -320,6 +321,8 @@ export abstract class OutcomeEngine extends ControlEngine {
     const minutes = promisedReturn(text)
     if (minutes === null || this.comVolta.has(e.id) || !e.conversaId || e.outsideOrigin) return
     if (this.db.originDelegations(e.id).some((d) => OPEN_DELEGATION.includes(d.estado))) return
+    const ws = this.db.workspace(e.workspaceId)
+    if (!ws || !mayTeach(this.db, ws, agent.id, e.pessoaId ?? agent.responsavelId)) return
     const snippet = text.replace(/\s+/g, ' ').slice(0, 300)
     const r = this.db.createRoutine({
       workspaceId: e.workspaceId,
@@ -330,6 +333,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       quando: 'once',
       instrucao: `You had said: "${snippet}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCE}: a repeated status helps nobody.${ofTask(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
+      limitedTo: routineLimit(this.db, ws, e.pessoaId ?? agent.responsavelId),
       proximaEm: now() + minutes * 60_000,
     })
     this.comVolta.add(e.id)

@@ -54,11 +54,13 @@ export const ptBR: Record<keyof typeof en, string> = {
   'desfecho.avaliacaoMotivo': 'Avaliação: {motivo}',
   'controle.parouTudo.one': 'Parou tudo: {n} trabalho',
   'controle.parouTudo.other': 'Parou tudo: {n} trabalhos',
+  'controle.parou': '{pessoa} parou o trabalho de {agente}.',
   'controle.naoVolta': 'Esta ação não volta. Segure o botão por 1 segundo para aprovar.',
   'controle.aprovou': 'Aprovou: {titulo}',
   'controle.recusou': 'Recusou: {titulo}',
   'controle.ignoradaMudou': 'Decisão ignorada, o pedido mudou: {titulo}',
   'controle.ignoradaJa': 'Decisão ignorada, o pedido já estava {estado}: {titulo}',
+  'controle.semContinuacao': 'Sem continuação, quem pediu não faz mais parte do time: {titulo}',
   'controle.pedidoDe': 'Pedido de {nome}',
   'controle.chamou': '{de} pediu a {para}: {pedido}',
   'controle.delegacaoResumo': 'Pedido de {de} a {para}: {estado}',
@@ -194,4 +196,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'housekeeping.brain.reason': 'o cérebro do time tem {lista}',
   'housekeeping.brain.notice':
     'O cérebro do time precisa de revisão: {lista}. Em Biblioteca › Cérebro do time, a visão de saúde mostra quais são; "ainda vale" renova uma nota sem reescrever.',
+  'menu.agentAccess': 'Equipe › {nome} › Acesso',
+  'menu.readAndWrite': 'Ler e escrever',
+  'menu.inboxProblems': 'Caixa › Problemas',
 }

@@ -10,7 +10,7 @@ import { useCallback, useRef, useState } from 'react'
 import { api, type Providers } from '../../../client/api'
 import type { ProvidersWithCodex } from '../../../client/codex'
 import { go } from '../../../client/route'
-import { reload, useEstado } from '../../../client/store'
+import { reload, useAppState } from '../../../client/store'
 import { type Key, useT } from '../../../common/i18n'
 import { modelName } from '../../../common/Model'
 import { useFocus } from '../../../hooks/dom'
@@ -101,9 +101,9 @@ const names = (t: ReturnType<typeof useT>['t'], as: Agent[]) =>
 
 export function AiSection({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const canUsage = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const canAccounts = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
+  const ws = useAppState((e) => e.ws) as string
+  const canUsage = useAppState((e) => e.painel?.permissoes.includes('custos.ver'))
+  const canAccounts = useAppState((e) => e.painel?.permissoes.includes('chaves.ia'))
   const [adding, setAdding] = useState<{ reentra?: AiAccount } | null>(null)
   const tab =
     sub === 'uso' || sub === 'voz' || sub === 'claude' || sub === 'agentes' ? sub : ('contas' as const)
@@ -167,12 +167,12 @@ function AiAccounts({
   setAdicionando: (v: { reentra?: AiAccount } | null) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const canAccounts = useEstado((e) => e.painel?.permissoes.includes('chaves.ia'))
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const canAccounts = useAppState((e) => e.painel?.permissoes.includes('chaves.ia'))
   const [accounts, setAccounts] = useState<AiAccount[] | null>(null)
   const [provider, setProvider] = useState<Providers | null>(null)
-  const canUsage = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
+  const canUsage = useAppState((e) => e.painel?.permissoes.includes('custos.ver'))
   const [usage, setUsage] = useState<AiAccountUsage[] | 'loading' | 'failed'>('loading')
   const [failed, setFailed] = useState(false)
   const [renaming, setRenaming] = useState<{ id: string; nome: string } | null>(null)
@@ -545,7 +545,7 @@ function AiAccounts({
 
 function WhoThinks({ contas, provedores: p }: { contas: AiAccount[]; provedores: Providers | null }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [error, setError] = useState('')
   if (!panel) return null
   const can = panel.cargo !== 'member'

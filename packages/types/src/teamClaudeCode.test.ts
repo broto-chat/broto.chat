@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { agentName, claudeCodePackage, claudeCodePath, frontmatter } from './teamClaudeCode'
-import { readPackage } from './time'
+import { readPackage } from './teamPackage'
 
 const reviewer = `---
 name: code-reviewer

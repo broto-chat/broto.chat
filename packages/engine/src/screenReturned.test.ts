@@ -16,10 +16,10 @@ afterEach(() => {
 type Script = (bridge?: RunBridge) => Promise<Call[]> | Call[]
 
 let n = 0
-const call = (nome: string, argumentos: Record<string, unknown> = {}): Call => ({
+const call = (name: string, args: Record<string, unknown> = {}): Call => ({
   id: `c${n++}`,
-  nome,
-  argumentos,
+  nome: name,
+  argumentos: args,
 })
 const read = () => call('navegador_ler')
 const click = () => call('navegador_clicar', { alvo: 'Send' })
@@ -37,19 +37,19 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
     async responde(request: RequestRecord): Promise<ResponseRecord> {
       seen.push(structuredClone({ ...request, sinal: undefined, ponte: undefined }))
       const bridge = request.ponte ? engine.bridge(request.ponte.token) : null
-      const chamadas = (await script.shift()?.(bridge ?? undefined)) ?? []
-      return { texto: chamadas.length ? '' : 'done', chamadas, uso: { entrada: 1, saida: 1 } }
+      const calls = (await script.shift()?.(bridge ?? undefined)) ?? []
+      return { texto: calls.length ? '' : 'done', chamadas: calls, uso: { entrada: 1, saida: 1 } }
     },
   }
   const screen = { takenBy: null as Id | null, page: 'Order draft', online: true }
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => screen.online,
-    assumidaPor: () => screen.takenBy,
+    enabled: () => screen.online,
+    assumedBy: () => screen.takenBy,
     wait: async () => {
       screen.online = true
     },
-    async pede<T>(_m: Id, o: Order) {
+    async request<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'pagina')
         return {
@@ -72,9 +72,9 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
     maquinaPadrao: () => machine.id,
     cofre: async () => 'S3cret-value',
   })
-  const agent = (nome: string) =>
+  const agent = (name: string) =>
     db.createAgent(w.id, {
-      nome,
+      nome: name,
       funcao: 'Dev',
       cor: 'turquoise',
       instrucoes: '',

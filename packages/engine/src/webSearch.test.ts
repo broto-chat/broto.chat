@@ -125,10 +125,10 @@ describe('web images', () => {
 
 describe('ferramentas', () => {
   test('mostrar_imagens copies to the folder, delivers in the reply and says what failed', async () => {
-    const { TOOLS: FERRAMENTAS } = await import('./tools')
+    const { TOOLS } = await import('./tools')
     const { readFileSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const f = FERRAMENTAS.find((x) => x.nome === 'mostrar_imagens')
+    const f = TOOLS.find((x) => x.nome === 'mostrar_imagens')
     if (!f) throw new Error('sem a ferramenta')
     const folder = temporaryFolder('broto-img-')
     const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2])

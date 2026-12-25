@@ -2,7 +2,7 @@ import { LANGUAGES, type Preferences, type WorkspaceLanguage } from '@broto/type
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { change, changePreferences, closeWorkspace, useEstado } from '../../client/store'
+import { change, changePreferences, closeWorkspace, useAppState } from '../../client/store'
 import { BACKGROUNDS, type Backdrop, useBackgrounds } from '../../common/conversationBackground'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
@@ -83,8 +83,8 @@ export const updatePerson = (p: Awaited<ReturnType<typeof api.mudaConta>>) =>
 
 export function AppearanceSection() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const person = useEstado((e) => e.conta?.pessoa)
+  const ws = useAppState((e) => e.ws) as string
+  const person = useAppState((e) => e.conta?.pessoa)
   const [theme, setTheme] = useState<Theme>(savedTheme())
   const [backgrounds, saveBackgrounds] = useBackgrounds(ws)
   const [error, setError] = useState('')
@@ -175,7 +175,7 @@ export function AppearanceSection() {
 
 export function AccountSection() {
   const { t } = useT()
-  const person = useEstado((e) => e.conta?.pessoa)
+  const person = useAppState((e) => e.conta?.pessoa)
   const [nome, setName] = useState(person?.nome ?? '')
   const [error, setError] = useState('')
   const [sessionVersion, setSessionVersion] = useState(0)
@@ -302,9 +302,9 @@ const NOTICE_TYPES: [keyof Preferences['notificacoes']['tipos'], Key, Key][] = [
 
 export function NotificationsSection() {
   const { t } = useT()
-  const preferences = useEstado((e) => e.prefs)
+  const preferences = useAppState((e) => e.prefs)
   const [email, setEmail] = useState<boolean | null>(null)
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   useLoad(
     () =>
       api
@@ -397,8 +397,8 @@ export function NotificationsSection() {
 
 export function WorkspaceSection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   const [fresh, setNew] = useState(() => {
     try {
       return new URLSearchParams(location.search).get('novo') === '1'

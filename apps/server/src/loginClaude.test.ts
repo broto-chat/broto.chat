@@ -97,7 +97,7 @@ describe('loose rules', () => {
 
 /** Um `claude` falso: aceita o código `bom#...`, guarda o login por pasta e responde o status. */
 function fakeClaude() {
-  const logados = new Map<string, string>()
+  const signedIn = new Map<string, string>()
   const calls: string[][] = []
   const execute: Run = (args, env) => {
     calls.push(args)
@@ -113,7 +113,7 @@ function fakeClaude() {
         output = `Abra no navegador:\n\x1b[1mhttps://claude.ai/oauth/authorize?code=true&state=abc\x1b[0m\nPaste code here if prompted > `
       }, 20)
     } else if (action === 'auth status') {
-      const email = logados.get(folder)
+      const email = signedIn.get(folder)
       output = JSON.stringify(
         email
           ? { loggedIn: true, authMethod: 'claude.ai', email, subscriptionType: 'max' }
@@ -121,13 +121,13 @@ function fakeClaude() {
       )
       setTimeout(() => finish(email ? 0 : 1), 5)
     } else if (action === 'auth logout') {
-      logados.delete(folder)
+      signedIn.delete(folder)
       setTimeout(() => finish(0), 5)
     }
     return {
       escreve: (t) => {
         const code = t.trim()
-        if (code.startsWith('bom#')) logados.set(folder, code.slice(4))
+        if (code.startsWith('bom#')) signedIn.set(folder, code.slice(4))
         setTimeout(() => finish(code.startsWith('bom#') ? 0 : 1), 5)
       },
       mata: () => finish(143),
@@ -135,7 +135,7 @@ function fakeClaude() {
       fim: end,
     }
   }
-  return { executa: execute, logados, chamadas: calls }
+  return { executa: execute, logados: signedIn, chamadas: calls }
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: respostas de teste, conferidas com expect

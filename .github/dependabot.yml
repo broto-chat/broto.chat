@@ -34,7 +34,7 @@ updates:
     commit-message:
       prefix: "chore(ci)"
   - package-ecosystem: docker
-    directories: [/, /apps/maquina]
+    directories: [/, /apps/machine]
     schedule:
       interval: monthly
     open-pull-requests-limit: 2

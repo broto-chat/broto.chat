@@ -1,7 +1,7 @@
 import type { Agent, BrotoEvent, VaultItem } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { useNotices } from '../../../hooks/notices'
@@ -14,7 +14,7 @@ import { SettingsTop } from '../SettingsTop'
 
 export function VaultSection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [items, setItems] = useState<VaultItem[] | null>(null)
   const [type, setType] = useState<VaultItem['tipo'] | null>(null)
   const [nome, setName] = useState('')
@@ -296,9 +296,9 @@ export function VaultSection() {
 
 function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const members = useEstado((e) => e.painel?.membros) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const members = useAppState((e) => e.painel?.membros) ?? []
   const [fresh, setNew] = useState('')
   const [address, setAddress] = useState(it.site)
   const [historico, setHistory] = useState<BrotoEvent[] | null>(null)

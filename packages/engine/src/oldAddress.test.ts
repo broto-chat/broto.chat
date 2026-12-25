@@ -55,7 +55,7 @@ describe('address that turns on all tool groups', () => {
     const enabled = fresh('dd')
     db.updateConnection(enabled.id, { estado: 'connected' })
     const disabled = fresh('dd2')
-    await apps.corrigeOldAddresses()
+    await apps.fixOldAddresses()
     expect(db.connection(enabled.id)?.url).toBe('https://mcp.datadoghq.com/v1/mcp')
     expect(addresses).toEqual(['https://mcp.datadoghq.com/v1/mcp'])
     expect(db.connection(enabled.id)?.ferramentas.map((f) => f.nome)).toEqual(['search_logs'])

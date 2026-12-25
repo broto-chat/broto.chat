@@ -8,7 +8,7 @@ import { join, relative } from 'node:path'
  * argsWithoutSecret/urlWithoutSecret. A new call that breaks this fails here.
  */
 const RAIZ = join(import.meta.dir, '..')
-const PASTAS = ['apps/server/src', 'apps/maquina/src', 'packages/engine/src', 'packages/db/src']
+const PASTAS = ['apps/server/src', 'apps/machine/src', 'packages/engine/src', 'packages/db/src']
 const SEGURO = /\b(redact|describeError|argsWithoutSecret|urlWithoutSecret|logRaw)\(/
 // what is known not to be a secret: data path, port, text from the command line itself
 const PERMITIDOS: RegExp[] = [

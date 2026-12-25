@@ -104,7 +104,7 @@ async function requestProcess<T>(
   if (!ctx.maquina) return local()
   const m = ctx.maquina
   await onAir(m, { sinal: ctx.sinal })
-  return m.central.pede<T>(m.id, { tipo: 'processo', agente: ctx.agente.id, ...action })
+  return m.central.request<T>(m.id, { tipo: 'processo', agente: ctx.agente.id, ...action })
 }
 
 export const PROCESSES_ORDER = 3
@@ -276,7 +276,7 @@ export const processesTools: Tool[] = [
         if (ctx.maquina) {
           const m = ctx.maquina
           await onAir(m, { sinal: ctx.sinal })
-          p = await m.central.pede<Process>(m.id, {
+          p = await m.central.request<Process>(m.id, {
             tipo: 'processo',
             agente: ctx.agente.id,
             acao: 'iniciar',

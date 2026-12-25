@@ -36,13 +36,13 @@ function prepare(choice?: () => AccountChoice) {
     codexBin: bin,
     ...(choice ? { contas: { contaPara: choice } } : {}),
   })
-  const ask = (ws: string, provedor: 'claude-code' | 'codex') => {
+  const ask = (ws: string, provider: 'claude-code' | 'codex') => {
     const agent = db.createAgent(ws, {
       nome: 'Teo',
       funcao: '',
       cor: 'turquoise',
       instrucoes: '',
-      provedor,
+      provedor: provider,
       modelo: 'default',
     })
     const request: RequestRecord = {

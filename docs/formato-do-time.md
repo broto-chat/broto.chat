@@ -2,7 +2,7 @@
 
 broto.chat exports a workspace's team as an open JSON, and imports the same file back
 (into this or another workspace). Any app can read and write this format. The types are in
-`packages/types/src/time.ts`.
+`packages/types/src/teamPackage.ts`.
 
 ```json
 {

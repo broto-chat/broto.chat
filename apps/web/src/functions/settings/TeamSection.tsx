@@ -16,7 +16,7 @@ import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
 import { api, type TeamPreview } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { useLoad } from '../../hooks/load'
@@ -61,8 +61,8 @@ const key = (i: Pick<TeamPlanItem, 'tipo' | 'chave'>) => `${i.tipo}:${i.chave}`
 
 export function TeamSection() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const canExport = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes') ?? false)
+  const ws = useAppState((e) => e.ws) as string
+  const canExport = useAppState((e) => e.painel?.permissoes.includes('workspace.ajustes') ?? false)
   const [file, setFile] = useState<unknown>(null)
   const [fileName, setFileName] = useState('')
   const [preview, setPreview] = useState<TeamPreview | null>(null)

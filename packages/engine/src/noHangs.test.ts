@@ -378,10 +378,10 @@ describe('the agent knows what it has and what is missing', () => {
     ['en', 'Team › Rui › Access', '"Terminal" to "Read and write"', 'Inbox › Problems'],
   ] as const)(
     'without commands, names the menus of the %s screen and who grants the access',
-    async (idioma, menu, level, problems) => {
+    async (language, menu, level, problems) => {
       const provider = script([speech('ok')])
       const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'nenhum' })
-      db.updatePerson(agente.responsavelId as string, { idioma })
+      db.updatePerson(agente.responsavelId as string, { idioma: language })
       motor.enqueue(
         db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
       )

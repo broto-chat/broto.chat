@@ -2,7 +2,7 @@ import type { Agent, Conversation } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../client/api'
 import { useListDrafts } from '../client/deviceDraft'
-import { reload, toggleConversation, useEstado } from '../client/store'
+import { reload, toggleConversation, useAppState } from '../client/store'
 import { type Key, useT } from '../common/i18n'
 import { paused, rollbackWhen } from '../common/paused'
 import { FUNCTIONS } from '../functions/index'
@@ -71,11 +71,11 @@ export function LateralList({
 }) {
   const { t, plural } = useT()
   const phone = useMedia('(max-width: 63.99rem)')
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
-  const runs = useEstado((e) => e.execucoes)
-  const inbox = useEstado((e) => e.caixa)
-  const preferences = useEstado((e) => e.prefs)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
+  const runs = useAppState((e) => e.execucoes)
+  const inbox = useAppState((e) => e.caixa)
+  const preferences = useAppState((e) => e.prefs)
   const listDrafts = useListDrafts(account?.pessoa?.id, panel?.workspace.id)
   const [file, setFile] = useState(false)
   const [menuAccount, setMenuAccount] = useState(false)

@@ -1,5 +1,5 @@
 import { go } from '../client/route'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { Button } from '../primitives/base'
 import { errorAction, errorText } from '../primitives/errorAction'
 import { Icon } from '../primitives/Icon'
@@ -13,7 +13,7 @@ export function AccountError({
   codigo?: string
   compacto?: boolean
 }) {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const action = errorAction(codigo)
   return (
     <div className={`${compacto ? 'bolha-erro' : 'cartao-erro'} erro-conta`} role="alert">

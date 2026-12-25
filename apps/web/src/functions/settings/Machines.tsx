@@ -1,7 +1,7 @@
 import type { Machine } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { agentMachine, Command, MachineState, TYPE_NAME, TYPES } from '../../common/machines'
 import { Broto } from '../../primitives/Broto'
@@ -15,7 +15,7 @@ import { SettingsTop } from './SettingsTop'
 
 export function MachinesSection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [fresh, setNew] = useState<Machine['tipo'] | null>(null)
   const [nome, setName] = useState('')
   const [error, setError] = useState('')

@@ -2,11 +2,11 @@ import type { AiAccount, AiAccountUsage, AiAccountWindowUsage } from '@broto/typ
 import { ensure, type RequestRecord, type ResponseRecord } from '../server'
 import { aiAccounts, demoAccount, notify, RequestError, ws } from '../state'
 
-const sample = (execucoes: number, percentual: number | null = null, hours = 0): AiAccountWindowUsage => ({
-  execucoes,
-  entrada: execucoes * 5200,
-  saida: execucoes * 900,
-  percentual,
+const sample = (runs: number, percent: number | null = null, hours = 0): AiAccountWindowUsage => ({
+  execucoes: runs,
+  entrada: runs * 5200,
+  saida: runs * 900,
+  percentual: percent,
   voltaEm: hours ? Date.now() + hours * 3_600_000 : null,
 })
 

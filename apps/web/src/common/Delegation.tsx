@@ -1,7 +1,7 @@
 import { type Delegation, type DelegationState, OPEN_DELEGATION } from '@broto/types'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { api } from '../client/api'
-import { listenNotices, useEstado } from '../client/store'
+import { listenNotices, useAppState } from '../client/store'
 import { Broto } from '../primitives/Broto'
 import { type Role, when } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
@@ -34,7 +34,7 @@ function enable(ws: string) {
 }
 
 export function useDelegation(id: string) {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const sign = useCallback(
     (f: () => void) => {
       enable(ws)
@@ -61,8 +61,8 @@ export const DELEGATION_STATE: Record<DelegationState, { texto: Key; papel: Role
 
 export function DelegationCard({ delegacaoId }: { delegacaoId: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const d = useDelegation(delegacaoId)
   const [error, setError] = useState('')
   if (!d) return null

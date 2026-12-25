@@ -113,17 +113,17 @@ export class CentralMachines implements MaquinasDoMotor {
 
   constructor(private o: MachineOptions) {}
 
-  ligada(id: Id) {
+  enabled(id: Id) {
     return this.ligadas.has(id)
   }
 
   situation(machineId: Id): { situacao: MachineSituation; vistaEm: number | null } {
     const m = this.o.db.machine(machineId)
     const seenIn = this.vistas.get(machineId) ?? m?.ultimoSinal ?? null
-    const conectada = this.ligadas.has(machineId)
+    const connected = this.ligadas.has(machineId)
     return {
       situacao: machineSituation(
-        { conectada, vistaEm: seenIn, saiuSemAviso: m?.saiuSemAviso ?? false },
+        { conectada: connected, vistaEm: seenIn, saiuSemAviso: m?.saiuSemAviso ?? false },
         Date.now(),
       ),
       vistaEm: seenIn,
@@ -183,7 +183,7 @@ export class CentralMachines implements MaquinasDoMotor {
     this.registros.set(machineId, l)
   }
 
-  pede<T = unknown>(machineId: Id, order: Order, ms = 130_000): Promise<T> {
+  request<T = unknown>(machineId: Id, order: Order, ms = 130_000): Promise<T> {
     const l = this.ligadas.get(machineId)
     if (!l) return Promise.reject(new Failure("this agent's machine is off"))
     const id = `o${++this.seq}`
@@ -225,7 +225,7 @@ export class CentralMachines implements MaquinasDoMotor {
   }
 
   screenUsage(machineId: Id, agent: Id) {
-    return this.pede<MachineUsages>(machineId, { tipo: 'uso-tela', agente: agent }, 10_000)
+    return this.request<MachineUsages>(machineId, { tipo: 'uso-tela', agente: agent }, 10_000)
   }
 
   private ultimoUsoAvisadoPorTela = new Map<string, { conversa: string | null; em: number }>()
@@ -244,22 +244,22 @@ export class CentralMachines implements MaquinasDoMotor {
   }
 
   exec(machineId: Id, o: Omit<Extract<Order, { tipo: 'exec' }>, 'tipo'>) {
-    return this.pede<ExecResponse>(machineId, { tipo: 'exec', ...o }, ((o.segundos ?? 120) + 10) * 1000)
+    return this.request<ExecResponse>(machineId, { tipo: 'exec', ...o }, ((o.segundos ?? 120) + 10) * 1000)
   }
 
   screen(machineId: Id, agent: Id) {
-    return this.pede<ScreenResponse>(machineId, { tipo: 'tela', agente: agent }, 30_000)
+    return this.request<ScreenResponse>(machineId, { tipo: 'tela', agente: agent }, 30_000)
   }
 
   thumbnail(machineId: Id, agent: Id, width = 480) {
-    return this.pede<ThumbnailResponse>(
+    return this.request<ThumbnailResponse>(
       machineId,
       { tipo: 'miniatura', agente: agent, largura: width },
       15_000,
     )
   }
 
-  assumidaPor(machineId: Id, agentId: Id) {
+  assumedBy(machineId: Id, agentId: Id) {
     return this.assumidas.get(`${machineId}:${agentId}`) ?? null
   }
 
@@ -271,7 +271,7 @@ export class CentralMachines implements MaquinasDoMotor {
     return {
       maquinaId: machineId,
       agenteId: agentId,
-      assumidaPor: this.assumidaPor(machineId, agentId),
+      assumidaPor: this.assumedBy(machineId, agentId),
       assistindo,
       devolucao: wsId ? this.o.db.screenReturn(wsId, machineId, agentId) : null,
     }
@@ -531,7 +531,7 @@ export class CentralMachines implements MaquinasDoMotor {
     const args = ['--servidor', this.o.enderecoInterno(), '--raiz', root]
     const cmd = this.o.programaMaquina
       ? [this.o.programaMaquina, ...args]
-      : [process.execPath, resolve(import.meta.dir, '../../maquina/src/main.ts'), ...args]
+      : [process.execPath, resolve(import.meta.dir, '../../machine/src/main.ts'), ...args]
     const { BROTO_GUARD } = origin
     const guard = BROTO_GUARD ? { BROTO_GUARD } : {}
     return { cmd, ...moveSecretsToStdin({ ...safeEnvironment(origin), ...guard, BROTO_TOKEN: token }) }
@@ -553,7 +553,7 @@ export class CentralMachines implements MaquinasDoMotor {
     })
     if (has.exitCode !== 0)
       throw new Failure(
-        'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder',
+        'the broto-maquina image is missing: run "docker build -f apps/machine/Dockerfile -t broto-maquina ." in the project folder',
       )
     const address = this.o.enderecoInterno().replace('localhost', 'host.docker.internal')
     const p = Bun.spawnSync(

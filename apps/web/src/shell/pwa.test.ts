@@ -39,10 +39,10 @@ describe('PWA (#475)', () => {
     expect(any.some((s) => mask.includes(s))).toBe(false)
     for (const s of any) expect(cornerAlpha(s.slice(1))).toBe(0)
     for (const s of mask) expect(cornerAlpha(s.slice(1))).toBe(255)
-    expect(cornerAlpha('icones/apple-touch-icon.png')).toBe(255)
+    expect(cornerAlpha('icons/apple-touch-icon.png')).toBe(255)
   })
   test('favicon is the app icon cropped to the plate, with no margin or shadow', () => {
-    const favicon = readFileSync(open('icones/broto.svg'), 'utf8')
+    const favicon = readFileSync(open('icons/broto.svg'), 'utf8')
     expect(favicon).toContain('viewBox="100 100 824 824"')
     expect(favicon).not.toContain('sombra')
     expect(favicon).toContain('<title>Folha do broto</title>')
@@ -60,7 +60,7 @@ describe('PWA (#475)', () => {
     const h = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
     expect(h).toContain('rel="manifest"')
     expect(h).toContain('rel="apple-touch-icon"')
-    expect(readFileSync(open('icones/apple-touch-icon.png')).length).toBeGreaterThan(100)
+    expect(readFileSync(open('icons/apple-touch-icon.png')).length).toBeGreaterThan(100)
   })
   test('service worker does not store data', () => {
     const sw = readFileSync(open('sw.js'), 'utf8')

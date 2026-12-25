@@ -2,7 +2,7 @@ import type { InboxHealthServer } from '@broto/types'
 import { useState } from 'react'
 import { api, type ServerOccupancy } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { currentLanguage, useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Button } from '../../../primitives/base'
@@ -29,7 +29,7 @@ const scrollFor = (id: string) =>
 
 export function ServerHealth() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const [health, setHealth] = useState<InboxHealthServer | null>(null)
   const [copying, setCopying] = useState(false)
   const [disk, setDisk] = useState<ServerOccupancy | null>(null)

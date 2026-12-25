@@ -2,7 +2,7 @@ import { healthOf, LOOSE_TYPE, type NoteType, typeOf, type WikiPage } from '@bro
 import { useMemo, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -19,8 +19,8 @@ import { Regras } from './brain/Rules'
 
 export function Brain({ id }: { id: string | undefined }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [notes, setNotes] = useState<WikiPage[] | null>(null)
   const [search, setSearch] = useState('')
   const [findings, setFindings] = useState<{ id: string; trecho: string }[] | null>(null)

@@ -6,14 +6,14 @@ import { parseArgs } from 'node:util'
 import { screenLanguage } from '@broto/types'
 import { spawn, spawnSync } from 'bun'
 import raiz from '../../../package.json'
-import { connectMachine } from '../../maquina/src/connect'
-import { setLanguage as defineIdiomaMaquina } from '../../maquina/src/i18n'
-import { resources, tem } from '../../maquina/src/screen'
-import { AREA_PACKAGES, SCREEN_PACKAGES } from '../../maquina/src/workArea'
+import { connectMachine } from '../../machine/src/connect'
+import { setLanguage as defineIdiomaMaquina } from '../../machine/src/i18n'
+import { resources, tem } from '../../machine/src/screen'
+import { AREA_PACKAGES, SCREEN_PACKAGES } from '../../machine/src/workArea'
 import { diagnostico } from './doctor'
-import { defineIdioma, t } from './i18n'
+import { setLanguage, t } from './i18n'
 
-const RAIZ = resolve(import.meta.dir, '..', '..', '..')
+const ROOT = resolve(import.meta.dir, '..', '..', '..')
 
 const { values: o, positionals } = parseArgs({
   allowPositionals: true,
@@ -30,81 +30,81 @@ const { values: o, positionals } = parseArgs({
   },
 })
 
-const idioma = screenLanguage(o.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale)
-defineIdioma(idioma)
-defineIdiomaMaquina(idioma)
-const [comando = 'ajuda', sub] = positionals
+const language = screenLanguage(o.idioma ?? Intl.DateTimeFormat().resolvedOptions().locale)
+setLanguage(language)
+defineIdiomaMaquina(language)
+const [command = 'ajuda', sub] = positionals
 const ok = (s: string) => console.log(`  \x1b[32m✓\x1b[0m ${s}`)
-const falta = (s: string) => console.log(`  \x1b[33m✗\x1b[0m ${s}`)
+const miss = (s: string) => console.log(`  \x1b[33m✗\x1b[0m ${s}`)
 const linux = platform() === 'linux'
 
-function abreNoNavegador(url: string) {
+function openInBrowser(url: string) {
   const prog = platform() === 'darwin' ? 'open' : platform() === 'win32' ? 'explorer' : 'xdg-open'
   if (platform() === 'win32' || tem(prog)) spawn([prog, url], { stdout: 'ignore', stderr: 'ignore' })
 }
 
-function segredo() {
+function secret() {
   if (sub !== 'trocar') {
     console.error(t('secret.usage'))
     process.exit(2)
   }
-  const dados = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
+  const data = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
   const r = spawnSync(
     [
       'bun',
-      join(RAIZ, 'apps', 'server', 'src', 'main.ts'),
+      join(ROOT, 'apps', 'server', 'src', 'main.ts'),
       'segredo-trocar',
       ...(o.ambiente ? ['--ambiente', o.ambiente] : []),
     ],
-    { cwd: RAIZ, env: { ...process.env, DATA_DIR: dados }, stdout: 'inherit', stderr: 'inherit' },
+    { cwd: ROOT, env: { ...process.env, DATA_DIR: data }, stdout: 'inherit', stderr: 'inherit' },
   )
   process.exit(r.exitCode ?? 1)
 }
 
-async function iniciar() {
-  const porta = Number(o.porta ?? process.env.PORT ?? 3000)
-  const dados = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
-  const web = join(RAIZ, 'apps', 'web', 'dist')
-  mkdirSync(dados, { recursive: true })
+async function start() {
+  const port = Number(o.porta ?? process.env.PORT ?? 3000)
+  const data = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
+  const web = join(ROOT, 'apps', 'web', 'dist')
+  mkdirSync(data, { recursive: true })
   if (!existsSync(join(web, 'index.html'))) {
     console.log(t('start.building'))
     const b = spawnSync(['bun', 'run', '--filter', '@broto/web', 'build'], {
-      cwd: RAIZ,
+      cwd: ROOT,
       stdout: 'inherit',
       stderr: 'inherit',
     })
     if (b.exitCode !== 0) process.exit(b.exitCode ?? 1)
   }
-  const local = `http://localhost:${porta}`
-  const srv = spawn(['bun', join(RAIZ, 'apps', 'server', 'src', 'main.ts')], {
-    cwd: RAIZ,
+  const local = `http://localhost:${port}`
+  const srv = spawn(['bun', join(ROOT, 'apps', 'server', 'src', 'main.ts')], {
+    cwd: ROOT,
     env: {
       ...process.env,
       NODE_ENV: 'production',
-      PORT: String(porta),
-      DATA_DIR: dados,
+      PORT: String(port),
+      DATA_DIR: data,
       WEB_DIR: web,
       PUBLIC_URL: o.publico ?? process.env.PUBLIC_URL ?? local,
     },
     stdout: 'inherit',
     stderr: 'inherit',
   })
-  const para = () => srv.kill('SIGTERM')
-  process.on('SIGINT', para)
-  process.on('SIGTERM', para)
+  const target = () => srv.kill('SIGTERM')
+  process.on('SIGINT', target)
+  process.on('SIGTERM', target)
   for (let i = 0; i < 100; i++) {
     if (srv.exitCode !== null) process.exit(srv.exitCode)
-    const vivo = await fetch(`${local}/api/health`)
+    const alive = await fetch(`${local}/api/health`)
       .then((r) => r.ok)
       .catch(() => false)
-    if (vivo) {
+    if (alive) {
       console.log(
         t('start.ready', {
           local,
           publico: o.publico ? t('start.publicSuffix', { publico: o.publico }) : '',
         }),
       )
-      if (!o['sem-abrir']) abreNoNavegador(local)
+      if (!o['sem-abrir']) openInBrowser(local)
       break
     }
     await Bun.sleep(150)
@@ -112,37 +112,37 @@ async function iniciar() {
   process.exit(await srv.exited)
 }
 
-function verificar() {
+function verify() {
   console.log(t('check.title'))
   const v = Bun.version.split('.').map(Number)
   if ((v[0] ?? 0) > 1 || ((v[0] ?? 0) === 1 && (v[1] ?? 0) >= 2)) ok(`Bun ${Bun.version}`)
-  else falta(t('check.bunOld', { versao: Bun.version }))
+  else miss(t('check.bunOld', { versao: Bun.version }))
   const r = resources()
   if (!linux) {
-    falta(t('check.noScreenOs'))
+    miss(t('check.noScreenOs'))
   } else {
     if (r.tela) ok(t('check.screenOk'))
-    else falta(t('check.screenMissing'))
+    else miss(t('check.screenMissing'))
     if (r.areaCompleta) ok(t('check.desktopOk'))
-    else if (r.janelas) falta(t('check.desktopWm', { janelas: r.janelas }))
-    else falta(t('check.noWm'))
+    else if (r.janelas) miss(t('check.desktopWm', { janelas: r.janelas }))
+    else miss(t('check.noWm'))
   }
   if (r.navegador) ok(t('check.browserOk', { navegador: r.navegador }))
-  else falta(t('check.browserMissing'))
+  else miss(t('check.browserMissing'))
   if (tem('docker')) ok(t('check.dockerOk'))
   else console.log(t('check.dockerMissing'))
   console.log(t('check.data', { dados: resolve(o.dados ?? join(homedir(), '.broto')) }))
 }
 
 async function doctor() {
-  const porta = Number(o.porta ?? process.env.PORT ?? 3000)
-  const dados = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
+  const port = Number(o.porta ?? process.env.PORT ?? 3000)
+  const data = resolve(o.dados ?? process.env.DATA_DIR ?? join(homedir(), '.broto'))
   console.log(t('doctor.title'))
-  const r = await diagnostico({ versao: raiz.version, dados, servidor: `http://localhost:${porta}` })
-  for (const c of r) (c.ok ? ok : falta)(c.texto)
-  const falhas = r.filter((c) => !c.ok).length
-  console.log(falhas ? t('doctor.problems', { n: falhas }) : t('doctor.allGood'))
-  process.exit(falhas ? 1 : 0)
+  const r = await diagnostico({ versao: raiz.version, dados: data, servidor: `http://localhost:${port}` })
+  for (const c of r) (c.ok ? ok : miss)(c.texto)
+  const failures = r.filter((c) => !c.ok).length
+  console.log(failures ? t('doctor.problems', { n: failures }) : t('doctor.allGood'))
+  process.exit(failures ? 1 : 0)
 }
 
 function preparar() {
@@ -151,14 +151,14 @@ function preparar() {
     return
   }
   const sudo = process.getuid?.() === 0 ? [] : ['sudo']
-  const pacotes = [...SCREEN_PACKAGES, ...AREA_PACKAGES]
+  const packages = [...SCREEN_PACKAGES, ...AREA_PACKAGES]
   console.log(
     t('prepare.willInstall', {
-      pacotes: pacotes.join(' '),
+      pacotes: packages.join(' '),
       navegador: resources().navegador ? '' : t('prepare.andBrowser'),
     }),
   )
-  const roda = (cmd: string[]) => {
+  const exec = (cmd: string[]) => {
     const p = spawnSync([...sudo, ...cmd], {
       stdout: 'inherit',
       stderr: 'inherit',
@@ -166,57 +166,57 @@ function preparar() {
     })
     if (p.exitCode !== 0) process.exit(p.exitCode ?? 1)
   }
-  roda(['apt-get', 'update', '-qq'])
-  roda(['apt-get', 'install', '-y', '-qq', '--no-install-recommends', ...pacotes])
+  exec(['apt-get', 'update', '-qq'])
+  exec(['apt-get', 'install', '-y', '-qq', '--no-install-recommends', ...packages])
   if (!resources().navegador) {
-    const arq = spawnSync(['dpkg', '--print-architecture']).stdout.toString().trim()
-    if (arq === 'amd64') {
+    const file = spawnSync(['dpkg', '--print-architecture']).stdout.toString().trim()
+    if (file === 'amd64') {
       const deb = '/tmp/broto-chrome.deb'
-      roda([
+      exec([
         'curl',
         '-fsSL',
         '-o',
         deb,
         'https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb',
       ])
-      roda(['apt-get', 'install', '-y', '-qq', deb])
-    } else roda(['apt-get', 'install', '-y', '-qq', 'chromium'])
+      exec(['apt-get', 'install', '-y', '-qq', deb])
+    } else exec(['apt-get', 'install', '-y', '-qq', 'chromium'])
   }
   console.log('')
-  verificar()
+  verify()
 }
 
-function conectar() {
-  const servidor = o.servidor ?? process.env.BROTO_SERVIDOR
+function connect() {
+  const server = o.servidor ?? process.env.BROTO_SERVIDOR
   const token = o.token ?? process.env.BROTO_TOKEN
-  if (!servidor || !token) {
+  if (!server || !token) {
     console.error(t('connect.usage'))
     process.exit(1)
   }
   const m = connectMachine({
-    servidor,
+    servidor: server,
     token,
     raiz: process.env.BROTO_RAIZ ?? join(homedir(), '.broto-maquina'),
     log: (s) => console.log(t('connect.log', { s })),
   })
-  const sai = () => {
+  const exit = () => {
     m.para()
     process.exit(0)
   }
-  process.on('SIGINT', sai)
-  process.on('SIGTERM', sai)
+  process.on('SIGINT', exit)
+  process.on('SIGTERM', exit)
 }
 
-function servico() {
+function service() {
   if (!linux || !tem('systemctl')) {
     console.log(t('service.unsupported'))
     return
   }
-  const pasta = join(homedir(), '.config', 'systemd', 'user')
-  const arq = join(pasta, 'broto.service')
+  const folder = join(homedir(), '.config', 'systemd', 'user')
+  const file = join(folder, 'broto.service')
   if (sub === 'remover') {
     spawnSync(['systemctl', '--user', 'disable', '--now', 'broto'])
-    rmSync(arq, { force: true })
+    rmSync(file, { force: true })
     spawnSync(['systemctl', '--user', 'daemon-reload'])
     console.log(t('service.removed'))
     return
@@ -225,13 +225,13 @@ function servico() {
     console.log(t('service.usage'))
     return
   }
-  mkdirSync(pasta, { recursive: true })
+  mkdirSync(folder, { recursive: true })
   const args = ['iniciar', '--sem-abrir']
   if (o.porta) args.push('--porta', o.porta)
   if (o.dados) args.push('--dados', resolve(o.dados))
   if (o.publico) args.push('--publico', o.publico)
   writeFileSync(
-    arq,
+    file,
     `[Unit]
 Description=broto.chat
 After=network-online.target
@@ -251,22 +251,22 @@ WantedBy=default.target
     stderr: 'inherit',
   })
   if (r.exitCode !== 0) {
-    console.log(t('service.failed', { arq }))
+    console.log(t('service.failed', { arq: file }))
     return
   }
   console.log(t('service.done'))
 }
 
-if (o.ajuda || comando === 'ajuda' || comando === 'help') console.log(t('help.text'))
-else if (comando === 'iniciar') await iniciar()
-else if (comando === 'verificar') verificar()
-else if (comando === 'doctor') await doctor()
-else if (comando === 'preparar') preparar()
-else if (comando === 'conectar') conectar()
-else if (comando === 'servico') servico()
-else if (comando === 'segredo') segredo()
+if (o.ajuda || command === 'ajuda' || command === 'help') console.log(t('help.text'))
+else if (command === 'iniciar') await start()
+else if (command === 'verificar') verify()
+else if (command === 'doctor') await doctor()
+else if (command === 'preparar') preparar()
+else if (command === 'conectar') connect()
+else if (command === 'servico') service()
+else if (command === 'segredo') secret()
 else {
-  console.error(t('unknownCommand', { comando }))
+  console.error(t('unknownCommand', { comando: command }))
   console.log(t('help.text'))
   process.exit(1)
 }

@@ -1,9 +1,9 @@
 # The agents' machine in a container: a working Linux with a virtual desktop, a browser,
 # Node (npm, pnpm, yarn through corepack), Bun, Python and compilers, and the program that
 # connects to the broto.chat server (ADR 0082). Build from the repository root:
-#   docker build -f apps/maquina/Dockerfile -t broto-maquina .
+#   docker build -f apps/machine/Dockerfile -t broto-maquina .
 # Without sudo for the agents (system packages stay as they are):
-#   docker build -f apps/maquina/Dockerfile --build-arg SUDO_AGENTE=nao -t broto-maquina .
+#   docker build -f apps/machine/Dockerfile --build-arg SUDO_AGENTE=nao -t broto-maquina .
 FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
 
 FROM oven/bun:1-debian@sha256:5093ee12bc622d7a9bff71ead39a6f248e68d4161646ed6a208daa9464464709
@@ -26,8 +26,8 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY packages/types packages/types
-COPY apps/maquina apps/maquina
-RUN bun install --filter @broto/maquina --production
+COPY apps/machine apps/machine
+RUN bun install --filter @broto/machine --production
 # The container is the isolation boundary: with sudo, this machine's agents install system
 # packages (apt) and can touch everything inside it, including each other's folders.
 RUN useradd -m -s /bin/bash agente && mkdir -p /dados && chown agente /dados \
@@ -36,4 +36,4 @@ RUN useradd -m -s /bin/bash agente && mkdir -p /dados && chown agente /dados \
        fi
 USER agente
 ENV BROTO_RAIZ=/dados
-CMD ["bun", "apps/maquina/src/main.ts"]
+CMD ["bun", "apps/machine/src/main.ts"]

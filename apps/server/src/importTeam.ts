@@ -88,7 +88,7 @@ interface Previsto {
   dados: ItemData
 }
 
-export function planeja(deps: DepsImport, ws: Workspace, personId: Id, p: ImportRequest) {
+export function plan(deps: DepsImport, ws: Workspace, personId: Id, p: ImportRequest) {
   return build(deps, ws, personId, p).map((x) => x.item)
 }
 

@@ -1,7 +1,7 @@
 import type { Part } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { Button } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
@@ -16,9 +16,9 @@ export function UnansweredCard({
   withSteps: boolean
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws)
-  const canAsk = useEstado((e) => e.conta?.pessoa?.id === part.askerId)
-  const agent = useEstado((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
+  const ws = useAppState((e) => e.ws)
+  const canAsk = useAppState((e) => e.conta?.pessoa?.id === part.askerId)
+  const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(false)
   const askAgain = async () => {

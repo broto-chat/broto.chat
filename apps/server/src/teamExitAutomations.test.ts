@@ -65,7 +65,7 @@ async function team(tag: string) {
       convite: invite.dados.link.split('/convite/')[1],
     })
   ).dados.pessoa.id
-  const agentOf = (responsavelId: string) =>
+  const agentOf = (responsibleId: string) =>
     database.createAgent(ws, {
       nome: 'Otto',
       funcao: 'Financeiro',
@@ -73,7 +73,7 @@ async function team(tag: string) {
       instrucoes: '',
       provedor: 'ollama',
       modelo: 'x',
-      responsavelId,
+      responsavelId: responsibleId,
     })
   const shared = agentOf(anaId)
   const hers = agentOf(biaId)

@@ -100,12 +100,12 @@ test('the prompt of an agent with management access only changes with the team s
     senha: '12345678',
     convite: invite.dados.link.split('/convite/')[1],
   })
-  const file = (instrucoes: string) => ({
+  const file = (instructions: string) => ({
     arquivo: {
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'broto', ref: 'access', nome: 'access' },
-      agentes: [{ chave: 'rex', nome: 'Rex', funcao: 'Apoio', instrucoes, habilidades: [] }],
+      agentes: [{ chave: 'rex', nome: 'Rex', funcao: 'Apoio', instrucoes: instructions, habilidades: [] }],
       habilidades: [],
       canais: [],
       rotinas: [],

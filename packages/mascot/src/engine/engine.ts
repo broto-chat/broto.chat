@@ -28,7 +28,7 @@ import {
   type EyePair
 } from './eyes'
 import { reactionWeight, BY_REACTION_ID, type DefReaction } from './reactions'
-import { chase, blink, glance, CHASE } from './vida'
+import { chase, blink, glance, CHASE } from './life'
 
 export interface Look {
   guinada: number

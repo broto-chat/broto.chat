@@ -1,7 +1,7 @@
 import { type BrainHealth, type BrainRules, typeOf, type WikiPage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { Broto } from '../../../primitives/Broto'
 import { Button, Label, when } from '../../../primitives/base'
@@ -24,7 +24,7 @@ export function Review({
   edita: (p: WikiPage) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [error, setError] = useState('')
   const items = notas.filter((n) => saude.sugeridas.includes(n.id) || saude.propostas.includes(n.id))
   const age = async (f: () => Promise<unknown>) => {

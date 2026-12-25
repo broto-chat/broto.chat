@@ -3,7 +3,7 @@ import { cost, type Permission, screenLocale, symbolOfId, WORKSPACE_SHAPES } fro
 import { type CSSProperties, useMemo, useState } from 'react'
 import { api, type DayUsage } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { SECTION_PERMISSION } from '../../common/sectionPermissions'
@@ -114,8 +114,8 @@ export function Settings({
 }) {
   const { t } = useT()
   const [section, sub = requestedSub]: [string, string?] = OLD[requested] ?? [requested]
-  const ws = useEstado((e) => e.ws) as string
-  const permissionSet = useEstado((e) => e.painel?.permissoes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const permissionSet = useAppState((e) => e.painel?.permissoes) ?? []
   const can = (k: string) => !NEEDS[k] || permissionSet.includes(NEEDS[k] as Permission)
   const server = useServerUpdate().estado
   const withServer = !!server && server.modo !== 'nenhum'
@@ -310,7 +310,7 @@ function currentTheme(): 'claro' | 'escuro' {
 
 function General() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [nome, setName] = useState(panel?.workspace.nome ?? '')
   const [error, setError] = useState('')
   const [choosingSymbol, setChoosingSymbol] = useState(false)
@@ -467,9 +467,9 @@ function General() {
 
 export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const prices = panel?.workspace.ajustes.precos ?? {}
   const [days, setDays] = useState(7)
   const [loaded, setLoaded] = useState<{

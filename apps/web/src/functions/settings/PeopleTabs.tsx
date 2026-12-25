@@ -1,4 +1,4 @@
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { SECTION_PERMISSION } from '../../common/sectionPermissions'
 import { SettingsTabs } from './SettingsTop'
@@ -11,7 +11,7 @@ export function PeopleTabs({
   convites?: number | undefined
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const permissions = panel?.permissoes ?? []
   const can = (k: string) => {
     const needs = SECTION_PERMISSION[k]

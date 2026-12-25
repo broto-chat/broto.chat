@@ -2,7 +2,7 @@ import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { api, type Member, type TeamUsage } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { mergeNames } from '../../common/team'
 import { useLoad } from '../../hooks/load'
@@ -16,9 +16,9 @@ import { AvatarPerson, DepartmentMark, dinheiro, ROLE_NAME } from '../../primiti
 
 export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [nome, setName] = useState('')
   const [color, setColor] = useState('violet')
   const [response, setResponse] = useState(eu)
@@ -151,9 +151,9 @@ export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agen
 
 export function PeopleList() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [usage, setUsage] = useState<TeamUsage | null>(null)
   const [editing, setEditing] = useState<Member | null>(null)
   useLoad(() => {
@@ -312,8 +312,8 @@ export function PeopleListUsageBar({ gasto, limite }: { gasto: number; limite: n
 
 export function PersonRoles({ membro, fecha }: { membro: Member; fecha: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [sel, setSel] = useState(new Set(membro.cargos))
   if (!panel) return null
   const my = new Set(panel.permissoes)

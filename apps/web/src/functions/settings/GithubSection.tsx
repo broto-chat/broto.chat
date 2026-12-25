@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api, type GithubAppState } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useAddressRollback } from '../../hooks/address'
 import { useLoad } from '../../hooks/load'
@@ -27,8 +27,8 @@ function sendManifest(action: string, manifest: unknown) {
 
 export function GithubAppDetail({ voltar }: { voltar: () => void }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const owner = useEstado((e) => e.painel?.cargo) === 'owner'
+  const ws = useAppState((e) => e.ws) as string
+  const owner = useAppState((e) => e.painel?.cargo) === 'owner'
   const [state, setState] = useState<GithubAppState | null>(null)
   const [failed, setFailed] = useState(false)
   const [org, setOrg] = useState('')

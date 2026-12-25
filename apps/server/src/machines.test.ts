@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
-import { connectMachine } from '../../maquina/src/connect'
-import { resources, viewOnlyFilter } from '../../maquina/src/screen'
+import { connectMachine } from '../../machine/src/connect'
+import { resources, viewOnlyFilter } from '../../machine/src/screen'
 import { createApp } from './app'
 import { hashPassword } from './auth'
 import { createCipher } from './cipher'
@@ -80,7 +80,7 @@ describe('machines', () => {
     expect(r.dados.comando).toContain(r.dados.token)
     const id = r.dados.maquina.id
     machine = connectMachine({ servidor: base, token: r.dados.token, raiz: join(dir, 'm') })
-    expect(await until(() => app.maquinas.ligada(id))).toBe(true)
+    expect(await until(() => app.maquinas.enabled(id))).toBe(true)
     expect(await until(() => database.machine(id)?.estado === 'connected')).toBe(true)
     expect(database.machine(id)?.sistema?.cpus).toBeGreaterThan(0)
     const e = await app.maquinas.exec(id, {
@@ -124,13 +124,13 @@ describe('machines', () => {
     expect((await request('POST', `/api/w/${ws}/machines/${maq.id}/restart`)).status).toBe(200)
     // reconecta sozinha
     await Bun.sleep(300)
-    expect(await until(() => app.maquinas.ligada(maq.id))).toBe(true)
+    expect(await until(() => app.maquinas.enabled(maq.id))).toBe(true)
   })
 
   test('wrong token is refused', async () => {
     const m = connectMachine({ servidor: base, token: 'nada', raiz: join(dir, 'x') })
     await Bun.sleep(400)
-    expect(app.maquinas.ligada('nada')).toBe(false)
+    expect(app.maquinas.enabled('nada')).toBe(false)
     m.para()
   })
 
@@ -191,10 +191,10 @@ describe('machines', () => {
     const foreign = database.createConversation(ws, 'channel', 'segredo', [])
     // a máquina anota o uso antes de agir: a ação pode falhar sem tela, o aviso fica
     await app.maquinas
-      .pede(maq.id, { tipo: 'teclado', agente: agentEntry, conversa: my.id, texto: 'x' })
+      .request(maq.id, { tipo: 'teclado', agente: agentEntry, conversa: my.id, texto: 'x' })
       .catch(() => {})
     await app.maquinas
-      .pede(maq.id, { tipo: 'teclado', agente: agentEntry, conversa: foreign.id, texto: 'y' })
+      .request(maq.id, { tipo: 'teclado', agente: agentEntry, conversa: foreign.id, texto: 'y' })
       .catch(() => {})
     const r = await request('GET', `/api/w/${ws}/machines/${maq.id}/screen/${agentEntry}/usage`)
     expect(r.status).toBe(200)
@@ -321,9 +321,9 @@ describe('machines', () => {
         setTimeout(() => failure(new Error('sem resposta')), 8000)
       })
       expect(first).toStartWith('RFB 003.008')
-      expect(await until(() => app.maquinas.assumidaPor(id, seiva.id) !== null)).toBe(true)
+      expect(await until(() => app.maquinas.assumedBy(id, seiva.id) !== null)).toBe(true)
       v.close()
-      expect(await until(() => app.maquinas.assumidaPor(id, seiva.id) === null)).toBe(true)
+      expect(await until(() => app.maquinas.assumedBy(id, seiva.id) === null)).toBe(true)
     },
     30_000,
   )
@@ -349,7 +349,7 @@ describe('machines', () => {
       try {
         const id = (await request('GET', `/api/w/${ws}/machines`)).dados[0].id
         const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
-        await app.maquinas.pede(
+        await app.maquinas.request(
           id,
           { tipo: 'navegador', agente: seiva.id, url: `http://127.0.0.1:${site.port}/` },
           60_000,
@@ -358,14 +358,14 @@ describe('machines', () => {
         let read: Json = null
         await until(async () => {
           read = await app.maquinas
-            .pede(id, { tipo: 'pagina', agente: seiva.id, acao: 'ler' })
+            .request(id, { tipo: 'pagina', agente: seiva.id, acao: 'ler' })
             .catch(() => null)
           return Boolean(read?.pagina?.titulo === 'Busca')
         }, 20_000)
         expect(read.pagina.texto).toContain('Busca do teste')
         expect(read.pagina.links.map((l: Json) => l.texto)).toContain('Sobre nós')
         expect(read.pagina.campos.some((c: Json) => c.nome === 'q')).toBe(true)
-        const p: Json = await app.maquinas.pede(id, {
+        const p: Json = await app.maquinas.request(id, {
           tipo: 'pagina',
           agente: seiva.id,
           acao: 'preencher',
@@ -373,7 +373,7 @@ describe('machines', () => {
           texto: 'brotos',
         })
         expect(p.feito).toContain('Preenchi')
-        const c: Json = await app.maquinas.pede(id, {
+        const c: Json = await app.maquinas.request(id, {
           tipo: 'pagina',
           agente: seiva.id,
           acao: 'clicar',
@@ -383,7 +383,7 @@ describe('machines', () => {
         expect(
           await until(async () => {
             const r: Json = await app.maquinas
-              .pede(id, { tipo: 'pagina', agente: seiva.id, acao: 'ler' })
+              .request(id, { tipo: 'pagina', agente: seiva.id, acao: 'ler' })
               .catch(() => null)
             return Boolean(r?.pagina?.texto?.includes('Recebido: brotos'))
           }, 10_000),
@@ -399,7 +399,7 @@ describe('machines', () => {
     const id = (await request('GET', `/api/w/${ws}/machines`)).dados[0].id
     const agentEntry = database.agents(ws)[0]?.id ?? ''
     // as sessões dos testes de antes terminam de fechar (cada devolução chamaria o aoDevolver)
-    expect(await until(() => !app.maquinas.assumidaPor(id, agentEntry))).toBe(true)
+    expect(await until(() => !app.maquinas.assumedBy(id, agentEntry))).toBe(true)
     await Bun.sleep(300)
     const e = database.createRun({ workspaceId: ws, agenteId: agentEntry, pedido: 'veja o site' })
     const approval = database.createApproval({
@@ -437,12 +437,12 @@ describe('machines', () => {
     const agentEntry = database.agents(ws)[0]?.id ?? ''
     const bia = database.createPerson('bia-maq@ex.com', 'Bia', await hashPassword('12345678'))
     database.addMember(ws, bia.id, 'member')
-    const entrou = await fetch(`${base}/api/account/sign-in`, {
+    const entered = await fetch(`${base}/api/account/sign-in`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: 'bia-maq@ex.com', senha: '12345678' }),
     })
-    const fromBia = entrou.headers.get('set-cookie')?.split(';')[0] ?? ''
+    const fromBia = entered.headers.get('set-cookie')?.split(';')[0] ?? ''
     expect(fromBia).toBeTruthy()
     const attempt = (mode: string) =>
       new Promise<boolean>((ok) => {
@@ -477,7 +477,7 @@ describe('machines', () => {
   test('removing the machine disconnects it and frees the agents', async () => {
     const id = (await request('GET', `/api/w/${ws}/machines`)).dados[0].id
     expect((await request('DELETE', `/api/w/${ws}/machines/${id}`)).status).toBe(200)
-    expect(await until(() => !app.maquinas.ligada(id))).toBe(true)
+    expect(await until(() => !app.maquinas.enabled(id))).toBe(true)
     expect(database.agents(ws).every((a) => a.maquinaId === null)).toBe(true)
     expect(database.workspace(ws)?.ajustes.maquinaPadraoId).toBeNull()
   })
@@ -490,7 +490,7 @@ describe('machines', () => {
     const before = connect()
     expect(await until(() => database.machine(id)?.estado === 'connected')).toBe(true)
     before.para()
-    expect(await until(() => !app.maquinas.ligada(id))).toBe(true)
+    expect(await until(() => !app.maquinas.enabled(id))).toBe(true)
 
     const { FERRAMENTAS } = await import('@broto/engine')
     const execute = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')

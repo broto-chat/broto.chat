@@ -152,4 +152,4 @@ cd apps/desktop && bun run build:js && bunx electron .
 ```
 
 In development the app starts the server with `bun apps/server/src/main.ts` and the machine with
-`bun apps/maquina/src/main.ts`.
+`bun apps/machine/src/main.ts`.

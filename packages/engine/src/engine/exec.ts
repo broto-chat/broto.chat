@@ -444,11 +444,11 @@ export abstract class EngineRun extends RoutineEngine {
               outsideOrigin: e.outsideOrigin,
             })
             if (v.decisao === 'negar') return denied(v.motivo)
-            const ver =
+            const see =
               v.decisao !== 'perguntar' && v.verificar
                 ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
                 : null
-            if (v.decisao === 'perguntar' || ver?.unanswered) {
+            if (v.decisao === 'perguntar' || see?.unanswered) {
               const app = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
@@ -460,8 +460,8 @@ export abstract class EngineRun extends RoutineEngine {
                 titulo: titleOf(f, own, language),
                 resumo: summaryOf(c, language),
                 risco: f.risco(own),
-                motivo: ver?.unanswered ? ver.motivo : v.motivo,
-                liberavel: !ver?.unanswered && v.liberavel,
+                motivo: see?.unanswered ? see.motivo : v.motivo,
+                liberavel: !see?.unanswered && v.liberavel,
                 irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
@@ -471,8 +471,8 @@ export abstract class EngineRun extends RoutineEngine {
               const decision = await this.waitDecision(app.id, signal)
               this.state(ws.id, agent.id, 'working', titleOf(f, own, language))
               if (decision !== 'approved') return unapproved(decision, f.pedePessoa)
-            } else if (ver && !ver.permitir) {
-              return { texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`, erro: true }
+            } else if (see && !see.permitir) {
+              return { texto: `The auto-mode verifier blocked this action: ${see.motivo}.`, erro: true }
             }
             if (f.actsOnScreen) acceptReread(ctx, reread)
             const startedAt = Date.now()
@@ -596,7 +596,7 @@ export abstract class EngineRun extends RoutineEngine {
               !f.pedePessoa &&
               !isIrreversible(actionOf(f, c.argumentos))
             )
-          const ver =
+          const see =
             f && v?.verificar && v.decisao !== 'negar' && !asks
               ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
               : null
@@ -618,9 +618,9 @@ export abstract class EngineRun extends RoutineEngine {
               erro: true,
             })
           } else if (asks && v) pending.push({ c, v })
-          else if (ver?.unanswered && v)
-            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: ver.motivo, liberavel: false } })
-          else if (f && v && ver && !ver.permitir) {
+          else if (see?.unanswered && v)
+            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: see.motivo, liberavel: false } })
+          else if (f && v && see && !see.permitir) {
             rejected++
             blockedConsecutive++
             if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
@@ -630,7 +630,7 @@ export abstract class EngineRun extends RoutineEngine {
                   decisao: 'perguntar',
                   motivo: tr.t('roda.verificadorBarrouVezes', {
                     n: blockedConsecutive,
-                    motivo: ver.motivo,
+                    motivo: see.motivo,
                   }),
                   origem: v.origem,
                   liberavel: false,
@@ -649,7 +649,7 @@ export abstract class EngineRun extends RoutineEngine {
               results.push({
                 chamadaId: c.id,
                 nome: c.nome,
-                conteudo: `The auto-mode verifier blocked this action: ${ver.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
+                conteudo: `The auto-mode verifier blocked this action: ${see.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
                 erro: true,
               })
             }

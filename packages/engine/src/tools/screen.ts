@@ -53,7 +53,7 @@ export const screenTools: Tool[] = [
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
       const action = a.duplo ? 'duplo' : a.botao === 'direito' ? 'direito' : 'clicar'
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'mouse',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -75,7 +75,7 @@ export const screenTools: Tool[] = [
     titulo: (a, t) => t('titulo.tela.digitar', { texto: text(a.texto).slice(0, 40) }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -96,7 +96,7 @@ export const screenTools: Tool[] = [
     titulo: (a, t) => t('titulo.tela.apertar', { teclas: text(a.teclas) }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -124,7 +124,7 @@ export const screenTools: Tool[] = [
     titulo: (a, t) => t(a.direcao === 'cima' ? 'titulo.tela.rolarCima' : 'titulo.tela.rolarBaixo'),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'mouse',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -159,7 +159,7 @@ export const screenTools: Tool[] = [
       const o = network(ctx)
       const d = await checkDestination(url, o.resolver ?? resolveFromSystem, o.excecoes, o.proibidos)
       if (!d.ok) throw new Error(d.motivo)
-      await m.central.pede(
+      await m.central.request(
         m.id,
         {
           tipo: 'navegador',

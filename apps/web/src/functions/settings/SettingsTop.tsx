@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 
 export function SettingsTop({
   titulo,
@@ -29,7 +29,7 @@ export function SettingsTabs({
   abas: { chave: string; nome: string; rota: string; contador?: number | undefined }[]
   atual: string
 }) {
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   if (abas.length < 2) return null
   return (
     <nav className="ajustes-abas" aria-label={rotulo}>

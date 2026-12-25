@@ -2,7 +2,7 @@ import type { SsoSettings } from '@broto/types'
 import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { useWhenChange } from '../../hooks/whenChange'
@@ -14,7 +14,7 @@ import { SettingsTop } from './SettingsTop'
 
 export function SsoSection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [info, setInfo] = useState<{ segredoGuardado: boolean; volta: string; entrar: string } | null>(null)
   const [draft, setDraft] = useState<SsoSettings | null>(null)
   const [secret, setSecret] = useState('')

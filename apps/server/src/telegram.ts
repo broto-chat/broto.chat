@@ -158,7 +158,7 @@ export class TelegramBridge {
         )
         for (const u of batch) {
           since = u.update_id + 1
-          await this.trata(ws, token, u).catch(() => {})
+          await this.handle(ws, token, u).catch(() => {})
         }
       } catch {
         if (signal.aborted) return
@@ -171,7 +171,7 @@ export class TelegramBridge {
     return this.call(token, 'sendMessage', { chat_id: chatId, text: text, ...extra })
   }
 
-  async trata(ws: Id, token: string, u: Update) {
+  async handle(ws: Id, token: string, u: Update) {
     if (u.callback_query) {
       if (u.callback_query.message?.chat.type !== 'private') return
       return this.button(ws, token, u.callback_query)
@@ -345,7 +345,7 @@ export class TelegramBridge {
       for (const c of this.d.db.telegramChats(ws).filter((x) => x.conversaId === approval.conversaId)) {
         const t = (text: string, fields?: Fields) => this.t(c.pessoaId, undefined, text, fields)
         const text = `${t('{agent} is asking for your ok: {title}', { agent: agentEntry?.nome ?? t('The agent'), title: approval.titulo })}${approval.resumo ? `\n${approval.resumo}` : ''}`
-        const teclado = telegramDecide(approval)
+        const keyboard = telegramDecide(approval)
           ? {
               inline_keyboard: [
                 [
@@ -357,8 +357,8 @@ export class TelegramBridge {
           : link.startsWith('https://')
             ? { inline_keyboard: [[{ text: t('Open in broto.chat'), url: link }]] }
             : null
-        const body = teclado ? text : `${text}\n\n${t('Decide in broto.chat:')} ${link}`
-        void this.send(b.token, c.chatId, body, teclado ? { reply_markup: teclado } : {}).catch(() => {})
+        const body = keyboard ? text : `${text}\n\n${t('Decide in broto.chat:')} ${link}`
+        void this.send(b.token, c.chatId, body, keyboard ? { reply_markup: keyboard } : {}).catch(() => {})
       }
     }
   }

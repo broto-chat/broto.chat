@@ -174,11 +174,11 @@ describe('channels: repeated name (#703)', () => {
       senha: '12345678',
     })
     const w = r.dados.workspaces[0].id
-    const suporte = (await request('POST', `/api/w/${w}/conversations`, { nome: 'suporte' })).dados
-    const x = await request('PATCH', `/api/w/${w}/conversations/${suporte.id}`, { nome: 'Geral' })
+    const support = (await request('POST', `/api/w/${w}/conversations`, { nome: 'suporte' })).dados
+    const x = await request('PATCH', `/api/w/${w}/conversations/${support.id}`, { nome: 'Geral' })
     expect(x.status).toBe(409)
     expect(
-      (await request('PATCH', `/api/w/${w}/conversations/${suporte.id}`, { nome: 'suporte' })).status,
+      (await request('PATCH', `/api/w/${w}/conversations/${support.id}`, { nome: 'suporte' })).status,
     ).toBe(200)
   })
 })

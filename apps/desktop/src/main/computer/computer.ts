@@ -245,7 +245,7 @@ export async function enableConnector(m: AppMachine) {
   disableConnector(m)
   const root = computerRoot()
   mkdirSync(root, { recursive: true })
-  const [cmd, base] = program('broto-maquina', 'maquina')
+  const [cmd, base] = program('broto-maquina', 'machine')
   const { env, input } = moveSecretsToStdin({
     ...process.env,
     PATH: await terminalPath(),

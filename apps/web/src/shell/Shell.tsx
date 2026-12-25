@@ -6,6 +6,7 @@ import { newDeliveries, requestYou, unseen } from '../common/inboxCount'
 import { FUNCTIONS } from '../functions/index'
 import { useRouteFromHash } from '../hooks/address'
 import { useSendToApp } from '../hooks/bridge'
+import { useMedia } from '../hooks/dom'
 import { useEvent } from '../hooks/event'
 import { usePreference } from '../hooks/preference'
 import { initial } from '../primitives/base'
@@ -45,7 +46,8 @@ export function Shell({ caminho }: { caminho: string }) {
   const newLibrary = newDeliveries(inbox)
   const ws0 = panel?.workspace.id ?? ''
   useWorkspaceAccent(panel?.workspace.ajustes.cor)
-  const [compact, setCompact] = usePreference('lista-compacta', false)
+  const [compactChosen, setCompact] = usePreference('lista-compacta', false)
+  const compact = !useMedia('(max-width: 63.99rem)') && compactChosen
   const [openPanel, setOpenPanel] = usePreference('painel-detalhes', false)
   useSendToApp(request, (n) => computerApp()?.marca(n))
   useEvent('janela', 'broto:ir', (e) => go(`/w/${ws0}/${(e as CustomEvent<string>).detail}`), {

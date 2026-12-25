@@ -3,6 +3,7 @@ import { api } from '../client/api'
 import { go, matches, usePath } from '../client/route'
 import { change, useEstado } from '../client/store'
 import { useT } from '../common/i18n'
+import { renewNotices } from '../common/noticeSession'
 import { useLoad } from '../hooks/load'
 import { useRouteWorkspace } from '../hooks/workspace'
 import { AgentHat } from '../primitives/Broto'
@@ -65,6 +66,11 @@ function Content() {
   const ws = matches('/w/:ws', path.split('/').slice(0, 3).join('/'))?.ws ?? null
 
   useRouteWorkspace(account, ws, token, openInvite(invite))
+
+  const personId = account?.pessoa?.id
+  useLoad(() => {
+    if (personId) renewNotices()
+  }, [personId])
 
   if (path === '/redefinir-senha') return <ResetPassword />
   if (path === '/parear') return <PairPhone />

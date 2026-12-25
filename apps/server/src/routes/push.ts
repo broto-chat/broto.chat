@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { credentialHash } from '../auth'
 import type { RouteContext } from '../http/context'
 import { requestLanguage, tr } from '../http/language'
 import { body } from '../http/request'
@@ -27,7 +28,20 @@ export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
     } catch {
       return c.json({ erro: tr(c, 'The device keys are not valid.') }, 400)
     }
-    db.savePush(p.id, { endpoint: b.endpoint, p256dh: b.keys.p256dh, auth: b.keys.auth, nome: b.nome })
+    db.savePush(p.id, {
+      endpoint: b.endpoint,
+      p256dh: b.keys.p256dh,
+      auth: b.keys.auth,
+      nome: b.nome,
+      sessionHash: credentialHash(c),
+    })
+    return c.json({ ok: true })
+  })
+  app.post('/api/push/subscriptions/renew', async (c) => {
+    const p = eu(c)
+    const b = await body(c, z.object({ endpoint: z.string().max(2048) }))
+    const session = credentialHash(c)
+    if (session) db.renewPush(p.id, b.endpoint, session)
     return c.json({ ok: true })
   })
   app.post('/api/push/app', async (c) => {
@@ -37,7 +51,13 @@ export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
       z.object({ token: z.string().trim().max(300), nome: z.string().trim().max(80).optional() }),
     )
     if (!validAppToken(b.token)) return c.json({ erro: tr(c, 'That is not an app notification token.') }, 400)
-    db.savePush(p.id, { endpoint: `${APP_PREFIX}${b.token}`, p256dh: '', auth: '', nome: b.nome })
+    db.savePush(p.id, {
+      endpoint: `${APP_PREFIX}${b.token}`,
+      p256dh: '',
+      auth: '',
+      nome: b.nome,
+      sessionHash: credentialHash(c),
+    })
     return c.json({ ok: true })
   })
   app.delete('/api/push/app', async (c) => {

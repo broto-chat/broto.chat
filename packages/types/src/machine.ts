@@ -112,6 +112,7 @@ export interface PageResponse {
     campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
     naTela?: string[]
     naTelaCortada?: boolean
+    naTelaIlegivel?: boolean
   }
 }
 

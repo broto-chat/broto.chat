@@ -433,20 +433,27 @@ export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
 
 export async function photo(ctx: Context, text: string): Promise<Output> {
   const m = await freeMachine(ctx)
+  await Bun.sleep(400)
   const e = USED_SECRETS.get(ctx.agente.id)
   if (e) {
+    const refuse = (why: string) => `${text} I did not take the picture: ${why}`.trim()
     try {
       await inPage(ctx, { acao: 'ler' })
     } catch {
-      e.vistoNaPagina = false
-      e.leituraCortada = false
+      return refuse(
+        'I could not read the page to check it for vault values. Open a page in the browser and ask again.',
+      )
     }
-    if (e.leituraCortada)
-      return `${text} I did not take the picture: the page is too large to check for vault values.`.trim()
+    if (e.leituraCortada) return refuse('the page is too large to check for vault values.')
     if (e.vistoNaPagina)
-      return `${text} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
+      return refuse(
+        'the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.',
+      )
+    if (e.quadroIlegivel)
+      return refuse(
+        'the page has an embedded frame I cannot check for vault values. Read the page as text or go to another one.',
+      )
   }
-  await Bun.sleep(400)
   const askedAt = Date.now()
   const t = await m.central.request<ScreenResponse>(
     m.id,
@@ -533,7 +540,14 @@ export async function seenPage(ctx: Context, a: PageAction) {
   return r
 }
 
-const USED_SECRETS = new Map<Id, { valores: Set<string>; vistoNaPagina: boolean; leituraCortada: boolean }>()
+interface UsedSecrets {
+  valores: Set<string>
+  vistoNaPagina: boolean
+  leituraCortada: boolean
+  quadroIlegivel: boolean
+}
+
+const USED_SECRETS = new Map<Id, UsedSecrets>()
 
 const MAX_AGENTS_WITH_SECRETS = 500
 
@@ -545,7 +559,7 @@ function rememberSecret(agentId: Id, value: string) {
       const first = USED_SECRETS.keys().next().value
       if (first) USED_SECRETS.delete(first)
     }
-    e = { valores: new Set(), vistoNaPagina: false, leituraCortada: false }
+    e = { valores: new Set(), vistoNaPagina: false, leituraCortada: false, quadroIlegivel: false }
     USED_SECRETS.set(agentId, e)
   }
   e.valores.add(value)
@@ -558,7 +572,7 @@ export function hideSecrets(agentId: Id, t: string) {
 }
 
 function hidePage(agentId: Id, r: PageResponse): PageResponse {
-  const { naTela = [], naTelaCortada = false, ...p } = r.pagina
+  const { naTela = [], naTelaCortada = false, naTelaIlegivel = false, ...p } = r.pagina
   const e = USED_SECRETS.get(agentId)
   if (!e) return { ...r, pagina: p }
   const es = (t: string) => hideSecrets(agentId, t)
@@ -566,6 +580,7 @@ function hidePage(agentId: Id, r: PageResponse): PageResponse {
   const seen = shown.some((t) => es(t) !== t)
   e.vistoNaPagina = seen
   e.leituraCortada = naTelaCortada
+  e.quadroIlegivel = naTelaIlegivel
   return {
     ...r,
     feito: es(r.feito ?? ''),

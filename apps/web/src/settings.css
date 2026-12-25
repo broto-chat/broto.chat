@@ -647,6 +647,15 @@
   }
 }
 @media (max-width: 63.99rem) {
+  .apps-sugeridos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .apps-sugeridos .item-nome,
+  .ajustes-conteudo .linha-app .item-nome {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .ajustes-conteudo .maquina-linha.linha-ajuste {
     flex-direction: row;
     align-items: flex-start;

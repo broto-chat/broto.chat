@@ -143,7 +143,12 @@ export function conversationsRoutes({
   }
   const nowScope = (conversation: Conversation, a: Agent) => {
     const ws = db.workspace(conversation.workspaceId) as Workspace
-    return escopoDoMotor(a, ws.ajustes.principalId ?? null, db.conversationReductions(conversation.id, a.id))
+    const maquinaId = a.maquinaId ?? ws.ajustes.maquinaPadraoId ?? null
+    return escopoDoMotor(
+      { ...a, maquinaId },
+      ws.ajustes.principalId ?? null,
+      db.conversationReductions(conversation.id, a.id),
+    )
   }
 
   w.get('/conversations/:id/scope', (c) => {

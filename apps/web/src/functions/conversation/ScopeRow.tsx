@@ -1,4 +1,4 @@
-import { type Access, REASON_TEXT, type ScopeItem, TOOL_GROUPS, translate } from '@broto/types'
+import { type Access, type ScopeItem, TOOL_GROUPS } from '@broto/types'
 import { type KeyboardEvent, useCallback, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
@@ -9,7 +9,15 @@ import { useAfter } from '../../hooks/teamPackage'
 import { Label, Segmented } from '../../primitives/base'
 import { Bubble, useBubble } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
-import { chipsOf, lowerLevels, rowState, SHOWN_CAN, SHOWN_CANNOT } from './scopeChips'
+import {
+  changesOnAgent,
+  chipsOf,
+  lowerLevels,
+  reasonText,
+  rowState,
+  SHOWN_CAN,
+  SHOWN_CANNOT,
+} from './scopeChips'
 
 const ICONS: Record<string, string> = {
   arquivos: 'pasta',
@@ -69,7 +77,8 @@ export function ScopeRow({
     {
       aviso: (a) =>
         (a.tipo === 'escopo' && a.conversaId === conversationId) ||
-        (a.tipo === 'agente' && a.agente.id === agentId),
+        (a.tipo === 'agente' && a.agente.id === agentId) ||
+        a.tipo === 'workspace',
     },
   )
   const pending = undo?.of === of ? undo : null
@@ -261,13 +270,13 @@ export function ScopeRow({
               <Icon nome="proibido" tamanho={14} />
               {groupName(x)}
             </span>
-            <small>{x.motivo && translate(REASON_TEXT[x.motivo])}</small>
+            <small>{reasonText(x)}</small>
           </div>
         ))}
         {error && <p className="escopo-rodape erro-texto">{error}</p>}
         <p className="escopo-rodape">{t('chat.scope.footer')}</p>
         {apps && <p className="escopo-rodape">{t('chat.scope.appsOutside')}</p>}
-        {canChangeAgent && scope.naoPode.some((x) => x.motivo === 'desligado-no-agente') && (
+        {canChangeAgent && scope.naoPode.some(changesOnAgent) && (
           <button
             type="button"
             className="link-botao escopo-rodape"

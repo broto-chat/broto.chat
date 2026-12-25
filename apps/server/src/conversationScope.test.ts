@@ -7,6 +7,7 @@ import { createApp } from './app'
 import { createCipher } from './cipher'
 
 const dir = temporaryFolder('broto-escopo-')
+const db = new Db()
 const cfg = config({ DATA_DIR: dir, OLLAMA_URL: 'http://127.0.0.1:1' })
 let app: ReturnType<typeof createApp>
 let cookie = ''
@@ -15,7 +16,7 @@ let dm = ''
 let seiva = ''
 
 beforeAll(async () => {
-  app = createApp({ config: cfg, db: new Db(), cifra: await createCipher('x'.repeat(32)) })
+  app = createApp({ config: cfg, db, cifra: await createCipher('x'.repeat(32)) })
   const r = await request('POST', '/api/account/signup', {
     nome: 'Ana',
     email: 'ana@ex.com',
@@ -66,6 +67,14 @@ describe('visible scope of the Conversation (#294)', () => {
     const e = await scope()
     const screen = e.naoPode.find((x: { grupo: string }) => x.grupo === 'computador')
     expect(screen?.acesso).toBe('nenhum')
+    expect(screen?.motivo).toBe('sem-maquina')
+  })
+
+  test('the default machine of the team counts as a machine', async () => {
+    db.updateWorkspace(ws, { ajustes: { maquinaPadraoId: 'mq-team' } })
+    const e = await scope()
+    db.updateWorkspace(ws, { ajustes: { maquinaPadraoId: null } })
+    expect(e.pode.map((x: { grupo: string }) => x.grupo)).toContain('computador')
   })
 
   test('narrows only in this conversation, leaves a trail and does not widen', async () => {

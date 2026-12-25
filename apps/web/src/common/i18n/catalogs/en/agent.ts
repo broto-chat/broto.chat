@@ -192,6 +192,8 @@ export const agent = {
   'agent.access.alone': 'on its own',
   'agent.access.asks': 'asks ok',
   'agent.access.never': 'never',
+  'agent.access.noMachine': 'No machine',
+  'agent.access.addMachine': 'Add machine',
   'agent.access.how.commands': 'each command',
   'agent.access.how.messages': 'to send a message',
   'agent.access.how.change': 'to change something',

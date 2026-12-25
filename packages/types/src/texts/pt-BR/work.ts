@@ -169,6 +169,7 @@ export const work: Record<keyof typeof en, string> = {
   'authorship.askedToMerge': 'pediu para juntar',
   'authorship.pushed': 'empurrou commits',
   'scope.reason.offOnAgent': 'Desligado no agente',
+  'scope.reason.noMachine': 'Sem máquina',
   'scope.reason.removedInChat': 'Tirado nesta conversa',
   'scope.reason.unreadable': 'Não deu para ler o escopo',
   'loop.next.noContract':

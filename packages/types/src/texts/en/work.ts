@@ -167,6 +167,7 @@ export const trabalho = {
   'authorship.askedToMerge': 'asked to merge',
   'authorship.pushed': 'pushed commits',
   'scope.reason.offOnAgent': 'Off on the agent',
+  'scope.reason.noMachine': 'No machine',
   'scope.reason.removedInChat': 'Removed in this chat',
   'scope.reason.unreadable': 'Could not read the scope',
   'loop.next.noContract':

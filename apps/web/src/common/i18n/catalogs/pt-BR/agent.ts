@@ -194,6 +194,8 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.access.alone': 'sozinho',
   'agent.access.asks': 'pede ok',
   'agent.access.never': 'nunca',
+  'agent.access.noMachine': 'Sem máquina',
+  'agent.access.addMachine': 'Adicionar máquina',
   'agent.access.how.commands': 'cada comando',
   'agent.access.how.messages': 'para mandar mensagem',
   'agent.access.how.change': 'para mudar algo',

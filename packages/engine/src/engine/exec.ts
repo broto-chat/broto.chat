@@ -29,6 +29,8 @@ import { envelope } from '../outsideContent'
 import { openPrAppByThe } from '../projectContract'
 import { DEFAULT_POLICY, withRepetition } from '../repeat'
 import { applyReductions } from '../scope'
+import { acceptReread, blockReturnedScreen, REREAD, rereadNote, withReread } from '../screenReturned'
+import { modelReceivedScreen } from '../screenSeen'
 import {
   DEFAULT_LIMIT,
   indexText,
@@ -46,6 +48,7 @@ import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '.
 import { bridgeCallId, bridgeRecorder, fromBridge, INTERRUPTED, unfinished } from './bridgeCalls'
 import { languageWhen, now, requestText, runFields, summaryOf } from './common'
 import { MAX_CUT_REPLIES, notRun } from './cutReply'
+import { denied, unapproved } from './refusals'
 import { RoutineEngine } from './routines'
 import { enableShared } from './shared'
 
@@ -243,6 +246,12 @@ export abstract class EngineRun extends RoutineEngine {
           : null
       try {
         ctx.chamadaId = c.id
+        const blocked = f.actsOnScreen ? await blockReturnedScreen({ ...ctx, sinal: signal }) : null
+        if (blocked) {
+          lastMark('falhou', { texto: tr.t('roda.telaUsada', { titulo: f.titulo(c.argumentos) }) })
+          if (ef) db.closeEffect(ef.id, 'failed', blocked.notice)
+          return { chamadaId: c.id, nome: c.nome, ...blocked.shown }
+        }
         const r = await withLimit(
           `The tool ${c.nome}`,
           this.o.tempoFerramentaMs ?? 10 * 60_000,
@@ -418,21 +427,18 @@ export abstract class EngineRun extends RoutineEngine {
         bridgeByThe = true
         const ofBridge = demandUnderBridge({
           execucaoId: e.id,
-          kit: kit.filter((f) => !cliNative(f)),
+          kit: kit.filter((f) => !cliNative(f)).map(withReread),
           adiados: postponed,
           chama: async (name, args) => {
             const f = find(name)
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
-            const c: Call = { id: bridgeCallId(randomBytes(6).toString('hex')), nome: name, argumentos: args }
-            const v = decide(actionOf(f, args), {
+            const { [REREAD]: reread, ...own } = args
+            const c: Call = { id: bridgeCallId(randomBytes(6).toString('hex')), nome: name, argumentos: own }
+            const v = decide(actionOf(f, own), {
               ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
               outsideOrigin: e.outsideOrigin,
             })
-            if (v.decisao === 'negar')
-              return {
-                texto: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
-                erro: true,
-              }
+            if (v.decisao === 'negar') return denied(v.motivo)
             if (v.decisao === 'perguntar') {
               const app = db.createApproval({
                 workspaceId: ws.id,
@@ -440,31 +446,22 @@ export abstract class EngineRun extends RoutineEngine {
                 agenteId: agent.id,
                 conversaId: e.conversaId,
                 ferramenta: name,
-                argumentos: args,
+                argumentos: own,
                 chamadaId: c.id,
-                titulo: f.titulo(args),
+                titulo: f.titulo(own),
                 resumo: summaryOf(c, language),
-                risco: f.risco(args),
+                risco: f.risco(own),
                 motivo: v.motivo,
                 liberavel: v.liberavel,
-                irreversivel: isIrreversible(actionOf(f, args)),
+                irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
               this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
-              this.postRequest(e, agent, app.id, f.titulo(args))
-              this.state(ws.id, agent.id, 'waiting', f.titulo(args))
+              this.postRequest(e, agent, app.id, f.titulo(own))
+              this.state(ws.id, agent.id, 'waiting', f.titulo(own))
               const decision = await this.waitDecision(app.id, signal)
-              this.state(ws.id, agent.id, 'working', f.titulo(args))
-              if (decision !== 'approved')
-                return {
-                  texto:
-                    decision === 'expirou'
-                      ? f.pedePessoa
-                        ? 'Nobody has taken it yet. The request stays open in the conversation: when the person does it, you are called back here and continue from where you stopped. End your turn saying, in one line, what you expect from them; do not ask again.'
-                        : 'Nobody decided in 30 minutes. The request stays open: if the person decides later, you are called back. Say in one line that the action is waiting for their OK.'
-                      : 'The person declined this action. Do not try again; say what was left missing.',
-                  erro: true,
-                }
+              this.state(ws.id, agent.id, 'working', f.titulo(own))
+              if (decision !== 'approved') return unapproved(decision, f.pedePessoa)
             } else if (v.verificar) {
               const ver = await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
               if (!ver.permitir)
@@ -473,13 +470,15 @@ export abstract class EngineRun extends RoutineEngine {
                   erro: true,
                 }
             }
+            if (f.actsOnScreen) acceptReread(ctx, reread)
+            const startedAt = Date.now()
             const finish = recorder.start(c)
             const { aguarda, ...r } = await execute(c)
             const sent = 'Request sent. The reply arrives later, in this conversation.'
             finish(aguarda ? { ...r, conteudo: sent } : r)
             if (aguarda) return { texto: sent }
             return {
-              texto: r.conteudo,
+              texto: r.conteudo + rereadNote(ctx, startedAt),
               ...(r.imagem ? { imagem: r.imagem } : {}),
               ...(r.erro ? { erro: true } : {}),
             }
@@ -548,6 +547,7 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
+        modelReceivedScreen(e.id)
         recorder.seal()
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })

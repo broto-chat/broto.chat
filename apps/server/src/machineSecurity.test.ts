@@ -29,7 +29,7 @@ const enable = (c: CentralMachines, machineId: string) => {
 }
 
 const send = (c: CentralMachines, machineId: string, order: Order) =>
-  c.pede(machineId, order, 5).catch(() => null)
+  c.request(machineId, order, 5).catch(() => null)
 
 describe('machine token', () => {
   test('starts with bm_: never with a hyphen, which the command line would read as an option', () => {
@@ -51,8 +51,8 @@ describe('order log', () => {
       agente: 'a1',
       comando: `echo ${'x'.repeat(200)}\nexport SEGREDO=abc`,
     })
-    const [exec, teclado] = c.record('m1')
-    expect(teclado?.resumo).toBe('Digitou 19 caracteres')
+    const [exec, keyboard] = c.record('m1')
+    expect(keyboard?.resumo).toBe('Digitou 19 caracteres')
     expect(JSON.stringify(c.record('m1'))).not.toContain('minha-senha-secreta')
     expect(exec?.resumo.length).toBeLessThanOrEqual('Rodou: '.length + 80)
     expect(exec?.resumo).not.toContain('SEGREDO')

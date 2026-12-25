@@ -93,16 +93,16 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   expect(link.dados.link).toStartWith('https://t.me/broto_teste_bot?start=')
 
   // chat que ninguém ligou recebe o caminho para ligar
-  await tg.trata(ws, TOKEN_BOT, { update_id: 1, message: { chat: { id: 99, type: 'private' }, text: 'oi' } })
+  await tg.handle(ws, TOKEN_BOT, { update_id: 1, message: { chat: { id: 99, type: 'private' }, text: 'oi' } })
   expect(String(lastOne('sendMessage')?.params.text)).toContain('is not linked to an agent yet')
 
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 2,
     message: { chat: { id: 42, type: 'private', first_name: 'Ana' }, text: `/start ${code}` },
   })
   expect(String(lastOne('sendMessage')?.params.text)).toStartWith('Pronto! Este chat fala com Seiva')
   // o link vale uma vez só
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 3,
     message: { chat: { id: 43, type: 'private' }, text: `/start ${code}` },
   })
@@ -115,14 +115,14 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   expect(chat).not.toHaveProperty('tokenCifrado')
 
   // o que a pessoa escreve vira mensagem dela na conversa direta com o agente
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 4,
     message: { chat: { id: 42, type: 'private' }, text: 'Resuma meu dia' },
   })
   const ana = database.personByEmail('ana@tg.test')
-  const dela = database.messages(chat.conversaId).filter((m) => m.autorTipo === 'person')
-  expect(dela.at(-1)?.texto).toBe('Resuma meu dia')
-  expect(dela.at(-1)?.autorId).toBe(ana?.id)
+  const herOwn = database.messages(chat.conversaId).filter((m) => m.autorTipo === 'person')
+  expect(herOwn.at(-1)?.texto).toBe('Resuma meu dia')
+  expect(herOwn.at(-1)?.autorId).toBe(ana?.id)
 
   // a resposta do agente nessa conversa volta ao chat
   const response = database.createMessage({
@@ -139,7 +139,7 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   })
 
   // botão de um pedido que não existe mais não decide nada
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 5,
     callback_query: {
       id: 'q1',
@@ -152,15 +152,15 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
   // chat que não é privado (grupo, canal) é ignorado: nem mensagem nem botão, nem resposta
   const before = sent.length
   const msgsBefore = database.messages(chat.conversaId).length
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 50,
     message: { chat: { id: 42, type: 'group' }, text: 'oi do grupo' },
   })
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 51,
     message: { chat: { id: 42, type: 'supergroup' }, text: `/start ${code}` },
   })
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 52,
     callback_query: {
       id: 'q2',
@@ -173,7 +173,7 @@ test('connects the bot, links a chat by link, talks both ways and disconnects', 
 
   // desligar revoga o token do chat: escrever de novo pede para ligar
   expect((await request('DELETE', `/api/w/${ws}/telegram/chats/${chat.id}`)).status).toBe(200)
-  await tg.trata(ws, TOKEN_BOT, {
+  await tg.handle(ws, TOKEN_BOT, {
     update_id: 6,
     message: { chat: { id: 42, type: 'private' }, text: 'oi de novo' },
   })
@@ -198,7 +198,7 @@ test('the connect link is valid for 15 minutes and only in the workspace that ge
   if (!seiva) throw new Error('sem agente')
   const newCode = () => String(bridge.code(ws, personId, seiva.id)?.link).split('start=')[1] ?? ''
   const doOpen = (inWorkspace: string, code: string) =>
-    bridge.trata(inWorkspace, TOKEN_BOT, {
+    bridge.handle(inWorkspace, TOKEN_BOT, {
       update_id: 1,
       message: { chat: { id: 70, type: 'private' }, text: `/start ${code}` },
     })

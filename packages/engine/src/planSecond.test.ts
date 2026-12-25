@@ -117,10 +117,10 @@ describe('trabalhar_em_segundo_plano', () => {
 
 describe('response time', () => {
   test('in the background the session goes up to 3 h; in the conversation, the usual limit', async () => {
-    const { responseTime: tempoDaResposta } = await import('./engine/exec')
-    expect(tempoDaResposta({ segundoPlano: true }, 30 * 60_000)).toBe(3 * 60 * 60_000)
-    expect(tempoDaResposta({}, 30 * 60_000)).toBe(30 * 60_000)
+    const { responseTime } = await import('./engine/exec')
+    expect(responseTime({ segundoPlano: true }, 30 * 60_000)).toBe(3 * 60 * 60_000)
+    expect(responseTime({}, 30 * 60_000)).toBe(30 * 60_000)
     // um limite maior configurado vale também em segundo plano
-    expect(tempoDaResposta({ segundoPlano: true }, 5 * 60 * 60_000)).toBe(5 * 60 * 60_000)
+    expect(responseTime({ segundoPlano: true }, 5 * 60 * 60_000)).toBe(5 * 60 * 60_000)
   })
 })

@@ -46,7 +46,7 @@ const SHERPA_PACKAGES: Record<string, { sha512: string; bytes: number }> = {
   },
 }
 
-export function plataformaSherpa(p: string = platform(), a: string = arch()): string | null {
+export function sherpaPlatform(p: string = platform(), a: string = arch()): string | null {
   const name = `${p === 'win32' ? 'win' : p}-${a}`
   return SHERPA_PACKAGES[name] ? name : null
 }
@@ -143,7 +143,7 @@ export class LocalVoice {
     this.carregaAddon = o.carregaAddon ?? loadWithRequire
     this.extrai = o.extrai ?? extractWithTar
     this.ociosoMs = o.ociosoMs ?? 10 * 60_000
-    this.plataforma = o.plataforma === undefined ? plataformaSherpa() : o.plataforma
+    this.plataforma = o.plataforma === undefined ? sherpaPlatform() : o.plataforma
   }
 
   get modelos(): LocalVoiceModel[] {

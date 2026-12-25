@@ -379,7 +379,7 @@ export class Apps {
     await Promise.all([...this.abertas.keys()].map((id) => this.close(id)))
   }
 
-  async corrigeOldAddresses() {
+  async fixOldAddresses() {
     for (const ws of this.o.db.allWorkspaces())
       for (const c of this.o.db.connections(ws.id))
         if (c.transporte === 'http' && withoutAllGroup(c.url) !== c.url) {

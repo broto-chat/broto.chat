@@ -1,7 +1,7 @@
 import type { ComputerState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useReportUpdateRollback } from '../../hooks/bridge'
 import { Button, Interruptor, Segmented, when } from '../../primitives/base'
@@ -21,7 +21,7 @@ const ACTIVITY_ICON: Record<string, string> = {
 
 export function Activity({ e }: { e: ComputerState }) {
   const { t } = useT()
-  const panel = useEstado((s) => s.painel)
+  const panel = useAppState((s) => s.painel)
   const name = (id?: string) =>
     id ? (panel?.agentes.find((a) => a.id === id)?.nome ?? t('settings.localServer.anAgent')) : ''
   if (!e.atividade.length) return <p className="discreto">{t('settings.localServer.activity.empty')}</p>
@@ -44,7 +44,7 @@ export function Activity({ e }: { e: ComputerState }) {
 export function OApp({ e, pc }: { e: ComputerState; pc: Bridge }) {
   const { t } = useT()
   const [msg, setMsg] = useState('')
-  const panel = useEstado((s) => s.painel)
+  const panel = useAppState((s) => s.painel)
   const wsId = panel?.workspace.id
   const undone = e.atualizacao.desfeita
   useReportUpdateRollback(Boolean(wsId && shouldNotify(undone)), () => {

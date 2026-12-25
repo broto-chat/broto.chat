@@ -7,7 +7,7 @@ const { Decision, Preview } = await import('./Preview')
 if (before === undefined) delete browser.window
 else browser.window = before
 
-const request = (id: string, versao = 1) => ({ id, versao, ferramenta: 'cofre_pedir' })
+const request = (id: string, version = 1) => ({ id, versao: version, ferramenta: 'cofre_pedir' })
 
 describe('decision in the inbox preview', () => {
   test('each request gets its own form', () => {
@@ -22,9 +22,9 @@ describe('decision in the inbox preview', () => {
 
 describe('switching between two questions', () => {
   const nothing = () => {}
-  const preview = (chave: string, titulo = 'Which one?') =>
+  const preview = (key: string, title = 'Which one?') =>
     Preview({
-      item: { chave, titulo } as Parameters<typeof Preview>[0]['item'],
+      item: { chave: key, titulo: title } as Parameters<typeof Preview>[0]['item'],
       selecionando: false,
       abre: nothing,
       arquiva: nothing,

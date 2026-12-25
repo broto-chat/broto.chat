@@ -1,7 +1,7 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { NewRoutine } from '../../common/NewRoutine'
 import { Broto } from '../../primitives/Broto'
@@ -18,7 +18,7 @@ export function AgentRoutines({
   readOnly: boolean
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [fresh, setNew] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
   const suggestions: { nome: Key; quando: Key; cron: string; texto: Key }[] = [
     {

@@ -19,7 +19,7 @@ import { personLanguage, translateInLanguage } from '../http/language'
 import type { Log } from '../observability'
 import { isFromApp, sendPushApp } from '../pushApp'
 import { visibleDelivery } from '../visibleNotice'
-import { type Inscricao, type PushNotice, sendPush, vapidKeys } from '../webpush'
+import { type PushNotice, type Subscription, sendPush, vapidKeys } from '../webpush'
 
 type Translate = (text: string, fields?: Fields) => string
 
@@ -92,12 +92,12 @@ export function createNoticesOutsideApp({
         `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
     } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent') {
       const agentEntry = db.agent(a.mensagem.autorId ?? '')
-      const citado = db
+      const cited = db
         .members(wsId)
         .find((m) => new RegExp(`@${m.nome.split(' ')[0]}\\b`, 'iu').test(a.mensagem.texto))
-      if (citado) {
+      if (cited) {
         type = 'mencoes'
-        only = citado.id
+        only = cited.id
         path = `/w/${wsId}/c/${a.conversaId}`
         subject = (t) => t('{agent} mentioned you', { agent: agentEntry?.nome ?? t('An agent') })
         text = () => `${a.mensagem.texto.slice(0, 2000)}\n\n${cfg.PUBLIC_URL}/w/${wsId}/c/${a.conversaId}`
@@ -134,7 +134,7 @@ export function createNoticesOutsideApp({
         ).catch((e) => log.error('push', { erro: describeError(e) }))
     }
   }
-  const push = async (devices: Inscricao[], notice: PushNotice, language: WorkspaceLanguage) => {
+  const push = async (devices: Subscription[], notice: PushNotice, language: WorkspaceLanguage) => {
     const fromApp = devices.filter((i) => isFromApp(i.endpoint)).map((i) => i.endpoint)
     let sent = 0
     if (fromApp.length) {

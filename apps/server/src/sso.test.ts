@@ -447,9 +447,9 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     // agora o SSO entra na conta da Rita
     const b = await start()
     next = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: b.nonce }
-    const entrou = await rollback(b.state, b.preso)
-    expect(entrou.headers.get('location')).toContain(`/w/${ws}`)
-    const cookie = (entrou.headers.get('set-cookie') ?? '').match(/broto_sessao=[^;]+/)?.[0] ?? ''
+    const entered = await rollback(b.state, b.preso)
+    expect(entered.headers.get('location')).toContain(`/w/${ws}`)
+    const cookie = (entered.headers.get('set-cookie') ?? '').match(/broto_sessao=[^;]+/)?.[0] ?? ''
     const panel = await app.app.request(`/api/w/${ws}`, { headers: { cookie } })
     expect(((await panel.json()) as Json).cargo).toBe('owner')
     // a ligação é deste workspace: o SSO do Mal com o mesmo sujeito não serve

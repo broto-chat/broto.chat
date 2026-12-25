@@ -10,15 +10,15 @@ const owner = db.createPerson('rita@teach.com', 'Rita', 'x')
 const member = db.createPerson('bia@teach.com', 'Bia', 'x')
 const ws = db.createWorkspace('Time', owner.id)
 db.addMember(ws.id, member.id, 'member')
-const agent = (nome: string, acessos: Record<string, 'escrever' | 'nenhum'>) =>
+const agent = (name: string, accesses: Record<string, 'escrever' | 'nenhum'>) =>
   db.createAgent(ws.id, {
-    nome,
+    nome: name,
     funcao: '',
     cor: 'ouro',
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos,
+    acessos: accesses,
     responsavelId: owner.id,
   })
 const managing = agent('Gil', { gestao: 'escrever' })
@@ -39,7 +39,7 @@ const run = (tools: typeof memoryTools, name: string, who: typeof managing, pers
       args as Record<string, unknown>,
     )
 
-const skill = (nome: string) => ({ nome, titulo: nome, instrucao: 'passos' })
+const skill = (name: string) => ({ nome: name, titulo: name, instrucao: 'passos' })
 
 test('a member does not change what a managing agent reads or runs through its tools', async () => {
   const note = { texto: 'relatorio em tabela' }

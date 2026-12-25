@@ -25,14 +25,14 @@ function prepare(brain: 'claude-code' | 'codex', attempt: (call: Call, n: number
   const seen: string[] = []
   const done: string[] = []
   const stuck = Promise.withResolvers<string>()
-  const write = (nome: string, run: (text: string) => Promise<string>): Tool => ({
-    nome,
+  const write = (name: string, run: (text: string) => Promise<string>): Tool => ({
+    nome: name,
     grupo: 'app:con1',
     nivel: 'escrever',
-    descricao: nome,
+    descricao: name,
     parametros: { type: 'object', properties: { text: { type: 'string' } } },
     risco: () => 'low',
-    titulo: () => nome,
+    titulo: () => name,
     executa: (_c, a) => run(String(a.text)),
   })
   let engine: Engine
@@ -41,8 +41,8 @@ function prepare(brain: 'claude-code' | 'codex', attempt: (call: Call, n: number
       seen.push(cliRequest(pd.turnos))
       const bridge = engine.bridge(pd.ponte?.token ?? '')
       if (!bridge) throw new Error('no bridge')
-      const texto = await attempt((name, a) => bridge.chama(name, a), seen.length)
-      return { texto, chamadas: [], uso: { entrada: 1, saida: 1 } }
+      const text = await attempt((name, a) => bridge.chama(name, a), seen.length)
+      return { texto: text, chamadas: [], uso: { entrada: 1, saida: 1 } }
     },
   }
   engine = new Engine({

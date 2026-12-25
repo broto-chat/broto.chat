@@ -14,7 +14,7 @@ import { useScrollUntil } from '../../hooks/dom'
 import { Label, type Role } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
-const SINAIS: Record<SkillSignal, { papel: Role; icone: string }> = {
+const SIGNALS: Record<SkillSignal, { papel: Role; icone: string }> = {
   download_and_run: { papel: 'risco', icone: 'aviso' },
   install: { papel: 'atencao', icone: 'download' },
   network: { papel: 'neutro', icone: 'globo' },
@@ -55,7 +55,7 @@ export function SkillReading({
       {open && (
         <div className="habilidade-leitura" ref={root}>
           {arquivos.map((a) => (
-            <Arquivo
+            <FileEntry
               key={a.caminho}
               arquivo={a}
               linhas={linhas.filter((l) => l.caminho === a.caminho)}
@@ -74,17 +74,17 @@ function SkillRequestList({ pede, linhas, goTo }: SkillRequests & { goTo: (to: J
   if (!pede.length) return null
   return (
     <div className="habilidade-pedidos">
-      {pede.map((sinal) => {
-        const onde = linhas.find((l) => l.sinal === sinal)
+      {pede.map((signal) => {
+        const where = linhas.find((l) => l.sinal === signal)
         const label = (
-          <Label key={sinal} papel={SINAIS[sinal].papel} icone={SINAIS[sinal].icone}>
-            {t(`library.asks.${sinal}`)}
-            {onde && ` · ${onde.caminho}:${onde.linha}`}
+          <Label key={signal} papel={SIGNALS[signal].papel} icone={SIGNALS[signal].icone}>
+            {t(`library.asks.${signal}`)}
+            {where && ` · ${where.caminho}:${where.linha}`}
           </Label>
         )
-        if (!onde) return label
+        if (!where) return label
         return (
-          <button key={sinal} type="button" onClick={() => goTo({ path: onde.caminho, line: onde.linha })}>
+          <button key={signal} type="button" onClick={() => goTo({ path: where.caminho, line: where.linha })}>
             {label}
           </button>
         )
@@ -93,7 +93,7 @@ function SkillRequestList({ pede, linhas, goTo }: SkillRequests & { goTo: (to: J
   )
 }
 
-function Arquivo({
+function FileEntry({
   arquivo,
   linhas,
   open,
@@ -105,9 +105,9 @@ function Arquivo({
   toggle: () => void
 }) {
   const { t } = useT()
-  const pedidos = new Map<number, SkillSignal[]>()
+  const requests = new Map<number, SkillSignal[]>()
   for (const l of linhas)
-    for (let n = l.linha; n <= l.ate; n++) pedidos.set(n, [...(pedidos.get(n) ?? []), l.sinal])
+    for (let n = l.linha; n <= l.ate; n++) requests.set(n, [...(requests.get(n) ?? []), l.sinal])
   return (
     <section data-file={arquivo.caminho}>
       <h4>
@@ -115,7 +115,7 @@ function Arquivo({
           <Icon nome={open ? 'baixo' : 'direita'} tamanho={14} />
           <span>{arquivo.caminho}</span>
           {[...new Set(linhas.map((l) => l.sinal))].map((s) => (
-            <Label key={s} papel={SINAIS[s].papel} icone={SINAIS[s].icone}>
+            <Label key={s} papel={SIGNALS[s].papel} icone={SIGNALS[s].icone}>
               {t(`library.asks.${s}`)}
             </Label>
           ))}
@@ -123,13 +123,13 @@ function Arquivo({
       </h4>
       {open && (
         <pre>
-          {arquivo.conteudo.split('\n').map((texto, i) => {
-            const sinais = pedidos.get(i + 1)
-            if (!sinais) return <span key={i}>{`${texto}\n`}</span>
+          {arquivo.conteudo.split('\n').map((text, i) => {
+            const signals = requests.get(i + 1)
+            if (!signals) return <span key={i}>{`${text}\n`}</span>
             return (
               <mark key={i} data-line={i + 1}>
-                {texto}
-                <small>{sinais.map((s) => t(`library.asks.${s}`)).join(', ')}</small>
+                {text}
+                <small>{signals.map((s) => t(`library.asks.${s}`)).join(', ')}</small>
                 {'\n'}
               </mark>
             )

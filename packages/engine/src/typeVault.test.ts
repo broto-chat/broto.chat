@@ -33,18 +33,18 @@ function prepare(
   const seen: RequestRecord[] = []
   let i = 0
   const provider: Provider = {
-    async responde(pedido: RequestRecord): Promise<ResponseRecord> {
-      seen.push(pedido)
+    async responde(ask: RequestRecord): Promise<ResponseRecord> {
+      seen.push(ask)
       const c = calls[i++]
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => true,
-    assumidaPor: () => null,
+    enabled: () => true,
+    assumedBy: () => null,
     wait: async () => {},
-    async pede<T>(_m: Id, o: Order) {
+    async request<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'pagina')
         return {
@@ -204,7 +204,7 @@ describe('cofre_digitar', () => {
     ])
     const waits: Id[] = []
     Object.assign(central, {
-      ligada: () => false,
+      enabled: () => false,
       async wait(id: Id) {
         waits.push(id)
       },

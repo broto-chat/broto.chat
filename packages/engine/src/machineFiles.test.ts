@@ -19,12 +19,12 @@ function scene(enabled = true, old = false) {
   const inMachine = new Map<string, Buffer>([['projeto/README.md', Buffer.from('# Projeto')]])
   const orders: Record<string, unknown>[] = []
   const central = {
-    ligada: () => enabled,
-    assumidaPor: () => null,
+    enabled: () => enabled,
+    assumedBy: () => null,
     async wait() {
       if (!enabled) throw new Error('your machine is off right now')
     },
-    async pede(_id: string, o: Record<string, unknown>) {
+    async request(_id: string, o: Record<string, unknown>) {
       orders.push(o)
       const c = String(o.caminho)
       if (o.acao === 'listar') return { itens: [{ nome: 'projeto', pasta: true }] }

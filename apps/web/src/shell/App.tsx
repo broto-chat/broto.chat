@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../client/api'
 import { go, matches, usePath } from '../client/route'
-import { change, useEstado } from '../client/store'
+import { change, useAppState } from '../client/store'
 import { exitFromAccount } from '../common/exit'
 import { useT } from '../common/i18n'
 import { renewNotices } from '../common/noticeSession'
@@ -19,7 +19,7 @@ import { Shell } from './Shell'
 import { SignIn } from './SignIn'
 
 const useStoreHat = (agentId: string | undefined) =>
-  useEstado((e) => (agentId ? e.painel?.agentes.find((a) => a.id === agentId)?.chapeu : undefined))
+  useAppState((e) => (agentId ? e.painel?.agentes.find((a) => a.id === agentId)?.chapeu : undefined))
 
 export function App() {
   return (
@@ -34,8 +34,8 @@ export function App() {
 function Content() {
   const { t } = useT()
   const path = usePath()
-  const account = useEstado((e) => e.conta)
-  const panel = useEstado((e) => e.painel)
+  const account = useAppState((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [tentando, setTentando] = useState(false)

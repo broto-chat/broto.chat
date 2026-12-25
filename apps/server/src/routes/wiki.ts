@@ -139,14 +139,14 @@ export function wikiRoutes({ w, db, avisa, exige, notasDoEscopo }: RouteContext)
       }),
     )
     let created = 0
-    let atualizadas = 0
-    const recusadas: { caminho: string; motivo: string }[] = []
+    let updated = 0
+    const declined: { caminho: string; motivo: string }[] = []
     for (const a of b.arquivos) {
       if (!/\.md$/i.test(a.caminho)) continue
       const n = ofMarkdown(a.caminho, a.conteudo, ws.ajustes.cerebro)
       const reasons = checkSensitive(`${n.titulo}\n${n.resumo}\n${n.corpo}`, ws.ajustes.cerebro.nuncaGuardar)
       if (reasons.length) {
-        recusadas.push({ caminho: a.caminho, motivo: reasons.join('; ') })
+        declined.push({ caminho: a.caminho, motivo: reasons.join('; ') })
         continue
       }
       const exist = db.pageBySlug(ws.id, n.slug)
@@ -160,7 +160,7 @@ export function wikiRoutes({ w, db, avisa, exige, notasDoEscopo }: RouteContext)
       }
       if (exist) {
         db.updatePage(exist.id, { ...data, editorTipo: 'person', editorId: p.id })
-        atualizadas++
+        updated++
       } else {
         db.createPage({ workspaceId: ws.id, slug: n.slug, ...data, autorTipo: 'person', autorId: p.id })
         created++
@@ -171,11 +171,11 @@ export function wikiRoutes({ w, db, avisa, exige, notasDoEscopo }: RouteContext)
       tipo: 'cerebro.importado',
       atorTipo: 'person',
       atorId: p.id,
-      resumo: `Imported ${created + atualizadas} notes into the brain`,
-      dados: { criadas: created, atualizadas, recusadas: recusadas.length },
+      resumo: `Imported ${created + updated} notes into the brain`,
+      dados: { criadas: created, atualizadas: updated, recusadas: declined.length },
     })
     for (const n of db.pages(ws.id)) avisa(ws.id, { tipo: 'pagina', pagina: n })
-    return c.json({ criadas: created, atualizadas, recusadas })
+    return c.json({ criadas: created, atualizadas: updated, recusadas: declined })
   })
 
   w.get('/wiki/:id', (c) => c.json(ofWs(db.page(c.req.param('id')), c.get('workspace'))))

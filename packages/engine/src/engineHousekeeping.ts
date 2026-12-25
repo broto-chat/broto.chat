@@ -549,8 +549,8 @@ export class Housekeeping {
             }`,
         )
       const shared = Math.max(...measures.map((m) => m.compartilhadaKb))
-      const pct = Math.round((recent.livreKb / recent.totalKb) * 100)
-      const reason = `the disk of ${name} has ${readableSpace(recent.livreKb)} free (${pct}%)`
+      const percent = Math.round((recent.livreKb / recent.totalKb) * 100)
+      const reason = `the disk of ${name} has ${readableSpace(recent.livreKb)} free (${percent}%)`
       const a = this.openOrFollow(ws, key, { tipo: 'tight_disk', agenteId: null, motivo: reason })
       this.notice(
         ws,
@@ -563,7 +563,7 @@ export class Housekeeping {
               : machine
                 ? 'housekeeping.disk.free'
                 : 'housekeeping.disk.freeUnnamed',
-            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct },
+            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct: percent },
           ),
           t('housekeeping.disk.larger', {
             lista: [

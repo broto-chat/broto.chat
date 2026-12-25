@@ -290,9 +290,9 @@ describe('esperar em vez de falhar', () => {
     const provider = script([speech('estou aqui')])
     let enabled = false
     const machines = {
-      ligada: () => enabled,
-      pede: async <T>() => ({}) as T,
-      assumidaPor: () => null,
+      enabled: () => enabled,
+      request: async <T>() => ({}) as T,
+      assumedBy: () => null,
       wait: async () => {},
     }
     const { db, w, p, motor, agente, conversa } = scene(provider, { maquinas: machines })

@@ -256,7 +256,7 @@ async function runWithoutBrake(
     const m = ctx.maquina
     await onAir(m, { sinal: ctx.sinal })
     const t0 = Date.now()
-    const r = await m.central.pede<ExecResponse>(
+    const r = await m.central.request<ExecResponse>(
       m.id,
       {
         tipo: 'exec',
@@ -378,7 +378,7 @@ export function filesOf(ctx: Context) {
   const request = async <T>(order: { acao: string; caminho: string; base64?: string }) => {
     await onAir(m, { sinal: ctx.sinal })
     inside(ctx.pasta, order.caminho)
-    return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, 60_000)
+    return m.central.request<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, 60_000)
   }
   return {
     async listar(path: string) {
@@ -408,7 +408,7 @@ export async function onAir(
   { sinal, semEsperar = false }: { sinal?: AbortSignal; semEsperar?: boolean } = {},
 ) {
   if (!semEsperar) return m.central.wait(m.id, sinal)
-  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+  if (!m.central.enabled(m.id)) throw new Error('your machine is off right now')
 }
 
 export const conversation = (ctx: Context) =>
@@ -421,7 +421,7 @@ export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
   await onAir(m, { sinal: ctx.sinal, semEsperar })
-  const who = m.central.assumidaPor(m.id, ctx.agente.id)
+  const who = m.central.assumedBy(m.id, ctx.agente.id)
   if (who) {
     const name = ctx.db.person(who)?.nome ?? 'a person'
     throw new Error(
@@ -445,7 +445,7 @@ export async function photo(ctx: Context, text: string): Promise<Output> {
   }
   await Bun.sleep(400)
   const askedAt = Date.now()
-  const t = await m.central.pede<ScreenResponse>(
+  const t = await m.central.request<ScreenResponse>(
     m.id,
     { tipo: 'tela', agente: ctx.agente.id, ...conversation(ctx) },
     30_000,
@@ -506,7 +506,7 @@ type PageAction =
 export async function inPage(ctx: Context, a: PageAction) {
   const m = await freeMachine(ctx)
   try {
-    const r = await m.central.pede<PageResponse>(
+    const r = await m.central.request<PageResponse>(
       m.id,
       {
         tipo: 'pagina',

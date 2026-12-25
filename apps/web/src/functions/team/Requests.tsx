@@ -1,7 +1,7 @@
 import { type Delegation, OPEN_DELEGATION } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { DelegationCard } from '../../common/Delegation'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
@@ -12,8 +12,8 @@ import { Choice } from '../../primitives/Choice'
 
 export function Requests() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [list, setList] = useState<Delegation[] | null>(null)
   const [filter, setFilter] = useState<'abertos' | 'problemas' | 'todos'>('abertos')
   const [agent, setAgent] = useState('')

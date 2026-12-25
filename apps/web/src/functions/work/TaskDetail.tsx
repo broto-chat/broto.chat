@@ -2,7 +2,7 @@ import type { Task, TaskState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useEvent } from '../../hooks/event'
 import { Broto } from '../../primitives/Broto'
@@ -27,10 +27,10 @@ export function TaskDetail({
   fecha: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const members = useEstado((e) => e.painel?.membros) ?? []
-  const eu = useEstado((e) => e.conta?.pessoa?.id)
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const members = useAppState((e) => e.painel?.membros) ?? []
+  const eu = useAppState((e) => e.conta?.pessoa?.id)
   const [comment, setComment] = useState('')
   const [description, setDescription] = useState<string | null>(null)
   useEvent('janela', 'keydown', (e) => {

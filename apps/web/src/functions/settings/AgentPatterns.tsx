@@ -1,7 +1,7 @@
 import { modeName, pastedException } from '@broto/types'
 import { useId, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { Button, Interruptor, Segmented } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
@@ -12,7 +12,7 @@ import { useAdjustWorkspace } from './adjustWorkspace'
 
 export function AgentPatterns() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [error, setError] = useState('')
   const adjust = useAdjustWorkspace(setError)
   if (!panel) return null

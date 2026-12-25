@@ -187,7 +187,8 @@ describe('team and governance', () => {
       .agente
     await owner('POST', `/api/w/${ws}/agents`, { nome: 'Teste', funcao: 'QA' })
     const room = (await owner('POST', `/api/w/${ws}/conversations`, { nome: 'compound' })).dados
-    const say = (texto: string) => caio('POST', `/api/w/${ws}/conversations/${room.id}/messages`, { texto })
+    const say = (text: string) =>
+      caio('POST', `/api/w/${ws}/conversations/${room.id}/messages`, { texto: text })
     const added = () =>
       database
         .participants(room.id)

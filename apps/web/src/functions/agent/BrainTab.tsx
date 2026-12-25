@@ -2,7 +2,7 @@ import type { Agent as Ag, AiAccount, Provider } from '@broto/types'
 import { useState } from 'react'
 import { api, type Providers } from '../../client/api'
 import type { ProvidersWithCodex } from '../../client/codex'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { useLoad } from '../../hooks/load'
@@ -13,8 +13,8 @@ import { Save, useSave } from './common'
 
 export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const providers = useEstado((e) => e.painel?.provedores)
+  const ws = useAppState((e) => e.ws) as string
+  const providers = useAppState((e) => e.painel?.provedores)
   const [provider, setProvider] = useState<Providers | null>(null)
   const [accounts, setAccounts] = useState<AiAccount[]>([])
   const { salva, estado } = useSave(agente)
@@ -239,7 +239,7 @@ function SpentLimit({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
 
 function Main({ agente }: { agente: Ag }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   if (!panel) return null
   const ws = panel.workspace
   const is = ws.ajustes.principalId === agente.id

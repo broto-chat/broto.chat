@@ -1,7 +1,7 @@
 import type { Approval } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { t, useT } from '../../common/i18n'
 import { useFocus } from '../../hooks/dom'
 import { messageHour } from '../../primitives/base'
@@ -17,8 +17,8 @@ function titleOf(approval: Approval) {
 }
 
 export function CartaoAprovacao({ ap }: { ap: Approval }) {
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws)
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws)
   const { t } = useT()
   const conversation = ap.conversaId
   return (

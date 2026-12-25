@@ -1,7 +1,7 @@
 import type { Agent } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { LiveScreen } from '../../common/LiveScreen'
 import { agentMachine, MachineState } from '../../common/machines'
@@ -16,10 +16,10 @@ import { UsoDaTela } from './ScreenUsage'
 
 export function AgentComputer({ agente }: { agente: Agent }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
-  const machineId = useEstado((e) => agentMachine(agente, e.painel?.workspace))
-  const screen = useEstado((e) => (machineId ? e.telas[`${machineId}:${agente.id}`] : undefined))
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
+  const machineId = useAppState((e) => agentMachine(agente, e.painel?.workspace))
+  const screen = useAppState((e) => (machineId ? e.telas[`${machineId}:${agente.id}`] : undefined))
   const [mode, setMode] = useState<'nada' | 'assistir' | 'assumir'>('assistir')
   const [notice, setNotice] = useState('')
   const [large, setLarge] = useState(false)
@@ -216,8 +216,8 @@ async function hasContent(image: HTMLImageElement) {
 
 export function ScreenThumbnail({ agente, abre }: { agente: Agent; abre: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const m = useEstado((e) =>
+  const ws = useAppState((e) => e.ws) as string
+  const m = useAppState((e) =>
     e.painel?.maquinas.find((x) => x.id === agentMachine(agente, e.painel?.workspace)),
   )
   const inbox = useRef<HTMLButtonElement>(null)

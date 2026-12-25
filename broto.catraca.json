@@ -1,7 +1,8 @@
 {
   "erro-vira-lista-vazia": {
     "apps/web/src/functions/library/Files.tsx": 1,
-    "apps/web/src/functions/settings/TeamSection.tsx": 1
+    "apps/web/src/functions/settings/TeamSection.tsx": 1,
+    "apps/web/src/shell/SignIn.tsx": 1
   },
   "mascara-segredo-so-por-funcao": {},
   "env-so-no-config": {

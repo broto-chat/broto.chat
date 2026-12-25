@@ -871,7 +871,7 @@
       "groupIds": {}
     },
     "tools-tasks": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "criar_tarefa": "create_task",
@@ -896,7 +896,7 @@
       }
     },
     "tools-conversations": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "buscar_na_conversa": "search_conversation",
@@ -913,7 +913,7 @@
       }
     },
     "tools-memory": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "memorizar": "memorize",
@@ -922,12 +922,11 @@
         "salvar_habilidade": "save_skill"
       },
       "groupIds": {
-        "memoria": "memory",
-        "habilidades": "skills"
+        "memoria": "memory"
       }
     },
     "tools-computer": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "tela_ver": "screen_view",

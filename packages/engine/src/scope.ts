@@ -19,7 +19,7 @@ function tickedAccess(agent: EngineAgent, group: string, mainId: Id | null): Acc
 }
 
 export function engineAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
-  if (group === 'computador' && !agent.maquinaId) return 'none'
+  if (group === 'computer' && !agent.maquinaId) return 'none'
   return tickedAccess(agent, group, mainId)
 }
 

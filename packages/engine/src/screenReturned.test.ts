@@ -21,8 +21,8 @@ const call = (name: string, args: Record<string, unknown> = {}): Call => ({
   nome: name,
   argumentos: args,
 })
-const read = () => call('navegador_ler')
-const click = () => call('navegador_clicar', { alvo: 'Send' })
+const read = () => call('browser_read')
+const click = () => call('browser_click', { alvo: 'Send' })
 
 function prepare(brain: 'demo' | 'claude-code' = 'demo') {
   const dataDir = temporaryFolder('broto-screen-returned-')
@@ -80,7 +80,7 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
       instrucoes: '',
       provedor: brain,
       modelo: 'demo',
-      acessos: { conversas: 'write', computador: 'write', cofre: 'read' },
+      acessos: { conversations: 'write', computer: 'write', cofre: 'read' },
       responsavelId: p.id,
     })
   const teo = agent('Teo')
@@ -175,7 +175,7 @@ describe('screen handed back', () => {
       () => [read()],
       async () => {
         await handBack()
-        return [click(), read(), click(), call('tela_clicar', { x: 1, y: 1 })]
+        return [click(), read(), click(), call('screen_click', { x: 1, y: 1 })]
       },
     )
     expect(done('clicar')).toBe(0)
@@ -183,16 +183,16 @@ describe('screen handed back', () => {
   })
 
   test.each([
-    call('tela_clicar', { x: 1, y: 1 }),
-    call('tela_digitar', { texto: 'hi' }),
-    call('tela_tecla', { teclas: 'Return' }),
-    call('tela_rolar', { direcao: 'baixo' }),
-    call('navegador_preencher', { alvo: 'Name', texto: 'Ana', enviar: true }),
+    call('screen_click', { x: 1, y: 1 }),
+    call('screen_type', { texto: 'hi' }),
+    call('screen_key', { teclas: 'Return' }),
+    call('screen_scroll', { direcao: 'baixo' }),
+    call('browser_fill', { alvo: 'Name', texto: 'Ana', enviar: true }),
     call('cofre_digitar', { nome: 'shop', campo: 'senha', campo_da_pagina: 'Password' }),
   ])('$nome does not run on top of what was seen before', async (action) => {
     const { run, handBack, done, orders } = prepare()
     await run(
-      () => [call('tela_ver')],
+      () => [call('screen_view')],
       async () => {
         await handBack()
         return [action]
@@ -278,15 +278,15 @@ describe('screen handed back, through the tool bridge', () => {
     let code: string | undefined
     let blockedClicks = -1
     await run(async (bridge) => {
-      await bridge?.chama('navegador_ler', {})
+      await bridge?.chama('browser_read', {})
       await handBack()
-      const read = await bridge?.chama('navegador_ler', {})
-      const blocked = await bridge?.chama('navegador_clicar', clickArgs)
+      const read = await bridge?.chama('browser_read', {})
+      const blocked = await bridge?.chama('browser_click', clickArgs)
       blockedClicks = done('clicar')
       code = blocked && codeIn(blocked)
       expect(read && codeIn(read)).toBe(code)
-      await bridge?.chama('navegador_clicar', { ...clickArgs, releitura: code })
-      await bridge?.chama('navegador_clicar', clickArgs)
+      await bridge?.chama('browser_click', { ...clickArgs, releitura: code })
+      await bridge?.chama('browser_click', clickArgs)
       return []
     })
     expect(code).toBeDefined()
@@ -299,8 +299,7 @@ describe('screen handed back, through the tool bridge', () => {
     const answers: string[] = []
     await run(async (bridge) => {
       await handBack()
-      for (let i = 0; i < 2; i++)
-        answers.push((await bridge?.chama('navegador_clicar', clickArgs))?.texto ?? '')
+      for (let i = 0; i < 2; i++) answers.push((await bridge?.chama('browser_click', clickArgs))?.texto ?? '')
       return []
     })
     expect(done('clicar')).toBe(0)
@@ -311,8 +310,8 @@ describe('screen handed back, through the tool bridge', () => {
     const { run, handBack, orders } = prepare('claude-code')
     await run(async (bridge) => {
       await handBack()
-      await bridge?.chama('navegador_abrir', { url: 'https://93.184.216.34' })
-      await bridge?.chama('navegador_reiniciar', {})
+      await bridge?.chama('browser_open', { url: 'https://93.184.216.34' })
+      await bridge?.chama('browser_restart', {})
       return []
     })
     expect(orders.filter((o) => o.tipo === 'navegador' || o.tipo === 'navegador-fecha')).toHaveLength(0)
@@ -322,9 +321,9 @@ describe('screen handed back, through the tool bridge', () => {
     const { run, handBack, done } = prepare('claude-code')
     await run(async (bridge) => {
       await handBack()
-      const first = await bridge?.chama('navegador_ler', {})
+      const first = await bridge?.chama('browser_read', {})
       await handBack()
-      await bridge?.chama('navegador_clicar', { ...clickArgs, releitura: first && codeIn(first) })
+      await bridge?.chama('browser_click', { ...clickArgs, releitura: first && codeIn(first) })
       return []
     })
     expect(done('clicar')).toBe(0)

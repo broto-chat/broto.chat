@@ -61,7 +61,7 @@ function prepare(
       instrucoes: '',
       provedor: o.provedor ?? 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'write' },
+      acessos: { conversations: 'write' },
       responsavelId: p.id,
     })
   const [max, rui, lia] = [agentEntry('Max'), agentEntry('Rui'), agentEntry('Lia')]

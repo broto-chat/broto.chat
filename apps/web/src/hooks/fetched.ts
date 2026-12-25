@@ -24,6 +24,8 @@ export function useFetched<T>(
   )
   const current = result.key === key ? result : null
   return {
+    change: (next: (data: T) => T) =>
+      setResult((r) => (r.data === undefined ? r : { ...r, data: next(r.data) })),
     data: current?.data,
     failed: current?.failed ?? false,
     retry: () => {

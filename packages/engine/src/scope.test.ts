@@ -21,17 +21,17 @@ describe('conversation scope in the engine', () => {
   })
 
   test('without a machine there is no screen or browser', () => {
-    const e = engineScope(agent({ computador: 'write' }, null), null, {})
-    expect(e.pode.map((i) => i.grupo)).not.toContain('computador')
-    expect(applyReductions(agent({ computador: 'write' }, null), null, {}).acessos.computador).toBe('none')
+    const e = engineScope(agent({ computer: 'write' }, null), null, {})
+    expect(e.pode.map((i) => i.grupo)).not.toContain('computer')
+    expect(applyReductions(agent({ computer: 'write' }, null), null, {}).acessos.computer).toBe('none')
   })
 
   test('without a machine the scope says why', () => {
     const reason = (accesses: Record<string, Access>, machineId: string | null) =>
-      engineScope(agent(accesses, machineId), null, {}).naoPode.find((i) => i.grupo === 'computador')?.motivo
-    expect(reason({ computador: 'write' }, null)).toBe('sem-maquina')
-    expect(reason({ computador: 'none' }, null)).toBe('desligado-no-agente')
-    expect(reason({ computador: 'write' }, 'm1')).toBeUndefined()
+      engineScope(agent(accesses, machineId), null, {}).naoPode.find((i) => i.grupo === 'computer')?.motivo
+    expect(reason({ computer: 'write' }, null)).toBe('sem-maquina')
+    expect(reason({ computer: 'none' }, null)).toBe('desligado-no-agente')
+    expect(reason({ computer: 'write' }, 'm1')).toBeUndefined()
   })
 
   test('management: only the main one has it without ticking', () => {

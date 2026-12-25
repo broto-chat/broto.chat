@@ -93,7 +93,7 @@ export function approvalsRoutes({
       motor.decide(approval.id, b.decisao, c.get('pessoa').id, b.onde, { metodo: b.metodo, versao: b.versao })
       throw new RequestError(409, 'That request changed. Open it again to decide.')
     }
-    if (approval.ferramenta === 'perguntar' && b.decisao === 'approved') {
+    if (approval.ferramenta === 'ask' && b.decisao === 'approved') {
       if (approval.estado !== 'pending')
         throw new RequestError(409, 'That question has already been answered.')
       if (!b.resposta) throw new RequestError(400, 'Pick an option or write the answer.')
@@ -103,7 +103,7 @@ export function approvalsRoutes({
         throw new RequestError(400, 'Pick one of the options.')
       db.replyApproval(approval.id, b.resposta)
     }
-    if (approval.ferramenta === 'pedir_ajuda_na_tela' && b.decisao === 'approved') {
+    if (approval.ferramenta === 'ask_help_on_screen' && b.decisao === 'approved') {
       if (approval.estado !== 'pending')
         throw new RequestError(409, 'That request has already been answered.')
       db.replyApproval(approval.id, b.resposta ?? 'feito')

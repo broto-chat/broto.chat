@@ -35,25 +35,24 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('deliver')) return r(t('demo.entregue'))
         if (names.includes('run_command'))
           return r(t('demo.rodou', { saida: res[0]?.conteudo.slice(0, 400) ?? '' }))
-        if (names.includes('criar_tarefa')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('agendar_retorno'))
+        if (names.includes('create_task')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('schedule_return'))
           return r(t('demo.retorno', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('memorizar')) return r(t('demo.memorizou'))
-        if (names.includes('navegador_abrir')) return r(t('demo.abriuNavegador'))
+        if (names.includes('memorize')) return r(t('demo.memorizou'))
+        if (names.includes('browser_open')) return r(t('demo.abriuNavegador'))
         if (names.includes('cofre_pedir'))
           return r(
             res[0]?.erro ? t('demo.cofreRecusado') : t('demo.cofreOk', { conteudo: res[0]?.conteudo ?? '' }),
           )
-        if (names.includes('navegador_ler'))
+        if (names.includes('browser_read'))
           return r(t('demo.leuPagina', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('tela_ver')) return r(t('demo.olhouTela'))
+        if (names.includes('screen_view')) return r(t('demo.olhouTela'))
         if (names.includes('write_note')) return r(t('demo.nota', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('search_brain') || names.includes('read_note'))
           return r(t('demo.cerebro', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('chamar_agente'))
+        if (names.includes('call_agent'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('salvar_habilidade'))
-          return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('save_skill')) return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('list_files')) return r(t('demo.pasta', { conteudo: res[0]?.conteudo ?? '' }))
         return r(t('demo.feito', { conteudo: res[0]?.conteudo.slice(0, 300) ?? '' }))
       }
@@ -73,13 +72,13 @@ export function demo(language?: WorkspaceLanguage): Provider {
         /\b(lembre que|lembra que|guarde que|memorize|anote que|prefiro|remember that|note that|i prefer)\b/.test(
           low,
         ) &&
-        has('memorizar')
+        has('memorize')
       ) {
         const fact = request.replace(
           /^.*?\b(lembre que|lembra que|guarde que|memorize( que)?|anote que|remember that|note that)\s*/i,
           '',
         )
-        return r('', [call('memorizar', { texto: fact.charAt(0).toUpperCase() + fact.slice(1) })])
+        return r('', [call('memorize', { texto: fact.charAt(0).toUpperCase() + fact.slice(1) })])
       }
       const firstLine = request.split('\n')[0] ?? ''
       const mark = Math.max(firstLine.indexOf('asked: ') + 7, firstLine.indexOf('pediu: ') + 7)
@@ -91,11 +90,11 @@ export function demo(language?: WorkspaceLanguage): Provider {
       if (
         delegate?.[1] &&
         delegate[2] &&
-        has('chamar_agente') &&
+        has('call_agent') &&
         !/\b(chave|senha|login|token|key|password)\b/.test(low)
       )
         return r('', [
-          call('chamar_agente', {
+          call('call_agent', {
             agente: delegate[1],
             pedido: delegate[2].trim(),
             contexto: `The person asked: ${request.slice(0, 300)}`,
@@ -105,9 +104,9 @@ export function demo(language?: WorkspaceLanguage): Provider {
       if (
         address &&
         /\b(abra|abre|abrir|entre|acesse|navegue|open|go to|visit|browse)\b/.test(low) &&
-        has('navegador_abrir')
+        has('browser_open')
       )
-        return r('', [call('navegador_abrir', { url: address })])
+        return r('', [call('browser_open', { url: address })])
       if (
         /\b(peça|pede|pedir|precisa d[ae]|ask for|request|need)\b.*\b(chave|senha|login|token|key|password)\b/.test(
           low,
@@ -128,14 +127,14 @@ export function demo(language?: WorkspaceLanguage): Provider {
       }
       if (
         /\b(leia|ler|resuma) (a|essa|esta) p[aá]gina\b|\b(read|summarize) (the|this) page\b/.test(low) &&
-        has('navegador_ler')
+        has('browser_read')
       )
-        return r('', [call('navegador_ler', {})])
+        return r('', [call('browser_read', {})])
       if (
         /\b(sua tela|olhe a tela|veja a tela|your screen|look at the screen)\b/.test(low) &&
-        has('tela_ver')
+        has('screen_view')
       )
-        return r('', [call('tela_ver', {})])
+        return r('', [call('screen_view', {})])
       if (
         /\b(documente|registre|coloque|escreva|anote|document|record|write|note)\b.*\b(wiki|c[ée]rebro|brain)\b/.test(
           low,
@@ -165,13 +164,10 @@ export function demo(language?: WorkspaceLanguage): Provider {
         const search = request.match(/(?:sobre|about) ([^?.!]+)/i)?.[1]?.trim() ?? request
         return r('', [call('search_brain', { consulta: search })])
       }
-      if (
-        /\b(salve (isso )?como habilidade|save (this )?as a skill)\b/.test(low) &&
-        has('salvar_habilidade')
-      ) {
+      if (/\b(salve (isso )?como habilidade|save (this )?as a skill)\b/.test(low) && has('save_skill')) {
         const name = request.match(/\/([a-z0-9-]+)/i)?.[1] ?? 'minha-habilidade'
         return r('', [
-          call('salvar_habilidade', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
+          call('save_skill', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
         ])
       }
       if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('run_command')) {
@@ -210,15 +206,15 @@ export function demo(language?: WorkspaceLanguage): Provider {
           }),
         ])
       }
-      if (/\b(tarefa|task)\b/.test(low) && has('criar_tarefa')) {
+      if (/\b(tarefa|task)\b/.test(low) && has('create_task')) {
         return r('', [
-          call('criar_tarefa', {
+          call('create_task', {
             titulo: request.replace(/^.*(?:tarefa|task)( para| for)?:?\s*/i, '').slice(0, 80) || request,
           }),
         ])
       }
-      if (/\b(lembre|retorno|volte|depois|remind|follow up|later)\b/.test(low) && has('agendar_retorno')) {
-        return r('', [call('agendar_retorno', { em_minutos: 60, motivo: request })])
+      if (/\b(lembre|retorno|volte|depois|remind|follow up|later)\b/.test(low) && has('schedule_return')) {
+        return r('', [call('schedule_return', { em_minutos: 60, motivo: request })])
       }
       if (/\b(pasta|arquivos|folder|files)\b/.test(low) && has('list_files')) {
         return r('', [call('list_files', {})])

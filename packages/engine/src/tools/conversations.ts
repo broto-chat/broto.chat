@@ -38,8 +38,8 @@ export const CONVERSATIONS_ORDER = 7
 
 export const conversationsTools: Tool[] = [
   {
-    nome: 'buscar_na_conversa',
-    grupo: 'conversas',
+    nome: 'search_conversation',
+    grupo: 'conversations',
     nivel: 'read',
     categoria: 'conhecimento',
     descricao:
@@ -62,8 +62,8 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'chamar_agente',
-    grupo: 'conversas',
+    nome: 'call_agent',
+    grupo: 'conversations',
     nivel: 'write',
     categoria: 'agentes',
     descricao:
@@ -107,14 +107,14 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'falar',
-    grupo: 'conversas',
+    nome: 'say',
+    grupo: 'conversations',
     nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Sends a message in a team channel (para: "#name") or to a person (para: their name), outside this conversation. ' +
       'In a channel, tag colleagues with @Name so they read and answer there. Use it to notify, agree or ask something of ' +
-      'whoever is not here; to ask for work and wait for the result, use chamar_agente. In this conversation, just answer.',
+      'whoever is not here; to ask for work and wait for the result, use call_agent. In this conversation, just answer.',
     parametros: obj(
       {
         para: str('"#channel" or the name of a person on the team'),
@@ -137,7 +137,7 @@ export const conversationsTools: Tool[] = [
       const colleague = placeAgentOf(ctx, target)
       if (colleague)
         throw new Error(
-          `${colleague.nome} is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente; to just notify, write in a channel tagging @${colleague.nome}.`,
+          `${colleague.nome} is an agent, not a person or channel. To ask for something and wait for the answer, use call_agent; to just notify, write in a channel tagging @${colleague.nome}.`,
         )
       let conversationId: Id
       let where: string
@@ -215,8 +215,8 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'avisar_agora',
-    grupo: 'conversas',
+    nome: 'notify_now',
+    grupo: 'conversations',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -251,8 +251,8 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'perguntar',
-    grupo: 'conversas',
+    nome: 'ask',
+    grupo: 'conversations',
     nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',
@@ -276,8 +276,8 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'reagir',
-    grupo: 'conversas',
+    nome: 'react',
+    grupo: 'conversations',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -318,15 +318,15 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'abrir_enquete',
-    grupo: 'conversas',
+    nome: 'open_poll',
+    grupo: 'conversations',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Opens a poll in your answer when a group needs to decide together (date, option, priority). Each ' +
       'person in the conversation votes; it closes at the deadline (default 24 h, up to 7 days) or when everyone voted, and the ' +
       'result comes back to you as a message. One per answer. For the decision of a single person, use ' +
-      'oferecer_escolhas.',
+      'offer_choices.',
     parametros: obj(
       {
         pergunta: str('the question, short'),
@@ -364,15 +364,15 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'oferecer_escolhas',
-    grupo: 'conversas',
+    nome: 'offer_choices',
+    grupo: 'conversations',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
       'When your answer ends by asking the person to choose between clear options, put the options in a card ' +
       'instead of a numbered list: they answer with a tap and the choice arrives as a message from them. It does not wait for the ' +
       'answer: afterwards, finish with a short line, without repeating the options. One per answer. Do not use it for an open ' +
-      'question, a secret or an approval; for a decision you need in the middle of the work, use perguntar.',
+      'question, a secret or an approval; for a decision you need in the middle of the work, use ask.',
     parametros: obj(
       {
         pergunta: str('the question, short'),

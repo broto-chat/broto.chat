@@ -212,14 +212,14 @@ describe('engine: every outside result goes in the envelope', () => {
       'run_command',
       'open_page',
       'call_api',
-      'navegador_ler',
-      'navegador_clicar',
-      'navegador_preencher',
-      'navegador_baixados',
+      'browser_read',
+      'browser_click',
+      'browser_fill',
+      'browser_downloads',
     ])
       expect(ofOutside).toContain(name)
     // o que é do próprio broto não vai embrulhado
-    for (const name of ['list_files', 'criar_tarefa', 'memorizar']) expect(ofOutside).not.toContain(name)
+    for (const name of ['list_files', 'create_task', 'memorize']) expect(ofOutside).not.toContain(name)
   })
 
   test('a malicious file reaches the model clean and wrapped; the system says it is data', async () => {

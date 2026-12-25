@@ -59,7 +59,7 @@ function scene(provider: Provider) {
       instrucoes: '',
       provedor: 'claude-code',
       modelo: 'default',
-      acessos: { tarefas: tasks },
+      acessos: { tasks: tasks },
       responsavelId: p.id,
     })
   const agent = fresh('Paula')
@@ -86,9 +86,9 @@ describe('ler o quadro de tarefas', () => {
 
   test('the PM lists the board with owner and state, filters and reads a whole task', async () => {
     const provider = script([
-      call('ver_quadro', {}),
-      call('ver_quadro', { dono: 'ninguém' }),
-      call('ler_tarefa', { numero: 1 }),
+      call('view_board', {}),
+      call('view_board', { dono: 'ninguém' }),
+      call('read_task', { numero: 1 }),
       speech('conferi'),
     ])
     const { db, w, p, motor, agente, conversa, novo } = scene(provider)
@@ -134,8 +134,8 @@ describe('ler o quadro de tarefas', () => {
 
   test('an agent from another department does not read the task, nor comment on it', async () => {
     const provider = script([
-      call('ler_tarefa', { numero: 1 }),
-      call('comentar_tarefa', { numero: 1, texto: 'oi' }),
+      call('read_task', { numero: 1 }),
+      call('comment_task', { numero: 1, texto: 'oi' }),
       speech('ok'),
     ])
     const { db, w, motor, agente, conversa, novo } = scene(provider)
@@ -143,7 +143,7 @@ describe('ler o quadro de tarefas', () => {
     const prod = db.createDepartment(w.id, { nome: 'Produto', cor: 'green' })
     const bruno = novo('Bruno')
     db.updateAgent(bruno.id, { setorId: eng.id })
-    db.updateAgent(agente.id, { setorId: prod.id, acessos: { tarefas: 'write' } })
+    db.updateAgent(agente.id, { setorId: prod.id, acessos: { tasks: 'write' } })
     db.createTask({ workspaceId: w.id, titulo: 'Cofre', descricao: 'segredo do setor', agenteId: bruno.id })
     motor.enqueue(
       db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'read' }),
@@ -163,10 +163,10 @@ describe('ler o quadro de tarefas', () => {
     )
     await motor.idle()
     const names = (provider.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
-    expect(names).toContain('ver_quadro')
-    expect(names).toContain('ler_tarefa')
-    expect(names).not.toContain('criar_tarefa')
-    expect(names).not.toContain('comentar_tarefa')
+    expect(names).toContain('view_board')
+    expect(names).toContain('read_task')
+    expect(names).not.toContain('create_task')
+    expect(names).not.toContain('comment_task')
   })
 })
 

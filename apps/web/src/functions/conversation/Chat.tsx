@@ -581,9 +581,9 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
             </p>
           ) : approval.ferramenta === 'cofre_pedir' ? (
             <FormSecret aprovacao={approval} />
-          ) : approval.ferramenta === 'perguntar' ? (
+          ) : approval.ferramenta === 'ask' ? (
             <FormQuestion aprovacao={approval} />
-          ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
+          ) : approval.ferramenta === 'ask_help_on_screen' ? (
             <FormScreenHelp aprovacao={approval} />
           ) : (
             <>

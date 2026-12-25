@@ -74,7 +74,7 @@ export const vaultTools: Tool[] = [
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
       'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the page of the item site; a key without a site only goes to run_command. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
-      'Always use this for passwords: navegador_preencher and tela_digitar never receive a password.',
+      'Always use this for passwords: browser_fill and screen_type never receive a password.',
     parametros: obj(
       {
         nome: str('name of the vault item'),

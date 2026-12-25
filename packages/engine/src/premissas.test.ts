@@ -66,7 +66,7 @@ function scene(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { commands: 'write', tarefas: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write' },
     responsavelId: p.id,
   })
   if (localOnly) db.updateAgent(agent.id, { somenteLocal: true })
@@ -251,11 +251,11 @@ describe('memory', () => {
     expect(mostra.length + fora).toBe(80)
   })
 
-  test('memorizing the same thing does not duplicate; buscar_memoria finds the old ones', async () => {
+  test('memorizing the same thing does not duplicate; search_memory finds the old ones', async () => {
     const provider = script([
-      call('memorizar', { texto: 'The report goes out on Fridays.' }),
-      call('memorizar', { texto: 'the report goes out on Fridays' }),
-      call('buscar_memoria', { busca: 'report fridays' }),
+      call('memorize', { texto: 'The report goes out on Fridays.' }),
+      call('memorize', { texto: 'the report goes out on Fridays' }),
+      call('search_memory', { busca: 'report fridays' }),
       speech('ok'),
     ])
     const { db, motor, agente, pede } = scene(provider)
@@ -295,7 +295,7 @@ describe('memory', () => {
       extra: Partial<ConstructorParameters<typeof Engine>[0]>,
       options: { somenteLocal?: boolean } = {},
     ) => {
-      const provider = script([call('buscar_memoria', { busca: 'which drink' }), speech('ok')])
+      const provider = script([call('search_memory', { busca: 'which drink' }), speech('ok')])
       const x = scene(provider, extra, options.somenteLocal)
       x.db.createMemory({
         workspaceId: x.agente.workspaceId,
@@ -346,11 +346,11 @@ describe('memory', () => {
 describe('tarefa longa', () => {
   test('with an open item, the agent comes back on its own; with everything done, it goes to review', async () => {
     const provider = script([
-      call('planejar', { itens: ['collect data', 'write report'] }),
-      call('marcar_item', { numero: 1, verificacao: 'abri o arquivo e conferi as 40 linhas' }),
-      call('registrar_progresso', { texto: 'data collected; the report is missing' }),
+      call('plan', { itens: ['collect data', 'write report'] }),
+      call('check_item', { numero: 1, verificacao: 'abri o arquivo e conferi as 40 linhas' }),
+      call('log_progress', { texto: 'data collected; the report is missing' }),
       speech('parte 1 pronta'),
-      call('marcar_item', { numero: 2, verificacao: 'the report opens and has the 3 sections' }),
+      call('check_item', { numero: 2, verificacao: 'the report opens and has the 3 sections' }),
       speech('tudo pronto'),
     ])
     const { db, w, motor, agente, conversa } = scene(provider)
@@ -393,21 +393,21 @@ describe('tarefa longa', () => {
           // o trabalho em segundo plano anda o primeiro item do plano da tarefa
           if (!marked1) {
             marked1 = true
-            return call('marcar_item', { numero: 1, verificacao: 'li os 3 arquivos e anotei' })()
+            return call('check_item', { numero: 1, verificacao: 'li os 3 arquivos e anotei' })()
           }
           return speech('item 1 feito; falta change and test')()
         }
         if (everything.includes('Continue from where you stopped')) {
           if (!marked2) {
             marked2 = true
-            return call('marcar_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
+            return call('check_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
           }
           return speech('tudo feito')()
         }
         phase++
-        if (phase === 1) return call('planejar', { itens: ['read the code', 'change and test'] })()
+        if (phase === 1) return call('plan', { itens: ['read the code', 'change and test'] })()
         if (phase === 2)
-          return call('trabalhar_em_segundo_plano', { titulo: 'fazer a issue', pedido: 'o primeiro item' })()
+          return call('work_in_background', { titulo: 'fazer a issue', pedido: 'o primeiro item' })()
         return speech('deixei em segundo plano')()
       },
     }
@@ -440,8 +440,8 @@ describe('tarefa longa', () => {
 
   test('marcar item exige dizer como conferiu', async () => {
     const provider = script([
-      call('planejar', { itens: ['a'] }),
-      call('marcar_item', { numero: 1, verificacao: 'ok' }),
+      call('plan', { itens: ['a'] }),
+      call('check_item', { numero: 1, verificacao: 'ok' }),
       speech('fim'),
     ])
     const { db, w, motor, agente, conversa } = scene(provider)
@@ -511,12 +511,12 @@ describe('avaliador e curadoria', () => {
 
   test('the evaluator asks to redo an item: back to open, the agent continues and then approves', async () => {
     const provider = script([
-      call('planejar', { itens: ['coletar', 'write'] }),
-      call('marcar_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
-      call('marcar_item', { numero: 2, verificacao: 'opened the report and read it' }),
+      call('plan', { itens: ['coletar', 'write'] }),
+      call('check_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
+      call('check_item', { numero: 2, verificacao: 'opened the report and read it' }),
       speech('pronto'),
       speech('REFAZER: 2 — a conferência não diz o que foi checado'),
-      call('marcar_item', {
+      call('check_item', {
         numero: 2,
         verificacao: 'the report has the 3 sections and the totals match the spreadsheet',
       }),

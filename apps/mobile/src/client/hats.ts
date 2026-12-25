@@ -1,22 +1,22 @@
-import { leEstado } from './state'
+import { readState } from './state'
 
-const fotosBaixadas = new Map<string, Promise<string[] | null>>()
+const downloadedPhotos = new Map<string, Promise<string[] | null>>()
 
-function baixa(id: string): Promise<string[] | null> {
-  const base = leEstado().cliente?.base
+function download(id: string): Promise<string[] | null> {
+  const base = readState().cliente?.base
   if (!base) return Promise.resolve(null)
-  const pedido = fetch(`${base}/chapeus/${encodeURIComponent(id)}.json`)
+  const request = fetch(`${base}/chapeus/${encodeURIComponent(id)}.json`)
     .then((r) => (r.ok ? r.json() : null))
     .then((v: unknown) =>
       Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null,
     )
     .catch(() => null)
     .then((v) => {
-      if (!v) fotosBaixadas.delete(id)
+      if (!v) downloadedPhotos.delete(id)
       return v
     })
-  fotosBaixadas.set(id, pedido)
-  return pedido
+  downloadedPhotos.set(id, request)
+  return request
 }
 
-export const fotosDoChapeu = (id: string) => fotosBaixadas.get(id) ?? baixa(id)
+export const hatPhotos = (id: string) => downloadedPhotos.get(id) ?? download(id)

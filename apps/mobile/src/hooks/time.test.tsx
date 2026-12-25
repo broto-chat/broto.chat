@@ -1,62 +1,62 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToString } from 'react-dom/server'
-import { comecaDepois, comecaIntervalo, useDepois, useIntervalo } from './time'
+import { startAfter, startInterval, useAfter, useInterval } from './time'
 
-let disparos = 0
-function Tela() {
-  useIntervalo(() => disparos++, 5, true, ['a'])
-  useDepois(() => disparos++, 5, ['a'])
+let triggers = 0
+function Screen() {
+  useInterval(() => triggers++, 5, true, ['a'])
+  useAfter(() => triggers++, 5, ['a'])
   return <p>ok</p>
 }
 
-const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 describe('comecaIntervalo', () => {
   test('repeats and stops on cleanup', async () => {
-    let vezes = 0
-    const para = comecaIntervalo(() => vezes++, 10)
-    await espera(35)
-    para()
-    const ate = vezes
-    expect(ate).toBeGreaterThanOrEqual(2)
-    await espera(25)
-    expect(vezes).toBe(ate)
+    let times = 0
+    const target = startInterval(() => times++, 10)
+    await wait(35)
+    target()
+    const until = times
+    expect(until).toBeGreaterThanOrEqual(2)
+    await wait(25)
+    expect(times).toBe(until)
   })
 
   test('immediate runs right at the start', () => {
-    let vezes = 0
-    comecaIntervalo(() => vezes++, 1000, true)()
-    expect(vezes).toBe(1)
+    let times = 0
+    startInterval(() => times++, 1000, true)()
+    expect(times).toBe(1)
   })
 
   test('without a time it stays idle, not even the start runs', async () => {
-    let vezes = 0
-    comecaIntervalo(() => vezes++, null, true)()
-    await espera(15)
-    expect(vezes).toBe(0)
+    let times = 0
+    startInterval(() => times++, null, true)()
+    await wait(15)
+    expect(times).toBe(0)
   })
 })
 
 describe('comecaDepois', () => {
   test('runs once after the time', async () => {
-    let vezes = 0
-    comecaDepois(() => vezes++, 10)
-    await espera(30)
-    expect(vezes).toBe(1)
+    let times = 0
+    startAfter(() => times++, 10)
+    await wait(30)
+    expect(times).toBe(1)
   })
 
   test('a limpeza cancela', async () => {
-    let vezes = 0
-    comecaDepois(() => vezes++, 10)()
-    await espera(25)
-    expect(vezes).toBe(0)
+    let times = 0
+    startAfter(() => times++, 10)()
+    await wait(25)
+    expect(times).toBe(0)
   })
 })
 
 describe('ganchos de tempo', () => {
   test('nada roda durante o render', async () => {
-    expect(renderToString(<Tela />)).toContain('ok')
-    await espera(15)
-    expect(disparos).toBe(0)
+    expect(renderToString(<Screen />)).toContain('ok')
+    await wait(15)
+    expect(triggers).toBe(0)
   })
 })

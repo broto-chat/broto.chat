@@ -1,22 +1,22 @@
 import { useState } from 'react'
-import { useCarrega } from './load'
+import { useLoad } from './load'
 
-export function useFotosDoChapeu(
+export function useHatPhotos(
   id: string,
-  baixa: (id: string) => Promise<string[] | null>,
+  download: (id: string) => Promise<string[] | null>,
 ): string[] | null {
-  const [lista, setLista] = useState<string[] | null>(null)
-  useCarrega(
-    (vivo) => {
+  const [list, setList] = useState<string[] | null>(null)
+  useLoad(
+    (alive) => {
       if (id === 'nenhum') {
-        setLista(null)
+        setList(null)
         return
       }
-      return baixa(id).then((v) => {
-        if (vivo()) setLista(v)
+      return download(id).then((v) => {
+        if (alive()) setList(v)
       })
     },
     [id],
   )
-  return lista
+  return list
 }

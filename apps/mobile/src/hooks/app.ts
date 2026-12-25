@@ -1,16 +1,16 @@
 import { hideAsync } from 'expo-splash-screen'
-import { useAoMontar, useSincroniza } from './internal'
+import { useOnMount, useSync } from './internal'
 
-export function useComecaOApp(comeca: () => Promise<void>) {
-  useAoMontar(() => void comeca())
+export function useStartApp(start: () => Promise<void>) {
+  useOnMount(() => void start())
 }
 
-export function useEscondeAAbertura(pronta: boolean) {
-  useSincroniza(() => {
-    if (pronta) void hideAsync().catch(() => {})
-  }, [pronta])
+export function useHideOpening(ready: boolean) {
+  useSync(() => {
+    if (ready) void hideAsync().catch(() => {})
+  }, [ready])
 }
 
-export function useToquesDosAvisos(ligado: boolean, ouve: () => () => void) {
-  useSincroniza(() => (ligado ? ouve() : undefined), [ligado])
+export function useNoticeTouches(enabled: boolean, listen: () => () => void) {
+  useSync(() => (enabled ? listen() : undefined), [enabled])
 }

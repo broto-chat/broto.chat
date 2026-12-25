@@ -3,120 +3,120 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { leEstado, useEstado } from '@/client/state'
+import { readState, useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { useCarrega } from '@/hooks/load'
-import { LinhaAgrupada, Secao } from '@/primitives/Grouped'
-import { Botao } from '@/primitives/Button'
-import { BrotoDoAgente } from '@/primitives/Broto'
-import { quando } from '@/primitives/when'
-import { ESPACO, LADO } from '@/primitives/rhythm'
-import { estadoDaExecucao, estadoDoAgente } from '@/primitives/labels'
-import { Texto } from '@/primitives/TextBlock'
-import { useAgrupado, useCores } from '@/primitives/theme'
+import { useLoad } from '@/hooks/load'
+import { AgentBroto } from '@/primitives/Broto'
+import { Button } from '@/primitives/Button'
+import { GroupedLine, Section } from '@/primitives/Grouped'
+import { agentState, runState } from '@/primitives/labels'
+import { SIDE, SPACE } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors, useGrouped } from '@/primitives/theme'
+import { when } from '@/primitives/when'
 
-export default function AgenteTela() {
+export default function AgentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const cores = useCores()
-  const agrupado = useAgrupado()
-  const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
-  const conversa = useEstado((e) => e.conversas.find((c) => c.tipo === 'direct' && c.agenteId === id))
-  const [execucoes, setExecucoes] = useState<Run[] | null>(null)
-  useCarrega(() => {
-    const { cliente, workspaceId } = leEstado()
+  const colors = useColors()
+  const grouped = useGrouped()
+  const agent = useAppState((e) => e.agentes.find((a) => a.id === id))
+  const conversation = useAppState((e) => e.conversas.find((c) => c.tipo === 'direct' && c.agenteId === id))
+  const [runs, setRuns] = useState<Run[] | null>(null)
+  useLoad(() => {
+    const { cliente, workspaceId } = readState()
     if (!cliente || !workspaceId || !id) return
     void cliente
       .agente(workspaceId, id)
-      .then((r) => setExecucoes(r.execucoes))
-      .catch(() => setExecucoes([]))
+      .then((r) => setRuns(r.execucoes))
+      .catch(() => setRuns([]))
   }, [id])
-  if (!agente) return null
-  const e = estadoDoAgente(agente.estado)
+  if (!agent) return null
+  const e = agentState(agent.estado)
   return (
     <ScrollView
-      style={{ backgroundColor: agrupado.pagina }}
-      contentContainerStyle={estilos.tela}
+      style={{ backgroundColor: grouped.pagina }}
+      contentContainerStyle={styles.tela}
       contentInsetAdjustmentBehavior="automatic"
     >
       <Stack.Screen options={{ title: '' }} />
-      <View style={estilos.topo}>
-        <BrotoDoAgente agente={agente} tamanho={112} interativo />
-        <Texto estilo="titulo1">{agente.nome}</Texto>
-        <Texto estilo="corpo" tom="textoSuave" style={{ textAlign: 'center' }}>
-          {agente.funcao}
-        </Texto>
-        <View style={[estilos.estado, { backgroundColor: agrupado.cartao }]}>
-          <View style={[estilos.ponto, { backgroundColor: cores[e.papel] }]} />
-          <Texto estilo="nota" tom="textoSuave" numberOfLines={1}>
-            {agente.atividade && agente.estado !== 'idle' ? `${e.texto} · ${agente.atividade}` : e.texto}
-          </Texto>
+      <View style={styles.topo}>
+        <AgentBroto agente={agent} tamanho={112} interativo />
+        <TextBlock estilo="titulo1">{agent.nome}</TextBlock>
+        <TextBlock estilo="corpo" tom="textoSuave" style={{ textAlign: 'center' }}>
+          {agent.funcao}
+        </TextBlock>
+        <View style={[styles.estado, { backgroundColor: grouped.cartao }]}>
+          <View style={[styles.ponto, { backgroundColor: colors[e.papel] }]} />
+          <TextBlock estilo="nota" tom="textoSuave" numberOfLines={1}>
+            {agent.atividade && agent.estado !== 'idle' ? `${e.texto} · ${agent.atividade}` : e.texto}
+          </TextBlock>
         </View>
       </View>
-      <View style={estilos.acoes}>
-        {conversa ? (
-          <Botao
+      <View style={styles.acoes}>
+        {conversation ? (
+          <Button
             flex
             rotulo={t('agent.chat')}
-            icone={<Ionicons name="chatbubble" size={18} color={cores.sobrePrincipal} />}
-            aoTocar={() => router.replace({ pathname: '/conversa/[id]', params: { id: conversa.id } })}
+            icone={<Ionicons name="chatbubble" size={18} color={colors.sobrePrincipal} />}
+            aoTocar={() => router.replace({ pathname: '/conversa/[id]', params: { id: conversation.id } })}
           />
         ) : null}
-        {agente.maquinaId ? (
-          <Botao
+        {agent.maquinaId ? (
+          <Button
             flex
             tipo="tonal"
             rotulo={t('agent.viewScreen')}
-            icone={<Ionicons name="desktop-outline" size={18} color={cores.texto} />}
-            aoTocar={() => router.replace({ pathname: '/tela/[agente]', params: { agente: agente.id } })}
+            icone={<Ionicons name="desktop-outline" size={18} color={colors.texto} />}
+            aoTocar={() => router.replace({ pathname: '/tela/[agente]', params: { agente: agent.id } })}
           />
         ) : null}
       </View>
-      <Secao titulo={t('agent.recent')}>
-        {execucoes === null ? (
-          <LinhaAgrupada rotulo={t('common.loading')} />
-        ) : execucoes.length ? (
-          execucoes.slice(0, 12).map((x) => {
-            const st = estadoDaExecucao(x.estado)
+      <Section titulo={t('agent.recent')}>
+        {runs === null ? (
+          <GroupedLine rotulo={t('common.loading')} />
+        ) : runs.length ? (
+          runs.slice(0, 12).map((x) => {
+            const st = runState(x.estado)
             return (
-              <View key={x.id} style={estilos.exec}>
-                <View style={[estilos.ponto, { backgroundColor: cores[st.papel] }]} />
+              <View key={x.id} style={styles.exec}>
+                <View style={[styles.ponto, { backgroundColor: colors[st.papel] }]} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Texto numberOfLines={1}>{x.titulo || t('agent.work')}</Texto>
-                  <Texto estilo="nota" tom="textoFraco">
-                    {st.texto} · {quando(x.atualizadoEm)}
-                  </Texto>
+                  <TextBlock numberOfLines={1}>{x.titulo || t('agent.work')}</TextBlock>
+                  <TextBlock estilo="nota" tom="textoFraco">
+                    {st.texto} · {when(x.atualizadoEm)}
+                  </TextBlock>
                 </View>
               </View>
             )
           })
         ) : (
-          <LinhaAgrupada rotulo={t('agent.noWork')} />
+          <GroupedLine rotulo={t('agent.noWork')} />
         )}
-      </Secao>
+      </Section>
     </ScrollView>
   )
 }
 
-const estilos = StyleSheet.create({
-  tela: { padding: LADO, gap: ESPACO.xl, paddingBottom: ESPACO.xxl },
-  topo: { alignItems: 'center', gap: ESPACO.xs },
+const styles = StyleSheet.create({
+  tela: { padding: SIDE, gap: SPACE.xl, paddingBottom: SPACE.xxl },
+  topo: { alignItems: 'center', gap: SPACE.xs },
   estado: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: ESPACO.m,
+    paddingHorizontal: SPACE.m,
     paddingVertical: 6,
     borderRadius: 999,
-    marginTop: ESPACO.s,
+    marginTop: SPACE.s,
     maxWidth: '90%',
   },
   ponto: { width: 8, height: 8, borderRadius: 4 },
-  acoes: { flexDirection: 'row', gap: ESPACO.s },
+  acoes: { flexDirection: 'row', gap: SPACE.s },
   exec: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m,
-    paddingHorizontal: LADO,
+    gap: SPACE.m,
+    paddingHorizontal: SIDE,
     paddingVertical: 10,
     minHeight: 56,
   },

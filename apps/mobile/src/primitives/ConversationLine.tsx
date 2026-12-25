@@ -2,15 +2,15 @@ import type { Agent } from '@broto/types'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
-import { SAIDA } from './movement'
-import { Pressionavel } from './Pressable'
-import { RostoComSelo } from './FaceWithBadge'
-import { ESPACO, LADO } from './rhythm'
-import { Texto } from './TextBlock'
+import { FaceWithBadge } from './FaceWithBadge'
+import { OUTPUT } from './movement'
+import { PressableView } from './Pressable'
+import { SIDE, SPACE } from './rhythm'
+import { TextBlock } from './TextBlock'
 
-export const ROSTO_DA_LINHA = 60
+export const LINE_FACE = 60
 
-export function LinhaDeConversa({
+export function ConversationLine({
   agente,
   nome,
   detalhe,
@@ -35,59 +35,59 @@ export function LinhaDeConversa({
     <Animated.View
       entering={FadeInDown.duration(260)
         .delay(Math.min(ordem, 10) * 24)
-        .easing(SAIDA)
+        .easing(OUTPUT)
         .withInitialValues({ opacity: 0, transform: [{ translateY: 8 }] })}
     >
-      <Pressionavel
+      <PressableView
         accessibilityRole="button"
         accessibilityLabel={rotulo ?? nome}
         onPress={aoTocar}
         escala={0.985}
-        style={estilos.linha}
+        style={styles.linha}
       >
-        <RostoComSelo agente={agente} tamanho={ROSTO_DA_LINHA} naoLidas={naoLidas} />
-        <View style={estilos.meio}>
-          <View style={estilos.topo}>
-            <View style={estilos.nomes}>
-              <Texto estilo="nomeConversa" numberOfLines={1} style={{ flexShrink: 1 }}>
+        <FaceWithBadge agente={agente} tamanho={LINE_FACE} naoLidas={naoLidas} />
+        <View style={styles.meio}>
+          <View style={styles.topo}>
+            <View style={styles.nomes}>
+              <TextBlock estilo="nomeConversa" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {nome}
-              </Texto>
+              </TextBlock>
               {detalhe ? (
-                <Texto estilo="detalheConversa" tom="textoFraco" numberOfLines={1} style={estilos.detalhe}>
+                <TextBlock estilo="detalheConversa" tom="textoFraco" numberOfLines={1} style={styles.detalhe}>
                   {detalhe}
-                </Texto>
+                </TextBlock>
               ) : null}
             </View>
             {hora ? (
-              <Texto estilo="horaConversa" tom={naoLidas ? 'texto' : 'textoFraco'} numerico>
+              <TextBlock estilo="horaConversa" tom={naoLidas ? 'texto' : 'textoFraco'} numerico>
                 {hora}
-              </Texto>
+              </TextBlock>
             ) : null}
           </View>
           {typeof previa === 'string' ? (
-            <Texto estilo="detalheConversa" tom={naoLidas ? 'texto' : 'textoSuave'} numberOfLines={1}>
+            <TextBlock estilo="detalheConversa" tom={naoLidas ? 'texto' : 'textoSuave'} numberOfLines={1}>
               {previa}
-            </Texto>
+            </TextBlock>
           ) : (
             previa
           )}
         </View>
-      </Pressionavel>
+      </PressableView>
     </Animated.View>
   )
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m + 2,
-    paddingHorizontal: LADO,
-    paddingVertical: ESPACO.s,
+    gap: SPACE.m + 2,
+    paddingHorizontal: SIDE,
+    paddingVertical: SPACE.s,
     minHeight: 76,
   },
   meio: { flex: 1, minWidth: 0, gap: 1 },
-  topo: { flexDirection: 'row', alignItems: 'baseline', gap: ESPACO.s },
+  topo: { flexDirection: 'row', alignItems: 'baseline', gap: SPACE.s },
   nomes: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 6, overflow: 'hidden' },
   detalhe: { flexGrow: 1, flexBasis: 0, minWidth: 64 },
 })

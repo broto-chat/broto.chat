@@ -1,10 +1,10 @@
 import type { Agent, Approval, Conversation, Message, Notice, Person, Task } from '@broto/types'
 import { useSyncExternalStore } from 'react'
-import type { Cliente } from './api'
+import type { Client } from './api'
 
-export interface Estado {
+export interface State {
   carregando: boolean
-  cliente: Cliente | null
+  cliente: Client | null
   workspaceId: string | null
   pessoa: Person | null
   nomeDoTime: string
@@ -16,7 +16,7 @@ export interface Estado {
   aoVivo: boolean
 }
 
-const inicial: Estado = {
+const initial: State = {
   carregando: true,
   cliente: null,
   workspaceId: null,
@@ -30,61 +30,61 @@ const inicial: Estado = {
   aoVivo: false,
 }
 
-let atual = inicial
-const ouvintes = new Set<() => void>()
+let current = initial
+const listeners = new Set<() => void>()
 
-export function muda(f: (e: Estado) => Estado) {
-  atual = f(atual)
-  for (const o of ouvintes) o()
+export function change(f: (e: State) => State) {
+  current = f(current)
+  for (const o of listeners) o()
 }
 
-export const leEstado = () => atual
-export const zera = () => muda(() => ({ ...inicial, carregando: false }))
+export const readState = () => current
+export const zera = () => change(() => ({ ...initial, carregando: false }))
 
-export function useEstado<T>(seletor: (e: Estado) => T): T {
+export function useAppState<T>(selector: (e: State) => T): T {
   return useSyncExternalStore(
     (o) => {
-      ouvintes.add(o)
-      return () => ouvintes.delete(o)
+      listeners.add(o)
+      return () => listeners.delete(o)
     },
-    () => seletor(atual),
-    () => seletor(atual),
+    () => selector(current),
+    () => selector(current),
   )
 }
 
-const troca = <T extends { id: string }>(lista: T[], item: T) =>
-  lista.some((x) => x.id === item.id) ? lista.map((x) => (x.id === item.id ? item : x)) : [...lista, item]
+const swap = <T extends { id: string }>(list: T[], item: T) =>
+  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]
 
-export function aplicaAviso(e: Estado, a: Notice, eu: string | null, aberta: string | null): Estado {
+export function applyNotice(e: State, a: Notice, eu: string | null, openItem: string | null): State {
   switch (a.tipo) {
     case 'mensagem': {
       const m = a.mensagem
-      const lista = e.mensagens[a.conversaId]
-      const mensagens =
-        lista && !m.threadId && !lista.some((x) => x.id === m.id)
-          ? { ...e.mensagens, [a.conversaId]: [...lista, m] }
+      const list = e.mensagens[a.conversaId]
+      const messages =
+        list && !m.threadId && !list.some((x) => x.id === m.id)
+          ? { ...e.mensagens, [a.conversaId]: [...list, m] }
           : e.mensagens
-      const minha = m.autorTipo === 'person' && m.autorId === eu
-      const conversas = e.conversas.map((c) =>
+      const my = m.autorTipo === 'person' && m.autorId === eu
+      const conversations = e.conversas.map((c) =>
         c.id === a.conversaId && !m.threadId
           ? {
               ...c,
               ultimaEm: m.criadoEm,
               previa: { texto: m.texto, autorTipo: m.autorTipo, autorId: m.autorId },
-              naoLidas: minha || aberta === c.id ? 0 : (c.naoLidas ?? 0) + 1,
+              naoLidas: my || openItem === c.id ? 0 : (c.naoLidas ?? 0) + 1,
             }
           : c,
       )
-      return { ...e, mensagens, conversas }
+      return { ...e, mensagens: messages, conversas: conversations }
     }
     case 'mensagem-alterada': {
-      const lista = e.mensagens[a.conversaId]
-      if (!lista) return e
+      const list = e.mensagens[a.conversaId]
+      if (!list) return e
       return {
         ...e,
         mensagens: {
           ...e.mensagens,
-          [a.conversaId]: lista.map((x) => (x.id === a.mensagem.id ? a.mensagem : x)),
+          [a.conversaId]: list.map((x) => (x.id === a.mensagem.id ? a.mensagem : x)),
         },
       }
     }
@@ -94,23 +94,23 @@ export function aplicaAviso(e: Estado, a: Notice, eu: string | null, aberta: str
         conversas:
           a.removida || a.conversa.arquivada
             ? e.conversas.filter((c) => c.id !== a.conversa.id)
-            : troca(e.conversas, a.conversa),
+            : swap(e.conversas, a.conversa),
       }
     case 'agente':
-      return { ...e, agentes: troca(e.agentes, a.agente) }
+      return { ...e, agentes: swap(e.agentes, a.agente) }
     case 'aprovacao':
-      return { ...e, aprovacoes: troca(e.aprovacoes, a.aprovacao) }
+      return { ...e, aprovacoes: swap(e.aprovacoes, a.aprovacao) }
     case 'tarefa':
       return {
         ...e,
         tarefas: a.tarefa.arquivada
           ? e.tarefas.filter((t) => t.id !== a.tarefa.id)
-          : troca(e.tarefas, a.tarefa),
+          : swap(e.tarefas, a.tarefa),
       }
     default:
       return e
   }
 }
 
-export const emOrdem = (cs: Conversation[]) =>
+export const inOrder = (cs: Conversation[]) =>
   [...cs].filter((c) => !c.arquivada).sort((a, b) => (b.ultimaEm ?? b.criadoEm) - (a.ultimaEm ?? a.criadoEm))

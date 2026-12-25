@@ -1,46 +1,43 @@
-import { useSincroniza } from './internal'
+import { useSync } from './internal'
 
-export function useConfiguracaoDoMascote<C extends Record<string, unknown>>(
-  aplica: (c: C) => void,
-  config: C,
-) {
-  useSincroniza(() => aplica(config), Object.values(config))
+export function useMascotConfig<C extends Record<string, unknown>>(apply: (c: C) => void, config: C) {
+  useSync(() => apply(config), Object.values(config))
 }
 
-export function useReacoesDoMascote<A>(
-  registra: (agenteId: string, alvo: A) => () => void,
-  agenteId: string | undefined,
-  chave: object,
-  alvo: (agenteId: string) => A,
+export function useMascotReactions<A>(
+  register: (agentId: string, target: A) => () => void,
+  agentId: string | undefined,
+  key: object,
+  target: (agentId: string) => A,
 ) {
-  useSincroniza(() => (agenteId ? registra(agenteId, alvo(agenteId)) : undefined), [agenteId, chave])
+  useSync(() => (agentId ? register(agentId, target(agentId)) : undefined), [agentId, key])
 }
 
-export interface Gestos<A> {
-  registra(alvo: A): () => void
-  marcaVivo(chave: object, agenteId: string): () => void
+export interface Gestures<A> {
+  registra(target: A): () => void
+  marcaVivo(key: object, agentId: string): () => void
 }
 
-export function useGestosDoMascote<A>(
-  gestos: Gestos<A>,
-  agenteId: string | null,
-  chave: object,
-  alvo: (agenteId: string) => A,
-  chaves: readonly unknown[] = [],
+export function useMascotGestures<A>(
+  gestures: Gestures<A>,
+  agentId: string | null,
+  key: object,
+  target: (agentId: string) => A,
+  keys: readonly unknown[] = [],
 ) {
-  useSincroniza(() => {
-    if (!agenteId) return
-    const tira = gestos.marcaVivo(chave, agenteId)
-    const sai = gestos.registra(alvo(agenteId))
+  useSync(() => {
+    if (!agentId) return
+    const take = gestures.marcaVivo(key, agentId)
+    const exit = gestures.registra(target(agentId))
     return () => {
-      tira()
-      sai()
+      take()
+      exit()
     }
-  }, [agenteId, chave, ...chaves])
+  }, [agentId, key, ...keys])
 }
 
-export function useReacaoPedida(reacao: string | undefined, toca: (r: string) => void) {
-  useSincroniza(() => {
-    if (reacao) toca(reacao)
-  }, [reacao])
+export function useRequestedReaction(reaction: string | undefined, touch: (r: string) => void) {
+  useSync(() => {
+    if (reaction) touch(reaction)
+  }, [reaction])
 }

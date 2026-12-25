@@ -148,4 +148,4 @@ export const en = {
   'push.channel': 'Broto notices',
 } as const
 
-export type Chave = keyof typeof en
+export type Key = keyof typeof en

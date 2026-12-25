@@ -1,6 +1,6 @@
-import type { Chave } from './en'
+import type { Key } from './en'
 
-export const ptBR: Record<Chave, string> = {
+export const ptBR: Record<Key, string> = {
   'session.noTeam': 'Sua conta ainda não está em nenhum time.',
   'session.device': 'celular',
   'api.status': 'O servidor respondeu {status}.',

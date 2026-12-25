@@ -1,8 +1,8 @@
 import type { AgentState, RunState, TaskState } from '@broto/types'
 import { translate } from '@broto/types'
-import type { Cores } from './theme'
+import type { Colors } from './theme'
 
-const PAPEL_DO_AGENTE: Record<AgentState, keyof Cores> = {
+const AGENT_ROLE: Record<AgentState, keyof Colors> = {
   idle: 'textoFraco',
   thinking: 'aoVivo',
   working: 'aoVivo',
@@ -12,7 +12,7 @@ const PAPEL_DO_AGENTE: Record<AgentState, keyof Cores> = {
   sleeping: 'textoFraco',
 }
 
-const PAPEL_DA_EXECUCAO: Record<RunState, keyof Cores> = {
+const RUN_ROLE: Record<RunState, keyof Colors> = {
   queued: 'textoFraco',
   running: 'aoVivo',
   waiting: 'atencao',
@@ -21,14 +21,14 @@ const PAPEL_DA_EXECUCAO: Record<RunState, keyof Cores> = {
   stopped: 'textoFraco',
 }
 
-export const estadoDoAgente = (e: AgentState) => ({
+export const agentState = (e: AgentState) => ({
   texto: translate(`agent.${e}`),
-  papel: PAPEL_DO_AGENTE[e],
+  papel: AGENT_ROLE[e],
 })
 
-export const estadoDaTarefa = (e: TaskState) => translate(`task.${e}`)
+export const taskState = (e: TaskState) => translate(`task.${e}`)
 
-export const estadoDaExecucao = (e: RunState) => ({
+export const runState = (e: RunState) => ({
   texto: translate(`run.${e}`),
-  papel: PAPEL_DA_EXECUCAO[e],
+  papel: RUN_ROLE[e],
 })

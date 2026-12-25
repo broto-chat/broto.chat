@@ -1,24 +1,24 @@
 import { StyleSheet, View } from 'react-native'
 import { Broto } from './Broto'
-import { ESPACO } from './rhythm'
-import { Texto } from './TextBlock'
+import { SPACE } from './rhythm'
+import { TextBlock } from './TextBlock'
 
-export function Vazio({ titulo, texto, dormindo }: { titulo: string; texto?: string; dormindo?: boolean }) {
+export function Empty({ titulo, texto, dormindo }: { titulo: string; texto?: string; dormindo?: boolean }) {
   return (
-    <View style={estilos.vazio}>
+    <View style={styles.vazio}>
       <Broto tamanho={72} estado={dormindo ? 'sleeping' : 'idle'} interativo />
-      <Texto estilo="destaque" style={{ textAlign: 'center' }}>
+      <TextBlock estilo="destaque" style={{ textAlign: 'center' }}>
         {titulo}
-      </Texto>
+      </TextBlock>
       {texto ? (
-        <Texto estilo="subtitulo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 300 }}>
+        <TextBlock estilo="subtitulo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 300 }}>
           {texto}
-        </Texto>
+        </TextBlock>
       ) : null}
     </View>
   )
 }
 
-const estilos = StyleSheet.create({
-  vazio: { alignItems: 'center', gap: ESPACO.s, paddingHorizontal: ESPACO.xxl, paddingVertical: 64 },
+const styles = StyleSheet.create({
+  vazio: { alignItems: 'center', gap: SPACE.s, paddingHorizontal: SPACE.xxl, paddingVertical: 64 },
 })

@@ -1,14 +1,14 @@
 import type { NativeStackNavigationOptions } from 'expo-router/native-stack'
-import { useCores } from './theme'
+import { useColors } from './theme'
 
-export function useOpcoesDeTela(): NativeStackNavigationOptions {
-  const cores = useCores()
+export function useScreenOptions(): NativeStackNavigationOptions {
+  const colors = useColors()
   return {
-    headerStyle: { backgroundColor: cores.fundo },
-    headerTintColor: cores.texto,
-    headerTitleStyle: { color: cores.texto },
+    headerStyle: { backgroundColor: colors.fundo },
+    headerTintColor: colors.texto,
+    headerTitleStyle: { color: colors.texto },
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
-    contentStyle: { backgroundColor: cores.fundo },
+    contentStyle: { backgroundColor: colors.fundo },
   }
 }

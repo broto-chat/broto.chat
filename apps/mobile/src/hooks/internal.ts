@@ -1,13 +1,13 @@
 import { useEffect, useEffectEvent } from 'react'
 
-export const limpezaDe = (r: unknown) => (typeof r === 'function' ? () => void r() : undefined)
+export const cleanupOf = (r: unknown) => (typeof r === 'function' ? () => void r() : undefined)
 
-export function useAoMontar(f: () => unknown) {
-  const roda = useEffectEvent(f)
-  useEffect(() => limpezaDe(roda()), [])
+export function useOnMount(f: () => unknown) {
+  const exec = useEffectEvent(f)
+  useEffect(() => cleanupOf(exec()), [])
 }
 
-export function useSincroniza(f: () => unknown, chaves: readonly unknown[]) {
-  const roda = useEffectEvent(f)
-  useEffect(() => limpezaDe(roda()), [...chaves])
+export function useSync(f: () => unknown, keys: readonly unknown[]) {
+  const exec = useEffectEvent(f)
+  useEffect(() => cleanupOf(exec()), [...keys])
 }

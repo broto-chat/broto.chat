@@ -282,9 +282,9 @@
       ],
       "exemplos": {
         "casa": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
-        "naoCasa": ["useCarrega(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
+        "naoCasa": ["useLoad(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
       },
-      "mensagem": "Effects only in the named hooks of apps/web/src/hooks. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in hooks/. Missing a hook? It goes into hooks/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/hooks: server data, useCarrega; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
+      "mensagem": "Effects only in the named hooks of apps/web/src/hooks. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in hooks/. Missing a hook? It goes into hooks/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/hooks: server data, useLoad; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
     },
     {
       "id": "generic-hook-only-in-hooks",
@@ -300,18 +300,15 @@
       "exemplos": {
         "casa": [
           "import { useSync } from '../hooks/internal'",
-          "import { useOnMount } from '@/hooks/internal'",
-          "import { useSincroniza } from '../hooks/internal'"
+          "import { useOnMount } from '@/hooks/internal'"
         ],
         "naoCasa": [
           "import { useSync } from './internal'",
           "import { useLoad } from '../hooks/load'",
-          "import { useLoad } from '@/hooks/load'",
-          "import { useSincroniza } from './interno'",
-          "import { useCarrega } from '../hooks/load'"
+          "import { useLoad } from '@/hooks/load'"
         ]
       },
-      "mensagem": "useSync, useOnMount, useOnUnmount (useSincroniza, useAoMontar and useAoDesmontar on mobile) and the like are useEffect under another name and live only inside apps/web/src/hooks and apps/mobile/src/hooks. Use a hook named for what it does, or create one in hooks/ (ganchos/ on mobile, with a test) that uses the internal one inside."
+      "mensagem": "useSync, useOnMount, useOnUnmount and the like are useEffect under another name and live only inside apps/web/src/hooks and apps/mobile/src/hooks. Use a hook named for what it does, or create one in hooks/ (with a test) that uses the internal one inside."
     },
     {
       "id": "rota-fora-da-pasta",
@@ -458,7 +455,7 @@
       "tipo": "arquivo",
       "padrao": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(main|preload)/)|^apps/mobile/src/(?!(app|shell|client|common|functions|hooks|primitives)/)",
       "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
-      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, principal/<responsabilidade> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in funcoes/<funcao>, cliente, primitivas, comum, ganchos or casca. A new layer folder needs an ADR and a boundary rule.",
+      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, main/<responsibility> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in functions/<function>, client, primitives, common, hooks or shell. A new layer folder needs an ADR and a boundary rule.",
       "exemplos": {
         "casa": [
           "apps/web/src/telas/Caixa.tsx",

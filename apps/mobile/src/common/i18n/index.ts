@@ -5,40 +5,40 @@ import {
   screenLanguage,
   type WorkspaceLanguage,
 } from '@broto/types'
-import { leEstado } from '@/client/state'
-import { type Chave, en } from './en'
+import { readState } from '@/client/state'
+import { en, type Key } from './en'
 import { ptBR } from './pt-BR'
 
-const catalogos = { en, 'pt-BR': ptBR }
+const catalogs = { en, 'pt-BR': ptBR }
 
-const tradutores = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<Chave>>>()
+const translators = new Map<WorkspaceLanguage, ReturnType<typeof createTranslator<Key>>>()
 
-const idiomaDoAparelho = () => screenLanguage(Intl.DateTimeFormat().resolvedOptions().locale)
+const deviceLanguage = () => screenLanguage(Intl.DateTimeFormat().resolvedOptions().locale)
 
-export const idiomaAtual = (): WorkspaceLanguage => {
-  const da = leEstado().pessoa?.idioma
-  return da ? screenLanguage(da) : idiomaDoAparelho()
+export const currentLanguage = (): WorkspaceLanguage => {
+  const personLanguage = readState().pessoa?.idioma
+  return personLanguage ? screenLanguage(personLanguage) : deviceLanguage()
 }
 
-const tradutorAtual = () => {
-  const idioma = idiomaAtual()
-  let tradutor = tradutores.get(idioma)
-  if (!tradutor) {
-    tradutor = createTranslator<Chave>(catalogos, idioma)
-    tradutores.set(idioma, tradutor)
+const currentTranslator = () => {
+  const language = currentLanguage()
+  let translator = translators.get(language)
+  if (!translator) {
+    translator = createTranslator<Key>(catalogs, language)
+    translators.set(language, translator)
   }
-  return tradutor
+  return translator
 }
 
 registerTranslator({
-  t: (chave, parametros) => tradutorAtual().t(chave as Chave, parametros),
-  plural: (chave, n, parametros) => tradutorAtual().plural(chave, n, parametros),
-  idioma: idiomaAtual,
+  t: (key, parameters) => currentTranslator().t(key as Key, parameters),
+  plural: (key, n, parameters) => currentTranslator().plural(key, n, parameters),
+  idioma: currentLanguage,
 })
 
-export const t = (chave: Chave, parametros?: Parameters) => tradutorAtual().t(chave, parametros)
+export const t = (key: Key, parameters?: Parameters) => currentTranslator().t(key, parameters)
 
-export const tp = (chave: string, n: number, parametros?: Parameters) =>
-  tradutorAtual().plural(chave, n, parametros)
+export const tp = (key: string, n: number, parameters?: Parameters) =>
+  currentTranslator().plural(key, n, parameters)
 
-export type { Chave }
+export type { Key as Chave }

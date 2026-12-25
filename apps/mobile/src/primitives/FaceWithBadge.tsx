@@ -1,11 +1,11 @@
 import type { Agent } from '@broto/types'
 import { StyleSheet, View } from 'react-native'
 import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated'
-import { BrotoDoAgente } from './Broto'
-import { Texto } from './TextBlock'
-import { useCores } from './theme'
+import { AgentBroto } from './Broto'
+import { TextBlock } from './TextBlock'
+import { useColors } from './theme'
 
-export function RostoComSelo({
+export function FaceWithBadge({
   agente,
   tamanho,
   naoLidas = 0,
@@ -16,24 +16,24 @@ export function RostoComSelo({
   naoLidas?: number
   fundo?: string
 }) {
-  const cores = useCores()
-  const anel = fundo ?? cores.fundo
-  const esperando = agente?.estado === 'waiting'
-  const selo = Math.min(22, Math.round(tamanho * 0.36))
+  const colors = useColors()
+  const anel = fundo ?? colors.fundo
+  const waiting = agente?.estado === 'waiting'
+  const badge = Math.min(22, Math.round(tamanho * 0.36))
   return (
     <View style={{ width: tamanho, height: tamanho }}>
       {agente ? (
-        <BrotoDoAgente agente={agente} tamanho={tamanho} />
+        <AgentBroto agente={agente} tamanho={tamanho} />
       ) : (
         <View
           style={[
-            estilos.canal,
-            { width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: cores.elevada },
+            styles.canal,
+            { width: tamanho, height: tamanho, borderRadius: tamanho / 2, backgroundColor: colors.elevada },
           ]}
         >
-          <Texto estilo="titulo2" tom="textoSuave">
+          <TextBlock estilo="titulo2" tom="textoSuave">
             #
-          </Texto>
+          </TextBlock>
         </View>
       )}
       {naoLidas > 0 ? (
@@ -41,36 +41,36 @@ export function RostoComSelo({
           entering={ZoomIn.duration(220)}
           exiting={ZoomOut.duration(160)}
           style={[
-            estilos.selo,
+            styles.selo,
             {
-              minWidth: selo + 6,
-              height: selo + 6,
-              borderRadius: (selo + 6) / 2,
-              backgroundColor: cores.erro,
+              minWidth: badge + 6,
+              height: badge + 6,
+              borderRadius: (badge + 6) / 2,
+              backgroundColor: colors.erro,
               borderColor: anel,
             },
           ]}
         >
-          <Texto
+          <TextBlock
             estilo="legenda"
             peso="700"
             numerico
-            style={{ color: cores.sobreAcento, fontSize: 12, lineHeight: 14 }}
+            style={{ color: colors.sobreAcento, fontSize: 12, lineHeight: 14 }}
           >
             {naoLidas > 99 ? '99+' : naoLidas}
-          </Texto>
+          </TextBlock>
         </Animated.View>
-      ) : esperando ? (
+      ) : waiting ? (
         <Animated.View
           entering={ZoomIn.duration(220)}
-          style={[estilos.ponto, { backgroundColor: cores.atencao, borderColor: anel }]}
+          style={[styles.ponto, { backgroundColor: colors.atencao, borderColor: anel }]}
         />
       ) : null}
     </View>
   )
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   canal: { alignItems: 'center', justifyContent: 'center' },
   selo: {
     position: 'absolute',

@@ -1,26 +1,26 @@
 import { translate } from '@broto/types'
 
-export interface Pareamento {
+export interface Pairing {
   base: string
   bilhete: string
 }
 
-export function leLinkDePareamento(texto: string): Pareamento | null {
+export function readPairingLink(text: string): Pairing | null {
   let u: URL
   try {
-    u = new URL(texto.trim())
+    u = new URL(text.trim())
   } catch {
     return null
   }
-  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && enderecoLocal(u.hostname))) return null
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localAddress(u.hostname))) return null
   if (!/\/parear\/?$/.test(u.pathname)) return null
-  const bilhete = new URLSearchParams(u.hash.replace(/^#/, '')).get('bilhete') ?? ''
-  if (!/^pc_[\w-]{20,}$/.test(bilhete)) return null
+  const ticket = new URLSearchParams(u.hash.replace(/^#/, '')).get('bilhete') ?? ''
+  if (!/^pc_[\w-]{20,}$/.test(ticket)) return null
   const base = `${u.origin}${u.pathname.replace(/\/parear\/?$/, '')}`
-  return { base, bilhete }
+  return { base, bilhete: ticket }
 }
 
-function enderecoLocal(host: string) {
+function localAddress(host: string) {
   return (
     host === 'localhost' ||
     host === '127.0.0.1' ||
@@ -31,14 +31,14 @@ function enderecoLocal(host: string) {
   )
 }
 
-export function motivoDoLink(texto: string): string {
+export function linkReason(text: string): string {
   let u: URL
   try {
-    u = new URL(texto.trim())
+    u = new URL(text.trim())
   } catch {
     return translate('link.notQr')
   }
-  if (u.protocol === 'http:' && !enderecoLocal(u.hostname)) return translate('link.https')
+  if (u.protocol === 'http:' && !localAddress(u.hostname)) return translate('link.https')
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return translate('link.notBroto')
   if (!/\/parear\/?$/.test(u.pathname)) return translate('link.address')
   return translate('link.expired')

@@ -11,28 +11,28 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { SAIDA } from './movement'
-import { ESPACO, LADO, TOQUE } from './rhythm'
-import { Texto } from './TextBlock'
-import { useCores } from './theme'
-import { Vidro } from './Glass'
+import { Glass } from './Glass'
+import { OUTPUT } from './movement'
+import { SIDE, SPACE, TOUCH } from './rhythm'
+import { TextBlock } from './TextBlock'
+import { useColors } from './theme'
 
-const ROLAGEM_ATE_SUMIR = 44
+const SCROLL_UNTIL_VANISH = 44
 
-export function useRolagemDoTitulo() {
+export function useTitleScroll() {
   const y = useSharedValue(0)
-  const aoRolar = useAnimatedScrollHandler((e) => {
+  const onScroll = useAnimatedScrollHandler((e) => {
     y.value = e.contentOffset.y
   })
-  const aoRolarJs = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onScrollJs = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     y.value = e.nativeEvent.contentOffset.y
   }
-  return { y, aoRolar, aoRolarJs }
+  return { y, aoRolar: onScroll, aoRolarJs: onScrollJs }
 }
 
-export const ALTURA_DA_BARRA = TOQUE + ESPACO.s * 2
+export const BAR_HEIGHT = TOUCH + SPACE.s * 2
 
-export function TituloGrande({
+export function LargeTitle({
   titulo,
   legenda,
   y,
@@ -42,36 +42,31 @@ export function TituloGrande({
   y: SharedValue<number>
 }) {
   const insets = useSafeAreaInsets()
-  const estilo = useAnimatedStyle(() => {
+  const style = useAnimatedStyle(() => {
     const puxado = Math.min(0, y.value)
     const s = interpolate(puxado, [-120, 0], [1.06, 1], Extrapolation.CLAMP)
     return {
       transform: [{ scale: s }],
-      opacity: interpolate(y.value, [0, ROLAGEM_ATE_SUMIR], [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(y.value, [0, SCROLL_UNTIL_VANISH], [1, 0], Extrapolation.CLAMP),
     }
   })
   return (
     <Animated.View
-      style={[
-        estilos.titulo,
-        { paddingTop: insets.top + ALTURA_DA_BARRA },
-        estilo,
-        { transformOrigin: 'left' },
-      ]}
+      style={[styles.titulo, { paddingTop: insets.top + BAR_HEIGHT }, style, { transformOrigin: 'left' }]}
     >
       {legenda ? (
-        <Texto estilo="nota" tom="textoFraco" numberOfLines={1}>
+        <TextBlock estilo="nota" tom="textoFraco" numberOfLines={1}>
           {legenda}
-        </Texto>
+        </TextBlock>
       ) : null}
-      <Texto estilo="tituloGrande" numberOfLines={1}>
+      <TextBlock estilo="tituloGrande" numberOfLines={1}>
         {titulo}
-      </Texto>
+      </TextBlock>
     </Animated.View>
   )
 }
 
-export function BarraDoTitulo({
+export function TitleBar({
   titulo,
   y,
   esquerda,
@@ -83,41 +78,41 @@ export function BarraDoTitulo({
   direita?: ReactNode
 }) {
   const insets = useSafeAreaInsets()
-  const cores = useCores()
-  const passou = useDerivedValue(() => (y.value > ROLAGEM_ATE_SUMIR ? 1 : 0))
-  const fundo = useAnimatedStyle(() => ({
-    opacity: withTiming(passou.value, { duration: 200, easing: SAIDA }),
+  const colors = useColors()
+  const passed = useDerivedValue(() => (y.value > SCROLL_UNTIL_VANISH ? 1 : 0))
+  const backgroundStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(passed.value, { duration: 200, easing: OUTPUT }),
   }))
-  const pequeno = useAnimatedStyle(() => ({
-    opacity: withTiming(passou.value, { duration: 200, easing: SAIDA }),
-    transform: [{ translateY: withTiming(passou.value ? 0 : 4, { duration: 200, easing: SAIDA }) }],
+  const small = useAnimatedStyle(() => ({
+    opacity: withTiming(passed.value, { duration: 200, easing: OUTPUT }),
+    transform: [{ translateY: withTiming(passed.value ? 0 : 4, { duration: 200, easing: OUTPUT }) }],
   }))
   return (
     <View
       pointerEvents="box-none"
-      style={[estilos.barra, { paddingTop: insets.top, height: insets.top + ALTURA_DA_BARRA }]}
+      style={[styles.barra, { paddingTop: insets.top, height: insets.top + BAR_HEIGHT }]}
     >
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fundo]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, backgroundStyle]}>
         {Platform.OS === 'ios' ? (
-          <Vidro style={[StyleSheet.absoluteFill, { borderWidth: 0 }]} />
+          <Glass style={[StyleSheet.absoluteFill, { borderWidth: 0 }]} />
         ) : (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: cores.fundo }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.fundo }]} />
         )}
-        <View style={[estilos.linha, { backgroundColor: cores.linha }]} />
+        <View style={[styles.linha, { backgroundColor: colors.linha }]} />
       </Animated.View>
-      <View style={estilos.lado}>{esquerda}</View>
-      <Animated.View pointerEvents="none" style={[estilos.meio, pequeno]}>
-        <Texto estilo="destaque" numberOfLines={1}>
+      <View style={styles.lado}>{esquerda}</View>
+      <Animated.View pointerEvents="none" style={[styles.meio, small]}>
+        <TextBlock estilo="destaque" numberOfLines={1}>
           {titulo}
-        </Texto>
+        </TextBlock>
       </Animated.View>
-      <View style={[estilos.lado, { alignItems: 'flex-end' }]}>{direita}</View>
+      <View style={[styles.lado, { alignItems: 'flex-end' }]}>{direita}</View>
     </View>
   )
 }
 
-const estilos = StyleSheet.create({
-  titulo: { paddingHorizontal: LADO + 4, paddingBottom: ESPACO.m, gap: 2 },
+const styles = StyleSheet.create({
+  titulo: { paddingHorizontal: SIDE + 4, paddingBottom: SPACE.m, gap: 2 },
   barra: {
     position: 'absolute',
     top: 0,
@@ -126,9 +121,9 @@ const estilos = StyleSheet.create({
     zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: LADO,
+    paddingHorizontal: SIDE,
   },
   linha: { position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth },
-  lado: { minWidth: TOQUE, flexDirection: 'row', gap: ESPACO.s, zIndex: 1 },
-  meio: { flex: 1, alignItems: 'center', paddingHorizontal: ESPACO.s },
+  lado: { minWidth: TOUCH, flexDirection: 'row', gap: SPACE.s, zIndex: 1 },
+  meio: { flex: 1, alignItems: 'center', paddingHorizontal: SPACE.s },
 })

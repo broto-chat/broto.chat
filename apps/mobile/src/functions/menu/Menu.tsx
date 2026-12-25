@@ -11,70 +11,77 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useEstado } from '@/client/state'
+import { useAppState } from '@/client/state'
 import { t, tp } from '@/common/i18n'
-import { useTransicaoAte } from '@/hooks/animation'
+import { useTransitionUntil } from '@/hooks/animation'
 import { Broto } from '@/primitives/Broto'
-import { SAIDA, TEMPO } from '@/primitives/movement'
-import { Pressionavel } from '@/primitives/Pressable'
-import { ESPACO, LADO } from '@/primitives/rhythm'
-import { Texto } from '@/primitives/TextBlock'
-import { useCores } from '@/primitives/theme'
+import { OUTPUT, TIME } from '@/primitives/movement'
+import { PressableView } from '@/primitives/Pressable'
+import { SIDE, SPACE } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors } from '@/primitives/theme'
 
-type Icone = ComponentProps<typeof Ionicons>['name']
+type Icon = ComponentProps<typeof Ionicons>['name']
 
 export default function Menu() {
-  const cores = useCores()
+  const colors = useColors()
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const largura = Math.min(340, width * 0.84)
-  const menos = useReducedMotion()
-  const aberta = useSharedValue(0)
-  const time = useEstado((e) => e.nomeDoTime)
-  const pessoa = useEstado((e) => e.pessoa)
-  const pedidos = useEstado((e) => e.aprovacoes.filter((a) => a.estado === 'pending' && !a.reservada).length)
-  const revisar = useEstado((e) => e.tarefas.filter((t) => t.estado === 'review' && !t.arquivada).length)
-  const naoLidas = useEstado((e) => e.conversas.reduce((s, c) => s + (c.naoLidas ? 1 : 0), 0))
-  const trabalhando = useEstado(
+  const less = useReducedMotion()
+  const openItem = useSharedValue(0)
+  const time = useAppState((e) => e.nomeDoTime)
+  const person = useAppState((e) => e.pessoa)
+  const requests = useAppState(
+    (e) => e.aprovacoes.filter((a) => a.estado === 'pending' && !a.reservada).length,
+  )
+  const review = useAppState((e) => e.tarefas.filter((t) => t.estado === 'review' && !t.arquivada).length)
+  const unread = useAppState((e) => e.conversas.reduce((s, c) => s + (c.naoLidas ? 1 : 0), 0))
+  const working = useAppState(
     (e) => e.agentes.filter((a) => a.estado === 'working' || a.estado === 'thinking').length,
   )
 
-  useTransicaoAte(aberta, 1, { duration: menos ? 0 : TEMPO.folha, easing: SAIDA })
+  useTransitionUntil(openItem, 1, { duration: less ? 0 : TIME.folha, easing: OUTPUT })
 
-  const fecha = (depois?: () => void) => {
-    aberta.value = withTiming(0, { duration: menos ? 0 : TEMPO.rapido, easing: SAIDA }, (ok) => {
-      if (ok) runOnJS(sai)(depois)
+  const fecha = (after?: () => void) => {
+    openItem.value = withTiming(0, { duration: less ? 0 : TIME.rapido, easing: OUTPUT }, (ok) => {
+      if (ok) runOnJS(exit)(after)
     })
   }
-  const sai = (depois?: () => void) => {
+  const exit = (after?: () => void) => {
     router.back()
-    depois?.()
+    after?.()
   }
-  const painel = useAnimatedStyle(() => ({ transform: [{ translateX: (aberta.value - 1) * largura }] }))
-  const veu = useAnimatedStyle(() => ({ opacity: aberta.value * 0.55 }))
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateX: (openItem.value - 1) * largura }] }))
+  const veu = useAnimatedStyle(() => ({ opacity: openItem.value * 0.55 }))
 
-  const item = (icone: Icone, rotulo: string, aoTocar: () => void, conta?: number, ambar?: boolean) => (
-    <Pressionavel
+  const item = (icon: Icon, label: string, onTouch: () => void, account?: number, ambar?: boolean) => (
+    <PressableView
       accessibilityRole="button"
-      accessibilityLabel={conta ? `${rotulo}, ${conta}` : rotulo}
-      onPress={aoTocar}
+      accessibilityLabel={account ? `${label}, ${account}` : label}
+      onPress={onTouch}
       vibra
-      style={estilos.item}
+      style={styles.item}
     >
-      <Ionicons name={icone} size={22} color={cores.texto} />
-      <Texto estilo="chamada" peso="500" style={{ flex: 1 }}>
-        {rotulo}
-      </Texto>
-      {conta ? (
-        <View style={[estilos.conta, { backgroundColor: ambar ? dark.atencao : cores.elevada }]}>
-          <Texto estilo="legenda" peso="700" numerico style={{ color: ambar ? dark.fundo : cores.texto }}>
-            {conta}
-          </Texto>
+      <Ionicons name={icon} size={22} color={colors.texto} />
+      <TextBlock estilo="chamada" peso="500" style={{ flex: 1 }}>
+        {label}
+      </TextBlock>
+      {account ? (
+        <View style={[styles.conta, { backgroundColor: ambar ? dark.atencao : colors.elevada }]}>
+          <TextBlock
+            estilo="legenda"
+            peso="700"
+            numerico
+            style={{ color: ambar ? dark.fundo : colors.texto }}
+          >
+            {account}
+          </TextBlock>
         </View>
       ) : null}
-    </Pressionavel>
+    </PressableView>
   )
-  const vai = (rota: '/caixa' | '/agentes' | '/tarefas' | '/ajustes') => fecha(() => router.push(rota))
+  const go = (route: '/caixa' | '/agentes' | '/tarefas' | '/ajustes') => fecha(() => router.push(route))
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -88,61 +95,61 @@ export default function Menu() {
       </Animated.View>
       <Animated.View
         style={[
-          estilos.painel,
+          styles.painel,
           {
             width: largura,
-            backgroundColor: cores.moldura,
-            paddingTop: insets.top + ESPACO.l,
-            paddingBottom: insets.bottom + ESPACO.l,
+            backgroundColor: colors.moldura,
+            paddingTop: insets.top + SPACE.l,
+            paddingBottom: insets.bottom + SPACE.l,
           },
-          painel,
+          panel,
         ]}
       >
-        <View style={estilos.topo}>
+        <View style={styles.topo}>
           <Broto tamanho={44} interativo />
           <View style={{ flex: 1 }}>
-            <Texto estilo="titulo2" numberOfLines={1} style={{ letterSpacing: -0.4 }}>
+            <TextBlock estilo="titulo2" numberOfLines={1} style={{ letterSpacing: -0.4 }}>
               {time || 'broto'}
-            </Texto>
-            <Texto estilo="nota" tom="textoFraco">
-              {trabalhando ? tp('menu.working', trabalhando) : t('menu.calm')}
-            </Texto>
+            </TextBlock>
+            <TextBlock estilo="nota" tom="textoFraco">
+              {working ? tp('menu.working', working) : t('menu.calm')}
+            </TextBlock>
           </View>
         </View>
-        <View style={estilos.lista}>
-          {item('chatbubbles-outline', t('menu.conversations'), () => fecha(), naoLidas)}
-          {item('file-tray-outline', t('menu.inbox'), () => vai('/caixa'), pedidos, true)}
-          {item('people-outline', t('menu.agents'), () => vai('/agentes'))}
-          {item('checkbox-outline', t('menu.tasks'), () => vai('/tarefas'), revisar, true)}
+        <View style={styles.lista}>
+          {item('chatbubbles-outline', t('menu.conversations'), () => fecha(), unread)}
+          {item('file-tray-outline', t('menu.inbox'), () => go('/caixa'), requests, true)}
+          {item('people-outline', t('menu.agents'), () => go('/agentes'))}
+          {item('checkbox-outline', t('menu.tasks'), () => go('/tarefas'), review, true)}
         </View>
         <View style={{ flex: 1 }} />
-        <Pressionavel
+        <PressableView
           accessibilityRole="button"
           accessibilityLabel={t('menu.settings')}
-          onPress={() => vai('/ajustes')}
-          style={estilos.eu}
+          onPress={() => go('/ajustes')}
+          style={styles.eu}
         >
-          <View style={[estilos.foto, { backgroundColor: cores.acento }]}>
-            <Texto estilo="nota" peso="700" style={{ color: cores.sobreAcento }}>
-              {(pessoa?.nome ?? '?').slice(0, 1).toUpperCase()}
-            </Texto>
+          <View style={[styles.foto, { backgroundColor: colors.acento }]}>
+            <TextBlock estilo="nota" peso="700" style={{ color: colors.sobreAcento }}>
+              {(person?.nome ?? '?').slice(0, 1).toUpperCase()}
+            </TextBlock>
           </View>
           <View style={{ flex: 1 }}>
-            <Texto estilo="subtitulo" peso="600" numberOfLines={1}>
-              {pessoa?.nome}
-            </Texto>
-            <Texto estilo="nota" tom="textoFraco" numberOfLines={1}>
+            <TextBlock estilo="subtitulo" peso="600" numberOfLines={1}>
+              {person?.nome}
+            </TextBlock>
+            <TextBlock estilo="nota" tom="textoFraco" numberOfLines={1}>
               Ajustes
-            </Texto>
+            </TextBlock>
           </View>
-          <Ionicons name="settings-outline" size={20} color={cores.textoFraco} />
-        </Pressionavel>
+          <Ionicons name="settings-outline" size={20} color={colors.textoFraco} />
+        </PressableView>
       </Animated.View>
     </View>
   )
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   painel: {
     position: 'absolute',
     top: 0,
@@ -151,21 +158,21 @@ const estilos = StyleSheet.create({
     borderTopRightRadius: 28,
     borderBottomRightRadius: 28,
     borderCurve: 'continuous',
-    paddingHorizontal: ESPACO.s,
+    paddingHorizontal: SPACE.s,
   },
   topo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m,
-    paddingHorizontal: LADO - 4,
-    paddingBottom: ESPACO.xl,
+    gap: SPACE.m,
+    paddingHorizontal: SIDE - 4,
+    paddingBottom: SPACE.xl,
   },
   lista: { gap: 2 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.l,
-    paddingHorizontal: LADO - 4,
+    gap: SPACE.l,
+    paddingHorizontal: SIDE - 4,
     minHeight: 50,
     borderRadius: 14,
   },
@@ -180,8 +187,8 @@ const estilos = StyleSheet.create({
   eu: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m,
-    paddingHorizontal: LADO - 4,
+    gap: SPACE.m,
+    paddingHorizontal: SIDE - 4,
     minHeight: 56,
   },
   foto: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

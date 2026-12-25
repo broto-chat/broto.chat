@@ -7,11 +7,11 @@ import Animated, {
   useSharedValue,
   withSpring,
 } from 'react-native-reanimated'
-import { MOLA_TOQUE } from './movement'
+import { TOUCH_SPRING } from './movement'
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
-export function Pressionavel({
+export function PressableView({
   children,
   style,
   escala = 0.97,
@@ -25,17 +25,17 @@ export function Pressionavel({
   vibra?: boolean
 }) {
   const s = useSharedValue(1)
-  const menos = useReducedMotion()
+  const less = useReducedMotion()
   const estilo = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }))
   return (
     <AnimatedPressable
       {...resto}
       onPressIn={(e) => {
-        if (!menos) s.value = withSpring(escala, MOLA_TOQUE)
+        if (!less) s.value = withSpring(escala, TOUCH_SPRING)
         resto.onPressIn?.(e)
       }}
       onPressOut={(e) => {
-        s.value = withSpring(1, MOLA_TOQUE)
+        s.value = withSpring(1, TOUCH_SPRING)
         resto.onPressOut?.(e)
       }}
       onPress={(e) => {

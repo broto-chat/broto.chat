@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native'
-import { ESPACO, TOQUE } from './rhythm'
-import { Texto } from './TextBlock'
-import { type Cores, useCores } from './theme'
+import { SPACE, TOUCH } from './rhythm'
+import { TextBlock } from './TextBlock'
+import { type Colors, useColors } from './theme'
 
-type Tipo = 'principal' | 'tonal' | 'contorno' | 'destrutivo'
+type Type = 'principal' | 'tonal' | 'contorno' | 'destrutivo'
 
-const COR: Record<Tipo, { fundo: keyof Cores | null; tinta: keyof Cores; borda?: keyof Cores }> = {
+const COLOR: Record<Type, { fundo: keyof Colors | null; tinta: keyof Colors; borda?: keyof Colors }> = {
   principal: { fundo: 'principal', tinta: 'sobrePrincipal' },
   tonal: { fundo: 'elevada', tinta: 'texto' },
   contorno: { fundo: null, tinta: 'texto', borda: 'linhaCampo' },
   destrutivo: { fundo: 'elevada', tinta: 'erro' },
 }
 
-export function Botao({
+export function Button({
   rotulo,
   aoTocar,
   tipo = 'principal',
@@ -24,14 +24,14 @@ export function Botao({
 }: {
   rotulo: string
   aoTocar: () => void
-  tipo?: Tipo
+  tipo?: Type
   ocupado?: boolean
   desligado?: boolean
   icone?: ReactNode
   flex?: boolean
 }) {
-  const cores = useCores()
-  const c = COR[tipo]
+  const colors = useColors()
+  const c = COLOR[tipo]
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,35 +40,35 @@ export function Botao({
       disabled={desligado || ocupado}
       onPress={aoTocar}
       style={({ pressed }) => [
-        estilos.botao,
+        styles.botao,
         flex && { flex: 1 },
         {
-          backgroundColor: c.fundo ? cores[c.fundo] : 'transparent',
-          borderColor: c.borda ? cores[c.borda] : 'transparent',
+          backgroundColor: c.fundo ? colors[c.fundo] : 'transparent',
+          borderColor: c.borda ? colors[c.borda] : 'transparent',
           borderWidth: c.borda ? 1 : 0,
           opacity: desligado ? 0.4 : pressed ? 0.75 : 1,
         },
       ]}
     >
-      {ocupado ? <ActivityIndicator color={cores[c.tinta]} /> : icone}
+      {ocupado ? <ActivityIndicator color={colors[c.tinta]} /> : icone}
       {ocupado ? null : (
-        <Texto estilo="destaque" tom={c.tinta}>
+        <TextBlock estilo="destaque" tom={c.tinta}>
           {rotulo}
-        </Texto>
+        </TextBlock>
       )}
     </Pressable>
   )
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   botao: {
-    minHeight: Math.max(TOQUE, 50),
+    minHeight: Math.max(TOUCH, 50),
     borderRadius: 14,
     borderCurve: 'continuous',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: ESPACO.s,
-    paddingHorizontal: ESPACO.l,
+    gap: SPACE.s,
+    paddingHorizontal: SPACE.l,
   },
 })

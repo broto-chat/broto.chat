@@ -1,14 +1,14 @@
 import { useMemo, useRef } from 'react'
-import { useSincroniza } from './internal'
+import { useSync } from './internal'
 
-export function useAoAbrirConversa(id: string | undefined, abre: (id: string) => () => void) {
-  useSincroniza(() => (id ? abre(id) : undefined), [id])
+export function useOnOpenConversation(id: string | undefined, doOpen: (id: string) => () => void) {
+  useSync(() => (id ? doOpen(id) : undefined), [id])
 }
 
-export function useDigitacao<T extends { para: () => void }>(cria: () => T, chaves: readonly unknown[]) {
-  const criaAgora = useRef(cria)
-  criaAgora.current = cria
-  const digitacao = useMemo(() => criaAgora.current(), [...chaves])
-  useSincroniza(() => digitacao.para, [digitacao])
-  return digitacao
+export function useTyping<T extends { para: () => void }>(create: () => T, keys: readonly unknown[]) {
+  const createNow = useRef(create)
+  createNow.current = create
+  const typing = useMemo(() => createNow.current(), [...keys])
+  useSync(() => typing.para, [typing])
+  return typing
 }

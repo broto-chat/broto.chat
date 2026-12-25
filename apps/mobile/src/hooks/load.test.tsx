@@ -1,42 +1,42 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToString } from 'react-dom/server'
-import { comecaCarga, useCarrega } from './load'
+import { startLoad, useLoad } from './load'
 
-let buscas = 0
-function Tela() {
-  useCarrega(() => buscas++, ['a'])
+let searches = 0
+function Screen() {
+  useLoad(() => searches++, ['a'])
   return <p>ok</p>
 }
 
 describe('comecaCarga', () => {
   test('busca na largada e deixa de estar viva na limpeza', () => {
-    let vivo: () => boolean = () => false
-    let vezes = 0
-    const para = comecaCarga((v) => {
-      vezes++
-      vivo = v
+    let alive: () => boolean = () => false
+    let times = 0
+    const target = startLoad((v) => {
+      times++
+      alive = v
     })
-    expect(vezes).toBe(1)
-    expect(vivo()).toBe(true)
-    para()
-    expect(vivo()).toBe(false)
+    expect(times).toBe(1)
+    expect(alive()).toBe(true)
+    target()
+    expect(alive()).toBe(false)
   })
 
   test('a response that arrives after cleanup is not used', async () => {
-    let usada = false
-    const para = comecaCarga((vivo) =>
+    let used = false
+    const target = startLoad((alive) =>
       Promise.resolve().then(() => {
-        if (vivo()) usada = true
+        if (alive()) used = true
       }),
     )
-    para()
+    target()
     await Promise.resolve()
     await Promise.resolve()
-    expect(usada).toBe(false)
+    expect(used).toBe(false)
   })
 
   test('nada busca durante o render', () => {
-    expect(renderToString(<Tela />)).toContain('ok')
-    expect(buscas).toBe(0)
+    expect(renderToString(<Screen />)).toContain('ok')
+    expect(searches).toBe(0)
   })
 })

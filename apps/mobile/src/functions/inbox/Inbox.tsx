@@ -4,22 +4,22 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { leEstado, muda, useEstado } from '@/client/state'
+import { change, readState, useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { useCarrega } from '@/hooks/load'
-import { Botao } from '@/primitives/Button'
-import { BotaoRedondo } from '@/primitives/RoundButton'
-import { BotaoSegurar } from '@/primitives/HoldButton'
-import { BrotoDoAgente } from '@/primitives/Broto'
-import { EsqueletoDeLista } from '@/primitives/Skeleton'
-import { quando } from '@/primitives/when'
-import { CANTO, ESPACO, LADO } from '@/primitives/rhythm'
-import { Texto } from '@/primitives/TextBlock'
-import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitives/LargeTitle'
-import { useCores } from '@/primitives/theme'
-import { Vazio } from '@/primitives/Empty'
+import { useLoad } from '@/hooks/load'
+import { AgentBroto } from '@/primitives/Broto'
+import { Button } from '@/primitives/Button'
+import { Empty } from '@/primitives/Empty'
+import { HoldButton } from '@/primitives/HoldButton'
+import { LargeTitle, TitleBar, useTitleScroll } from '@/primitives/LargeTitle'
+import { RoundButton } from '@/primitives/RoundButton'
+import { CORNER, SIDE, SPACE } from '@/primitives/rhythm'
+import { ListSkeleton } from '@/primitives/Skeleton'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors } from '@/primitives/theme'
+import { when } from '@/primitives/when'
 
-const ICONE: Partial<Record<InboxItem['tipo'], React.ComponentProps<typeof Ionicons>['name']>> = {
+const ICON: Partial<Record<InboxItem['tipo'], React.ComponentProps<typeof Ionicons>['name']>> = {
   falha: 'alert-circle-outline',
   entrega: 'document-text-outline',
   revisao: 'checkmark-done-outline',
@@ -31,206 +31,212 @@ const ICONE: Partial<Record<InboxItem['tipo'], React.ComponentProps<typeof Ionic
   servidor: 'server-outline',
 }
 
-export default function Caixa() {
-  const cores = useCores()
-  const { y, aoRolarJs } = useRolagemDoTitulo()
+export default function Inbox() {
+  const colors = useColors()
+  const { y, aoRolarJs } = useTitleScroll()
   const insets = useSafeAreaInsets()
-  const time = useEstado((e) => e.nomeDoTime)
-  const agentes = useEstado((e) => e.agentes)
-  const aprovacoes = useEstado((e) => e.aprovacoes)
-  const [itens, setItens] = useState<InboxItem[] | null>(null)
+  const time = useAppState((e) => e.nomeDoTime)
+  const agents = useAppState((e) => e.agentes)
+  const approvals = useAppState((e) => e.aprovacoes)
+  const [items, setItems] = useState<InboxItem[] | null>(null)
   const [relendo, setRelendo] = useState(false)
-  const [erro, setErro] = useState('')
+  const [error, setError] = useState('')
   const [decidindo, setDecidindo] = useState<string | null>(null)
 
-  const le = useCallback(async () => {
-    const { cliente, workspaceId } = leEstado()
+  const read = useCallback(async () => {
+    const { cliente, workspaceId } = readState()
     if (!cliente || !workspaceId) return
     try {
       const c = await cliente.caixa(workspaceId)
-      setItens(c.itens)
-      setErro('')
+      setItems(c.itens)
+      setError('')
     } catch {
-      setErro(t('inbox.loadError'))
+      setError(t('inbox.loadError'))
     }
   }, [])
 
   useFocusEffect(
     useCallback(() => {
-      void le()
-    }, [le]),
+      void read()
+    }, [read]),
   )
-  const pedidosEEstados = aprovacoes.map((a) => `${a.id}:${a.estado}`).join()
-  useCarrega(() => le(), [pedidosEEstados])
+  const requestsAndStates = approvals.map((a) => `${a.id}:${a.estado}`).join()
+  useLoad(() => read(), [requestsAndStates])
 
-  const decide = async (ap: Approval, decisao: 'approved' | 'declined', segurouMs?: number) => {
-    const { cliente, workspaceId } = leEstado()
+  const decide = async (approval: Approval, decision: 'approved' | 'declined', heldMs?: number) => {
+    const { cliente, workspaceId } = readState()
     if (!cliente || !workspaceId) return
-    setDecidindo(ap.id)
+    setDecidindo(approval.id)
     try {
-      const nova = await cliente.decide(
+      const fresh = await cliente.decide(
         workspaceId,
-        ap.id,
-        decisao,
-        segurouMs !== undefined ? { metodo: 'hold', segurouMs } : { metodo: 'tap' },
-        ap.versao,
+        approval.id,
+        decision,
+        heldMs !== undefined ? { metodo: 'hold', segurouMs: heldMs } : { metodo: 'tap' },
+        approval.versao,
       )
-      muda((e) => ({ ...e, aprovacoes: e.aprovacoes.map((x) => (x.id === nova.id ? nova : x)) }))
-      await le()
+      change((e) => ({ ...e, aprovacoes: e.aprovacoes.map((x) => (x.id === fresh.id ? fresh : x)) }))
+      await read()
     } catch (e) {
-      setErro(e instanceof Error ? e.message : t('chat.failed'))
+      setError(e instanceof Error ? e.message : t('chat.failed'))
     } finally {
       setDecidindo(null)
     }
   }
 
-  const abre = (i: InboxItem) => {
+  const doOpen = (i: InboxItem) => {
     if (i.alvo.tela === 'conversa')
       router.push({ pathname: '/conversa/[id]', params: { id: i.alvo.conversaId } })
     else if (i.alvo.tela === 'tarefa')
       router.push({ pathname: '/tarefa/[id]', params: { id: i.alvo.tarefaId } })
     else if (i.alvo.tela === 'aprovar') {
-      const alvo = i.alvo
-      const ap = aprovacoes.find((a) => a.id === alvo.aprovacaoId)
-      if (ap?.conversaId) router.push({ pathname: '/conversa/[id]', params: { id: ap.conversaId } })
+      const target = i.alvo
+      const approval = approvals.find((a) => a.id === target.aprovacaoId)
+      if (approval?.conversaId)
+        router.push({ pathname: '/conversa/[id]', params: { id: approval.conversaId } })
     }
   }
 
-  const pendentes = (itens ?? []).filter((i) => i.pendente)
-  const resto = (itens ?? []).filter((i) => !i.pendente)
-  const secoes = [
-    ...(pendentes.length ? [{ chave: 'espera', titulo: t('inbox.waiting'), data: pendentes }] : []),
-    ...(resto.length ? [{ chave: 'novidades', titulo: t('inbox.news'), data: resto }] : []),
+  const pending = (items ?? []).filter((i) => i.pendente)
+  const rest = (items ?? []).filter((i) => !i.pendente)
+  const sections = [
+    ...(pending.length ? [{ chave: 'espera', titulo: t('inbox.waiting'), data: pending }] : []),
+    ...(rest.length ? [{ chave: 'novidades', titulo: t('inbox.news'), data: rest }] : []),
   ]
 
   return (
-    <View style={{ flex: 1, backgroundColor: cores.fundo }}>
-      <BarraDoTitulo
+    <View style={{ flex: 1, backgroundColor: colors.fundo }}>
+      <TitleBar
         titulo={t('inbox.title')}
         y={y}
         esquerda={
-          <BotaoRedondo icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
+          <RoundButton icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
         }
       />
       <SectionList
         onScroll={aoRolarJs}
         scrollEventThrottle={16}
-        sections={secoes}
+        sections={sections}
         keyExtractor={(i) => i.chave}
         contentContainerStyle={{
-          paddingHorizontal: LADO,
-          paddingBottom: insets.bottom + ESPACO.xl,
-          gap: ESPACO.s,
+          paddingHorizontal: SIDE,
+          paddingBottom: insets.bottom + SPACE.xl,
+          gap: SPACE.s,
         }}
         stickySectionHeadersEnabled={false}
         refreshControl={
           <RefreshControl
             refreshing={relendo}
-            tintColor={cores.textoSuave}
+            tintColor={colors.textoSuave}
             onRefresh={() => {
               setRelendo(true)
-              void le().finally(() => setRelendo(false))
+              void read().finally(() => setRelendo(false))
             }}
           />
         }
         ListHeaderComponent={
           <>
-            <View style={{ marginHorizontal: -LADO }}>
-              <TituloGrande titulo={t('inbox.title')} legenda={time} y={y} />
+            <View style={{ marginHorizontal: -SIDE }}>
+              <LargeTitle titulo={t('inbox.title')} legenda={time} y={y} />
             </View>
-            {erro ? (
-              <Texto estilo="nota" tom="erro" style={{ paddingVertical: ESPACO.s }}>
-                {erro}
-              </Texto>
+            {error ? (
+              <TextBlock estilo="nota" tom="erro" style={{ paddingVertical: SPACE.s }}>
+                {error}
+              </TextBlock>
             ) : null}
           </>
         }
         ListEmptyComponent={
-          itens === null ? (
-            <EsqueletoDeLista linhas={4} />
+          items === null ? (
+            <ListSkeleton linhas={4} />
           ) : (
-            <Vazio titulo={t('inbox.emptyTitle')} texto={t('inbox.emptyHint')} />
+            <Empty titulo={t('inbox.emptyTitle')} texto={t('inbox.emptyHint')} />
           )
         }
         renderSectionHeader={({ section }) => (
-          <View style={estilos.secao}>
+          <View style={styles.secao}>
             {section.chave === 'espera' ? (
-              <View style={[estilos.ponto, { backgroundColor: cores.atencao }]} />
+              <View style={[styles.ponto, { backgroundColor: colors.atencao }]} />
             ) : null}
-            <Texto estilo="destaque">
+            <TextBlock estilo="destaque">
               {section.titulo} · {section.data.length}
-            </Texto>
+            </TextBlock>
           </View>
         )}
         renderItem={({ item: i }) => {
-          const agente = agentes.find((a) => a.id === i.agenteId)
-          const alvo = i.alvo
-          const ap = alvo.tela === 'aprovar' ? aprovacoes.find((a) => a.id === alvo.aprovacaoId) : undefined
-          const decideAqui = ap && ap.estado === 'pending' && !ap.reservada && ap.ferramenta !== 'perguntar'
-          const icone = ICONE[i.tipo]
+          const agent = agents.find((a) => a.id === i.agenteId)
+          const target = i.alvo
+          const approval =
+            target.tela === 'aprovar' ? approvals.find((a) => a.id === target.aprovacaoId) : undefined
+          const decideHere =
+            approval &&
+            approval.estado === 'pending' &&
+            !approval.reservada &&
+            approval.ferramenta !== 'perguntar'
+          const icon = ICON[i.tipo]
           return (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={i.titulo}
-              onPress={() => abre(i)}
+              onPress={() => doOpen(i)}
               style={({ pressed }) => [
-                estilos.cartao,
+                styles.cartao,
                 {
-                  backgroundColor: cores.superficie,
-                  borderColor: i.pendente ? cores.atencao : 'transparent',
+                  backgroundColor: colors.superficie,
+                  borderColor: i.pendente ? colors.atencao : 'transparent',
                   opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              <View style={estilos.topo}>
-                {agente ? (
-                  <BrotoDoAgente agente={agente} tamanho={34} />
-                ) : icone ? (
-                  <View style={[estilos.icone, { backgroundColor: cores.elevada }]}>
-                    <Ionicons name={icone} size={18} color={cores.textoSuave} />
+              <View style={styles.topo}>
+                {agent ? (
+                  <AgentBroto agente={agent} tamanho={34} />
+                ) : icon ? (
+                  <View style={[styles.icone, { backgroundColor: colors.elevada }]}>
+                    <Ionicons name={icon} size={18} color={colors.textoSuave} />
                   </View>
                 ) : null}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Texto estilo="destaque" numberOfLines={2}>
+                  <TextBlock estilo="destaque" numberOfLines={2}>
                     {i.titulo}
-                  </Texto>
-                  <Texto estilo="nota" tom="textoFraco" numberOfLines={1}>
-                    {[i.onde ?? i.autor, quando(i.em)].filter(Boolean).join(' · ')}
-                  </Texto>
+                  </TextBlock>
+                  <TextBlock estilo="nota" tom="textoFraco" numberOfLines={1}>
+                    {[i.onde ?? i.autor, when(i.em)].filter(Boolean).join(' · ')}
+                  </TextBlock>
                 </View>
               </View>
               {i.texto ? (
-                <Texto estilo="subtitulo" tom="textoSuave" numberOfLines={4}>
+                <TextBlock estilo="subtitulo" tom="textoSuave" numberOfLines={4}>
                   {i.texto}
-                </Texto>
+                </TextBlock>
               ) : null}
-              {ap?.motivo && decideAqui ? (
-                <Texto estilo="legenda" tom="textoFraco">
-                  {ap.motivo}
-                </Texto>
+              {approval?.motivo && decideHere ? (
+                <TextBlock estilo="legenda" tom="textoFraco">
+                  {approval.motivo}
+                </TextBlock>
               ) : null}
-              {decideAqui && ap ? (
-                <View style={estilos.acoes}>
-                  <Botao
+              {decideHere && approval ? (
+                <View style={styles.acoes}>
+                  <Button
                     flex
                     tipo="tonal"
                     rotulo={t('inbox.reject')}
-                    desligado={decidindo === ap.id}
-                    aoTocar={() => void decide(ap, 'declined')}
+                    desligado={decidindo === approval.id}
+                    aoTocar={() => void decide(approval, 'declined')}
                   />
-                  {ap.irreversivel ? (
-                    <BotaoSegurar
+                  {approval.irreversivel ? (
+                    <HoldButton
                       rotulo={t('inbox.holdApprove')}
                       ms={HOLD_MIN_MS}
-                      desligado={decidindo === ap.id}
-                      aoCompletar={(ms) => void decide(ap, 'approved', ms)}
+                      desligado={decidindo === approval.id}
+                      aoCompletar={(ms) => void decide(approval, 'approved', ms)}
                     />
                   ) : (
-                    <Botao
+                    <Button
                       flex
                       rotulo={t('inbox.approve')}
-                      ocupado={decidindo === ap.id}
-                      aoTocar={() => void decide(ap, 'approved')}
+                      ocupado={decidindo === approval.id}
+                      aoTocar={() => void decide(approval, 'approved')}
                     />
                   )}
                 </View>
@@ -243,11 +249,11 @@ export default function Caixa() {
   )
 }
 
-const estilos = StyleSheet.create({
-  cartao: { padding: LADO, gap: ESPACO.s, borderRadius: CANTO, borderCurve: 'continuous', borderWidth: 1 },
-  topo: { flexDirection: 'row', alignItems: 'center', gap: ESPACO.m },
+const styles = StyleSheet.create({
+  cartao: { padding: SIDE, gap: SPACE.s, borderRadius: CORNER, borderCurve: 'continuous', borderWidth: 1 },
+  topo: { flexDirection: 'row', alignItems: 'center', gap: SPACE.m },
   icone: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  acoes: { flexDirection: 'row', gap: ESPACO.s, marginTop: ESPACO.xs },
-  secao: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: ESPACO.l, marginBottom: ESPACO.xs },
+  acoes: { flexDirection: 'row', gap: SPACE.s, marginTop: SPACE.xs },
+  secao: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACE.l, marginBottom: SPACE.xs },
   ponto: { width: 8, height: 8, borderRadius: 4 },
 })

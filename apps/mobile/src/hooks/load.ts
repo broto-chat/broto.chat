@@ -1,8 +1,8 @@
-import { useSincroniza } from './internal'
+import { useSync } from './internal'
 
-export type Busca = (vivo: () => boolean) => unknown
+export type Search = (alive: () => boolean) => unknown
 
-export function comecaCarga(f: Busca) {
+export function startLoad(f: Search) {
   let viva = true
   void f(() => viva)
   return () => {
@@ -10,6 +10,6 @@ export function comecaCarga(f: Busca) {
   }
 }
 
-export function useCarrega(f: Busca, chaves: readonly unknown[]) {
-  useSincroniza(() => comecaCarga(f), chaves)
+export function useLoad(f: Search, keys: readonly unknown[]) {
+  useSync(() => startLoad(f), keys)
 }

@@ -8,46 +8,46 @@ mock.module('expo-splash-screen', () => ({
   },
 }))
 
-const { useComecaOApp, useEscondeAAbertura, useToquesDosAvisos } = await import('./app')
-const { useFotosDoChapeu } = await import('./hat')
-const { useAoAbrirConversa, useDigitacao } = await import('./conversation')
-const { useConfiguracaoDoMascote, useGestosDoMascote, useReacaoPedida, useReacoesDoMascote } = await import(
+const { useStartApp, useHideOpening, useNoticeTouches } = await import('./app')
+const { useHatPhotos } = await import('./hat')
+const { useOnOpenConversation, useTyping } = await import('./conversation')
+const { useMascotConfig, useMascotGestures, useRequestedReaction, useMascotReactions } = await import(
   './mascot'
 )
 
-let chamadas = 0
-const conta = () => {
-  chamadas++
+let calls = 0
+const account = () => {
+  calls++
 }
-const solta = () => {
-  chamadas++
-  return conta
+const drop = () => {
+  calls++
+  return account
 }
-const chave = {}
+const key = {}
 
-function Tela() {
-  useComecaOApp(async () => conta())
-  useEscondeAAbertura(true)
-  useToquesDosAvisos(true, solta)
-  const fotos = useFotosDoChapeu('coroa', async () => ['foto'])
-  useAoAbrirConversa('c1', solta)
-  const d = useDigitacao(() => ({ para: conta }), ['a'])
-  useConfiguracaoDoMascote(conta, { estado: 'idle' })
-  useReacoesDoMascote(
-    () => conta,
+function Screen() {
+  useStartApp(async () => account())
+  useHideOpening(true)
+  useNoticeTouches(true, drop)
+  const photos = useHatPhotos('coroa', async () => ['foto'])
+  useOnOpenConversation('c1', drop)
+  const d = useTyping(() => ({ para: account }), ['a'])
+  useMascotConfig(account, { estado: 'idle' })
+  useMascotReactions(
+    () => account,
     'ag',
-    chave,
+    key,
     () => ({}),
   )
-  useGestosDoMascote({ registra: () => conta, marcaVivo: () => conta }, 'ag', chave, () => ({}))
-  useReacaoPedida('pula', conta)
-  return <p>{fotos === null && d ? 'ok' : 'no'}</p>
+  useMascotGestures({ registra: () => account, marcaVivo: () => account }, 'ag', key, () => ({}))
+  useRequestedReaction('pula', account)
+  return <p>{photos === null && d ? 'ok' : 'no'}</p>
 }
 
 describe('named hooks', () => {
   test('nothing runs during render', () => {
-    expect(renderToString(<Tela />)).toContain('ok')
-    expect(chamadas).toBe(0)
+    expect(renderToString(<Screen />)).toContain('ok')
+    expect(calls).toBe(0)
     expect(escondeu).toBe(0)
   })
 })

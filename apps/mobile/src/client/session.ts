@@ -1,57 +1,57 @@
 import type { Notice } from '@broto/types'
 import { translate } from '@broto/types'
 import * as Device from 'expo-device'
-import { ouveAvisos } from './live'
-import { criaCliente, entraComBilhete } from './api'
-import { desligaAvisos, ligaAvisos } from './notices'
-import { type Guardado, guarda, leGuardado } from './vault'
-import { aplicaAviso, leEstado, muda, zera } from './state'
-import type { Pareamento } from './link'
+import { createClient, enterWithTicket } from './api'
+import type { Pairing } from './link'
+import { listenNotices } from './live'
+import { disableNotices, enableNotices } from './notices'
+import { applyNotice, change, readState, zera } from './state'
+import { readSaved, type Saved, save } from './vault'
 
-let paraDeOuvir: (() => void) | null = null
-let conversaAberta: string | null = null
-let reacoes: ((a: Notice, conversaAberta: string | null) => void) | null = null
+let stopListening: (() => void) | null = null
+let conversationOpen: string | null = null
+let reactions: ((a: Notice, conversationOpen: string | null) => void) | null = null
 
-export const ligaReacoes = (f: (a: Notice, conversaAberta: string | null) => void) => {
-  reacoes = f
+export const enableReactions = (f: (a: Notice, conversationOpen: string | null) => void) => {
+  reactions = f
 }
 
-export const abreConversa = (id: string | null) => {
-  conversaAberta = id
+export const openConversation = (id: string | null) => {
+  conversationOpen = id
 }
 
-async function liga(g: Guardado) {
-  const cliente = criaCliente(g.base, g.sessao, () => void sai())
-  muda((e) => ({ ...e, cliente, workspaceId: g.workspaceId }))
-  const conta = await cliente.conta()
-  if (!conta.pessoa) {
-    await sai()
+async function enable(g: Saved) {
+  const client = createClient(g.base, g.sessao, () => void exit())
+  change((e) => ({ ...e, cliente: client, workspaceId: g.workspaceId }))
+  const account = await client.conta()
+  if (!account.pessoa) {
+    await exit()
     return
   }
-  const ws = conta.workspaces.find((w) => w.id === g.workspaceId) ?? conta.workspaces[0]
+  const ws = account.workspaces.find((w) => w.id === g.workspaceId) ?? account.workspaces[0]
   if (!ws) {
-    await sai()
+    await exit()
     return
   }
-  muda((e) => ({ ...e, pessoa: conta.pessoa, workspaceId: ws.id, nomeDoTime: ws.nome }))
-  await relePainel()
-  void ligaAvisos(cliente).catch(() => {})
-  paraDeOuvir?.()
-  paraDeOuvir = ouveAvisos(cliente.urlDosAvisos(ws.id), g.sessao, {
+  change((e) => ({ ...e, pessoa: account.pessoa, workspaceId: ws.id, nomeDoTime: ws.nome }))
+  await reloadPanel()
+  void enableNotices(client).catch(() => {})
+  stopListening?.()
+  stopListening = listenNotices(client.urlDosAvisos(ws.id), g.sessao, {
     aoAviso: (a) => {
-      muda((e) => aplicaAviso(e, a, e.pessoa?.id ?? null, conversaAberta))
-      reacoes?.(a, conversaAberta)
+      change((e) => applyNotice(e, a, e.pessoa?.id ?? null, conversationOpen))
+      reactions?.(a, conversationOpen)
     },
-    aoVoltar: () => void relePainel(),
-    aoMudar: (aoVivo) => muda((e) => ({ ...e, aoVivo })),
+    aoVoltar: () => void reloadPanel(),
+    aoMudar: (onAlive) => change((e) => ({ ...e, aoVivo: onAlive })),
   })
 }
 
-export async function relePainel() {
-  const { cliente, workspaceId } = leEstado()
+export async function reloadPanel() {
+  const { cliente, workspaceId } = readState()
   if (!cliente || !workspaceId) return
   const p = await cliente.painel(workspaceId)
-  muda((e) => ({
+  change((e) => ({
     ...e,
     nomeDoTime: p.workspace.nome,
     agentes: p.agentes,
@@ -60,29 +60,29 @@ export async function relePainel() {
   }))
 }
 
-export async function comeca() {
-  const g = await leGuardado()
-  if (g) await liga(g).catch(() => {})
-  muda((e) => ({ ...e, carregando: false }))
+export async function start() {
+  const g = await readSaved()
+  if (g) await enable(g).catch(() => {})
+  change((e) => ({ ...e, carregando: false }))
 }
 
-export async function entra(p: Pareamento) {
-  const aparelho =
+export async function enter(p: Pairing) {
+  const device =
     [Device.manufacturer, Device.modelName].filter(Boolean).join(' ') || translate('session.device')
-  const e = await entraComBilhete(p.base, p.bilhete, aparelho)
+  const e = await enterWithTicket(p.base, p.bilhete, device)
   const ws = e.workspaces[0]
   if (!ws) throw new Error(translate('session.noTeam'))
   const g = { base: p.base, sessao: e.sessao, workspaceId: ws.id }
-  await guarda(g)
-  await liga(g)
+  await save(g)
+  await enable(g)
 }
 
-export async function sai() {
-  const { cliente } = leEstado()
-  await desligaAvisos(cliente)
-  paraDeOuvir?.()
-  paraDeOuvir = null
-  await guarda(null)
+export async function exit() {
+  const { cliente } = readState()
+  await disableNotices(cliente)
+  stopListening?.()
+  stopListening = null
+  await save(null)
   zera()
   await cliente?.sair().catch(() => {})
 }

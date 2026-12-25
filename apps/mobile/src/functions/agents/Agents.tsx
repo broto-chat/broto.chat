@@ -1,71 +1,71 @@
 import { router } from 'expo-router'
 import { SectionList, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useEstado } from '@/client/state'
+import { useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { BotaoRedondo } from '@/primitives/RoundButton'
-import { LinhaDeConversa } from '@/primitives/ConversationLine'
-import { ESPACO, LADO } from '@/primitives/rhythm'
-import { estadoDoAgente } from '@/primitives/labels'
-import { Texto } from '@/primitives/TextBlock'
-import { BarraDoTitulo, TituloGrande, useRolagemDoTitulo } from '@/primitives/LargeTitle'
-import { useCores } from '@/primitives/theme'
-import { Vazio } from '@/primitives/Empty'
+import { ConversationLine } from '@/primitives/ConversationLine'
+import { Empty } from '@/primitives/Empty'
+import { LargeTitle, TitleBar, useTitleScroll } from '@/primitives/LargeTitle'
+import { agentState } from '@/primitives/labels'
+import { RoundButton } from '@/primitives/RoundButton'
+import { SIDE, SPACE } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors } from '@/primitives/theme'
 
-const ATIVOS = new Set(['waiting', 'working', 'thinking', 'failed'])
+const ACTIVE = new Set(['waiting', 'working', 'thinking', 'failed'])
 
-export default function Agentes() {
-  const cores = useCores()
+export default function Agents() {
+  const colors = useColors()
   const insets = useSafeAreaInsets()
-  const { y, aoRolarJs } = useRolagemDoTitulo()
-  const time = useEstado((e) => e.nomeDoTime)
-  const agentes = useEstado((e) => e.agentes)
-  const conversas = useEstado((e) => e.conversas)
-  const lista = agentes.filter((a) => !a.arquivado).sort((a, b) => a.nome.localeCompare(b.nome))
-  const agora = lista.filter((a) => ATIVOS.has(a.estado))
-  const resto = lista.filter((a) => !ATIVOS.has(a.estado))
-  const secoes = [
-    ...(agora.length ? [{ titulo: t('agents.now'), data: agora }] : []),
-    ...(resto.length ? [{ titulo: t('agents.team'), data: resto }] : []),
+  const { y, aoRolarJs } = useTitleScroll()
+  const time = useAppState((e) => e.nomeDoTime)
+  const agents = useAppState((e) => e.agentes)
+  const conversations = useAppState((e) => e.conversas)
+  const list = agents.filter((a) => !a.arquivado).sort((a, b) => a.nome.localeCompare(b.nome))
+  const now = list.filter((a) => ACTIVE.has(a.estado))
+  const rest = list.filter((a) => !ACTIVE.has(a.estado))
+  const sections = [
+    ...(now.length ? [{ titulo: t('agents.now'), data: now }] : []),
+    ...(rest.length ? [{ titulo: t('agents.team'), data: rest }] : []),
   ]
   return (
-    <View style={{ flex: 1, backgroundColor: cores.fundo }}>
-      <BarraDoTitulo
+    <View style={{ flex: 1, backgroundColor: colors.fundo }}>
+      <TitleBar
         titulo={t('agents.title')}
         y={y}
         esquerda={
-          <BotaoRedondo icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
+          <RoundButton icone="chevron-back" rotulo={t('common.back')} aoTocar={() => router.back()} />
         }
       />
       <SectionList
-        sections={secoes}
+        sections={sections}
         keyExtractor={(a) => a.id}
         onScroll={aoRolarJs}
         scrollEventThrottle={16}
         stickySectionHeadersEnabled={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + ESPACO.xl }}
-        ListHeaderComponent={<TituloGrande titulo={t('agents.title')} legenda={time} y={y} />}
-        ListEmptyComponent={<Vazio titulo={t('agents.empty')} texto={t('agents.emptyHint')} />}
+        contentContainerStyle={{ paddingBottom: insets.bottom + SPACE.xl }}
+        ListHeaderComponent={<LargeTitle titulo={t('agents.title')} legenda={time} y={y} />}
+        ListEmptyComponent={<Empty titulo={t('agents.empty')} texto={t('agents.emptyHint')} />}
         renderSectionHeader={({ section }) => (
-          <Texto estilo="destaque" style={estilos.secao}>
+          <TextBlock estilo="destaque" style={styles.secao}>
             {section.titulo}
-          </Texto>
+          </TextBlock>
         )}
         renderItem={({ item: a, index }) => {
-          const e = estadoDoAgente(a.estado)
+          const e = agentState(a.estado)
           return (
-            <LinhaDeConversa
+            <ConversationLine
               ordem={index}
               agente={a}
               nome={a.nome}
               detalhe={a.funcao}
-              naoLidas={conversas.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
+              naoLidas={conversations.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
               rotulo={`${a.nome}, ${e.texto}`}
               aoTocar={() => router.push({ pathname: '/agente/[id]', params: { id: a.id } })}
               previa={
-                <Texto estilo="detalheConversa" tom={e.papel} numberOfLines={1}>
+                <TextBlock estilo="detalheConversa" tom={e.papel} numberOfLines={1}>
                   {a.atividade && a.estado !== 'idle' ? a.atividade : e.texto}
-                </Texto>
+                </TextBlock>
               }
             />
           )
@@ -75,6 +75,6 @@ export default function Agentes() {
   )
 }
 
-const estilos = StyleSheet.create({
-  secao: { paddingHorizontal: LADO + 4, paddingTop: ESPACO.xl, paddingBottom: ESPACO.xs },
+const styles = StyleSheet.create({
+  secao: { paddingHorizontal: SIDE + 4, paddingTop: SPACE.xl, paddingBottom: SPACE.xs },
 })

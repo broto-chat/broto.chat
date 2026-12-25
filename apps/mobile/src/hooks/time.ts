@@ -1,30 +1,30 @@
 import { useEffectEvent } from 'react'
-import { useSincroniza } from './internal'
+import { useSync } from './internal'
 
-export function comecaIntervalo(f: () => void, ms: number | null, imediato = false) {
+export function startInterval(f: () => void, ms: number | null, immediate = false) {
   if (ms === null) return () => {}
-  if (imediato) f()
+  if (immediate) f()
   const t = setInterval(f, ms)
   return () => clearInterval(t)
 }
 
-export function comecaDepois(f: () => void, ms: number | null) {
+export function startAfter(f: () => void, ms: number | null) {
   if (ms === null) return () => {}
   const t = setTimeout(f, ms)
   return () => clearTimeout(t)
 }
 
-export function useIntervalo(
+export function useInterval(
   f: () => void,
   ms: number | null,
-  imediato = false,
-  chaves: readonly unknown[] = [],
+  immediate = false,
+  keys: readonly unknown[] = [],
 ) {
-  const tique = useEffectEvent(f)
-  useSincroniza(() => comecaIntervalo(() => tique(), ms, imediato), [ms, imediato, ...chaves])
+  const tick = useEffectEvent(f)
+  useSync(() => startInterval(() => tick(), ms, immediate), [ms, immediate, ...keys])
 }
 
-export function useDepois(f: () => void, ms: number | null, chaves: readonly unknown[] = []) {
-  const dispara = useEffectEvent(f)
-  useSincroniza(() => comecaDepois(() => dispara(), ms), [ms, ...chaves])
+export function useAfter(f: () => void, ms: number | null, keys: readonly unknown[] = []) {
+  const fire = useEffectEvent(f)
+  useSync(() => startAfter(() => fire(), ms), [ms, ...keys])
 }

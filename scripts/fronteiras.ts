@@ -232,7 +232,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'apps/mobile/src/app/',
     ],
     mensagem:
-      'On mobile, the client (api, state, session, notices) does not know screens. The screen reads the client; what the client tells the screen goes through a wiring function, like ligaReacoes.',
+      'On mobile, the client (api, state, session, notices) does not know screens. The screen reads the client; what the client tells the screen goes through a wiring function, like enableReactions.',
   },
   {
     id: 'hook-does-not-import-screen-on-mobile',

@@ -1,61 +1,61 @@
 import Constants from 'expo-constants'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { useEstado } from '@/client/state'
-import { sai } from '@/client/session'
+import { exit } from '@/client/session'
+import { useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { LinhaAgrupada, Secao } from '@/primitives/Grouped'
 import { Broto } from '@/primitives/Broto'
-import { ESPACO, LADO } from '@/primitives/rhythm'
-import { Texto } from '@/primitives/TextBlock'
-import { useAgrupado } from '@/primitives/theme'
+import { GroupedLine, Section } from '@/primitives/Grouped'
+import { SIDE, SPACE } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useGrouped } from '@/primitives/theme'
 
-export default function Ajustes() {
-  const agrupado = useAgrupado()
-  const pessoa = useEstado((e) => e.pessoa)
-  const time = useEstado((e) => e.nomeDoTime)
-  const base = useEstado((e) => e.cliente?.base ?? '')
-  const aoVivo = useEstado((e) => e.aoVivo)
+export default function Settings() {
+  const grouped = useGrouped()
+  const person = useAppState((e) => e.pessoa)
+  const time = useAppState((e) => e.nomeDoTime)
+  const base = useAppState((e) => e.cliente?.base ?? '')
+  const onAlive = useAppState((e) => e.aoVivo)
   return (
     <ScrollView
-      style={{ backgroundColor: agrupado.pagina }}
-      contentContainerStyle={estilos.tela}
+      style={{ backgroundColor: grouped.pagina }}
+      contentContainerStyle={styles.tela}
       contentInsetAdjustmentBehavior="automatic"
       alwaysBounceVertical={false}
     >
-      <View style={estilos.eu}>
-        <View style={[estilos.foto, { backgroundColor: agrupado.cartao }]}>
-          <Texto estilo="titulo1" tom="textoSuave">
-            {(pessoa?.nome ?? '?').slice(0, 1).toUpperCase()}
-          </Texto>
+      <View style={styles.eu}>
+        <View style={[styles.foto, { backgroundColor: grouped.cartao }]}>
+          <TextBlock estilo="titulo1" tom="textoSuave">
+            {(person?.nome ?? '?').slice(0, 1).toUpperCase()}
+          </TextBlock>
         </View>
-        <Texto estilo="titulo3">{pessoa?.nome}</Texto>
-        <Texto estilo="subtitulo" tom="textoSuave">
-          {pessoa?.email}
-        </Texto>
+        <TextBlock estilo="titulo3">{person?.nome}</TextBlock>
+        <TextBlock estilo="subtitulo" tom="textoSuave">
+          {person?.email}
+        </TextBlock>
       </View>
-      <Secao titulo={t('settings.team')}>
-        <LinhaAgrupada rotulo={t('settings.name')} valor={time} />
-        <LinhaAgrupada rotulo={t('settings.server')} valor={base.replace(/^https?:\/\//, '')} />
-        <LinhaAgrupada
+      <Section titulo={t('settings.team')}>
+        <GroupedLine rotulo={t('settings.name')} valor={time} />
+        <GroupedLine rotulo={t('settings.server')} valor={base.replace(/^https?:\/\//, '')} />
+        <GroupedLine
           rotulo={t('settings.live')}
-          valor={aoVivo ? t('settings.connected') : t('settings.reconnecting')}
+          valor={onAlive ? t('settings.connected') : t('settings.reconnecting')}
         />
-      </Secao>
-      <Secao rodape={t('settings.footer')}>
-        <LinhaAgrupada rotulo={t('settings.signOut')} destrutiva aoTocar={() => void sai()} />
-      </Secao>
-      <View style={estilos.sobre}>
+      </Section>
+      <Section rodape={t('settings.footer')}>
+        <GroupedLine rotulo={t('settings.signOut')} destrutiva aoTocar={() => void exit()} />
+      </Section>
+      <View style={styles.sobre}>
         <Broto tamanho={40} interativo />
-        <Texto estilo="nota" tom="textoFraco">
+        <TextBlock estilo="nota" tom="textoFraco">
           broto {Constants.expoConfig?.version ?? ''}
-        </Texto>
+        </TextBlock>
       </View>
     </ScrollView>
   )
 }
 
-const estilos = StyleSheet.create({
-  tela: { padding: LADO, gap: ESPACO.xl, paddingTop: ESPACO.xl },
+const styles = StyleSheet.create({
+  tela: { padding: SIDE, gap: SPACE.xl, paddingTop: SPACE.xl },
   eu: { alignItems: 'center', gap: 2 },
   foto: {
     width: 76,
@@ -63,7 +63,7 @@ const estilos = StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: ESPACO.s,
+    marginBottom: SPACE.s,
   },
-  sobre: { alignItems: 'center', gap: ESPACO.xs, paddingTop: ESPACO.l },
+  sobre: { alignItems: 'center', gap: SPACE.xs, paddingTop: SPACE.l },
 })

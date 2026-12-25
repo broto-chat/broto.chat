@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Children, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { CANTO, ESPACO, LADO, LINHA_AGRUPADA } from './rhythm'
-import { Texto } from './TextBlock'
-import { useAgrupado, useCores } from './theme'
+import { CORNER, GROUPED_LINE, SIDE, SPACE } from './rhythm'
+import { TextBlock } from './TextBlock'
+import { useColors, useGrouped } from './theme'
 
-export function Secao({
+export function Section({
   titulo,
   rodape,
   children,
@@ -14,34 +14,34 @@ export function Secao({
   rodape?: string
   children: ReactNode
 }) {
-  const cores = useCores()
-  const { cartao } = useAgrupado()
-  const itens = Children.toArray(children).filter(Boolean)
+  const colors = useColors()
+  const { cartao } = useGrouped()
+  const items = Children.toArray(children).filter(Boolean)
   return (
-    <View style={estilos.secao}>
+    <View style={styles.secao}>
       {titulo ? (
-        <Texto estilo="subtitulo" peso="600" tom="textoSuave" style={estilos.titulo}>
+        <TextBlock estilo="subtitulo" peso="600" tom="textoSuave" style={styles.titulo}>
           {titulo}
-        </Texto>
+        </TextBlock>
       ) : null}
-      <View style={[estilos.cartao, { backgroundColor: cartao }]}>
-        {itens.map((item, i) => (
+      <View style={[styles.cartao, { backgroundColor: cartao }]}>
+        {items.map((item, i) => (
           <View key={i}>
-            {i > 0 ? <View style={[estilos.divisoria, { backgroundColor: cores.linha }]} /> : null}
+            {i > 0 ? <View style={[styles.divisoria, { backgroundColor: colors.linha }]} /> : null}
             {item}
           </View>
         ))}
       </View>
       {rodape ? (
-        <Texto estilo="nota" tom="textoFraco" style={estilos.titulo}>
+        <TextBlock estilo="nota" tom="textoFraco" style={styles.titulo}>
           {rodape}
-        </Texto>
+        </TextBlock>
       ) : null}
     </View>
   )
 }
 
-export function LinhaAgrupada({
+export function GroupedLine({
   rotulo,
   valor,
   inicio,
@@ -56,39 +56,39 @@ export function LinhaAgrupada({
   destrutiva?: boolean
   seta?: boolean
 }) {
-  const cores = useCores()
+  const colors = useColors()
   return (
     <Pressable
       accessibilityRole={aoTocar ? 'button' : undefined}
       disabled={!aoTocar}
       onPress={aoTocar}
-      style={({ pressed }) => [estilos.linha, pressed && { backgroundColor: cores.elevada }]}
+      style={({ pressed }) => [styles.linha, pressed && { backgroundColor: colors.elevada }]}
     >
       {inicio}
-      <Texto tom={destrutiva ? 'erro' : 'texto'} style={{ flex: 1 }} numberOfLines={2}>
+      <TextBlock tom={destrutiva ? 'erro' : 'texto'} style={{ flex: 1 }} numberOfLines={2}>
         {rotulo}
-      </Texto>
+      </TextBlock>
       {valor ? (
-        <Texto tom="textoSuave" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
+        <TextBlock tom="textoSuave" numberOfLines={1} style={{ flexShrink: 1, textAlign: 'right' }}>
           {valor}
-        </Texto>
+        </TextBlock>
       ) : null}
-      {seta ? <Ionicons name="chevron-forward" size={18} color={cores.textoFraco} /> : null}
+      {seta ? <Ionicons name="chevron-forward" size={18} color={colors.textoFraco} /> : null}
     </Pressable>
   )
 }
 
-const estilos = StyleSheet.create({
-  secao: { gap: ESPACO.xs + 2 },
-  titulo: { paddingHorizontal: LADO },
-  cartao: { borderRadius: CANTO, overflow: 'hidden', borderCurve: 'continuous' },
-  divisoria: { height: StyleSheet.hairlineWidth, marginLeft: LADO },
+const styles = StyleSheet.create({
+  secao: { gap: SPACE.xs + 2 },
+  titulo: { paddingHorizontal: SIDE },
+  cartao: { borderRadius: CORNER, overflow: 'hidden', borderCurve: 'continuous' },
+  divisoria: { height: StyleSheet.hairlineWidth, marginLeft: SIDE },
   linha: {
-    minHeight: LINHA_AGRUPADA,
+    minHeight: GROUPED_LINE,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m,
-    paddingHorizontal: LADO,
+    gap: SPACE.m,
+    paddingHorizontal: SIDE,
     paddingVertical: 10,
   },
 })

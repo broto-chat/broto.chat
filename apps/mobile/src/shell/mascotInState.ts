@@ -1,18 +1,18 @@
 import { createEvents } from '@broto/mascot/comportamento'
-import { leEstado } from '../client/state'
-import { ligaReacoes } from '../client/session'
-import { espiadinha, reage } from '../primitives/liveBroto'
+import { enableReactions } from '../client/session'
+import { readState } from '../client/state'
+import { peek, react } from '../primitives/liveBroto'
 
-export function ligaMascoteNoEstado() {
-  let aberta: string | null = null
-  const eventos = createEvents({
-    reage: (agenteId, reacao) => reage(agenteId, reacao),
-    espia: espiadinha,
-    aberta: () => aberta,
-    conversa: (id) => leEstado().conversas.find((c) => c.id === id),
+export function enableMascotInState() {
+  let openItem: string | null = null
+  const events = createEvents({
+    reage: (agentId, reaction) => react(agentId, reaction),
+    espia: peek,
+    aberta: () => openItem,
+    conversa: (id) => readState().conversas.find((c) => c.id === id),
   })
-  ligaReacoes((a, conversaAberta) => {
-    aberta = conversaAberta
-    eventos.processa(a)
+  enableReactions((a, openConversation) => {
+    openItem = openConversation
+    events.processa(a)
   })
 }

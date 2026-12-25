@@ -4,30 +4,30 @@ import { StatusBar } from 'expo-status-bar'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import { ligaMascoteNoEstado } from '@/shell/mascotInState'
-import { ouveToques } from '@/client/notices'
-import { fotosDoChapeu } from '@/client/hats'
-import { useEstado } from '@/client/state'
-import { comeca } from '@/client/session'
+import { hatPhotos } from '@/client/hats'
+import { listenTouches } from '@/client/notices'
+import { start } from '@/client/session'
+import { useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { useComecaOApp, useEscondeAAbertura, useToquesDosAvisos } from '@/hooks/app'
-import { FotosDoChapeu } from '@/primitives/Broto'
-import { useOpcoesDeTela } from '@/primitives/header'
-import { useAgrupado, useCores } from '@/primitives/theme'
+import { useHideOpening, useNoticeTouches, useStartApp } from '@/hooks/app'
+import { HatPhotos } from '@/primitives/Broto'
+import { useScreenOptions } from '@/primitives/header'
+import { useColors, useGrouped } from '@/primitives/theme'
+import { enableMascotInState } from '@/shell/mascotInState'
 
 void SplashScreen.preventAutoHideAsync().catch(() => {})
-ligaMascoteNoEstado()
+enableMascotInState()
 
-export default function Raiz() {
-  const cores = useCores()
-  const agrupado = useAgrupado()
-  const opcoes = useOpcoesDeTela()
-  const carregando = useEstado((e) => e.carregando)
-  const entrou = useEstado((e) => !!e.cliente)
-  useComecaOApp(comeca)
-  useEscondeAAbertura(!carregando)
-  useToquesDosAvisos(entrou, ouveToques)
-  if (carregando) return null
+export default function Root() {
+  const colors = useColors()
+  const grouped = useGrouped()
+  const options = useScreenOptions()
+  const loading = useAppState((e) => e.carregando)
+  const entered = useAppState((e) => !!e.cliente)
+  useStartApp(start)
+  useHideOpening(!loading)
+  useNoticeTouches(entered, listenTouches)
+  if (loading) return null
   const ios = Platform.OS === 'ios'
   const folha = {
     presentation: 'formSheet' as const,
@@ -35,17 +35,17 @@ export default function Raiz() {
     sheetGrabberVisible: true,
     sheetExpandsWhenScrolledToEdge: false,
     sheetCornerRadius: ios ? undefined : 28,
-    contentStyle: { backgroundColor: agrupado.pagina },
-    headerStyle: { backgroundColor: ios ? 'transparent' : agrupado.pagina },
+    contentStyle: { backgroundColor: grouped.pagina },
+    headerStyle: { backgroundColor: ios ? 'transparent' : grouped.pagina },
     headerTransparent: ios,
     headerShown: true,
   }
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: cores.fundo }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.fundo }}>
       <SafeAreaProvider>
         <StatusBar style="auto" />
-        <FotosDoChapeu value={fotosDoChapeu}>
-          <Stack screenOptions={opcoes}>
+        <HatPhotos value={hatPhotos}>
+          <Stack screenOptions={options}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen
               name="entrar"
@@ -69,7 +69,7 @@ export default function Raiz() {
             <Stack.Screen name="tarefa/[id]" options={{ ...folha, title: '' }} />
             <Stack.Screen name="tela/[agente]" options={{ title: '' }} />
           </Stack>
-        </FotosDoChapeu>
+        </HatPhotos>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   )

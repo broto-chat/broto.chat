@@ -1,14 +1,14 @@
 import { dark, lightMode, radii } from '@broto/tokens'
 import { useColorScheme } from 'react-native'
 
-export type Cores = { [K in keyof typeof dark]: string }
+export type Colors = { [K in keyof typeof dark]: string }
 
-export function useCores(): Cores {
+export function useColors(): Colors {
   return useColorScheme() === 'light' ? lightMode : dark
 }
 
 const px = (v: string) => Number.parseInt(v, 10)
-export const raio = {
+export const radius = {
   chip: px(radii.chip),
   controle: px(radii.controle),
   cartao: px(radii.cartao),
@@ -16,8 +16,8 @@ export const raio = {
   pilula: 999,
 }
 
-export function useAgrupado() {
-  const claroAgora = useColorScheme() === 'light'
-  const c = claroAgora ? lightMode : dark
-  return { pagina: c.moldura, cartao: claroAgora ? c.fundo : c.superficie }
+export function useGrouped() {
+  const lightNow = useColorScheme() === 'light'
+  const c = lightNow ? lightMode : dark
+  return { pagina: c.moldura, cartao: lightNow ? c.fundo : c.superficie }
 }

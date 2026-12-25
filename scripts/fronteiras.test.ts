@@ -83,7 +83,9 @@ describe('boundaries between folders of an app', () => {
 
   test('a function does not import another one, but imports what is in its own folder', () => {
     const conversa = 'apps/web/src/functions/conversation/Conversation.tsx'
-    expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual(['function-does-not-import-function'])
+    expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual([
+      'function-does-not-import-function',
+    ])
     expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['function-does-not-import-function'])
     expect(pegos(conversa, "import { linha } from './linha'")).toEqual([])
     expect(pegos(conversa, "import { api } from '../../client/api'")).toEqual([])
@@ -112,10 +114,10 @@ describe('boundaries between folders of an app', () => {
     expect(pegos('apps/web/src/client/store.ts', "import { Botao } from '../primitives/Botao'")).toEqual([
       'client-does-not-import-screen',
     ])
-    expect(pegos('apps/web/src/hooks/useCarrega.ts', "import { api } from '../client/api'")).toEqual([])
-    expect(
-      pegos('apps/web/src/hooks/useCarrega.ts', "import { Lista } from '../functions/inbox/List'"),
-    ).toEqual(['hook-does-not-import-screen'])
+    expect(pegos('apps/web/src/hooks/useLoad.ts', "import { api } from '../client/api'")).toEqual([])
+    expect(pegos('apps/web/src/hooks/useLoad.ts', "import { Lista } from '../functions/inbox/List'")).toEqual(
+      ['hook-does-not-import-screen'],
+    )
   })
 
   test('the shell only finds the functions through the generated list', () => {
@@ -143,16 +145,16 @@ describe('boundaries between folders of an app', () => {
       'function-does-not-import-function-on-mobile',
     ])
     expect(pegos(conversa, "import { agrupa } from './agrupa'")).toEqual([])
-    expect(pegos(conversa, "import { leEstado } from '@/client/state'")).toEqual([])
+    expect(pegos(conversa, "import { readState } from '@/client/state'")).toEqual([])
     expect(
-      pegos('apps/mobile/src/primitives/Broto.tsx', "import { leEstado } from '@/client/state'"),
+      pegos('apps/mobile/src/primitives/Broto.tsx', "import { readState } from '@/client/state'"),
     ).toEqual(['primitive-does-not-import-client-or-function-on-mobile'])
     expect(
       pegos('apps/mobile/src/client/session.ts', "import { reage } from '../primitives/liveBroto'"),
     ).toEqual(['client-does-not-import-screen-on-mobile'])
-    expect(
-      pegos('apps/mobile/src/hooks/mascot.ts', "import { Broto } from '../primitives/Broto'"),
-    ).toEqual(['hook-does-not-import-screen-on-mobile'])
+    expect(pegos('apps/mobile/src/hooks/mascot.ts', "import { Broto } from '../primitives/Broto'")).toEqual([
+      'hook-does-not-import-screen-on-mobile',
+    ])
     expect(pegos('apps/mobile/src/shell/Root.tsx', "import Caixa from '@/functions/inbox/Inbox'")).toEqual([
       'shell-does-not-import-function-on-mobile',
     ])

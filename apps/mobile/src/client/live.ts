@@ -1,50 +1,50 @@
 import type { Notice } from '@broto/types'
 import EventSource from 'react-native-sse'
 
-type Eventos = 'aviso' | 'recarregue' | 'pronto' | 'ping'
+type Events = 'aviso' | 'recarregue' | 'pronto' | 'ping'
 
-export function ouveAvisos(
+export function listenNotices(
   url: string,
-  sessao: string,
-  o: { aoAviso: (a: Notice) => void; aoVoltar: () => void; aoMudar: (ligado: boolean) => void },
+  session: string,
+  o: { aoAviso: (a: Notice) => void; aoVoltar: () => void; aoMudar: (enabled: boolean) => void },
 ) {
-  let fonte: EventSource<Eventos> | null = null
-  let espera = 1000
-  let fechado = false
-  let volta: ReturnType<typeof setTimeout> | null = null
+  let source: EventSource<Events> | null = null
+  let wait = 1000
+  let closed = false
+  let rollback: ReturnType<typeof setTimeout> | null = null
 
-  const abre = () => {
-    if (fechado) return
-    fonte = new EventSource<Eventos>(url, {
-      headers: { authorization: `Bearer ${sessao}` },
+  const doOpen = () => {
+    if (closed) return
+    source = new EventSource<Events>(url, {
+      headers: { authorization: `Bearer ${session}` },
       pollingInterval: 0,
     })
-    fonte.addEventListener('pronto', () => {
-      espera = 1000
+    source.addEventListener('pronto', () => {
+      wait = 1000
       o.aoMudar(true)
       o.aoVoltar()
     })
-    fonte.addEventListener('aviso', (ev) => {
+    source.addEventListener('aviso', (ev) => {
       if (!ev.data) return
       try {
         o.aoAviso(JSON.parse(ev.data) as Notice)
       } catch {}
     })
-    fonte.addEventListener('recarregue', () => o.aoVoltar())
-    fonte.addEventListener('error', () => {
+    source.addEventListener('recarregue', () => o.aoVoltar())
+    source.addEventListener('error', () => {
       o.aoMudar(false)
-      fonte?.removeAllEventListeners()
-      fonte?.close()
-      fonte = null
-      volta = setTimeout(abre, espera)
-      espera = Math.min(espera * 2, 30_000)
+      source?.removeAllEventListeners()
+      source?.close()
+      source = null
+      rollback = setTimeout(doOpen, wait)
+      wait = Math.min(wait * 2, 30_000)
     })
   }
-  abre()
+  doOpen()
   return () => {
-    fechado = true
-    if (volta) clearTimeout(volta)
-    fonte?.removeAllEventListeners()
-    fonte?.close()
+    closed = true
+    if (rollback) clearTimeout(rollback)
+    source?.removeAllEventListeners()
+    source?.close()
   }
 }

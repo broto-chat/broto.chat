@@ -11,100 +11,103 @@ import type {
 } from '@broto/types'
 import { translate } from '@broto/types'
 
-export class ErroDaApi extends Error {
+export class ApiError extends Error {
   constructor(
     readonly status: number,
-    mensagem: string,
+    message: string,
   ) {
-    super(mensagem)
+    super(message)
   }
 }
 
-export interface Painel {
+export interface Panel {
   workspace: Workspace
   agentes: Agent[]
   conversas: Conversation[]
   aprovacoes: Approval[]
 }
 
-export interface Entrada {
+export interface SignInResult {
   pessoa: Person
   workspaces: Workspace[]
   sessao: string
 }
 
-async function le<T>(r: Response): Promise<T> {
-  const corpo = (await r.json().catch(() => null)) as { erro?: string } | null
-  if (!r.ok) throw new ErroDaApi(r.status, corpo?.erro ?? translate('api.status', { status: r.status }))
-  return corpo as T
+async function read<T>(r: Response): Promise<T> {
+  const body = (await r.json().catch(() => null)) as { erro?: string } | null
+  if (!r.ok) throw new ApiError(r.status, body?.erro ?? translate('api.status', { status: r.status }))
+  return body as T
 }
 
-export async function entraComBilhete(base: string, bilhete: string, aparelho: string): Promise<Entrada> {
+export async function enterWithTicket(base: string, ticket: string, device: string): Promise<SignInResult> {
   const r = await fetch(`${base}/api/account/pair-phone/sign-in`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ bilhete, app: true, aparelho }),
+    body: JSON.stringify({ bilhete: ticket, app: true, aparelho: device }),
   }).catch(() => {
-    throw new ErroDaApi(0, translate('api.unreachable', { host: new URL(base).host }))
+    throw new ApiError(0, translate('api.unreachable', { host: new URL(base).host }))
   })
-  const e = await le<Partial<Entrada>>(r)
-  if (!e.sessao || !e.pessoa || !e.workspaces) throw new ErroDaApi(500, translate('api.tooOld'))
-  return e as Entrada
+  const e = await read<Partial<SignInResult>>(r)
+  if (!e.sessao || !e.pessoa || !e.workspaces) throw new ApiError(500, translate('api.tooOld'))
+  return e as SignInResult
 }
 
-export function criaCliente(base: string, sessao: string, aoSair: () => void) {
-  const pede = async <T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> => {
-    const r = await fetch(`${base}/api${caminho}`, {
-      method: metodo,
+export function createClient(base: string, session: string, onExit: () => void) {
+  const request = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const r = await fetch(`${base}/api${path}`, {
+      method: method,
       headers: {
-        authorization: `Bearer ${sessao}`,
-        ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
+        authorization: `Bearer ${session}`,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
-      ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     })
-    if (r.status === 401) aoSair()
-    return le<T>(r)
+    if (r.status === 401) onExit()
+    return read<T>(r)
   }
-  const w = (ws: string, resto = '') => `/w/${ws}${resto}`
+  const w = (ws: string, rest = '') => `/w/${ws}${rest}`
   return {
     base,
-    sessao,
-    conta: () => pede<{ pessoa: Person | null; workspaces: Workspace[] }>('GET', '/account'),
-    sair: () => pede('POST', '/account/sign-out'),
-    painel: (ws: string) => pede<Painel>('GET', w(ws)),
-    mensagens: (ws: string, conversa: string) =>
-      pede<Message[]>('GET', w(ws, `/conversations/${conversa}/messages`)),
-    envia: (ws: string, conversa: string, texto: string) =>
-      pede<Message>('POST', w(ws, `/conversations/${conversa}/messages`), { texto, threadId: null }),
-    lida: (ws: string, conversa: string) => pede('POST', w(ws, `/conversations/${conversa}/read`)),
+    sessao: session,
+    conta: () => request<{ pessoa: Person | null; workspaces: Workspace[] }>('GET', '/account'),
+    sair: () => request('POST', '/account/sign-out'),
+    painel: (ws: string) => request<Panel>('GET', w(ws)),
+    mensagens: (ws: string, conversation: string) =>
+      request<Message[]>('GET', w(ws, `/conversations/${conversation}/messages`)),
+    envia: (ws: string, conversation: string, text: string) =>
+      request<Message>('POST', w(ws, `/conversations/${conversation}/messages`), {
+        texto: text,
+        threadId: null,
+      }),
+    lida: (ws: string, conversation: string) => request('POST', w(ws, `/conversations/${conversation}/read`)),
     urlDosAvisos: (ws: string) => `${base}/api${w(ws, '/events')}`,
     agente: (ws: string, id: string) =>
-      pede<{ agente: Agent; execucoes: Run[] }>('GET', w(ws, `/agents/${id}`)),
-    tarefas: (ws: string) => pede<Task[]>('GET', w(ws, '/tasks')),
+      request<{ agente: Agent; execucoes: Run[] }>('GET', w(ws, `/agents/${id}`)),
+    tarefas: (ws: string) => request<Task[]>('GET', w(ws, '/tasks')),
     mudaTarefa: (ws: string, id: string, d: Partial<Pick<Task, 'estado' | 'continuar'>>) =>
-      pede<Task>('PATCH', w(ws, `/tasks/${id}`), d),
-    comentaTarefa: (ws: string, id: string, texto: string) =>
-      pede<Task>('POST', w(ws, `/tasks/${id}/comments`), { texto }),
-    comecaTarefa: (ws: string, id: string) => pede<Run>('POST', w(ws, `/tasks/${id}/start`)),
-    urlDaTela: (ws: string, maquina: string, agente: string) =>
-      `${base}/api${w(ws, `/machines/${maquina}/screen/${agente}/photo`)}?t=${Date.now()}`,
-    registraAparelho: (token: string) => pede('POST', '/push/app', { token }),
-    esqueceAparelho: (token: string) => pede('DELETE', '/push/app', { token }),
-    caixa: (ws: string) => pede<{ itens: InboxItem[]; vistaEm: number }>('GET', w(ws, '/inbox')),
+      request<Task>('PATCH', w(ws, `/tasks/${id}`), d),
+    comentaTarefa: (ws: string, id: string, text: string) =>
+      request<Task>('POST', w(ws, `/tasks/${id}/comments`), { texto: text }),
+    comecaTarefa: (ws: string, id: string) => request<Run>('POST', w(ws, `/tasks/${id}/start`)),
+    urlDaTela: (ws: string, machine: string, agent: string) =>
+      `${base}/api${w(ws, `/machines/${machine}/screen/${agent}/photo`)}?t=${Date.now()}`,
+    registraAparelho: (token: string) => request('POST', '/push/app', { token }),
+    esqueceAparelho: (token: string) => request('DELETE', '/push/app', { token }),
+    caixa: (ws: string) => request<{ itens: InboxItem[]; vistaEm: number }>('GET', w(ws, '/inbox')),
     decide: (
       ws: string,
       id: string,
-      decisao: 'approved' | 'declined',
-      como: { metodo: 'tap' | 'hold'; segurouMs?: number },
-      versao?: string,
+      decision: 'approved' | 'declined',
+      how: { metodo: 'tap' | 'hold'; segurouMs?: number },
+      version?: string,
     ) =>
-      pede<Approval>('POST', w(ws, `/approvals/${id}`), {
-        decisao,
+      request<Approval>('POST', w(ws, `/approvals/${id}`), {
+        decisao: decision,
         onde: 'phone',
-        ...como,
-        ...(versao ? { versao } : {}),
+        ...how,
+        ...(version ? { versao: version } : {}),
       }),
   }
 }
 
-export type Cliente = ReturnType<typeof criaCliente>
+export type Client = ReturnType<typeof createClient>

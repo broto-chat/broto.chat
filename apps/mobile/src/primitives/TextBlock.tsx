@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { Platform, Text as RNText, type StyleProp, type TextProps, type TextStyle } from 'react-native'
-import { type EstiloTexto, type Medida, medidaDe } from './scale'
-import { type Cores, useCores } from './theme'
+import { type EstiloTexto, type Measure, measureOf } from './scale'
+import { type Colors, useColors } from './theme'
 
-export function Texto({
+export function TextBlock({
   estilo = 'corpo',
   tom = 'texto',
   peso,
@@ -13,18 +13,18 @@ export function Texto({
   ...resto
 }: TextProps & {
   estilo?: EstiloTexto
-  tom?: keyof Cores
-  peso?: Medida['fontWeight']
+  tom?: keyof Colors
+  peso?: Measure['fontWeight']
   numerico?: boolean
   style?: StyleProp<TextStyle>
   children?: ReactNode
 }) {
-  const cores = useCores()
-  const medida = medidaDe(estilo, Platform.OS, peso)
+  const colors = useColors()
+  const measure = measureOf(estilo, Platform.OS, peso)
   return (
     <RNText
       {...resto}
-      style={[medida, { color: cores[tom] }, numerico && { fontVariant: ['tabular-nums'] }, style]}
+      style={[measure, { color: colors[tom] }, numerico && { fontVariant: ['tabular-nums'] }, style]}
       maxFontSizeMultiplier={estilo === 'legenda' || estilo === 'nota' ? 1.3 : undefined}
     >
       {children}

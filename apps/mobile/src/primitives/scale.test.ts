@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test'
-import { medidaDe } from './scale'
+import { measureOf } from './scale'
 
 test('the scale follows the system', () => {
-  expect(medidaDe('corpo', 'ios')).toEqual({ fontSize: 17, lineHeight: 22, fontWeight: '400' })
-  expect(medidaDe('corpo', 'android').fontSize).toBe(16)
-  expect(medidaDe('tituloGrande', 'ios').fontSize).toBe(34)
-  expect(medidaDe('nomeConversa', 'ios')).toMatchObject({ fontSize: 17.5, fontWeight: '600' })
-  expect(medidaDe('destaque', 'android').fontWeight).toBe('500')
-  expect(medidaDe('nota', 'ios', '600').fontWeight).toBe('600')
+  expect(measureOf('corpo', 'ios')).toEqual({ fontSize: 17, lineHeight: 22, fontWeight: '400' })
+  expect(measureOf('corpo', 'android').fontSize).toBe(16)
+  expect(measureOf('tituloGrande', 'ios').fontSize).toBe(34)
+  expect(measureOf('nomeConversa', 'ios')).toMatchObject({ fontSize: 17.5, fontWeight: '600' })
+  expect(measureOf('destaque', 'android').fontWeight).toBe('500')
+  expect(measureOf('nota', 'ios', '600').fontWeight).toBe('600')
 })

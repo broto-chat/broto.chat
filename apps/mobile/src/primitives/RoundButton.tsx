@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ComponentProps } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Pressionavel } from './Pressable'
-import { TOQUE } from './rhythm'
-import { useCores } from './theme'
-import { Vidro } from './Glass'
+import { Glass } from './Glass'
+import { PressableView } from './Pressable'
+import { TOUCH } from './rhythm'
+import { useColors } from './theme'
 
-export function BotaoRedondo({
+export function RoundButton({
   icone,
   rotulo,
   aoTocar,
@@ -17,29 +17,29 @@ export function BotaoRedondo({
   aoTocar: () => void
   ponto?: boolean
 }) {
-  const cores = useCores()
+  const colors = useColors()
   return (
-    <Pressionavel
+    <PressableView
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       onPress={aoTocar}
       vibra
       escala={0.92}
     >
-      <Vidro style={estilos.botao}>
-        <View style={estilos.centro}>
-          <Ionicons name={icone} size={22} color={cores.texto} />
+      <Glass style={styles.botao}>
+        <View style={styles.centro}>
+          <Ionicons name={icone} size={22} color={colors.texto} />
         </View>
-      </Vidro>
+      </Glass>
       {ponto ? (
-        <View style={[estilos.ponto, { backgroundColor: cores.atencao, borderColor: cores.fundo }]} />
+        <View style={[styles.ponto, { backgroundColor: colors.atencao, borderColor: colors.fundo }]} />
       ) : null}
-    </Pressionavel>
+    </PressableView>
   )
 }
 
-const estilos = StyleSheet.create({
-  botao: { width: TOQUE, height: TOQUE, borderRadius: TOQUE / 2 },
+const styles = StyleSheet.create({
+  botao: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2 },
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   ponto: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
 })

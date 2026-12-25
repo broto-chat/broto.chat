@@ -11,167 +11,167 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { leEstado, muda, useEstado } from '@/client/state'
-import { idiomaAtual, t as tr } from '@/common/i18n'
-import { Secao } from '@/primitives/Grouped'
-import { Botao } from '@/primitives/Button'
-import { BrotoDoAgente } from '@/primitives/Broto'
-import { quando } from '@/primitives/when'
-import { ESPACO, LADO } from '@/primitives/rhythm'
-import { estadoDaTarefa } from '@/primitives/labels'
-import { Texto } from '@/primitives/TextBlock'
-import { useAgrupado, useCores } from '@/primitives/theme'
+import { change, readState, useAppState } from '@/client/state'
+import { currentLanguage, t as tr } from '@/common/i18n'
+import { AgentBroto } from '@/primitives/Broto'
+import { Button } from '@/primitives/Button'
+import { Section } from '@/primitives/Grouped'
+import { taskState } from '@/primitives/labels'
+import { SIDE, SPACE } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors, useGrouped } from '@/primitives/theme'
+import { when } from '@/primitives/when'
 
-export default function TarefaTela() {
+export default function TaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const cores = useCores()
-  const agrupado = useAgrupado()
-  const t = useEstado((e) => e.tarefas.find((x) => x.id === id))
-  const agentes = useEstado((e) => e.agentes)
-  const pessoa = useEstado((e) => e.pessoa)
-  const [comentario, setComentario] = useState('')
-  const [erro, setErro] = useState('')
-  const [ocupado, setOcupado] = useState(false)
+  const colors = useColors()
+  const grouped = useGrouped()
+  const t = useAppState((e) => e.tarefas.find((x) => x.id === id))
+  const agents = useAppState((e) => e.agentes)
+  const person = useAppState((e) => e.pessoa)
+  const [comentario, setComment] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   if (!t) return null
-  const agente = agentes.find((a) => a.id === t.agenteId)
+  const agent = agents.find((a) => a.id === t.agenteId)
 
-  const faz = async (f: (ws: string) => Promise<unknown>) => {
-    const { workspaceId } = leEstado()
+  const does = async (f: (ws: string) => Promise<unknown>) => {
+    const { workspaceId } = readState()
     if (!workspaceId) return
-    setOcupado(true)
-    setErro('')
+    setBusy(true)
+    setError('')
     try {
       const r = await f(workspaceId)
       if (r && typeof r === 'object' && 'numero' in r) {
-        const nova = r as Task
-        muda((e) => ({ ...e, tarefas: e.tarefas.map((x) => (x.id === nova.id ? nova : x)) }))
+        const fresh = r as Task
+        change((e) => ({ ...e, tarefas: e.tarefas.map((x) => (x.id === fresh.id ? fresh : x)) }))
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : tr('chat.failed'))
+      setError(e instanceof Error ? e.message : tr('chat.failed'))
     } finally {
-      setOcupado(false)
+      setBusy(false)
     }
   }
-  const cliente = () => leEstado().cliente
+  const client = () => readState().cliente
   const comenta = () => {
-    const texto = comentario.trim()
-    const c = cliente()
-    if (!texto || !c) return
-    setComentario('')
-    void faz((ws) => c.comentaTarefa(ws, t.id, texto))
+    const text = comentario.trim()
+    const c = client()
+    if (!text || !c) return
+    setComment('')
+    void does((ws) => c.comentaTarefa(ws, t.id, text))
   }
-  const revisao = t.estado === 'review'
+  const review = t.estado === 'review'
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
-        style={{ backgroundColor: agrupado.pagina }}
-        contentContainerStyle={estilos.tela}
+        style={{ backgroundColor: grouped.pagina }}
+        contentContainerStyle={styles.tela}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
       >
         <Stack.Screen options={{ title: tr('task.title', { n: t.numero }) }} />
-        <View style={{ gap: ESPACO.s }}>
-          <View style={estilos.linha}>
-            <View style={[estilos.estado, { backgroundColor: revisao ? cores.atencao : cores.superficie }]}>
-              <Texto
+        <View style={{ gap: SPACE.s }}>
+          <View style={styles.linha}>
+            <View style={[styles.estado, { backgroundColor: review ? colors.atencao : colors.superficie }]}>
+              <TextBlock
                 estilo="legenda"
                 peso="600"
-                style={{ color: revisao ? cores.moldura : cores.textoSuave }}
+                style={{ color: review ? colors.moldura : colors.textoSuave }}
               >
-                {estadoDaTarefa(t.estado).toUpperCase()}
-              </Texto>
+                {taskState(t.estado).toUpperCase()}
+              </TextBlock>
             </View>
             {t.prioridade === 'high' ? (
-              <Texto estilo="legenda" peso="600" tom="risco">
+              <TextBlock estilo="legenda" peso="600" tom="risco">
                 {tr('task.highPriority')}
-              </Texto>
+              </TextBlock>
             ) : null}
           </View>
-          <Texto estilo="titulo2">{t.titulo}</Texto>
-          <View style={estilos.linha}>
-            {agente ? <BrotoDoAgente agente={agente} tamanho={22} /> : null}
-            <Texto estilo="subtitulo" tom="textoSuave">
+          <TextBlock estilo="titulo2">{t.titulo}</TextBlock>
+          <View style={styles.linha}>
+            {agent ? <AgentBroto agente={agent} tamanho={22} /> : null}
+            <TextBlock estilo="subtitulo" tom="textoSuave">
               {[
-                agente?.nome ?? tr('task.noAgent'),
+                agent?.nome ?? tr('task.noAgent'),
                 t.prazo
                   ? tr('task.due', {
-                      date: new Date(t.prazo).toLocaleDateString(idiomaAtual(), {
+                      date: new Date(t.prazo).toLocaleDateString(currentLanguage(), {
                         day: '2-digit',
                         month: '2-digit',
                       }),
                     })
                   : '',
-                tr('task.updated', { when: quando(t.atualizadoEm) }),
+                tr('task.updated', { when: when(t.atualizadoEm) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
-            </Texto>
+            </TextBlock>
           </View>
         </View>
 
-        {revisao ? (
-          <Botao
+        {review ? (
+          <Button
             rotulo={tr('task.approveDone')}
-            ocupado={ocupado}
+            ocupado={busy}
             aoTocar={() => {
-              const c = cliente()
-              if (c) void faz((ws) => c.mudaTarefa(ws, t.id, { estado: 'done' }))
+              const c = client()
+              if (c) void does((ws) => c.mudaTarefa(ws, t.id, { estado: 'done' }))
             }}
           />
         ) : null}
         {t.estado === 'todo' && t.agenteId ? (
-          <Botao
-            rotulo={tr('task.askStart', { name: agente?.nome ?? tr('task.theAgent') })}
-            ocupado={ocupado}
+          <Button
+            rotulo={tr('task.askStart', { name: agent?.nome ?? tr('task.theAgent') })}
+            ocupado={busy}
             aoTocar={() => {
-              const c = cliente()
-              if (c) void faz((ws) => c.comecaTarefa(ws, t.id))
+              const c = client()
+              if (c) void does((ws) => c.comecaTarefa(ws, t.id))
             }}
           />
         ) : null}
-        {erro ? (
-          <Texto estilo="subtitulo" tom="erro">
-            {erro}
-          </Texto>
+        {error ? (
+          <TextBlock estilo="subtitulo" tom="erro">
+            {error}
+          </TextBlock>
         ) : null}
 
         {t.descricao ? (
-          <Secao titulo={tr('task.description')}>
-            <Texto selectable style={estilos.bloco}>
+          <Section titulo={tr('task.description')}>
+            <TextBlock selectable style={styles.bloco}>
               {t.descricao}
-            </Texto>
-          </Secao>
+            </TextBlock>
+          </Section>
         ) : null}
 
         {t.plano.length ? (
-          <Secao
+          <Section
             titulo={tr('task.plan', { done: t.plano.filter((i) => i.feito).length, total: t.plano.length })}
           >
             {t.plano.map((i) => (
-              <View key={i.id} style={estilos.item}>
+              <View key={i.id} style={styles.item}>
                 <Ionicons
                   name={i.feito ? 'checkmark-circle' : 'ellipse-outline'}
                   size={22}
-                  color={i.feito ? cores.pronto : cores.textoFraco}
+                  color={i.feito ? colors.pronto : colors.textoFraco}
                 />
                 <View style={{ flex: 1 }}>
-                  <Texto>{i.texto}</Texto>
+                  <TextBlock>{i.texto}</TextBlock>
                   {i.feito && i.verificacao ? (
-                    <Texto estilo="nota" tom="textoFraco">
+                    <TextBlock estilo="nota" tom="textoFraco">
                       {i.verificacao}
-                    </Texto>
+                    </TextBlock>
                   ) : null}
                 </View>
               </View>
             ))}
-          </Secao>
+          </Section>
         ) : null}
 
         {t.provas.length ? (
-          <Secao titulo={tr('task.proofs', { n: t.provas.length })}>
+          <Section titulo={tr('task.proofs', { n: t.provas.length })}>
             {t.provas.map((p) => (
-              <View key={p.id} style={estilos.item}>
+              <View key={p.id} style={styles.item}>
                 <Ionicons
                   name={
                     p.tipo === 'imagem'
@@ -181,84 +181,84 @@ export default function TarefaTela() {
                         : 'terminal-outline'
                   }
                   size={20}
-                  color={cores.textoSuave}
+                  color={colors.textoSuave}
                 />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Texto>{p.titulo}</Texto>
+                  <TextBlock>{p.titulo}</TextBlock>
                   {p.texto ? (
-                    <Texto
+                    <TextBlock
                       estilo="legenda"
                       tom="textoSuave"
                       numberOfLines={6}
                       style={{ fontFamily: 'Menlo' }}
                     >
                       {p.texto}
-                    </Texto>
+                    </TextBlock>
                   ) : null}
                 </View>
               </View>
             ))}
-          </Secao>
+          </Section>
         ) : null}
 
-        <Secao titulo={tr('task.comments')}>
+        <Section titulo={tr('task.comments')}>
           {t.comentarios.map((c) => {
             const nome =
               c.autorTipo === 'agent'
-                ? (agentes.find((a) => a.id === c.autorId)?.nome ?? tr('task.agent'))
-                : c.autorId === pessoa?.id
+                ? (agents.find((a) => a.id === c.autorId)?.nome ?? tr('task.agent'))
+                : c.autorId === person?.id
                   ? tr('task.you')
                   : tr('task.someone')
             return (
-              <View key={c.id} style={estilos.bloco}>
-                <Texto estilo="nota" tom="textoFraco">
-                  {nome} · {quando(c.em)}
-                </Texto>
-                <Texto>{c.texto}</Texto>
+              <View key={c.id} style={styles.bloco}>
+                <TextBlock estilo="nota" tom="textoFraco">
+                  {nome} · {when(c.em)}
+                </TextBlock>
+                <TextBlock>{c.texto}</TextBlock>
               </View>
             )
           })}
-          <View style={[estilos.item, { paddingVertical: ESPACO.s }]}>
+          <View style={[styles.item, { paddingVertical: SPACE.s }]}>
             <TextInput
               value={comentario}
-              onChangeText={setComentario}
-              placeholder={revisao ? tr('task.askAdjust') : tr('task.writeComment')}
-              placeholderTextColor={cores.textoFraco}
+              onChangeText={setComment}
+              placeholder={review ? tr('task.askAdjust') : tr('task.writeComment')}
+              placeholderTextColor={colors.textoFraco}
               accessibilityLabel={tr('task.comment')}
               onSubmitEditing={comenta}
-              style={[estilos.entrada, { color: cores.texto }]}
+              style={[styles.entrada, { color: colors.texto }]}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={tr('task.commentAction')}
-              disabled={!comentario.trim() || ocupado}
+              disabled={!comentario.trim() || busy}
               onPress={comenta}
-              style={[estilos.enviar, { backgroundColor: comentario.trim() ? cores.acento : cores.elevada }]}
+              style={[styles.enviar, { backgroundColor: comentario.trim() ? colors.acento : colors.elevada }]}
             >
               <Ionicons
                 name="arrow-up"
                 size={18}
-                color={comentario.trim() ? cores.sobreAcento : cores.textoFraco}
+                color={comentario.trim() ? colors.sobreAcento : colors.textoFraco}
               />
             </Pressable>
           </View>
-        </Secao>
+        </Section>
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
 
-const estilos = StyleSheet.create({
-  tela: { padding: LADO, gap: ESPACO.xl, paddingBottom: ESPACO.xxl },
-  linha: { flexDirection: 'row', alignItems: 'center', gap: ESPACO.s, flexWrap: 'wrap' },
-  estado: { paddingHorizontal: ESPACO.s, paddingVertical: 3, borderRadius: 6 },
-  bloco: { paddingHorizontal: LADO, paddingVertical: ESPACO.m, gap: 2 },
+const styles = StyleSheet.create({
+  tela: { padding: SIDE, gap: SPACE.xl, paddingBottom: SPACE.xxl },
+  linha: { flexDirection: 'row', alignItems: 'center', gap: SPACE.s, flexWrap: 'wrap' },
+  estado: { paddingHorizontal: SPACE.s, paddingVertical: 3, borderRadius: 6 },
+  bloco: { paddingHorizontal: SIDE, paddingVertical: SPACE.m, gap: 2 },
   item: {
     flexDirection: 'row',
-    gap: ESPACO.m,
+    gap: SPACE.m,
     alignItems: 'flex-start',
-    paddingHorizontal: LADO,
-    paddingVertical: ESPACO.m,
+    paddingHorizontal: SIDE,
+    paddingVertical: SPACE.m,
   },
   entrada: { flex: 1, fontSize: 16, minHeight: 36 },
   enviar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

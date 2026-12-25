@@ -2,56 +2,56 @@ import { Image } from 'expo-image'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { useEstado } from '@/client/state'
+import { useAppState } from '@/client/state'
 import { t } from '@/common/i18n'
-import { useIntervalo } from '@/hooks/time'
-import { useCores } from '@/primitives/theme'
+import { useInterval } from '@/hooks/time'
+import { useColors } from '@/primitives/theme'
 
-export default function TelaDoAgente() {
+export default function AgentScreen() {
   const { agente: id } = useLocalSearchParams<{ agente: string }>()
-  const cores = useCores()
-  const agente = useEstado((e) => e.agentes.find((a) => a.id === id))
-  const cliente = useEstado((e) => e.cliente)
-  const ws = useEstado((e) => e.workspaceId)
+  const colors = useColors()
+  const agent = useAppState((e) => e.agentes.find((a) => a.id === id))
+  const client = useAppState((e) => e.cliente)
+  const ws = useAppState((e) => e.workspaceId)
   const [url, setUrl] = useState('')
-  const [erro, setErro] = useState('')
-  const maquina = agente?.maquinaId
-  useIntervalo(
+  const [error, setError] = useState('')
+  const machine = agent?.maquinaId
+  useInterval(
     () => {
-      if (cliente && ws && maquina && agente) setUrl(cliente.urlDaTela(ws, maquina, agente.id))
+      if (client && ws && machine && agent) setUrl(client.urlDaTela(ws, machine, agent.id))
     },
-    cliente && ws && maquina ? 2000 : null,
+    client && ws && machine ? 2000 : null,
     true,
-    [cliente, ws, maquina, agente?.id],
+    [client, ws, machine, agent?.id],
   )
   return (
-    <View style={[estilos.tela, { backgroundColor: cores.moldura }]}>
+    <View style={[styles.tela, { backgroundColor: colors.moldura }]}>
       <Stack.Screen
-        options={{ title: agente ? t('screen.title', { name: agente.nome }) : t('screen.titleBare') }}
+        options={{ title: agent ? t('screen.title', { name: agent.nome }) : t('screen.titleBare') }}
       />
-      {url && cliente ? (
+      {url && client ? (
         <Image
-          source={{ uri: url, headers: { authorization: `Bearer ${cliente.sessao}` } }}
-          style={estilos.foto}
+          source={{ uri: url, headers: { authorization: `Bearer ${client.sessao}` } }}
+          style={styles.foto}
           contentFit="contain"
           transition={150}
           cachePolicy="none"
-          accessibilityLabel={t('screen.label', { name: agente?.nome ?? t('screen.agentFallback') })}
-          onError={() => setErro(t('screen.error'))}
-          onLoad={() => setErro('')}
+          accessibilityLabel={t('screen.label', { name: agent?.nome ?? t('screen.agentFallback') })}
+          onError={() => setError(t('screen.error'))}
+          onLoad={() => setError('')}
         />
       ) : null}
-      {erro ? (
-        <Text style={{ color: cores.textoSuave, padding: 16, textAlign: 'center' }}>{erro}</Text>
+      {error ? (
+        <Text style={{ color: colors.textoSuave, padding: 16, textAlign: 'center' }}>{error}</Text>
       ) : null}
-      <Text style={{ color: cores.textoFraco, fontSize: 12, padding: 12, textAlign: 'center' }}>
+      <Text style={{ color: colors.textoFraco, fontSize: 12, padding: 12, textAlign: 'center' }}>
         Assistindo. Para assumir o mouse e o teclado, use o computador.
       </Text>
     </View>
   )
 }
 
-const estilos = StyleSheet.create({
+const styles = StyleSheet.create({
   tela: { flex: 1, justifyContent: 'center' },
   foto: { width: '100%', aspectRatio: 16 / 10 },
 })

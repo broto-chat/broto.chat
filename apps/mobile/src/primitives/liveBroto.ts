@@ -1,60 +1,60 @@
 import { createReactor, createScheduler, type ReactOptions, temperament } from '@broto/mascot/comportamento'
 import { useSyncExternalStore } from 'react'
 
-const reator = createReactor()
-export const agendador = createScheduler()
+const reactor = createReactor()
+export const scheduler = createScheduler()
 
-export function reage(agenteId: string, reacao: string, opcoes?: ReactOptions) {
-  return reator.reage(agenteId, reacao, opcoes)
+export function react(agentId: string, reaction: string, options?: ReactOptions) {
+  return reactor.reage(agentId, reaction, options)
 }
 
-export const registraBroto = reator.registra
-export const ultimoEvento = reator.ultimoEvento
+export const registerBroto = reactor.registra
+export const lastEvent = reactor.ultimoEvento
 export { temperament as temperamento }
 
-const brotosNaTela = new Map<object, string>()
-export function marcaVivo(chave: object, agenteId: string) {
-  brotosNaTela.set(chave, agenteId)
-  return () => brotosNaTela.delete(chave)
+const screenSprouts = new Map<object, string>()
+export function aliveMark(key: object, agentId: string) {
+  screenSprouts.set(key, agentId)
+  return () => screenSprouts.delete(key)
 }
 
-export function espiadinha(origem: string) {
-  const porAgente = new Map<string, object>()
-  for (const [chave, id] of brotosNaTela) if (id !== origem && !porAgente.has(id)) porAgente.set(id, chave)
-  const lista = [...porAgente]
-  for (let i = 0; i < 2 && lista.length; i++) {
-    const [id, chave] = lista.splice(Math.floor(Math.random() * lista.length), 1)[0] as [string, object]
-    reage(id, 'espiadinha', { prioridade: 'ocioso', so: chave })
+export function peek(origin: string) {
+  const byAgent = new Map<string, object>()
+  for (const [key, id] of screenSprouts) if (id !== origin && !byAgent.has(id)) byAgent.set(id, key)
+  const list = [...byAgent]
+  for (let i = 0; i < 2 && list.length; i++) {
+    const [id, key] = list.splice(Math.floor(Math.random() * list.length), 1)[0] as [string, object]
+    react(id, 'espiadinha', { prioridade: 'ocioso', so: key })
   }
 }
 
-export const ACORDADO_MS = 15000
-const acordados = new Map<string, ReturnType<typeof setTimeout>>()
-const ouvem = new Set<() => void>()
-const avisa = () => {
-  for (const f of ouvem) f()
+export const AWAKE_MS = 15000
+const awake = new Map<string, ReturnType<typeof setTimeout>>()
+const listen = new Set<() => void>()
+const notify = () => {
+  for (const f of listen) f()
 }
 
-export function acorda(agenteId: string): boolean {
-  const antes = acordados.get(agenteId)
-  if (antes !== undefined) clearTimeout(antes)
-  acordados.set(
-    agenteId,
+export function wake(agentId: string): boolean {
+  const before = awake.get(agentId)
+  if (before !== undefined) clearTimeout(before)
+  awake.set(
+    agentId,
     setTimeout(() => {
-      acordados.delete(agenteId)
-      avisa()
-    }, ACORDADO_MS),
+      awake.delete(agentId)
+      notify()
+    }, AWAKE_MS),
   )
-  if (antes === undefined) avisa()
-  return antes === undefined
+  if (before === undefined) notify()
+  return before === undefined
 }
 
-export function useAcordado(agenteId: string | undefined) {
+export function useAwake(agentId: string | undefined) {
   return useSyncExternalStore(
     (f) => {
-      ouvem.add(f)
-      return () => ouvem.delete(f)
+      listen.add(f)
+      return () => listen.delete(f)
     },
-    () => (agenteId ? acordados.has(agenteId) : false),
+    () => (agentId ? awake.has(agentId) : false),
   )
 }

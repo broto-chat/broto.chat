@@ -33,10 +33,7 @@ const config: ExpoConfig = {
       'expo-camera',
       { cameraPermission: 'The camera reads the QR code in Settings to sign in to your broto.' },
     ],
-    [
-      'expo-splash-screen',
-      { image: './assets/opening.png', imageWidth: 160, backgroundColor: dark.moldura },
-    ],
+    ['expo-splash-screen', { image: './assets/opening.png', imageWidth: 160, backgroundColor: dark.moldura }],
   ],
   experiments: { typedRoutes: true },
 }

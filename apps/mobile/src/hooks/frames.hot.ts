@@ -2,38 +2,38 @@ import { AppState } from 'react-native'
 
 export type Ouvinte = { f: (t: number) => void; passo: number; ultimo: number }
 
-const ouvintes = new Set<Ouvinte>()
-const INICIO = Date.now()
-let laco: number | null = null
-let ativo = AppState.currentState !== 'background'
+const listeners = new Set<Ouvinte>()
+const START = Date.now()
+let loop: number | null = null
+let active = AppState.currentState !== 'background'
 
-function quadro() {
-  laco = null
-  if (!ativo || ouvintes.size === 0) return
-  const agora = Date.now() - INICIO
-  for (const o of ouvintes)
-    if (agora - o.ultimo >= o.passo) {
-      o.ultimo = agora
-      o.f(agora / 1000)
+function frame() {
+  loop = null
+  if (!active || listeners.size === 0) return
+  const now = Date.now() - START
+  for (const o of listeners)
+    if (now - o.ultimo >= o.passo) {
+      o.ultimo = now
+      o.f(now / 1000)
     }
-  laco = requestAnimationFrame(quadro)
+  loop = requestAnimationFrame(frame)
 }
 
-const liga = () => {
-  if (laco === null && ativo && ouvintes.size) laco = requestAnimationFrame(quadro)
+const enable = () => {
+  if (loop === null && active && listeners.size) loop = requestAnimationFrame(frame)
 }
 
 AppState.addEventListener('change', (s) => {
-  ativo = s !== 'background'
-  liga()
+  active = s !== 'background'
+  enable()
 })
 
-export const agoraEmSegundos = () => (Date.now() - INICIO) / 1000
+export const secondNow = () => (Date.now() - START) / 1000
 
-export function entraNosQuadros(o: Ouvinte) {
-  ouvintes.add(o)
-  liga()
+export function enterInFrames(o: Ouvinte) {
+  listeners.add(o)
+  enable()
   return () => {
-    ouvintes.delete(o)
+    listeners.delete(o)
   }
 }

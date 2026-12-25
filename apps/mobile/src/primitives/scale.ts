@@ -15,20 +15,20 @@ export type EstiloTexto =
   | 'nomeFixado'
   | 'mensagem'
 
-export interface Medida {
+export interface Measure {
   fontSize: number
   lineHeight: number
   fontWeight: '400' | '500' | '600' | '700'
   letterSpacing?: number
 }
 
-const m = (fontSize: number, lineHeight: number, fontWeight: Medida['fontWeight'] = '400'): Medida => ({
+const m = (fontSize: number, lineHeight: number, fontWeight: Measure['fontWeight'] = '400'): Measure => ({
   fontSize,
   lineHeight,
   fontWeight,
 })
 
-export const IPHONE: Record<EstiloTexto, Medida> = {
+export const IPHONE: Record<EstiloTexto, Measure> = {
   tituloGrande: { ...m(34, 40, '700'), letterSpacing: -0.68 },
   titulo1: m(28, 34, '700'),
   titulo2: m(22, 28, '700'),
@@ -46,7 +46,7 @@ export const IPHONE: Record<EstiloTexto, Medida> = {
   mensagem: m(16, 22),
 }
 
-export const ANDROID: Record<EstiloTexto, Medida> = {
+export const ANDROID: Record<EstiloTexto, Measure> = {
   tituloGrande: m(28, 36, '700'),
   titulo1: m(28, 36),
   titulo2: m(22, 28),
@@ -64,12 +64,12 @@ export const ANDROID: Record<EstiloTexto, Medida> = {
   mensagem: m(16, 22),
 }
 
-export function medidaDe(
-  estilo: EstiloTexto,
-  so: 'ios' | 'android' | string,
-  peso?: Medida['fontWeight'],
-): Medida {
-  const base = so === 'android' ? ANDROID[estilo] : IPHONE[estilo]
-  const p = peso ?? base.fontWeight
-  return { ...base, fontWeight: so === 'android' && p === '600' ? '500' : p }
+export function measureOf(
+  style: EstiloTexto,
+  only: 'ios' | 'android' | string,
+  weight?: Measure['fontWeight'],
+): Measure {
+  const base = only === 'android' ? ANDROID[style] : IPHONE[style]
+  const p = weight ?? base.fontWeight
+  return { ...base, fontWeight: only === 'android' && p === '600' ? '500' : p }
 }

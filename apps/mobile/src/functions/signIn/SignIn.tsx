@@ -4,113 +4,113 @@ import { router } from 'expo-router'
 import { useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { leLinkDePareamento, motivoDoLink } from '@/client/link'
-import { entra } from '@/client/session'
+import { linkReason, readPairingLink } from '@/client/link'
+import { enter } from '@/client/session'
 import { t } from '@/common/i18n'
-import { Botao } from '@/primitives/Button'
 import { Broto } from '@/primitives/Broto'
-import { CANTO, ESPACO, LADO, TOQUE } from '@/primitives/rhythm'
-import { Texto } from '@/primitives/TextBlock'
-import { useCores } from '@/primitives/theme'
+import { Button } from '@/primitives/Button'
+import { CORNER, SIDE, SPACE, TOUCH } from '@/primitives/rhythm'
+import { TextBlock } from '@/primitives/TextBlock'
+import { useColors } from '@/primitives/theme'
 
-export default function Entrar() {
-  const cores = useCores()
-  const [permissao, pedePermissao] = useCameraPermissions()
+export default function SignIn() {
+  const colors = useColors()
+  const [permission, requestPermission] = useCameraPermissions()
   const [link, setLink] = useState('')
-  const [erro, setErro] = useState('')
+  const [error, setError] = useState('')
   const [entrando, setEntrando] = useState(false)
-  const [lendoQr, setLendoQr] = useState(false)
-  const lendo = useRef(false)
+  const [readingQr, setReadingQr] = useState(false)
+  const reading = useRef(false)
   const camera = Platform.OS !== 'web'
 
-  const tenta = async (texto: string) => {
-    if (lendo.current) return
-    const p = leLinkDePareamento(texto)
+  const attempt = async (text: string) => {
+    if (reading.current) return
+    const p = readPairingLink(text)
     if (!p) {
-      setErro(motivoDoLink(texto))
+      setError(linkReason(text))
       return
     }
-    lendo.current = true
+    reading.current = true
     setEntrando(true)
-    setErro('')
+    setError('')
     try {
-      await entra(p)
+      await enter(p)
       router.replace('/')
     } catch (e) {
-      setErro(e instanceof Error ? e.message : t('login.failed'))
-      setLendoQr(false)
+      setError(e instanceof Error ? e.message : t('login.failed'))
+      setReadingQr(false)
     } finally {
-      lendo.current = false
+      reading.current = false
       setEntrando(false)
     }
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.fundo }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={estilos.tela} keyboardShouldPersistTaps="handled">
-          <View style={estilos.topo}>
+        <ScrollView contentContainerStyle={styles.tela} keyboardShouldPersistTaps="handled">
+          <View style={styles.topo}>
             <Broto tamanho={96} interativo reacao="pulinho" />
-            <Texto estilo="tituloGrande" style={{ textAlign: 'center' }}>
+            <TextBlock estilo="tituloGrande" style={{ textAlign: 'center' }}>
               broto
-            </Texto>
-            <Texto estilo="corpo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 320 }}>
+            </TextBlock>
+            <TextBlock estilo="corpo" tom="textoSuave" style={{ textAlign: 'center', maxWidth: 320 }}>
               {t('login.tagline')}
-            </Texto>
+            </TextBlock>
           </View>
 
-          {lendoQr && permissao?.granted ? (
-            <View style={[estilos.camera, { borderColor: cores.linha }]}>
+          {readingQr && permission?.granted ? (
+            <View style={[styles.camera, { borderColor: colors.linha }]}>
               <CameraView
                 style={StyleSheet.absoluteFill}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={entrando ? undefined : ({ data }) => void tenta(data)}
+                onBarcodeScanned={entrando ? undefined : ({ data }) => void attempt(data)}
               />
-              <View style={[estilos.mira, { borderColor: cores.atencao }]} />
+              <View style={[styles.mira, { borderColor: colors.atencao }]} />
             </View>
           ) : (
-            <View style={[estilos.passos, { backgroundColor: cores.superficie }]}>
+            <View style={[styles.passos, { backgroundColor: colors.superficie }]}>
               {[
                 ['desktop-outline', t('login.step1')],
                 ['settings-outline', t('login.step2')],
                 ['qr-code-outline', t('login.step3')],
-              ].map(([icone, texto], i) => (
-                <View key={texto} style={estilos.passo}>
-                  <View style={[estilos.numero, { backgroundColor: cores.elevada }]}>
-                    <Texto estilo="nota" peso="600" tom="textoSuave">
+              ].map(([icon, text], i) => (
+                <View key={text} style={styles.passo}>
+                  <View style={[styles.numero, { backgroundColor: colors.elevada }]}>
+                    <TextBlock estilo="nota" peso="600" tom="textoSuave">
                       {i + 1}
-                    </Texto>
+                    </TextBlock>
                   </View>
-                  <Texto estilo="chamada" style={{ flex: 1 }}>
-                    {texto}
-                  </Texto>
-                  <Ionicons name={icone as 'qr-code-outline'} size={20} color={cores.textoFraco} />
+                  <TextBlock estilo="chamada" style={{ flex: 1 }}>
+                    {text}
+                  </TextBlock>
+                  <Ionicons name={icon as 'qr-code-outline'} size={20} color={colors.textoFraco} />
                 </View>
               ))}
             </View>
           )}
 
           {camera ? (
-            <Botao
-              rotulo={lendoQr ? t('login.closeCamera') : t('login.readQr')}
-              tipo={lendoQr ? 'tonal' : 'principal'}
+            <Button
+              rotulo={readingQr ? t('login.closeCamera') : t('login.readQr')}
+              tipo={readingQr ? 'tonal' : 'principal'}
               icone={
-                lendoQr ? undefined : (
-                  <Ionicons name="qr-code-outline" size={20} color={cores.sobrePrincipal} />
+                readingQr ? undefined : (
+                  <Ionicons name="qr-code-outline" size={20} color={colors.sobrePrincipal} />
                 )
               }
               aoTocar={() => {
-                if (lendoQr) setLendoQr(false)
-                else void pedePermissao().then((p) => setLendoQr(p.granted))
+                if (readingQr) setReadingQr(false)
+                else void requestPermission().then((p) => setReadingQr(p.granted))
               }}
             />
           ) : null}
 
-          <View style={estilos.colar}>
-            <Texto estilo="nota" tom="textoSuave">
+          <View style={styles.colar}>
+            <TextBlock estilo="nota" tom="textoSuave">
               {t('login.orPaste')}
-            </Texto>
+            </TextBlock>
             <TextInput
               value={link}
               onChangeText={setLink}
@@ -118,22 +118,22 @@ export default function Entrar() {
               autoCorrect={false}
               inputMode="url"
               placeholder="https://seu-broto/parear#bilhete=…"
-              placeholderTextColor={cores.textoFraco}
+              placeholderTextColor={colors.textoFraco}
               accessibilityLabel={t('login.linkLabel')}
-              onSubmitEditing={() => void tenta(link)}
-              style={[estilos.entrada, { color: cores.texto, backgroundColor: cores.superficie }]}
+              onSubmitEditing={() => void attempt(link)}
+              style={[styles.entrada, { color: colors.texto, backgroundColor: colors.superficie }]}
             />
-            <Botao
+            <Button
               tipo={camera ? 'tonal' : 'principal'}
               rotulo={t('login.submit')}
               ocupado={entrando}
               desligado={!link.trim()}
-              aoTocar={() => void tenta(link)}
+              aoTocar={() => void attempt(link)}
             />
-            {erro ? (
-              <Texto estilo="subtitulo" tom="erro">
-                {erro}
-              </Texto>
+            {error ? (
+              <TextBlock estilo="subtitulo" tom="erro">
+                {error}
+              </TextBlock>
             ) : null}
           </View>
         </ScrollView>
@@ -142,15 +142,15 @@ export default function Entrar() {
   )
 }
 
-const estilos = StyleSheet.create({
-  tela: { padding: LADO + ESPACO.s, gap: ESPACO.xl, flexGrow: 1, justifyContent: 'center' },
-  topo: { alignItems: 'center', gap: ESPACO.s },
-  passos: { borderRadius: CANTO, borderCurve: 'continuous', paddingVertical: ESPACO.xs },
+const styles = StyleSheet.create({
+  tela: { padding: SIDE + SPACE.s, gap: SPACE.xl, flexGrow: 1, justifyContent: 'center' },
+  topo: { alignItems: 'center', gap: SPACE.s },
+  passos: { borderRadius: CORNER, borderCurve: 'continuous', paddingVertical: SPACE.xs },
   passo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: ESPACO.m,
-    paddingHorizontal: LADO,
+    gap: SPACE.m,
+    paddingHorizontal: SIDE,
     minHeight: 52,
   },
   numero: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
@@ -166,6 +166,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   mira: { width: '62%', aspectRatio: 1, borderWidth: 3, borderRadius: 20 },
-  colar: { gap: ESPACO.s },
-  entrada: { minHeight: TOQUE + 4, borderRadius: 12, paddingHorizontal: LADO, fontSize: 16 },
+  colar: { gap: SPACE.s },
+  entrada: { minHeight: TOUCH + 4, borderRadius: 12, paddingHorizontal: SIDE, fontSize: 16 },
 })

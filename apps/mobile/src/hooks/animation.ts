@@ -7,33 +7,33 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
-import { useSincroniza } from './internal'
+import { useSync } from './internal'
 
-export function comecaPulso(valor: Animated.Value, de: number, ate: number, ms: number) {
+export function startPulse(value: Animated.Value, from: number, until: number, ms: number) {
   const a = Animated.loop(
     Animated.sequence([
-      Animated.timing(valor, { toValue: ate, duration: ms, useNativeDriver: true }),
-      Animated.timing(valor, { toValue: de, duration: ms, useNativeDriver: true }),
+      Animated.timing(value, { toValue: until, duration: ms, useNativeDriver: true }),
+      Animated.timing(value, { toValue: from, duration: ms, useNativeDriver: true }),
     ]),
   )
   a.start()
   return () => a.stop()
 }
 
-export function usePulso(de: number, ate: number, ms: number) {
-  const valor = useRef(new Animated.Value(de)).current
-  useSincroniza(() => comecaPulso(valor, de, ate, ms), [valor, de, ate, ms])
-  return valor
+export function usePulse(from: number, until: number, ms: number) {
+  const value = useRef(new Animated.Value(from)).current
+  useSync(() => startPulse(value, from, until, ms), [value, from, until, ms])
+  return value
 }
 
-export function useMolaAte(valor: SharedValue<number>, alvo: number, mola: WithSpringConfig) {
-  useSincroniza(() => {
-    valor.value = withSpring(alvo, mola)
-  }, [valor, alvo])
+export function useSpringUntil(value: SharedValue<number>, target: number, spring: WithSpringConfig) {
+  useSync(() => {
+    value.value = withSpring(target, spring)
+  }, [value, target])
 }
 
-export function useTransicaoAte(valor: SharedValue<number>, alvo: number, opcoes: WithTimingConfig) {
-  useSincroniza(() => {
-    valor.value = withTiming(alvo, opcoes)
-  }, [valor, alvo, opcoes.duration])
+export function useTransitionUntil(value: SharedValue<number>, target: number, options: WithTimingConfig) {
+  useSync(() => {
+    value.value = withTiming(target, options)
+  }, [value, target, options.duration])
 }

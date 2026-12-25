@@ -4,8 +4,8 @@ import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
-import type { Cliente } from './api'
-import { rotaDoAviso } from './noticeRoute'
+import type { Client } from './api'
+import { noticeRoute } from './noticeRoute'
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -16,37 +16,37 @@ Notifications.setNotificationHandler({
   }),
 })
 
-let tokenAtual: string | null = null
+let currentToken: string | null = null
 
-export async function ligaAvisos(cliente: Cliente) {
+export async function enableNotices(client: Client) {
   if (Platform.OS === 'web' || !Device.isDevice) return
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('avisos', {
       name: translate('push.channel'),
       importance: Notifications.AndroidImportance.HIGH,
     })
-  const atual = await Notifications.getPermissionsAsync()
-  const licenca = atual.granted ? atual : await Notifications.requestPermissionsAsync()
+  const current = await Notifications.getPermissionsAsync()
+  const licenca = current.granted ? current : await Notifications.requestPermissionsAsync()
   if (!licenca.granted) return
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined
   const projectId = extra?.eas?.projectId ?? Constants.easConfig?.projectId
   if (!projectId) return
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId })
-  tokenAtual = data
-  await cliente.registraAparelho(data)
+  currentToken = data
+  await client.registraAparelho(data)
 }
 
-export async function desligaAvisos(cliente: Cliente | null) {
-  if (cliente && tokenAtual) await cliente.esqueceAparelho(tokenAtual).catch(() => {})
-  tokenAtual = null
+export async function disableNotices(client: Client | null) {
+  if (client && currentToken) await client.esqueceAparelho(currentToken).catch(() => {})
+  currentToken = null
 }
 
-export function ouveToques() {
+export function listenTouches() {
   if (Platform.OS === 'web') return () => {}
-  const abre = (r: Notifications.NotificationResponse | null) => {
-    if (r) router.push(rotaDoAviso(r.notification.request.content.data?.url) as never)
+  const doOpen = (r: Notifications.NotificationResponse | null) => {
+    if (r) router.push(noticeRoute(r.notification.request.content.data?.url) as never)
   }
-  void Notifications.getLastNotificationResponseAsync().then(abre)
-  const s = Notifications.addNotificationResponseReceivedListener(abre)
+  void Notifications.getLastNotificationResponseAsync().then(doOpen)
+  const s = Notifications.addNotificationResponseReceivedListener(doOpen)
   return () => s.remove()
 }

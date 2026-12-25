@@ -699,7 +699,17 @@
     color: var(--ao-vivo);
   }
 }
+.painel-veu {
+  display: none;
+}
 @media (min-width: 47.5rem) and (max-width: 80rem) {
+  .painel-veu {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: color-mix(in srgb, var(--fundo) 55%, transparent);
+  }
   .conversa-tela {
     position: relative;
   }
@@ -713,6 +723,5 @@
     border: 1px solid var(--linha);
     border-radius: 16px;
     background: var(--fundo);
-    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--fundo) 55%, transparent);
   }
 }

@@ -340,7 +340,10 @@ export function ChatBubble({
               rows={Math.min(8, editing.split('\n').length + 1)}
               onChange={(e) => setEditing(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditing(null)
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setEditing(null)
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
                   e.currentTarget.form?.requestSubmit()

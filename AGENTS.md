@@ -21,7 +21,7 @@ The `broto.json` at the root is the contract: gates that define "done" and rules
 
 ## Rules
 
-- **English everywhere (ADR 0199):** interface (with i18n, English default and `pt-BR` as a translation), documents, ADRs and new code. Migrating what is still in Portuguese goes in small PRs; until it is done, names inside a package stay consistent with each other.
+- **English everywhere (ADR 0199):** interface (with i18n, English default and `pt-BR` as a translation), documents, ADRs and new code. The same goes for everything written on GitHub: titles, descriptions and comments of issues and PRs, reviews, labels and release notes. With outside contributors, be short and welcoming, and do not hand them internal team rules. Migrating what is still in Portuguese goes in small PRs; until it is done, names inside a package stay consistent with each other.
 - **Style:** 2 spaces, single quotes, no semicolons (Biome).
 - **Environment variables only in `packages/config`** (rule `env-so-no-config`).
 - **Colors and fonts only from `packages/tokens`** (rule `cor-so-por-token`). Gold is never a text color on a light background.

@@ -103,8 +103,10 @@ export function runsRoutes({
     const line = stopped
       ? db.stoppedMessage(conversation.id, e.id)
       : db.unansweredMessage(conversation.id, e.id)
-    const part = line?.partes.find((p) => p.tipo === (stopped ? 'stopped' : 'unanswered'))
-    if (!line || (part?.tipo !== 'stopped' && part?.tipo !== 'unanswered'))
+    const part =
+      line?.partes.find((p) => p.tipo === (stopped ? 'stopped' : 'unanswered')) ??
+      line?.partes.find((p) => p.tipo === 'error' && p.codigo === 'falha_do_provedor' && p.runId === e.id)
+    if (!line || (part?.tipo !== 'stopped' && part?.tipo !== 'unanswered' && part?.tipo !== 'error'))
       throw new RequestError(400, 'There is no request to redo.')
     if (part.asked) throw new RequestError(409, 'This request was already asked again.')
     const again = db.createRun({

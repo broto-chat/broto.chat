@@ -10,7 +10,7 @@ import {
 
 const NOTCH_RISK: Record<Risk, NotchRisk> = { low: 'baixo', medium: 'medio', high: 'alto' }
 
-const APP_ONLY = /^(cofre_|run_command$)/
+const APP_ONLY = /^(vault_|run_command$)/
 
 const VERSION = /^[A-Za-z0-9_-]{1,64}$/
 

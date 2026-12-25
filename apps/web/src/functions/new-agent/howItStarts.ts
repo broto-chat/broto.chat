@@ -8,7 +8,7 @@ const PHRASES: Record<string, { read?: Key; write: Key }> = {
   tasks: { read: 'newAgent.can.tasks.read', write: 'newAgent.can.tasks.write' },
   memory: { read: 'newAgent.can.memory.read', write: 'newAgent.can.memory.write' },
   computer: { read: 'newAgent.can.computer.read', write: 'newAgent.can.computer.write' },
-  cofre: { read: 'newAgent.can.vault.read', write: 'newAgent.can.vault.write' },
+  vault: { read: 'newAgent.can.vault.read', write: 'newAgent.can.vault.write' },
   wiki: { read: 'newAgent.can.wiki.read', write: 'newAgent.can.wiki.write' },
   conversations: { read: 'newAgent.can.conversations.read', write: 'newAgent.can.conversations.write' },
   gestao: { read: 'newAgent.can.management.read', write: 'newAgent.can.management.write' },
@@ -39,7 +39,7 @@ export function howItStarts(
     } else if (g.id === 'commands') {
       notYet.push(t('newAgent.not.terminal'))
     }
-    if (g.id === 'cofre' && access !== 'write') notYet.push(t('newAgent.not.vault'))
+    if (g.id === 'vault' && access !== 'write') notYet.push(t('newAgent.not.vault'))
   }
   return { jaPode: canAlready, aindaNao: notYet }
 }

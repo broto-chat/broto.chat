@@ -44,8 +44,8 @@ export const VAULT_ORDER = 11
 
 export const vaultTools: Tool[] = [
   {
-    nome: 'cofre_listar',
-    grupo: 'cofre',
+    nome: 'vault_list',
+    grupo: 'vault',
     nivel: 'read',
     descricao: 'Lists the vault logins and keys you can use (names only; you never see the values).',
     parametros: obj({}),
@@ -67,8 +67,8 @@ export const vaultTools: Tool[] = [
     },
   },
   {
-    nome: 'cofre_digitar',
-    grupo: 'cofre',
+    nome: 'vault_type',
+    grupo: 'vault',
     nivel: 'read',
     actsOnScreen: true,
     descricao:
@@ -138,14 +138,14 @@ export const vaultTools: Tool[] = [
     },
   },
   {
-    nome: 'banco_consultar',
-    grupo: 'cofre',
+    nome: 'query_database',
+    grupo: 'vault',
     nivel: 'write',
     descricao:
       'Queries a Postgres database whose address (postgres://user:password@host:5432/database) is in the vault, without seeing the address. ' +
       'Read only: one statement at a time (SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW), in a READ ONLY transaction with a 15 s limit and up to 200 rows. ' +
       "To list the tables: SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog', 'information_schema'). " +
-      'Filter and aggregate in SQL instead of fetching everything. If the database is not in the vault, ask with cofre_pedir.',
+      'Filter and aggregate in SQL instead of fetching everything. If the database is not in the vault, ask with vault_request.',
     parametros: obj(
       {
         nome: str('name of the vault item holding the database address'),
@@ -175,12 +175,12 @@ export const vaultTools: Tool[] = [
     },
   },
   {
-    nome: 'cofre_pedir',
-    grupo: 'cofre',
+    nome: 'vault_request',
+    grupo: 'vault',
     nivel: 'read',
     pedePessoa: true,
     descricao:
-      'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of run_command.',
+      'Asks a person for a login or a key that is not in the vault yet (check first with vault_list). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with vault_type or in the segredos of run_command.',
     parametros: obj(
       {
         tipo: {
@@ -201,8 +201,8 @@ export const vaultTools: Tool[] = [
       const it = ctx.db.vaultItemByName(ctx.agente.workspaceId, text(a.nome))
       if (!it) throw new Error('the person did not save anything with that name')
       return it.tipo === 'login'
-        ? `Saved in the vault: login "${it.nome}" (user ${it.usuario || 'no user'}). To sign in, click the field and use cofre_digitar.`
-        : `Saved in the vault: ${it.nome}. Use it in run_command with segredos: ["${it.nome}"], or cofre_digitar.`
+        ? `Saved in the vault: login "${it.nome}" (user ${it.usuario || 'no user'}). To sign in, click the field and use vault_type.`
+        : `Saved in the vault: ${it.nome}. Use it in run_command with segredos: ["${it.nome}"], or vault_type.`
     },
   },
 ]

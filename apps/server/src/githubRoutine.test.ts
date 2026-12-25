@@ -132,7 +132,7 @@ describe('routes and trigger', () => {
       proximaEm: number | null
     }
     expect(r.quando).toBe('github:pr.aberto@time/app')
-    expect(r.descricao).toBe('on PR opened in time/app')
+    expect(r.descricao).toBe('quando houver PR aberto em time/app')
     expect(r.proximaEm).toBeNull()
     expect((await request('PATCH', `/routines/${r.id}`, { quando: '0 9 * * *' })).status).toBe(400)
 

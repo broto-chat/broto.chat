@@ -23,6 +23,7 @@ import { Icon } from '../../../primitives/Icon'
 import { noticesNotify } from '../../../primitives/Notices'
 import { ConnectApp, STATE } from '../Apps'
 import { GithubAppDetail } from '../GithubSection'
+import { githubRow } from '../githubRow'
 import { SettingsTabs, SettingsTop } from '../SettingsTop'
 import { ConnectionDetail } from './ConnectionDetail'
 import { Integrations } from './Integrations'
@@ -149,7 +150,7 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
     : null
   const catalog = useCatalog(ws)
   const vitrine = catalog.filter((a) => a.destaque && !connections.some((c) => c.app === a.id)).slice(0, 4)
-  const githubMiss = github && github.estado !== 'instalado'
+  const githubMiss = githubRow(github?.estado)
   const pending = connections.filter(withoutFinish)
   const quebradas = connections.filter(quebrada)
   const ready = connections.filter((c) => !withoutFinish(c) && !quebrada(c))
@@ -239,17 +240,9 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
               <AppIcon app="github" nome="GitHub" />
               <span className="item-textos">
                 <span className="item-nome">{t('settings.apps.github.title')}</span>
-                <span className="item-sub papel-texto-atencao">
-                  {github.estado === 'criado'
-                    ? t('settings.apps.github.needsInstall')
-                    : t('settings.apps.github.notCreated')}
-                </span>
+                <span className={`item-sub papel-texto-${githubMiss.tone}`}>{t(githubMiss.status)}</span>
               </span>
-              <span className="botao botao-secundario botao-p">
-                {github.estado === 'criado'
-                  ? t('settings.apps.github.install')
-                  : t('settings.apps.github.create')}
-              </span>
+              <span className="botao botao-secundario botao-p">{t(githubMiss.action)}</span>
               <Icon nome="direita" tamanho={16} />
             </button>
           )}

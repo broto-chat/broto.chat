@@ -10,7 +10,7 @@ export const en = {
   'barra.desc.assumir': 'Takes control of the machine',
   'hardware.aviso':
     'This model needs about {preciso} GB and the machine has {ram} GB. It may be slow or freeze.',
-  'conta.semConta': 'No AI account ({provedor}) connected. Connect one in Settings › AI accounts.',
+  'conta.semConta': 'No AI account ({provedor}) connected. Connect one in Settings › AI and usage.',
   'conta.desconectada':
     'The AI account ({provedor}) is disconnected. Reconnect it in Settings › AI accounts.',
   'conta.loginExpirado':

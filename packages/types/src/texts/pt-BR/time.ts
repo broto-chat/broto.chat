@@ -23,6 +23,7 @@ export const time: Record<keyof typeof en, string> = {
   'teamExport.reason.invalidSkill': 'o arquivo da habilidade não tem nome ou instruções',
   'teamExport.reason.invalidSchedule': 'agenda inválida',
   'teamExport.reason.duplicate': 'aparece duas vezes no arquivo',
+  'teamExport.reason.needsSettings': 'só quem muda os ajustes do time pode atualizar este agente',
   'teamExport.reason.failed': 'deu erro ao criar',
   'teamExport.cc.mcpServers': 'servidores MCP do projeto: conecte em Configurações › Apps',
   'teamExport.cc.settingsLabel': 'permissões e ganchos do Claude Code',

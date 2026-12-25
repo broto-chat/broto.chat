@@ -15,6 +15,7 @@ import { Icon } from '../../primitives/Icon'
 import { Line } from '../../primitives/Line'
 import { PageWithNav } from '../../primitives/Page'
 import { ChooseIcon, profileCode, readProfile } from '../../primitives/ProfileIcon'
+import { Failure, Skeleton } from '../../primitives/States'
 import { WorkspaceMark } from '../../primitives/WorkspaceMark'
 import {
   AccountSection,
@@ -27,6 +28,7 @@ import { AgentPatterns } from './AgentPatterns'
 import { AutonomySection } from './AutonomySection'
 import { useAdjustWorkspace } from './adjustWorkspace'
 import { AiSection } from './ai/AiAndUsage'
+import { loadState } from './ai/loadState'
 import { AppsSection } from './apps/Hub'
 import { appBridge, ComputerSection } from './Computer'
 import { FooterVersion } from './FooterVersion'
@@ -35,6 +37,7 @@ import { HistorySection } from './HistorySection'
 import { MachinesSection } from './Machines'
 import { VaultSection } from './machines/Vault'
 import { PeopleSection } from './PeopleSection'
+import { ofPeriod } from './periodUsage'
 import { RolesSection } from './Roles'
 import { SsoSection } from './SsoSection'
 import { ServerSection, useServerUpdate } from './server/Update'
@@ -469,18 +472,30 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const prices = panel?.workspace.ajustes.precos ?? {}
   const [days, setDays] = useState(7)
-  const [usage, setUsage] = useState<Awaited<ReturnType<typeof api.uso>>>([])
-  const [daily, setDaily] = useState<DayUsage[]>([])
-  useLoad(() => {
-    api
-      .uso(ws, days)
-      .then(setUsage)
-      .catch(() => {})
-    api
-      .usoDiario(ws, days)
-      .then(setDaily)
-      .catch(() => {})
-  }, [ws, days])
+  const [loaded, setLoaded] = useState<{
+    days: number
+    byAgent: Awaited<ReturnType<typeof api.uso>>
+    byDay: DayUsage[]
+  } | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useLoad(
+    (alive) => {
+      setFailed(false)
+      Promise.all([api.uso(ws, days), api.usoDiario(ws, days)])
+        .then(([byAgent, byDay]) => {
+          if (alive()) setLoaded({ days, byAgent, byDay })
+        })
+        .catch(() => {
+          if (alive()) setFailed(true)
+        })
+    },
+    [ws, days, attempt],
+  )
+  const current = ofPeriod(loaded, days)
+  const usage = current?.byAgent ?? []
+  const daily = current?.byDay
+  const state = loadState(current, failed)
   const agentOf = (id: string) => agents.find((x) => x.id === id)
   const costOf = (agentId: string, input: number, output: number) => {
     const a = agentOf(agentId)
@@ -501,7 +516,7 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
 
   const points = useMemo(() => {
     const byDay = new Map<string, number>()
-    for (const d of daily) byDay.set(d.dia, (byDay.get(d.dia) ?? 0) + d.entrada + d.saida)
+    for (const d of daily ?? []) byDay.set(d.dia, (byDay.get(d.dia) ?? 0) + d.entrada + d.saida)
     const list: { dia: string; valor: number }[] = []
     const today = new Date()
     for (let i = Math.max(days, 1) - 1; i >= 0; i--) {
@@ -540,11 +555,11 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
             pequeno
             tipo="fantasma"
             icone="download"
-            disabled={!daily.length}
+            disabled={!daily?.length}
             onClick={() =>
               downloadCsv(`uso-${days}-dias.csv`, [
                 ['dia', 'agente', 'execucoes', 'tokens_entrada', 'tokens_saida', 'custo_usd'],
-                ...daily.map((d) => {
+                ...(daily ?? []).map((d) => {
                   const c = costOf(d.agenteId, d.entrada, d.saida)
                   return [
                     d.dia,
@@ -563,107 +578,122 @@ export function Usage({ semTopo = false }: { semTopo?: boolean } = {}) {
         </span>
       </header>
       <MonthCeiling />
-      <div className="grade-numeros tres">
-        <div className="cartao">
-          <p className="numero-grande">{priceNone ? t('settings.usage.noPrice') : dinheiro(costTotal)}</p>
-          <p className="discreto">
-            {priceNone
-              ? t('settings.usage.fillPrices')
-              : withoutPrice
-                ? t('settings.usage.estimatedPartial')
-                : t('settings.usage.estimated')}
-          </p>
-        </div>
-        <div className="cartao">
-          <p className="numero-grande">{runs}</p>
-          <p className="discreto">
-            {plural('settings.usage.runs', runs)}
-            {local ? t('settings.usage.runsFree', { n: local }) : ''}
-          </p>
-        </div>
-        <div className="cartao">
-          <p className="numero-grande">{total.toLocaleString(screenLocale())}</p>
-          <p className="discreto">{t('settings.usage.tokens')}</p>
-        </div>
-      </div>
-      {days > 1 && (
-        <section className="cartao grafico-uso" aria-label={t('settings.usage.perDay')}>
-          <h3 className="pequeno discreto">{t('settings.usage.perDay')}</h3>
-          <div className="barras" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}>
-            {points.map((p) => (
+      {state === 'failed' ? (
+        <Failure
+          nivel="h3"
+          titulo={t('settings.usage.loadFailed')}
+          aoTentar={() => setAttempt((n) => n + 1)}
+        />
+      ) : state === 'loading' ? (
+        <Skeleton rotulo={t('settings.usage.loading')} linhas={3} alturaMinima={140} />
+      ) : (
+        <>
+          <div className="grade-numeros tres">
+            <div className="cartao">
+              <p className="numero-grande">{priceNone ? t('settings.usage.noPrice') : dinheiro(costTotal)}</p>
+              <p className="discreto">
+                {priceNone
+                  ? t('settings.usage.fillPrices')
+                  : withoutPrice
+                    ? t('settings.usage.estimatedPartial')
+                    : t('settings.usage.estimated')}
+              </p>
+            </div>
+            <div className="cartao">
+              <p className="numero-grande">{runs}</p>
+              <p className="discreto">
+                {plural('settings.usage.runs', runs)}
+                {local ? t('settings.usage.runsFree', { n: local }) : ''}
+              </p>
+            </div>
+            <div className="cartao">
+              <p className="numero-grande">{total.toLocaleString(screenLocale())}</p>
+              <p className="discreto">{t('settings.usage.tokens')}</p>
+            </div>
+          </div>
+          {days > 1 && (
+            <section className="cartao grafico-uso" aria-label={t('settings.usage.perDay')}>
+              <h3 className="pequeno discreto">{t('settings.usage.perDay')}</h3>
               <div
-                key={p.dia}
-                className="barra-dia"
-                title={t('settings.usage.dayTitle', {
-                  dia: p.dia,
-                  n: p.valor.toLocaleString(screenLocale()),
-                })}
+                className="barras"
+                style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
               >
-                {points.length <= 14 && p.valor > 0 && <em className="barra-valor">{short(p.valor)}</em>}
-                <span style={{ height: `${Math.max(p.valor ? 4 : 0, (p.valor / largest) * 100)}%` }} />
+                {points.map((p) => (
+                  <div
+                    key={p.dia}
+                    className="barra-dia"
+                    title={t('settings.usage.dayTitle', {
+                      dia: p.dia,
+                      n: p.valor.toLocaleString(screenLocale()),
+                    })}
+                  >
+                    {points.length <= 14 && p.valor > 0 && <em className="barra-valor">{short(p.valor)}</em>}
+                    <span style={{ height: `${Math.max(p.valor ? 4 : 0, (p.valor / largest) * 100)}%` }} />
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div
-            className="barras-eixo discreto pequeno"
-            style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
-          >
-            {points.map((p, i) => (
-              <span key={p.dia}>
-                {i === points.length - 1
-                  ? t('settings.usage.today.label')
-                  : points.length <= 14 || i % 5 === 0
-                    ? dayLabel(p.dia)
-                    : ''}
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-      <div className="lista-ajustes">
-        {usage.length === 0 && <p className="discreto">{t('settings.usage.none')}</p>}
-        {[...usage]
-          .sort((a, b) => b.entrada + b.saida - (a.entrada + a.saida))
-          .map((u) => {
-            const a = agentOf(u.agenteId)
-            const part = total ? ((u.entrada + u.saida) / total) * 100 : 0
-            const c = costOf(u.agenteId, u.entrada, u.saida)
-            return (
-              <div key={u.agenteId} className="linha-ajuste">
-                <div className="linha">
-                  {a && (
-                    <Broto
-                      cor={a.cor}
-                      agenteId={a.id}
-                      estado={a.estado}
-                      expressao={a.expressao}
-                      tamanho={36}
-                    />
-                  )}
-                  <span className="item-textos">
-                    <span className="item-nome">{a?.nome ?? t('settings.usage.archived')}</span>
-                    <span className="item-sub">{a ? modelName(a.provedor, a.modelo) : ''}</span>
+              <div
+                className="barras-eixo discreto pequeno"
+                style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+              >
+                {points.map((p, i) => (
+                  <span key={p.dia}>
+                    {i === points.length - 1
+                      ? t('settings.usage.today.label')
+                      : points.length <= 14 || i % 5 === 0
+                        ? dayLabel(p.dia)
+                        : ''}
                   </span>
-                </div>
-                <div className="barra-uso" aria-hidden="true">
-                  <span style={{ width: `${part}%` }} />
-                </div>
-                <span className="discreto uso-numeros">
-                  {plural('settings.usage.line', u.execucoes, {
-                    tokens: (u.entrada + u.saida).toLocaleString(screenLocale()),
-                  })}
-                  <strong>
-                    {c === null
-                      ? t('settings.usage.noPrice')
-                      : c === 0
-                        ? t('settings.usage.freeLocal')
-                        : dinheiro(c)}
-                  </strong>
-                </span>
+                ))}
               </div>
-            )
-          })}
-      </div>
+            </section>
+          )}
+          <div className="lista-ajustes">
+            {usage.length === 0 && <p className="discreto">{t('settings.usage.none')}</p>}
+            {[...usage]
+              .sort((a, b) => b.entrada + b.saida - (a.entrada + a.saida))
+              .map((u) => {
+                const a = agentOf(u.agenteId)
+                const part = total ? ((u.entrada + u.saida) / total) * 100 : 0
+                const c = costOf(u.agenteId, u.entrada, u.saida)
+                return (
+                  <div key={u.agenteId} className="linha-ajuste">
+                    <div className="linha">
+                      {a && (
+                        <Broto
+                          cor={a.cor}
+                          agenteId={a.id}
+                          estado={a.estado}
+                          expressao={a.expressao}
+                          tamanho={36}
+                        />
+                      )}
+                      <span className="item-textos">
+                        <span className="item-nome">{a?.nome ?? t('settings.usage.archived')}</span>
+                        <span className="item-sub">{a ? modelName(a.provedor, a.modelo) : ''}</span>
+                      </span>
+                    </div>
+                    <div className="barra-uso" aria-hidden="true">
+                      <span style={{ width: `${part}%` }} />
+                    </div>
+                    <span className="discreto uso-numeros">
+                      {plural('settings.usage.line', u.execucoes, {
+                        tokens: (u.entrada + u.saida).toLocaleString(screenLocale()),
+                      })}
+                      <strong>
+                        {c === null
+                          ? t('settings.usage.noPrice')
+                          : c === 0
+                            ? t('settings.usage.freeLocal')
+                            : dinheiro(c)}
+                      </strong>
+                    </span>
+                  </div>
+                )
+              })}
+          </div>
+        </>
+      )}
       <OwnPrices />
       <p className="discreto pequeno">{t('settings.usage.footnote')}</p>
     </>

@@ -65,6 +65,7 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.preview.replyThread': 'Responder na thread',
   'inbox.preview.reply': 'Responder',
   'inbox.preview.sent': 'Enviado.',
+  'inbox.preview.notSent': 'Não foi enviado. O texto continua aqui, tente de novo.',
   'inbox.preview.approveRest': 'Aprovar o resto deste trabalho',
   'inbox.preview.approveRestHint': 'Aprova este pedido e os próximos deste trabalho',
   'inbox.preview.always': 'Sempre permitir',

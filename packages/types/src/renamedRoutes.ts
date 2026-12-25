@@ -99,6 +99,7 @@ const ofWorkspace: RoutePair[] = [
   ['/runs/:id/detail', '/execucoes/:id/detalhe'],
   ['/runs/:id/skill', '/execucoes/:id/habilidade'],
   ['/runs/:id/stop', '/execucoes/:id/parar'],
+  ['/runs/:id/again', '/execucoes/:id/de-novo'],
   ['/export', '/exportar'],
   ['/github-app/installed', '/github-app/instalada'],
   ['/github-app/install', '/github-app/instalar'],

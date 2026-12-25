@@ -340,7 +340,7 @@ export class Engine {
     const u = t - desde
     const w = reactionWeight(def, u)
     if (w <= 0) return p
-    const r = def.pose(u)
+    const r = def.pose(u, this.chapeu !== 'nenhum')
     const body = { ...p.corpo }
     for (const [k, v] of Object.entries(r.corpo ?? {}) as [keyof PoseBody, number][]) {
       if (k === 'sx' || k === 'sy' || k === 'petala') body[k] = p.corpo[k] * lerp(1, v, w)

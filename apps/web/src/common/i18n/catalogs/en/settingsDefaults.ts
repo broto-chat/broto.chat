@@ -32,6 +32,7 @@ export const settingsDefaults = {
   'settings.agentDefaults.network.placeholder': 'localhost:11434',
   'settings.agentDefaults.network.label': 'Address',
   'settings.agentDefaults.network.add': 'Allow',
+  'settings.agentDefaults.network.invalid': 'Use just the address and port, like localhost:11434.',
   'settings.agentDefaults.network.remove': 'Remove {address}',
   'settings.agentDefaults.network.added': '{address} allowed',
   'settings.agentDefaults.network.removed': '{address} blocked again',

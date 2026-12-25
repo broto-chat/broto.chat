@@ -173,7 +173,14 @@ describe('api', () => {
       quando: '0 9 * * 1-5',
       instrucao: 'Resuma',
     })
-    expect(good.dados.descricao).toBe('Monday to Friday at 09:00')
+    expect(good.dados.descricao).toBe('de segunda a sexta às 09:00')
+    const language = (idioma: string) => request('PATCH', '/api/account', { idioma })
+    await language('en')
+    const inEnglish = await request('GET', `/api/w/${ws}/routines`)
+    expect(inEnglish.dados.find((r: { id: string }) => r.id === good.dados.id).descricao).toBe(
+      'Monday to Friday at 09:00',
+    )
+    await language('pt-BR')
   })
 
   test('secret is stored encrypted in the database', async () => {
@@ -250,7 +257,7 @@ describe('api', () => {
     expect(r.dados.url).toContain('/api/trigger/')
     expect(r.dados.token).toBeNull()
     expect(r.dados.temEndereco).toBe(true)
-    expect(r.dados.descricao).toBe('when the address is called')
+    expect(r.dados.descricao).toBe('quando o endereço for chamado')
     expect((await request('POST', '/api/trigger/errado')).status).toBe(404)
     const g = await app.app.request(new URL(r.dados.url).pathname, { method: 'POST', body: 'pedido #42' })
     expect(g.status).toBe(202)

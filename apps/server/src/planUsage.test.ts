@@ -135,3 +135,17 @@ test('GET /usage/plan: no plan, then connected, with usage only from the plan ac
   database.updateAiAccount(plan.id, { estado: 'invalid' })
   expect((await u('GET', `/api/w/${ws}/usage/plan`)).dados.conexao.estado).toBe('precisa_entrar')
 })
+
+test('GET /usage/plan: a team that is not of the server owner does not see the login of the server', async () => {
+  serverLogin = true
+  const signup = await app.app.request('/api/conta/cadastro', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ nome: 'Outra', email: 'outra@uso.test', senha: 'senha-bem-longa-1' }),
+  })
+  const cookie = signup.headers.get('set-cookie')?.split(';')[0] ?? ''
+  const ws = ((await signup.json()) as { workspaces: { id: string }[] }).workspaces[0]?.id
+  const r = await app.app.request(`/api/w/${ws}/usage/plan`, { headers: { cookie } })
+  expect(r.status).toBe(200)
+  expect(((await r.json()) as { conexao: unknown }).conexao).toEqual({ estado: 'sem_plano' })
+})

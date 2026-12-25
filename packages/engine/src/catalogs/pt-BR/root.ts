@@ -12,8 +12,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'barra.desc.assumir': 'Assume o controle da máquina',
   'hardware.aviso':
     'Este modelo precisa de uns {preciso} GB e a máquina tem {ram} GB. Pode ficar lento ou travar.',
-  'conta.semConta':
-    'Nenhuma conta de IA ({provedor}) conectada. Conecte uma em Configurações › Contas de IA.',
+  'conta.semConta': 'Nenhuma conta de IA ({provedor}) conectada. Conecte uma em Configurações › IA e uso.',
   'conta.desconectada':
     'A conta de IA ({provedor}) está desconectada. Reconecte em Configurações › Contas de IA.',
   'conta.loginExpirado':

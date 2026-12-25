@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { processEnvironment } from '@broto/config'
 import { classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
@@ -82,7 +83,7 @@ function completeArguments(bin: string, p: RequestRecord, systemFile: string, br
   return args
 }
 
-export function claudeCode(bin: string, o: { pasta?: string } = {}): Provider {
+export function claudeCode(bin: string, o: { pasta?: string; withheld?: readonly string[] } = {}): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
       const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
@@ -99,9 +100,7 @@ export function claudeCode(bin: string, o: { pasta?: string } = {}): Provider {
           stderr: 'pipe',
           env: {
             CLAUDE_CODE_AUTO_COMPACT_WINDOW: COMPACT_AT_TOKENS,
-            ...(o.pasta
-              ? Object.fromEntries(Object.entries(process.env).filter(([k]) => !OUTSIDE_LOGIN.includes(k)))
-              : process.env),
+            ...processEnvironment([...(o.pasta ? OUTSIDE_LOGIN : []), ...(o.withheld ?? [])], {}),
             ...(o.pasta ? { CLAUDE_CONFIG_DIR: o.pasta } : {}),
             MCP_TOOL_TIMEOUT: String(30 * 60_000 + 30_000),
             ENABLE_TOOL_SEARCH: 'false',

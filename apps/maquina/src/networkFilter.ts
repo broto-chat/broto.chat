@@ -12,10 +12,19 @@ export function setNetwork(agent: string, list: string[]) {
   exceptions.set(agent, list)
 }
 
+export type Destinations = (url: string) => Promise<string[] | null>
+
+export function destinationsFor(agent: string, resolve: Resolve = fromSystem): Destinations {
+  return async (url) => {
+    const d = await checkDestination(url, resolve, exceptions.get(agent))
+    return d.ok ? d.enderecos : null
+  }
+}
+
 export function networkFilter(agent: string, resolve: Resolve = fromSystem): Allows {
+  const destinations = destinationsFor(agent, resolve)
   return async (url) => {
     if (!/^(https?|wss?):/i.test(url)) return true
-    const http = url.replace(/^ws/i, 'http')
-    return (await checkDestination(http, resolve, exceptions.get(agent))).ok
+    return (await destinations(url.replace(/^ws/i, 'http'))) !== null
   }
 }

@@ -1,4 +1,4 @@
-import type { Agent, Id, Integration } from '@broto/types'
+import { type Agent, type Id, type Integration, mentionedAgents } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { hashOfToken } from '../auth'
@@ -57,12 +57,10 @@ export function v1Routes({ app, db, avisa, motor, ipDe, porTokenIp }: RouteConte
     db.usedIntegration(i.id)
     avisa(i.workspaceId, { tipo: 'mensagem', conversaId: channel.id, mensagem: m })
     const targets = new Map<Id, Agent>()
-    for (const [, n] of b.texto.matchAll(/@([\p{L}\d_-]+)/gu)) {
-      const a = n ? db.agentByName(i.workspaceId, n) : null
-      if (a && !a.arquivado) {
-        targets.set(a.id, a)
-        db.addParticipant(channel.id, { tipo: 'agent', id: a.id })
-      }
+    const team = db.agents(i.workspaceId).filter((a) => !a.arquivado)
+    for (const a of mentionedAgents(b.texto, team)) {
+      targets.set(a.id, a)
+      db.addParticipant(channel.id, { tipo: 'agent', id: a.id })
     }
     for (const [id, mode] of Object.entries(channel.respostas ?? {})) {
       if (mode === 'nunca') targets.delete(id)

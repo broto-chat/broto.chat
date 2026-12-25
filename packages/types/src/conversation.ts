@@ -56,6 +56,7 @@ export type Part =
   | { tipo: 'page'; paginaId: Id; titulo: string; nova: boolean }
   | { tipo: 'delegation'; delegacaoId: Id }
   | { tipo: 'speech'; conversaId: Id; mensagemId: Id; onde: string }
+  | { tipo: 'unanswered'; runId: Id; agentId: Id; askerId: Id | null; cut?: boolean; asked?: boolean }
   | { tipo: 'stopped'; runId: Id; agentId: Id; personId: Id; askerId: Id | null; asked?: boolean }
   | {
       tipo: 'poll'

@@ -1,4 +1,4 @@
-# 0233. App notifications carry only a generic text
+# 0234. App notifications carry only a generic text
 
 Date: 2026-12-25 · Status: accepted
 

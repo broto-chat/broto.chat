@@ -1,6 +1,7 @@
 import {
   type Access,
   type Agent,
+  mentionedAgents,
   type Proposal,
   type Risk,
   type Run,
@@ -9,7 +10,6 @@ import {
 } from '@broto/types'
 import {
   agent,
-  agentByName,
   appConnection,
   createDelivery,
   createMemory,
@@ -665,9 +665,10 @@ export function planeja(e: Run, a: Agent): Plan {
     }
   }
 
-  const other = [...request.matchAll(/@([\p{L}\d_-]+)/gu)]
-    .map((m) => agentByName(m[1] ?? ''))
-    .find((x) => x && x.id !== a.id)
+  const other = mentionedAgents(
+    request,
+    agents.filter((x) => !x.arquivado),
+  ).find((x) => x.id !== a.id)
   if (other && access('conversas') === 'escrever') {
     return {
       passos: [`Called ${other.nome}`],

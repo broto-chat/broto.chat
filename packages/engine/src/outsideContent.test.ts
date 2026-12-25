@@ -209,7 +209,7 @@ describe('engine: every outside result goes in the envelope', () => {
     const ofOutside = TOOLS.filter((f) => f.deFora).map((f) => f.nome)
     for (const name of [
       'read_file',
-      'rodar_comando',
+      'run_command',
       'abrir_pagina',
       'chamar_api',
       'navegador_ler',

@@ -109,7 +109,7 @@ describe('view scope', () => {
         execucaoId: e.id,
         agenteId: a.id,
         conversaId: null,
-        ferramenta: 'rodar_comando',
+        ferramenta: 'run_command',
         argumentos: { comando: 'ls' },
         chamadaId: `c-${name}`,
         titulo: `Pedido de ${name}`,

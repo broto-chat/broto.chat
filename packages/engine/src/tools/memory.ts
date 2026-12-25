@@ -29,7 +29,7 @@ export const memoryTools: Tool[] = [
     nivel: 'write',
     descricao:
       'Saves something to remember in future conversations: a preference, a fact about the work or a way of doing things. Use it when the person asks you to remember, or when they correct you in a way that holds forever. One short sentence. ' +
-      'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
+      'A code correction that can always be checked (in a repository with a project contract) goes to add_rule, not to memory.',
     parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
     risco: () => 'low',
     titulo: (_, t) => t('titulo.memoria.guardar'),

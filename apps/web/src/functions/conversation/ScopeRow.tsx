@@ -21,7 +21,7 @@ import {
 
 const ICONS: Record<string, string> = {
   files: 'pasta',
-  comandos: 'terminal',
+  commands: 'terminal',
   web: 'globo',
   tarefas: 'tarefas',
   memoria: 'memoria',

@@ -837,7 +837,7 @@
       }
     },
     "tools-commands": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "rodar_comando": "run_command",

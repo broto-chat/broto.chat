@@ -13,7 +13,7 @@ import {
 } from './autonomy'
 
 const action = (d: Partial<Action> = {}): Action => ({
-  ferramenta: 'rodar_comando',
+  ferramenta: 'run_command',
   categoria: 'comandos',
   risco: 'medium',
   nivel: 'write',
@@ -32,7 +32,7 @@ test('category: name weighs more than the group', () => {
   expect(categoryOf({ nome: 'notion_delete_page', doApp: true })).toBe('apagar')
   expect(categoryOf({ nome: 'notion_create_page', doApp: true })).toBe('apps')
   expect(categoryOf({ nome: 'cofre_digitar', grupo: 'cofre' })).toBe('segredos')
-  expect(categoryOf({ nome: 'rodar_comando', grupo: 'comandos' })).toBe('comandos')
+  expect(categoryOf({ nome: 'run_command', grupo: 'commands' })).toBe('comandos')
 })
 
 test('modes: from supervised to autonomous', () => {
@@ -89,7 +89,7 @@ test('rules: deny beats everything, ask beats allow, from any layer', () => {
 })
 
 test('always allowed and allow rules skip the mode; a typed secret always asks', () => {
-  const c = layers({ agente: { nome: 'Teo', politica: EMPTY_POLICY, sempreAprovado: ['rodar_comando'] } })
+  const c = layers({ agente: { nome: 'Teo', politica: EMPTY_POLICY, sempreAprovado: ['run_command'] } })
   expect(decide(action({ risco: 'high' }), c).decisao).toBe('permitir')
   expect(
     decide(

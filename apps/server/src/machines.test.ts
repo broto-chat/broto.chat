@@ -141,8 +141,8 @@ describe('machines', () => {
     const seiva = w.dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
       maquinaId: maq.id,
-      acessos: { ...seiva.acessos, comandos: 'write', cofre: 'write' },
-      sempreAprovado: ['rodar_comando'],
+      acessos: { ...seiva.acessos, commands: 'write', cofre: 'write' },
+      sempreAprovado: ['run_command'],
     })
     const c = await request('POST', `/api/w/${ws}/vault`, {
       tipo: 'chave',
@@ -158,7 +158,7 @@ describe('machines', () => {
     })
     expect(lowercase.status).toBe(400)
     const { FERRAMENTAS } = await import('@broto/engine')
-    const execute = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
+    const execute = FERRAMENTAS.find((f) => f.nome === 'run_command')
     const agent = database.agent(seiva.id)
     if (!execute || !agent) throw new Error('faltou algo')
     const output = await execute.executa(
@@ -493,7 +493,7 @@ describe('machines', () => {
     expect(await until(() => !app.maquinas.enabled(id))).toBe(true)
 
     const { FERRAMENTAS } = await import('@broto/engine')
-    const execute = FERRAMENTAS.find((f) => f.nome === 'rodar_comando')
+    const execute = FERRAMENTAS.find((f) => f.nome === 'run_command')
     const agent = database.agents(ws)[0]
     if (!execute || !agent) throw new Error('faltou algo')
     let finished = false

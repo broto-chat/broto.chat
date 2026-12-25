@@ -44,7 +44,7 @@ function scene(vault?: () => Promise<string | null>) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -107,7 +107,7 @@ describe('processos em segundo plano', () => {
     const c = scene()
     // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
     const ctx = ctxOf(c) as any
-    const r = await tool('processo_iniciar').executa(ctx, {
+    const r = await tool('process_start').executa(ctx, {
       comando: 'echo "Local: http://localhost:5173"; sleep 0.3; echo feito; exit 3',
       nome: 'dev',
     })
@@ -122,10 +122,10 @@ describe('processos em segundo plano', () => {
     await c.motor.verifyWatchers()
     expect(c.recebidos).toHaveLength(0)
     c.db.updateWatcher(watcher?.id as string, { proximaEm: 0 })
-    const list = String(await tool('processo_ver').executa(ctx, {}))
+    const list = String(await tool('process_view').executa(ctx, {}))
     expect(list).toContain(id)
     await wait(() => c.motor.processos.sees(c.agente.id, c.pasta, id).saida.includes('5173'))
-    const seen = String(await tool('processo_ver').executa(ctx, { id }))
+    const seen = String(await tool('process_view').executa(ctx, { id }))
     expect(seen).toContain('5173')
 
     await wait(() => c.motor.processos.sees(c.agente.id, c.pasta, id).estado !== 'rodando')
@@ -145,10 +145,10 @@ describe('processos em segundo plano', () => {
     const c = scene()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = ctxOf(c) as any
-    await tool('processo_iniciar').executa(ctx, { comando: 'sleep 30' })
+    await tool('process_start').executa(ctx, { comando: 'sleep 30' })
     const [watcher] = c.db.agentWatchers(c.agente.id, true)
     const id = String(watcher?.alvo.processo)
-    expect(String(await tool('processo_parar').executa(ctx, { id }))).toContain('stopped')
+    expect(String(await tool('process_stop').executa(ctx, { id }))).toContain('stopped')
     expect(c.db.watcher(watcher?.id as string)?.estado).toBe('canceled')
     await c.motor.verifyWatchers()
     expect(c.recebidos).toHaveLength(0)
@@ -177,7 +177,7 @@ describe('processos em segundo plano', () => {
     const c = scene()
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = { ...ctxOf(c), processos: undefined } as any
-    await expect(tool('processo_iniciar').executa(ctx, { comando: 'true' })).rejects.toThrow('not available')
+    await expect(tool('process_start').executa(ctx, { comando: 'true' })).rejects.toThrow('not available')
   })
 
   test('output with a vault key reaches the agent masked', async () => {
@@ -198,7 +198,7 @@ describe('processos em segundo plano', () => {
     )
     // biome-ignore lint/suspicious/noExplicitAny: idem
     const ctx = { ...ctxOf(c), cofre: async () => secret } as any
-    await tool('processo_iniciar').executa(ctx, {
+    await tool('process_start').executa(ctx, {
       comando: 'echo "token=$API_TOKEN"',
       segredos: ['API_TOKEN'],
     })
@@ -206,7 +206,7 @@ describe('processos em segundo plano', () => {
     const id = String(v?.alvo.processo)
     expect(v?.alvo.segredos).toEqual(['API_TOKEN'])
     await wait(() => c.motor.processos.sees(c.agente.id, c.pasta, id).estado !== 'rodando')
-    expect(String(await tool('processo_ver').executa(ctx, { id }))).not.toContain(secret)
+    expect(String(await tool('process_view').executa(ctx, { id }))).not.toContain(secret)
     c.db.updateWatcher(v?.id as string, { proximaEm: 0 })
     await c.motor.verifyWatchers()
     expect(c.recebidos[0]?.texto).toContain('token=••••')

@@ -84,7 +84,7 @@ describe('explorador', () => {
       enfileira: () => {},
       comandos: { segundos: 60, maxSaidaKb: 256 },
     }
-    const f = tool('explorar_app') as NonNullable<ReturnType<typeof tool>>
+    const f = tool('explore_app') as NonNullable<ReturnType<typeof tool>>
     await expect(f.executa(ctx, { pasta: 'app2' })).rejects.toThrow('touch rodou')
     await expect(f.executa(ctx, { pasta: 'app2', iniciar: 'outra coisa' })).rejects.toThrow(
       'will run on your machine',
@@ -93,7 +93,7 @@ describe('explorador', () => {
   })
 
   test.skipIf(!hasChrome)(
-    'explorar_app usa o app, acha o erro do clique e conta em que tela',
+    'explore_app usa o app, acha o erro do clique e conta em que tela',
     async () => {
       const dir = join(folder, 'app')
       mkdirSync(join(dir, 'web'), { recursive: true })
@@ -142,7 +142,7 @@ describe('explorador', () => {
         comandos: { segundos: 60, maxSaidaKb: 256 },
       }
       const r = String(
-        await (tool('explorar_app') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+        await (tool('explore_app') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
           pasta: 'app',
           cliques: 4,
         }),

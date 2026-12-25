@@ -514,7 +514,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('comandos') === 'none') return without('comandos', 'the terminal')
+    if (access('commands') === 'none') return without('commands', 'the terminal')
     const command =
       request.match(/`([^`]+)`/)?.[1] ??
       (/\b(testes?|tests?)\b/.test(low)
@@ -526,7 +526,7 @@ export function planeja(e: Run, a: Agent): Plan {
       passos: ['Opened the project folder', `Prepared the command ${command}`],
       textoAntes: `I will run \`${command}\` on my computer. Since it runs programs, I need your OK.`,
       aprova: {
-        ferramenta: 'rodar_comando',
+        ferramenta: 'run_command',
         titulo: `Run ${command}`,
         resumo: `${command}\n(in the agent folder)`,
         risco: 'high',
@@ -721,7 +721,7 @@ function freeResponse(a: Agent, request: string) {
       request.trim(),
     )
   )
-    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.comandos !== 'none' ? ', run commands' : ''} and call teammates. What do you need?`
+    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.commands !== 'none' ? ', run commands' : ''} and call teammates. What do you need?`
   return `Got it: "${summaryOf(request)}". ${
     f.includes('dev')
       ? 'I can open a task, write a technical plan or run the tests. Where do I start?'

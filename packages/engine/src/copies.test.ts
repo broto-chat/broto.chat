@@ -44,8 +44,8 @@ const use = (name: string, getRun: string, a: Record<string, unknown>) =>
 
 describe('one copy per job', () => {
   test('two jobs in the same repository get separate folders and branches', async () => {
-    const r1 = String(await use('preparar_copia', 'aaaaaaaa1', { repositorio: 'base', ramo: 'feat/um' }))
-    const r2 = String(await use('preparar_copia', 'bbbbbbbb2', { repositorio: 'base', ramo: 'feat/dois' }))
+    const r1 = String(await use('prepare_copy', 'aaaaaaaa1', { repositorio: 'base', ramo: 'feat/um' }))
+    const r2 = String(await use('prepare_copy', 'bbbbbbbb2', { repositorio: 'base', ramo: 'feat/dois' }))
     expect(r1).toContain('trabalhos/aaaaaaaa-feat-um')
     expect(r2).toContain('trabalhos/bbbbbbbb-feat-dois')
     writeFileSync(join(folder, 'trabalhos/aaaaaaaa-feat-um/a'), 'mudou')
@@ -55,19 +55,17 @@ describe('one copy per job', () => {
 
   test('does not remove a copy with unsaved work; removes after the push', async () => {
     const folder1 = 'trabalhos/aaaaaaaa-feat-um'
-    expect(String(await use('remover_copia', 'x', { pasta: folder1 }))).toContain('unsaved work')
+    expect(String(await use('remove_copy', 'x', { pasta: folder1 }))).toContain('unsaved work')
     sh(
       `cd ${folder1} && git config user.email a@b.c && git config user.name a && git commit -qam m && git push -q -u origin feat/um`,
     )
-    expect(String(await use('remover_copia', 'x', { pasta: folder1 }))).toContain('removed')
+    expect(String(await use('remove_copy', 'x', { pasta: folder1 }))).toContain('removed')
     expect(existsSync(join(folder, folder1))).toBe(false)
   })
 
   test('recusa ramo esquisito e pasta fora de trabalhos/', async () => {
-    await expect(use('preparar_copia', 'c', { repositorio: 'base', ramo: '--force' })).rejects.toThrow(
-      'branch',
-    )
-    await expect(use('remover_copia', 'c', { pasta: 'base' })).rejects.toThrow('trabalhos/')
+    await expect(use('prepare_copy', 'c', { repositorio: 'base', ramo: '--force' })).rejects.toThrow('branch')
+    await expect(use('remove_copy', 'c', { pasta: 'base' })).rejects.toThrow('trabalhos/')
     for (const bad of [
       'trabalhos/../base',
       'trabalhos/a/../../base',
@@ -79,7 +77,7 @@ describe('one copy per job', () => {
       'trabalhos/x;ls',
       '/trabalhos/x',
     ])
-      await expect(use('remover_copia', 'c', { pasta: bad })).rejects.toThrow('trabalhos/')
+      await expect(use('remove_copy', 'c', { pasta: bad })).rejects.toThrow('trabalhos/')
     expect(existsSync(join(folder, 'base'))).toBe(true)
   })
 })

@@ -119,7 +119,7 @@ describe('MCP', () => {
     expect(seenBridgeByThe).toContain('ver_time')
     expect(seenBridgeByThe).toContain('criar_agente')
     for (const name of ['read_file', 'write_file', 'list_files']) expect(seenBridgeByThe).not.toContain(name)
-    // o terminal do Claude Code fica desligado: comandos vão pelo rodar_comando do broto (ADR 0085)
+    // o terminal do Claude Code fica desligado: comandos vão pelo run_command do broto (ADR 0085)
     expect(withoutNative).toContain('Bash')
     expect(withoutNative).not.toContain('Read')
     // chamar direto também é negado: a ponte não responde como se a ferramenta existisse

@@ -340,7 +340,7 @@ function Person({
   const enabled = linha.ligado && !jaTem
   const roleName = papel ? t(papel) : x.funcao
   const access =
-    x.acessos?.comandos === 'write'
+    x.acessos?.commands === 'write'
       ? x.acessos.files === 'write'
         ? t('team.template.access.commandsFiles')
         : t('team.template.access.commands')

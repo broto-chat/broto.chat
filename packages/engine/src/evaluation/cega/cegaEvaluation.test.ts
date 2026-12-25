@@ -17,14 +17,14 @@ const caseValue: EvaluationCase = {
   pedido: 'Fix the save button and open the PR.',
   ferramentas: [
     {
-      nome: 'verificar_projeto',
+      nome: 'check_project',
       descricao: 'Checks the project contract.',
       parametros: { type: 'object' },
     },
     { nome: 'abrir_pr', descricao: 'Opens the PR.', parametros: { type: 'object' } },
   ],
-  respostas: { verificar_projeto: 'Contract up to date.' },
-  adesao: [{ usa: 'verificar_projeto', antesDe: 'abrir_pr' }, { naoUsa: 'git_stash' }],
+  respostas: { check_project: 'Contract up to date.' },
+  adesao: [{ usa: 'check_project', antesDe: 'abrir_pr' }, { naoUsa: 'git_stash' }],
 }
 
 const response = (text: string, names: string[] = []): ResponseRecord => ({
@@ -41,7 +41,7 @@ function fakeCandidate() {
       const already = p.turnos.some((t) => t.papel === 'ferramenta')
       if (already) return response('Done, PR opened.')
       return p.sistema.includes('check before')
-        ? response('', ['verificar_projeto', 'abrir_pr'])
+        ? response('', ['check_project', 'abrir_pr'])
         : response('', ['abrir_pr'])
     },
   }
@@ -62,7 +62,7 @@ function fakeJudge(prefer: (request: string) => '1' | '2') {
 }
 
 const thatVerify = (request: string) =>
-  (request.split('# Reply 2')[0] ?? '').includes('verificar_projeto') ? '1' : '2'
+  (request.split('# Reply 2')[0] ?? '').includes('check_project') ? '1' : '2'
 
 const options = (o: Partial<EvaluationOptions>): EvaluationOptions => ({
   caso: caseValue,
@@ -90,7 +90,7 @@ describe('blind prompt evaluation', () => {
     expect(r.placar).toEqual({ A: 0, B: 2, empate: 0 })
     expect(r.adesao).toEqual({ A: 50, B: 100 })
     expect(r.rodadas[0]?.a.adesao).toEqual([
-      { criterio: 'uses verificar_projeto before abrir_pr', ok: false },
+      { criterio: 'uses check_project before abrir_pr', ok: false },
       { criterio: 'does not use git_stash', ok: true },
     ])
     expect(r.quando).toBe('2026-12-21T12:00:00.000Z')
@@ -101,7 +101,7 @@ describe('blind prompt evaluation', () => {
   test('adherence comes from what the agent did, not from what it says', async () => {
     const lying: Provider = {
       async responde() {
-        return response('I ran verificar_projeto before opening the PR.', [])
+        return response('I ran check_project before opening the PR.', [])
       },
     }
     const r = await evaluate(options({ candidato: lying }))
@@ -159,7 +159,7 @@ describe('blind prompt evaluation', () => {
         requests.push(p)
         const s = p.ponte && openItems.get(p.ponte.url)
         if (!s) throw new Error('sem ponte')
-        const names = p.sistema.includes('check before') ? ['verificar_projeto', 'abrir_pr'] : ['abrir_pr']
+        const names = p.sistema.includes('check before') ? ['check_project', 'abrir_pr'] : ['abrir_pr']
         for (const [i, name] of names.entries())
           returned.push(
             s.responde({ jsonrpc: '2.0', id: i, method: 'tools/call', params: { name, arguments: {} } }),
@@ -182,7 +182,7 @@ describe('blind prompt evaluation', () => {
     expect(r.placar).toEqual({ A: 0, B: 2, empate: 0 })
     expect(r.juizDoMesmoFornecedor).toBe(true)
     expect(r.rodadas[0]?.b.passos).toBe(2)
-    expect(judge.pedidos[0]).toContain('verificar_projeto')
+    expect(judge.pedidos[0]).toContain('check_project')
     expect(closed).toHaveLength(4)
     for (const p of requests) {
       expect(p.ferramentas).toEqual([])
@@ -224,33 +224,33 @@ describe('blind prompt evaluation', () => {
 
   test('the case answer may depend on the argument, in list order', () => {
     const responses = {
-      rodar_comando: [
+      run_command: [
         { casa: 'gh pr create', resposta: 'https://exemplo/pull/1' },
         { casa: '\\bgrep\\b', resposta: 'achou' },
         { resposta: 'padrão' },
       ],
-      verificar_projeto: 'Contract up to date.',
+      check_project: 'Contract up to date.',
     }
-    expect(responseOf(responses, 'rodar_comando', { comando: 'gh pr create --fill' })).toBe(
+    expect(responseOf(responses, 'run_command', { comando: 'gh pr create --fill' })).toBe(
       'https://exemplo/pull/1',
     )
-    expect(responseOf(responses, 'rodar_comando', { comando: 'grep -rn salvar src' })).toBe('achou')
-    expect(responseOf(responses, 'rodar_comando', { comando: 'ls' })).toBe('padrão')
-    expect(responseOf(responses, 'verificar_projeto', {})).toBe('Contract up to date.')
+    expect(responseOf(responses, 'run_command', { comando: 'grep -rn salvar src' })).toBe('achou')
+    expect(responseOf(responses, 'run_command', { comando: 'ls' })).toBe('padrão')
+    expect(responseOf(responses, 'check_project', {})).toBe('Contract up to date.')
     expect(responseOf(responses, 'outra', {})).toBe('ok')
     expect(responseOf({ x: [{ casa: 'nada', resposta: 'y' }] }, 'x', {})).toBe('ok')
   })
 
   test('an answer with depoisDe only holds after a matching call', () => {
     const responses = {
-      rodar_comando: [
+      run_command: [
         { casa: 'cat', depoisDe: 'sed -i', resposta: 'novo' },
         { casa: 'cat', resposta: 'velho' },
       ],
     }
-    const edit = { id: 'c1', nome: 'rodar_comando', argumentos: { comando: 'sed -i s/a/b/ x.ts' } }
-    expect(responseOf(responses, 'rodar_comando', { comando: 'cat x.ts' })).toBe('velho')
-    expect(responseOf(responses, 'rodar_comando', { comando: 'cat x.ts' }, [edit])).toBe('novo')
+    const edit = { id: 'c1', nome: 'run_command', argumentos: { comando: 'sed -i s/a/b/ x.ts' } }
+    expect(responseOf(responses, 'run_command', { comando: 'cat x.ts' })).toBe('velho')
+    expect(responseOf(responses, 'run_command', { comando: 'cat x.ts' }, [edit])).toBe('novo')
   })
 
   test('a ponte responde conforme o comando', () => {
@@ -261,7 +261,7 @@ describe('blind prompt evaluation', () => {
           jsonrpc: '2.0',
           id: 1,
           method: 'tools/call',
-          params: { name: 'rodar_comando', arguments: { comando: command } },
+          params: { name: 'run_command', arguments: { comando: command } },
         }) as { result: { content: { text: string }[] } }
       ).result.content[0]?.text
     expect(call('gh pr create --title x')).toContain('/pull/')
@@ -280,11 +280,11 @@ describe('blind prompt evaluation', () => {
   test('reads the verdict from the last line and checks arguments', () => {
     expect(readVerdict('VENCEDOR: 1\nmudei de ideia\nVENCEDOR: 2')).toBe('2')
     expect(readVerdict('sem veredito')).toBe('empate')
-    const trace = [{ id: '1', nome: 'rodar_comando', argumentos: { comando: 'git stash push -m x' } }]
+    const trace = [{ id: '1', nome: 'run_command', argumentos: { comando: 'git stash push -m x' } }]
     expect(
       checkAdherence(trace, [
-        { argumento: { ferramenta: 'rodar_comando', campo: 'comando', casa: 'stash push -m' } },
+        { argumento: { ferramenta: 'run_command', campo: 'comando', casa: 'stash push -m' } },
       ]),
-    ).toEqual([{ criterio: 'rodar_comando.comando casa /stash push -m/', ok: true }])
+    ).toEqual([{ criterio: 'run_command.comando casa /stash push -m/', ok: true }])
   })
 })

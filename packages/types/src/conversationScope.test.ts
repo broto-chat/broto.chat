@@ -8,7 +8,7 @@ import {
   validReductions,
 } from './conversationScope'
 
-const agent = { id: 'seiva', acessos: { files: 'write', comandos: 'none', web: 'read' } as const }
+const agent = { id: 'seiva', acessos: { files: 'write', commands: 'none', web: 'read' } as const }
 
 const item = (e: ReturnType<typeof conversationScope>, group: string) =>
   [...e.pode, ...e.naoPode].find((i) => i.grupo === group)
@@ -17,15 +17,15 @@ test('without reductions, the agent access holds and the disabled one shows with
   const e = conversationScope(agent, null, {})
   expect(e.restrito).toBe(false)
   expect(item(e, 'files')).toMatchObject({ acesso: 'write', motivo: null })
-  expect(e.naoPode.find((i) => i.grupo === 'comandos')?.motivo).toBe('desligado-no-agente')
+  expect(e.naoPode.find((i) => i.grupo === 'commands')?.motivo).toBe('desligado-no-agente')
   // gestão só por escolha: fora do principal, não pode
   expect(e.naoPode.find((i) => i.grupo === 'gestao')?.motivo).toBe('desligado-no-agente')
 })
 
 test('the conversation only reduces: asking for more than the agent has does not widen', () => {
-  const e = conversationScope(agent, null, { web: 'write', comandos: 'write', files: 'read' })
+  const e = conversationScope(agent, null, { web: 'write', commands: 'write', files: 'read' })
   expect(item(e, 'web')?.acesso).toBe('read')
-  expect(item(e, 'comandos')?.acesso).toBe('none')
+  expect(item(e, 'commands')?.acesso).toBe('none')
   expect(item(e, 'files')).toMatchObject({ acesso: 'read', doAgente: 'write' })
 })
 
@@ -57,10 +57,10 @@ test('a reduction stored with the old group id is read with the new one', () => 
 })
 
 test('reductions from the database: an unknown group goes out, invalid access becomes none', () => {
-  expect(validReductions({ files: 'read', inventado: 'none', web: 'tudo', comandos: 3 })).toEqual({
+  expect(validReductions({ files: 'read', inventado: 'none', web: 'tudo', commands: 3 })).toEqual({
     files: 'read',
     web: 'none',
-    comandos: 'none',
+    commands: 'none',
   })
   expect(validReductions(null)).toEqual({})
   expect(validReductions(['files'])).toEqual({})
@@ -70,8 +70,8 @@ test('built-in keys of the object do not pass as access', () => {
   for (const x of ['toString', 'constructor', '__proto__', 'hasOwnProperty', 'valueOf'])
     expect(isAccess(x)).toBe(false)
   expect(isAccess('read')).toBe(true)
-  const r = validReductions({ files: 'toString', web: 'constructor', comandos: '__proto__' })
-  expect(r).toEqual({ files: 'none', web: 'none', comandos: 'none' })
+  const r = validReductions({ files: 'toString', web: 'constructor', commands: '__proto__' })
+  expect(r).toEqual({ files: 'none', web: 'none', commands: 'none' })
   const raw = JSON.parse('{"__proto__": "write", "toString": "write"}')
   expect(validReductions(raw)).toEqual({})
 })

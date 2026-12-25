@@ -3,7 +3,7 @@ import { type Key, t } from '../../common/i18n'
 
 const PHRASES: Record<string, { read?: Key; write: Key }> = {
   files: { read: 'newAgent.can.files.read', write: 'newAgent.can.files.write' },
-  comandos: { read: 'newAgent.can.commands.read', write: 'newAgent.can.commands.write' },
+  commands: { read: 'newAgent.can.commands.read', write: 'newAgent.can.commands.write' },
   web: { read: 'newAgent.can.web.read', write: 'newAgent.can.web.write' },
   tarefas: { read: 'newAgent.can.tasks.read', write: 'newAgent.can.tasks.write' },
   memoria: { read: 'newAgent.can.memory.read', write: 'newAgent.can.memory.write' },
@@ -36,7 +36,7 @@ export function howItStarts(
     const f = PHRASES[g.id]
     if (access !== 'none' && f) {
       canAlready.push(t(access === 'write' ? f.write : (f.read ?? f.write)))
-    } else if (g.id === 'comandos') {
+    } else if (g.id === 'commands') {
       notYet.push(t('newAgent.not.terminal'))
     }
     if (g.id === 'cofre' && access !== 'write') notYet.push(t('newAgent.not.vault'))

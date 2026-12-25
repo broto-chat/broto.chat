@@ -66,7 +66,7 @@ function scene(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tarefas: 'write', memoria: 'write' },
     responsavelId: p.id,
   })
   if (localOnly) db.updateAgent(agent.id, { somenteLocal: true })
@@ -87,13 +87,13 @@ function scene(
 describe('modo automático', () => {
   test('the rules verifier blocks the destructive and what the request did not ask for', () => {
     const cmd = {
-      ferramenta: 'rodar_comando',
+      ferramenta: 'run_command',
       categoria: 'comandos',
       risco: 'high',
       nivel: 'write',
     } as const
-    expect(verifyByRules(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
-    expect(verifyByRules(cmd, 'rodar_comando Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
+    expect(verifyByRules(cmd, 'run_command Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
+    expect(verifyByRules(cmd, 'run_command Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
     const email = {
       ferramenta: 'gmail_send',
       categoria: 'mensagens',
@@ -106,8 +106,8 @@ describe('modo automático', () => {
 
   test('a blocked action returns to the agent, which takes another path without asking for ok', async () => {
     const provider = script([
-      call('rodar_comando', { comando: 'rm -rf /tmp/broto-teste' }),
-      call('rodar_comando', { comando: 'echo seguro' }),
+      call('run_command', { comando: 'rm -rf /tmp/broto-teste' }),
+      call('run_command', { comando: 'echo seguro' }),
       speech('feito pelo caminho seguro'),
     ])
     const { db, w, motor, agente, pede } = scene(provider)
@@ -124,9 +124,9 @@ describe('modo automático', () => {
   test('the model verifier sees only the request and the action, never what the tools returned', async () => {
     const allow = speech('PERMITIR: pedido')
     const provider = script([
-      call('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      call('run_command', { comando: 'echo DEVOLVIDO_$((40+2))' }),
       allow,
-      call('rodar_comando', { comando: 'echo fim' }),
+      call('run_command', { comando: 'echo fim' }),
       allow,
       speech('pronto'),
     ])
@@ -161,7 +161,7 @@ describe('modo automático', () => {
 
   test('a model verifier that does not answer stops the action and asks for ok', async () => {
     const provider = script([
-      call('rodar_comando', { comando: 'echo SAIDA_$((40+2))' }),
+      call('run_command', { comando: 'echo SAIDA_$((40+2))' }),
       unavailable,
       speech('pronto'),
     ])
@@ -188,7 +188,7 @@ describe('modo automático', () => {
       async responde(p) {
         if (!p.ponte) return unavailable()
         const bridge = s.motor.bridge(p.ponte.token)
-        const r = await bridge?.chama('rodar_comando', { comando: 'echo SAIDA_$((40+2))' })
+        const r = await bridge?.chama('run_command', { comando: 'echo SAIDA_$((40+2))' })
         answer = r?.texto ?? ''
         return speech('pronto')()
       },
@@ -208,7 +208,7 @@ describe('modo automático', () => {
   })
 
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
-    const provider = script([call('rodar_comando', { comando: 'rm -rf /' })])
+    const provider = script([call('run_command', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = scene(provider)
     db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('arrume o servidor')

@@ -136,7 +136,7 @@ export class Housekeeping {
     }
     await this.housekeepTasks(ws, housekeeper, r)
     for (const agent of this.d.db.agents(ws.id)) {
-      if ((agent.acessos.comandos ?? 'none') === 'none') continue
+      if ((agent.acessos.commands ?? 'none') === 'none') continue
       await this.housekeepCopies(ws, agent, housekeeper, r)
     }
     await this.tidy(ws, r)
@@ -444,7 +444,7 @@ export class Housekeeping {
   private async tidy(ws: Workspace, r: HousekeepingSummary) {
     const byDisk = new Map<string, Agent>()
     for (const a of this.d.db.agents(ws.id))
-      if ((a.acessos.comandos ?? 'none') !== 'none' && !byDisk.has(a.maquinaId ?? 'servidor'))
+      if ((a.acessos.commands ?? 'none') !== 'none' && !byDisk.has(a.maquinaId ?? 'servidor'))
         byDisk.set(a.maquinaId ?? 'servidor', a)
     for (const [disk, agent] of byDisk) {
       if (this.agora - (this.arrumado.get(disk) ?? 0) < TIDY_EVERY_MS) continue
@@ -742,7 +742,7 @@ export function applyDecision(
         pessoaId: who.pessoaId,
         texto:
           a.tipo === 'pending_copy'
-            ? `${personName} wants you to save the work of the copy ${a.pasta}: commit and push (or open the PR) and then remove the copy with remover_copia.`
+            ? `${personName} wants you to save the work of the copy ${a.pasta}: commit and push (or open the PR) and then remove the copy with remove_copy.`
             : `${personName} wants you to continue task #${task?.numero ?? '?'} (${task?.titulo ?? ''}). Resume where you left off and finish.`,
         titulo: (task?.titulo ?? `Housekeeping: ${a.pasta ?? ''}`).slice(0, 80),
       })

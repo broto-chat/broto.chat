@@ -12,7 +12,7 @@ import { AgentAutonomy } from './AgentAutonomy'
 import { Save, useSave } from './common'
 
 const CATEGORY: Record<string, ActionCategory> = {
-  comandos: 'comandos',
+  commands: 'comandos',
   web: 'internet',
   files: 'arquivos',
   tarefas: 'tarefas',
@@ -26,7 +26,7 @@ const CATEGORY: Record<string, ActionCategory> = {
 
 const ICON: Record<string, string> = {
   files: 'pasta',
-  comandos: 'terminal',
+  commands: 'terminal',
   web: 'globo',
   computador: 'computador',
   tarefas: 'ok',

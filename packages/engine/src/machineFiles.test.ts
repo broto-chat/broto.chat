@@ -121,7 +121,7 @@ describe('file tools with a machine', () => {
 
   test('machine with an old program: the search says what to do until it updates', async () => {
     const c = scene(true, true)
-    await expect(exec('search_code', c.ctx, { padrao: 'x' })).rejects.toThrow('use rodar_comando with grep')
+    await expect(exec('search_code', c.ctx, { padrao: 'x' })).rejects.toThrow('use run_command with grep')
     await expect(exec('find_files', c.ctx, { padrao: '*.ts' })).rejects.toThrow('it updates when it restarts')
   })
 

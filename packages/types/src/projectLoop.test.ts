@@ -68,6 +68,6 @@ describe('project loop', () => {
       'gates',
     )
     expect(buildLoop({ ...base, contrato: contract(0, 0) }).proximoPasso).toContain('Turn into project rule')
-    expect(buildLoop({ ...base, contrato: contract(0) }).proximoPasso).toContain('verificar_projeto')
+    expect(buildLoop({ ...base, contrato: contract(0) }).proximoPasso).toContain('check_project')
   })
 })

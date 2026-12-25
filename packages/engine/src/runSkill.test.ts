@@ -131,11 +131,11 @@ describe('skill from a run (#590)', () => {
     ])
     const r = runSkill(exec(), h, find, new Set(['c2']))
     expect(r.passos.map((p) => p.sensivel)).toEqual([false, true, true])
-    const command = TOOLS.find((f) => f.nome === 'rodar_comando')
+    const command = TOOLS.find((f) => f.nome === 'run_command')
     expect(command).toBeDefined()
     const rc = runSkill(
       exec(),
-      history([{ id: 'c1', nome: 'rodar_comando', argumentos: { comando: 'ls' } }]),
+      history([{ id: 'c1', nome: 'run_command', argumentos: { comando: 'ls' } }]),
       (n) => TOOLS.find((f) => f.nome === n),
     )
     expect(rc.passos[0]?.sensivel).toBe(true)

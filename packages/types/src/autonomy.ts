@@ -160,7 +160,7 @@ const PATTERNS: [RegExp, ActionCategory][] = [
 
 const BY_GROUP: Record<string, ActionCategory> = {
   files: 'arquivos',
-  comandos: 'comandos',
+  commands: 'comandos',
   web: 'internet',
   tarefas: 'tarefas',
   memoria: 'conhecimento',

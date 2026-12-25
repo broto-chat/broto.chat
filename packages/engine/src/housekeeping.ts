@@ -177,7 +177,7 @@ export function copyNote(c: Pick<FolderCopy, 'pasta' | 'sujos' | 'semPush' | 'gi
         .join(' and ')
   return [
     `The housekeeper found the copy ${c.pasta}${c.ramo ? ` (branch ${c.ramo})` : ''} of a job that already ended, which ${oThat}.`,
-    'If the work is worth keeping, commit and push (or open the PR) and then remove with remover_copia. If not, remove with remover_copia and forcar.',
+    'If the work is worth keeping, commit and push (or open the PR) and then remove with remove_copy. If not, remove with remove_copy and forcar.',
     'If nothing changes in a day, the question goes to a person to decide.',
   ].join('\n')
 }

@@ -47,7 +47,7 @@ function scene() {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   const conversation = a.motor.direct(w.id, p.id, agent)
@@ -111,7 +111,7 @@ describe('engine crash and restart', () => {
     b.motor.hit()
     expect(b.db.getRun(e.id)?.estado).toBe('waiting')
     const [app] = b.db.approvals(w.id, 'pending')
-    expect(app?.ferramenta).toBe('rodar_comando')
+    expect(app?.ferramenta).toBe('run_command')
     expect(b.db.inputEvents(w.id).filter((v) => v.estado === 'pending')).toHaveLength(1)
     b.motor.decide(app?.id ?? '', 'approved', p.id)
     await b.motor.idle()

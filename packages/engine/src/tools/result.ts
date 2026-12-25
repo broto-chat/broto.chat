@@ -105,7 +105,7 @@ export const resultTools: Tool[] = [
       '"page": checks a page from time to time and returns when a text appears, disappears or when it ' +
       'changes (a deploy going live, a status, a price). "link": creates a unique address that, when someone or a ' +
       'system calls it (CI, payment or form webhook), wakes you here with what arrived. To return ' +
-      'at a given time, use agendar_retorno; for the end of a process of yours, processo_iniciar already notifies you.',
+      'at a given time, use agendar_retorno; for the end of a process of yours, process_start already notifies you.',
     parametros: obj(
       {
         tipo: { type: 'string', enum: ['page', 'link'], description: 'what to watch' },

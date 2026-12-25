@@ -51,9 +51,9 @@ describe('conversation scope in the engine', () => {
 
   test('trying to widen through the reduction changes nothing', () => {
     const a = agent({ web: 'read' })
-    expect(applyReductions(a, null, { web: 'write', comandos: 'write' }).acessos).toMatchObject({
+    expect(applyReductions(a, null, { web: 'write', commands: 'write' }).acessos).toMatchObject({
       web: 'read',
-      comandos: 'none',
+      commands: 'none',
     })
   })
 

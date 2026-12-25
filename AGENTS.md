@@ -41,14 +41,14 @@ Each app or package only imports what is on its row. CI checks it with `bun scri
 | Who | May import |
 | --- | --- |
 | `packages/types`, `packages/tokens` | nothing from the repository |
-| `packages/mascot` | tipos (the copied mascot engine and the Broto behavior) |
-| `packages/config` | tipos |
-| `packages/db` | tipos, config |
-| `packages/engine` | tipos, config, db |
-| `apps/server` | tipos, config, db, motor, tokens |
-| `apps/web` | tipos, tokens, mascote (never server, db, motor or config) |
-| `apps/mobile` | tipos, tokens, mascote (the phone app talks to the server only through the API) |
-| `apps/desktop`, `apps/machine` | tipos, config |
+| `packages/mascot` | types (the copied mascot engine and the Broto behavior) |
+| `packages/config` | types |
+| `packages/db` | types, config |
+| `packages/engine` | types, config, db |
+| `apps/server` | types, config, db, engine, tokens |
+| `apps/web` | types, tokens, mascot (never server, db, engine or config) |
+| `apps/mobile` | types, tokens, mascot (the phone app talks to the server only through the API) |
+| `apps/desktop`, `apps/machine` | types, config |
 | `apps/broto` | machine, types, config |
 
 A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCECOES` list.

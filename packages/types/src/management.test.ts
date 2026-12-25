@@ -56,6 +56,14 @@ describe('the agent can never do more than the person', () => {
 })
 
 describe('cleaning what comes from the model', () => {
+  test('effort is in English, and the old Portuguese value is converted', () => {
+    expect(clearAgentData({ esforco: 'high' })).toEqual({ esforco: 'high' })
+    expect(clearAgentData({ esforco: 'alto' })).toEqual({ esforco: 'high' })
+    expect(clearAgentData({ esforco: 'medio' })).toEqual({ esforco: 'medium' })
+    expect(clearAgentData({ esforco: 'baixo' })).toEqual({ esforco: 'low' })
+    expect(() => clearAgentData({ esforco: 'max' })).toThrow('low, medium or high')
+  })
+
   test('an unknown agent field is refused', () => {
     expect(() => clearAgentData({ senha: 'x' })).toThrow('cannot be changed here')
     expect(() => clearSettings({ sso: {} })).toThrow('cannot be changed here')

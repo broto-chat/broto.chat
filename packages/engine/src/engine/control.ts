@@ -1,6 +1,7 @@
 import {
   type Agent,
   type Approval,
+  canAskAgain,
   type DecisionMethod,
   type DecisionPlace,
   type Delegation,
@@ -36,7 +37,7 @@ export type StopResult =
   { confirmou: false; situacao: TeamSituation } | { confirmou: true; paradas: Id[]; situacao: TeamSituation }
 
 export abstract class ControlEngine extends MemoryEngine {
-  target(runId: Id) {
+  target(runId: Id, personId?: Id) {
     const e = this.db.getRun(runId)
     if (!e || ['ready', 'failed', 'stopped'].includes(e.estado)) return e
     this.emCurso.get(runId)?.abort()
@@ -54,7 +55,26 @@ export abstract class ControlEngine extends MemoryEngine {
     this.db.closeEvents(e.id, 'failed')
     this.state(e.workspaceId, e.agenteId, 'idle')
     this.notify(e.workspaceId, { tipo: 'execucao', execucao: stop })
+    if (personId) this.stoppedLine(e, personId)
     return stop
+  }
+
+  private stoppedLine(e: Run, personId: Id) {
+    if (!e.conversaId) return
+    const person = this.db.person(personId)
+    const m = this.db.createMessage({
+      conversaId: e.conversaId,
+      threadId: e.threadId,
+      autorTipo: 'system',
+      autorId: null,
+      texto: coreTranslator(person?.idioma).t('controle.parou', {
+        pessoa: person?.nome ?? '',
+        agente: this.db.agent(e.agenteId)?.nome ?? '',
+      }),
+      partes: [{ tipo: 'stopped', runId: e.id, agentId: e.agenteId, personId, again: canAskAgain(e) }],
+      execucaoId: e.id,
+    })
+    this.notify(e.workspaceId, { tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })
   }
 
   teamSituation(workspaceId: Id): TeamSituation {
@@ -81,7 +101,7 @@ export abstract class ControlEngine extends MemoryEngine {
       estados: ['queued', 'running', 'waiting'],
       limite: 1000,
     })) {
-      const r = this.target(e.id)
+      const r = this.target(e.id, personId)
       if (r?.estado === 'stopped') stopped.push(e.id)
     }
     if (stopped.length) {

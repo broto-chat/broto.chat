@@ -44,6 +44,10 @@ export interface Run {
   atualizadoEm: number
 }
 
+export const canAskAgain = (
+  e: Pick<Run, 'pessoaId' | 'rotinaId' | 'tarefaId' | 'delegacaoId' | 'outsideOrigin'>,
+) => Boolean(e.pessoaId) && !e.rotinaId && !e.tarefaId && !e.delegacaoId && !e.outsideOrigin
+
 export type EventType = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
 
 export type InputEventState = 'pending' | 'processing' | 'done' | 'failed' | 'discarded'

@@ -1,4 +1,6 @@
 import { OPEN_DELEGATION } from '@broto/types'
+import { createRun } from '../criadores'
+import { enqueue } from '../run'
 import { ensure, type RequestRecord, type ResponseRecord, stop } from '../server'
 import { delegations, delegationWaits, notify, now, RequestError, runs, ws } from '../state'
 
@@ -18,7 +20,18 @@ export function runsRoutes(p: RequestRecord): ResponseRecord | undefined {
         ]
       }
       const e = ensure(runs.find((x) => x.id === r3))
-      if (r4 === 'parar') return [200, stop(e)]
+      if (r4 === 'parar') return [200, stop(e, true)]
+      if (r4 === 'de-novo' && m === 'POST') {
+        const again = createRun({
+          agenteId: e.agenteId,
+          conversaId: e.conversaId,
+          threadId: e.threadId,
+          pedido: e.pedido,
+          titulo: e.titulo,
+        })
+        enqueue(again)
+        return [201, again]
+      }
       if (r4 === 'detalhe') {
         const event = {
           id: `ev-${e.id}`,

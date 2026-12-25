@@ -1,11 +1,22 @@
 import { ErroHabilidade } from '@broto/engine'
-import { redact, runStatesFilter } from '@broto/types'
+import { canAskAgain, redact, runStatesFilter } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 import { skillSchema } from '../http/schemas'
 
-export function runsRoutes({ w, db, avisa, motor, leitor, visao, doEscopo }: RouteContext) {
+export function runsRoutes({
+  w,
+  db,
+  avisa,
+  motor,
+  leitor,
+  visao,
+  doEscopo,
+  conversaVisivel,
+  exigeNoCanal,
+  exigeFalar,
+}: RouteContext) {
   w.get('/runs', (c) => {
     const states = runStatesFilter(c.req.query('estados'))
     if (states?.length === 0) return c.json([])
@@ -69,6 +80,31 @@ export function runsRoutes({ w, db, avisa, motor, leitor, visao, doEscopo }: Rou
   w.post('/runs/:id/stop', (c) => {
     const e = ofWs(db.getRun(c.req.param('id')), c.get('workspace'))
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
-    return c.json(motor.target(e.id))
+    return c.json(motor.target(e.id, c.get('pessoa').id))
+  })
+
+  w.post('/runs/:id/again', (c) => {
+    const ws = c.get('workspace')
+    const e = ofWs(db.getRun(c.req.param('id')), ws)
+    if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
+    if (e.estado !== 'stopped' || !e.conversaId || !canAskAgain(e))
+      throw new RequestError(400, 'There is no request to redo.')
+    const a = db.agent(e.agenteId)
+    if (!a || a.arquivado) throw new RequestError(400, 'No agent to redo.')
+    const conversation = conversaVisivel(c, e.conversaId)
+    exigeNoCanal(c, conversation, 'enviar')
+    if (conversation.tipo === 'channel') exigeNoCanal(c, conversation, 'chamar')
+    exigeFalar(c, a)
+    const again = db.createRun({
+      workspaceId: ws.id,
+      agenteId: a.id,
+      conversaId: e.conversaId,
+      threadId: e.threadId,
+      pessoaId: c.get('pessoa').id,
+      pedido: e.pedido,
+      titulo: e.titulo,
+    })
+    motor.enqueue(again)
+    return c.json(again, 201)
   })
 }

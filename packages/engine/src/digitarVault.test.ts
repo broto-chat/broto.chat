@@ -97,6 +97,23 @@ function prepare(
     },
     'cifrado',
   )
+  for (const [nome, site] of [
+    ['LOOSE_TOKEN', ''],
+    ['SITE_TOKEN', 'https://homolog.x/settings'],
+  ] as const)
+    db.createVaultItem(
+      {
+        workspaceId: w.id,
+        tipo: 'chave',
+        nome,
+        site,
+        usuario: '',
+        descricao: '',
+        agentes: [lia.id],
+        criadoPor: p.id,
+      },
+      'cifrado',
+    )
   const conversation = engine.direct(w.id, p.id, lia)
   const request = (text: string) => {
     db.createMessage({ conversaId: conversation.id, autorTipo: 'person', autorId: p.id, texto: text })
@@ -297,4 +314,40 @@ describe('cofre_digitar', () => {
     expect(end).toContain('a tela travou')
     expect(end).not.toContain(PASSWORD)
   })
+
+  const keyCall = (nome: string, campo = 'senha'): Call => ({
+    id: 'c1',
+    nome: 'cofre_digitar',
+    argumentos: { nome, campo, campo_da_pagina: 'Token' },
+  })
+
+  for (const campo of ['senha', 'usuario'])
+    test(`a key without a site never goes into a page (campo ${campo})`, async () => {
+      const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('LOOSE_TOKEN', campo)])
+      pede('cole o token')
+      await aprovaTudo()
+      expect(ordens.some((o) => o.tipo === 'pagina' && o.acao === 'preencher')).toBe(false)
+      expect(ordens.some((o) => o.tipo === 'teclado')).toBe(false)
+      expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('has no site in the vault')
+    })
+
+  test('a key is not filled on another site', async () => {
+    const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'ler', {
+      url: 'https://homolog.x.evil.example/',
+    })
+    pede('cole o token')
+    await aprovaTudo()
+    expect(ordens.some((o) => o.tipo === 'pagina' && o.acao === 'preencher')).toBe(false)
+    expect(JSON.stringify(vistos.at(-1)?.turnos)).toContain('only works on homolog.x')
+  })
+
+  for (const url of ['https://homolog.x/tokens', 'https://app.homolog.x/'])
+    test(`a key is filled on its site, with the site in the order (${url})`, async () => {
+      const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'ler', { url })
+      pede('cole o token')
+      await aprovaTudo()
+      const order = ordens.find((o) => o.tipo === 'pagina' && o.acao === 'preencher')
+      expect(order).toMatchObject({ site: 'homolog.x', texto: PASSWORD, campo: 'senha' })
+      expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(PASSWORD)
+    })
 })

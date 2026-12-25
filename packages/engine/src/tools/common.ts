@@ -491,7 +491,14 @@ export const OF_MACHINE = new Set([
 type PageAction =
   | { acao: 'ler' }
   | { acao: 'clicar'; alvo: string }
-  | { acao: 'preencher'; alvo: string; texto: string; enviar?: boolean; campo?: 'senha' | 'usuario' }
+  | {
+      acao: 'preencher'
+      alvo: string
+      texto: string
+      enviar?: boolean
+      campo?: 'senha' | 'usuario'
+      site?: string
+    }
 
 export async function inPage(ctx: Context, a: PageAction) {
   const m = await freeMachine(ctx)

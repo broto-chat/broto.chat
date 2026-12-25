@@ -387,6 +387,7 @@ export function Sessions() {
           tipo="fantasma"
           onClick={async () => {
             await api.fechaSessao(s.id)
+            sessions.change((list) => list.filter((x) => x.id !== s.id))
             load()
           }}
         >
@@ -430,6 +431,7 @@ export function Sessions() {
           {t('settings.security.tokens.valid')}
         </p>
         <div className="lista-ajustes">
+          {sessions.failed && <div className="linha-ajuste discreto">{t('ui.states.failedTitle')}</div>}
           {tokens.map(line)}
           <form
             className="linha-ajuste"

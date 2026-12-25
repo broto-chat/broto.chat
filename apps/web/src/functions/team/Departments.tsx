@@ -19,6 +19,7 @@ import { Menu } from '../../primitives/Menu'
 import { Confirm, Modal } from '../../primitives/Modal'
 import { noticesNotify, notifyError } from '../../primitives/Notices'
 import { AvatarPerson, DepartmentMark, miniAgentOptions, peopleOptions } from '../../primitives/People'
+import { Failure } from '../../primitives/States'
 import { useAgentChannels } from './List'
 import { NewDepartment } from './PeopleList'
 
@@ -67,19 +68,22 @@ export function Departments() {
           {canBuild && <Button onClick={() => setModel(true)}>{t('team.template.use')}</Button>}
         </div>
       ) : (
-        <div className="grade-setores">
-          {panel.setores.map((s, i) => (
-            <DepartmentCard
-              key={s.id}
-              setor={s}
-              primeiro={i === 0}
-              ultimo={i === panel.setores.length - 1}
-              canais={map?.canais ?? []}
-              rotinas={routines}
-            />
-          ))}
-          <WithoutDepartment agentes={without} />
-        </div>
+        <>
+          {routines.failed && <Failure nivel="h2" aoTentar={routines.retry} />}
+          <div className="grade-setores">
+            {panel.setores.map((s, i) => (
+              <DepartmentCard
+                key={s.id}
+                setor={s}
+                primeiro={i === 0}
+                ultimo={i === panel.setores.length - 1}
+                canais={map?.canais ?? []}
+                rotinas={routines}
+              />
+            ))}
+            <WithoutDepartment agentes={without} />
+          </div>
+        </>
       )}
       {fresh && <NewDepartment fecha={() => setNew(false)} />}
       {model && <TeamByModel fecha={() => setModel(false)} />}
@@ -392,35 +396,39 @@ function DepartmentCard({
         <div className="campo-largo">
           <dt>{t('team.dept.routines')}</dt>
           <dd>
-            <Loaded work={rotinas} level="h4">
-              {() =>
-                your.length ? (
-                  <ul className="rotinas-setor">
-                    {(allRoutines ? your : your.slice(0, 3)).map((r) => (
-                      <li key={r.id}>
-                        <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
-                        <span className="discreto">· {r.descricao}</span>
-                      </li>
-                    ))}
-                    {your.length > 3 && (
-                      <li>
-                        <button
-                          type="button"
-                          className="link-botao pequeno"
-                          onClick={() => setAllRoutines((v) => !v)}
-                        >
-                          {allRoutines
-                            ? t('team.dept.showLess')
-                            : plural('team.dept.moreRoutines', your.length - 3)}
-                        </button>
-                      </li>
-                    )}
-                  </ul>
-                ) : (
-                  <span className="discreto">{t('team.dept.noRoutines')}</span>
-                )
-              }
-            </Loaded>
+            {rotinas.failed ? (
+              <span className="discreto">{t('ui.states.failedTitle')}</span>
+            ) : (
+              <Loaded work={rotinas}>
+                {() =>
+                  your.length ? (
+                    <ul className="rotinas-setor">
+                      {(allRoutines ? your : your.slice(0, 3)).map((r) => (
+                        <li key={r.id}>
+                          <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
+                          <span className="discreto">· {r.descricao}</span>
+                        </li>
+                      ))}
+                      {your.length > 3 && (
+                        <li>
+                          <button
+                            type="button"
+                            className="link-botao pequeno"
+                            onClick={() => setAllRoutines((v) => !v)}
+                          >
+                            {allRoutines
+                              ? t('team.dept.showLess')
+                              : plural('team.dept.moreRoutines', your.length - 3)}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  ) : (
+                    <span className="discreto">{t('team.dept.noRoutines')}</span>
+                  )
+                }
+              </Loaded>
+            )}
           </dd>
         </div>
       </dl>

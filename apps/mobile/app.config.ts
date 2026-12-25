@@ -8,7 +8,7 @@ const config: ExpoConfig = {
   scheme: 'broto',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  icon: './assets/icone.png',
+  icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'chat.broto.app',
     supportsTablet: true,
@@ -19,8 +19,8 @@ const config: ExpoConfig = {
   android: {
     package: 'chat.broto.app',
     adaptiveIcon: {
-      foregroundImage: './assets/icone-frente.png',
-      backgroundImage: './assets/icone-fundo.png',
+      foregroundImage: './assets/front-icon.png',
+      backgroundImage: './assets/background-icon.png',
       backgroundColor: dark.moldura,
     },
     permissions: ['android.permission.CAMERA'],
@@ -35,7 +35,7 @@ const config: ExpoConfig = {
     ],
     [
       'expo-splash-screen',
-      { image: './assets/abertura.png', imageWidth: 160, backgroundColor: dark.moldura },
+      { image: './assets/opening.png', imageWidth: 160, backgroundColor: dark.moldura },
     ],
   ],
   experiments: { typedRoutes: true },

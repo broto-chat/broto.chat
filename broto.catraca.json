@@ -97,7 +97,7 @@
   "adr-citado-no-codigo": {},
   "seletor-instavel": {},
   "sem-useeffect": {},
-  "gancho-generico-so-em-ganchos": {},
+  "generic-hook-only-in-hooks": {},
   "rota-fora-da-pasta": {},
   "todo-sem-dono": {},
   "sem-comentario": {

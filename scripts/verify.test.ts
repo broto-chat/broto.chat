@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compareRatchet, countFindings } from '../packages/types/src/contract'
+import { compareRatchet, countFindings, proofCommand, proofFailures } from '../packages/types/src/contract'
+import { temporaryFolder } from '../packages/types/src/temporary'
 import { readContract, readRatchet, ruleProof, runRules } from './verify'
 
 const ROOT = join(import.meta.dir, '..')
@@ -65,4 +67,27 @@ test('the size rule proof counts lines with git', async () => {
     'rule grande: the example "10 lines" should be caught and is not',
     'rule grande: the example "11 lines" should not be caught and is',
   ])
+})
+
+test('rules and proofs give the same result in any terminal locale', () => {
+  const rule = readContract(ROOT).regras.find((r) => r.id === 'texto-solto')
+  if (!rule) throw new Error('missing the texto-solto rule')
+  const dir = temporaryFolder('verify-locale-')
+  try {
+    mkdirSync(join(dir, 'apps/web/src'), { recursive: true })
+    writeFileSync(join(dir, 'apps/web/src/a.tsx'), '        ·\n        Álbum\n')
+    Bun.spawnSync(['git', 'init', '-q'], { cwd: dir })
+    const script = `import { runRules } from ${JSON.stringify(join(ROOT, 'scripts/verify.ts'))}
+      const rules = [${JSON.stringify(rule)}]
+      console.log(JSON.stringify(runRules(${JSON.stringify(dir)}, { regras: rules } as never).map((f) => f.linha)))`
+    const { LANG, LC_ALL, LC_CTYPE, ...unset } = process.env
+    for (const env of [unset, { ...unset, LC_ALL: 'C' }, { ...unset, LC_ALL: 'C.UTF-8' }]) {
+      const found = Bun.spawnSync([process.execPath, '-e', script], { env })
+      expect(found.stdout.toString().trim()).toBe('[2]')
+      const proof = Bun.spawnSync(['sh', '-c', proofCommand(rule)], { env })
+      expect(proofFailures(rule, proof.stdout.toString())).toEqual([])
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

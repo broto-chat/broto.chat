@@ -216,8 +216,8 @@ export const acesso = {
   'access.tools.memory.desc': 'Remember preferences and facts between conversations',
   'access.tools.computer.name': 'Computer and browser',
   'access.tools.computer.desc': "See the screen of the agent's machine, use its mouse, keyboard and browser",
-  'access.tools.cofre.name': 'Vault',
-  'access.tools.cofre.desc':
+  'access.tools.vault.name': 'Vault',
+  'access.tools.vault.desc':
     'Read: see the names, ask you for a login or key and type the ones it received, without seeing the values. Write: also use the keys in commands',
   'access.tools.wiki.name': 'Team wiki',
   'access.tools.wiki.desc': 'Read and write the pages the whole team consults',

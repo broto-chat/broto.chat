@@ -30,8 +30,8 @@ const BACKSTAGE_TOOLS = new Set([
   'memorize',
   'search_memory',
 ])
-const SENSITIVE_GROUPS = new Set(['cofre', 'commands'])
-const SENSITIVE_NAMES = /^(cofre_|run_command$)/
+const SENSITIVE_GROUPS = new Set(['vault', 'commands'])
+const SENSITIVE_NAMES = /^(vault_|run_command$)/
 export const MAX_SKILL_STEPS = 50
 export const MAX_STEP_TITLE = 80
 const FREE_TEXT_ARGS = ['texto', 'conteudo', 'corpo', 'mensagem', 'segredo', 'senha', 'valor']

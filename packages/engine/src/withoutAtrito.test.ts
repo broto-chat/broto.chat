@@ -62,7 +62,7 @@ function scene(provider: Provider, extra: Partial<ConstructorParameters<typeof E
     instrucoes: '',
     provedor: 'claude-code',
     modelo: 'default',
-    acessos: { commands: 'write', tasks: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

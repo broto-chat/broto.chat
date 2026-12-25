@@ -49,6 +49,10 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   reagir: 'react',
   abrir_enquete: 'open_poll',
   oferecer_escolhas: 'offer_choices',
+  memorizar: 'memorize',
+  buscar_memoria: 'search_memory',
+  usar_habilidade: 'use_skill',
+  salvar_habilidade: 'save_skill',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
@@ -56,6 +60,7 @@ export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   comandos: 'commands',
   tarefas: 'tasks',
   conversas: 'conversations',
+  memoria: 'memory',
 }
 
 const RULE_PREFIX = 'ferramenta:'

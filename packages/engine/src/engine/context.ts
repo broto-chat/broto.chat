@@ -409,20 +409,20 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected memoryOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const ms = this.db.memories(agent.id, 'active')
     const rule =
-      'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
+      'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorize tool.'
     if (!ms.length) return `\n${rule}`
     const { mostra, fora } = memoryIndex(ms.map((m) => m.texto))
     const rest = fora
-      ? `\n(There are ${fora} more older memories. Before acting on a subject that may have a rule of yours, use buscar_memoria.)`
+      ? `\n(There are ${fora} more older memories. Before acting on a subject that may have a rule of yours, use search_memory.)`
       : ''
     return `\nWhat you already know (your memory):\n${mostra.map((t) => `- ${t}`).join('\n')}${rest}\n${rule}`
   }
 
   protected timeMemory(agent: Agent, request: string) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const texts = this.db.memories(agent.id, 'active').map((m) => m.texto)
     const { fora } = memoryIndex(texts)
     if (!fora) return ''
@@ -436,13 +436,13 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected skillsOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const hs = this.db
       .skills(agent.workspaceId)
       .filter((h) => !h.agenteId || h.agenteId === agent.id)
       .slice(0, 30)
     if (!hs.length) return ''
-    return `\nTeam skills (follow the steps with usar_habilidade when the request matches):\n${hs
+    return `\nTeam skills (follow the steps with use_skill when the request matches):\n${hs
       .map((h) => `- /${h.nome}: ${h.titulo}${h.descricao ? ` (${h.descricao})` : ''}`)
       .join('\n')}`
   }

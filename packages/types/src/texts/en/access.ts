@@ -212,8 +212,8 @@ export const acesso = {
   'access.tools.web.desc': 'Open pages and call public APIs',
   'access.tools.tasks.name': 'Tasks and routines',
   'access.tools.tasks.desc': 'Create tasks and set follow-ups',
-  'access.tools.memoria.name': 'Memory',
-  'access.tools.memoria.desc': 'Remember preferences and facts between conversations',
+  'access.tools.memory.name': 'Memory',
+  'access.tools.memory.desc': 'Remember preferences and facts between conversations',
   'access.tools.computador.name': 'Computer and browser',
   'access.tools.computador.desc':
     "See the screen of the agent's machine, use its mouse, keyboard and browser",

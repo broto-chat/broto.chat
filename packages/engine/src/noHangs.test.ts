@@ -63,7 +63,7 @@ function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'w
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { commands: 'write', tasks: 'write', memoria: 'write', ...accesses },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write', ...accesses },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

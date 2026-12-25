@@ -211,7 +211,7 @@ export class Housekeeping {
         files: 'none',
         web: 'none',
         computador: 'none',
-        memoria: 'none',
+        memory: 'none',
         cofre: 'none',
         wiki: 'none',
         [HOUSEKEEPING_GROUP]: 'write',

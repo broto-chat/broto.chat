@@ -219,7 +219,7 @@ describe('engine: every outside result goes in the envelope', () => {
     ])
       expect(ofOutside).toContain(name)
     // o que é do próprio broto não vai embrulhado
-    for (const name of ['list_files', 'create_task', 'memorizar']) expect(ofOutside).not.toContain(name)
+    for (const name of ['list_files', 'create_task', 'memorize']) expect(ofOutside).not.toContain(name)
   })
 
   test('a malicious file reaches the model clean and wrapped; the system says it is data', async () => {

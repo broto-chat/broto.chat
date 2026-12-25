@@ -1,6 +1,6 @@
 # 0211. Light requests on Claude Code: no tools, their own system prompt and a smaller model
 
-Date: 2026-12-23 · Status: accepted (continues ADR 0210)
+Date: 2026-12-23 · Status: accepted (continues ADR 0210; the smaller model for the verifier and the evaluation is amended by 0233)
 
 ## Context
 

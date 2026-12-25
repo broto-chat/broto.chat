@@ -1,0 +1,52 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import type { RequestRecord } from '../history'
+import { anthropic } from './anthropic'
+
+const realFetch = globalThis.fetch
+afterEach(() => {
+  globalThis.fetch = realFetch
+})
+
+async function sentBody(over: Partial<RequestRecord>) {
+  let body: { max_tokens: number; output_config?: { effort: string } } = { max_tokens: 0 }
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    body = JSON.parse(String(init.body))
+    return Response.json({ content: [] })
+  }) as unknown as typeof fetch
+  await anthropic('k').responde({
+    sistema: 's',
+    turnos: [{ papel: 'usuario', texto: 'oi' }],
+    ferramentas: [],
+    modelo: 'claude-sonnet-5-5',
+    pasta: '.',
+    esforco: 'medium',
+    ...over,
+  })
+  return body
+}
+
+describe('Anthropic request', () => {
+  test.each(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8'])(
+    '%s receives the effort of the agent',
+    async (modelo) => {
+      expect((await sentBody({ modelo, esforco: 'high' })).output_config).toEqual({ effort: 'high' })
+    },
+  )
+
+  test.each(['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-opus-4-1-20250805', 'claude-opus-4-20250514'])(
+    '%s does not take effort, so none is sent',
+    async (modelo) => {
+      expect((await sentBody({ modelo })).output_config).toBeUndefined()
+    },
+  )
+
+  test('a light call asks for low effort', async () => {
+    expect((await sentBody({ esforco: 'high', leve: true })).output_config).toEqual({ effort: 'low' })
+  })
+
+  test('the token ceiling leaves room for the reasoning', async () => {
+    expect((await sentBody({ esforco: 'low' })).max_tokens).toBe(8000)
+    expect((await sentBody({ esforco: 'medium' })).max_tokens).toBe(8000)
+    expect((await sentBody({ esforco: 'high' })).max_tokens).toBe(16_000)
+  })
+})

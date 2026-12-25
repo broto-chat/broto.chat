@@ -1,4 +1,13 @@
-import { type Agent, type AgentState, DEFAULT_ACCESSES, type Id } from '@broto/types'
+import {
+  type Agent,
+  type AgentState,
+  type AutonomyPolicy,
+  DEFAULT_ACCESSES,
+  englishAccesses,
+  englishToolList,
+  type Id,
+  policyOf,
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import { newId, toAgent } from '../lines'
 
@@ -35,7 +44,7 @@ export class Agents extends BaseDatabase {
       d.provedor,
       d.modelo,
       d.esforco ?? 'medium',
-      JSON.stringify({ ...DEFAULT_ACCESSES, ...d.acessos }),
+      JSON.stringify({ ...DEFAULT_ACCESSES, ...englishAccesses(d.acessos ?? {}) }),
       now,
       d.responsavelId ?? null,
       now,
@@ -102,11 +111,17 @@ export class Agents extends BaseDatabase {
       sitesLiberados: 'allowed_sites',
       arquivado: 'archived',
     }
+    const english: Record<string, (v: unknown) => unknown> = {
+      acessos: (v) => englishAccesses(v),
+      sempreAprovado: (v) => englishToolList(v as string[]),
+      autonomia: (v) => policyOf(v as Partial<AutonomyPolicy>),
+    }
     const sets: string[] = []
     const values: unknown[] = []
-    for (const [k, v] of Object.entries(d)) {
+    for (const [k, given] of Object.entries(d)) {
       const c = columns[k]
-      if (!c || v === undefined) continue
+      if (!c || given === undefined) continue
+      const v = english[k]?.(given) ?? given
       sets.push(`${c} = ?`)
       values.push(
         typeof v === 'object' && v !== null ? JSON.stringify(v) : typeof v === 'boolean' ? Number(v) : v,

@@ -6,6 +6,7 @@ import {
   type Conversation,
   canReduce,
   countPoll,
+  englishGroup,
   exportTranslator,
   type Id,
   type Message,
@@ -181,7 +182,7 @@ export function conversationsRoutes({
       c,
       z.object({
         agenteId: z.string().min(1).max(80),
-        grupo: z.string().min(1).max(40),
+        grupo: z.string().min(1).max(40).transform(englishGroup),
         acesso: listAcceptingOld('agents.access', ['none', 'read', 'write']),
       }),
     )

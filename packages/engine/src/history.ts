@@ -1,3 +1,5 @@
+import { englishTool } from '@broto/types'
+
 export interface Call {
   id: string
   nome: string
@@ -79,3 +81,12 @@ export interface RequestRecord {
 export interface Provider {
   responde(p: RequestRecord): Promise<ResponseRecord>
 }
+
+export const englishTurns = (turns: Turn[]): Turn[] =>
+  turns.map((t) =>
+    t.papel === 'assistente'
+      ? { ...t, chamadas: t.chamadas.map((c) => ({ ...c, nome: englishTool(c.nome) })) }
+      : t.papel === 'ferramenta'
+        ? { ...t, resultados: t.resultados.map((r) => ({ ...r, nome: englishTool(r.nome) })) }
+        : t,
+  )

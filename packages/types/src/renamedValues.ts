@@ -1,4 +1,5 @@
 import type { ChangeTarget, ManagementItem } from './management'
+import { englishGroup, englishGroupKeys, englishRules, englishTool, englishToolList } from './renamedTools'
 import type { Access } from './tools'
 export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
@@ -190,8 +191,13 @@ export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: s
 
 export const englishAccesses = (accesses: unknown): Record<string, Access> => {
   if (!accesses || typeof accesses !== 'object' || Array.isArray(accesses)) return {}
-  return Object.fromEntries(
-    Object.entries(accesses).map(([group, level]) => [group, englishValue('agents.access', level) as Access]),
+  return englishGroupKeys(
+    Object.fromEntries(
+      Object.entries(accesses).map(([group, level]) => [
+        group,
+        englishValue('agents.access', level) as Access,
+      ]),
+    ),
   )
 }
 
@@ -205,6 +211,10 @@ const rename = (data: Data, fields: Record<string, ValueField>): Data => {
   const out = { ...data }
   for (const [key, field] of Object.entries(fields)) if (key in out) out[key] = englishValue(field, out[key])
   if (out.acessos && typeof out.acessos === 'object') out.acessos = englishAccesses(out.acessos)
+  if (Array.isArray(out.sempreAprovado)) out.sempreAprovado = englishToolList(out.sempreAprovado)
+  const policy = out.autonomia as { regras?: { alvo: string }[] } | null | undefined
+  if (policy && Array.isArray(policy.regras))
+    out.autonomia = { ...policy, regras: englishRules(policy.regras) }
   return out
 }
 
@@ -271,6 +281,16 @@ export const EVENT_DATA_VALUES: readonly {
 
 export function englishEventData(type: string, data: Data): Data {
   let out = data
+  const named: [string, string, (name: string) => string][] = [
+    ['conversa.escopo.', 'grupo', englishGroup],
+    ['autonomia.', 'ferramenta', englishTool],
+  ]
+  for (const [match, key, english] of named) {
+    const current = data[key]
+    if (!type.startsWith(match) || typeof current !== 'string' || english(current) === current) continue
+    if (out === data) out = structuredClone(data)
+    out[key] = english(current)
+  }
   for (const rule of EVENT_DATA_VALUES) {
     if (!type.startsWith(rule.match)) continue
     const path = rule.key.split('.')
@@ -291,7 +311,9 @@ export function englishEventData(type: string, data: Data): Data {
 
 const englishObject = (field: ValueField, value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, englishValue(field, v)]))
+    ? field === 'agents.access'
+      ? englishAccesses(value)
+      : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, englishValue(field, v)]))
     : value
 
 export function englishWatcherTarget(target: Data): Data {

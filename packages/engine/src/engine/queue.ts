@@ -1,6 +1,13 @@
-import { describeError, effectiveAccess, type Id, type InputEventRecord, type Run } from '@broto/types'
+import {
+  describeError,
+  effectiveAccess,
+  englishTool,
+  type Id,
+  type InputEventRecord,
+  type Run,
+} from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
-import type { Turn } from '../history'
+import { englishTurns, type Turn } from '../history'
 import { type RunSkill, runSkill, SkillError } from '../runSkill'
 import { available } from '../tools'
 import { OF_MACHINE } from '../tools/common'
@@ -216,8 +223,8 @@ export abstract class QueueEngine extends EngineRun {
         .filter((x): x is string => !!x),
     )
     const language = this.timeLanguage(e.pessoaId, this.db.agent(e.agenteId))
-    const find = (name: string) => kit.find((f) => f.nome === name)
-    return runSkill(e, this.db.history<Turn>(e.id), find, approved, language)
+    const find = (name: string) => kit.find((f) => f.nome === englishTool(name))
+    return runSkill(e, englishTurns(this.db.history<Turn>(e.id)), find, approved, language)
   }
 }
 

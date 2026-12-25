@@ -1,5 +1,6 @@
 import { translate, translatePlural } from './i18n'
 import { withTexts } from './lazyTexts'
+import { englishRules } from './renamedTools'
 import type { Risk } from './run'
 
 export type AutonomyMode = 'tudo' | 'escrita' | 'arriscado' | 'automatico' | 'autonomo'
@@ -423,7 +424,7 @@ export const withoutRule = (p: AutonomyPolicy, target: string): AutonomyPolicy =
 
 export const policyOf = (x: Partial<AutonomyPolicy> | null | undefined): AutonomyPolicy => ({
   modo: x?.modo ?? null,
-  regras: x?.regras ?? [],
+  regras: englishRules(x?.regras ?? []),
   temporario: x?.temporario ?? null,
 })
 
@@ -432,5 +433,6 @@ export function workspacePolicyOf(
   old?: 'arriscado' | 'escrita' | 'nada',
 ): WorkspacePolicy {
   if (!x && old) return { ...DEFAULT_WORKSPACE_POLICY, modo: old === 'nada' ? 'autonomo' : old, regras: [] }
-  return { ...DEFAULT_WORKSPACE_POLICY, ...(x ?? {}) }
+  const policy = { ...DEFAULT_WORKSPACE_POLICY, ...(x ?? {}) }
+  return { ...policy, regras: englishRules(policy.regras) }
 }

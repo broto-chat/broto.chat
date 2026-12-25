@@ -11,7 +11,6 @@ const NO_READER = new Set(['odt', 'ods', 'odp', 'epub', 'doc', 'xls', 'ppt'])
 
 type Entries = Record<string, Uint8Array>
 
-/** What `ler_arquivo` shows for a file: the text of a document, a listing, or why it cannot be read. */
 export async function documentText(path: string, data: Buffer): Promise<string> {
   const format = extname(path).slice(1).toLowerCase()
   const isPdf = data.subarray(0, 5).toString('latin1') === '%PDF-'
@@ -92,7 +91,6 @@ interface Tag {
   closing: boolean
   empty: boolean
   attributes: string
-  /** Text right after the tag, already decoded. */
   text: string
 }
 
@@ -139,7 +137,6 @@ function docxText(files: Entries) {
   return `[Word document]\n${out.trimEnd()}`
 }
 
-/** Relationship id to the path inside the package, for the file that owns the .rels. */
 function targets(rels: Uint8Array | undefined, folder: string) {
   const map = new Map<string, string>()
   for (const t of tags(rels)) {
@@ -166,7 +163,6 @@ function pptxText(files: Entries) {
   return `[Presentation, ${slides.length} ${slides.length === 1 ? 'slide' : 'slides'}]\n${slides.join('\n')}`
 }
 
-/** The text of each `<si>` or `<is>`, leaving out the phonetic guides. */
 function richStrings(all: Iterable<Tag>) {
   const found: string[] = []
   let phonetic = false
@@ -178,7 +174,6 @@ function richStrings(all: Iterable<Tag>) {
   return found
 }
 
-/** Which cell styles show a number as a date or a time. */
 function dateStyles(styles: Uint8Array | undefined) {
   const custom = new Set<number>()
   const dates: boolean[] = []

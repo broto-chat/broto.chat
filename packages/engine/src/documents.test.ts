@@ -1,11 +1,10 @@
-/** Attached documents are read as text, never as bytes. No network. */
-
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { strToU8, zipSync, zlibSync } from 'fflate'
 import { TOOLS } from './tools'
+import type { Context } from './tools/common'
 
 const folders: string[] = []
 afterEach(() => {
@@ -17,15 +16,13 @@ async function read(name: string, data: Uint8Array, args: Record<string, unknown
   folders.push(folder)
   writeFileSync(join(folder, name), data)
   const tool = TOOLS.find((f) => f.nome === 'ler_arquivo')
-  // biome-ignore lint/suspicious/noExplicitAny: minimal context, only what the tool uses
-  const ctx = { pasta: folder, agente: { id: 'a1' } } as any
+  const ctx = { pasta: folder, agente: { id: 'a1' } } as unknown as Context
   return String(await tool?.executa(ctx, { caminho: name, ...args }))
 }
 
 const zip = (files: Record<string, string>) =>
   zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)])))
 
-/** A one-page PDF with a compressed content stream, so the words are not in the bytes. */
 function pdf(line: string) {
   const content = zlibSync(strToU8(`BT /F1 12 Tf 72 700 Td (${line}) Tj ET`))
   const objects = [

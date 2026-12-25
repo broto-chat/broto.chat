@@ -24,7 +24,7 @@ import {
 } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
 import { EVALUATOR_SYSTEM, evaluationRequest, readEvaluation } from '../curation'
-import type { Call, ResponseRecord, Turn } from '../history'
+import { type Call, englishTurns, type ResponseRecord, type Turn } from '../history'
 import { mayTeach, routineLimit } from '../management/check'
 import { afterOf, extractiveSummary, FOLD_FROM, SUMMARY_SYSTEM, summaryRequest, WINDOW } from '../memory'
 import { actionLines } from '../providers/cliRequest'
@@ -408,7 +408,7 @@ export abstract class OutcomeEngine extends ControlEngine {
   }
 
   carryOver(from: Run, to: Run, delivered: string | null) {
-    const history = this.db.history<Turn>(from.id)
+    const history = englishTurns(this.db.history<Turn>(from.id))
     const head = history[0]
     let carried = head?.papel === 'usuario' ? (head.carried ?? '') : ''
     if (delivered !== null) {

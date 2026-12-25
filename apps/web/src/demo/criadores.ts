@@ -8,7 +8,6 @@ import {
   DEFAULT_SPEECH_WHO,
   type Delivery,
   type Department,
-  describeGithubWhen,
   EMPTY_POLICY,
   type Machine,
   type Memory,
@@ -22,7 +21,7 @@ import {
   type VaultItem,
   type WikiPage,
 } from '@broto/types'
-import { explain, next } from '@broto/types/cron'
+import { describeWhen, next } from '@broto/types/cron'
 import {
   agents,
   connections,
@@ -365,17 +364,7 @@ export function createRoutine(
   return r
 }
 
-export const withDescription = (r: Routine) => ({
-  ...r,
-  descricao:
-    r.gatilho === 'webhook'
-      ? 'when the address is called'
-      : r.gatilho === 'github'
-        ? describeGithubWhen(r.quando)
-        : r.quando === 'once'
-          ? 'once'
-          : explain(r.quando),
-})
+export const withDescription = (r: Routine) => ({ ...r, descricao: describeWhen(r) })
 
 export function createMemory(a: Agent, text: string, origin: Memory['origem'], createdIn = now()) {
   const m: Memory = {

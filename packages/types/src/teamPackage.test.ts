@@ -10,7 +10,7 @@ import {
   swapMentions,
   TEAM_FORMAT,
   withoutSecret,
-} from './time'
+} from './teamPackage'
 
 /** Um pacote como o que outro gerenciador de agentes exporta, com nomes inventados. */
 const bundle = {

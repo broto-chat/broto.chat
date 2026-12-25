@@ -53,7 +53,7 @@ test('push shows title, body and icon', async () => {
   })
   expect(mostradas[0]?.titulo).toBe('Approval')
   expect(mostradas[0]?.o.body).toBe('Davi asks for your ok')
-  expect(mostradas[0]?.o.icon).toBe('/icones/icone-192.png')
+  expect(mostradas[0]?.o.icon).toBe('/icons/icon-192.png')
   expect((mostradas[0]?.o.data as { url: string } | undefined)?.url).toBe('/caixa')
 })
 

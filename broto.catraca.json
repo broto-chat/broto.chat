@@ -137,7 +137,7 @@
     "packages/mascot/src/engine/marks.ts": 12,
     "packages/mascot/src/engine/reactions.ts": 29,
     "packages/mascot/src/engine/shape.ts": 15,
-    "packages/mascot/src/engine/vida.ts": 18
+    "packages/mascot/src/engine/life.ts": 18
   },
   "remendo-de-ordem": {
     "apps/web/src/common/DictateButton.tsx": 1,

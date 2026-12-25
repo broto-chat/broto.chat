@@ -2,7 +2,7 @@
  * O que o broto põe no contexto de todo passo de um agente: o texto do sistema e as definições
  * das ferramentas. Cada passo reenvia isso, então crescer custa em toda execução. Os números ficam
  * em fixo-context.json; crescer falha, e encolher também, até o arquivo ser regravado com
- * BROTO_GRAVAR_CONTEXTO=1 bun test packages/engine/src/fixoContext.test.ts (o diff mostra a mudança).
+ * BROTO_GRAVAR_CONTEXTO=1 bun test packages/engine/src/pinnedContext.test.ts (o diff mostra a mudança).
  */
 import { afterAll, expect, test } from 'bun:test'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'

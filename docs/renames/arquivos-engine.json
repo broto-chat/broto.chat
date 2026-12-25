@@ -1,0 +1,9 @@
+{
+  "arquivos": {
+    "packages/engine/fixo-context.json": "packages/engine/pinned-context.json",
+    "packages/engine/src/digitarVault.test.ts": "packages/engine/src/typeVault.test.ts",
+    "packages/engine/src/fixoContext.test.ts": "packages/engine/src/pinnedContext.test.ts",
+    "packages/engine/src/screenAjuda.test.ts": "packages/engine/src/screenHelp.test.ts"
+  },
+  "pastas": {}
+}

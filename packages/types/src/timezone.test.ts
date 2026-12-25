@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { dateTimeInTimezone, timezoneHour, timezoneWhen } from './horario'
+import { dateTimeInTimezone, timezoneHour, timezoneWhen } from './timezone'
 import { useLanguageInTests } from './testLanguage'
 
 useLanguageInTests('pt-BR')

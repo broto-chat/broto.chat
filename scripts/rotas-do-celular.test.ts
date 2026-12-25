@@ -9,19 +9,33 @@ const rotas = (pasta: string): string[] =>
     e.isDirectory() ? rotas(join(pasta, e.name)) : /\.tsx?$/.test(e.name) ? [join(pasta, e.name)] : [],
   )
 
+const PASTA_DA_ROTA: Record<string, string> = {
+  agente: 'agent',
+  agentes: 'agents',
+  ajustes: 'settings',
+  caixa: 'inbox',
+  conversa: 'conversation',
+  entrar: 'signIn',
+  index: 'start',
+  menu: 'menu',
+  tarefa: 'task',
+  tarefas: 'tasks',
+  tela: 'screen',
+}
+
 function donaDaRota(caminho: string) {
   const primeiro = caminho.split('/')[0]?.replace(/\.tsx?$/, '') ?? ''
-  if (primeiro === '_layout') return 'casca/'
-  return `funcoes/${primeiro === 'index' ? 'inicio' : primeiro}/`
+  if (primeiro === '_layout') return 'shell/'
+  return `functions/${PASTA_DA_ROTA[primeiro] ?? primeiro}/`
 }
 
 const importsDe = (texto: string) => [...texto.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1] as string)
 
 test('the route owner comes from the first part of the path', () => {
-  expect(donaDaRota('caixa.tsx')).toBe('funcoes/caixa/')
-  expect(donaDaRota('conversa/[id].tsx')).toBe('funcoes/conversa/')
-  expect(donaDaRota('index.tsx')).toBe('funcoes/inicio/')
-  expect(donaDaRota('_layout.tsx')).toBe('casca/')
+  expect(donaDaRota('caixa.tsx')).toBe('functions/inbox/')
+  expect(donaDaRota('conversa/[id].tsx')).toBe('functions/conversation/')
+  expect(donaDaRota('index.tsx')).toBe('functions/start/')
+  expect(donaDaRota('_layout.tsx')).toBe('shell/')
 })
 
 test('each phone route only re-exports the screen of its function, and _layout, the shell root', () => {

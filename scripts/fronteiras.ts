@@ -144,14 +144,14 @@ export interface RegraDePasta {
 
 export const REGRAS_DE_PASTA: RegraDePasta[] = [
   {
-    id: 'funcao-nao-importa-funcao',
+    id: 'function-does-not-import-function',
     de: 'apps/web/src/functions/*/',
     naoImporta: ['apps/web/src/functions/*/', 'apps/web/src/shell/'],
     mensagem:
       'A function does not import another one or the shell. What both use goes to client/ (data), primitives/ (screen piece), hooks/ or common/ (piece with data that more than one function uses).',
   },
   {
-    id: 'primitiva-nao-importa-cliente-nem-funcao',
+    id: 'primitive-does-not-import-client-or-function',
     de: 'apps/web/src/primitives/',
     naoImporta: [
       'apps/web/src/client/',
@@ -163,7 +163,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'A primitive is a screen piece without app data: it receives everything by props. The function that uses it fetches the data.',
   },
   {
-    id: 'cliente-nao-importa-tela',
+    id: 'client-does-not-import-screen',
     de: 'apps/web/src/client/',
     naoImporta: [
       'apps/web/src/functions/',
@@ -176,7 +176,7 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
       'The client (api, store, route, events) knows neither screens nor React. The screen reads the client.',
   },
   {
-    id: 'gancho-nao-importa-tela',
+    id: 'hook-does-not-import-screen',
     de: 'apps/web/src/hooks/',
     naoImporta: [
       'apps/web/src/functions/',
@@ -187,100 +187,100 @@ export const REGRAS_DE_PASTA: RegraDePasta[] = [
     mensagem: 'A hook serves any screen and knows none. What belongs to one function stays in its folder.',
   },
   {
-    id: 'comum-nao-importa-funcao',
+    id: 'common-does-not-import-function',
     de: 'apps/web/src/common/',
     naoImporta: ['apps/web/src/functions/', 'apps/web/src/shell/'],
     mensagem:
       'common/ is what more than one function uses and it knows none. What belongs to a single function stays in its folder; what it needs from the screen arrives by props.',
   },
   {
-    id: 'casca-nao-importa-funcao',
+    id: 'shell-does-not-import-function',
     de: 'apps/web/src/shell/',
     naoImporta: ['apps/web/src/functions/*/'],
     mensagem:
       'The shell finds the functions through the generated list (functions/index.ts, bun run funcoes). What a function puts in the shell goes in its route.tsx (bands, background, useNaCasca); what the shell and a function use goes to common/.',
   },
   {
-    id: 'funcao-nao-importa-funcao-no-celular',
-    de: 'apps/mobile/src/funcoes/*/',
-    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    id: 'function-does-not-import-function-on-mobile',
+    de: 'apps/mobile/src/functions/*/',
+    naoImporta: ['apps/mobile/src/functions/*/', 'apps/mobile/src/shell/', 'apps/mobile/src/app/'],
     mensagem:
-      'On mobile, a function does not import another one, nor the shell, nor the app/ routes. What both use goes to cliente/, primitivas/, ganchos/ or comum/.',
+      'On mobile, a function does not import another one, nor the shell, nor the app/ routes. What both use goes to client/, primitives/, hooks/ or common/.',
   },
   {
-    id: 'primitiva-nao-importa-cliente-nem-funcao-no-celular',
-    de: 'apps/mobile/src/primitivas/',
+    id: 'primitive-does-not-import-client-or-function-on-mobile',
+    de: 'apps/mobile/src/primitives/',
     naoImporta: [
-      'apps/mobile/src/cliente/',
-      'apps/mobile/src/funcoes/',
-      'apps/mobile/src/comum/',
-      'apps/mobile/src/casca/',
+      'apps/mobile/src/client/',
+      'apps/mobile/src/functions/',
+      'apps/mobile/src/common/',
+      'apps/mobile/src/shell/',
       'apps/mobile/src/app/',
     ],
     mensagem:
       'On mobile, a primitive is a screen piece without app data: it receives everything by props or by a context that the shell fills.',
   },
   {
-    id: 'cliente-nao-importa-tela-no-celular',
-    de: 'apps/mobile/src/cliente/',
+    id: 'client-does-not-import-screen-on-mobile',
+    de: 'apps/mobile/src/client/',
     naoImporta: [
-      'apps/mobile/src/funcoes/',
-      'apps/mobile/src/primitivas/',
-      'apps/mobile/src/ganchos/',
-      'apps/mobile/src/comum/',
-      'apps/mobile/src/casca/',
+      'apps/mobile/src/functions/',
+      'apps/mobile/src/primitives/',
+      'apps/mobile/src/hooks/',
+      'apps/mobile/src/common/',
+      'apps/mobile/src/shell/',
       'apps/mobile/src/app/',
     ],
     mensagem:
-      'On mobile, the client (api, state, session, notices) does not know screens. The screen reads the client; what the client tells the screen goes through a wiring function, like ligaReacoes.',
+      'On mobile, the client (api, state, session, notices) does not know screens. The screen reads the client; what the client tells the screen goes through a wiring function, like enableReactions.',
   },
   {
-    id: 'gancho-nao-importa-tela-no-celular',
-    de: 'apps/mobile/src/ganchos/',
+    id: 'hook-does-not-import-screen-on-mobile',
+    de: 'apps/mobile/src/hooks/',
     naoImporta: [
-      'apps/mobile/src/funcoes/',
-      'apps/mobile/src/primitivas/',
-      'apps/mobile/src/comum/',
-      'apps/mobile/src/casca/',
+      'apps/mobile/src/functions/',
+      'apps/mobile/src/primitives/',
+      'apps/mobile/src/common/',
+      'apps/mobile/src/shell/',
       'apps/mobile/src/app/',
     ],
     mensagem:
       'On mobile, a hook serves any screen and knows none. What comes from a piece (the mascot reactor, the hat search) arrives by parameter.',
   },
   {
-    id: 'comum-nao-importa-funcao-no-celular',
-    de: 'apps/mobile/src/comum/',
-    naoImporta: ['apps/mobile/src/funcoes/', 'apps/mobile/src/casca/', 'apps/mobile/src/app/'],
+    id: 'common-does-not-import-function-on-mobile',
+    de: 'apps/mobile/src/common/',
+    naoImporta: ['apps/mobile/src/functions/', 'apps/mobile/src/shell/', 'apps/mobile/src/app/'],
     mensagem:
-      'On mobile, comum/ is the piece with data that more than one function uses and it knows none. What belongs to a single function stays in its folder.',
+      'On mobile, common/ is the piece with data that more than one function uses and it knows none. What belongs to a single function stays in its folder.',
   },
   {
-    id: 'casca-nao-importa-funcao-no-celular',
-    de: 'apps/mobile/src/casca/',
-    naoImporta: ['apps/mobile/src/funcoes/*/', 'apps/mobile/src/app/'],
+    id: 'shell-does-not-import-function-on-mobile',
+    de: 'apps/mobile/src/shell/',
+    naoImporta: ['apps/mobile/src/functions/*/', 'apps/mobile/src/app/'],
     mensagem:
-      'On mobile, expo-router finds the screens through the files in app/; the shell does not import functions. What the shell and a function use goes to comum/.',
+      'On mobile, expo-router finds the screens through the files in app/; the shell does not import functions. What the shell and a function use goes to common/.',
   },
   {
-    id: 'rota-so-importa-funcao-e-casca',
+    id: 'route-only-imports-function-and-shell',
     de: 'apps/mobile/src/app/',
     naoImporta: [
-      'apps/mobile/src/cliente/',
-      'apps/mobile/src/primitivas/',
-      'apps/mobile/src/comum/',
-      'apps/mobile/src/ganchos/',
+      'apps/mobile/src/client/',
+      'apps/mobile/src/primitives/',
+      'apps/mobile/src/common/',
+      'apps/mobile/src/hooks/',
     ],
     mensagem:
-      'A route in app/ is thin: it only re-exports the screen of its function (funcoes/<funcao>/) or the shell root. The screen, the data and the hooks live in the function.',
+      'A route in app/ is thin: it only re-exports the screen of its function (functions/<function>/) or the shell root. The screen, the data and the hooks live in the function.',
   },
   {
-    id: 'principal-nao-importa-preload',
+    id: 'main-does-not-import-preload',
     de: 'apps/desktop/src/main/',
     naoImporta: ['apps/desktop/src/preload/'],
     mensagem: 'The main process and the preload only talk over IPC and only share types, from @broto/types.',
   },
   {
-    id: 'dominio-nao-importa-index',
+    id: 'domain-does-not-import-index',
     de: 'packages/types/src/',
     naoImporta: ['packages/types/src/index'],
     mensagem:

@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/caixa/Caixa'
+export { default } from '@/functions/inbox/Inbox'

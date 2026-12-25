@@ -83,8 +83,10 @@ describe('boundaries between folders of an app', () => {
 
   test('a function does not import another one, but imports what is in its own folder', () => {
     const conversa = 'apps/web/src/functions/conversation/Conversation.tsx'
-    expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual(['funcao-nao-importa-funcao'])
-    expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['funcao-nao-importa-funcao'])
+    expect(pegos(conversa, "import { Caixa } from '../caixa/Caixa'")).toEqual([
+      'function-does-not-import-function',
+    ])
+    expect(pegos(conversa, "import { Caixa } from '../caixa'")).toEqual(['function-does-not-import-function'])
     expect(pegos(conversa, "import { linha } from './linha'")).toEqual([])
     expect(pegos(conversa, "import { api } from '../../client/api'")).toEqual([])
     expect(
@@ -103,19 +105,19 @@ describe('boundaries between folders of an app', () => {
   test('a primitive does not import client or function; hook and client do not import screens', () => {
     const botao = 'apps/web/src/primitives/Botao.tsx'
     expect(pegos(botao, "import { api } from '../client/api'")).toEqual([
-      'primitiva-nao-importa-cliente-nem-funcao',
+      'primitive-does-not-import-client-or-function',
     ])
     expect(pegos(botao, "import { Caixa } from '../functions/inbox/Inbox'")).toEqual([
-      'primitiva-nao-importa-cliente-nem-funcao',
+      'primitive-does-not-import-client-or-function',
     ])
     expect(pegos(botao, "import { Icone } from './Icone'")).toEqual([])
     expect(pegos('apps/web/src/client/store.ts', "import { Botao } from '../primitives/Botao'")).toEqual([
-      'cliente-nao-importa-tela',
+      'client-does-not-import-screen',
     ])
-    expect(pegos('apps/web/src/hooks/useCarrega.ts', "import { api } from '../client/api'")).toEqual([])
-    expect(
-      pegos('apps/web/src/hooks/useCarrega.ts', "import { Lista } from '../functions/inbox/List'"),
-    ).toEqual(['gancho-nao-importa-tela'])
+    expect(pegos('apps/web/src/hooks/useLoad.ts', "import { api } from '../client/api'")).toEqual([])
+    expect(pegos('apps/web/src/hooks/useLoad.ts', "import { Lista } from '../functions/inbox/List'")).toEqual(
+      ['hook-does-not-import-screen'],
+    )
   })
 
   test('the shell only finds the functions through the generated list', () => {
@@ -134,27 +136,27 @@ describe('boundaries between folders of an app', () => {
         REGRAS_DE_PASTA,
         modulos,
       ).map((v) => v.regra),
-    ).toEqual(['casca-nao-importa-funcao'])
+    ).toEqual(['shell-does-not-import-function'])
   })
 
   test('on mobile the same rules apply, also through the @/ shortcut', () => {
-    const conversa = 'apps/mobile/src/funcoes/conversa/Conversa.tsx'
-    expect(pegos(conversa, "import { Caixa } from '@/funcoes/caixa/Caixa'")).toEqual([
-      'funcao-nao-importa-funcao-no-celular',
+    const conversa = 'apps/mobile/src/functions/conversation/Conversation.tsx'
+    expect(pegos(conversa, "import { Caixa } from '@/functions/inbox/Inbox'")).toEqual([
+      'function-does-not-import-function-on-mobile',
     ])
     expect(pegos(conversa, "import { agrupa } from './agrupa'")).toEqual([])
-    expect(pegos(conversa, "import { leEstado } from '@/cliente/estado'")).toEqual([])
+    expect(pegos(conversa, "import { readState } from '@/client/state'")).toEqual([])
     expect(
-      pegos('apps/mobile/src/primitivas/Broto.tsx', "import { leEstado } from '@/cliente/estado'"),
-    ).toEqual(['primitiva-nao-importa-cliente-nem-funcao-no-celular'])
+      pegos('apps/mobile/src/primitives/Broto.tsx', "import { readState } from '@/client/state'"),
+    ).toEqual(['primitive-does-not-import-client-or-function-on-mobile'])
     expect(
-      pegos('apps/mobile/src/cliente/sessao.ts', "import { reage } from '../primitivas/brotoVivo'"),
-    ).toEqual(['cliente-nao-importa-tela-no-celular'])
-    expect(
-      pegos('apps/mobile/src/ganchos/mascote.ts', "import { Broto } from '../primitivas/Broto'"),
-    ).toEqual(['gancho-nao-importa-tela-no-celular'])
-    expect(pegos('apps/mobile/src/casca/Raiz.tsx', "import Caixa from '@/funcoes/caixa/Caixa'")).toEqual([
-      'casca-nao-importa-funcao-no-celular',
+      pegos('apps/mobile/src/client/session.ts', "import { reage } from '../primitives/liveBroto'"),
+    ).toEqual(['client-does-not-import-screen-on-mobile'])
+    expect(pegos('apps/mobile/src/hooks/mascot.ts', "import { Broto } from '../primitives/Broto'")).toEqual([
+      'hook-does-not-import-screen-on-mobile',
+    ])
+    expect(pegos('apps/mobile/src/shell/Root.tsx', "import Caixa from '@/functions/inbox/Inbox'")).toEqual([
+      'shell-does-not-import-function-on-mobile',
     ])
     expect(
       pegos('apps/web/src/functions/inbox/Inbox.tsx', "import { x } from '@/functions/conversation/x'"),
@@ -163,26 +165,26 @@ describe('boundaries between folders of an app', () => {
 
   test('a mobile route only re-exports the function or the shell', () => {
     const rota = 'apps/mobile/src/app/caixa.tsx'
-    expect(pegos(rota, "export { default } from '@/funcoes/caixa/Caixa'")).toEqual([])
-    expect(pegos('apps/mobile/src/app/_layout.tsx', "export { default } from '@/casca/Raiz'")).toEqual([])
-    expect(pegos(rota, "import { useEstado } from '@/cliente/estado'")).toEqual([
-      'rota-so-importa-funcao-e-casca',
+    expect(pegos(rota, "export { default } from '@/functions/inbox/Inbox'")).toEqual([])
+    expect(pegos('apps/mobile/src/app/_layout.tsx', "export { default } from '@/shell/Root'")).toEqual([])
+    expect(pegos(rota, "import { useEstado } from '@/client/state'")).toEqual([
+      'route-only-imports-function-and-shell',
     ])
-    expect(pegos(rota, "import { Texto } from '@/primitivas/Texto'")).toEqual([
-      'rota-so-importa-funcao-e-casca',
+    expect(pegos(rota, "import { Texto } from '@/primitives/TextBlock'")).toEqual([
+      'route-only-imports-function-and-shell',
     ])
   })
 
   test('the desktop app main process does not import the preload', () => {
     const janelas = 'apps/desktop/src/main/janelas/janelas.ts'
-    expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['principal-nao-importa-preload'])
+    expect(pegos(janelas, "import { x } from '../../preload/app'")).toEqual(['main-does-not-import-preload'])
     expect(pegos(janelas, "import { config } from '../config/config'")).toEqual([])
   })
 
   test('a types domain file does not import the index, in any way', () => {
     const voz = 'packages/types/src/voice.ts'
-    expect(pegos(voz, "import type { Id } from './index'")).toEqual(['dominio-nao-importa-index'])
-    expect(pegos(voz, "import type { Id } from '.'")).toEqual(['dominio-nao-importa-index'])
+    expect(pegos(voz, "import type { Id } from './index'")).toEqual(['domain-does-not-import-index'])
+    expect(pegos(voz, "import type { Id } from '.'")).toEqual(['domain-does-not-import-index'])
     expect(pegos(voz, "import type { Id } from './id'")).toEqual([])
     expect(pegos('packages/types/src/index.ts', "export * from './voz'")).toEqual([])
   })
@@ -203,18 +205,18 @@ describe('boundaries between folders of an app', () => {
       ...verificarPastas('apps/web/src/primitives/B.tsx', "import { a } from '../client/api'"),
     ]
     const atual = contaPastas(REGRAS_DE_PASTA, violacoes)
-    expect(atual['primitiva-nao-importa-cliente-nem-funcao']).toEqual({
+    expect(atual['primitive-does-not-import-client-or-function']).toEqual({
       'apps/web/src/primitives/A.tsx': 2,
       'apps/web/src/primitives/B.tsx': 1,
     })
     const guardada = {
-      'primitiva-nao-importa-cliente-nem-funcao': {
+      'primitive-does-not-import-client-or-function': {
         'apps/web/src/primitives/A.tsx': 3,
         'apps/web/src/primitives/C.tsx': 1,
       },
     }
     expect(
-      desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)['primitiva-nao-importa-cliente-nem-funcao'],
+      desceCatracaDePastas(guardada, atual, REGRAS_DE_PASTA)['primitive-does-not-import-client-or-function'],
     ).toEqual({
       'apps/web/src/primitives/A.tsx': 2,
     })

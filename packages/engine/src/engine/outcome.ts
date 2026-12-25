@@ -1,6 +1,7 @@
 import {
   type Agent,
   type Check,
+  canAskAgain,
   describeError,
   equalAlmost,
   type Id,
@@ -22,9 +23,10 @@ import {
 } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
 import { EVALUATOR_SYSTEM, evaluationRequest, readEvaluation } from '../curation'
-import type { Call, ResponseRecord } from '../history'
+import type { Call, ResponseRecord, Turn } from '../history'
 import { mayTeach, routineLimit } from '../management/check'
 import { afterOf, extractiveSummary, FOLD_FROM, SUMMARY_SYSTEM, summaryRequest, WINDOW } from '../memory'
+import { actionLines } from '../providers/cliRequest'
 import { isStatusWithoutNews } from '../status'
 import { actionOf } from '../tools'
 import { agentFolder, type Tool } from '../tools/common'
@@ -356,21 +358,27 @@ export abstract class OutcomeEngine extends ControlEngine {
     const withSteps: Part[] = steps.length ? [{ tipo: 'steps', itens: steps }, ...parts] : parts
     const withoutPerson = this.withoutPerson(e)
     const clean = withoutSilence(text).trim()
+    const empty = !clean && !parts.length
     const reacted =
-      e.conversaId && !clean && !parts.length && hasSilence(text)
-        ? this.db.agentReactedSince(agent.id, e.conversaId as Id, e.criadoEm)
-        : false
+      e.conversaId && empty ? this.db.agentReactedSince(agent.id, e.conversaId as Id, e.criadoEm) : false
     const quiet =
       reacted ||
       ((Boolean(e.rotinaId) || withoutPerson) && hasSilence(text) && !parts.length) ||
       (withoutPerson && !parts.length && this.repeat(e, agent, clean)) ||
       ((Boolean(e.rotinaId) || withoutPerson) && !parts.length && this.newStatus(e, agent, clean))
-    const empty = !clean && !parts.length
-    const m = quiet || empty ? null : this.post(e, agent, clean, withSteps)
-    if (m) this.wakeMarked(e, agent, m)
+    if (empty && !quiet && this.awaitsReply(e)) {
+      const notice = coreTranslator(this.timeLanguage(e.pessoaId, agent)).t('desfecho.semResposta', {
+        nome: agent.nome,
+      })
+      this.post(e, agent, notice, [...withSteps, this.unansweredPart(e, agent)])
+    } else if (!quiet && !empty) {
+      const m = this.post(e, agent, clean, withSteps)
+      if (m) this.wakeMarked(e, agent, m)
+    }
     if (!quiet) this.fulfillPromise(e, agent, clean)
     this.state(e.workspaceId, agent.id, 'replied')
-    this.closeDelegation(e, 'completed', text)
+    if (empty && !reacted) this.closeDelegation(e, 'failed', 'finished without replying')
+    else this.closeDelegation(e, 'completed', text)
     this.maybeSummarize(e, agent).catch((error) =>
       this.log.error('step failed', { ...runFields(e, 'resumo'), erro: describeError(error) }),
     )
@@ -378,6 +386,37 @@ export abstract class OutcomeEngine extends ControlEngine {
     if (e.rotinaId) {
       const r = this.db.updateRoutine(e.rotinaId, { ultimoEstado: 'ready' })
       if (r) this.notify(e.workspaceId, { tipo: 'rotina', rotina: r })
+    }
+  }
+
+  continuation(e: Run, delivered: string) {
+    const history = this.db.history<Turn>(e.id)
+    const done = actionLines(history)
+    if (!done && !delivered) return e.pedido
+    const actions = done ? `\n\nThese actions were already taken. Do not repeat them.\n\n${done}` : ''
+    const sent = delivered
+      ? `\n\nThe person already received the text below. Continue from where it stops, without repeating it.\n\n${delivered.slice(-4000)}`
+      : ''
+    return `${e.pedido}\n\n(Your previous reply to this request was not finished. Continue it.)${actions}${sent}`
+  }
+
+  protected awaitsReply(e: Run) {
+    return (
+      Boolean(e.conversaId && e.pessoaId) &&
+      !e.rotinaId &&
+      !e.tarefaId &&
+      !e.delegacaoId &&
+      !this.withoutPerson(e)
+    )
+  }
+
+  protected unansweredPart(e: Run, agent: Agent, cut = false): Part {
+    return {
+      tipo: 'unanswered',
+      runId: e.id,
+      agentId: agent.id,
+      askerId: canAskAgain(e) ? e.pessoaId : null,
+      ...(cut ? { cut } : {}),
     }
   }
 

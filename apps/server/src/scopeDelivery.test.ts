@@ -203,6 +203,33 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
     expect((await again(ana, late.id)).status).toBe(409)
   })
 
+  test('asking again from an unanswered run: only who asked, once, without repeating the delivered text', async () => {
+    const anaId = database.participants(dmAnaId).find((x) => x.tipo === 'person')?.id ?? ''
+    const e = database.createRun({
+      workspaceId: ws,
+      agenteId: agentId,
+      conversaId: dmAnaId,
+      pessoaId: anaId,
+      pedido: 'p',
+    })
+    database.updateRun(e.id, { estado: 'ready' })
+    const again = (who: typeof ana) => who('POST', `/api/w/${ws}/runs/${e.id}/again`)
+    expect((await again(ana)).status).toBe(400)
+    database.createMessage({
+      conversaId: dmAnaId,
+      autorTipo: 'agent',
+      autorId: agentId,
+      texto: 'half of the report',
+      execucaoId: e.id,
+      partes: [{ tipo: 'unanswered', runId: e.id, agentId, askerId: anaId, cut: true }],
+    })
+    expect((await again(bia)).status).toBe(404)
+    const first = await again(ana)
+    expect(first.status).toBe(201)
+    expect(first.dados.pedido).toContain('half of the report')
+    expect((await again(ana)).status).toBe(409)
+  })
+
   test('agent outside the scope: file, pin and stop give 404', async () => {
     const department = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     const fresh = await ana('POST', `/api/w/${ws}/agents`, {

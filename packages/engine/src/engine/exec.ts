@@ -279,10 +279,10 @@ export abstract class EngineRun extends RoutineEngine {
       }
     }
 
-    const fail = (message: string, errorPart: Part, text = '') => {
+    const fail = (message: string, errorPart: Part, text = '', before: Part[] = [], after: Part[] = []) => {
       const failure = save({ estado: 'failed', erro: message })
       if (failure) this.closeDelegation(failure, 'failed', message)
-      this.post(e, agent, text, [...parts, errorPart])
+      this.post(e, agent, text, [...before, ...parts, errorPart, ...after])
       this.state(ws.id, agent.id, 'failed', message.slice(0, 120))
       if (e.rotinaId) {
         const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
@@ -561,7 +561,9 @@ export abstract class EngineRun extends RoutineEngine {
         cutConsecutive = r.cut ? cutConsecutive + 1 : 0
         if ((r.cut && !r.chamadas.length) || cutConsecutive >= MAX_CUT_REPLIES) {
           const message = tr.t('roda.respostaCortada')
-          fail(message, { tipo: 'error', texto: message }, r.texto)
+          const card = this.awaitsReply(e) ? [this.unansweredPart(e, agent, true)] : []
+          const done: Part[] = card.length && steps.length ? [{ tipo: 'steps', itens: steps }] : []
+          fail(message, { tipo: 'error', texto: message, codigo: 'reply_cut' }, r.texto, done, card)
           return
         }
 

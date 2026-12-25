@@ -23,12 +23,12 @@ const ICONS: Record<string, string> = {
   files: 'pasta',
   commands: 'terminal',
   web: 'globo',
-  tarefas: 'tarefas',
-  memoria: 'memoria',
+  tasks: 'tarefas',
+  memory: 'memoria',
   computador: 'computador',
   cofre: 'chave',
   wiki: 'wiki',
-  conversas: 'conversa',
+  conversations: 'conversa',
   gestao: 'ajustes',
 }
 

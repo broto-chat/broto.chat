@@ -306,7 +306,7 @@ describe('readiness to merge on its own', () => {
 
   test('level 2 asks for proof; level 3 does not', () => {
     expect(readiness(2, contract, healthy, false).motivos).toEqual([
-      'level 2 requires a proof attached to the task (anexar_prova)',
+      'level 2 requires a proof attached to the task (attach_proof)',
     ])
     expect(readiness(2, contract, healthy, true).pode).toBe(true)
     expect(readiness(3, contract, healthy, false).pode).toBe(true)

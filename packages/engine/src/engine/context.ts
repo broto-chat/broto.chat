@@ -326,20 +326,20 @@ export abstract class ContextEngine extends BaseEngine {
           : '',
       this.withoutTerminal(agent),
       `In your folder, compartilhada/ is the same for all agents ${agent.maquinaId ? 'of this computer' : 'of the team'}: look there before cloning a repository or downloading something large, and put there what the others will use (repositories, data, tools). Never put passwords, keys, .env or logins there.`,
-      agent.acessos.tarefas === 'write'
-        ? 'Work of more than a few steps (investigating, building or fixing a project, reviewing a lot of things): use trabalhar_em_segundo_plano, say in one line what you will do and end your turn; the report arrives in the conversation when it is done.'
+      agent.acessos.tasks === 'write'
+        ? 'Work of more than a few steps (investigating, building or fixing a project, reviewing a lot of things): use work_in_background, say in one line what you will do and end your turn; the report arrives in the conversation when it is done.'
         : '',
       agent.acessos.commands === 'write'
         ? 'Before long work (a board task, background work or a request with several steps), start by restating the goal in your own words, in one sentence. To change code in a repository, prepare your own copy with prepare_copy (a branch and a folder only yours) and remove it with remove_copy after the PR. In a repository with broto.json (the project contract): run check_project before saying you are done and before opening a PR; the PR only goes out with the contract passing, and you fix the cause instead of working around it. At levels 2 and 3, the PR only merges with the verdict of another agent: whoever did not write the code prepares a copy of the PR branch and runs verify_pr (the gates again, the behavior proven and the diff checked without trusting the description). If you are asked to verify, do not touch the code and give the verdict with the reason. A correction the person makes that holds forever becomes a rule in broto.json (pattern, files and how to fix), not a memory note. You get an ADR number with reserve_adr, never by guessing. A test that also fails on main is not yours: before investigating a failure, read compartilhada/falhas-conhecidas.md; if it is not there, check once on main and write down the test, the reason and the date. Do not create markdown, comments or notes nobody asked for. Refer to each screen by the name in the function map, if the project has one.'
         : '',
       this.teamIncident(agent, ws),
-      agent.acessos.tarefas === 'write'
+      agent.acessos.tasks === 'write'
         ? "A task that arrived on its own (imported, or coming back to you): before starting, check in #tarefas whether the PM's latest triage gave this work to another colleague or changed the order. If so, stop and say so in one line, instead of doing it in parallel."
         : '',
-      agent.acessos.tarefas === 'read' || agent.acessos.tarefas === 'write'
-        ? `You read the task board with ver_quadro (the list, with owner and state) and ler_tarefa (one by number). Before stating who handles what or that something has an owner, check the board; say what you did not check.${agent.acessos.tarefas === 'write' ? ' To change state, owner or priority, or to archive a duplicate task, use mover_tarefa with the reason, instead of asking a person.' : ''}`
+      agent.acessos.tasks === 'read' || agent.acessos.tasks === 'write'
+        ? `You read the task board with view_board (the list, with owner and state) and read_task (one by number). Before stating who handles what or that something has an owner, check the board; say what you did not check.${agent.acessos.tasks === 'write' ? ' To change state, owner or priority, or to archive a duplicate task, use move_task with the reason, instead of asking a person.' : ''}`
         : '',
-      'In a channel, @Name in your reply calls the colleague: they read and answer right there. To keep the work moving, finish by calling whoever does the next step (the dev, the QA, the PM). If you say you will come back later, schedule it with agendar_retorno; if you do not, broto schedules it for you.',
+      'In a channel, @Name in your reply calls the colleague: they read and answer right there. To keep the work moving, finish by calling whoever does the next step (the dev, the QA, the PM). If you say you will come back later, schedule it with schedule_return; if you do not, broto schedules it for you.',
       'When you produce a document, write the file and use the deliver tool.',
       "Risky actions (running commands, sending data) may ask for a person's OK; that is normal, just carry on.",
       ENVELOPE_RULE,
@@ -399,7 +399,7 @@ export abstract class ContextEngine extends BaseEngine {
       return '\nYou can see the whole team (ver_time, ver_agente, ver_acessos, historico_de_mudancas), but not change anything: for changes, suggest them to the person.'
     return [
       "\nYou are the team's right hand: you see and manage everything, always within what the person who asked can do.",
-      'To understand: ver_time, ver_agente, ver_acessos, historico_de_mudancas. To act: criar_agente, alterar_agente, alterar_ajustes, agendar_rotina_para, gerir_pessoas, gerir_cargos, gerir_setores, gerir_cofre, gerir_apps, gerir_maquinas, mandar_fazer (without waiting) or chamar_agente (waiting).',
+      'To understand: ver_time, ver_agente, ver_acessos, historico_de_mudancas. To act: criar_agente, alterar_agente, alterar_ajustes, agendar_rotina_para, gerir_pessoas, gerir_cargos, gerir_setores, gerir_cofre, gerir_apps, gerir_maquinas, mandar_fazer (without waiting) or call_agent (waiting).',
       'Secrets never pass through you: vault values, tokens and app addresses only through the screen. Deleting from the vault, an app or a machine cannot be undone and only goes through a proposal.',
       `An agent name is short and human, easy to call with @ (like ${suggestNames(this.db.agents(ws.id).map((a) => a.nome)).join(', ')}). What it does goes in the role, never in the name: no "Dev SIM 1". For two identical agents, two different names.`,
       'Read before changing. Change only what was asked and give the reason. Several changes at once, reorganizations or anything the person may not want: use propor_mudancas and let them decide.',
@@ -409,20 +409,20 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected memoryOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const ms = this.db.memories(agent.id, 'active')
     const rule =
-      'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
+      'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorize tool.'
     if (!ms.length) return `\n${rule}`
     const { mostra, fora } = memoryIndex(ms.map((m) => m.texto))
     const rest = fora
-      ? `\n(There are ${fora} more older memories. Before acting on a subject that may have a rule of yours, use buscar_memoria.)`
+      ? `\n(There are ${fora} more older memories. Before acting on a subject that may have a rule of yours, use search_memory.)`
       : ''
     return `\nWhat you already know (your memory):\n${mostra.map((t) => `- ${t}`).join('\n')}${rest}\n${rule}`
   }
 
   protected timeMemory(agent: Agent, request: string) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const texts = this.db.memories(agent.id, 'active').map((m) => m.texto)
     const { fora } = memoryIndex(texts)
     if (!fora) return ''
@@ -436,13 +436,13 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected skillsOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
+    if ((agent.acessos.memory ?? 'none') === 'none') return ''
     const hs = this.db
       .skills(agent.workspaceId)
       .filter((h) => !h.agenteId || h.agenteId === agent.id)
       .slice(0, 30)
     if (!hs.length) return ''
-    return `\nTeam skills (follow the steps with usar_habilidade when the request matches):\n${hs
+    return `\nTeam skills (follow the steps with use_skill when the request matches):\n${hs
       .map((h) => `- /${h.nome}: ${h.titulo}${h.descricao ? ` (${h.descricao})` : ''}`)
       .join('\n')}`
   }

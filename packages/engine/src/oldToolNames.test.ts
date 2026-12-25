@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   type Action,
+  categoryOf,
   DEFAULT_WORKSPACE_POLICY,
   decide,
   RENAMED_GROUPS,
@@ -88,5 +89,19 @@ test('the bridge accepts the old name of a tool', async () => {
     if (fresh === USE_TOOL) continue
     await bridge.chama(old, {})
     expect(seen.at(-1), old).toBe(fresh)
+  }
+})
+
+test('a new name does not move a tool to another action category', () => {
+  for (const [old, fresh] of PAIRS) {
+    const found = tool(fresh)
+    if (!found) continue
+    const before = categoryOf({
+      nome: old,
+      grupo: found.grupo,
+      doApp: found.grupo.startsWith('app'),
+    })
+    const now = categoryOf({ nome: found.nome, grupo: found.grupo, doApp: found.grupo.startsWith('app') })
+    expect(now, old).toBe(before)
   }
 })

@@ -57,7 +57,7 @@ export function planeja(e: Run, a: Agent): Plan {
   const requestTarget = askMatch?.[1]
     ? agents.find((x) => x.nome.toLowerCase() === askMatch[1]?.toLowerCase())
     : null
-  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversas') !== 'none')
+  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversations') !== 'none')
     return {
       passos: [`Understood, this is for ${requestTarget.nome}`],
       delega: { para: requestTarget, pedido: askMatch[2].trim() },
@@ -344,7 +344,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') === 'none') return without('memoria', 'memory')
+    if (access('memory') === 'none') return without('memory', 'memory')
     const fact = request
       .replace(
         /^.*?\b(lembre que|lembra que|guarde que|memorize( que)?|anote que|remember that|keep in mind( that)?|note that)\s*/i,
@@ -369,7 +369,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') !== 'write') return without('memoria', 'memory')
+    if (access('memory') !== 'write') return without('memory', 'memory')
     const name = skillName(request.match(/\/([a-z0-9-]+)/i)?.[1] ?? `way-of-${a.nome}`)
     return {
       passos: [`Save the skill /${name}`],
@@ -611,7 +611,7 @@ export function planeja(e: Run, a: Agent): Plan {
   }
 
   if (/\b(tarefa|task)\b/.test(low)) {
-    if (access('tarefas') !== 'write') return without('tarefas', 'tasks')
+    if (access('tasks') !== 'write') return without('tasks', 'tasks')
     const title = request.replace(/^.*?(?:tarefa|task)( para| for)?:?\s*/i, '').slice(0, 80) || request
     return {
       passos: ['Created the task on the board'],
@@ -630,7 +630,7 @@ export function planeja(e: Run, a: Agent): Plan {
   if (
     /\b(lembr\w*|retorno|volte|depois|amanh[ãa]|remind\w*|follow up|come back|later|tomorrow)\b/.test(low)
   ) {
-    if (access('tarefas') !== 'write') return without('tarefas', 'routines')
+    if (access('tasks') !== 'write') return without('tasks', 'routines')
     const at = /amanh|tomorrow/.test(low)
       ? new Date(new Date().setHours(9, 0, 0, 0) + DAY).getTime()
       : now() + HOUR
@@ -669,7 +669,7 @@ export function planeja(e: Run, a: Agent): Plan {
     request,
     agents.filter((x) => !x.arquivado),
   ).find((x) => x.id !== a.id)
-  if (other && access('conversas') === 'write') {
+  if (other && access('conversations') === 'write') {
     return {
       passos: [`Called ${other.nome}`],
       conclui: () => ({

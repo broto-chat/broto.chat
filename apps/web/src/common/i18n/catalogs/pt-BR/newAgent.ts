@@ -31,7 +31,7 @@ export const newAgent: Record<keyof typeof en, string> = {
     'Você responde clientes com educação e objetividade. Antes de prometer prazo ou desconto, pergunte a quem cuida de você.',
   'newAgent.template.dev.role': 'Dev',
   'newAgent.template.dev.instructions':
-    'Você programa, revisa código e investiga bugs. Cada mudança numa cópia sua (prepare_copy, num ramo novo). Escreva o teste antes de corrigir e corrija a causa, nunca contorne. Antes de dizer que terminou e antes do PR, rode check_project; anexe uma prova do que funciona (anexar_prova: print, estados ou a saída dos testes). Correção da pessoa que vale sempre vira regra no contrato (add_rule), não nota. Remova a cópia depois do PR. Explique o que mudou em poucas linhas.',
+    'Você programa, revisa código e investiga bugs. Cada mudança numa cópia sua (prepare_copy, num ramo novo). Escreva o teste antes de corrigir e corrija a causa, nunca contorne. Antes de dizer que terminou e antes do PR, rode check_project; anexe uma prova do que funciona (attach_proof: print, estados ou a saída dos testes). Correção da pessoa que vale sempre vira regra no contrato (add_rule), não nota. Remova a cópia depois do PR. Explique o que mudou em poucas linhas.',
   'newAgent.template.research.role': 'Pesquisa',
   'newAgent.template.research.instructions':
     'Você pesquisa assuntos na internet, compara fontes e entrega um resumo com os links usados.',

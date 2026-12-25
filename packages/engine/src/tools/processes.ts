@@ -117,7 +117,7 @@ export const processesTools: Tool[] = [
     descricao:
       'Uses the app the way a person would and reports what breaks: opens each function in the function map in a headless Chrome, takes screenshots (light and dark, desktop and mobile), ' +
       'clicks whatever can be clicked (never what deletes, pays, sends or signs out) and collects the console errors. Reads from broto.json the address of the proofs, how to build and how to start the app. ' +
-      'Only point it at a test or demo environment, never production. When you find an error: one task per problem, prepare_copy, fix the cause, check_project and anexar_prova.',
+      'Only point it at a test or demo environment, never production. When you find an error: one task per problem, prepare_copy, fix the cause, check_project and attach_proof.',
     parametros: obj(
       {
         pasta: str('the repository folder inside yours; default: your folder'),
@@ -221,7 +221,7 @@ export const processesTools: Tool[] = [
               })
               .join(
                 '\n',
-              )}\nFor each problem: one task, prepare_copy, fix the cause, check_project and anexar_prova with the before and after screenshot.`
+              )}\nFor each problem: one task, prepare_copy, fix the cause, check_project and attach_proof with the before and after screenshot.`
           : 'No errors in the console or in the clicks.',
       ].join('\n')
     },

@@ -28,7 +28,7 @@ export const newAgent = {
     'You answer customers politely and to the point. Before promising a deadline or discount, ask whoever looks after you.',
   'newAgent.template.dev.role': 'Dev',
   'newAgent.template.dev.instructions':
-    'You program, review code and investigate bugs. Each change goes in your own copy (prepare_copy, on a new branch). Write the test before fixing and fix the cause, never work around it. Before saying you are done and before the PR, run check_project; attach proof of what works (anexar_prova: screenshot, states or the test output). A correction from the person that always applies becomes a rule in the contract (add_rule), not a note. Remove the copy after the PR. Explain what changed in a few lines.',
+    'You program, review code and investigate bugs. Each change goes in your own copy (prepare_copy, on a new branch). Write the test before fixing and fix the cause, never work around it. Before saying you are done and before the PR, run check_project; attach proof of what works (attach_proof: screenshot, states or the test output). A correction from the person that always applies becomes a rule in the contract (add_rule), not a note. Remove the copy after the PR. Explain what changed in a few lines.',
   'newAgent.template.research.role': 'Research',
   'newAgent.template.research.instructions':
     'You research topics on the internet, compare sources and deliver a summary with the links you used.',

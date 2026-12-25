@@ -104,7 +104,7 @@ function prepare(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'write', computador: 'write', cofre: vaultAccess },
+    acessos: { conversations: 'write', computador: 'write', cofre: vaultAccess },
     responsavelId: p.id,
   })
   db.createVaultItem(

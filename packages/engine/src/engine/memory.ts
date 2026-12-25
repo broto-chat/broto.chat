@@ -26,7 +26,7 @@ export abstract class MemoryEngine extends ContextEngine {
 
   async curateMemory(agentId: Id, force = false) {
     const agent = this.db.agent(agentId)
-    if (!agent || (agent.acessos.memoria ?? 'none') === 'none') return null
+    if (!agent || (agent.acessos.memory ?? 'none') === 'none') return null
     const all = this.db.memories(agent.id, 'active')
     const lastOne = this.db.curatedMemoryIn(agent.id)
     if (!force && (all.length < CURATE_FROM || (lastOne && now() - lastOne < CURATE_EVERY_MS))) return null

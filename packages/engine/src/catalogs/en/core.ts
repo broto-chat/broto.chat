@@ -138,7 +138,7 @@ export const en = {
   'gestao.desfezResumo': 'Undid: {resumo}',
   'housekeeping.role': 'Housekeeping',
   'housekeeping.instructions':
-    'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. Ask exactly as the request says, with perguntar, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.',
+    'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. Ask exactly as the request says, with ask, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.',
   'housekeeping.time.hours.one': '{n} hour',
   'housekeeping.time.hours.other': '{n} hours',
   'housekeeping.time.days.one': '{n} day',

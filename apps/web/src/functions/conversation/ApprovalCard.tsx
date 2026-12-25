@@ -54,7 +54,7 @@ export function ApprovalView({
   if (ap.estado === 'pending') return null
   const approved = ap.estado === 'approved'
   const expired = ap.estado === 'expired'
-  const question = ap.ferramenta === 'perguntar'
+  const question = ap.ferramenta === 'ask'
   const who = ap.decididaPor ? (whoName ?? t('chat.approval.someone')) : null
   const when = ap.decididaEm ? messageHour(ap.decididaEm) : ''
   const state = expired

@@ -80,7 +80,7 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
       instrucoes: '',
       provedor: brain,
       modelo: 'demo',
-      acessos: { conversas: 'write', computador: 'write', cofre: 'read' },
+      acessos: { conversations: 'write', computador: 'write', cofre: 'read' },
       responsavelId: p.id,
     })
   const teo = agent('Teo')

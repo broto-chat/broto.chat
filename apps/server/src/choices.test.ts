@@ -47,7 +47,7 @@ afterAll(() => {
 })
 
 test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per reply', async () => {
-  const f = FERRAMENTAS.find((x) => x.nome === 'oferecer_escolhas')
+  const f = FERRAMENTAS.find((x) => x.nome === 'offer_choices')
   if (!f) throw new Error('sem a ferramenta')
   const parts: Part[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa

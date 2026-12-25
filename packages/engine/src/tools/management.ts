@@ -537,7 +537,7 @@ export const managementTools: Tool[] = [
     nivel: 'write',
     categoria: 'agentes',
     descricao:
-      'Sends work to one or more agents without waiting for the answer: it becomes a task on the board, assigned and already started. To wait for the result and carry on from here, use chamar_agente.',
+      'Sends work to one or more agents without waiting for the answer: it becomes a task on the board, assigned and already started. To wait for the result and carry on from here, use call_agent.',
     parametros: obj(
       {
         agentes: { type: 'array', items: { type: 'string' }, description: 'agent names' },

@@ -79,7 +79,7 @@ function prepare(brain: 'claude-code' | 'codex', attempt: (call: Call, n: number
     instrucoes: '',
     provedor: brain,
     modelo: 'default',
-    acessos: { memoria: 'write' },
+    acessos: { memory: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

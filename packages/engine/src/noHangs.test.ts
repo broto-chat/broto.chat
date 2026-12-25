@@ -63,7 +63,7 @@ function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'w
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { commands: 'write', tarefas: 'write', memoria: 'write', ...accesses },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write', ...accesses },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -101,7 +101,7 @@ function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'w
 describe('a task waiting on someone does not loop back on its own', () => {
   test('the agent said it will come back later: a single session, task in progress and the return scheduled', async () => {
     const provider = script([
-      call('planejar', { itens: ['ler a api', 'abrir os PRs'] }),
+      call('plan', { itens: ['ler a api', 'abrir os PRs'] }),
       speech('Estou esperando o Enrick liberar o GitHub. Volto a olhar daqui a uma hora.'),
     ])
     const { db, w, motor, tarefa, naTarefa } = scene(provider)
@@ -139,7 +139,7 @@ describe('a task waiting on someone does not loop back on its own', () => {
   })
 
   test('came back on its own and did not advance: stops after one round, without landing in an empty review', async () => {
-    const provider = script([call('planejar', { itens: ['a', 'b'] }), speech('Sigo travado no mesmo ponto.')])
+    const provider = script([call('plan', { itens: ['a', 'b'] }), speech('Sigo travado no mesmo ponto.')])
     const { db, w, motor, tarefa, naTarefa } = scene(provider)
     const t = tarefa()
     naTarefa(t.id)
@@ -153,10 +153,10 @@ describe('a task waiting on someone does not loop back on its own', () => {
 
   test('whoever advances keeps coming back on their own until done', async () => {
     const provider = script([
-      call('planejar', { itens: ['a', 'b'] }),
-      call('marcar_item', { numero: 1, verificacao: 'rodei o teste e passou 3 de 3' }),
+      call('plan', { itens: ['a', 'b'] }),
+      call('check_item', { numero: 1, verificacao: 'rodei o teste e passou 3 de 3' }),
       speech('item 1 pronto'),
-      call('marcar_item', { numero: 2, verificacao: 'abri a tela e conferi o aviso' }),
+      call('check_item', { numero: 2, verificacao: 'abri a tela e conferi o aviso' }),
       speech('tudo pronto'),
     ])
     const { db, motor, tarefa, naTarefa } = scene(provider)
@@ -171,8 +171,8 @@ describe('a task waiting on someone does not loop back on its own', () => {
 describe('plan and proof by task number', () => {
   test('outside the task run, the proof goes to the task the agent said', async () => {
     const provider = script([
-      call('anexar_prova', { tarefa: 1, titulo: 'os testes passaram', saida: '810 passaram' }),
-      call('registrar_progresso', { tarefa: 1, texto: 'PRs abertos, falta a QA' }),
+      call('attach_proof', { tarefa: 1, titulo: 'os testes passaram', saida: '810 passaram' }),
+      call('log_progress', { tarefa: 1, texto: 'PRs abertos, falta a QA' }),
       speech('prova guardada'),
     ])
     const { db, w, motor, agente, conversa, tarefa } = scene(provider)
@@ -192,7 +192,7 @@ describe('plan and proof by task number', () => {
   })
 
   test('without a number and outside the task, the error says how to send it', async () => {
-    const provider = script([call('anexar_prova', { titulo: 'x', saida: 'y' }), speech('fim')])
+    const provider = script([call('attach_proof', { titulo: 'x', saida: 'y' }), speech('fim')])
     const { db, w, motor, agente, conversa } = scene(provider)
     motor.enqueue(
       db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'prova' }),

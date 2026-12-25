@@ -639,7 +639,7 @@ export function readiness(
       motivos: [`in this project ${LEVEL_NAMES[level]} (level ${level}): the person is who merges`],
     }
   if (!contract.portoes.length) reasons.push('the contract has no gates')
-  if (level === 2 && !hasProof) reasons.push('level 2 requires a proof attached to the task (anexar_prova)')
+  if (level === 2 && !hasProof) reasons.push('level 2 requires a proof attached to the task (attach_proof)')
   if (health.entregas < READINESS.minEntregas)
     reasons.push(
       `only ${health.entregas} deliveries in the last 30 days; the loop needs ${READINESS.minEntregas} to prove itself`,

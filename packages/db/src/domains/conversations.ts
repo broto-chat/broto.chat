@@ -4,6 +4,7 @@ import {
   type ChannelException,
   type Conversation,
   type ConversationReductions,
+  englishText,
   type Id,
   type Message,
   type Participant,
@@ -13,6 +14,9 @@ import {
 } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, or, s, toConversation, toMessage, toWatcher } from '../lines'
+
+const englishAccessOrNull = (v: string | null) =>
+  (v === null ? null : englishText('conversation_scope.previous', v)) as Access | null
 
 export class Conversations extends BaseDatabase {
   createConversation(
@@ -203,7 +207,11 @@ export class Conversations extends BaseDatabase {
         conversationId,
         agentId,
       )
-      return validReductions(Object.fromEntries(lines.map((l) => [s(l.group_name), s(l.access)])))
+      return validReductions(
+        Object.fromEntries(
+          lines.map((l) => [s(l.group_name), englishText('conversation_scope.access', s(l.access))]),
+        ),
+      )
     } catch {
       return null
     }
@@ -222,8 +230,8 @@ export class Conversations extends BaseDatabase {
     )
     if (!l) return null
     return {
-      acesso: s(l.access) as Access,
-      anterior: or(l.previous) as Access | null,
+      acesso: englishText('conversation_scope.access', s(l.access)) as Access,
+      anterior: englishAccessOrNull(or(l.previous)),
       pessoaId: or(l.person_id),
       criadoEm: n(l.created_at),
     }

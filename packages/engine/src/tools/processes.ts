@@ -113,7 +113,7 @@ export const processesTools: Tool[] = [
   {
     nome: 'explorar_app',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Uses the app the way a person would and reports what breaks: opens each function in the function map in a headless Chrome, takes screenshots (light and dark, desktop and mobile), ' +
       'clicks whatever can be clicked (never what deletes, pays, sends or signs out) and collects the console errors. Reads from broto.json the address of the proofs, how to build and how to start the app. ' +
@@ -229,7 +229,7 @@ export const processesTools: Tool[] = [
   {
     nome: 'processo_iniciar',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Starts a command that keeps running in the background on your computer: development server ' +
       '(npm run dev), long build or tests, a big download. Returns right away with the id; read the output with ' +
@@ -344,7 +344,7 @@ export const processesTools: Tool[] = [
   {
     nome: 'processo_ver',
     grupo: 'comandos',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Shows the state of a background process (running, finished, stopped), the exit code, the ports ' +
       'it announced and the last lines of the output. Without an id, lists your processes.',
@@ -392,7 +392,7 @@ export const processesTools: Tool[] = [
   {
     nome: 'processo_parar',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Stops one of your background processes, with everything it opened.',
     parametros: obj({ id: str('the process id') }, ['id']),
     risco: () => 'low',

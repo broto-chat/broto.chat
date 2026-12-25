@@ -36,7 +36,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'ver_time',
     grupo: 'gestao',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Shows the whole team: agents (role, sector, brain, autonomy, state, who looks after them), sectors, main workspace settings and open proposals. Start here before changing anything.',
@@ -74,7 +74,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'ver_agente',
     grupo: 'gestao',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Shows the complete configuration of an agent: instructions, brain, access, autonomy, routines and recent work.',
@@ -110,7 +110,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'historico_de_mudancas',
     grupo: 'gestao',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Lists the latest configuration changes (by people and by agents), for one agent or the whole team.',
@@ -135,7 +135,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'criar_agente',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao: `Creates an agent on the team. ${TEXT_FIELDS} Write clear instructions: role, what it does on its own, what it never does, how it answers.`,
     parametros: obj(
@@ -155,7 +155,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'alterar_agente',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao: `Changes the configuration of an agent (it can be yourself). ${TEXT_FIELDS} Read first with ver_agente: instructions go whole, not only the new snippet.`,
     parametros: obj(
@@ -185,7 +185,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'alterar_ajustes',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao:
       'Changes workspace settings: autonomia ({modo, teto, regras}), linguagem (simples or tecnica), tetoMensal (US$ or null), visibilidade (tudo, setores, proprio) and fuso.',
@@ -210,7 +210,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'agendar_rotina_para',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao:
       'Creates a scheduled routine for another agent: it carries out the instruction at the set time (5-field cron, in the workspace time zone).',
@@ -241,7 +241,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'ver_acessos',
     grupo: 'gestao',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Shows who can do what: people (role, team roles, sectors, what they see), team roles and their permissions, open invites, vault items (name, who uses it, expiry; never the value), connected apps and machines.',
@@ -461,7 +461,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'propor_time',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao: `Assembles a ready-made team in a single proposal (sector and agents with name, role, instructions and access), for a person to apply or decline. Templates: ${TEAM_MODELS.map((m) => `${m.id} (${m.membros.map((x) => `${x.nome}, ${x.funcao}`).join('; ')})`).join(' | ')}. Whoever already exists is left out. For a different team, use propor_mudancas.`,
     parametros: obj(
@@ -500,7 +500,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'propor_mudancas',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Proposes a set of changes for a person to apply or decline all at once (nothing changes before that). Use it for reorganizations, big changes, or when the requester cannot apply them. Each item: {tipo, dados: {...}} plus the reference to the target by name (agente, pessoa, cargo, setor, item, app or maquina). Types: criar_agente, alterar_agente, alterar_ajustes, criar_rotina, convidar_pessoa (dados: email, cargo), alterar_pessoa (pessoa; dados: papel, cargos, setores, escopo), remover_pessoa, criar_cargo, alterar_cargo, apagar_cargo, criar_setor, alterar_setor, apagar_setor, alterar_cofre, apagar_cofre, alterar_conexao (app; dados: nome, ligada), apagar_conexao, alterar_maquina (dados: nome), apagar_maquina, criar_canal (dados: nome, tema, entram), alterar_canal (canal; dados: nome, tema, entram, saem), apagar_canal (canal). Deleting a channel, vault item, app or machine only goes through here.',
@@ -534,7 +534,7 @@ export const managementTools: Tool[] = [
   {
     nome: 'mandar_fazer',
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Sends work to one or more agents without waiting for the answer: it becomes a task on the board, assigned and already started. To wait for the result and carry on from here, use chamar_agente.',

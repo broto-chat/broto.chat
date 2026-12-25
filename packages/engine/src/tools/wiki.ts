@@ -35,7 +35,7 @@ export const wikiTools: Tool[] = [
   {
     nome: 'buscar_cerebro',
     grupo: 'wiki',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Searches the team brain (rules, processes, decisions, how-tos). Returns the most relevant notes with the summary and a snippet. Search before asking something the team may have recorded.',
     parametros: obj(
@@ -71,7 +71,7 @@ export const wikiTools: Tool[] = [
   {
     nome: 'ler_nota',
     grupo: 'wiki',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Reads a brain note. With secao, returns only that part (cheaper). A long note comes with the section outline so you can ask for the one you need.',
     parametros: obj(
@@ -116,7 +116,7 @@ export const wikiTools: Tool[] = [
   {
     nome: 'escrever_nota',
     grupo: 'wiki',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Records in the brain something worth sharing with the team: a rule, a process, a decision, a solved problem. Use the right type and its sections; the summary is one line. To change a note, read it first and send the whole new body. Never write passwords, keys, documents or personal data.',
     parametros: obj(

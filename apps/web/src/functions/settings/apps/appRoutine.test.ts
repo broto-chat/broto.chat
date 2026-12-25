@@ -13,7 +13,7 @@ test('only agents with access to the app, the main one last', () => {
   const a = (id: string, access: string | null, archived = false) =>
     ({ id, arquivado: archived, acessos: access ? { 'app:c1': access } : {} }) as unknown as Agent
   const r = whoDoes(
-    [a('seiva', 'ler'), a('rui', 'escrever'), a('ana', null), a('velho', 'ler', true)],
+    [a('seiva', 'read'), a('rui', 'write'), a('ana', null), a('velho', 'read', true)],
     { id: 'c1' },
     'seiva',
   )

@@ -62,7 +62,7 @@ function scene(language: WorkspaceLanguage, tool?: Call) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever', gestao: 'escrever' },
+    acessos: { comandos: 'write', gestao: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

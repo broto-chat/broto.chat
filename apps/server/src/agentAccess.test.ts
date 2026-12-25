@@ -59,11 +59,11 @@ test('only who changes the team settings grants management access to an agent', 
   })
   const base = `/api/w/${ws}/agents`
   const fields = { funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
-  const managing = { acessos: { gestao: 'escrever' } }
+  const managing = { acessos: { gestao: 'write' } }
 
   expect((await bia('POST', base, { ...fields, ...managing, nome: 'Duda' })).status).toBe(403)
 
-  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'nenhum' } })
+  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'none' } })
   expect(own.status).toBe(201)
   const mine = `${base}/${own.dados.agente.id}`
   expect((await bia('PATCH', mine, managing)).status).toBe(403)
@@ -78,8 +78,8 @@ test('only who changes the team settings grants management access to an agent', 
 
   const changesOfMine = async (): Promise<Json[]> =>
     (await ana('GET', `/api/w/${ws}/changes?alvo=${own.dados.agente.id}`)).dados
-  await ana('PATCH', mine, { acessos: { gestao: 'nenhum' } })
-  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'nenhum')
+  await ana('PATCH', mine, { acessos: { gestao: 'none' } })
+  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'none')
   expect((await bia('POST', `/api/w/${ws}/changes/${removal.id}/undo`)).status).toBe(403)
 
   await ana('PATCH', `/api/w/${ws}`, { ajustes: { principalId: own.dados.agente.id } })
@@ -120,7 +120,7 @@ test('the prompt of an agent with management access only changes with the team s
   const change = (await eva('GET', `/api/w/${ws}/changes?alvo=${rex.id}`)).dados.find(
     (m: Json) => m.depois.instrucoes === 'b',
   )
-  await eva('PATCH', path, { acessos: { gestao: 'escrever' } })
+  await eva('PATCH', path, { acessos: { gestao: 'write' } })
 
   expect((await leo('PATCH', path, { instrucoes: 'c' })).status).toBe(403)
   expect((await leo('PATCH', path, { funcao: 'Outra' })).status).toBe(403)

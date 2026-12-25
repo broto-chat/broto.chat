@@ -86,13 +86,24 @@ test('every mapped column is a real text column and the map is a bijection', () 
       for (const old of Object.keys(column.values)) expect(fresh, key).not.toContain(old)
       expect(Object.keys(columnValues(column, 'volta')).sort()).toEqual([...fresh].sort())
     }
+    for (const key of Object.keys(group.json ?? {})) {
+      const [table, columnName] = key.split('.') as [string, string]
+      const info = (sql.query(`PRAGMA table_info(${table})`).all() as Info[]).find(
+        (c) => c.name === columnName,
+      )
+      expect(info?.type, key).toBe('TEXT')
+    }
   }
 })
 
 test('the runtime table of renamed values equals the migrated groups of the map', () => {
   const ofMap: Record<string, Record<string, string>> = {}
   for (const g of MIGRATED_GROUPS)
-    for (const [key, column] of Object.entries(VALUE_GROUPS[g]?.columns ?? {})) ofMap[key] = column.values
+    for (const [key, column] of Object.entries({
+      ...VALUE_GROUPS[g]?.columns,
+      ...VALUE_GROUPS[g]?.json,
+    }))
+      ofMap[key] = column.values
   expect(RENAMED_VALUES).toEqual(ofMap as typeof RENAMED_VALUES)
   expect(mapa.groups).toBe(VALUE_GROUPS as typeof mapa.groups)
 })
@@ -251,4 +262,48 @@ test('an agent saved with the effort in Portuguese after the migration is read i
     expect(db.agent(a.id)?.esforco).toBe(read as 'low')
     expect(db.agents(w.id)[0]?.esforco).toBe(read as 'low')
   }
+})
+
+test('the access levels of uses, conversation scopes and the agent JSON go up and come back', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  sql.exec(`
+    INSERT INTO conversations (id, workspace_id, type, name, created_at) VALUES ('c1', 'w1', 'canal', 'g', 1);
+    INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, created_at) VALUES
+      ('c1', 'a1', 'arquivos', 'ler', 'escrever', 1),
+      ('c1', 'a1', 'web', 'nenhum', NULL, 1);
+    INSERT INTO connections (id, workspace_id, app, name, slug, transport, url, authentication, state, created_at, updated_at) VALUES ('k1', 'w1', 'github', 'x', 'x', 'http', 'u', 'nenhuma', 'ligada', 1, 1);
+    INSERT INTO connection_uses (id, workspace_id, connection_id, tool, title, agent_id, run_id, level, ok, duration_ms, at) VALUES
+      ('u1', 'w1', 'k1', 't', 't', 'a1', 'r', 'ler', 1, 1, 1),
+      ('u2', 'w1', 'k1', 't', 't', 'a1', 'r', 'escrever', 1, 1, 2);
+  `)
+  const set = (access: string) => sql.query("UPDATE agents SET access = ? WHERE id = 'a1'").run(access)
+  const read = () => ({
+    agent: sql.query("SELECT access FROM agents WHERE id = 'a1'").get(),
+    scope: sql.query('SELECT group_name, access, previous FROM conversation_scope ORDER BY group_name').all(),
+    uses: sql.query('SELECT id, level FROM connection_uses ORDER BY id').all(),
+  })
+  set('{"arquivos":"escrever","web":"ler","cofre":"nenhum","app:k1":"escrever"}')
+  const before = read()
+  for (const m of ida()) sql.exec(m)
+  expect(read()).toEqual({
+    agent: { access: '{"arquivos":"write","web":"read","cofre":"none","app:k1":"write"}' },
+    scope: [
+      { group_name: 'arquivos', access: 'read', previous: 'write' },
+      { group_name: 'web', access: 'none', previous: null },
+    ],
+    uses: [
+      { id: 'u1', level: 'read' },
+      { id: 'u2', level: 'write' },
+    ],
+  })
+  for (const m of rollback()) sql.exec(m)
+  expect(read()).toEqual(before)
+  for (const m of ida()) sql.exec(m)
+  set('{}')
+  sql.exec(valueMigration('access', 'ida'))
+  expect(read().agent).toEqual({ access: '{}' })
+  set('not json')
+  sql.exec(valueMigration('access', 'ida'))
+  expect(read().agent).toEqual({ access: 'not json' })
 })

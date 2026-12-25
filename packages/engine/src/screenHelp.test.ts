@@ -63,7 +63,7 @@ function prepare(calls: Call[], teamWithMachine = true) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'escrever', computador: 'escrever' },
+    acessos: { conversas: 'write', computador: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, teo)

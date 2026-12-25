@@ -308,7 +308,7 @@ describe('bringing a team from another manager', () => {
           funcao: 'Revisa PRs',
           instrucoes: 'Revise.',
           habilidades: [],
-          acessos: { comandos: 'nenhum', arquivos: 'ler', web: 'nenhum', gestao: 'escrever' },
+          acessos: { comandos: 'none', arquivos: 'read', web: 'none', gestao: 'write' },
           modelo: 'opus',
         },
       ],
@@ -324,8 +324,8 @@ describe('bringing a team from another manager', () => {
     })
     expect(r.status).toBe(200)
     const reviewer = database.agentByName(ws, 'Revisor')
-    expect(reviewer?.acessos).toMatchObject({ comandos: 'nenhum', arquivos: 'ler', web: 'nenhum' })
-    expect(reviewer?.acessos.gestao).not.toBe('escrever')
+    expect(reviewer?.acessos).toMatchObject({ comandos: 'none', arquivos: 'read', web: 'none' })
+    expect(reviewer?.acessos.gestao).not.toBe('write')
     expect(reviewer?.modelo).toBe('opus')
   })
 

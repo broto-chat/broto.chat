@@ -209,7 +209,7 @@ export function connectionsRoutes({
     if (b.cabecalhos?.length) connection = await saveHeaders(connection, b.cabecalhos)
     for (const a of db.agents(ws.id)) {
       if (b.agentes && !b.agentes.includes(a.id)) continue
-      const level = a.id === ws.ajustes.principalId ? 'escrever' : 'ler'
+      const level = a.id === ws.ajustes.principalId ? 'write' : 'read'
       const fresh = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(connection.id)]: level } })
       if (fresh) avisa(ws.id, { tipo: 'agente', agente: fresh })
     }

@@ -16,7 +16,7 @@ const action = (d: Partial<Action> = {}): Action => ({
   ferramenta: 'rodar_comando',
   categoria: 'comandos',
   risco: 'medium',
-  nivel: 'escrever',
+  nivel: 'write',
   ...d,
 })
 const layers = (d: Partial<AutonomyLayers> = {}): AutonomyLayers => ({
@@ -36,12 +36,12 @@ test('category: name weighs more than the group', () => {
 })
 
 test('modes: from supervised to autonomous', () => {
-  const read = action({ nivel: 'ler', risco: 'low', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
+  const read = action({ nivel: 'read', risco: 'low', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
   const write = action({ risco: 'low', categoria: 'arquivos', ferramenta: 'escrever_arquivo' })
   const ws = (mode: 'tudo' | 'escrita' | 'arriscado' | 'autonomo') =>
     layers({ workspace: { ...DEFAULT_WORKSPACE_POLICY, modo: mode, regras: [] } })
   expect(decide(read, ws('tudo')).decisao).toBe('permitir')
-  expect(decide(action({ nivel: 'ler', categoria: 'internet' }), ws('tudo')).decisao).toBe('perguntar')
+  expect(decide(action({ nivel: 'read', categoria: 'internet' }), ws('tudo')).decisao).toBe('perguntar')
   expect(decide(write, ws('escrita')).decisao).toBe('perguntar')
   expect(decide(write, ws('arriscado')).decisao).toBe('permitir')
   expect(decide(action(), ws('arriscado')).decisao).toBe('perguntar')

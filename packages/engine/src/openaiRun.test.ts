@@ -53,7 +53,7 @@ test('an agent on an OpenAI account runs a tool and answers', async () => {
     instrucoes: '',
     provedor: 'openai',
     modelo: 'gpt-6.2-sol',
-    acessos: { arquivos: 'escrever' },
+    acessos: { arquivos: 'write' },
     responsavelId: person.id,
   })
   const conversation = engine.direct(workspace.id, person.id, agent)

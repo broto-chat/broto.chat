@@ -1,19 +1,19 @@
 import type { Id } from './id'
 import { withTexts } from './lazyTexts'
 
-export type Access = 'nenhum' | 'ler' | 'escrever'
+export type Access = 'none' | 'read' | 'write'
 
 const GROUP_DEFAULT: [string, Access][] = [
-  ['arquivos', 'escrever'],
-  ['comandos', 'nenhum'],
-  ['web', 'ler'],
-  ['tarefas', 'escrever'],
-  ['memoria', 'escrever'],
-  ['computador', 'escrever'],
-  ['cofre', 'ler'],
-  ['wiki', 'escrever'],
-  ['conversas', 'escrever'],
-  ['gestao', 'nenhum'],
+  ['arquivos', 'write'],
+  ['comandos', 'none'],
+  ['web', 'read'],
+  ['tarefas', 'write'],
+  ['memoria', 'write'],
+  ['computador', 'write'],
+  ['cofre', 'read'],
+  ['wiki', 'write'],
+  ['conversas', 'write'],
+  ['gestao', 'none'],
 ]
 
 export const TOOL_GROUPS: { id: string; nome: string; descricao: string; padrao: Access }[] =
@@ -37,8 +37,8 @@ export function effectiveAccess(
 ): Access {
   const defined = agent.acessos[group]
   if (defined) return defined
-  if (group === 'gestao') return agent.id === mainId ? 'escrever' : 'nenhum'
-  return TOOL_GROUPS.find((g) => g.id === group)?.padrao ?? 'nenhum'
+  if (group === 'gestao') return agent.id === mainId ? 'write' : 'none'
+  return TOOL_GROUPS.find((g) => g.id === group)?.padrao ?? 'none'
 }
 
 export function raisesManagement(
@@ -47,7 +47,7 @@ export function raisesManagement(
   mainId: Id | null,
 ): boolean {
   const level = effectiveAccess({ id: agent.id, acessos: next }, 'gestao', mainId)
-  return level !== 'nenhum' && level !== effectiveAccess(agent, 'gestao', mainId)
+  return level !== 'none' && level !== effectiveAccess(agent, 'gestao', mainId)
 }
 
 export function editsManagerPrompt(
@@ -55,6 +55,6 @@ export function editsManagerPrompt(
   next: { funcao?: string; instrucoes?: string },
   mainId: Id | null,
 ): boolean {
-  if (effectiveAccess(agent, 'gestao', mainId) === 'nenhum') return false
+  if (effectiveAccess(agent, 'gestao', mainId) === 'none') return false
   return (['funcao', 'instrucoes'] as const).some((k) => next[k] !== undefined && next[k] !== agent[k])
 }

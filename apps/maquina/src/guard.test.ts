@@ -1,0 +1,192 @@
+import { beforeAll, describe, expect, test } from 'bun:test'
+import { mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { runWithLimits } from '@broto/types/command'
+import { ProcessManager } from '@broto/types/processes'
+import { temporaryFolder } from '@broto/types/temporary'
+import type { FileOrder } from './files'
+import { Guard, guardFor } from './guard'
+import type { PortraitResult } from './portraits'
+
+const secret = 'fake-secret-only-for-this-test'
+
+describe('without the guard path or outside macOS', () => {
+  test('nothing changes', () => {
+    expect(guardFor({}, '/tmp/x', 'darwin')).toBeNull()
+    expect(guardFor({ BROTO_GUARD: '/tmp/x' }, '/tmp/x', 'linux')).toBeNull()
+  })
+})
+
+describe.skipIf(process.platform !== 'darwin')('agent commands on this computer', () => {
+  let base = ''
+  let data = ''
+  let raiz = ''
+  let home = ''
+  let app = ''
+  let folder = ''
+  let guard: Guard
+
+  beforeAll(() => {
+    base = realpathSync(temporaryFolder('broto-guard-'))
+    data = join(base, 'support', 'data')
+    raiz = join(data, 'computador')
+    home = join(base, 'home')
+    app = join(base, 'app')
+    folder = join(raiz, 'agentes', 'a')
+    for (const dir of [folder, home, app, join(raiz, 'retratos')]) mkdirSync(dir, { recursive: true })
+    writeFileSync(join(data, 'secret'), secret)
+    guard = new Guard({ raiz, private: data })
+  })
+
+  const run = async (command: string) => {
+    const r = await runWithLimits(
+      guard.wrap(['bash', '-c', command]),
+      { cwd: folder, env: { PATH: '/usr/bin:/bin' } },
+      { segundos: 20, maxSaidaKb: 64 },
+    )
+    return r
+  }
+
+  test('cannot read the secret, directly, through a link or from a child process', async () => {
+    symlinkSync(join(data, 'secret'), join(folder, 'link'))
+    for (const command of [
+      `cat ${join(data, 'secret')}`,
+      'cat link',
+      'cat ../../../secret',
+      `sh -c 'cat ${join(data, 'secret')}'`,
+      `cp ${join(data, 'secret')} copy && cat copy`,
+      `ln ${join(data, 'secret')} hard && cat hard`,
+      `mv ${join(base, 'support')} ${join(base, 'moved')} && cat ${join(base, 'moved', 'data', 'secret')}`,
+    ]) {
+      const r = await run(command)
+      expect(r.codigo).not.toBe(0)
+      expect(r.saida).not.toContain(secret)
+    }
+  })
+
+  test('writes only inside the agents and shared folders', async () => {
+    const outside = Bun.spawn(['sleep', '30'])
+    try {
+      for (const command of [
+        `echo x > ${join(data, 'secret')}`,
+        `echo x > ${join(raiz, 'retratos', 'config')}`,
+        `echo x > ${join(raiz, 'estado', 'baixados', 'x')}`,
+        `echo x > ${join(app, 'main.js')}`,
+        `echo x > ${join(home, '.zshrc')}`,
+        `echo x > ${join(base, 'anywhere')}`,
+        `echo x > /private/tmp/broto-guard-outside-${process.pid}`,
+        `mv ${folder} ${folder}-moved`,
+        `ln -s ${data} ${join(raiz, 'agentes', 'planted')}`,
+        `mv ${join(raiz, 'compartilhada')} ${join(raiz, 'agentes', 'a', 'c')}`,
+        `kill ${outside.pid}`,
+      ])
+        expect([command, (await run(command)).codigo]).not.toEqual([command, 0])
+      expect(outside.killed).toBe(false)
+      expect(readFileSync(join(data, 'secret'), 'utf8')).toBe(secret)
+    } finally {
+      outside.kill()
+    }
+  })
+
+  test('cannot change the preferences of this Mac', async () => {
+    const domain = `chat.broto.guard-test-${process.pid}`
+    try {
+      const r = await run(`/usr/bin/defaults write ${domain} key value`)
+      expect(r.codigo).not.toBe(0)
+      expect(Bun.spawnSync(['/usr/bin/defaults', 'read', domain, 'key']).exitCode).not.toBe(0)
+    } finally {
+      Bun.spawnSync(['/usr/bin/defaults', 'delete', domain])
+    }
+  })
+
+  test('local sockets are reachable only inside the work folders', async () => {
+    const outer = temporaryFolder('broto-s-')
+    const near = new Guard({ raiz: join(outer, 'r'), private: data })
+    const inside = join(outer, 'r', 'compartilhada')
+    const listen =
+      "require('node:net').createServer((c) => c.end('hello')).listen('s', () => console.log('up'))"
+    const servers = [inside, outer].map((cwd) =>
+      Bun.spawn([process.execPath, '-e', listen], { cwd, stdout: 'pipe' }),
+    )
+    const connect = (cwd: string) =>
+      runWithLimits(near.wrap(['/usr/bin/nc', '-U', 's']), { cwd, env: {} }, { segundos: 10, maxSaidaKb: 16 })
+    try {
+      await Promise.all(servers.map((server) => server.stdout.getReader().read()))
+      expect((await connect(outer)).saida).not.toContain('hello')
+      expect((await connect(inside)).saida).toContain('hello')
+    } finally {
+      for (const server of servers) server.kill()
+    }
+  }, 30_000)
+
+  const finished = async (processes: ProcessManager, id: string) => {
+    let seen = processes.sees('a', folder, id)
+    for (let i = 0; i < 100 && seen.estado === 'rodando'; i++) {
+      await Bun.sleep(100)
+      seen = processes.sees('a', folder, id)
+    }
+    return seen
+  }
+
+  const manager = () => new ProcessManager({ wrap: guard.wrap, records: () => guard.state('processos', 'a') })
+
+  test('background processes are refused too and their records are out of reach', async () => {
+    const processes = manager()
+    const p = processes.start({ agente: 'a', pasta: folder, comando: `cat ${join(data, 'secret')}` })
+    const seen = await finished(processes, p.id)
+    expect(seen.codigo).not.toBe(0)
+    expect(seen.saida).not.toContain(secret)
+    const log = join(guard.state('processos', 'a'), `${p.id}.log`)
+    expect((await run(`ln -sf ${join(data, 'secret')} '${log}'`)).codigo).not.toBe(0)
+    const echo = processes.start({ agente: 'a', pasta: folder, comando: 'echo to-stderr >/dev/stderr' })
+    expect((await finished(processes, echo.id)).saida).toContain('to-stderr')
+  })
+
+  const tool = (order: FileOrder) => guard.run<unknown>({ kind: 'file', folder, order })
+
+  test('file tools run isolated, also through links', async () => {
+    symlinkSync(data, join(folder, 'dir'))
+    for (const order of [
+      { acao: 'ler', caminho: 'link' },
+      { acao: 'ler', caminho: 'dir/secret' },
+      { acao: 'escrever', caminho: 'link', base64: 'eA==' },
+      { acao: 'escrever', caminho: 'dir/secret', base64: 'eA==' },
+      { acao: 'listar', caminho: 'dir' },
+    ] as FileOrder[])
+      await expect(tool(order)).rejects.toThrow()
+    const found = await tool({ acao: 'buscar', caminho: 'dir', padrao: secret }).catch(() => null)
+    expect(JSON.stringify(found)).not.toContain(`"texto"`)
+    const names = await tool({ acao: 'achar', caminho: 'dir', padrao: '**/*' }).catch(() => null)
+    expect(JSON.stringify(names)).not.toContain('secret')
+    expect(readFileSync(join(data, 'secret'), 'utf8')).toBe(secret)
+    await tool({ acao: 'escrever', caminho: 'n/f', base64: 'b2s=' })
+    expect(await tool({ acao: 'ler', caminho: 'n/f' })).toEqual({ base64: 'b2s=', tamanho: 2 })
+  }, 120_000)
+
+  test('snapshots are taken and rolled back inside the sandbox', async () => {
+    const work = join(raiz, 'agentes', 'p')
+    mkdirSync(work, { recursive: true })
+    writeFileSync(join(work, 'f'), 'one')
+    const base = { kind: 'portraits', root: raiz, agent: 'p', folder: work } as const
+    const writes = { writes: [guard.portraitsFolder()] }
+    const taken = await guard.run<PortraitResult>({ ...base, action: 'take' }, writes)
+    if (!taken.ok) throw new Error(taken.motivo)
+    writeFileSync(join(work, 'f'), 'two')
+    await guard.run({ ...base, action: 'rollback', id: taken.id, inRun: false }, writes)
+    expect(readFileSync(join(work, 'f'), 'utf8')).toBe('one')
+  }, 120_000)
+
+  test('refuses a replaced agent folder and local addresses', () => {
+    symlinkSync(data, join(raiz, 'agentes', 'b'))
+    expect(() => guard.agentFolder(join(raiz, 'agentes', 'b'))).toThrow()
+    expect(() => guard.agentFolder(folder)).not.toThrow()
+    for (const url of [`file://${data}/secret`, join(data, 'secret'), '--no-sandbox', 'view-source:file:///'])
+      expect(() => guard.address(url)).toThrow()
+    expect(() => guard.address('https://example.com')).not.toThrow()
+  })
+
+  test('without the sandbox the command does not run', () => {
+    const none = new Guard({ raiz, private: data, sandbox: join(base, 'missing') })
+    expect(() => none.wrap(['true'])).toThrow()
+  })
+})

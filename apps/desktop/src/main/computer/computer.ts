@@ -7,7 +7,7 @@ import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPreferences } from 'electron'
 import { type AppMachine, config, decrypt, moveTokensOutOfVault, save } from '../config/config'
 import { tr } from '../i18n'
-import { clearOrphans, note, program, take, terminalPath } from '../server/localServer'
+import { clearOrphans, guardEnvironment, note, program, take, terminalPath } from '../server/localServer'
 
 export type PermissionState = 'sim' | 'nao' | 'talvez'
 
@@ -247,6 +247,7 @@ export async function enableConnector(m: AppMachine) {
   const { env, input } = moveSecretsToStdin({
     ...process.env,
     PATH: await terminalPath(),
+    ...guardEnvironment(),
     BROTO_TOKEN: decrypt(m.token),
   })
   const p = spawn(cmd, [...base, '--servidor', m.servidor, '--raiz', root, '--computador'], {

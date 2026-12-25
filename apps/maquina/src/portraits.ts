@@ -24,7 +24,7 @@ export const DEFAULT_LIMITS: PortraitLimits = {
   maxBytesDaPasta: 500 * 1024 * 1024,
 }
 
-const OUTSIDE = new Set(['.navegador', 'node_modules'])
+const OUTSIDE = new Set(['.navegador', 'node_modules', '.tmp', '.cache', '.npm'])
 
 export type Portrait = { id: string; criado: number }
 export type PortraitResult = { ok: true; id: string; foraGrandes: string[] } | { ok: false; motivo: string }
@@ -78,6 +78,7 @@ export class Portraits {
           GIT_COMMITTER_NAME: 'retrato',
           GIT_COMMITTER_EMAIL: 'retrato@local',
           GIT_CONFIG_NOSYSTEM: '1',
+          GIT_CONFIG_GLOBAL: '/dev/null',
         },
       },
     )
@@ -121,7 +122,7 @@ export class Portraits {
 
   private outsideRules(agent: string, large: string[]) {
     const esc = (s: string) => `/${s.replace(/([\\*?[\]!#])/g, '\\$1')}`
-    const lines = ['.navegador/', 'node_modules/', ...large.map(esc)]
+    const lines = [...[...OUTSIDE].map((name) => `${name}/`), ...large.map(esc)]
     mkdirSync(join(this.repo(agent), 'info'), { recursive: true })
     writeFileSync(join(this.repo(agent), 'info', 'exclude'), `${lines.join('\n')}\n`)
   }

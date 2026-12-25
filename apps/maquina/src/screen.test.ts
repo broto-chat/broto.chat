@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { viewOnlyFilter, xtigervncArgs } from './screen'
+import type { Guard } from './guard'
+import { resources, viewOnlyFilter, xtigervncArgs } from './screen'
 
 const after = (args: string[], option: string) => args[args.indexOf(option) + 1]
 
@@ -11,6 +12,14 @@ describe('agent VNC', () => {
     expect(after(a, '-nolisten')).toBe('tcp')
     expect(after(a, '-rfbunixpath')).toBe('/raiz/telas/lia.sock')
     expect(after(a, '-rfbunixmode')).toBe('0600')
+  })
+})
+
+describe('screen with isolation on', () => {
+  test('the work area is never started outside the sandbox', () => {
+    const everything = () => true
+    expect(resources(null, everything).tela).toBe(true)
+    expect(resources({} as Guard, everything).tela).toBe(false)
   })
 })
 

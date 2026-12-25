@@ -3,6 +3,7 @@ import type { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
+import type { Guard } from './guard'
 import { t } from './i18n'
 import { networkFilter } from './networkFilter'
 import { type Browser, inPage, launchBrowser, type PageAction } from './page'
@@ -21,7 +22,7 @@ const only = process.platform
 export const computerHas = (prog: string) =>
   only === 'win32'
     ? spawnSync(['where', prog]).exitCode === 0
-    : spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
+    : spawnSync(['/bin/sh', '-c', `command -v ${prog}`]).exitCode === 0
 
 export function computerResources() {
   const browser = findBrowser()
@@ -65,7 +66,7 @@ const exec = (cmd: string[], input?: string) => {
   return p.stdout.toString()
 }
 
-const jxa = (script: string) => exec(['osascript', '-l', 'JavaScript', '-e', script])
+const jxa = (script: string) => exec(['/usr/bin/osascript', '-l', 'JavaScript', '-e', script])
 
 const macPermission = () => t('mac.accessibility')
 
@@ -167,10 +168,10 @@ const mac = {
   foto() {
     const file = join(tmpdir(), `broto-tela-${process.pid}.png`)
     rmSync(file, { force: true })
-    exec(['screencapture', '-x', '-C', '-t', 'png', file])
+    exec(['/usr/sbin/screencapture', '-x', '-C', '-t', 'png', file])
     if (!existsSync(file)) throw new Error(t('mac.screenRecording'))
     const tam = mac.tamanho()
-    spawnSync(['sips', '-z', String(tam.altura), String(tam.largura), file])
+    spawnSync(['/usr/bin/sips', '-z', String(tam.altura), String(tam.largura), file])
     const png = readFileSync(file).toString('base64')
     rmSync(file, { force: true })
     return { png, ...tam }
@@ -223,11 +224,11 @@ const mac = {
     mac.eventos(l)
   },
   texto(t: string) {
-    const before = spawnSync(['pbpaste']).stdout.toString()
-    exec(['pbcopy'], t)
+    const before = spawnSync(['/usr/bin/pbpaste']).stdout.toString()
+    exec(['/usr/bin/pbcopy'], t)
     mac.teclas(['cmd+v'])
     Bun.sleepSync(150)
-    exec(['pbcopy'], before)
+    exec(['/usr/bin/pbcopy'], before)
   },
 }
 
@@ -365,6 +366,7 @@ export class Computer {
   constructor(
     private raiz: string,
     private avisaQuemUsa: (agent: string, action: string) => void = () => {},
+    private guard: Guard | null = null,
   ) {}
 
   private time<T>(agent: string, action: string, f: () => T | Promise<T>): Promise<T> {
@@ -415,7 +417,7 @@ export class Computer {
     return this.time(agent, `abriu ${url}`, async () => {
       const bin = findBrowser()
       if (!bin) throw new Error(t('browser.noChrome'))
-      const profile = join(this.pasta(agent), '.navegador')
+      const profile = this.guard?.state('perfis', agent) ?? join(this.pasta(agent), '.navegador')
       const args = [`--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', url]
       const open = this.navegadores.get(agent)
       if (open?.aberto) {

@@ -39,3 +39,10 @@ still send the old words.
 
 - The agent tools keep their Portuguese names; only the level they declare changed.
 - The old words are read for two versions after the one that ships this, like the other groups.
+
+## Watchers
+
+The target of a watcher keeps its keys but the `repetir` key of a callback link becomes `repeat`, and the
+page condition (`aparecer`, `sumir`, `mudar`) is rewritten to `appear`, `disappear`, `change`. A `paths`
+entry with `renameTo` renames a key and moves its value as it is (a JSON `true` stays `true`). The tool
+parameter `repetir` of `voltar_quando` is `repeat`; the old name is still read.

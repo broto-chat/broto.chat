@@ -161,6 +161,7 @@ export const RENAMED_VALUES = {
   'conversation_scope.previous': { nenhum: 'none', ler: 'read', escrever: 'write' },
   'agents.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
   'events.where': { maquina: 'machine' },
+  'watchers.condition': { aparecer: 'appear', sumir: 'disappear', mudar: 'change' },
   'agents.model': { padrão: 'default' },
   'runs.model': { padrão: 'default' },
   'ai_accounts.model': { padrão: 'default' },
@@ -292,3 +293,14 @@ const englishObject = (field: ValueField, value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, englishValue(field, v)]))
     : value
+
+export function englishWatcherTarget(target: Data): Data {
+  let out = target
+  if (typeof out.condicao === 'string')
+    out = { ...out, condicao: englishText('watchers.condition', out.condicao) }
+  if ('repetir' in out && !('repeat' in out)) {
+    const { repetir, ...rest } = out
+    out = { ...rest, repeat: repetir }
+  }
+  return out
+}

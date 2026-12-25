@@ -200,7 +200,7 @@ export function routinesRoutes({
 
   w.delete('/routines/:id', (c) => {
     const r = changeableRoutine(c, c.req.param('id'))
-    db.deleteRoutine(r.id)
+    for (const run of db.deleteRoutine(r.id)) avisa(r.workspaceId, { tipo: 'execucao', execucao: run })
     return c.json({ ok: true })
   })
 }

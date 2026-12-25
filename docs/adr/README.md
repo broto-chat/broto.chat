@@ -238,3 +238,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0235](0235-action-verifier-without-an-answer-asks-the-person.md) | An action verifier that does not answer asks the person |
 | [0236](0236-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |
 | [0237](0237-access-levels-and-stored-json-values-in-english.md) | Access levels and the values inside stored JSON in English, old words still read (accepted) |
+| [0238](0238-desktop-rollback-restores-the-database.md) | The desktop rollback restores the database too (accepted) |

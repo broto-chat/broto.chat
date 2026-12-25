@@ -1031,7 +1031,7 @@ app.whenReady().then(async () => {
   }
   screen.on('display-added', changedScreens)
   screen.on('display-removed', changedScreens)
-  atualiza.confereAoAbrir()
+  await atualiza.confereAoAbrir()
   app.setAboutPanelOptions({
     applicationName: NAME,
     applicationVersion: app.getVersion(),

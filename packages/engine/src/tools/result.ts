@@ -121,7 +121,7 @@ export const resultTools: Tool[] = [
           type: 'number',
           description: 'pagina: how often to check; minimum 5, default 15',
         },
-        repetir: {
+        repeat: {
           type: 'boolean',
           description: 'link: wake on every call until the deadline, not only the first',
         },
@@ -166,12 +166,12 @@ export const resultTools: Tool[] = [
         ctx.db.createWatcher({
           ...base,
           tipo: 'hook',
-          alvo: { repetir: a.repetir === true, chamadas: 0 },
+          alvo: { repeat: (a.repeat ?? a.repetir) === true, chamadas: 0 },
           proximaEm: base.expiraEm,
           tokenHash: g.hash,
         })
         return (
-          `Return link (valid until ${deadline}${a.repetir === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
+          `Return link (valid until ${deadline}${(a.repeat ?? a.repetir) === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
           `${ctx.urlPublica.replace(/\/$/, '')}/api/hook/${g.token}\n` +
           'Accepts GET or POST; the body (up to 16 KB) reaches you. Give the link to whoever will call it; it will not be shown again.'
         )

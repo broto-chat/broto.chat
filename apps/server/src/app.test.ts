@@ -328,7 +328,7 @@ describe('api', () => {
       threadId: null,
       pessoaId: null,
       tipo: 'hook',
-      alvo: { repetir: false, chamadas: 0 },
+      alvo: { repeat: false, chamadas: 0 },
       motivo: 'conferir o deploy',
       proximaEm: Date.now() + 3_600_000,
       expiraEm: Date.now() + 3_600_000,

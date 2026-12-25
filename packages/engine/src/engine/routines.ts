@@ -34,8 +34,9 @@ export abstract class RoutineEngine extends WatcherEngine {
   }
 
   protected routineConversation(r: Routine, agent: Agent, ws: Workspace) {
-    if (r.conversaId) return r.conversaId
-    const host = leftTheTeam(this.db, ws.id, agent.responsavelId) ? r.limitedTo : agent.responsavelId
+    if (r.conversaId && (!r.limitedTo || this.db.participates(r.conversaId, r.limitedTo))) return r.conversaId
+    const host =
+      r.limitedTo ?? (leftTheTeam(this.db, ws.id, agent.responsavelId) ? null : agent.responsavelId)
     return host ? this.direct(ws.id, host, agent).id : null
   }
 

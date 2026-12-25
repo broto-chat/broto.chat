@@ -306,6 +306,9 @@
   font-size: 12px;
   line-height: 18px;
 }
+.ajustes-conteudo .linha-app .item-sub.papel-texto-erro {
+  color: var(--erro);
+}
 
 .ajustes-conteudo .quem-pensa .item-sub,
 .ajustes-conteudo .uso-da-conta {

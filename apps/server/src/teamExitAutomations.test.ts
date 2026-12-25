@@ -386,9 +386,36 @@ test('turning back on leaves a conversation the person is not part of', async ()
   await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
 
   expect((await t.ana('PATCH', `${t.base}/${routine.id}`, { ativa: true })).status).toBe(200)
-  expect(database.routine(routine.id)?.conversaId).toBeNull()
+  const moved = database.routine(routine.id)?.conversaId as string
+  expect(database.participates(moved, t.anaId)).toBe(true)
+  expect(database.participates(moved, t.biaId)).toBe(false)
   expect((await t.ana('POST', `/api/w/${t.ws}/watchers/${watcher.id}/resume`)).status).toBe(200)
   expect(database.watcher(watcher.id)?.conversaId).not.toBe(channel.id)
+})
+
+test('a routine turned back on by who is not responsible writes in their own conversation', async () => {
+  const t = await team('other')
+  const invite = await t.ana('POST', `/api/w/${t.ws}/invites`, { email: 'caio@other.com' })
+  const caio = browser()
+  const caioId: string = (
+    await caio('POST', '/api/account/signup', {
+      nome: 'Caio',
+      email: 'caio@other.com',
+      senha: '12345678',
+      convite: invite.dados.link.split('/convite/')[1],
+    })
+  ).dados.pessoa.id
+  const routine = (await caio('POST', t.base, { ...t.fields, agenteId: t.hers.id, gatilho: 'webhook' })).dados
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${caioId}`)
+
+  expect((await t.ana('PATCH', `${t.base}/${routine.id}`, { ativa: true })).status).toBe(200)
+  const fresh = await t.ana('POST', `${t.base}/${routine.id}/new-url`)
+  expect(await t.trigger(fresh.dados.url)).toBe(202)
+
+  const [event] = received(t.ws, routine.id)
+  expect(event?.pessoaId).toBe(t.anaId)
+  expect(database.participates(event?.conversaId as string, t.anaId)).toBe(true)
+  expect(database.participates(event?.conversaId as string, t.biaId)).toBe(false)
 })
 
 test('the direct conversation of who left and came back is not taken over', async () => {

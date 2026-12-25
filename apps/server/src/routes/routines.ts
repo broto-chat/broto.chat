@@ -129,9 +129,9 @@ export function routinesRoutes({
             limitedTo: c.get('pessoa').id,
             stoppedAt: null,
             trustedSource: false,
-            ...(r.conversaId && !db.participates(r.conversaId, c.get('pessoa').id)
-              ? { conversaId: null }
-              : {}),
+            ...(r.conversaId && db.participates(r.conversaId, c.get('pessoa').id)
+              ? {}
+              : { conversaId: motor.direct(ws.id, c.get('pessoa').id, ofWs(db.agent(r.agenteId), ws)).id }),
           }
         : {}),
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),

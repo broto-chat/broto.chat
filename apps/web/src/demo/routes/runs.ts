@@ -2,7 +2,7 @@ import { OPEN_DELEGATION } from '@broto/types'
 import { createRun } from '../criadores'
 import { enqueue } from '../run'
 import { ensure, type RequestRecord, type ResponseRecord, stop } from '../server'
-import { delegations, delegationWaits, notify, now, RequestError, runs, ws } from '../state'
+import { delegations, delegationWaits, messages, notify, now, RequestError, runs, ws } from '../state'
 
 export function runsRoutes(p: RequestRecord): ResponseRecord | undefined {
   const [, , r2, r3, r4] = p.partes
@@ -22,6 +22,12 @@ export function runsRoutes(p: RequestRecord): ResponseRecord | undefined {
       const e = ensure(runs.find((x) => x.id === r3))
       if (r4 === 'parar') return [200, stop(e, true)]
       if (r4 === 'de-novo' && m === 'POST') {
+        const line = messages.find((x) => x.execucaoId === e.id && x.partes[0]?.tipo === 'stopped')
+        const part = line?.partes[0]
+        if (!line || part?.tipo !== 'stopped') throw new RequestError(400, 'There is no request to redo.')
+        if (part.asked) throw new RequestError(409, 'This request was already asked again.')
+        line.partes = [{ ...part, asked: true }]
+        notify({ tipo: 'mensagem-alterada', conversaId: line.conversaId, mensagem: { ...line } })
         const again = createRun({
           agenteId: e.agenteId,
           conversaId: e.conversaId,

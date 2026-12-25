@@ -8,6 +8,7 @@ export function StoppedLine({ part }: { part: Extract<Part, { tipo: 'stopped' }>
   const { t } = useT()
   const ws = useEstado((e) => e.ws)
   const mine = useEstado((e) => e.conta?.pessoa?.id === part.personId)
+  const canAsk = useEstado((e) => e.conta?.pessoa?.id === part.askerId)
   const agent = useEstado((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
   const person = useEstado((e) => e.painel?.membros.find((p) => p.id === part.personId)?.nome)
   const [sending, setSending] = useState(false)
@@ -32,7 +33,8 @@ export function StoppedLine({ part }: { part: Extract<Part, { tipo: 'stopped' }>
           ? t('chat.stopped.byYou', { agente })
           : t('chat.stopped.by', { pessoa: person ?? t('chat.msg.someone'), agente })}
       </span>
-      {part.again && (
+      {part.asked && <span> {t('chat.stopped.asked')}</span>}
+      {!part.asked && canAsk && (
         <button type="button" className="link-botao" disabled={sending} onClick={askAgain}>
           {t('chat.stopped.again')}
         </button>

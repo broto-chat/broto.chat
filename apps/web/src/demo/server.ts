@@ -266,7 +266,7 @@ function stoppedLine(e: Run, agentName: string) {
     autorTipo: 'system',
     autorId: null,
     texto: `${eu.nome} stopped ${agentName}.`,
-    partes: [{ tipo: 'stopped', runId: e.id, agentId: e.agenteId, personId: eu.id, again: true }],
+    partes: [{ tipo: 'stopped', runId: e.id, agentId: e.agenteId, personId: eu.id, askerId: eu.id }],
     execucaoId: e.id,
   })
   notify({ tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })

@@ -807,7 +807,7 @@ describe('communication between agents', () => {
     const first = x.db.messages(x.conversa.id).at(-1)
     expect(first?.autorTipo).toBe('system')
     expect(first?.partes).toEqual([
-      { tipo: 'stopped', runId: early.id, agentId: x.agente.id, personId: x.p.id, again: true },
+      { tipo: 'stopped', runId: early.id, agentId: x.agente.id, personId: x.p.id, askerId: x.p.id },
     ])
     expect(first?.texto).toContain('Ana')
     expect(first?.texto).toContain('Teo')
@@ -824,6 +824,26 @@ describe('communication between agents', () => {
     expect(after.at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', runId: late.id })
   })
 
+  test('the stop line stays in the thread of the work', () => {
+    const x = prepare()
+    const root = x.db.createMessage({
+      conversaId: x.conversa.id,
+      autorTipo: 'person',
+      autorId: x.p.id,
+      texto: 'oi',
+    })
+    const e = x.db.createRun({
+      workspaceId: x.w.id,
+      agenteId: x.agente.id,
+      conversaId: x.conversa.id,
+      threadId: root.id,
+      pessoaId: x.p.id,
+      pedido: 'oi',
+    })
+    x.motor.target(e.id, x.p.id)
+    expect(x.db.stoppedMessage(x.conversa.id, e.id)?.threadId).toBe(root.id)
+  })
+
   test('work that did not come from a person request cannot be asked again', () => {
     const x = prepare()
     const e = x.db.createRun({
@@ -834,7 +854,7 @@ describe('communication between agents', () => {
       outsideOrigin: true,
     })
     x.motor.target(e.id, x.p.id)
-    expect(x.db.messages(x.conversa.id).at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', again: false })
+    expect(x.db.messages(x.conversa.id).at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', askerId: null })
   })
 
   test('a stop without a person, or a second stop, writes no line', async () => {

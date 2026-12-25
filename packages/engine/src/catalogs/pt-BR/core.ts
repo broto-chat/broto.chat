@@ -54,7 +54,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'desfecho.avaliacaoMotivo': 'Avaliação: {motivo}',
   'controle.parouTudo.one': 'Parou tudo: {n} trabalho',
   'controle.parouTudo.other': 'Parou tudo: {n} trabalhos',
-  'controle.parou': '{pessoa} parou {agente}.',
+  'controle.parou': '{pessoa} parou o trabalho de {agente}.',
   'controle.naoVolta': 'Esta ação não volta. Segure o botão por 1 segundo para aprovar.',
   'controle.aprovou': 'Aprovou: {titulo}',
   'controle.recusou': 'Recusou: {titulo}',

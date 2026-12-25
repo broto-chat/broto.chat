@@ -45,8 +45,9 @@ export interface Run {
 }
 
 export const canAskAgain = (
-  e: Pick<Run, 'pessoaId' | 'rotinaId' | 'tarefaId' | 'delegacaoId' | 'outsideOrigin'>,
-) => Boolean(e.pessoaId) && !e.rotinaId && !e.tarefaId && !e.delegacaoId && !e.outsideOrigin
+  e: Pick<Run, 'pessoaId' | 'rotinaId' | 'tarefaId' | 'delegacaoId' | 'outsideOrigin' | 'segundoPlano'>,
+) =>
+  Boolean(e.pessoaId) && !e.rotinaId && !e.tarefaId && !e.delegacaoId && !e.outsideOrigin && !e.segundoPlano
 
 export type EventType = 'message' | 'webhook' | 'routine' | 'task' | 'continue' | 'redo'
 

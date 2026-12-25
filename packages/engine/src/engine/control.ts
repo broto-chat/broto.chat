@@ -71,7 +71,15 @@ export abstract class ControlEngine extends MemoryEngine {
         pessoa: person?.nome ?? '',
         agente: this.db.agent(e.agenteId)?.nome ?? '',
       }),
-      partes: [{ tipo: 'stopped', runId: e.id, agentId: e.agenteId, personId, again: canAskAgain(e) }],
+      partes: [
+        {
+          tipo: 'stopped',
+          runId: e.id,
+          agentId: e.agenteId,
+          personId,
+          askerId: canAskAgain(e) ? e.pessoaId : null,
+        },
+      ],
       execucaoId: e.id,
     })
     this.notify(e.workspaceId, { tipo: 'mensagem', conversaId: e.conversaId, mensagem: m })

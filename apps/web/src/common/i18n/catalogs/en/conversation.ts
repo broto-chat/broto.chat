@@ -189,6 +189,7 @@ export const conversation = {
   'chat.stopped.byYou': 'You stopped {agente}.',
   'chat.stopped.by': '{pessoa} stopped {agente}.',
   'chat.stopped.again': 'Ask again',
+  'chat.stopped.asked': 'Asked again.',
   'chat.msg.react': 'React',
   'chat.msg.reactWith': 'React {emoji}',
   'chat.msg.replies.one': '{n} reply',

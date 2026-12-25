@@ -89,12 +89,20 @@ export function runsRoutes({
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
     if (e.estado !== 'stopped' || !e.conversaId || !canAskAgain(e))
       throw new RequestError(400, 'There is no request to redo.')
+    if (e.pessoaId !== c.get('pessoa').id)
+      throw new RequestError(403, 'Only the person who made this request can ask again.')
     const a = db.agent(e.agenteId)
     if (!a || a.arquivado) throw new RequestError(400, 'No agent to redo.')
     const conversation = conversaVisivel(c, e.conversaId)
+    if (conversation.arquivada)
+      throw new RequestError(409, 'This channel is archived. Unarchive it to write.')
     exigeNoCanal(c, conversation, 'enviar')
     if (conversation.tipo === 'channel') exigeNoCanal(c, conversation, 'chamar')
     exigeFalar(c, a)
+    const line = db.stoppedMessage(conversation.id, e.id)
+    const part = line?.partes.find((p) => p.tipo === 'stopped')
+    if (!line || !part) throw new RequestError(400, 'There is no request to redo.')
+    if (part.asked) throw new RequestError(409, 'This request was already asked again.')
     const again = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,
@@ -104,6 +112,10 @@ export function runsRoutes({
       pedido: e.pedido,
       titulo: e.titulo,
     })
+    const marked = db.updateMessage(line.id, {
+      partes: line.partes.map((p) => (p === part ? { ...part, asked: true } : p)),
+    })
+    if (marked) avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: conversation.id, mensagem: marked })
     motor.enqueue(again)
     return c.json(again, 201)
   })

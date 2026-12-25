@@ -146,6 +146,26 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
     expect((await ana('POST', `/api/w/${ws}/runs/${e.id}/stop`)).status).toBeLessThan(300)
   })
 
+  test('asking again: only a stopped request from a person, and only for who sees the conversation', async () => {
+    const e = database.createRun({ workspaceId: ws, agenteId: agentId, conversaId: dmAnaId, pedido: 'p' })
+    expect((await ana('POST', `/api/w/${ws}/runs/${e.id}/again`)).status).toBe(400)
+    await ana('POST', `/api/w/${ws}/runs/${e.id}/stop`)
+    expect(database.messages(dmAnaId).at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', runId: e.id })
+    expect((await bia('POST', `/api/w/${ws}/runs/${e.id}/again`)).status).toBe(404)
+    const again = await ana('POST', `/api/w/${ws}/runs/${e.id}/again`)
+    expect(again.status).toBe(201)
+    expect(again.dados).toMatchObject({ pedido: 'p', conversaId: dmAnaId })
+    const outside = database.createRun({
+      workspaceId: ws,
+      agenteId: agentId,
+      conversaId: dmAnaId,
+      pedido: 'p',
+      outsideOrigin: true,
+    })
+    await ana('POST', `/api/w/${ws}/runs/${outside.id}/stop`)
+    expect((await ana('POST', `/api/w/${ws}/runs/${outside.id}/again`)).status).toBe(400)
+  })
+
   test('agent outside the scope: file, pin and stop give 404', async () => {
     const department = await ana('POST', `/api/w/${ws}/departments`, { nome: 'Financeiro' })
     const fresh = await ana('POST', `/api/w/${ws}/agents`, {

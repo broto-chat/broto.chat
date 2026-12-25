@@ -143,7 +143,7 @@ export const notes: Record<string, string> = {
     'No notch: a gravação em andamento, o lembrete da agenda, a chamada identificada e as notas prontas.',
   'Settings organized into You, Workspace and Agents, with Overview, search by setting and undo.':
     'Ajustes organizados em Você, Workspace e Agentes, com Visão geral, busca por ajuste e desfazer.',
-  'Where Broto runs: server, this computer, machines and phone on a single page.':
+  'Where broto runs: server, this computer, machines and phone on a single page.':
     'Onde o broto roda: servidor, este computador, máquinas e celular numa página só.',
   "In each app, what the agents did: the last use, the week's failures and each call.":
     'Em cada app, o que os agentes fizeram: o último uso, as falhas da semana e cada chamada.',

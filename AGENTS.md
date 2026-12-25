@@ -48,8 +48,8 @@ Each app or package only imports what is on its row. CI checks it with `bun scri
 | `apps/server` | tipos, config, db, motor, tokens |
 | `apps/web` | tipos, tokens, mascote (never server, db, motor or config) |
 | `apps/mobile` | tipos, tokens, mascote (the phone app talks to the server only through the API) |
-| `apps/desktop`, `apps/maquina` | tipos, config |
-| `apps/broto` | maquina, tipos, config |
+| `apps/desktop`, `apps/machine` | tipos, config |
+| `apps/broto` | machine, types, config |
 
 A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCECOES` list.
 

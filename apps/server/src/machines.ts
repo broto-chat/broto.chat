@@ -531,7 +531,7 @@ export class CentralMachines implements MaquinasDoMotor {
     const args = ['--servidor', this.o.enderecoInterno(), '--raiz', root]
     const cmd = this.o.programaMaquina
       ? [this.o.programaMaquina, ...args]
-      : [process.execPath, resolve(import.meta.dir, '../../maquina/src/main.ts'), ...args]
+      : [process.execPath, resolve(import.meta.dir, '../../machine/src/main.ts'), ...args]
     const { BROTO_GUARD } = origin
     const guard = BROTO_GUARD ? { BROTO_GUARD } : {}
     return { cmd, ...moveSecretsToStdin({ ...safeEnvironment(origin), ...guard, BROTO_TOKEN: token }) }
@@ -553,7 +553,7 @@ export class CentralMachines implements MaquinasDoMotor {
     })
     if (has.exitCode !== 0)
       throw new Failure(
-        'the broto-maquina image is missing: run "docker build -f apps/maquina/Dockerfile -t broto-maquina ." in the project folder',
+        'the broto-maquina image is missing: run "docker build -f apps/machine/Dockerfile -t broto-maquina ." in the project folder',
       )
     const address = this.o.enderecoInterno().replace('localhost', 'host.docker.internal')
     const p = Bun.spawnSync(

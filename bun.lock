@@ -18,7 +18,7 @@
         "broto": "src/main.ts",
       },
       "dependencies": {
-        "@broto/maquina": "workspace:*",
+        "@broto/machine": "workspace:*",
         "@broto/types": "workspace:*",
       },
     },
@@ -34,8 +34,8 @@
         "electron": "45.7.0",
       },
     },
-    "apps/maquina": {
-      "name": "@broto/maquina",
+    "apps/machine": {
+      "name": "@broto/machine",
       "version": "0.1.0",
       "bin": {
         "broto-maquina": "src/main.ts",
@@ -351,7 +351,7 @@
 
     "@broto/engine": ["@broto/engine@workspace:packages/engine"],
 
-    "@broto/maquina": ["@broto/maquina@workspace:apps/maquina"],
+    "@broto/machine": ["@broto/machine@workspace:apps/machine"],
 
     "@broto/mascot": ["@broto/mascot@workspace:packages/mascot"],
 

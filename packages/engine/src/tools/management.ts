@@ -11,7 +11,7 @@ import {
 } from '@broto/types'
 import { checkData } from '../management/check'
 import { summaryChange } from '../management/undo'
-import type { Tool } from './common'
+import { onceKey, type Tool } from './common'
 import {
   actionIn,
   apply,
@@ -528,6 +528,13 @@ export const managementTools: Tool[] = [
           done.push(`${target.nome} is paused (not sent)`)
           continue
         }
+        const key = onceKey('sent', target.id, txt(a.titulo).slice(0, 200), txt(a.pedido))
+        const before = ctx.db.runDone(ctx.execucao.id, key)
+        const same = before ? ctx.db.task(before) : null
+        if (same) {
+          done.push(`#${same.numero} for ${target.nome} (already sent in this run)`)
+          continue
+        }
         const person = inNameOf(ctx)
         const conversationId = person && ctx.direta ? ctx.direta(person, target) : null
         const t = ctx.db.createTask({
@@ -537,6 +544,7 @@ export const managementTools: Tool[] = [
           agenteId: target.id,
           conversaId: conversationId,
         })
+        ctx.db.markRunDone(ctx.execucao.id, key, t.id)
         const x = ctx.db.updateTask(t.id, { estado: 'doing' })
         if (x) ctx.avisa({ tipo: 'tarefa', tarefa: x })
         ctx.recebe({

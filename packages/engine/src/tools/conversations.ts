@@ -7,7 +7,7 @@ import {
   redact,
   textMarked,
 } from '@broto/types'
-import { obj, str, type Tool, text, timezoneOf } from './common'
+import { obj, onceKey, str, type Tool, text, timezoneOf } from './common'
 
 export function nowLine(t: string): string | null {
   const line = t
@@ -171,12 +171,17 @@ export const conversationsTools: Tool[] = [
         if (conversationId === ctx.execucao.conversaId) return 'This is this conversation: just answer here.'
         where = person.nome
       }
+      const key = onceKey('message', conversationId, '', msg)
+      const before = ctx.db.runDone(ctx.execucao.id, key)
+      if (before && ctx.db.message(before))
+        return `This same message was already sent in ${where} in this run; it was not sent again.`
       const m = ctx.db.createMessage({
         conversaId: conversationId,
         autorTipo: 'agent',
         autorId: ctx.agente.id,
         texto: msg,
       })
+      ctx.db.markRunDone(ctx.execucao.id, key, m.id)
       ctx.avisa({ tipo: 'mensagem', conversaId: conversationId, mensagem: m })
       ctx.partes.push({ tipo: 'speech', conversaId: conversationId, mensagemId: m.id, onde: where })
       const events = ctx.db.runEvents(ctx.execucao.id)

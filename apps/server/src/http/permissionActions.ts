@@ -1,0 +1,27 @@
+import type { Permission } from '@broto/types'
+
+export const PERMISSION_ACTIONS: Record<Permission, string> = {
+  'conversas.enviar': 'send messages',
+  'canais.criar': 'create channels',
+  'canais.gerenciar': 'organize channels',
+  'agentes.conversar': 'talk to agents',
+  'agentes.criar': 'create agents',
+  'agentes.editar': 'edit any agent',
+  'agentes.aprovar': 'approve what agents ask',
+  'autonomia.gerenciar': 'change autonomy',
+  'rotinas.criar': 'create routines',
+  'equipe.organizar': 'organize the team',
+  'equipe.ver_tudo': 'see the whole team',
+  'apps.conectar': 'connect apps',
+  'maquinas.gerenciar': 'manage computers',
+  'cofre.gerenciar': 'manage the vault',
+  'chaves.ia': 'manage AI accounts',
+  'wiki.editar': 'edit the wiki',
+  'memoria.revisar': 'review memory',
+  'pessoas.convidar': 'invite people',
+  'pessoas.gerenciar': 'manage people',
+  'cargos.gerenciar': 'manage roles',
+  'custos.ver': "see everyone's spending",
+  'auditoria.ver': 'see the audit log',
+  'workspace.ajustes': 'change the workspace settings',
+}

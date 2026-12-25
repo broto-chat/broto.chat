@@ -6,6 +6,7 @@ import type { AccountWindow, AccountWindowKind } from '@broto/types'
 import { AccountError, classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
+import { cliRequest } from './cliRequest'
 
 const OUTSIDE_LOGIN = [
   'ANTHROPIC_API_KEY',
@@ -135,8 +136,7 @@ export function claudeCode(
 ): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
-      const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const turn = last && last.papel === 'usuario' ? last.texto : ''
+      const turn = cliRequest(p.turnos)
       const { folder, systemFile, bridgeConfig } = writeRunFiles(p)
       const args = p.leve
         ? lightArguments(bin, p, systemFile)

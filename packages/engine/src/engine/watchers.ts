@@ -46,6 +46,7 @@ export abstract class WatcherEngine extends PreparationEngine {
     if (this.conferindoVigias) return
     this.conferindoVigias = true
     try {
+      await this.endStoppedProcesses()
       const t = now()
       for (const v of this.db.expiredWatchers(t)) {
         if (v.expiraEm <= t) {
@@ -59,6 +60,26 @@ export abstract class WatcherEngine extends PreparationEngine {
       }
     } finally {
       this.conferindoVigias = false
+    }
+  }
+
+  private async endStoppedProcesses() {
+    for (const v of this.db.processesToEnd()) {
+      const id = String(v.alvo.processo ?? '')
+      const machineId = typeof v.alvo.maquina === 'string' ? v.alvo.maquina : null
+      try {
+        if (machineId) {
+          const central = this.o.maquinas
+          if (!central?.ligada(machineId)) continue
+          await central.pede(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
+        } else {
+          await this.processos.target(v.agenteId, agentFolder(this.o.dataDir, v.agenteId), id)
+        }
+      } catch (error) {
+        this.log.error('could not end the process of a stopped watch', { erro: describeError(error) })
+      }
+      brake.release(id)
+      this.db.updateWatcher(v.id, { alvo: { ...v.alvo, ended: true } })
     }
   }
 

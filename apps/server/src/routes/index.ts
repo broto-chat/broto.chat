@@ -50,6 +50,7 @@ import { usageRoutes as usage } from './usage'
 import { v1Routes as v1 } from './v1'
 import { vaultRoutes as vault } from './vault'
 import { voiceRoutes as voice } from './voice'
+import { watchersRoutes as watchers } from './watchers'
 import { wikiRoutes as wiki } from './wiki'
 import { workspaceRoutes as workspace } from './workspace'
 
@@ -105,6 +106,7 @@ export const AREAS = [
   v1,
   vault,
   voice,
+  watchers,
   wiki,
   workspace,
 ] as const satisfies readonly Area[]

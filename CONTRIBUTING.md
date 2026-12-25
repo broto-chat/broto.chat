@@ -34,8 +34,8 @@ The last three must pass before you open the pull request.
 - Small and focused on one issue. Write `Closes #number` in the description.
 - Short commits in the format `type(scope): what changed` (feat, fix, chore, docs, test, refactor,
   ci).
-- A commit made with a coding agent carries only Claude's co-author, never an agent name (see
-  [AGENTS.md](AGENTS.md)).
+- You do not need a co-author line. If a commit has one, it can only be Claude, never an agent name
+  (see [AGENTS.md](AGENTS.md)).
 - A new rule comes with a new test, in the same folder (`*.test.ts`).
 - Never include credentials, keys or environment files. CI blocks that.
 - A change that touches login, the vault, sessions or permissions gets a security review.

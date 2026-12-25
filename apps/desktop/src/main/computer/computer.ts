@@ -333,7 +333,13 @@ export function toAll() {
 export function saveMachine(m: AppMachine) {
   const other = config().maquinas.filter((x) => key(x) !== key(m))
   save({ maquinas: [...other, m] })
-  if (m.ligada) return enableConnector(m)
+  if (m.ligada) {
+    const wasRefused = refusals.has(key(m))
+    return enableConnector(m).catch((x) => {
+      if (wasRefused) refusals.add(key(m))
+      throw x
+    })
+  }
   disableConnector(m)
   return Promise.resolve()
 }

@@ -17,6 +17,11 @@
 .app.compacta {
   grid-template-columns: 68px minmax(0, 1fr);
 }
+@media (min-width: 64rem) {
+  html[data-app="mac"] .app.compacta {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+}
 .app-cartao {
   position: relative;
   grid-row: 1;
@@ -62,12 +67,15 @@
   padding: 0;
 }
 .lat-topo .seletor-workspace-botao {
-  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  gap: 10px;
   height: 32px;
   padding: 0 6px;
   border-radius: var(--raio-controle);
 }
 .lat-topo .seletor-workspace-nome {
+  flex: 0 1 auto;
   font-size: 13px;
 }
 .lat-topo .menu-workspaces {
@@ -75,7 +83,7 @@
 }
 html[data-app="mac"] .lat-topo {
   -webkit-app-region: drag;
-  padding-left: 68px;
+  padding-left: 76px;
 }
 html[data-app="mac"] .lat-topo :is(button, a, input, .menu) {
   -webkit-app-region: no-drag;
@@ -418,7 +426,7 @@ html[data-app="mac"] .lat-topo :is(button, a, input, .menu) {
   flex-direction: column;
 }
 html[data-app="mac"] .barra-lateral.compacta .lat-topo {
-  padding: 34px 0 0;
+  padding: 40px 0 0;
 }
 .barra-lateral.compacta .lat-busca {
   flex: none;
@@ -447,6 +455,14 @@ html[data-app="mac"] .barra-lateral.compacta .lat-topo {
   position: absolute;
   top: -2px;
   right: -2px;
+}
+.barra-lateral.compacta .lat-contador {
+  top: -3px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
 }
 .barra-lateral.compacta .lat-rolagem {
   width: 100%;
@@ -732,6 +748,20 @@ html[data-app="mac"] .barra-lateral.compacta .lat-topo {
   .app-trilho {
     grid-row: 2;
     grid-column: 1;
+  }
+  html[data-app="mac"] .app {
+    box-sizing: border-box;
+    padding-top: 44px;
+  }
+  html[data-app="mac"] .app::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 44px;
+    -webkit-app-region: drag;
+  }
+  html[data-app="mac"] .lat-topo {
+    padding-left: 0;
   }
 }
 .busca {

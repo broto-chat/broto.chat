@@ -39,7 +39,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
             id={current.id}
             simbolo={current.ajustes.simbolo}
             logo={current.ajustes.logo}
-            tamanho={compacto ? 30 : 26}
+            tamanho={compacto ? 30 : 24}
           />
           {requestLogo && (
             <span className="marca-pede-logo">

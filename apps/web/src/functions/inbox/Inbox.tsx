@@ -9,6 +9,7 @@ import { FormSecret } from '../../common/Cards'
 import { DictateButton } from '../../common/DictateButton'
 import { currentLanguage, useT } from '../../common/i18n'
 import { IN_INBOX } from '../../common/inboxCount'
+import { useMedia } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
 import { useLoad } from '../../hooks/load'
 import { usePreference } from '../../hooks/preference'
@@ -20,6 +21,7 @@ import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Menu } from '../../primitives/Menu'
 import { agentOptions } from '../../primitives/options'
+import { askPlaceholderKey } from './askPlaceholder'
 import { FirstUsage } from './FirstUsage'
 import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
@@ -335,6 +337,7 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
 }
 
 function QuickRequest() {
+  const wide = useMedia('(min-width: 64rem)')
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const panel = useEstado((e) => e.painel)
@@ -413,7 +416,7 @@ function QuickRequest() {
           className="ini-texto"
           value={request}
           onChange={(e) => setRequest(e.target.value)}
-          placeholder={t('inbox.ask.placeholder', { nome: alvo.nome })}
+          placeholder={t(askPlaceholderKey(wide), { nome: alvo.nome })}
           aria-label={t('inbox.ask.label')}
         />
         <span className="ini-agente">

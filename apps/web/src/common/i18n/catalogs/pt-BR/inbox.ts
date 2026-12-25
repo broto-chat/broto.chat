@@ -111,6 +111,7 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.greeting.afternoon': 'Boa tarde',
   'inbox.greeting.evening': 'Boa noite',
   'inbox.ask.placeholder': 'Peça algo para {nome}',
+  'inbox.ask.short': 'Peça algo',
   'inbox.ask.label': 'Pedido',
   'inbox.ask.toWhich': 'Para qual agente',
   'inbox.ask.add': 'Adicionar: anexar ou usar uma habilidade',

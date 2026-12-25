@@ -152,6 +152,8 @@ export const en = {
   'reach.refused': 'Tailscale refused: {m}',
   'reach.signIn': 'open Tailscale and sign in first',
   'server.crashed': 'The server went down {quedas} times in a row. The log is at {log}.',
+  'server.newerData':
+    'these data were created by a newer version of broto.chat. Install the newer version again, or restore a backup made before the update',
   'server.noStart': 'the server did not start',
   'server.refused': 'the server refused ({status})',
   'server.secretLocked':
@@ -203,9 +205,12 @@ export const en = {
   'update.log.noRollback':
     'Version {para} did not open properly. Staying on it: there is no copy of the data to go back with',
   'update.log.refused': 'Update to {versao} refused: {erro}',
+  'update.log.restoreFailed': 'Could not restore the data from before the update: {erro}',
   'update.log.rollback': 'Version {para} did not open properly; going back to {de}',
   'update.log.snapshotFailed': 'Could not copy the data before the update: {erro}',
   'update.log.updated': 'Updated to version {para}',
+  'update.restoreFailed':
+    'Could not go back to the previous version. Your data was not changed and the copy from before the update is in {copia}.\n\nReason: {erro}',
   'update.newBody': '{versao} is ready. Update from the notice in the app or leave it for the early morning.',
   'update.newTitle': 'New version of broto.chat',
   'update.noAppInPackage': 'the downloaded package has no app',
@@ -369,6 +374,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'reach.refused': 'o Tailscale recusou: {m}',
   'reach.signIn': 'abra o Tailscale e entre na sua conta antes',
   'server.crashed': 'O servidor caiu {quedas} vezes seguidas. O registro está em {log}.',
+  'server.newerData':
+    'estes dados foram criados por uma versão mais nova do broto.chat. Instale a versão nova de novo ou restaure uma cópia feita antes da atualização',
   'server.noStart': 'o servidor não ligou',
   'server.refused': 'o servidor recusou ({status})',
   'server.secretLocked':
@@ -420,9 +427,12 @@ export const ptBR: Record<keyof typeof en, string> = {
   'update.log.noRollback':
     'A versão {para} não abriu direito. Ficando nela: não há cópia dos dados para voltar',
   'update.log.refused': 'Atualização para a {versao} recusada: {erro}',
+  'update.log.restoreFailed': 'Não deu para restaurar os dados de antes da atualização: {erro}',
   'update.log.rollback': 'A versão {para} não abriu direito; voltando para a {de}',
   'update.log.snapshotFailed': 'Não deu para copiar os dados antes da atualização: {erro}',
   'update.log.updated': 'Atualizado para a versão {para}',
+  'update.restoreFailed':
+    'Não deu para voltar para a versão anterior. Seus dados não foram mexidos e a cópia de antes da atualização está em {copia}.\n\nMotivo: {erro}',
   'update.newBody': 'A {versao} está pronta. Atualize pelo aviso no app ou deixe para a madrugada.',
   'update.newTitle': 'Versão nova do broto.chat',
   'update.noAppInPackage': 'o pacote baixado não tem o app',

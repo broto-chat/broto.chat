@@ -8,11 +8,30 @@ import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 
 export const ENGLISH_SCHEMA_VERSION = MIGRATIONS.indexOf(ENGLISH_NAME_MIGRATION) + 1
 
+export class NewerDatabaseError extends Error {
+  constructor(found: number, known: number) {
+    super(
+      `This database was created by a newer broto.chat (schema ${found}, this version knows ${known}). ` +
+        'Install the newer version again, or stop the server and restore the copy made before the update: ' +
+        'see docs/migracoes.md.',
+    )
+    this.name = 'NewerDatabaseError'
+  }
+}
+
+const readVersion = (sql: Database) =>
+  (sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
+
 export class BaseDatabase {
   readonly sql: Database
 
   constructor(path = ':memory:') {
     this.sql = new Database(path, { create: true, strict: true })
+    const found = readVersion(this.sql)
+    if (found > MIGRATIONS.length) {
+      this.sql.close()
+      throw new NewerDatabaseError(found, MIGRATIONS.length)
+    }
     this.sql.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
     this.migrate()
     this.saveTriggerTokens()
@@ -24,7 +43,7 @@ export class BaseDatabase {
   }
 
   private migrate() {
-    let version = (this.sql.query('PRAGMA user_version').get() as { user_version: number }).user_version
+    let version = readVersion(this.sql)
     if (version === 0) {
       this.sql.transaction(() => {
         this.sql.exec(ENGLISH_SCHEMA)

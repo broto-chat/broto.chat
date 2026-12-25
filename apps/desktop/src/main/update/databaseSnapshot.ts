@@ -22,14 +22,23 @@ export function canRollBack(data: string, snapshot: string | undefined): boolean
   return snapshot ? existsSync(join(snapshot, DATABASE)) : !hasDatabase(data)
 }
 
-export function restoreSnapshot(data: string, snapshot: string, kept: string) {
+export function restoreSnapshot(data: string, snapshot: string, kept: string, copy = copyFileSync) {
   if (!existsSync(join(snapshot, DATABASE))) throw new Error(`no database in ${snapshot}`)
   mkdirSync(data, { recursive: true })
   mkdirSync(join(kept, '..'), { recursive: true })
-  for (const file of FILES) {
-    const current = join(data, file)
-    if (existsSync(current)) renameSync(current, `${kept}${file.slice(DATABASE.length)}`)
+  const staged = join(data, 'restoring')
+  rmSync(staged, { recursive: true, force: true })
+  mkdirSync(staged)
+  try {
+    for (const file of FILES)
+      if (existsSync(join(snapshot, file))) copy(join(snapshot, file), join(staged, file))
+    for (const file of FILES) {
+      const current = join(data, file)
+      if (existsSync(current)) renameSync(current, `${kept}${file.slice(DATABASE.length)}`)
+    }
+    for (const file of FILES)
+      if (existsSync(join(staged, file))) renameSync(join(staged, file), join(data, file))
+  } finally {
+    rmSync(staged, { recursive: true, force: true })
   }
-  for (const file of FILES)
-    if (existsSync(join(snapshot, file))) copyFileSync(join(snapshot, file), join(data, file))
 }

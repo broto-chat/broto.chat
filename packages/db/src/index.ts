@@ -48,6 +48,8 @@ const DOMAINS = [
   Checks,
 ]
 
+export { NewerDatabaseError } from './base'
+
 export type Db = BaseDatabase &
   People &
   Sso &

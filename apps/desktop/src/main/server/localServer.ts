@@ -5,7 +5,7 @@ import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
-import type { VersionsHealthServer } from '@broto/types/versions'
+import { NEWER_DATABASE_EXIT, type VersionsHealthServer } from '@broto/types/versions'
 import { app, safeStorage } from 'electron'
 import { config } from '../config/config'
 import { tr } from '../i18n'
@@ -104,6 +104,7 @@ let server: ChildProcess | null = null
 let port = 0
 let leaving = false
 let quedas = 0
+let newerDatabase = false
 const LOCAL_SERVER_WAIT_MS = 10 * 60_000
 export const appToken = randomBytes(32).toString('base64url')
 
@@ -196,6 +197,7 @@ export async function enableServer(onFall: (error: string) => void): Promise<str
   if (server) await toServer()
   await clearOrphans()
   leaving = false
+  newerDatabase = false
   mkdirSync(data, { recursive: true })
   mkdirSync(records, { recursive: true })
   port = await freePort(port || PREFERRED_PORT)
@@ -233,6 +235,10 @@ export async function enableServer(onFall: (error: string) => void): Promise<str
     log.write(`--- server exited (code ${code}, signal ${signal})\n`)
     if (server === s) server = null
     if (leaving) return
+    if (code === NEWER_DATABASE_EXIT) {
+      newerDatabase = true
+      return
+    }
     quedas++
     if (quedas > 5) {
       onFall(tr('server.crashed', { quedas, log: join(records, 'servidor.log') }))
@@ -252,7 +258,7 @@ export async function waitReady(base: string, limitMs = 30_000) {
       const r = await fetch(`${base}/api/health`)
       if (r.ok) return
     } catch {}
-    if (!server) throw new Error(tr('server.noStart'))
+    if (!server) throw new Error(tr(newerDatabase ? 'server.newerData' : 'server.noStart'))
     await new Promise((r) => setTimeout(r, 200))
   }
   throw new Error(tr('server.slow'))

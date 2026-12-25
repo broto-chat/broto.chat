@@ -1,5 +1,7 @@
 import { translate } from './i18n'
 
+export const NEWER_DATABASE_EXIT = 78
+
 export const MINIMUM_VERSION_APP = '0.0.0'
 
 export const MINIMUM_VERSION_SERVER = '0.0.0'

@@ -240,3 +240,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0237](0237-access-levels-and-stored-json-values-in-english.md) | Access levels and the values inside stored JSON in English, old words still read (accepted) |
 | [0238](0238-desktop-rollback-restores-the-database.md) | The desktop rollback restores the database too (accepted) |
 | [0239](0239-english-tool-names-and-group-ids-with-old-names-accepted.md) | Tool names and tool group ids in English through one map and one normalizer, with a migration per group and the old names still accepted (accepted) |
+| [0241](0241-server-refuses-a-database-from-a-newer-version.md) | The server refuses a database created by a newer version, and a failed desktop restore says why (accepted) |

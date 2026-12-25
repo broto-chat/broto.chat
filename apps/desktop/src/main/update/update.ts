@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { drawNumber, RELEASE_FILE, releasedFor, releasedPercent, validNumber } from '@broto/types/release'
-import { app } from 'electron'
+import { app, dialog } from 'electron'
 import { register } from '../computer/computer'
 import { config, save } from '../config/config'
 import { tr } from '../i18n'
@@ -11,6 +11,7 @@ import { checkSignature } from '../security/appSignature'
 import { copyFolder } from '../server/copies'
 import { clearOrphans, data } from '../server/localServer'
 import { canRollBack, restoreSnapshot, takeSnapshot } from './databaseSnapshot'
+import { prepareOpening } from './openCheck'
 import { canSwap } from './swapFolder'
 import { checkSum } from './verify'
 import {
@@ -272,26 +273,28 @@ export async function confereAoAbrir() {
     forgetUpdate()
     return
   }
-  if (m.tentativas === 0) {
-    try {
-      await clearOrphans()
-      if (takeSnapshot(data, beforeUpdate())) m.database = beforeUpdate()
-    } catch (e) {
-      register({ tipo: 'erro', texto: tr('update.log.snapshotFailed', { erro: (e as Error).message }) })
-    }
-  }
-  m.tentativas++
-  writeFileSync(mark(), JSON.stringify(m))
-  if (m.tentativas <= 2 || !existsSync(m.anterior) || process.platform === 'win32') return
-  if (!canRollBack(data, m.database)) {
-    register({ tipo: 'erro', texto: tr('update.log.noRollback', { para: m.para }) })
-    return
-  }
-  if (m.database) {
-    await clearOrphans()
-    const stamp = new Date().toISOString().replaceAll(':', '-')
-    restoreSnapshot(data, m.database, join(copyFolder(), `antes-de-voltar-${stamp}.db`))
-  }
+  const step = await prepareOpening(m, {
+    canSwapApp: () => existsSync(m.anterior) && process.platform !== 'win32',
+    clearOrphans,
+    takeSnapshot: () => (takeSnapshot(data, beforeUpdate()) ? beforeUpdate() : undefined),
+    snapshotFailed: (e) =>
+      register({ tipo: 'erro', texto: tr('update.log.snapshotFailed', { erro: e.message }) }),
+    save: () => writeFileSync(mark(), JSON.stringify(m)),
+    canRollBack: (snapshot) => canRollBack(data, snapshot),
+    noRollback: () => register({ tipo: 'erro', texto: tr('update.log.noRollback', { para: m.para }) }),
+    restore: (snapshot) => {
+      const stamp = new Date().toISOString().replaceAll(':', '-')
+      restoreSnapshot(data, snapshot, join(copyFolder(), `antes-de-voltar-${stamp}.db`))
+    },
+    restoreFailed: (e) => {
+      register({ tipo: 'erro', texto: tr('update.log.restoreFailed', { erro: e.message }) })
+      dialog.showErrorBox(
+        tr('app.stopped'),
+        tr('update.restoreFailed', { erro: e.message, copia: beforeUpdate() }),
+      )
+    },
+  })
+  if (step !== 'swap') return
   register({ tipo: 'atualizacao', texto: tr('update.log.rollback', { para: m.para, de: m.de }) })
   const a = config().atualizacao
   save({

@@ -1,9 +1,10 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, loadStdinSecrets } from '@broto/config'
-import { Db } from '@broto/db'
+import { Db, NewerDatabaseError } from '@broto/db'
 import { pastaDoAgente, rodaNaPastaDoAgente, wholeReply, Zeladoria } from '@broto/engine'
 import { describeError, redact } from '@broto/types'
+import { NEWER_DATABASE_EXIT } from '@broto/types/versions'
 import { createApp } from './app'
 import { createCipher, masterSecret } from './cipher'
 import { readDisk } from './health'
@@ -90,7 +91,16 @@ if (process.argv[2] === 'segredo-trocar') {
 
 mkdirSync(c.DATA_DIR, { recursive: true, mode: 0o700 })
 chmodSync(c.DATA_DIR, 0o700)
-const db = new Db(join(c.DATA_DIR, 'broto.db'))
+const openDatabase = () => {
+  try {
+    return new Db(join(c.DATA_DIR, 'broto.db'))
+  } catch (e) {
+    if (!(e instanceof NewerDatabaseError)) throw e
+    console.error(e.message)
+    process.exit(NEWER_DATABASE_EXIT)
+  }
+}
+const db = openDatabase()
 const cipher = await createCipher(masterSecret(c.DATA_DIR, c.BROTO_SECRET))
 const errors = new ErrorLog()
 const {

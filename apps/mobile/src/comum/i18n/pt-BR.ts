@@ -7,12 +7,14 @@ export const ptBR: Record<Chave, string> = {
   'api.unreachable':
     'Não alcancei {host}. Confira se o broto está ligado e se o endereço abre no navegador do celular.',
   'api.tooOld': 'Este broto é antigo demais para o app: atualize o servidor.',
-  'link.notQr': 'Este não é o link do QR. No broto (no computador ou na VPS), abra Ajustes e depois Celular.',
+  'link.notQr':
+    'Este não é o link do QR. No broto (no computador ou na VPS), abra Ajustes e depois Onde o broto roda.',
   'link.https':
     'O celular só entra por HTTPS fora da rede de casa. Instale o broto na VPS com um domínio ou pelo Tailscale.',
   'link.notBroto': 'Este não é o link do QR do broto.',
-  'link.address': 'Este é o endereço do broto, não o link do QR. Abra Ajustes e depois Celular nele.',
-  'link.expired': 'Este QR já venceu ou está incompleto. Gere outro em Ajustes e depois Celular.',
+  'link.address':
+    'Este é o endereço do broto, não o link do QR. Abra Ajustes e depois Onde o broto roda nele.',
+  'link.expired': 'Este QR já venceu ou está incompleto. Gere outro em Ajustes e depois Onde o broto roda.',
   'time.now': 'agora',
   'time.minutesAgo': 'há {n} min',
   'time.yesterday': 'ontem',
@@ -94,7 +96,7 @@ export const ptBR: Record<Chave, string> = {
   'hold.hint': 'Segure até a barra encher',
   'login.failed': 'Não deu para entrar.',
   'login.step1': 'Abra o seu broto: no app do computador ou no navegador, pelo endereço da VPS.',
-  'login.step2': 'Vá em Ajustes e depois Celular.',
+  'login.step2': 'Vá em Ajustes e depois Onde o broto roda.',
   'login.step3': 'Aponte a câmera para o QR.',
   'login.tagline': 'Seu time de agentes no bolso. Entre com o QR do seu broto, no computador ou na VPS.',
   'login.orPaste': 'Ou cole o link do QR',

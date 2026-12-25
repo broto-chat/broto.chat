@@ -12,7 +12,8 @@ export const en = {
   'limite.agenteExecucoes.aviso': '{nome} has already made {feitas} of {lim} runs this month',
   'limite.pausado': '{nome} is paused. Turn them back on in their profile to continue.',
   'limite.agenteMensal': '{nome} reached the limit of US$ {valor} this month.',
-  'limite.teto': 'The team reached the ceiling of US$ {valor} this month. Raise it in Settings › Usage.',
+  'limite.teto':
+    'The team reached the ceiling of US$ {valor} this month. Raise it in Settings › AI and usage › Usage.',
   'limite.pessoa.chegou': '{nome} reached the limit of US$ {valor} for the month',
   'limite.pessoa.bloqueio':
     '{nome} reached the limit of US$ {valor} this month. Whoever looks after costs can raise it in Team › Governance.',
@@ -81,7 +82,7 @@ export const en = {
   'roda.acoesParaAprovar': '{n} actions to approve',
   'roda.limiteDeVoltas': 'I hit the turn limit without finishing',
   'roda.contaDesconectada':
-    'The AI account ({provedor}) is disconnected. I will resume on my own as soon as it is back; if nobody is reconnecting, reconnect it in Settings › AI accounts.',
+    'The AI account ({provedor}) is disconnected. I will resume on my own as soon as it is back; if nobody is reconnecting, reconnect it in Settings › AI and usage.',
   'roda.esperandoConta': 'Waiting for the AI account to come back',
   'roda.limiteContaProvedor':
     'The AI account usage limit ({provedor}) ran out. I will resume on my own {quando}, where I left off.',

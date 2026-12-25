@@ -89,7 +89,7 @@ export const settingsApps: Record<keyof typeof en, string> = {
   'settings.apps.result.signInButton': 'Entrar no {nome}',
   'settings.apps.result.failed': 'Não consegui ligar',
   'settings.apps.result.unknown': 'Erro desconhecido.',
-  'settings.apps.result.saved': 'A conexão ficou salva: corrija em Configurações › Apps e teste de novo.',
+  'settings.apps.result.saved': 'A conexão ficou salva: corrija em Ajustes › Apps e teste de novo.',
   'settings.apps.result.done': 'Pronto',
   'settings.apps.tools.unofficial.before': 'Este app não é um dos oficiais do catálogo: quem tem acesso ',
   'settings.apps.tools.unofficial.read': 'Ler',

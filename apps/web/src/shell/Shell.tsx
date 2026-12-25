@@ -18,6 +18,7 @@ import { RangeWithoutHttps } from './RangeWithoutHttps'
 import { findRoute, orderRoutes, pageOf } from './routes'
 import { Search } from './Search'
 import { Shortcuts } from './Shortcuts'
+import { SIDEBAR_PAGES } from './searchPages'
 
 const ROUTES = orderRoutes(FUNCTIONS)
 const RANGES = FUNCTIONS.flatMap((f) => f.faixas ?? []).map((Range, i) => ({
@@ -115,27 +116,17 @@ export function Shell({ caminho }: { caminho: string }) {
 
   const page = pageOf(FUNCTIONS, route)
   const running = Object.values(runs).some((x) => x.estado === 'running' || x.estado === 'queued')
-  const pages = [
-    { chave: 'inicio', icone: 'inicio', rotulo: t('shell.rail.home'), rota: '' },
-    {
-      chave: 'caixa',
-      icone: 'caixa',
-      rotulo: t('shell.rail.inbox'),
-      rota: '/caixa',
-      pede: request,
-      vivo: newInbox,
-    },
-    { chave: 'trabalho', icone: 'tarefas', rotulo: t('shell.rail.work'), rota: '/trabalho' },
-    { chave: 'reunioes', icone: 'mic', rotulo: t('meetings.title'), rota: '/reunioes' },
-    { chave: 'equipe', icone: 'pessoas', rotulo: t('shell.rail.team'), rota: '/equipe' },
-    {
-      chave: 'biblioteca',
-      icone: 'biblioteca',
-      rotulo: t('shell.rail.library'),
-      rota: '/biblioteca',
-      vivo: newLibrary,
-    },
-  ].map((p) => ({
+  const extras: Record<string, { pede?: number; vivo?: boolean }> = {
+    caixa: { pede: request, vivo: newInbox },
+    biblioteca: { vivo: newLibrary },
+  }
+  const pages = SIDEBAR_PAGES.map((p) => ({
+    chave: p.chave,
+    icone: p.icon,
+    rotulo: t(p.label),
+    rota: p.route,
+    ...extras[p.chave],
+  })).map((p) => ({
     ...p,
     ativo: (p.chave === page || (p.chave === 'equipe' && page === 'agentes')) && !phoneList,
   }))

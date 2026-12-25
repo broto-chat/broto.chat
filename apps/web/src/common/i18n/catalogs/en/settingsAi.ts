@@ -151,7 +151,8 @@ export const settingsAi = {
   'settings.voice.autoHint':
     'Uses the voice address from the vault, if there is one, or the OpenAI or Groq account the team already added.',
   'settings.voice.backToAuto': 'Back to automatic',
-  'settings.voice.noAccounts': 'No OpenAI or Groq account here. Add one in AI accounts or use a new key.',
+  'settings.voice.noAccounts':
+    'No OpenAI or Groq account here. Add one in Settings › AI and usage or use a new key.',
   'settings.voice.accountHint': 'Transcription comes from the chosen account, with the key it already has.',
   'settings.voice.account': 'Account',
   'settings.voice.useAccount': 'Use this account',

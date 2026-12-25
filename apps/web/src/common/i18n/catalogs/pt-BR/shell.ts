@@ -9,6 +9,8 @@ export const shell: Record<keyof typeof en, string> = {
   'shell.app.retrying': 'Tentando…',
   'shell.app.inviteUsed': 'Este convite já foi usado ou foi cancelado. Peça um novo a quem convidou você.',
   'shell.app.goHome': 'Ir para o broto.chat',
+  'shell.app.inviteOtherEmail': 'Este convite é para {email}. Saia e entre com esse e-mail.',
+  'shell.app.signOut': 'Sair',
   'shell.shortcuts.title': 'Atalhos de teclado',
   'shell.shortcuts.search': 'Buscar ou pedir a qualquer agente',
   'shell.shortcuts.show': 'Mostrar estes atalhos',

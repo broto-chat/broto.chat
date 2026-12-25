@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { api } from '../client/api'
 import { go, matches, usePath } from '../client/route'
 import { change, useEstado } from '../client/store'
+import { exitFromAccount } from '../common/exit'
 import { useT } from '../common/i18n'
 import { renewNotices } from '../common/noticeSession'
 import { useLoad } from '../hooks/load'
 import { useRouteWorkspace } from '../hooks/workspace'
 import { AgentHat } from '../primitives/Broto'
+import { Button } from '../primitives/base'
 import { Hints } from '../primitives/Hints'
 import { Notices } from '../primitives/Notices'
 import { ConnectionError } from './ConnectionError'
@@ -107,6 +109,21 @@ function Content() {
       </main>
     ) : (
       <SignIn primeiroAcesso={Boolean(account.primeiroAcesso)} convite={openInvite(invite)} />
+    )
+  const invited = token ? openInvite(invite) : undefined
+  if (invited && invited.email !== account.pessoa.email)
+    return (
+      <main className="tela-cheia">
+        <div className="tela-cheia-aviso">
+          <p>{t('shell.app.inviteOtherEmail', { email: invited.email })}</p>
+          <Button tipo="principal" onClick={() => exitFromAccount(personId, `/convite/${token}`)}>
+            {t('shell.app.signOut')}
+          </Button>
+          <button type="button" className="link-botao" onClick={() => go('/', true)}>
+            {t('shell.app.goHome')}
+          </button>
+        </div>
+      </main>
     )
   if (!panel)
     return (

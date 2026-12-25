@@ -159,6 +159,8 @@ export const errors: Record<string, string> = {
   'Could not apply: {reason}.': 'Não deu para aplicar: {reason}.',
   'the password needs at least 8 characters': 'a senha precisa de pelo menos 8 caracteres',
   'This invitation has already been used or was canceled.': 'Este convite já foi usado ou foi cancelado.',
+  'This invitation is for another email. Sign in with the invited email.':
+    'Este convite é para outro e-mail. Entre com o e-mail convidado.',
   'This server only accepts new accounts by invitation.': 'Este servidor só aceita novas contas por convite.',
   'An account with that email already exists.': 'Já existe uma conta com esse e-mail.',
   'This email signs in through the company login. Use “Sign in with SSO”.':

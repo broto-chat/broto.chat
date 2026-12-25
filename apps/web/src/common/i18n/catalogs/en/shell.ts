@@ -8,6 +8,8 @@ export const shell = {
   'shell.app.inviteUsed':
     'This invite was already used or was canceled. Ask whoever invited you for a new one.',
   'shell.app.goHome': 'Go to broto.chat',
+  'shell.app.inviteOtherEmail': 'This invitation is for {email}. Sign out and sign in with that email.',
+  'shell.app.signOut': 'Sign out',
   'shell.shortcuts.title': 'Keyboard shortcuts',
   'shell.shortcuts.search': 'Search, or ask any agent',
   'shell.shortcuts.show': 'Show these shortcuts',

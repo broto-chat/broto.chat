@@ -13,7 +13,7 @@ export function useRouteWorkspace(
   useSync(() => {
     if (!account?.pessoa) return
     if (token) {
-      if (!invite) return
+      if (!invite || invite.email !== account.pessoa.email) return
       api
         .aceitaConvite(token)
         .then((r) => {

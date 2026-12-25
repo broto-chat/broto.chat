@@ -1,7 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { existsSync, rmSync } from 'node:fs'
 import { temporaryFolder } from './temporary'
 
 const original = process.env.TMPDIR
@@ -11,7 +9,7 @@ afterEach(() => {
 })
 
 test('a temporary folder is made even when the process temporary folder was deleted', () => {
-  const inherited = mkdtempSync(join(tmpdir(), 'run-'))
+  const inherited = temporaryFolder('run-')
   process.env.TMPDIR = inherited
   rmSync(inherited, { recursive: true, force: true })
   const folder = temporaryFolder('broto-claude-')

@@ -7,7 +7,7 @@ import { useLoad } from '../../hooks/load'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
-export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
+export function MemoryTab({ agente, review, organize }: { agente: Ag; review: boolean; organize: boolean }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [list, setList] = useState<Memory[] | null>(null)
@@ -66,7 +66,7 @@ export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
         </span>
       )}
       {m.estado === 'suggested' && <span className="pf-selo quieto">{t('agent.memory.suggested')}</span>}
-      {!readOnly && m.estado === 'suggested' && (
+      {review && m.estado === 'suggested' && (
         <button
           type="button"
           className="tm-btn mini"
@@ -75,7 +75,7 @@ export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           {t('agent.memory.keep')}
         </button>
       )}
-      {!readOnly && (
+      {review && (
         <span className="pf-item-acoes">
           <button
             type="button"
@@ -101,7 +101,7 @@ export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
   )
   return (
     <div className="pf-estreita">
-      {!readOnly && (
+      {review && (
         <form
           className="pf-ensina"
           onSubmit={(e) => {
@@ -131,7 +131,7 @@ export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             {t('agent.memory.title', { name: agente.nome })}
           </h2>
           {list && <span className="pf-fraco">{plural('agent.memory.items', list.length)}</span>}
-          {!readOnly && list && list.length > 1 && !withoutAccess && (
+          {organize && list && list.length > 1 && !withoutAccess && (
             <button
               type="button"
               className="tm-btn mini"

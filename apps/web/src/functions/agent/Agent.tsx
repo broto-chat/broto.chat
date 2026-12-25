@@ -1,5 +1,6 @@
 import { agentColor } from '@broto/tokens'
 import type { Run } from '@broto/types'
+import { agentTabRights } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
@@ -7,7 +8,7 @@ import { useEstado } from '../../client/store'
 import { agentSituation } from '../../common/agentSituation'
 import { type Key, useT } from '../../common/i18n'
 import { requestsByAgent } from '../../common/requests'
-import { manage } from '../../common/team'
+import { manage, myContext, myPermissions } from '../../common/team'
 import { useLoad } from '../../hooks/load'
 import { useAfter } from '../../hooks/teamPackage'
 import { Broto, react } from '../../primitives/Broto'
@@ -81,6 +82,14 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
   }
   const inProgress = Object.values(alive).find((e) => e.agenteId === id && e.estado === 'running')
   const canEdit = manage(panel, eu, agent)
+  const rights = agentTabRights(
+    eu,
+    agent,
+    myContext(panel, eu),
+    myPermissions(panel),
+    panel.workspace.ajustes.principalId ?? null,
+  )
+  const actsHere = (aba === 'memoria' && rights.memory) || (aba === 'rotinas' && rights.routines)
   const situation = agentSituation(
     agent,
     requestsByAgent(inbox?.itens, panel.aprovacoes).get(agent.id),
@@ -215,7 +224,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
       </header>
       <div className="tm-rolagem">
         <div className="pf-corpo">
-          {!canEdit && (
+          {!canEdit && !actsHere && (
             <p className="aviso-faixa pf-largo">
               <Icon nome="cadeado" tamanho={15} /> {t('agent.profile.readOnly', { name: agent.nome })}
             </p>
@@ -237,11 +246,15 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
           {aba === 'visao' && <View agente={agent} execucoes={runs} rotinas={routines.length} uso={usage} />}
           {aba === 'instrucoes' && <Instructions agente={agent} readOnly={!canEdit} />}
           {aba === 'aparencia' && <Appearance agente={agent} readOnly={!canEdit} />}
-          {aba === 'memoria' && <MemoryTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'memoria' && (
+            <MemoryTab agente={agent} review={rights.memory} organize={rights.organize} />
+          )}
           {aba === 'acesso' && <AccessTab agente={agent} readOnly={!canEdit} />}
           {aba === 'cerebro' && <BrainTab agente={agent} readOnly={!canEdit} />}
           {aba === 'computador' && <Computer agente={agent} readOnly={!canEdit} />}
-          {aba === 'rotinas' && <AgentRoutines agente={agent} rotinas={routines} readOnly={!canEdit} />}
+          {aba === 'rotinas' && (
+            <AgentRoutines agente={agent} rotinas={routines} readOnly={!rights.routines} />
+          )}
         </div>
       </div>
     </div>

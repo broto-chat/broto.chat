@@ -231,3 +231,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |
 | [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |
 | [0231](0231-account-usage-windows-come-from-the-cli-stream.md) | The 5 h and week usage of each AI account comes from the Claude Code stream, and the rest of the stream never goes to a log (proposed) |
+| [0232](0232-agent-commands-read-only-program-folders-in-the-home.md) | Agent commands on the computer the desktop app runs read, in the person's home, only the folders where programs live (accepted) |

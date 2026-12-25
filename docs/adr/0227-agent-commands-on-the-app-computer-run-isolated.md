@@ -12,7 +12,7 @@ A computer started by the desktop app, or by its server, runs on the person's ma
 On macOS every agent command (terminal and background) is born inside `sandbox-exec`, and its children inherit it. A command can:
 
 - write only in the agents' folders, the shared folder, `/dev` and the temporary files that `mktemp` creates with its default name;
-- read the system and the programs installed on it, but not the app data folder, apart from the folders above and the downloads;
+- read the system and the programs installed on it, but not the app data folder, apart from the folders above and the downloads, and in the person's home only what 0232 allows;
 - use the network, and local sockets only inside the folders above, plus the one name resolution needs;
 - signal only processes of its own sandbox, without opening apps, sending Apple events or changing the Mac's preferences.
 
@@ -29,7 +29,6 @@ If the sandbox cannot be applied, the command does not run.
 - The allowance for the default `mktemp` names covers the whole user temporary folder, so a command can rewrite a temporary script created by a process outside the sandbox.
 - The environment of the person's other processes can be read, including keys that are not among the ones passed through standard input.
 - The clipboard is reachable.
-- SSH keys and saved sign-ins can be read by their full path.
 
 ## Consequences
 

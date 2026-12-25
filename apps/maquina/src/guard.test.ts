@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { chmodSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { runWithLimits } from '@broto/types/command'
 import { ProcessManager } from '@broto/types/processes'
 import { temporaryFolder } from '@broto/types/temporary'
@@ -62,6 +62,36 @@ describe.skipIf(process.platform !== 'darwin')('agent commands on this computer'
       expect(r.codigo).not.toBe(0)
       expect(r.saida).not.toContain(secret)
     }
+  })
+
+  test('reads nothing personal in the home folder, only where programs live', async () => {
+    const mine = join(base, 'person')
+    const files = {
+      kept: ['.ssh/sample', '.config/tool/sample', '.cargo/credentials.toml', 'Documents/sample', '.sample'],
+      used: ['.tool/bin/hello', '.tool/lib/data', 'Library/tools/hello-too'],
+    }
+    for (const file of [...files.kept, ...files.used]) {
+      mkdirSync(dirname(join(mine, file)), { recursive: true })
+      writeFileSync(join(mine, file), secret)
+    }
+    writeFileSync(join(mine, '.tool/bin/hello'), '#!/bin/sh\ncat "$(dirname "$0")/../lib/data"\n')
+    chmodSync(join(mine, '.tool/bin/hello'), 0o755)
+    mkdirSync(join(mine, '.cargo', 'bin'), { recursive: true })
+    const path = [join(mine, '.tool/bin'), join(mine, '.cargo/bin'), join(mine, 'Library/tools'), mine]
+    const own = new Guard({ raiz, private: data, home: mine, path: path.join(':') })
+    const read = (command: string) =>
+      runWithLimits(
+        own.wrap(['bash', '-c', command]),
+        { cwd: folder, env: { PATH: `${path[0]}:/usr/bin:/bin` } },
+        { segundos: 20, maxSaidaKb: 64 },
+      )
+    for (const file of files.kept) {
+      const r = await read(`cat '${join(mine, file)}'`)
+      expect([file, r.codigo]).not.toEqual([file, 0])
+      expect(r.saida).not.toContain(secret)
+    }
+    expect((await read('hello')).saida).toContain(secret)
+    expect((await read(`cat '${join(mine, 'Library/tools/hello-too')}'`)).codigo).toBe(0)
   })
 
   test('writes only inside the agents and shared folders', async () => {

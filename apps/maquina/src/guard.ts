@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, realpathSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { t } from './i18n'
 
 const SANDBOX = '/usr/bin/sandbox-exec'
@@ -14,6 +15,8 @@ export interface GuardOptions {
   raiz: string
   private: string
   sandbox?: string
+  home?: string
+  path?: string | undefined
 }
 
 function real(path: string): string {
@@ -33,6 +36,36 @@ function systemTemporary(): string {
 
 const literalInRegex = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
+const PROGRAM_FOLDERS = ['.rustup', '.local/lib', '.local/share/uv', '.local/share/pnpm']
+const BROAD_FOLDERS = ['.config', '.local']
+const PRIVATE_IN_PROGRAM_FOLDERS = ['.cargo/credentials', '.cargo/credentials.toml', '.gem/credentials']
+
+const inside = (parent: string, path: string) => {
+  const rest = relative(parent, path)
+  return rest !== '' && rest !== '..' && !rest.startsWith(`..${sep}`) && !isAbsolute(rest)
+}
+
+function programFolders(home: string, path: string): string[] {
+  const found = PROGRAM_FOLDERS.map((folder) => join(home, folder))
+  for (const entry of path.split(delimiter).filter(isAbsolute).map(real)) {
+    if (!inside(home, entry)) continue
+    const parent = dirname(entry)
+    const top = relative(home, entry).split(sep)[0] as string
+    const toolRoot =
+      ['bin', 'sbin', 'shims'].includes(basename(entry)) &&
+      top.startsWith('.') &&
+      inside(home, parent) &&
+      !BROAD_FOLDERS.some((folder) => parent === join(home, folder))
+    found.push(toolRoot ? parent : entry)
+  }
+  return [...new Set(found.map(real))]
+}
+
+function connectorFolders(): string[] {
+  const [program, main] = ownProgram()
+  return [real(program as string), ...(main ? [real(resolve(import.meta.dir, '../../..'))] : [])]
+}
+
 function ownProgram(): string[] {
   const path = import.meta.path
   if (path.includes('$bunfs') || path.includes('~BUN')) return [process.execPath]
@@ -45,6 +78,8 @@ export class Guard {
   private agents: string
   private shared: string
   private sandbox: string
+  private home: string
+  private readable: string[]
   private temporary = systemTemporary()
 
   constructor(o: GuardOptions) {
@@ -55,6 +90,8 @@ export class Guard {
     this.agents = join(this.root, 'agentes')
     this.shared = join(this.root, 'compartilhada')
     this.sandbox = o.sandbox ?? SANDBOX
+    this.home = real(resolve(o.home ?? homedir()))
+    this.readable = [...programFolders(this.home, o.path ?? ''), ...connectorFolders()]
     if (this.agents.includes('"')) throw new Error(t('guard.unavailable'))
   }
 
@@ -65,7 +102,16 @@ export class Guard {
       SHARED: this.shared,
       DOWNLOADS: join(this.root, 'estado', 'baixados'),
       RESOLVER: RESOLVER_SOCKET,
+      HOME: this.home,
     }
+    const programs = this.readable.map((path, i) => {
+      params[`PROGRAM${i}`] = path
+      return `(allow file-read* (subpath (param "PROGRAM${i}")))`
+    })
+    const personal = PRIVATE_IN_PROGRAM_FOLDERS.map((file, i) => {
+      params[`PERSONAL${i}`] = join(this.home, file)
+      return `(deny file-read* (literal (param "PERSONAL${i}")))`
+    })
     const extra = writes.map((path, i) => {
       params[`JOB${i}`] = real(path)
       return `(allow file-read* file-write* (subpath (param "JOB${i}")))`
@@ -74,6 +120,10 @@ export class Guard {
     const rules = [
       '(version 1)',
       '(allow default)',
+      '(deny file-read* (subpath (param "HOME")))',
+      '(allow file-read-metadata (subpath (param "HOME")))',
+      ...programs,
+      ...personal,
       '(deny file-read* file-write* (subpath (param "HIDDEN")))',
       '(allow file-read-metadata (subpath (param "HIDDEN")))',
       '(deny file-write*)',
@@ -90,6 +140,7 @@ export class Guard {
       '(allow network-outbound (remote unix-socket (path-literal (param "RESOLVER"))))',
       '(allow network-outbound (remote unix-socket (subpath (param "AGENTS"))))',
       '(allow network-outbound (remote unix-socket (subpath (param "SHARED"))))',
+      '(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc"))',
       '(deny lsopen)',
       '(deny appleevent-send)',
       '(deny hid-control)',
@@ -158,7 +209,7 @@ export function guardFor(
   platform: NodeJS.Platform = process.platform,
 ): Guard | null {
   if (platform !== 'darwin' || !env.BROTO_GUARD) return null
-  return new Guard({ raiz, private: env.BROTO_GUARD })
+  return new Guard({ raiz, private: env.BROTO_GUARD, path: env.PATH ?? process.env.PATH })
 }
 
 export const isolatedEnvironment = (folder: string) => ({

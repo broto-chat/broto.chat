@@ -51,11 +51,11 @@ function Window({
       usado={percent}
       teto={100}
       detalhe={measured}
+      {...(uso?.voltaEm ? { renova: resetText(t, uso.voltaEm) } : {})}
       texto={[
         t('settings.ai.accounts.usage.used', { n: number(percent) }),
         level === 'perto' ? t('settings.ai.accounts.usage.near') : '',
         level === 'no-teto' ? t('settings.ai.accounts.usage.reached') : '',
-        uso?.voltaEm ? resetText(t, uso.voltaEm) : '',
       ]
         .filter(Boolean)
         .join(' · ')}

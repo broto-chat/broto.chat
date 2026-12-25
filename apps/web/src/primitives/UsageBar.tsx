@@ -27,6 +27,7 @@ export function UsageBar({
   aoTentar,
   texto,
   detalhe,
+  renova,
   nome,
 }: {
   rotulo: string
@@ -39,6 +40,7 @@ export function UsageBar({
   aoTentar?: () => void
   texto?: string
   detalhe?: string
+  renova?: string
   nome?: string
 }) {
   if (carregando)
@@ -82,6 +84,7 @@ export function UsageBar({
         <strong>{values}</strong>
         {notice && <span className="barra-uso-aviso"> · {notice}</span>}
       </span>
+      {renova && <span className="barra-uso-texto">{renova}</span>}
       {detalhe && <span className="uso-medido">{detalhe}</span>}
       {limit !== null && (
         <span
@@ -91,7 +94,7 @@ export function UsageBar({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-valuetext={[texto ?? `${values}, ${percent}%`, notice].filter(Boolean).join('. ')}
+          aria-valuetext={[texto ?? `${values}, ${percent}%`, notice, renova].filter(Boolean).join('. ')}
         >
           <span className="barra-uso-preenche" style={{ width: `${Math.max(2, fraction * 100)}%` }} />
         </span>

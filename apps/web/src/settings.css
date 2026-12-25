@@ -325,6 +325,12 @@
 .uso-da-conta .barra-uso-texto {
   white-space: normal;
 }
+.uso-da-conta .barra-uso-texto strong {
+  color: var(--texto);
+}
+.uso-da-conta .barra-uso-trilho {
+  margin-top: auto;
+}
 .uso-medido {
   color: var(--texto-fraco);
   font-size: 12px;
@@ -334,7 +340,7 @@
   .ajustes-conteudo .uso-da-conta {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 240px));
-    align-items: start;
+    align-items: stretch;
     gap: 16px;
   }
 }

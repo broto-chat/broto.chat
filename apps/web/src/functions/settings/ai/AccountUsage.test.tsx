@@ -31,6 +31,13 @@ describe('AccountUsage', () => {
     expect(h).not.toContain('0 runs')
   })
 
+  test('puts the reset time on its own line and in the bar value', () => {
+    const h = render(window({ percentual: 81, voltaEm: Date.now() + 3 * 86_400_000 }), window())
+    expect(h).toContain('81% used · Near the limit</strong>')
+    expect(h).toMatch(/barra-uso-texto">resets /)
+    expect(h).toMatch(/aria-valuetext="81% used · Near the limit\. resets /)
+  })
+
   test('says it is unavailable instead of showing zero', () => {
     const h = render(window(), window())
     expect(h.match(/Usage unavailable/g)).toHaveLength(2)

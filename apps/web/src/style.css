@@ -3832,6 +3832,14 @@ kbd {
     background: color-mix(in srgb, var(--texto) 4%, transparent);
   }
 }
+.linha-app:disabled,
+.vitrine-cartao:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.linha-app:disabled:hover {
+  background: transparent;
+}
 .quem-usa-contagem {
   white-space: nowrap;
 }

@@ -13,10 +13,12 @@ import { ConnectApp, STATE, ToolList } from '../Apps'
 import { ConnectionActivity } from './Activity'
 import { ACCESS_OPTIONS, hubKeyOf, Return, whereRun } from './Hub'
 import { SuggestedRoutine } from './SuggestedRoutine'
+import { useCanConnect } from './useCanConnect'
 
 export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => void }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
+  const can = useCanConnect()
   const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === id))
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const [signIn, setSignIn] = useState('')
@@ -107,54 +109,58 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
           )}
         </div>
         <span className="espaco" />
-        <Button pequeno icone={c.estado === 'needs-login' ? 'link' : 'ok'} onClick={test} disabled={busy}>
-          {c.estado === 'needs-login'
-            ? t('settings.apps.detail.signin')
-            : busy
-              ? t('settings.apps.detail.testing')
-              : t('settings.apps.detail.test')}
-        </Button>
-        <Interruptor
-          rotulo={t('settings.apps.detail.on', { nome: c.nome })}
-          ligado={c.estado !== 'disconnected'}
-          muda={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
-        />
-        <Menu
-          rotulo={t('settings.apps.detail.moreActions', { nome: c.nome })}
-          itens={[
-            ...(c.autenticacao === 'github-app'
-              ? []
-              : [
-                  {
-                    rotulo: t('settings.apps.detail.reconnect'),
-                    icone: 'reiniciar',
-                    faz: () => setWindow('reconectar'),
+        {can && (
+          <>
+            <Button pequeno icone={c.estado === 'needs-login' ? 'link' : 'ok'} onClick={test} disabled={busy}>
+              {c.estado === 'needs-login'
+                ? t('settings.apps.detail.signin')
+                : busy
+                  ? t('settings.apps.detail.testing')
+                  : t('settings.apps.detail.test')}
+            </Button>
+            <Interruptor
+              rotulo={t('settings.apps.detail.on', { nome: c.nome })}
+              ligado={c.estado !== 'disconnected'}
+              muda={(v) => api.mudaConexao(ws, c.id, { ligada: v })}
+            />
+            <Menu
+              rotulo={t('settings.apps.detail.moreActions', { nome: c.nome })}
+              itens={[
+                ...(c.autenticacao === 'github-app'
+                  ? []
+                  : [
+                      {
+                        rotulo: t('settings.apps.detail.reconnect'),
+                        icone: 'reiniciar',
+                        faz: () => setWindow('reconectar'),
+                      },
+                    ]),
+                { rotulo: t('settings.apps.detail.rename'), icone: 'lapis', faz: () => setRenaming(c.nome) },
+                ...(c.autenticacao === 'github-app'
+                  ? []
+                  : [
+                      {
+                        rotulo: t('settings.apps.detail.addAccount', { nome: c.nome }),
+                        icone: 'mais',
+                        faz: () => setWindow('outra'),
+                      },
+                    ]),
+                {
+                  rotulo: t('settings.apps.detail.disconnect'),
+                  icone: 'lixo',
+                  perigo: true,
+                  separa: true,
+                  faz: () => {
+                    setDelete(true)
+                    requestAnimationFrame(() =>
+                      document.getElementById('remover-conexao')?.scrollIntoView({ block: 'center' }),
+                    )
                   },
-                ]),
-            { rotulo: t('settings.apps.detail.rename'), icone: 'lapis', faz: () => setRenaming(c.nome) },
-            ...(c.autenticacao === 'github-app'
-              ? []
-              : [
-                  {
-                    rotulo: t('settings.apps.detail.addAccount', { nome: c.nome }),
-                    icone: 'mais',
-                    faz: () => setWindow('outra'),
-                  },
-                ]),
-            {
-              rotulo: t('settings.apps.detail.disconnect'),
-              icone: 'lixo',
-              perigo: true,
-              separa: true,
-              faz: () => {
-                setDelete(true)
-                requestAnimationFrame(() =>
-                  document.getElementById('remover-conexao')?.scrollIntoView({ block: 'center' }),
-                )
-              },
-            },
-          ]}
-        />
+                },
+              ]}
+            />
+          </>
+        )}
       </header>
       {janela === 'reconectar' && <ConnectApp app={c.app} reconectar={c} fecha={() => setWindow(null)} />}
       {janela === 'outra' && <ConnectApp app={c.app} base={c} fecha={() => setWindow(null)} />}
@@ -212,13 +218,15 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
         )}
       </section>
 
-      <section className="grupo-apps" id="remover-conexao">
-        <Button pequeno tipo={apagar ? 'perigo' : 'fantasma'} icone="lixo" onClick={remove}>
-          {apagar
-            ? t('settings.apps.detail.confirmRemove', { nome: c.nome })
-            : t('settings.apps.detail.remove')}
-        </Button>
-      </section>
+      {can && (
+        <section className="grupo-apps" id="remover-conexao">
+          <Button pequeno tipo={apagar ? 'perigo' : 'fantasma'} icone="lixo" onClick={remove}>
+            {apagar
+              ? t('settings.apps.detail.confirmRemove', { nome: c.nome })
+              : t('settings.apps.detail.remove')}
+          </Button>
+        </section>
+      )}
     </>
   )
 }

@@ -73,7 +73,7 @@ export function createEngine(d: DepsEngine) {
     chave: (ws, n) =>
       (n === 'OLLAMA_URL' && enderecoLocalDaConta(ws)) ||
       chaves.get(`${ws}:${n}`) ||
-      environmentFor(db, ambiente, ws)[n] ||
+      environmentFor(db, ambiente, chaves, ws)[n] ||
       undefined,
     openaiKeyWithheld: (ws) => Boolean(ambiente.OPENAI_API_KEY) && !db.hasServerOwner(ws),
     contas: { contaPara, marcaConta, contaOk },

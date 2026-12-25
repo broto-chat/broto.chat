@@ -555,11 +555,12 @@ export function hideSecrets(agentId: Id, t: string) {
 }
 
 function hidePage(agentId: Id, r: PageResponse): PageResponse {
+  const { naTela = [], ...p } = r.pagina
   const e = USED_SECRETS.get(agentId)
-  if (!e) return r
+  if (!e) return { ...r, pagina: p }
   const es = (t: string) => hideSecrets(agentId, t)
-  const p = r.pagina
-  const seen = es(JSON.stringify([r.feito, p])) !== JSON.stringify([r.feito, p])
+  const shown = [JSON.stringify([r.feito, p]), ...naTela]
+  const seen = shown.some((t) => es(t) !== t)
   e.vistoNaPagina = seen
   return {
     ...r,

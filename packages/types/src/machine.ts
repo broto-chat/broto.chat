@@ -110,6 +110,7 @@ export interface PageResponse {
     texto: string
     links: { texto: string; href: string }[]
     campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
+    naTela?: string[]
   }
 }
 

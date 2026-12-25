@@ -21,6 +21,7 @@ export interface Page {
   texto: string
   links: { texto: string; href: string }[]
   campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
+  naTela?: string[]
 }
 
 export interface Browser {
@@ -264,6 +265,11 @@ ${JS_FIND}
     campos: [...document.querySelectorAll('input:not([type=hidden]), textarea, select, button, [role=button]')]
       .filter(visivel).slice(0, 60)
       .map((el) => ({ tipo: el.type || el.tagName.toLowerCase(), nome: el.name || el.id || '', rotulo: rotulo(el).slice(0, 80), valor: ['text', 'search', 'email', 'tel', 'url', 'number'].includes(el.type) ? String(el.value || '').slice(0, 200) : '' })),
+    naTela: [
+      document.body ? document.body.innerText : '',
+      ...[...document.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select')]
+        .filter(visivel).map((el) => String(el.value || '')),
+    ],
   }
 })()`
 

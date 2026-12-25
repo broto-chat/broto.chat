@@ -21,8 +21,9 @@ afterEach(() => {
 function prepare(
   calls: Call[],
   vaultAccess: 'ler' | 'escrever' | 'nenhum' = 'ler',
-  page: { url: string; texto?: string; valor?: string } = { url: 'https://homolog.x' },
+  page: { url: string; texto?: string; valor?: string; naTela?: string[] } = { url: 'https://homolog.x' },
   pageOutsideFailure?: string,
+  secret = PASSWORD,
 ) {
   const dataDir = temporaryFolder('broto-cofre-digitar-')
   folders.push(dataDir)
@@ -56,6 +57,7 @@ function prepare(
             texto: page.texto ?? `Senha: ${PASSWORD}`,
             links: [],
             campos: page.valor ? [{ tipo: 'text', nome: 'senha', rotulo: 'Senha', valor: page.valor }] : [],
+            ...(page.naTela ? { naTela: page.naTela } : {}),
           },
         } as T
       if (pageOutsideFailure) throw new Error(pageOutsideFailure)
@@ -72,7 +74,7 @@ function prepare(
     provedorDe: (_a: Agent) => provider,
     maquinas: central,
     maquinaPadrao: () => machine.id,
-    cofre: async () => PASSWORD,
+    cofre: async () => secret,
   })
   const lia = db.createAgent(w.id, {
     nome: 'Lia',
@@ -293,6 +295,33 @@ describe('cofre_digitar', () => {
     expect(end).toContain('I did not take the picture')
     expect(ordens.filter((o) => o.tipo === 'tela')).toHaveLength(0)
   })
+
+  const longSecret = `sk-${'a1B2c3D4'.repeat(40)}`
+
+  for (const [name, naTela, taken] of [
+    ['a value only in the full reading blocks the photo', ['ok', longSecret], false],
+    ['a page without the value still allows the photo', ['ok', 'nothing here'], true],
+  ] as const)
+    test(name, async () => {
+      const { pede, vistos, ordens, aprovaTudo } = prepare(
+        [
+          {
+            id: 'c1',
+            nome: 'cofre_digitar',
+            argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+          },
+          { id: 'c2', nome: 'tela_ver', argumentos: {} },
+        ],
+        'ler',
+        { url: 'https://homolog.x', texto: 'ok', valor: longSecret.slice(0, 200), naTela: [...naTela] },
+        undefined,
+        longSecret,
+      )
+      pede('entre no homolog')
+      await aprovaTudo()
+      expect(ordens.some((o) => o.tipo === 'tela')).toBe(taken)
+      expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret)
+    })
 
   test("after using the password, another tool's error does not return it to the agent", async () => {
     const { pede, vistos, aprovaTudo } = prepare(

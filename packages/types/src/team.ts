@@ -238,6 +238,15 @@ export function canSpeak(
   return [c.cargo, ...c.cargos].some((x) => q.cargos.includes(x))
 }
 
+export function canWorkOnTask(
+  personId: Id,
+  agent: Pick<Agent, 'responsavelId' | 'quemFala'> | null,
+  c: PermissionContext,
+): boolean {
+  if (!permissionsOf(c).has('rotinas.criar')) return false
+  return !agent || canSpeak(personId, agent, c)
+}
+
 export function agentTabRights(
   personId: Id,
   a: Pick<Agent, 'id' | 'responsavelId' | 'quemFala' | 'acessos'>,

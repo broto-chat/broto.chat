@@ -278,7 +278,8 @@ export abstract class OutcomeEngine extends ControlEngine {
       if (times.length >= 8) continue
       this.pares.set(pair, [...times, t])
       const wake = () => {
-        this.db.addParticipant(conversation.id, { tipo: 'agent', id })
+        if (this.db.addParticipant(conversation.id, { tipo: 'agent', id }))
+          this.notify(e.workspaceId, { tipo: 'conversa', conversa: conversation })
         this.receive({
           workspaceId: e.workspaceId,
           agenteId: id,

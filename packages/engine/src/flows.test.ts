@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
-import type { Agent } from '@broto/types'
+import type { Agent, Notice } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Engine } from './engine'
 import type { Provider, RequestRecord, ResponseRecord } from './history'
@@ -41,10 +41,11 @@ function prepare(
       }
     },
   })
+  const notices: Notice[] = []
   const engine = new Engine({
     db,
     dataDir,
-    avisa: () => {},
+    avisa: (_workspaceId, notice) => notices.push(notice),
     chave: () => undefined,
     ollamaUrl: 'http://localhost:11434',
     claudeBin: 'claude',
@@ -95,6 +96,7 @@ function prepare(
     pessoaFala: speechPerson,
     doCanal: ofChannel,
     pedidos: requests,
+    notices,
   }
 }
 
@@ -113,6 +115,15 @@ describe('fluxos entre agentes', () => {
       'Rui: Abri o PR 12 da #1. @Lia, revisa por favor.',
       'Lia: Revisei o PR 12: aprovado.',
     ])
+  })
+
+  test('a colleague who joins the channel by mention is announced to the screens (#1189)', async () => {
+    const f = prepare({ Max: ['@Rui can you check?'], Rui: ['Checked.'] })
+    f.db.removeParticipant(f.canal.id, { tipo: 'agent', id: f.rui.id })
+    f.pessoaFala(f.max, '@Max ask Rui')
+    await f.motor.idle(10_000)
+    expect(f.notices.filter((n) => n.tipo === 'conversa')).toHaveLength(1)
+    expect(f.db.participants(f.canal.id)).toContainEqual({ tipo: 'agent', id: f.rui.id })
   })
 
   test('a colleague is woken only when the message has something for them', async () => {

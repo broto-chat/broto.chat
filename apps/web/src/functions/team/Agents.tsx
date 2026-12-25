@@ -114,6 +114,26 @@ export function Agents({
           </button>
         ))}
       </fieldset>
+      {(
+        [
+          [my, t('team.list.pill.mine'), setMy],
+          [withoutOwner, t('team.list.withAdmins'), setWithoutOwner],
+        ] as const
+      ).map(
+        ([active, label, set]) =>
+          active && (
+            <button
+              key={label}
+              type="button"
+              className="tm-btn mini"
+              aria-label={t('team.filter.remove', { name: label })}
+              onClick={() => set(false)}
+            >
+              {label}
+              <Icon nome="x" tamanho={12} />
+            </button>
+          ),
+      )}
       <span className="tm-folga" />
       {vista === 'lista' && (
         <Menu

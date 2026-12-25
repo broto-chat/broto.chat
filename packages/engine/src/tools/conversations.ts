@@ -195,7 +195,10 @@ export const conversationsTools: Tool[] = [
         )) {
           const destination = ctx.db.agent(id)
           if (!destination || destination.id === ctx.agente.id || marked.includes(destination.nome)) continue
-          ctx.db.addParticipant(conversationId, { tipo: 'agent', id: destination.id })
+          if (ctx.db.addParticipant(conversationId, { tipo: 'agent', id: destination.id })) {
+            const conversation = ctx.db.conversation(conversationId)
+            if (conversation) ctx.avisa({ tipo: 'conversa', conversa: conversation })
+          }
           ctx.recebe({
             workspaceId: ws,
             agenteId: destination.id,

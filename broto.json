@@ -18,12 +18,12 @@
     },
     {
       "nome": "fronteiras",
-      "comando": "bun scripts/fronteiras.ts",
+      "comando": "bun scripts/boundaries.ts",
       "segundos": 120
     },
     {
       "nome": "segredos",
-      "comando": "bun scripts/varrer-segredos.ts",
+      "comando": "bun scripts/scan-secrets.ts",
       "segundos": 120
     },
     {

@@ -249,7 +249,7 @@ export function createApp(d: Dependencias) {
     if (!certo || !timingSafeEqual(hashOf(t), hashOf(certo))) throw new RequestError(404, 'Not found.')
   }
 
-  const DIR_MACHINE = join(import.meta.dir, '..', '..', 'maquina')
+  const DIR_MACHINE = join(import.meta.dir, '..', '..', 'machine')
 
   const safe = cfg.PUBLIC_URL.startsWith('https')
 

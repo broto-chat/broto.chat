@@ -667,6 +667,8 @@ export function confidenceFile(
     c.startsWith('provas/') ||
     c.startsWith('docs/provas/') ||
     c.startsWith('scripts/prova') ||
-    c.startsWith('scripts/verificar')
+    c.startsWith('scripts/verificar') ||
+    /^scripts\/([a-z]+-)?proof/.test(c) ||
+    c.startsWith('scripts/verify')
   )
 }

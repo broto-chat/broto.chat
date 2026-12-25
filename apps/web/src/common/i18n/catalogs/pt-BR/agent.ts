@@ -171,6 +171,7 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.overview.memory': 'Memória',
   'agent.overview.routines': 'Rotinas',
   'agent.overview.effort': 'esforço {level}',
+  'agent.overview.notLoaded': 'Não carregou',
   'agent.overview.none': 'nenhuma',
   'agent.overview.folderOnly': 'só a pasta',
   'agent.overview.chatOnly': 'só conversa',

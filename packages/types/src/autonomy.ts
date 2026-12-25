@@ -330,7 +330,7 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
   return {
     decisao: request ? 'perguntar' : 'permitir',
     motivo: translate('autonomy.reason.mode', {
-      mode: modeName(m.modo).toLowerCase(),
+      mode: modeName(m.modo),
       from: ofOf,
       ceiling: m.limitado ? translate('autonomy.reason.ceiling') : '',
       why: request ? because : '',

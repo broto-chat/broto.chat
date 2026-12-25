@@ -77,6 +77,8 @@ export const newAgent = {
     'By the name, this looks like a {pista} agent. I already filled in the role and the instructions.',
   'newAgent.sector': 'Sector',
   'newAgent.noSector': 'No sector',
+  'newAgent.models.failed':
+    "The model list didn't load. If you create now, the agent may start on the demo model.",
   'newAgent.model': 'Model',
   'newAgent.provider.off': 'off',
   'newAgent.provider.notInstalled': 'not installed',

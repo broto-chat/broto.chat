@@ -4,6 +4,7 @@ import {
   type Conversation,
   canInChannel,
   editsManagerPrompt,
+  effectiveAccess,
   type Id,
   type Invite,
   itemPermissions,
@@ -45,6 +46,17 @@ export function personPermissions(db: Db, ws: Workspace, personId: Id | null): S
   })
 }
 
+export function teachesManager(db: Db, ws: Workspace, agentId: Id | null): boolean {
+  const mainId = ws.ajustes.principalId ?? null
+  const agent = agentId ? db.agent(agentId) : null
+  const readers = agentId ? (agent ? [agent] : []) : db.agents(ws.id)
+  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'nenhum')
+}
+
+export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id | null): boolean {
+  return !teachesManager(db, ws, agentId) || personPermissions(db, ws, personId).has('workspace.ajustes')
+}
+
 export function wsChannel(db: Db, ws: Workspace, id: Id): Conversation {
   const c = ofWs(db.conversation(id), ws, 'canal')
   if (c.tipo !== 'channel') throw new Error('channel not found')
@@ -72,7 +84,8 @@ export function checkItem(db: Db, ws: Workspace, item: ManagementItem, personId:
     ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao) ||
     (item.tipo === 'alterar_agente' &&
       target &&
-      editsManagerPrompt(target, item.dados, ws.ajustes.principalId ?? null))
+      editsManagerPrompt(target, item.dados, ws.ajustes.principalId ?? null)) ||
+    (item.tipo === 'criar_rotina' && teachesManager(db, ws, item.agenteId))
   )
     demand.push('workspace.ajustes')
   const miss = demand.filter((p) => !permissions.has(p))

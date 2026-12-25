@@ -1,4 +1,4 @@
-import { proxima, valida } from '@broto/engine'
+import { proxima, teachesManager, valida } from '@broto/engine'
 import { githubWhen, readGithubWhen } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
@@ -25,6 +25,7 @@ export function routinesRoutes({
     const agent = ofWs(db.agent(agentId), c.get('workspace'))
     if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
     exigeFalar(c, agent)
+    if (teachesManager(db, c.get('workspace'), agent.id)) exige(c, 'workspace.ajustes')
   }
   const editableRoutine = (c: Parameters<typeof exige>[0], routineId: string) => {
     const routine = ofWs(db.routine(routineId), c.get('workspace'))
@@ -126,6 +127,7 @@ export function routinesRoutes({
     if (!visao(c).ve(r.agenteId)) throw new RequestError(404, 'Not found.')
     if (!leitor(c).decide(r.agenteId))
       throw new RequestError(403, 'Only who can approve for this agent can do this.')
+    if (teachesManager(db, ws, r.agenteId)) exige(c, 'workspace.ajustes')
     if (r.gatilho === 'schedule') throw new RequestError(400, 'A scheduled routine gets no outside text.')
     const { trusted } = await body(c, z.object({ trusted: z.boolean() }))
     const fresh = db.updateRoutine(r.id, { trustedSource: trusted })

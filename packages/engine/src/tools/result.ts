@@ -1,5 +1,6 @@
 import type { Db } from '@broto/db'
 import { dateTimeInTimezone, englishVocabulary, type Id, timezoneWhen } from '@broto/types'
+import { mayTeach } from '../management/check'
 import {
   describeCondition,
   MIN_PAGE_MINUTES,
@@ -10,6 +11,8 @@ import {
   servedCondition,
 } from '../watchers'
 import { NUMBER_BY_THE_TASK, network, obj, str, type Tool, taskOf, text, timezoneOf } from './common'
+import { inNameOf, wsOf } from './commonManagement'
+import { NEEDS_SETTINGS } from './memory'
 
 export function ofTask(db: Pick<Db, 'task'>, taskId: Id | null | undefined) {
   const t = taskId ? db.task(taskId) : null
@@ -77,6 +80,7 @@ export const resultTools: Tool[] = [
     async executa(ctx, a) {
       const minutes = Math.max(1, Math.min(60 * 24 * 30, Number(a.em_minutos) || 60))
       const when = Date.now() + minutes * 60_000
+      if (!mayTeach(ctx.db, wsOf(ctx), ctx.agente.id, inNameOf(ctx))) throw new Error(NEEDS_SETTINGS)
       const r = ctx.db.createRoutine({
         workspaceId: ctx.agente.workspaceId,
         agenteId: ctx.agente.id,

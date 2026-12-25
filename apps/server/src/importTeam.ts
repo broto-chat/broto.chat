@@ -1,6 +1,6 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade, permissoesDaPessoa, proxima, valida } from '@broto/engine'
+import { nomeDeHabilidade, permissoesDaPessoa, proxima, teachesManager, valida } from '@broto/engine'
 import {
   type Agent,
   appearanceValidate,
@@ -106,6 +106,8 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
   const setsUp = permissoesDaPessoa(db, ws, personId).has('workspace.ajustes')
 
   const skillOwners = new Map<string, string[]>()
+  const existingAgents = new Map<string, Id>()
+  const locked = (agentId: Id | null) => !setsUp && teachesManager(db, ws, agentId)
   for (const a of p.agentes)
     if (chosen('agente', a.chave))
       for (const h of a.habilidades) skillOwners.set(h, [...(skillOwners.get(h) ?? []), a.chave])
@@ -140,7 +142,9 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     }
     const before = exist('habilidade', h.chave, (id) => Boolean(db.skill(id)))
     const imp = print(data)
-    if (before) {
+    if (before?.impressao !== imp && locked(before ? (db.skill(before.alvoId)?.agenteId ?? null) : null)) {
+      output.push({ item: { ...item, acao: 'pular', motivo: 'sem_ajustes' }, dados: data })
+    } else if (before) {
       output.push({
         item: { ...item, acao: before.impressao === imp ? 'igual' : 'atualizar', alvoId: before.alvoId },
         dados: data,
@@ -206,6 +210,7 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
       })
     }
     incomingAgents.add(a.chave)
+    if (before) existingAgents.set(a.chave, before.alvoId)
   }
 
   const incomingChannels = new Set<string>()
@@ -297,7 +302,10 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
       ...(clean.oculto ? { segredoOculto: true } : {}),
     }
     const before = exist('rotina', r.chave, (id) => Boolean(db.routine(id)))
-    if (before) {
+    const target = existingAgents.get(r.agente)
+    if (before?.impressao !== imp && target && locked(target)) {
+      output.push({ item: { ...base, rotulo: name, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    } else if (before) {
       const equal = before.impressao === imp
       output.push({
         item: {
@@ -342,7 +350,10 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     const before = exist('memoria', m.chave, (id) =>
       m.agente ? Boolean(db.memory(id)) : Boolean(db.page(id)),
     )
-    if (before)
+    const target = m.agente ? existingAgents.get(m.agente) : undefined
+    if (before?.impressao !== imp && target && locked(target))
+      output.push({ item: { ...base, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    else if (before)
       output.push({
         item: {
           ...base,

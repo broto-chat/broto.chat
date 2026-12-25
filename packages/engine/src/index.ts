@@ -57,7 +57,9 @@ export {
   checkData as confereDados,
   checkItem as confereItem,
   type ManagementHooks as GanchosGestao,
+  mayTeach,
   personPermissions as permissoesDaPessoa,
+  teachesManager,
 } from './management/check'
 export {
   checkUndo as confereDesfazer,

@@ -50,14 +50,14 @@ export function planeja(e: Run, a: Agent): Plan {
       .pop() ?? e.pedido
   ).trim()
   const low = request.toLowerCase()
-  const access = (g: string): Access => a.acessos[g] ?? 'nenhum'
+  const access = (g: string): Access => a.acessos[g] ?? 'none'
   const askMatch = request.match(
     /^(?:@\w+\s+)?(?:(?:peça|pede|pedir|pergunte|pergunta)\s+(?:ao|à|a|para o|para a)|(?:ask|tell))\s+([A-ZÀ-Ú][\wÀ-ú]+)\s+(?:para |que |se |to |that |if )?(.+)$/is,
   )
   const requestTarget = askMatch?.[1]
     ? agents.find((x) => x.nome.toLowerCase() === askMatch[1]?.toLowerCase())
     : null
-  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversas') !== 'nenhum')
+  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversas') !== 'none')
     return {
       passos: [`Understood, this is for ${requestTarget.nome}`],
       delega: { para: requestTarget, pedido: askMatch[2].trim() },
@@ -106,7 +106,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('cofre') === 'nenhum') return without('cofre', 'the vault')
+    if (access('cofre') === 'none') return without('cofre', 'the vault')
     const login = /\b(senha|login|password)\b/.test(low)
     const address = request.match(/https?:\/\/[^\s)]+/)?.[0]
     const name = login
@@ -264,7 +264,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('wiki') !== 'escrever') return without('wiki', 'the brain (editing)')
+    if (access('wiki') !== 'write') return without('wiki', 'the brain (editing)')
     const subject =
       request
         .replace(
@@ -305,7 +305,7 @@ export function planeja(e: Run, a: Agent): Plan {
     /\b(wiki|c[ée]rebro|brain)\b/.test(low) ||
     /\b(deploy|guia de estilo|style guide|clientes?|customers?|clients?)\b.*\?/.test(low)
   ) {
-    if (access('wiki') === 'nenhum') return without('wiki', 'the brain')
+    if (access('wiki') === 'none') return without('wiki', 'the brain')
     const term = (
       request.match(/(?:sobre|about) ([^?.!]+)/i)?.[1] ??
       request.match(/\b(deploy|estilo|style|clientes?|customers?|clients?)\b/i)?.[1] ??
@@ -344,7 +344,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') === 'nenhum') return without('memoria', 'memory')
+    if (access('memoria') === 'none') return without('memoria', 'memory')
     const fact = request
       .replace(
         /^.*?\b(lembre que|lembra que|guarde que|memorize( que)?|anote que|remember that|keep in mind( that)?|note that)\s*/i,
@@ -369,7 +369,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') !== 'escrever') return without('memoria', 'memory')
+    if (access('memoria') !== 'write') return without('memoria', 'memory')
     const name = skillName(request.match(/\/([a-z0-9-]+)/i)?.[1] ?? `way-of-${a.nome}`)
     return {
       passos: [`Save the skill /${name}`],
@@ -514,7 +514,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('comandos') === 'nenhum') return without('comandos', 'the terminal')
+    if (access('comandos') === 'none') return without('comandos', 'the terminal')
     const command =
       request.match(/`([^`]+)`/)?.[1] ??
       (/\b(testes?|tests?)\b/.test(low)
@@ -545,7 +545,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('arquivos') !== 'escrever') return without('arquivos', 'file writing')
+    if (access('arquivos') !== 'write') return without('arquivos', 'file writing')
     const subject =
       summaryOf(request)
         .replace(
@@ -595,7 +595,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('web') === 'nenhum') return without('web', 'the internet')
+    if (access('web') === 'none') return without('web', 'the internet')
     return {
       passos: [
         'Searched recent sources',
@@ -611,7 +611,7 @@ export function planeja(e: Run, a: Agent): Plan {
   }
 
   if (/\b(tarefa|task)\b/.test(low)) {
-    if (access('tarefas') !== 'escrever') return without('tarefas', 'tasks')
+    if (access('tarefas') !== 'write') return without('tarefas', 'tasks')
     const title = request.replace(/^.*?(?:tarefa|task)( para| for)?:?\s*/i, '').slice(0, 80) || request
     return {
       passos: ['Created the task on the board'],
@@ -630,7 +630,7 @@ export function planeja(e: Run, a: Agent): Plan {
   if (
     /\b(lembr\w*|retorno|volte|depois|amanh[ãa]|remind\w*|follow up|come back|later|tomorrow)\b/.test(low)
   ) {
-    if (access('tarefas') !== 'escrever') return without('tarefas', 'routines')
+    if (access('tarefas') !== 'write') return without('tarefas', 'routines')
     const at = /amanh|tomorrow/.test(low)
       ? new Date(new Date().setHours(9, 0, 0, 0) + DAY).getTime()
       : now() + HOUR
@@ -669,7 +669,7 @@ export function planeja(e: Run, a: Agent): Plan {
     request,
     agents.filter((x) => !x.arquivado),
   ).find((x) => x.id !== a.id)
-  if (other && access('conversas') === 'escrever') {
+  if (other && access('conversas') === 'write') {
     return {
       passos: [`Called ${other.nome}`],
       conclui: () => ({
@@ -721,7 +721,7 @@ function freeResponse(a: Agent, request: string) {
       request.trim(),
     )
   )
-    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.comandos !== 'nenhum' ? ', run commands' : ''} and call teammates. What do you need?`
+    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.comandos !== 'none' ? ', run commands' : ''} and call teammates. What do you need?`
   return `Got it: "${summaryOf(request)}". ${
     f.includes('dev')
       ? 'I can open a task, write a technical plan or run the tests. Where do I start?'

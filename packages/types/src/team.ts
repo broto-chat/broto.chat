@@ -254,7 +254,7 @@ export function agentTabRights(
   permissions: Set<Permission>,
   mainId: Id | null,
 ): { memory: boolean; organize: boolean; routines: boolean } {
-  const guarded = effectiveAccess(a, 'gestao', mainId) !== 'nenhum' && !permissions.has('workspace.ajustes')
+  const guarded = effectiveAccess(a, 'gestao', mainId) !== 'none' && !permissions.has('workspace.ajustes')
   const open = !guarded && canSpeak(personId, a, c)
   return {
     memory: open && permissions.has('memoria.revisar'),

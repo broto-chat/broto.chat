@@ -44,7 +44,7 @@ function scene(vault?: () => Promise<string | null>) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

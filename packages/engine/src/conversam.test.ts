@@ -58,7 +58,7 @@ function prepare(by: Record<string, Call[]>) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'escrever' },
+      acessos: { conversas: 'write' },
       responsavelId: p.id,
     })
   const teo = fresh('Teo')

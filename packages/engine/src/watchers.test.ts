@@ -54,7 +54,7 @@ function scene() {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { web: 'ler', tarefas: 'escrever' },
+    acessos: { web: 'read', tarefas: 'write' },
     responsavelId: p.id,
   })
   db.updateWorkspace(w.id, { ajustes: { networkExceptions: [`127.0.0.1:${server.port}`] } })

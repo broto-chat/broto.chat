@@ -26,7 +26,7 @@ function time() {
     autenticacao: 'github-app',
   })
   db.updateConnection(github.id, { estado: 'connected' })
-  const dev = (name: string, accesses: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
+  const dev = (name: string, accesses: Record<string, 'none' | 'read' | 'write'>) =>
     db.createAgent(w.id, {
       nome: name,
       funcao: 'Dev',
@@ -37,7 +37,7 @@ function time() {
       responsavelId: p.id,
       acessos: accesses,
     })
-  const can = { comandos: 'escrever' as const, [appKey(github.id)]: 'escrever' as const }
+  const can = { comandos: 'write' as const, [appKey(github.id)]: 'write' as const }
   const caio = dev('Caio', can)
   const getRun = db.createRun({ workspaceId: w.id, agenteId: caio.id, pedido: 'juntar', pessoaId: p.id })
   const queued: Run[] = []
@@ -67,8 +67,8 @@ describe('quem verifica', () => {
     const { db, dev, pode, caio } = time()
     const bia = dev('Bia', pode)
     const leo = dev('Leo', pode)
-    dev('Sem terminal', { [Object.keys(pode)[1] as string]: 'escrever' })
-    dev('Sem GitHub', { comandos: 'escrever' })
+    dev('Sem terminal', { [Object.keys(pode)[1] as string]: 'write' })
+    dev('Sem GitHub', { comandos: 'write' })
     const base = {
       agentes: db.agents(caio.workspaceId),
       principalId: null,

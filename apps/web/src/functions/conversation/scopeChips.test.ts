@@ -5,15 +5,15 @@ import { changesOnAgent, chipsOf, hasAppAccess, lowerLevels, reasonText, rowStat
 const item = (group: string, reason: ScopeItem['motivo']): ScopeItem => ({
   grupo: group,
   nome: group,
-  acesso: 'nenhum',
-  doAgente: 'nenhum',
+  acesso: 'none',
+  doAgente: 'none',
   motivo: reason,
 })
 
 test('offers only the current level and the ones below', () => {
-  expect(lowerLevels('escrever')).toEqual(['escrever', 'ler', 'nenhum'])
-  expect(lowerLevels('ler')).toEqual(['ler', 'nenhum'])
-  expect(lowerLevels('nenhum')).toEqual([])
+  expect(lowerLevels('write')).toEqual(['write', 'read', 'none'])
+  expect(lowerLevels('read')).toEqual(['read', 'none'])
+  expect(lowerLevels('none')).toEqual([])
 })
 
 test('what was removed in the conversation is never hidden behind the counter', () => {
@@ -39,8 +39,8 @@ test('a failed read is not reported as an agent without access', () => {
 test('an agent with a connected app is never said to touch nothing', () => {
   expect(rowState({ scope: nothing, failed: false }, false)).toBe('onlyTalks')
   expect(rowState({ scope: nothing, failed: false }, true)).toBe('appsOnly')
-  expect(hasAppAccess({ 'app:1': 'escrever' })).toBe(true)
-  expect(hasAppAccess({ 'app:1': 'nenhum', web: 'escrever' })).toBe(false)
+  expect(hasAppAccess({ 'app:1': 'write' })).toBe(true)
+  expect(hasAppAccess({ 'app:1': 'none', web: 'write' })).toBe(false)
 })
 
 test('each cannot has a reason written out', () => {

@@ -21,19 +21,19 @@ import {
 import { Icon } from './Icon'
 
 const EXAMPLE: Record<ActionCategory, Pick<Action, 'risco' | 'nivel'>> = {
-  dinheiro: { risco: 'high', nivel: 'escrever' },
-  mensagens: { risco: 'medium', nivel: 'escrever' },
-  apagar: { risco: 'high', nivel: 'escrever' },
-  segredos: { risco: 'medium', nivel: 'escrever' },
-  comandos: { risco: 'high', nivel: 'escrever' },
-  computador: { risco: 'medium', nivel: 'escrever' },
-  internet: { risco: 'low', nivel: 'ler' },
-  apps: { risco: 'medium', nivel: 'escrever' },
-  agentes: { risco: 'low', nivel: 'escrever' },
-  arquivos: { risco: 'low', nivel: 'escrever' },
-  tarefas: { risco: 'low', nivel: 'escrever' },
-  conhecimento: { risco: 'low', nivel: 'escrever' },
-  gestao: { risco: 'high', nivel: 'escrever' },
+  dinheiro: { risco: 'high', nivel: 'write' },
+  mensagens: { risco: 'medium', nivel: 'write' },
+  apagar: { risco: 'high', nivel: 'write' },
+  segredos: { risco: 'medium', nivel: 'write' },
+  comandos: { risco: 'high', nivel: 'write' },
+  computador: { risco: 'medium', nivel: 'write' },
+  internet: { risco: 'low', nivel: 'read' },
+  apps: { risco: 'medium', nivel: 'write' },
+  agentes: { risco: 'low', nivel: 'write' },
+  arquivos: { risco: 'low', nivel: 'write' },
+  tarefas: { risco: 'low', nivel: 'write' },
+  conhecimento: { risco: 'low', nivel: 'write' },
+  gestao: { risco: 'high', nivel: 'write' },
 }
 
 const exampleText = (c: ActionCategory) => translate(`ui.autonomy.example.${c}`)

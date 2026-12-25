@@ -15,7 +15,7 @@ export function writeInGithub(db: Db, agent: Pick<Agent, 'workspaceId' | 'acesso
         c.estado === 'connected' &&
         officialApp(c) &&
         (c.app === 'github' || c.autenticacao === 'github-app') &&
-        agent.acessos[appKey(c.id)] === 'escrever',
+        agent.acessos[appKey(c.id)] === 'write',
     )
 }
 
@@ -33,7 +33,7 @@ export function chooseVerifier({ agentes, autores, principalId, github, fila }: 
       !a.arquivado &&
       !a.pausado &&
       !autores.has(a.id) &&
-      engineAccess(a, 'comandos', principalId) === 'escrever' &&
+      engineAccess(a, 'comandos', principalId) === 'write' &&
       github(a),
   )
   return (

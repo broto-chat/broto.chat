@@ -136,7 +136,7 @@ export class Housekeeping {
     }
     await this.housekeepTasks(ws, housekeeper, r)
     for (const agent of this.d.db.agents(ws.id)) {
-      if ((agent.acessos.comandos ?? 'nenhum') === 'nenhum') continue
+      if ((agent.acessos.comandos ?? 'none') === 'none') continue
       await this.housekeepCopies(ws, agent, housekeeper, r)
     }
     await this.tidy(ws, r)
@@ -206,15 +206,15 @@ export class Housekeeping {
       esforco: 'low',
       responsavelId: responsible,
       acessos: {
-        conversas: 'escrever',
-        tarefas: 'escrever',
-        arquivos: 'nenhum',
-        web: 'nenhum',
-        computador: 'nenhum',
-        memoria: 'nenhum',
-        cofre: 'nenhum',
-        wiki: 'nenhum',
-        [HOUSEKEEPING_GROUP]: 'escrever',
+        conversas: 'write',
+        tarefas: 'write',
+        arquivos: 'none',
+        web: 'none',
+        computador: 'none',
+        memoria: 'none',
+        cofre: 'none',
+        wiki: 'none',
+        [HOUSEKEEPING_GROUP]: 'write',
       },
     })
     this.d.db.updateWorkspace(ws.id, { ajustes: { zeladoria: { ligada: true, agenteId: housekeeper.id } } })
@@ -444,7 +444,7 @@ export class Housekeeping {
   private async tidy(ws: Workspace, r: HousekeepingSummary) {
     const byDisk = new Map<string, Agent>()
     for (const a of this.d.db.agents(ws.id))
-      if ((a.acessos.comandos ?? 'nenhum') !== 'nenhum' && !byDisk.has(a.maquinaId ?? 'servidor'))
+      if ((a.acessos.comandos ?? 'none') !== 'none' && !byDisk.has(a.maquinaId ?? 'servidor'))
         byDisk.set(a.maquinaId ?? 'servidor', a)
     for (const [disk, agent] of byDisk) {
       if (this.agora - (this.arrumado.get(disk) ?? 0) < TIDY_EVERY_MS) continue

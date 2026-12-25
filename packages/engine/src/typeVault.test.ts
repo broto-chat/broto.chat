@@ -20,7 +20,7 @@ afterEach(() => {
 
 function prepare(
   calls: Call[],
-  vaultAccess: 'ler' | 'escrever' | 'nenhum' = 'ler',
+  vaultAccess: 'read' | 'write' | 'none' = 'read',
   page: { url: string; texto?: string; valor?: string } = { url: 'https://homolog.x' },
   pageOutsideFailure?: string,
 ) {
@@ -81,7 +81,7 @@ function prepare(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'escrever', computador: 'escrever', cofre: vaultAccess },
+    acessos: { conversas: 'write', computador: 'write', cofre: vaultAccess },
     responsavelId: p.id,
   })
   db.createVaultItem(
@@ -154,7 +154,7 @@ describe('cofre_digitar', () => {
   })
 
   test('without vault access, no typing', async () => {
-    const { motor, pede, vistos } = prepare([], 'nenhum')
+    const { motor, pede, vistos } = prepare([], 'none')
     pede('teste o login')
     await motor.idle()
     expect(names(vistos[0])).not.toContain('cofre_digitar')
@@ -236,7 +236,7 @@ describe('cofre_digitar', () => {
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
       ],
-      'ler',
+      'read',
       { url: 'https://evil.example/entrar' },
     )
     pede('entre no homolog')
@@ -263,7 +263,7 @@ describe('cofre_digitar', () => {
   test("without a page field, a user typed only on the item's site", async () => {
     const { pede, ordens, aprovaTudo } = prepare(
       [{ id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } }],
-      'ler',
+      'read',
       { url: 'https://outro.site' },
     )
     pede('entre no homolog')
@@ -282,7 +282,7 @@ describe('cofre_digitar', () => {
         { id: 'c2', nome: 'navegador_ler', argumentos: {} },
         { id: 'c3', nome: 'tela_ver', argumentos: {} },
       ],
-      'ler',
+      'read',
       { url: 'https://homolog.x', texto: 'tudo certo', valor: PASSWORD },
     )
     pede('entre no homolog')
@@ -304,7 +304,7 @@ describe('cofre_digitar', () => {
         },
         { id: 'c2', nome: 'tela_clicar', argumentos: { x: 10, y: 10 } },
       ],
-      'ler',
+      'read',
       { url: 'https://homolog.x', texto: 'tudo certo' },
       `a tela travou com o campo mostrando ${PASSWORD}`,
     )
@@ -332,7 +332,7 @@ describe('cofre_digitar', () => {
     })
 
   test('a key is not filled on another site', async () => {
-    const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'ler', {
+    const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'read', {
       url: 'https://homolog.x.evil.example/',
     })
     pede('cole o token')
@@ -343,7 +343,7 @@ describe('cofre_digitar', () => {
 
   for (const url of ['https://homolog.x/tokens', 'https://app.homolog.x/'])
     test(`a key is filled on its site, with the site in the order (${url})`, async () => {
-      const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'ler', { url })
+      const { pede, vistos, ordens, aprovaTudo } = prepare([keyCall('SITE_TOKEN')], 'read', { url })
       pede('cole o token')
       await aprovaTudo()
       const order = ordens.find((o) => o.tipo === 'pagina' && o.acao === 'preencher')

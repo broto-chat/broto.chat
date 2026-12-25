@@ -589,7 +589,7 @@ export function Conversation({
                     aoEditar={agent ? () => react(agent.id, 'inclina-curioso') : undefined}
                     refaz={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
-                      conversation.tipo === 'direct' && agent?.acessos.comandos === 'escrever'
+                      conversation.tipo === 'direct' && agent?.acessos.comandos === 'write'
                         ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})
                         : undefined
                     }

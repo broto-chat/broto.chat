@@ -28,7 +28,7 @@ export interface ConnectionUsage {
   agenteId: Id
   execucaoId: Id
   conversaId: Id | null
-  nivel: 'ler' | 'escrever'
+  nivel: 'read' | 'write'
   ok: boolean
   erro: string | null
   duracaoMs: number

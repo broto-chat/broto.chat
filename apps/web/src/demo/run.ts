@@ -40,7 +40,7 @@ export interface Plan {
     resumo: string
     risco: Risk
     argumentos: Record<string, unknown>
-    nivel?: 'ler' | 'escrever'
+    nivel?: 'read' | 'write'
   }
   conclui: (e: Run, a: Agent) => { texto: string; partes?: Part[] }
   textoAntes?: string
@@ -129,7 +129,7 @@ export async function exec(e: Run) {
               grupo: DEMO_GROUP[plan.aprova.ferramenta] ?? '',
             }),
             risco: plan.aprova.risco,
-            nivel: plan.aprova.nivel ?? 'escrever',
+            nivel: plan.aprova.nivel ?? 'write',
           },
           `${plan.aprova.ferramenta} ${plan.aprova.resumo}`,
           e.pedido,
@@ -244,7 +244,7 @@ function demoVerdict(a: Agent, x: NonNullable<Plan['aprova']>) {
       ferramenta: x.ferramenta,
       categoria: categoryOf({ nome: x.ferramenta, grupo: DEMO_GROUP[x.ferramenta] ?? '' }),
       risco: x.risco,
-      nivel: x.nivel ?? 'escrever',
+      nivel: x.nivel ?? 'write',
       ...(x.ferramenta === 'cofre_pedir' || x.ferramenta === 'pedir_ajuda_na_tela'
         ? { pedePessoa: true }
         : {}),

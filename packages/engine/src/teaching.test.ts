@@ -10,7 +10,7 @@ const owner = db.createPerson('rita@teach.com', 'Rita', 'x')
 const member = db.createPerson('bia@teach.com', 'Bia', 'x')
 const ws = db.createWorkspace('Time', owner.id)
 db.addMember(ws.id, member.id, 'member')
-const agent = (name: string, accesses: Record<string, 'escrever' | 'nenhum'>) =>
+const agent = (name: string, accesses: Record<string, 'write' | 'none'>) =>
   db.createAgent(ws.id, {
     nome: name,
     funcao: '',
@@ -21,8 +21,8 @@ const agent = (name: string, accesses: Record<string, 'escrever' | 'nenhum'>) =>
     acessos: accesses,
     responsavelId: owner.id,
   })
-const managing = agent('Gil', { gestao: 'escrever' })
-const plain = agent('Nina', { gestao: 'nenhum' })
+const managing = agent('Gil', { gestao: 'write' })
+const plain = agent('Nina', { gestao: 'none' })
 afterAll(() => db.close())
 
 const run = (tools: typeof memoryTools, name: string, who: typeof managing, personId: string, args: object) =>

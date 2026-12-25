@@ -218,7 +218,7 @@ export const commandsTools: Tool[] = [
   {
     nome: 'rodar_comando',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Runs a terminal command (bash) in your folder, with a time limit (60 s by default) and an output limit; past the limit, the command is stopped. With segredos, the vault keys enter as environment variables (you do not see the values). ' +
       'git and gh on github.com already use the GitHub connected to the team, when you write to the GitHub app: clone, branch, commit, push and gh pr work without a key in the vault.',
@@ -259,7 +259,7 @@ export const commandsTools: Tool[] = [
   {
     nome: 'reservar_adr',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       "Reserves the next ADR number of a repository, for you and for 7 days: looks at docs/adr on main, in open PRs and at colleagues' reservations. " +
       'Use it before creating the ADR file; never guess the next number, because several agents used to pick the same one at the same time.',
@@ -309,7 +309,7 @@ export const commandsTools: Tool[] = [
   {
     nome: 'verificar_projeto',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Checks the project contract (broto.json at the repository root): the rules with the ratchet and the gates (lint, types, tests...). ' +
       'Run it before saying you are done and before opening a PR: the PR only goes out with the contract passing on the commit. Failed? Fix the cause and run again; ' +
@@ -337,7 +337,7 @@ export const commandsTools: Tool[] = [
   {
     nome: 'preparar_copia',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Prepares your working copy of a repository: a shared clone in compartilhada/repos (made once, then only updated) ' +
       'and a copy that is only yours (git worktree) on a new branch, in trabalhos/. Each job has its own copy, and several agents work on the same repository without stepping on each other. ' +
@@ -407,7 +407,7 @@ export const commandsTools: Tool[] = [
   {
     nome: 'remover_copia',
     grupo: 'comandos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Removes a working copy made with preparar_copia, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
     parametros: obj(

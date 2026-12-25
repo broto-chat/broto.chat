@@ -28,7 +28,7 @@ export const housekeepingTools: Tool[] = [
   {
     nome: 'decidir_zeladoria',
     grupo: HOUSEKEEPING_GROUP,
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       "Applies the person's decision on a housekeeping finding (keep going, discontinue or leave for later). " +

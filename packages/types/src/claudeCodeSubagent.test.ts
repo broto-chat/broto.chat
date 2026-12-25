@@ -4,19 +4,19 @@ import { accessSummary, packageAccesses, subagentAccesses, subagentModel } from 
 describe('Claude Code subagent', () => {
   test('tools become accesses here', () => {
     expect(subagentAccesses('Read, Grep, Glob').acessos).toEqual({
-      comandos: 'nenhum',
-      arquivos: 'ler',
-      web: 'nenhum',
+      comandos: 'none',
+      arquivos: 'read',
+      web: 'none',
     })
     expect(subagentAccesses('Bash, Edit, WebFetch').acessos).toEqual({
-      comandos: 'escrever',
-      arquivos: 'escrever',
-      web: 'ler',
+      comandos: 'write',
+      arquivos: 'write',
+      web: 'read',
     })
     expect(subagentAccesses(undefined).acessos).toEqual({
-      comandos: 'escrever',
-      arquivos: 'escrever',
-      web: 'ler',
+      comandos: 'write',
+      arquivos: 'write',
+      web: 'read',
     })
     const withApps = subagentAccesses(
       'Read, mcp__sentry__list_issues, mcp__github__get_pr, Esquisita, TodoWrite',
@@ -35,12 +35,10 @@ describe('Claude Code subagent', () => {
   })
 
   test('a single bundle brings terminal, files and internet', () => {
-    expect(
-      packageAccesses({ comandos: 'escrever', gestao: 'escrever', cofre: 'escrever', web: 'tudo' }),
-    ).toEqual({
-      comandos: 'escrever',
+    expect(packageAccesses({ comandos: 'write', gestao: 'write', cofre: 'write', web: 'tudo' })).toEqual({
+      comandos: 'write',
     })
-    expect(accessSummary({ comandos: 'nenhum', arquivos: 'ler', web: 'ler' })).toBe(
+    expect(accessSummary({ comandos: 'none', arquivos: 'read', web: 'read' })).toBe(
       'sem terminal, arquivos para ler, internet para ler',
     )
   })

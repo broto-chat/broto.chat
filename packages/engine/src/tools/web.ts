@@ -21,7 +21,7 @@ export const webTools: Tool[] = [
   {
     nome: 'abrir_pagina',
     grupo: 'web',
-    nivel: 'ler',
+    nivel: 'read',
     descricao: 'Opens a public page or API (GET) and returns the text.',
     parametros: obj({ url: str('https address') }, ['url']),
     risco: () => 'low',
@@ -55,7 +55,7 @@ export const webTools: Tool[] = [
   {
     nome: 'buscar_na_web',
     grupo: 'web',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Searches the web and returns the results (title, address and snippet). Use it for current facts, news, prices, ' +
       'documentation and anything that may have changed; then open the pages that matter with abrir_pagina ' +
@@ -90,7 +90,7 @@ export const webTools: Tool[] = [
   {
     nome: 'mostrar_imagens',
     grupo: 'web',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Shows in the conversation web images you are talking about (a product, a place, a chart), by the ' +
       'https address of each image, up to 6 at a time. They are copied to your folder and appear in the answer; ' +
@@ -155,7 +155,7 @@ export const webTools: Tool[] = [
   {
     nome: 'chamar_api',
     grupo: 'web',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Sends data to an API (POST, PUT, PATCH or DELETE).',
     parametros: obj(
       {

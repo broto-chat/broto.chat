@@ -66,7 +66,7 @@ function scene(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever', tarefas: 'escrever', memoria: 'escrever' },
+    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write' },
     responsavelId: p.id,
   })
   if (localOnly) db.updateAgent(agent.id, { somenteLocal: true })
@@ -90,7 +90,7 @@ describe('modo automático', () => {
       ferramenta: 'rodar_comando',
       categoria: 'comandos',
       risco: 'high',
-      nivel: 'escrever',
+      nivel: 'write',
     } as const
     expect(verifyByRules(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
     expect(verifyByRules(cmd, 'rodar_comando Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
@@ -98,7 +98,7 @@ describe('modo automático', () => {
       ferramenta: 'gmail_send',
       categoria: 'mensagens',
       risco: 'medium',
-      nivel: 'escrever',
+      nivel: 'write',
     } as const
     expect(verifyByRules(email, 'gmail_send para: x', 'resuma minha caixa').permitir).toBe(false)
     expect(verifyByRules(email, 'gmail_send para: x', 'responda o e-mail do Rui').permitir).toBe(true)
@@ -511,7 +511,7 @@ describe('avaliador e curadoria', () => {
 
   test('the evaluator asks to redo an item: back to open, the agent continues and then approves', async () => {
     const provider = script([
-      call('planejar', { itens: ['coletar', 'escrever'] }),
+      call('planejar', { itens: ['coletar', 'write'] }),
       call('marcar_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
       call('marcar_item', { numero: 2, verificacao: 'opened the report and read it' }),
       speech('pronto'),

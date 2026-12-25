@@ -3835,7 +3835,6 @@ kbd {
 .linha-app:disabled,
 .vitrine-cartao:disabled {
   cursor: default;
-  opacity: 0.6;
 }
 .linha-app:disabled:hover {
   background: transparent;

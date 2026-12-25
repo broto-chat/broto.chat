@@ -4,7 +4,7 @@ import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { myContext } from '../../common/team'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { useNotices } from '../../hooks/notices'
 import { usePreference } from '../../hooks/preference'
 import { Broto } from '../../primitives/Broto'
@@ -13,6 +13,7 @@ import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { agentOptions } from '../../primitives/options'
 import { PageActions } from '../../primitives/Page'
+import { Failure, Skeleton } from '../../primitives/States'
 import { TaskDetail } from './TaskDetail'
 import { deadlineText } from './taskDeadline'
 
@@ -29,7 +30,6 @@ export function Tasks() {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
-  const [tasks, setTasks] = useState<Task[]>([])
   const [compondo, setCompondo] = useState(false)
   const [filter, setFilter] = useState('')
   const [openItem, setOpenItem] = useState<string | null>(null)
@@ -43,14 +43,9 @@ export function Tasks() {
     !!panel &&
     !!me &&
     canWorkOnTask(me, agents.find((a) => a.id === tf.agenteId) ?? null, myContext(panel, me))
-  useLoad(
-    () =>
-      api
-        .tarefas(ws)
-        .then(setTasks)
-        .catch(() => {}),
-    [ws],
-  )
+  const board = useFetched(() => api.tarefas(ws), [ws])
+  const tasks = board.data ?? []
+  const setTasks = (next: (l: Task[]) => Task[]) => board.change(next)
   useNotices((a) => {
     if (a.tipo === 'tarefa')
       setTasks((l) =>
@@ -175,6 +170,8 @@ export function Tasks() {
       </article>
     )
   }
+
+  if (!board.data) return board.failed ? <Failure nivel="h3" aoTentar={board.retry} /> : <Skeleton />
 
   return (
     <div className={`tarefas ${escolhida ? 'com-detalhe' : ''}`}>

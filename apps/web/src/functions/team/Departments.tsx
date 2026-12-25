@@ -7,13 +7,14 @@ import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { TeamByModel, useCanBuildTeam } from '../../common/TeamByModel'
 import { changeInBatch, manage, mergeNames } from '../../common/team'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { ChooseMode, Effect, Rules, Temporary } from '../../primitives/Autonomy'
 import { Broto } from '../../primitives/Broto'
 import { Button } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
 import { ChooseColor } from '../../primitives/ChooseColor'
 import { Icon } from '../../primitives/Icon'
+import { Loaded, type Loading } from '../../primitives/Loaded'
 import { Menu } from '../../primitives/Menu'
 import { Confirm, Modal } from '../../primitives/Modal'
 import { noticesNotify, notifyError } from '../../primitives/Notices'
@@ -28,19 +29,10 @@ export function Departments() {
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
   const map = useAgentChannels()
-  const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [fresh, setNew] = useState(false)
   const [model, setModel] = useState(false)
   const canBuild = useCanBuildTeam()
-  useLoad(
-    () =>
-      api
-        .rotinas(ws)
-        .then(setRoutines)
-        .catch(() => {}),
-    [ws],
-    { aviso: (a) => a.tipo === 'rotina' },
-  )
+  const routines = useFetched(() => api.rotinas(ws), [ws], { aviso: (a) => a.tipo === 'rotina' })
   if (!panel) return null
   const organize = panel.permissoes.includes('equipe.organizar')
   const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
@@ -159,7 +151,7 @@ function DepartmentCard({
   primeiro: boolean
   ultimo: boolean
   canais: { id: string; nome: string; agentes: string[] }[]
-  rotinas: RoutineDetail[]
+  rotinas: Loading<RoutineDetail[]>
 }) {
   const { t, plural } = useT()
   const panel = useAppState((e) => e.painel)
@@ -181,7 +173,7 @@ function DepartmentCard({
       m.id === s.responsavelId || m.id === s.substitutoId || agents.some((a) => a.responsavelId === m.id),
   )
   const ofDepartment = canais.filter((c) => c.agentes.some((id) => ids.has(id)))
-  const your = rotinas.filter((r) => ids.has(r.agenteId) && r.ativa)
+  const your = (rotinas.data ?? []).filter((r) => ids.has(r.agenteId) && r.ativa)
   const withoutSupervisor = s.supervisorId
     ? agents.filter((a) => a.id !== s.supervisorId && a.respondeA !== s.supervisorId)
     : []
@@ -400,31 +392,35 @@ function DepartmentCard({
         <div className="campo-largo">
           <dt>{t('team.dept.routines')}</dt>
           <dd>
-            {your.length ? (
-              <ul className="rotinas-setor">
-                {(allRoutines ? your : your.slice(0, 3)).map((r) => (
-                  <li key={r.id}>
-                    <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
-                    <span className="discreto">· {r.descricao}</span>
-                  </li>
-                ))}
-                {your.length > 3 && (
-                  <li>
-                    <button
-                      type="button"
-                      className="link-botao pequeno"
-                      onClick={() => setAllRoutines((v) => !v)}
-                    >
-                      {allRoutines
-                        ? t('team.dept.showLess')
-                        : plural('team.dept.moreRoutines', your.length - 3)}
-                    </button>
-                  </li>
-                )}
-              </ul>
-            ) : (
-              <span className="discreto">{t('team.dept.noRoutines')}</span>
-            )}
+            <Loaded work={rotinas} level="h4">
+              {() =>
+                your.length ? (
+                  <ul className="rotinas-setor">
+                    {(allRoutines ? your : your.slice(0, 3)).map((r) => (
+                      <li key={r.id}>
+                        <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
+                        <span className="discreto">· {r.descricao}</span>
+                      </li>
+                    ))}
+                    {your.length > 3 && (
+                      <li>
+                        <button
+                          type="button"
+                          className="link-botao pequeno"
+                          onClick={() => setAllRoutines((v) => !v)}
+                        >
+                          {allRoutines
+                            ? t('team.dept.showLess')
+                            : plural('team.dept.moreRoutines', your.length - 3)}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                ) : (
+                  <span className="discreto">{t('team.dept.noRoutines')}</span>
+                )
+              }
+            </Loaded>
           </dd>
         </div>
       </dl>

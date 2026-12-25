@@ -7,7 +7,7 @@ import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { agentMachine } from '../../common/machines'
 import { RunDetail } from '../../common/RunDetail'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { useAfter } from '../../hooks/teamPackage'
 import { Broto, react } from '../../primitives/Broto'
 import { INFO_STATE, initial, when } from '../../primitives/base'
@@ -91,33 +91,20 @@ export function AgentPanel({
   const agent = panel?.agentes.find((a) => a.id === agenteId)
   const [sub, setSub] = useState<Sub>('raiz')
   useAfter(() => react(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
-  const [routines, setRoutines] = useState<RoutineDetail[]>([])
-  const [recent, setRecent] = useState<Run[]>([])
-  const [memories, setMemories] = useState(0)
   const [detail, setDetail] = useState<string | null>(null)
 
-  useLoad(
-    () => {
-      api
-        .agente(ws, agenteId)
-        .then((d) => {
-          setRoutines(d.rotinas)
-          setRecent(d.execucoes.slice(0, 5))
-        })
-        .catch(() => {})
-      api
-        .memorias(ws, agenteId)
-        .then((ms) => setMemories(ms.filter((m) => m.estado === 'active').length))
-        .catch(() => {})
-    },
-    [ws, agenteId],
-    {
-      aviso: (a) =>
-        (a.tipo === 'rotina' && a.rotina.agenteId === agenteId) ||
-        (a.tipo === 'memoria' && a.memoria.agenteId === agenteId) ||
-        (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'ready'),
-    },
-  )
+  const profileData = useFetched(() => api.agente(ws, agenteId), [ws, agenteId], {
+    aviso: (a) =>
+      (a.tipo === 'rotina' && a.rotina.agenteId === agenteId) ||
+      (a.tipo === 'execucao' && a.execucao.agenteId === agenteId && a.execucao.estado === 'ready'),
+  })
+  const memoryList = useFetched(() => api.memorias(ws, agenteId), [ws, agenteId], {
+    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agenteId,
+  })
+  const routines = profileData.data?.rotinas
+  const recent = profileData.data?.execucoes.slice(0, 5) ?? []
+  const memories = memoryList.data?.filter((m) => m.estado === 'active').length
+  const pending = (failed: boolean) => (failed ? t('ui.states.failedTitle') : '…')
 
   if (!agent || !panel) return null
   const profile = (tab = '') => go(`/w/${ws}/a/${agent.id}${tab ? `/${tab}` : ''}`)
@@ -230,13 +217,21 @@ export function AgentPanel({
                     <Line
                       icone="memoria"
                       rotulo={t('chat.panel.memory')}
-                      valor={memories || t('chat.panel.memoryEmpty')}
+                      valor={
+                        memories === undefined
+                          ? pending(memoryList.failed)
+                          : memories || t('chat.panel.memoryEmpty')
+                      }
                       onClick={() => profile('memoria')}
                     />
                     <Line
                       icone="relogio"
                       rotulo={t('chat.panel.routines')}
-                      valor={routines.length || t('chat.panel.routinesNone')}
+                      valor={
+                        routines
+                          ? routines.length || t('chat.panel.routinesNone')
+                          : pending(profileData.failed)
+                      }
                       onClick={() => profile('rotinas')}
                     />
                   </div>

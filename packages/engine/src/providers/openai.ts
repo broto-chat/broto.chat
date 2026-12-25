@@ -47,7 +47,7 @@ export function openai(
         if (/encrypted|reasoning/i.test(text)) r = await send(responsesBody(p, false))
       }
       if (!r.ok) {
-        const text = (await r.text()).slice(0, 2000)
+        const text = await r.text()
         if (
           options.local &&
           /model|not.*loaded|pull/i.test(text) &&
@@ -59,7 +59,7 @@ export function openai(
           const account = classifyHttp('OpenAI', r.status, text)
           if (account) throw account
         }
-        throw new Error(`${base} responded ${r.status}: ${text.slice(0, 300)}`)
+        throw new Error(`${base} responded ${r.status}: ${text}`)
       }
       if (responses) return readResponses((await r.json()) as ResponsesReply, p.modelo)
       return readChat((await r.json()) as ChatReply)

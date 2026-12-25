@@ -27,10 +27,9 @@ export function anthropic(key: string, base = 'https://api.anthropic.com'): Prov
         ...(p.sinal ? { signal: p.sinal } : {}),
       })
       if (!r.ok) {
-        const text = (await r.text()).slice(0, 2000)
+        const text = await r.text()
         throw (
-          classifyHttp('Anthropic', r.status, text) ??
-          new Error(`Anthropic responded ${r.status}: ${text.slice(0, 300)}`)
+          classifyHttp('Anthropic', r.status, text) ?? new Error(`Anthropic responded ${r.status}: ${text}`)
         )
       }
       const d = (await r.json()) as {

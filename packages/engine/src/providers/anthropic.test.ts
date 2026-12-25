@@ -50,3 +50,21 @@ describe('Anthropic request', () => {
     expect((await sentBody({ esforco: 'high' })).max_tokens).toBe(16_000)
   })
 })
+
+test('a long refusal keeps a vault value whole, so it can be masked before the cut', async () => {
+  const secret = 'S3nh4-do-homolog-bem-comprida'
+  globalThis.fetch = (async () =>
+    new Response(`${'x'.repeat(1992)}${secret} fim`, { status: 401 })) as unknown as typeof fetch
+  const error = await anthropic('k')
+    .responde({
+      sistema: 's',
+      turnos: [],
+      ferramentas: [],
+      modelo: 'claude-sonnet-5-5',
+      pasta: '.',
+      esforco: 'medium',
+    })
+    .catch((e) => e)
+  const safe = error.masked((t: string) => t.replaceAll(secret, '••••'))
+  expect(safe.bruto).not.toContain(secret.slice(0, 6))
+})

@@ -76,6 +76,7 @@ export const MIGRATED_GROUPS = [
   'roles',
   'models',
   'access',
+  'data',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -159,5 +160,6 @@ export const RECENT_MIGRATIONS = [
   ADDRESS_OWNER_MIGRATION,
   PUSH_SESSION_MIGRATION,
   valueMigration('access', 'ida'),
+  valueMigration('data', 'ida'),
   'ALTER TABLE runs ADD COLUMN account_failure TEXT;',
 ]

@@ -25,6 +25,7 @@ import {
   type Effect,
   englishAccesses,
   englishChangeData,
+  englishEventData,
   englishItem,
   englishPart,
   englishRole,
@@ -693,7 +694,7 @@ export const toEvent = (l: Line): BrotoEvent => ({
   iniciador: (or(l.initiator) ?? 'nao_registrado') as BrotoEvent['iniciador'],
   iniciadorId: or(l.initiator_id),
   resumo: s(l.summary),
-  dados: json(l.data, {}),
+  dados: englishEventData(s(l.type), json(l.data, {})),
   criadoEm: n(l.created_at),
 })
 

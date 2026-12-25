@@ -617,6 +617,182 @@
           }
         }
       }
+    },
+    "data": {
+      "status": "migrated",
+      "columns": {},
+      "values": {
+        "events.where": {
+          "maquina": "machine"
+        }
+      },
+      "paths": [
+        {
+          "table": "events",
+          "match": "aprovacao.",
+          "key": "metodo",
+          "field": "approvals.decided_method"
+        },
+        {
+          "table": "events",
+          "match": "aprovacao.",
+          "key": "onde",
+          "field": "approvals.decided_where"
+        },
+        {
+          "table": "events",
+          "match": "aprovacao.",
+          "key": "estado",
+          "field": "approvals.state"
+        },
+        {
+          "table": "events",
+          "match": "aprovacao.",
+          "key": "tentou",
+          "field": "approvals.state"
+        },
+        {
+          "table": "events",
+          "match": "conversa.escopo.",
+          "key": "de",
+          "field": "agents.access"
+        },
+        {
+          "table": "events",
+          "match": "conversa.escopo.",
+          "key": "para",
+          "field": "agents.access"
+        },
+        {
+          "table": "events",
+          "match": "conversa.escopo.",
+          "key": "voltouPara",
+          "field": "agents.access"
+        },
+        {
+          "table": "events",
+          "match": "comando.",
+          "key": "onde",
+          "field": "events.where"
+        },
+        {
+          "table": "events",
+          "match": "maquina.",
+          "key": "tipo",
+          "field": "machines.type"
+        },
+        {
+          "table": "events",
+          "match": "conexao.",
+          "key": "autenticacao",
+          "field": "connections.authentication"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "antes.esforco",
+          "field": "agents.effort"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "antes.modelo",
+          "field": "agents.model"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "antes.politicaTroca",
+          "field": "agents.switch_policy"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "antes.acessos",
+          "field": "agents.access",
+          "object": true
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "depois.esforco",
+          "field": "agents.effort"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "depois.modelo",
+          "field": "agents.model"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "depois.politicaTroca",
+          "field": "agents.switch_policy"
+        },
+        {
+          "table": "events",
+          "match": "agente.alterado",
+          "key": "depois.acessos",
+          "field": "agents.access",
+          "object": true
+        },
+        {
+          "table": "changes",
+          "match": "agente",
+          "key": "esforco",
+          "field": "agents.effort"
+        },
+        {
+          "table": "changes",
+          "match": "agente",
+          "key": "modelo",
+          "field": "agents.model"
+        },
+        {
+          "table": "changes",
+          "match": "agente",
+          "key": "estado",
+          "field": "agents.state"
+        },
+        {
+          "table": "changes",
+          "match": "agente",
+          "key": "politicaTroca",
+          "field": "agents.switch_policy"
+        },
+        {
+          "table": "changes",
+          "match": "agente",
+          "key": "acessos",
+          "field": "agents.access",
+          "object": true
+        },
+        {
+          "table": "changes",
+          "match": "pessoa",
+          "key": "cargo",
+          "field": "members.role"
+        },
+        {
+          "table": "changes",
+          "match": "convite",
+          "key": "cargo",
+          "field": "invites.role"
+        },
+        {
+          "table": "changes",
+          "match": "rotina",
+          "key": "quando",
+          "field": "routines.schedule"
+        },
+        {
+          "table": "changes",
+          "match": "maquina",
+          "key": "tipo",
+          "field": "machines.type"
+        }
+      ]
     }
   },
   "notStoredInTheDatabase": {

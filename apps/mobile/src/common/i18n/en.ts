@@ -92,6 +92,8 @@ export const en = {
   'inbox.reject': 'Decline',
   'inbox.holdApprove': 'Hold to approve',
   'inbox.approve': 'Approve',
+  'inbox.opensOnComputer': 'Only opens on the computer.',
+  'inbox.answerOnComputer': 'Answer on the computer.',
   'hold.hint': 'Hold until the bar fills',
   'login.failed': 'Could not sign in.',
   'login.step1': 'Open your broto: in the desktop app or in the browser, at the VPS address.',

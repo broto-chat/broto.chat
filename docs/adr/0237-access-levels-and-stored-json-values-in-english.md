@@ -27,6 +27,13 @@ still send the old words.
 4. **The machine protocol is not an access level.** `acao: 'ler' | 'escrever'` in the messages between
    the server and the machine program is a separate vocabulary and is not touched here.
 5. **Catalog keys follow the values** (`chat.scope.level.read`).
+6. **The data of events and changes.** The map has a `paths` section: for an event type prefix or a change
+   target, the keys inside `events.data`, `changes.before_data` and `changes.after_data` that hold a mapped
+   value (for example `metodo` and `onde` of the approval events, `de` and `para` of a scope reduction, `antes.acessos`
+   of an agent change). Only the values are rewritten, never the keys, which are serialized properties that
+   the audit filters and exports read. `events.where` maps the place a command ran (`maquina` to `machine`).
+   The same table is read at the edge (`englishEventData`, `englishChangeData`) so rows written by an
+   older server are shown in English.
 
 ## Consequences
 

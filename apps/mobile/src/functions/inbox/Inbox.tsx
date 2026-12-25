@@ -18,6 +18,7 @@ import { ListSkeleton } from '@/primitives/Skeleton'
 import { TextBlock } from '@/primitives/TextBlock'
 import { useColors } from '@/primitives/theme'
 import { when } from '@/primitives/when'
+import { canDecideHere, type Destination, destination } from './destination'
 
 const ICON: Partial<Record<InboxItem['tipo'], React.ComponentProps<typeof Ionicons>['name']>> = {
   falha: 'alert-circle-outline',
@@ -84,17 +85,9 @@ export default function Inbox() {
     }
   }
 
-  const doOpen = (i: InboxItem) => {
-    if (i.alvo.tela === 'conversa')
-      router.push({ pathname: '/conversa/[id]', params: { id: i.alvo.conversaId } })
-    else if (i.alvo.tela === 'tarefa')
-      router.push({ pathname: '/tarefa/[id]', params: { id: i.alvo.tarefaId } })
-    else if (i.alvo.tela === 'aprovar') {
-      const target = i.alvo
-      const approval = approvals.find((a) => a.id === target.aprovacaoId)
-      if (approval?.conversaId)
-        router.push({ pathname: '/conversa/[id]', params: { id: approval.conversaId } })
-    }
+  const doOpen = (to: Destination) => {
+    if (to.kind === 'conversation') router.push({ pathname: '/conversa/[id]', params: { id: to.id } })
+    else if (to.kind === 'task') router.push({ pathname: '/tarefa/[id]', params: { id: to.id } })
   }
 
   const pending = (items ?? []).filter((i) => i.pendente)
@@ -168,23 +161,22 @@ export default function Inbox() {
           const target = i.alvo
           const approval =
             target.tela === 'aprovar' ? approvals.find((a) => a.id === target.aprovacaoId) : undefined
-          const decideHere =
-            approval &&
-            approval.estado === 'pending' &&
-            !approval.reservada &&
-            approval.ferramenta !== 'perguntar'
+          const decideHere = canDecideHere(approval)
+          const to = destination(i, approvals)
+          const opens = to.kind === 'conversation' || to.kind === 'task'
           const icon = ICON[i.tipo]
           return (
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={i.titulo}
-              onPress={() => doOpen(i)}
+              accessible={opens}
+              accessibilityRole={opens ? 'button' : undefined}
+              accessibilityLabel={opens ? i.titulo : undefined}
+              onPress={opens ? () => doOpen(to) : undefined}
               style={({ pressed }) => [
                 styles.cartao,
                 {
                   backgroundColor: colors.superficie,
                   borderColor: i.pendente ? colors.atencao : 'transparent',
-                  opacity: pressed ? 0.85 : 1,
+                  opacity: opens && pressed ? 0.85 : 1,
                 },
               ]}
             >
@@ -215,7 +207,12 @@ export default function Inbox() {
                   {approval.motivo}
                 </TextBlock>
               ) : null}
-              {decideHere && approval ? (
+              {to.kind === 'computer' ? (
+                <TextBlock estilo="legenda" tom="textoFraco">
+                  {t(to.hint)}
+                </TextBlock>
+              ) : null}
+              {decideHere ? (
                 <View style={styles.acoes}>
                   <Button
                     flex

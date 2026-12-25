@@ -314,7 +314,7 @@ export const processesTools: Tool[] = [
           processo: p.id,
           comando: esconde(command).slice(0, 2000),
           segredos: segredosUsados,
-          onde: ctx.maquina ? 'maquina' : 'local',
+          onde: ctx.maquina ? 'machine' : 'local',
         },
       })
       const notify = a.avisar_ao_terminar !== false

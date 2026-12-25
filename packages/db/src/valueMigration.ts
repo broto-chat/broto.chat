@@ -2,14 +2,31 @@ import mapa from '../english-values.json'
 
 export type ValueColumn = { default?: string; values: Record<string, string> }
 export type ValueIndex = { name: string; before: string; after: string }
+export type DataPath = {
+  table: 'events' | 'changes'
+  match: string
+  key: string
+  field: string
+  object?: boolean
+}
 export type ValueGroup = {
   status: 'migrated' | 'planned'
   columns: Record<string, ValueColumn>
   json?: Record<string, { values: Record<string, string> }>
+  values?: Record<string, Record<string, string>>
+  paths?: DataPath[]
   indexes?: ValueIndex[]
 }
 
 export const VALUE_GROUPS = mapa.groups as Record<string, ValueGroup>
+
+export const fieldValues = (field: string): Record<string, string> => {
+  for (const g of Object.values(VALUE_GROUPS)) {
+    const found = g.columns[field]?.values ?? g.json?.[field]?.values ?? g.values?.[field]
+    if (found) return found
+  }
+  throw new Error(`no values mapped for ${field}`)
+}
 
 export type Direction = 'ida' | 'volta'
 
@@ -32,6 +49,29 @@ const cases = (column: string, values: Record<string, string>) =>
   `CASE ${column} ${Object.entries(values)
     .map(([ofOf, target]) => `WHEN ${quotes(ofOf)} THEN ${quotes(target)}`)
     .join(' ')} ELSE ${column} END`
+
+const DATA_COLUMNS = {
+  events: { columns: ['data'], filter: (m: string) => `substr(type, 1, ${m.length}) = ${quotes(m)}` },
+  changes: { columns: ['before_data', 'after_data'], filter: (m: string) => `target_type = ${quotes(m)}` },
+} as const
+
+function pathMigration(p: DataPath, direction: Direction): string[] {
+  const { columns, filter } = DATA_COLUMNS[p.table]
+  const values = columnValues({ values: fieldValues(p.field) }, direction)
+  const ofOf = Object.keys(values).map(quotes).join(', ')
+  const path = quotes(`$.${p.key}`)
+  return columns.map((c) => {
+    const base = `json_valid(${c}) AND ${filter(p.match)}`
+    if (!p.object)
+      return `UPDATE ${p.table} SET ${c} = json_set(${c}, ${path}, ${cases(`json_extract(${c}, ${path})`, values)})
+    WHERE ${base} AND json_extract(${c}, ${path}) IN (${ofOf});`
+    const each = `json_each(${p.table}.${c}, ${path}) AS je`
+    return `UPDATE ${p.table} SET ${c} = json_set(${c}, ${path}, json((SELECT json_group_object(je.key, ${cases('je.value', values)}) FROM ${each})))
+    WHERE ${base} AND json_type(${c}, ${path}) = 'object'
+      AND EXISTS (SELECT 1 FROM ${each} WHERE je.value IN (${ofOf}))
+      AND NOT EXISTS (SELECT 1 FROM ${each} WHERE je.type != 'text');`
+  })
+}
 
 export function valueMigration(group: string, direction: Direction): string {
   const g = VALUE_GROUPS[group] as ValueGroup
@@ -65,6 +105,7 @@ export function valueMigration(group: string, direction: Direction): string {
       AND NOT EXISTS (SELECT 1 FROM json_each(${table}.${name}) WHERE type != 'text');`,
     )
   }
+  for (const p of g.paths ?? []) sql.push(...pathMigration(p, direction))
   for (const i of g.indexes ?? []) sql.push(`${direction === 'ida' ? i.after : i.before};`)
   return `\n  ${sql.join('\n  ')}\n`
 }

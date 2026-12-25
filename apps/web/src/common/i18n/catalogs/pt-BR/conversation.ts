@@ -366,6 +366,8 @@ export const conversation: Record<keyof typeof en, string> = {
   'chat.scope.agentAccess': 'Abrir acesso do agente',
   'chat.scope.onlyTalks': 'Só conversa. Este agente não mexe em nada.',
   'chat.scope.unavailable': 'Escopo indisponível. O agente vai sem acessos até voltar.',
+  'chat.scope.readFailed': 'Não deu para ler o escopo.',
+  'chat.scope.appsOutside': 'Apps conectados não entram neste escopo.',
   'chat.scope.retry': 'Tentar de novo',
   'chat.scope.nowReads': '{nome} agora só lê nesta conversa.',
   'chat.scope.nowNothing': '{nome} agora não mexe nesta conversa.',

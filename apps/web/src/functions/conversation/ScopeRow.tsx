@@ -9,7 +9,7 @@ import { useAfter } from '../../hooks/teamPackage'
 import { Label, Segmented } from '../../primitives/base'
 import { Bubble, useBubble } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
-import { chipsOf, lowerLevels, SHOWN_CAN, SHOWN_CANNOT } from './scopeChips'
+import { chipsOf, lowerLevels, rowState, SHOWN_CAN, SHOWN_CANNOT } from './scopeChips'
 
 const ICONS: Record<string, string> = {
   arquivos: 'pasta',
@@ -34,11 +34,13 @@ export function ScopeRow({
   conversationId,
   agentId,
   canChangeAgent,
+  apps,
 }: {
   ws: string
   conversationId: string
   agentId: string
   canChangeAgent: boolean
+  apps: boolean
 }) {
   const { t } = useT()
   const of = `${ws}/${conversationId}/${agentId}`
@@ -80,10 +82,14 @@ export function ScopeRow({
   const current = state?.of === of ? state : null
   const scope = current?.scope ?? null
 
-  if (current?.failed || scope?.restrito)
+  const status = rowState(current, apps)
+
+  if (status === 'readFailed' || status === 'restricted')
     return (
       <div className="escopo-fileira">
-        <Label papel="atencao">{t('chat.scope.unavailable')}</Label>
+        <Label papel="atencao">
+          {t(status === 'readFailed' ? 'chat.scope.readFailed' : 'chat.scope.unavailable')}
+        </Label>
         <button type="button" className="link-botao" onClick={() => setAttempt((n) => n + 1)}>
           {t('chat.scope.retry')}
         </button>
@@ -96,10 +102,12 @@ export function ScopeRow({
         <span className="escopo-fantasma" />
       </div>
     )
-  if (!scope.pode.length && !scope.naoPode.some((x) => x.motivo === 'tirado-na-conversa'))
+  if (status !== 'chips')
     return (
       <div className="escopo-fileira">
-        <span className="escopo-rotulo">{t('chat.scope.onlyTalks')}</span>
+        <span className="escopo-rotulo">
+          {t(status === 'appsOnly' ? 'chat.scope.appsOutside' : 'chat.scope.onlyTalks')}
+        </span>
       </div>
     )
 
@@ -183,6 +191,7 @@ export function ScopeRow({
         {cannot.shown.length > 0 && <span className="escopo-rotulo">{t('chat.scope.cannot')}</span>}
         {cannot.shown.map((x) => chip(x, false))}
         {more(cannot.hidden)}
+        {apps && <span className="escopo-rotulo">{t('chat.scope.appsOutside')}</span>}
         <button
           type="button"
           className="link-botao escopo-abrir"
@@ -249,6 +258,7 @@ export function ScopeRow({
         ))}
         {error && <p className="escopo-rodape erro-texto">{error}</p>}
         <p className="escopo-rodape">{t('chat.scope.footer')}</p>
+        {apps && <p className="escopo-rodape">{t('chat.scope.appsOutside')}</p>}
         {canChangeAgent && scope.naoPode.some((x) => x.motivo === 'desligado-no-agente') && (
           <button
             type="button"

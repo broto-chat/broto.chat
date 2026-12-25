@@ -1,4 +1,4 @@
-import type { Access, ScopeItem } from '@broto/types'
+import type { Access, Agent, ConversationScope, ScopeItem } from '@broto/types'
 
 export const SHOWN_CAN = 3
 export const SHOWN_CANNOT = 2
@@ -11,4 +11,19 @@ export function chipsOf(items: ScopeItem[], max: number) {
     (a, b) => Number(b.motivo === 'tirado-na-conversa') - Number(a.motivo === 'tirado-na-conversa'),
   )
   return { shown: removedFirst.slice(0, max), hidden: Math.max(0, items.length - max) }
+}
+
+export const hasAppAccess = (acessos: Agent['acessos']) =>
+  Object.entries(acessos).some(([key, access]) => key.startsWith('app:') && access !== 'nenhum')
+
+export function rowState(
+  current: { scope: ConversationScope | null; failed: boolean } | null,
+  apps: boolean,
+) {
+  if (current?.failed) return 'readFailed'
+  const scope = current?.scope
+  if (!scope) return 'loading'
+  if (scope.restrito) return 'restricted'
+  if (scope.pode.length || scope.naoPode.some((x) => x.motivo === 'tirado-na-conversa')) return 'chips'
+  return apps ? 'appsOnly' : 'onlyTalks'
 }

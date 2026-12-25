@@ -365,6 +365,8 @@ export const conversation = {
   'chat.scope.agentAccess': "Open the agent's access",
   'chat.scope.onlyTalks': "Talk only. This agent can't touch anything.",
   'chat.scope.unavailable': 'Scope unavailable. The agent goes without access until it is back.',
+  'chat.scope.readFailed': "Couldn't read the scope.",
+  'chat.scope.appsOutside': "Connected apps aren't part of this scope.",
   'chat.scope.retry': 'Try again',
   'chat.scope.nowReads': '{nome} now only reads in this conversation.',
   'chat.scope.nowNothing': '{nome} is now off in this conversation.',

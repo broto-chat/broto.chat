@@ -42,6 +42,7 @@ import { arrivalsSummary, buttonLabel, decideScroll, firstNew, marked, my, place
 import { ResumoDeVolta } from './RollbackSummary'
 import { redoableReply } from './redoable'
 import { ScopeRow } from './ScopeRow'
+import { hasAppAccess } from './scopeChips'
 import { ConversationVoice } from './voice/ConversationVoice'
 import { WaitingResponses } from './WaitingResponses'
 
@@ -638,6 +639,7 @@ export function Conversation({
                   conversationId={id}
                   agentId={agent.id}
                   canChangeAgent={manage(panel, eu, agent)}
+                  apps={hasAppAccess(agent.acessos)}
                 />
               )}
               <DraftField

@@ -122,7 +122,10 @@ export function runsRoutes({
       partes: line.partes.map((p) => (p === part ? { ...part, asked: true } : p)),
     })
     if (marked) avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: conversation.id, mensagem: marked })
-    motor.carryOver(e, again, part.tipo === 'unanswered' ? (part.cut ? line.texto : '') : null)
+    // Empty still carries the actions already taken; null carries none.
+    const delivered =
+      part.tipo === 'unanswered' ? (part.cut ? line.texto : '') : part.tipo === 'error' ? '' : null
+    motor.carryOver(e, again, delivered)
     motor.enqueue(again)
     return c.json(again, 201)
   })

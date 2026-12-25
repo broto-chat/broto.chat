@@ -241,7 +241,17 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
         pessoaId: anaId,
         pedido: 'p',
       })
-      database.updateRun(e.id, { estado: 'failed' })
+      database.updateRun(e.id, {
+        estado: 'failed',
+        historico: [
+          {
+            papel: 'assistente',
+            texto: '',
+            chamadas: [{ id: 'c1', nome: 'send_message', argumentos: { texto: 'report sent' } }],
+          },
+          { papel: 'ferramenta', resultados: [{ chamadaId: 'c1', nome: 'send_message', conteudo: 'ok' }] },
+        ],
+      })
       database.createMessage({
         conversaId: dmAnaId,
         autorTipo: 'agent',
@@ -254,7 +264,11 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
     }
     expect((await failed('credito_esgotado')()).status).toBe(400)
     const again = failed('falha_do_provedor')
-    expect((await again()).status).toBe(201)
+    const first = await again()
+    expect(first.status).toBe(201)
+    const carried = JSON.stringify(database.history(first.dados.id))
+    expect(carried).toContain('Do not repeat them')
+    expect(carried).toContain('report sent')
     expect((await again()).status).toBe(409)
   })
 

@@ -95,7 +95,7 @@ export abstract class WatcherEngine extends PreparationEngine {
 
   callHook(v: Watcher, body: string, delivery: string | null) {
     if (v.estado !== 'active' || v.expiraEm <= now() || this.stopIfOrphan(v)) return false
-    const repeat = v.alvo.repetir === true
+    const repeat = v.alvo.repeat === true
     const calls = (Number(v.alvo.chamadas) || 0) + 1
     const text =
       `Your callback link was called (watch ${v.id}). You asked: ${v.motivo}\n` +

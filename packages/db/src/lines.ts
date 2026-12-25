@@ -31,6 +31,7 @@ import {
   englishRole,
   englishText,
   englishVocabulary,
+  englishWatcherTarget,
   type Id,
   type InputEventRecord,
   type Integration,
@@ -706,12 +707,7 @@ export const toWatcher = (l: Record<string, unknown>): Watcher => ({
   threadId: or(l.thread_id),
   pessoaId: or(l.person_id),
   tipo: s(l.type) as Watcher['tipo'],
-  alvo: (() => {
-    const a = json<Record<string, unknown>>(l.target, {})
-    return typeof a.condicao === 'string'
-      ? { ...a, condicao: englishVocabulary('watchCondition', a.condicao) }
-      : a
-  })(),
+  alvo: englishWatcherTarget(json<Record<string, unknown>>(l.target, {})),
   motivo: s(l.reason),
   estado: s(l.state) as Watcher['estado'],
   proximaEm: n(l.next_at),

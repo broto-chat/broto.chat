@@ -149,13 +149,6 @@ dialog {
   place-items: center;
   color: var(--texto-suave);
 }
-.tela-cheia-aviso {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-  padding: 1.5rem;
-  text-align: center;
-}
 .broto {
   display: inline-flex;
   flex: none;

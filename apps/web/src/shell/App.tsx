@@ -12,6 +12,7 @@ import { Button } from '../primitives/base'
 import { Hints } from '../primitives/Hints'
 import { Notices } from '../primitives/Notices'
 import { ConnectionError } from './ConnectionError'
+import { OtherEmailInvite } from './OtherEmailInvite'
 import { PairPhone } from './PairPhone'
 import { ResetPassword } from './ResetPassword'
 import { inviteSearch, openInvite, type RouteInvite } from './routeInvite'
@@ -113,17 +114,11 @@ function Content() {
   const invited = token ? openInvite(invite) : undefined
   if (invited && invited.email !== account.pessoa.email)
     return (
-      <main className="tela-cheia">
-        <div className="tela-cheia-aviso">
-          <p>{t('shell.app.inviteOtherEmail', { email: invited.email })}</p>
-          <Button tipo="principal" onClick={() => exitFromAccount(personId, `/convite/${token}`)}>
-            {t('shell.app.signOut')}
-          </Button>
-          <button type="button" className="link-botao" onClick={() => go('/', true)}>
-            {t('shell.app.goHome')}
-          </button>
-        </div>
-      </main>
+      <OtherEmailInvite
+        email={invited.email}
+        onSignOut={() => exitFromAccount(personId, `/convite/${token}`)}
+        onHome={() => go('/', true)}
+      />
     )
   if (!panel)
     return (

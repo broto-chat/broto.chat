@@ -19,6 +19,7 @@ test('an existing server records the owner of its oldest team, once', () => {
   Bun.sleepSync(2)
   old.createWorkspace('Second', late.id)
   old.sql.query('DELETE FROM server_state WHERE key = ?').run(SERVER_OWNER_KEY)
+  old.sql.exec('ALTER TABLE routines DROP COLUMN limited_to')
   old.sql.exec(`PRAGMA user_version = ${MIGRATIONS.indexOf(SERVER_OWNER_MIGRATION)}`)
   old.close()
 

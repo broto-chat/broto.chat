@@ -59,6 +59,7 @@ export {
   type ManagementHooks as GanchosGestao,
   mayTeach,
   personPermissions as permissoesDaPessoa,
+  routineLimit,
   teachesManager,
 } from './management/check'
 export {

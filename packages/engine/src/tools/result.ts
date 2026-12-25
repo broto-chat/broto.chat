@@ -1,6 +1,6 @@
 import type { Db } from '@broto/db'
 import { dateTimeInTimezone, englishVocabulary, type Id, timezoneWhen } from '@broto/types'
-import { mayTeach } from '../management/check'
+import { mayTeach, routineLimit } from '../management/check'
 import {
   describeCondition,
   MIN_PAGE_MINUTES,
@@ -88,6 +88,7 @@ export const resultTools: Tool[] = [
         quando: 'once',
         instrucao: `${text(a.motivo)}${ofTask(ctx.db, ctx.execucao.tarefaId)}`,
         conversaId: ctx.execucao.conversaId,
+        limitedTo: routineLimit(ctx.db, wsOf(ctx), inNameOf(ctx)),
         proximaEm: when,
       })
       ctx.avisa({ tipo: 'rotina', rotina: r })

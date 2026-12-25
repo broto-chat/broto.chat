@@ -57,6 +57,10 @@ export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id
   return !teachesManager(db, ws, agentId) || personPermissions(db, ws, personId).has('workspace.ajustes')
 }
 
+export function routineLimit(db: Db, ws: Workspace, personId: Id | null): Id | null {
+  return personPermissions(db, ws, personId).has('workspace.ajustes') ? null : personId
+}
+
 export function wsChannel(db: Db, ws: Workspace, id: Id): Conversation {
   const c = ofWs(db.conversation(id), ws, 'canal')
   if (c.tipo !== 'channel') throw new Error('channel not found')

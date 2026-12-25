@@ -1,6 +1,13 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade, permissoesDaPessoa, proxima, teachesManager, valida } from '@broto/engine'
+import {
+  nomeDeHabilidade,
+  permissoesDaPessoa,
+  proxima,
+  routineLimit,
+  teachesManager,
+  valida,
+} from '@broto/engine'
 import {
   type Agent,
   appearanceValidate,
@@ -507,6 +514,9 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
           db.updateRoutine(id, {
             nome: t(d.nome),
             instrucao: t(d.instrucao),
+            ...(current?.instrucao !== t(d.instrucao) || (!webhook && current?.quando !== when)
+              ? { limitedTo: routineLimit(db, ws, personId) }
+              : {}),
             ...(webhook ? {} : { quando: when }),
             ...(current?.ativa && !webhook && when !== 'once'
               ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) }
@@ -520,6 +530,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
             quando: when,
             instrucao: t(d.instrucao),
             conversaId: conversationId,
+            limitedTo: routineLimit(db, ws, personId),
             gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
             proximaEm: when === 'once' ? (d.em as number) : null,
@@ -578,9 +589,12 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
       done.push({ ...item, acao: 'pular', motivo: 'falhou' })
     }
   }
+  const setsUp = permissoesDaPessoa(db, ws, personId).has('workspace.ajustes')
   for (const h of skills) {
     const owners = h.donos.map((k) => agentOf.get(k)).filter(Boolean) as Id[]
-    if (owners.length === 1) db.updateSkill(h.id, { agenteId: owners[0] })
+    const [owner, ...others] = owners
+    if (owner && !others.length && (setsUp || !teachesManager(db, ws, owner)))
+      db.updateSkill(h.id, { agenteId: owner })
   }
   db.register({
     workspaceId: ws.id,

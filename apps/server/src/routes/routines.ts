@@ -1,4 +1,4 @@
-import { proxima, teachesManager, valida } from '@broto/engine'
+import { proxima, routineLimit, teachesManager, valida } from '@broto/engine'
 import { githubWhen, readGithubWhen } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
@@ -78,6 +78,7 @@ export function routinesRoutes({
     const r = db.createRoutine({
       workspaceId: ws.id,
       ...dados,
+      limitedTo: routineLimit(db, ws, c.get('pessoa').id),
       quando: webhook ? 'webhook' : githubFilter || b.quando,
       token: webhook ? triggerToken() : null,
       proximaEm: webhook || githubFilter ? null : proxima(b.quando, Date.now(), ws.ajustes.fuso),
@@ -112,8 +113,12 @@ export function routinesRoutes({
     if (b.quando && r.gatilho === 'github') throw new RequestError(400, 'A GitHub routine has no schedule.')
     const when = b.quando ?? r.quando
     const recalcula = (b.quando || b.ativa) && when !== 'once' && r.gatilho === 'schedule'
+    const rewritten =
+      (b.instrucao !== undefined && b.instrucao !== r.instrucao) ||
+      (b.quando !== undefined && b.quando !== r.quando)
     const fresh = db.updateRoutine(r.id, {
       ...b,
+      ...(rewritten ? { limitedTo: routineLimit(db, ws, c.get('pessoa').id) } : {}),
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })
     if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })

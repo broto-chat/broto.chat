@@ -75,3 +75,11 @@ test('a routine for a managing agent proposed in conversation needs the team set
   expect(teachesManager(db, ws, plain.id)).toBe(false)
   expect(teachesManager(db, ws, null)).toBe(true)
 })
+
+test('a return asked by a member runs in their name', async () => {
+  await run(resultTools, 'agendar_retorno', plain, member.id, { em_minutos: 5, motivo: 'do membro' })
+  await run(resultTools, 'agendar_retorno', plain, owner.id, { em_minutos: 5, motivo: 'do dono' })
+  const limit = (name: string) => db.routines(ws.id).find((r) => r.nome.endsWith(name))?.limitedTo
+  expect(limit('do membro')).toBe(member.id)
+  expect(limit('do dono')).toBeUndefined()
+})

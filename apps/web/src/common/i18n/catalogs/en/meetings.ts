@@ -16,6 +16,10 @@ export const meetings = {
   'meetings.record': 'Record',
   'meetings.joinRecord': 'Join and record',
   'meetings.empty.title': 'No meetings yet',
+  'meetings.empty.noEngine': 'Voice engine missing',
+  'meetings.empty.askAdmin':
+    'Recording needs a voice engine. Ask a workspace admin to pick one in Settings › AI and usage › Voice.',
+  'meetings.empty.openVoice': 'Open voice settings',
   'meetings.empty.app':
     'Record your next call: the app hears you and the call audio, no bot. Jot down what matters; at the end, the AI fills in the notes.',
   'meetings.empty.browser':

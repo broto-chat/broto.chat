@@ -18,6 +18,10 @@ export const meetings: Record<keyof typeof en, string> = {
   'meetings.record': 'Gravar',
   'meetings.joinRecord': 'Entrar e gravar',
   'meetings.empty.title': 'Nenhuma reunião ainda',
+  'meetings.empty.noEngine': 'Falta o motor de voz',
+  'meetings.empty.askAdmin':
+    'Para gravar, falta um motor de voz. Peça a quem administra o workspace para escolher um em Ajustes › IA e uso › Voz.',
+  'meetings.empty.openVoice': 'Abrir o ajuste de voz',
   'meetings.empty.app':
     'Grave a próxima chamada: o app ouve você e o som da chamada, sem robô. Anote o que importa; no fim, a IA completa as notas.',
   'meetings.empty.browser':

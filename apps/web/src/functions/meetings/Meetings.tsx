@@ -4,19 +4,21 @@ import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
 import { currentLanguage, type Key, t, useT } from '../../common/i18n'
+import { prepareDictation } from '../../common/liveDictation'
 import { TextBlock } from '../../common/TextBlock'
 import { useAddressRollback } from '../../hooks/address'
 import { useScrollUntil } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
 import { useUntil } from '../../hooks/teamPackage'
-import { Button, baseHour, Empty, IconButton, Label } from '../../primitives/base'
+import { Button, baseHour, IconButton, Label } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { noticesNotify } from '../../primitives/Notices'
 import { clock } from '../../primitives/recorder'
 import { Failure, Skeleton } from '../../primitives/States'
 import { MeetingBefore, OpenActions } from './ExtraNotes'
 import { MeetingPage } from './MeetingPage'
+import { NoMeetings } from './NoMeetings'
 import {
   inComputerApp,
   nowTitle,
@@ -255,6 +257,12 @@ function MeetingList() {
   const [list, setList] = useState<Meeting[] | null>(null)
   const [failed, setFailed] = useState(false)
   const { abrindo, grava } = useRecord(ws)
+  const canChangeVoice = useAppState((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
+  const [missingEngine, setMissingEngine] = useState<string | null | undefined>(undefined)
+
+  useLoad(() => prepareDictation(ws).then((v) => setMissingEngine(v.motivo)), [ws], {
+    aviso: (a) => a.tipo === 'workspace',
+  })
 
   useLoad(
     () =>
@@ -304,12 +312,14 @@ function MeetingList() {
         <OpenActions ws={ws} />
         {failed && !list ? (
           <Failure aoTentar={() => location.reload()} />
-        ) : !list ? (
+        ) : !list || (!list.length && missingEngine === undefined) ? (
           <Skeleton linhas={4} />
         ) : !list.length ? (
-          <Empty
-            titulo={t('meetings.empty.title')}
-            texto={inComputerApp() ? t('meetings.empty.app') : t('meetings.empty.browser')}
+          <NoMeetings
+            missingEngine={missingEngine ?? null}
+            canChange={canChangeVoice}
+            inApp={inComputerApp()}
+            onOpenVoice={() => go(`/w/${ws}/ajustes/ia/voz`)}
           />
         ) : (
           groups.map(([d, rs]) => (

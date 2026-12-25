@@ -429,17 +429,10 @@ async function record(
   if (current) throw new Error(t('meetings.record.alreadyRecording'))
   if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
     throw new Error(t('meetings.record.noBrowserAudio'))
+  const { motivo } = await prepareDictation(ws)
+  if (motivo) throw new Error(motivo)
   const native = await openNativeSound()
   const call = native ? { stream: null, situacao: native.situacao } : await openCallSound()
-  const drop = () => {
-    for (const t of call.stream?.getTracks() ?? []) t.stop()
-  }
-  const { motivo } = await prepareDictation(ws)
-  if (motivo) {
-    drop()
-    if (native) void soundBridge()?.para()
-    throw new Error(motivo)
-  }
   const mic = await navigator.mediaDevices
     .getUserMedia({
       audio: { echoCancellation: !native?.fone, noiseSuppression: true, autoGainControl: true },

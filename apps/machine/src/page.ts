@@ -23,6 +23,7 @@ export interface Page {
   campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
   naTela?: string[]
   naTelaCortada?: boolean
+  naTelaIlegivel?: boolean
 }
 
 export interface Browser {
@@ -262,13 +263,43 @@ ${JS_FIND}
   const naTela = []
   let sobra = ${MAX_SCREEN_CHECK_CHARS}
   let naTelaCortada = false
+  let naTelaIlegivel = false
   const guarda = (t) => {
     if (t.length > sobra) naTelaCortada = true
     else if (t) { naTela.push(t); sobra -= t.length }
   }
+  const aparece = (el) => {
+    const r = el.getBoundingClientRect()
+    return r.width >= 8 && r.height >= 8 && getComputedStyle(el).visibility !== 'hidden'
+  }
+  const percorre = (raiz) => {
+    for (const el of raiz.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select'))
+      if (visivel(el)) guarda(String(el.value || ''))
+    for (const el of raiz.querySelectorAll('*')) {
+      if (el.shadowRoot) {
+        for (const filho of el.shadowRoot.children)
+          if (filho.localName !== 'style' && filho.localName !== 'script')
+            guarda(String(filho.innerText ?? filho.textContent ?? ''))
+        percorre(el.shadowRoot)
+      }
+      if (['iframe', 'frame', 'object', 'embed'].includes(el.localName)) le(el)
+    }
+  }
+  const le = (quadro) => {
+    let dentro = null
+    try {
+      dentro = quadro.contentDocument
+    } catch {}
+    if (!dentro) {
+      if (aparece(quadro)) naTelaIlegivel = true
+      return
+    }
+    const corpo = dentro.body || dentro.documentElement
+    guarda(corpo ? String(corpo.innerText ?? corpo.textContent ?? '') : '')
+    percorre(dentro)
+  }
   guarda(document.body ? document.body.innerText : '')
-  for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select'))
-    if (visivel(el)) guarda(String(el.value || ''))
+  percorre(document)
   return {
     url: location.href,
     titulo: document.title,
@@ -280,6 +311,7 @@ ${JS_FIND}
       .map((el) => ({ tipo: el.type || el.tagName.toLowerCase(), nome: el.name || el.id || '', rotulo: rotulo(el).slice(0, 80), valor: ['text', 'search', 'email', 'tel', 'url', 'number'].includes(el.type) ? String(el.value || '').slice(0, 200) : '' })),
     naTela,
     naTelaCortada,
+    naTelaIlegivel,
   }
 })()`
 

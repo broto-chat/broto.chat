@@ -21,7 +21,15 @@ afterEach(() => {
 function prepare(
   calls: Call[],
   vaultAccess: 'read' | 'write' | 'none' = 'read',
-  page: { url: string; texto?: string; valor?: string; naTela?: string[]; naTelaCortada?: boolean } = {
+  page: {
+    url: string
+    texto?: string
+    valor?: string
+    naTela?: string[]
+    naTelaCortada?: boolean
+    naTelaIlegivel?: boolean
+    readFailsAfterTyping?: boolean
+  } = {
     url: 'https://homolog.x',
   },
   pageOutsideFailure?: string,
@@ -49,6 +57,9 @@ function prepare(
     wait: async () => {},
     async request<T>(_m: Id, o: Order) {
       orders.push(o)
+      const typed = orders.some((x) => x.tipo === 'pagina' && x.acao === 'preencher')
+      if (o.tipo === 'pagina' && o.acao === 'ler' && typed && page.readFailsAfterTyping)
+        throw new Error('page took too long')
       if (o.tipo === 'pagina')
         return {
           feito: 'Preenchi "Senha".',
@@ -61,6 +72,7 @@ function prepare(
             campos: page.valor ? [{ tipo: 'text', nome: 'senha', rotulo: 'Senha', valor: page.valor }] : [],
             ...(page.naTela ? { naTela: page.naTela } : {}),
             ...(page.naTelaCortada ? { naTelaCortada: true } : {}),
+            ...(page.naTelaIlegivel ? { naTelaIlegivel: true } : {}),
           },
         } as T
       if (pageOutsideFailure) throw new Error(pageOutsideFailure)
@@ -331,6 +343,29 @@ describe('cofre_digitar', () => {
       await aprovaTudo()
       expect(ordens.some((o) => o.tipo === 'tela')).toBe(taken)
       expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret)
+    })
+
+  for (const [name, state] of [
+    ['a failed reading does not produce a photo', { readFailsAfterTyping: true }],
+    ['a frame that cannot be read does not produce a photo', { naTelaIlegivel: true }],
+  ] as const)
+    test(name, async () => {
+      const { pede, ordens, aprovaTudo } = prepare(
+        [
+          {
+            id: 'c1',
+            nome: 'cofre_digitar',
+            argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+          },
+          { id: 'c2', nome: 'tela_ver', argumentos: {} },
+        ],
+        'read',
+        { url: 'https://homolog.x', texto: 'ok', ...state },
+      )
+      pede('entre no homolog')
+      await aprovaTudo()
+      expect(ordens.some((o) => o.tipo === 'pagina' && o.acao === 'preencher')).toBe(true)
+      expect(ordens.some((o) => o.tipo === 'tela')).toBe(false)
     })
 
   test("after using the password, another tool's error does not return it to the agent", async () => {

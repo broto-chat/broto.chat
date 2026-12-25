@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { chmodSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { runWithLimits } from '@broto/types/command'
 import { ProcessManager } from '@broto/types/processes'
 import { temporaryFolder } from '@broto/types/temporary'
@@ -64,6 +64,58 @@ describe.skipIf(process.platform !== 'darwin')('agent commands on this computer'
     }
   })
 
+  test('reads nothing personal in the home folder, only where programs live', async () => {
+    const mine = join(base, 'person')
+    const files = {
+      kept: ['.ssh/sample', '.config/tool/sample', '.cargo/credentials.toml', 'Documents/sample', '.sample'],
+      used: ['.tool/bin/hello', '.tool/lib/data', 'Library/tools/hello-too'],
+    }
+    for (const file of [...files.kept, ...files.used]) {
+      mkdirSync(dirname(join(mine, file)), { recursive: true })
+      writeFileSync(join(mine, file), secret)
+    }
+    writeFileSync(join(mine, '.tool/bin/hello'), '#!/bin/sh\ncat "$(dirname "$0")/../lib/data"\n')
+    chmodSync(join(mine, '.tool/bin/hello'), 0o755)
+    mkdirSync(join(mine, '.cargo', 'bin'), { recursive: true })
+    const path = [join(mine, '.tool/bin'), join(mine, '.cargo/bin'), join(mine, 'Library/tools'), mine]
+    const own = new Guard({ raiz, private: data, home: mine, path: path.join(':') })
+    const read = (command: string) =>
+      runWithLimits(
+        own.wrap(['bash', '-c', command]),
+        { cwd: folder, env: { PATH: `${path[0]}:/usr/bin:/bin` } },
+        { segundos: 20, maxSaidaKb: 64 },
+      )
+    for (const file of files.kept) {
+      const r = await read(`cat '${join(mine, file)}'`)
+      expect([file, r.codigo]).not.toEqual([file, 0])
+      expect(r.saida).not.toContain(secret)
+    }
+    expect((await read('hello')).saida).toContain(secret)
+    expect((await read(`cat '${join(mine, 'Library/tools/hello-too')}'`)).codigo).toBe(0)
+  })
+
+  test('a bin in a dot folder does not open the settings of that tool', async () => {
+    const mine = join(base, 'dotted')
+    const files = {
+      kept: ['.tool/config.json', '.tool/share/sample', '.local/share/uv/credentials/sample'],
+      used: ['.tool/libexec/data', '.tool/versions/data', '.tool/pyvenv.cfg', '.local/share/uv/python/data'],
+    }
+    for (const file of [...files.kept, ...files.used]) {
+      mkdirSync(dirname(join(mine, file)), { recursive: true })
+      writeFileSync(join(mine, file), secret)
+    }
+    mkdirSync(join(mine, '.tool', 'bin'), { recursive: true })
+    const own = new Guard({ raiz, private: data, home: mine, path: join(mine, '.tool', 'bin') })
+    const read = (file: string) =>
+      runWithLimits(
+        own.wrap(['cat', join(mine, file)]),
+        { cwd: folder, env: { PATH: '/usr/bin:/bin' } },
+        { segundos: 20, maxSaidaKb: 64 },
+      )
+    for (const file of files.kept) expect([file, (await read(file)).saida]).not.toEqual([file, secret])
+    for (const file of files.used) expect([file, (await read(file)).codigo]).toEqual([file, 0])
+  })
+
   test('writes only inside the agents and shared folders', async () => {
     const outside = Bun.spawn(['sleep', '30'])
     try {
@@ -94,6 +146,22 @@ describe.skipIf(process.platform !== 'darwin')('agent commands on this computer'
       const r = await run(`/usr/bin/defaults write ${domain} key value`)
       expect(r.codigo).not.toBe(0)
       expect(Bun.spawnSync(['/usr/bin/defaults', 'read', domain, 'key']).exitCode).not.toBe(0)
+    } finally {
+      Bun.spawnSync(['/usr/bin/defaults', 'delete', domain])
+    }
+  })
+
+  test('does not get preferences through the preferences service', async () => {
+    const domain = `chat.broto.guard-read-${process.pid}`
+    try {
+      expect(Bun.spawnSync(['/usr/bin/defaults', 'write', domain, 'key', secret]).exitCode).toBe(0)
+      const own = new Guard({ raiz, private: data })
+      const r = await runWithLimits(
+        own.wrap(['/usr/bin/defaults', 'read', domain, 'key']),
+        { cwd: folder, env: { PATH: '/usr/bin:/bin' } },
+        { segundos: 20, maxSaidaKb: 64 },
+      )
+      expect(r.saida).not.toContain(secret)
     } finally {
       Bun.spawnSync(['/usr/bin/defaults', 'delete', domain])
     }

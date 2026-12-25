@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { processEnvironment } from '@broto/config'
 import type { AccountWindow, AccountWindowKind } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { AccountError, classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
@@ -48,7 +48,7 @@ function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
 }
 
 function writeRunFiles(p: RequestRecord) {
-  const folder = mkdtempSync(join(tmpdir(), 'broto-claude-'))
+  const folder = temporaryFolder('broto-claude-')
   try {
     const systemFile = join(folder, 'system.txt')
     writeFileSync(systemFile, p.sistema, { mode: 0o600 })

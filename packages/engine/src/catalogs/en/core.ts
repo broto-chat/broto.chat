@@ -195,4 +195,7 @@ export const en = {
   'housekeeping.brain.reason': 'the team brain has {lista}',
   'housekeeping.brain.notice':
     'The team brain needs a review: {lista}. In Library › Team brain, the health view shows which ones; "still valid" renews a note without rewriting it.',
+  'menu.agentAccess': 'Team › {nome} › Access',
+  'menu.readAndWrite': 'Read and write',
+  'menu.inboxProblems': 'Inbox › Problems',
 } as const satisfies Record<string, string>

@@ -5,15 +5,18 @@ import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
 
-export function memoriesRoutes({ w, db, avisa, motor, visao, exige }: RouteContext) {
-  const guard = (c: Parameters<typeof exige>[0], agentId: Id) => {
-    if (teachesManager(db, c.get('workspace'), agentId)) exige(c, 'workspace.ajustes')
+export function memoriesRoutes({ w, db, avisa, motor, visao, exige, exigeFalar }: RouteContext) {
+  const writableAgent = (c: Parameters<typeof exige>[0], agentId: Id) => {
+    const agent = ofWs(db.agent(agentId), c.get('workspace'))
+    if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
+    exigeFalar(c, agent)
+    if (teachesManager(db, c.get('workspace'), agent.id)) exige(c, 'workspace.ajustes')
+    return agent
   }
 
   w.post('/agents/:id/memory/organize', async (c) => {
-    const a = ofWs(db.agent(c.req.param('id')), c.get('workspace'))
     exige(c, 'agentes.editar')
-    guard(c, a.id)
+    const a = writableAgent(c, c.req.param('id'))
     const r = await motor.curateMemory(a.id, true)
     if (!r) throw new RequestError(400, "{agent}'s memory is turned off in Access.", { agent: a.nome })
     return c.json(r)
@@ -28,8 +31,7 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige }: RouteConte
   w.post('/agents/:id/memories', async (c) => {
     const ws = c.get('workspace')
     exige(c, 'memoria.revisar')
-    const a = ofWs(db.agent(c.req.param('id')), ws)
-    guard(c, a.id)
+    const a = writableAgent(c, c.req.param('id'))
     const b = await body(c, z.object({ texto: z.string().trim().min(1).max(500) }))
     const m = db.createMemory({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'person' })
     avisa(ws.id, { tipo: 'memoria', memoria: m })
@@ -40,7 +42,7 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige }: RouteConte
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = ofWs(db.memory(c.req.param('id')), ws)
-    guard(c, m.agenteId)
+    writableAgent(c, m.agenteId)
     const b = await body(
       c,
       z.object({
@@ -57,7 +59,7 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige }: RouteConte
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = ofWs(db.memory(c.req.param('id')), ws)
-    guard(c, m.agenteId)
+    writableAgent(c, m.agenteId)
     db.deleteMemory(m.id)
     db.register({
       workspaceId: ws.id,

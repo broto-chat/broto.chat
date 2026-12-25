@@ -57,7 +57,7 @@ export function planeja(e: Run, a: Agent): Plan {
   const requestTarget = askMatch?.[1]
     ? agents.find((x) => x.nome.toLowerCase() === askMatch[1]?.toLowerCase())
     : null
-  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversas') !== 'none')
+  if (askMatch?.[2] && requestTarget && requestTarget.id !== a.id && access('conversations') !== 'none')
     return {
       passos: [`Understood, this is for ${requestTarget.nome}`],
       delega: { para: requestTarget, pedido: askMatch[2].trim() },
@@ -669,7 +669,7 @@ export function planeja(e: Run, a: Agent): Plan {
     request,
     agents.filter((x) => !x.arquivado),
   ).find((x) => x.id !== a.id)
-  if (other && access('conversas') === 'write') {
+  if (other && access('conversations') === 'write') {
     return {
       passos: [`Called ${other.nome}`],
       conclui: () => ({

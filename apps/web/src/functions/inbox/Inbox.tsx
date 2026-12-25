@@ -236,7 +236,7 @@ function NeedsFromYou({
               </button>
               <span className="ini-acoes">
                 {approval &&
-                approval.ferramenta !== 'perguntar' &&
+                approval.ferramenta !== 'ask' &&
                 approval.ferramenta !== 'pedir_ajuda_na_tela' ? (
                   <Approve id={approval.id} teclado={i === first} />
                 ) : (

@@ -896,7 +896,7 @@
       }
     },
     "tools-conversations": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "buscar_na_conversa": "search_conversation",

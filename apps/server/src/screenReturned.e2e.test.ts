@@ -114,7 +114,7 @@ describe('screen handed back, end to end', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'write', computador: 'write' },
+      acessos: { conversations: 'write', computador: 'write' },
       responsavelId: account.pessoa.id,
     })
 

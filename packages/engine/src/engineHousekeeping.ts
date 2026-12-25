@@ -206,7 +206,7 @@ export class Housekeeping {
       esforco: 'low',
       responsavelId: responsible,
       acessos: {
-        conversas: 'write',
+        conversations: 'write',
         tasks: 'write',
         files: 'none',
         web: 'none',

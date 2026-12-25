@@ -13,7 +13,7 @@ function findingCard(ctx: Context, question: string) {
     .runApprovals(ctx.execucao.id)
     .filter(
       (app) =>
-        app.ferramenta === 'perguntar' &&
+        app.ferramenta === 'ask' &&
         app.estado === 'approved' &&
         Boolean(app.resposta) &&
         txt(app.argumentos.pergunta).trim() === question &&
@@ -51,7 +51,7 @@ export const housekeepingTools: Tool[] = [
       const card = findingCard(ctx, finding.pergunta)
       if (!card?.resposta)
         throw new Error(
-          `no answer yet: ask with perguntar, question "${finding.pergunta}", options ${JSON.stringify(
+          `no answer yet: ask with ask, question "${finding.pergunta}", options ${JSON.stringify(
             housekeepingOptions(screenLanguage(ctx.db.person(ctx.agente.responsavelId ?? '')?.idioma)).map(
               (o) => o.texto,
             ),

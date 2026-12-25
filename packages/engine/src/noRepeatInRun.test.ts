@@ -43,7 +43,7 @@ async function run(calls: Call[]) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'write', tasks: 'write', gestao: 'write' },
+      acessos: { conversations: 'write', tasks: 'write', gestao: 'write' },
       responsavelId: person.id,
     })
   const teo = fresh('Teo')
@@ -114,18 +114,15 @@ describe('the same write twice in one run', () => {
 
   test('a message that differs only in letter case is another message', async () => {
     const { db, channel } = await run([
-      call('1', 'falar', { para: '#produto', texto: 'use a chave ab' }),
-      call('2', 'falar', { para: '#produto', texto: 'use a chave AB' }),
+      call('1', 'say', { para: '#produto', texto: 'use a chave ab' }),
+      call('2', 'say', { para: '#produto', texto: 'use a chave AB' }),
     ])
     expect(db.messages(channel.id, { limite: 10 })).toHaveLength(2)
   })
 
   test('sends one message and wakes the tagged agent once', async () => {
     const message = { para: '#produto', texto: '@Bia pode revisar?' }
-    const { db, ws, bia, channel, seen } = await run([
-      call('1', 'falar', message),
-      call('2', 'falar', message),
-    ])
+    const { db, ws, bia, channel, seen } = await run([call('1', 'say', message), call('2', 'say', message)])
     expect(db.messages(channel.id, { limite: 10 }).filter((m) => m.texto === message.texto)).toHaveLength(1)
     expect(db.runs(ws.id).filter((r) => r.agenteId === bia.id)).toHaveLength(1)
     expect(seen).toContain('already sent')

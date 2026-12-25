@@ -189,7 +189,7 @@ export function requestOnHousekeeper(
 ) {
   return [
     `Housekeeping finding ${findingId}.`,
-    `Use perguntar once, with the question: "${question}", the options ${JSON.stringify(options.map((o) => o.texto))} and another one set to false.`,
+    `Use ask once, with the question: "${question}", the options ${JSON.stringify(options.map((o) => o.texto))} and another one set to false.`,
     `When the person answers, call decidir_zeladoria with finding "${findingId}". Do not decide for them and do not change the option texts.`,
   ].join('\n')
 }

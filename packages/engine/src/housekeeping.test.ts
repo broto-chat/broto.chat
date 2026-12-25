@@ -539,7 +539,7 @@ describe('decidir_zeladoria', () => {
         execucaoId: getRun.id,
         agenteId: zeca.id,
         conversaId: null,
-        ferramenta: 'perguntar',
+        ferramenta: 'ask',
         argumentos: { pergunta: question, opcoes: options, outra: false },
         chamadaId: `c${Math.random()}`,
         titulo: question,

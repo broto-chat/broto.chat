@@ -41,12 +41,21 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   trabalhar_em_segundo_plano: 'work_in_background',
   ver_trabalhos: 'view_jobs',
   parar_trabalho: 'stop_job',
+  buscar_na_conversa: 'search_conversation',
+  chamar_agente: 'call_agent',
+  falar: 'say',
+  avisar_agora: 'notify_now',
+  perguntar: 'ask',
+  reagir: 'react',
+  abrir_enquete: 'open_poll',
+  oferecer_escolhas: 'offer_choices',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   arquivos: 'files',
   comandos: 'commands',
   tarefas: 'tasks',
+  conversas: 'conversations',
 }
 
 const RULE_PREFIX = 'ferramenta:'

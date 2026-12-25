@@ -21,7 +21,7 @@ describe('chunks and decisions', () => {
     expect(telegramDecide({ ferramenta: 'navegador_abrir', irreversivel: false })).toBe(true)
     expect(telegramDecide({ ferramenta: 'enviar_email', irreversivel: true })).toBe(false)
     expect(telegramDecide({ ferramenta: 'cofre_pedir' })).toBe(false)
-    expect(telegramDecide({ ferramenta: 'perguntar' })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'ask' })).toBe(false)
     expect(telegramDecide({ ferramenta: 'x', reservada: true })).toBe(false)
   })
 })

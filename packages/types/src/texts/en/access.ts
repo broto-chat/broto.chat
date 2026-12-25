@@ -222,8 +222,8 @@ export const acesso = {
     'Read: see the names, ask you for a login or key and type the ones it received, without seeing the values. Write: also use the keys in commands',
   'access.tools.wiki.name': 'Team wiki',
   'access.tools.wiki.desc': 'Read and write the pages the whole team consults',
-  'access.tools.conversas.name': 'Conversations',
-  'access.tools.conversas.desc': 'Write in channels and call other agents',
+  'access.tools.conversations.name': 'Conversations',
+  'access.tools.conversations.desc': 'Write in channels and call other agents',
   'access.tools.gestao.name': 'Team management',
   'access.tools.gestao.desc':
     "Read: see all agents, settings and history. Write: create and change agents, settings and routines, always within the requester's limit",

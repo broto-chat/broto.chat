@@ -5,7 +5,7 @@ describe('approveOnlyInApp (#655)', () => {
   test('high risk, irreversible action, vault and command only in the app', () => {
     expect(approveOnlyInApp({ risco: 'high', ferramenta: 'web_buscar' })).toBe(true)
     expect(approveOnlyInApp({ risco: 'low', irreversivel: true, ferramenta: 'email_enviar' })).toBe(true)
-    expect(approveOnlyInApp({ risco: 'low', ferramenta: 'cofre_usar' })).toBe(true)
+    expect(approveOnlyInApp({ risco: 'low', ferramenta: 'vault_use' })).toBe(true)
     expect(approveOnlyInApp({ risco: 'low', ferramenta: 'run_command' })).toBe(true)
   })
   test('low and medium that are reversible can go through the notch', () => {

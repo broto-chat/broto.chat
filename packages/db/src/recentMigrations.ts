@@ -85,6 +85,8 @@ export const MIGRATED_GROUPS = [
   'tools-conversations',
   'tools-memory',
   'tools-computer',
+  'tools-vault',
+  'tools-management',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -178,4 +180,6 @@ export const RECENT_MIGRATIONS = [
   valueMigration('tools-conversations', 'ida'),
   valueMigration('tools-memory', 'ida'),
   valueMigration('tools-computer', 'ida'),
+  valueMigration('tools-vault', 'ida'),
+  valueMigration('tools-management', 'ida'),
 ]

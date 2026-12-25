@@ -170,7 +170,7 @@ function changePart(m: ManagementChange, reason: string, t: TCore): Part {
 export function apply(ctx: Context, item: ManagementItem, reason: string): string {
   if (ITEMS_WITHOUT_ROLLBACK.includes(item.tipo))
     throw new Error(
-      'this deletes something with no way back; I do not do it directly. Use propor_mudancas for a person to apply it with the button',
+      'this deletes something with no way back; I do not do it directly. Use propose_changes for a person to apply it with the button',
     )
   const ws = wsOf(ctx)
   const person = inNameOf(ctx)
@@ -413,7 +413,7 @@ export function manage(
 ): Tool {
   return {
     nome: name,
-    grupo: 'gestao',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'gestao',
     descricao: description,
@@ -433,7 +433,7 @@ export const actionIn = (a: Record<string, unknown>, map: Record<string, string>
 }
 
 export const WITHOUT_ROLLBACK =
-  ' Deleting cannot be undone: I do not do it directly; send it in propor_mudancas for a person to apply with the button.'
+  ' Deleting cannot be undone: I do not do it directly; send it in propose_changes for a person to apply with the button.'
 
 export function propose(ctx: Context, title: string, because: string, items: ManagementItem[]) {
   const p = ctx.db.createProposal({

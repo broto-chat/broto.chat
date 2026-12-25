@@ -1219,12 +1219,12 @@ describe('conversation memory', () => {
 })
 
 describe('approval card summary', () => {
-  test('criar_agente data becomes readable fields, without [object Object]', () => {
+  test('create_agent data becomes readable fields, without [object Object]', () => {
     const r = summaryOf({
       id: '1',
-      nome: 'criar_agente',
+      nome: 'create_agent',
       argumentos: {
-        dados: { nome: 'Rita', funcao: 'Suporte', acessos: { gestao: true }, ferramentas: ['a', 'b'] },
+        dados: { nome: 'Rita', funcao: 'Suporte', acessos: { management: true }, ferramentas: ['a', 'b'] },
         motivo: 'pedido',
       },
     } as never)

@@ -11,7 +11,7 @@ const seenPending = new Set<string>()
 export const rememberPending = (id: string) => seenPending.add(id)
 
 function titleOf(approval: Approval) {
-  return approval.ferramenta === 'cofre_pedir'
+  return approval.ferramenta === 'vault_request'
     ? t('chat.approval.vaultTitle', { nome: String(approval.argumentos.nome ?? '') })
     : approval.titulo
 }
@@ -72,7 +72,7 @@ export function ApprovalView({
       ? `${t('chat.approval.traceBy', { estado: state, quem: who })}${place}`
       : t('chat.approval.traceByRule', { estado: state })
   const trace = `${how}${when ? `, ${when}` : ''}`
-  const detail = !expired && ap.ferramenta !== 'cofre_pedir' && Boolean(ap.resumo || ap.motivo)
+  const detail = !expired && ap.ferramenta !== 'vault_request' && Boolean(ap.resumo || ap.motivo)
   const idTitle = `apr-t-${ap.id}`
   return (
     <section

@@ -57,3 +57,10 @@ describe('links with text', () => {
     expect(h).not.toContain('href="javascript')
   })
 })
+
+describe('mentions', () => {
+  test('a compound name is marked whole', () => {
+    const h = renderToStaticMarkup(<Texto texto="@Teste Nina, look" agentes={['Teste', 'Teste Nina']} />)
+    expect(h).toContain('<span class="mencao">@Teste Nina</span>')
+  })
+})

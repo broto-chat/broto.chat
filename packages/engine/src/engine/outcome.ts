@@ -227,10 +227,11 @@ export abstract class OutcomeEngine extends ControlEngine {
     if (conversation?.tipo !== 'channel' || !m.texto) return
     const modes = conversation.respostas ?? {}
     const whoRequested = e.delegacaoId ? this.db.delegation(e.delegacaoId)?.deAgenteId : null
-    const candidates = this.db
-      .agents(e.workspaceId)
-      .filter((a) => !a.arquivado && a.id !== agent.id && a.id !== whoRequested && modes[a.id] !== 'nunca')
-    const ids = textMarked(m.texto, candidates)
+    const team = this.db.agents(e.workspaceId).filter((a) => !a.arquivado)
+    const candidates = team.filter(
+      (a) => a.id !== agent.id && a.id !== whoRequested && modes[a.id] !== 'nunca',
+    )
+    const ids = textMarked(m.texto, candidates, team)
     if (!ids.length) return
     const events = this.db.runEvents(e.id)
     const ofPerson = events.some(

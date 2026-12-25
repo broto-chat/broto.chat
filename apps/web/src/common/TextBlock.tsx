@@ -1,7 +1,30 @@
 import { Fragment, type ReactNode } from 'react'
+import { useEstado } from '../client/store'
 import { CodeBlock } from './CodeBlock'
 
-export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }) {
+export function mentionPattern(agentNames: string[]) {
+  const whole = agentNames
+    .filter((n) => /\s/.test(n))
+    .sort((a, b) => b.length - a.length)
+    .map((n) => `@${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d_-])|`)
+    .join('')
+  return new RegExp(
+    `(\\[\\[[^\\]]+\\]\\]|\\[[^\\]\n]+\\]\\(https?:\\/\\/[^\\s)]+\\)|\\*\\*[^*]+\\*\\*|(?<![\\p{L}\\d])_[^_\\s][^_]*_(?![\\p{L}\\d])|\`[^\`]+\`|https?:\\/\\/[^\\s)]+|${whole}@[\\p{L}\\d_-]+)`,
+    'giu',
+  )
+}
+
+export function Texto({
+  texto,
+  nomes = [],
+  agentes,
+}: {
+  texto: string
+  nomes?: string[]
+  agentes?: string[]
+}) {
+  const team = useEstado((e) => e.painel?.agentes)
+  const re = mentionPattern(agentes ?? (team ?? []).filter((a) => !a.arquivado).map((a) => a.nome))
   const blocks: ReactNode[] = []
   const lines = texto.replace(/\r/g, '').split('\n')
   let i = 0
@@ -27,7 +50,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
       blocks.push(
         <Tag key={k++}>
           {items.map((t, j) => (
-            <li key={j}>{inline(t, nomes)}</li>
+            <li key={j}>{inline(t, nomes, re)}</li>
           ))}
         </Tag>,
       )
@@ -46,7 +69,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
               <tr>
                 {cab.map((c, j) => (
                   <th key={j} style={align[j] ? { textAlign: align[j] } : undefined}>
-                    {inline(c, nomes)}
+                    {inline(c, nomes, re)}
                   </th>
                 ))}
               </tr>
@@ -56,7 +79,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
                 <tr key={r}>
                   {cab.map((_, j) => (
                     <td key={j} style={align[j] ? { textAlign: align[j] } : undefined}>
-                      {inline(line[j] ?? '', nomes)}
+                      {inline(line[j] ?? '', nomes, re)}
                     </td>
                   ))}
                 </tr>
@@ -71,7 +94,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
       const level = (l.match(/^#+/)?.[0].length ?? 1) as 1 | 2 | 3
       blocks.push(
         <p key={k++} className={`titulo-md titulo-md-${level}`}>
-          {inline(l.replace(/^#+\s/, ''), nomes)}
+          {inline(l.replace(/^#+\s/, ''), nomes, re)}
         </p>,
       )
       i++
@@ -86,7 +109,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
           {cit.map((t, j) => (
             <Fragment key={j}>
               {j > 0 && <br />}
-              {inline(t, nomes)}
+              {inline(t, nomes, re)}
             </Fragment>
           ))}
         </blockquote>,
@@ -111,7 +134,7 @@ export function Texto({ texto, nomes = [] }: { texto: string; nomes?: string[] }
         {pair.map((t, j) => (
           <Fragment key={j}>
             {j > 0 && <br />}
-            {inline(t, nomes)}
+            {inline(t, nomes, re)}
           </Fragment>
         ))}
       </p>,
@@ -156,10 +179,8 @@ const externalHref = (raw: string) => {
   }
 }
 
-function inline(t: string, names: string[]): ReactNode[] {
+function inline(t: string, names: string[], re: RegExp): ReactNode[] {
   const parts: ReactNode[] = []
-  const re =
-    /(\[\[[^\]]+\]\]|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|(?<![\p{L}\d])_[^_\s][^_]*_(?![\p{L}\d])|`[^`]+`|https?:\/\/[^\s)]+|@[\p{L}\d_-]+)/gu
   let last = 0
   let k = 0
   for (const m of t.matchAll(re)) {

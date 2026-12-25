@@ -184,6 +184,17 @@ export abstract class ControlEngine extends MemoryEngine {
     if (!e || !['ready', 'failed', 'stopped'].includes(e.estado)) return
     const agent = this.db.agent(app.agenteId)
     if (!agent || agent.arquivado) return
+    if (e.pessoaId && !this.db.member(app.workspaceId, e.pessoaId)) {
+      this.db.register({
+        workspaceId: app.workspaceId,
+        tipo: 'aprovacao.sem_continuacao',
+        atorTipo: 'system',
+        atorId: null,
+        resumo: coreTranslator(this.languageOf(agent)).t('controle.semContinuacao', { titulo: app.titulo }),
+        dados: { aprovacaoId: app.id, execucaoId: e.id, pessoaId: e.pessoaId },
+      })
+      return
+    }
     const who = app.decididaPor ? (this.db.person(app.decididaPor)?.nome ?? 'The person') : 'The person'
     const note = app.resposta && app.resposta !== 'feito' ? ` Note: ${app.resposta}` : ''
     const text =
@@ -198,7 +209,7 @@ export abstract class ControlEngine extends MemoryEngine {
       conversaId: e.conversaId,
       threadId: e.threadId,
       tarefaId: e.tarefaId,
-      pessoaId: app.decididaPor ?? e.pessoaId,
+      pessoaId: e.pessoaId,
       texto: text,
       titulo: `Resume: ${app.titulo}`.slice(0, 80),
       outsideOrigin: e.outsideOrigin,

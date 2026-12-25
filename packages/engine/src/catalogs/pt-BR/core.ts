@@ -60,6 +60,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'controle.recusou': 'Recusou: {titulo}',
   'controle.ignoradaMudou': 'Decisão ignorada, o pedido mudou: {titulo}',
   'controle.ignoradaJa': 'Decisão ignorada, o pedido já estava {estado}: {titulo}',
+  'controle.semContinuacao': 'Sem continuação, quem pediu não faz mais parte do time: {titulo}',
   'controle.pedidoDe': 'Pedido de {nome}',
   'controle.chamou': '{de} pediu a {para}: {pedido}',
   'controle.delegacaoResumo': 'Pedido de {de} a {para}: {estado}',

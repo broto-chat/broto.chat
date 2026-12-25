@@ -60,6 +60,7 @@ export const en = {
   'controle.recusou': 'Declined: {titulo}',
   'controle.ignoradaMudou': 'Decision ignored, the request changed: {titulo}',
   'controle.ignoradaJa': 'Decision ignored, the request was already {estado}: {titulo}',
+  'controle.semContinuacao': 'Not resumed, the person who asked is no longer on the team: {titulo}',
   'controle.pedidoDe': 'Request from {nome}',
   'controle.chamou': '{de} asked {para}: {pedido}',
   'controle.delegacaoResumo': 'Request from {de} to {para}: {estado}',

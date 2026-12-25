@@ -288,6 +288,8 @@ export const errors: Record<string, string> = {
   'Someone has already answered.': 'Alguém já respondeu.',
   'There is no request to redo.': 'Não há pedido para refazer.',
   'No agent to redo.': 'Nenhum agente para refazer.',
+  'Only the person who made this request can ask again.': 'Só quem fez o pedido pode pedir de novo.',
+  'This request was already asked again.': 'Este pedido já foi feito de novo.',
   'Thread not found.': 'Thread não encontrada.',
   'Send the file as application/octet-stream.': 'Envie o arquivo como application/octet-stream.',
   'The file name is missing.': 'Falta o nome do arquivo.',

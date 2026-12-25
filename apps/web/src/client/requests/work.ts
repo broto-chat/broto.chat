@@ -5,6 +5,7 @@ export const apiWork = {
   execucoes: (ws: string, states?: string) =>
     pede<Run[]>('GET', w(ws, `/runs${states ? `?estados=${states}` : ''}`)),
   para: (ws: string, id: string) => pede<Run>('POST', w(ws, `/runs/${id}/stop`)),
+  pedeDeNovo: (ws: string, id: string) => pede<Run>('POST', w(ws, `/runs/${id}/again`)),
   delegacoes: (ws: string, openItems = false) =>
     pede<Delegation[]>('GET', w(ws, `/delegations${openItems ? '?abertas=1' : ''}`)),
   cancelaDelegacao: (ws: string, id: string) => pede<Delegation>('POST', w(ws, `/delegations/${id}/cancel`)),

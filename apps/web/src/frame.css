@@ -676,6 +676,14 @@ body {
   font-size: 12.5px;
   text-align: center;
 }
+.msg-sistema .link-botao {
+  margin-left: 8px;
+  font-size: inherit;
+}
+.msg-sistema-erro {
+  display: block;
+  color: var(--erro);
+}
 .msg-acoes {
   position: absolute;
   bottom: -2px;

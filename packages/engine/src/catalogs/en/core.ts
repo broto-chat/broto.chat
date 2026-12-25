@@ -54,6 +54,7 @@ export const en = {
   'desfecho.avaliacaoMotivo': 'Evaluation: {motivo}',
   'controle.parouTudo.one': 'Stopped everything: {n} job',
   'controle.parouTudo.other': 'Stopped everything: {n} jobs',
+  'controle.parou': '{pessoa} stopped {agente}.',
   'controle.naoVolta': 'This action cannot be undone. Hold the button for 1 second to approve.',
   'controle.aprovou': 'Approved: {titulo}',
   'controle.recusou': 'Declined: {titulo}',

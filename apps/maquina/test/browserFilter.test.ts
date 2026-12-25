@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test'
 import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
+import { networkFilter } from '../src/networkFilter'
 import { launchBrowser } from '../src/page'
 
-function fakeBrowser(filterFails = true, replaced = false) {
+function fakeBrowser(filterFails = true, replaced = false, navigated: string[] = []) {
   const folder = temporaryFolder('broto-browser-')
   const log = join(folder, 'calls.log')
   const bin = join(folder, 'browser')
@@ -26,6 +27,11 @@ fs.createReadStream(null, { fd: 3 }).on('data', (d) => {
       continue
     }
     send({ id: m.id, result: m.method === 'Target.createTarget' ? { targetId: 't1' } : {} })
+    if (m.method === 'Page.navigate')
+      ${JSON.stringify(navigated)}.forEach((url, i) =>
+        send({ method: 'Fetch.requestPaused', sessionId: m.sessionId, params: { requestId: 'r' + i, request: { url } } }))
+    if (m.method === 'Fetch.failRequest' || m.method === 'Fetch.continueRequest')
+      fs.appendFileSync(${JSON.stringify(log)}, m.method + ' ' + m.params.requestId + '\\n')
     if (m.method === 'Target.createTarget')
       for (const sessionId of ['s1', 's2']) {
         send({ method: 'Target.attachedToTarget', params: { sessionId, waitingForDebugger: true, targetInfo: { targetId: 't1', type: 'page' } } })
@@ -77,6 +83,25 @@ test('a target attached twice has both sessions resumed', async () => {
     await Bun.sleep(300)
     expect(fake.calls()).toContain('Runtime.runIfWaitingForDebugger s1')
     expect(fake.calls()).toContain('Runtime.runIfWaitingForDebugger s2')
+  } finally {
+    browser.kill()
+  }
+})
+
+test('a redirect or a click to a forbidden destination is blocked', async () => {
+  const fake = fakeBrowser(false, false, ['https://public.exemplo/', 'http://127.0.0.1/inside'])
+  const browser = launchBrowser(
+    fake.bin,
+    [],
+    undefined,
+    networkFilter('ana', async () => ['93.184.216.34']),
+  )
+  try {
+    await browser.abre('https://public.exemplo/')
+    await Bun.sleep(300)
+    expect(fake.calls()).toContain('Fetch.continueRequest r0')
+    expect(fake.calls()).toContain('Fetch.failRequest r1')
+    expect(fake.calls()).not.toContain('Fetch.continueRequest r1')
   } finally {
     browser.kill()
   }

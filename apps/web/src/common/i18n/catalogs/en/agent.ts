@@ -169,6 +169,7 @@ export const agent = {
   'agent.overview.memory': 'Memory',
   'agent.overview.routines': 'Routines',
   'agent.overview.effort': 'effort {level}',
+  'agent.overview.notLoaded': "Didn't load",
   'agent.overview.none': 'none',
   'agent.overview.folderOnly': 'folder only',
   'agent.overview.chatOnly': 'chat only',

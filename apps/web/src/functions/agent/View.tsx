@@ -98,6 +98,7 @@ export function View({
       .join(', ') || t('agent.overview.chatOnly')
   const tab = (a: string) => () => go(`/w/${ws}/a/${agente.id}/${a}`)
   const openWho = () => setOrganize(true)
+  const missing = falhou ? t('agent.overview.notLoaded') : ''
   const about: { rotulo: string; abre: () => void; valor: React.ReactNode }[] = [
     {
       rotulo: t('agent.overview.owner'),
@@ -160,7 +161,7 @@ export function View({
     {
       rotulo: t('agent.overview.routines'),
       abre: tab('rotinas'),
-      valor: rotinas === undefined ? '' : rotinas || t('agent.overview.none'),
+      valor: rotinas === undefined ? missing : rotinas || t('agent.overview.none'),
     },
     {
       rotulo: t('agent.overview.week'),
@@ -169,7 +170,7 @@ export function View({
         ? `${uso.execucoes} ${t('agent.overview.runs', {
             tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
           })}`
-        : '',
+        : missing,
     },
   ]
   return (

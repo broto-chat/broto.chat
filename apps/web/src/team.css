@@ -285,7 +285,7 @@
 .tm-principal {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   padding: 1px 8px 1px 4px;
   border-radius: var(--raio-chip);
   background: var(--elevada);
@@ -1795,6 +1795,13 @@ button.pf-item:disabled {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+.pf-como {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.pf-porque {
+  flex-basis: 100%;
 }
 .pf-como b {
   flex: none;

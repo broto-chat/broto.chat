@@ -137,7 +137,11 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
                 : t('agent.access.how.change')}
           </small>
         )}
-        {reason === l.id && <small role="status">{v.motivo}</small>}
+        {reason === l.id && (
+          <small role="status" className="pf-porque">
+            {v.motivo}
+          </small>
+        )}
       </span>
     )
   }

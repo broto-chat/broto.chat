@@ -4615,12 +4615,34 @@ details[open]::details-content {
   flex-shrink: 0;
 }
 .erro-conta {
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  justify-items: start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--erro);
+  border-radius: var(--raio-controle);
+  background: var(--bolha);
+  color: var(--erro);
+}
+.erro-conta.esperando {
+  border-left-color: var(--atencao);
+  color: var(--atencao);
 }
 .erro-conta-texto {
-  flex: 1 1 18rem;
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--texto);
+  font-size: 15px;
+}
+.erro-conta > button {
+  grid-column: 2;
+}
+.erro-conta-apoio {
+  color: var(--texto-suave);
+  font-size: 13.5px;
 }
 .computador-build {
   margin: 0;

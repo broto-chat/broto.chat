@@ -18,7 +18,7 @@ import {
   type Step,
   type Verdict,
 } from '@broto/types'
-import { AccountError, errorMessage, logRaw } from '../accountError'
+import { AccountError, logRaw } from '../accountError'
 import { coreTranslator } from '../catalogs/core'
 import { demandUnderBridge, withIndex } from '../demandUnderBridge'
 import { type Call, type Provider, type Result, relieveImages, type Turn } from '../history'
@@ -44,6 +44,7 @@ import {
 import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
+import { failedPart, failureOf, waitingPart } from './accountFailure'
 import { bridgeCallId, bridgeRecorder, fromBridge, INTERRUPTED, unfinished } from './bridgeCalls'
 import { decideIn, languageWhen, now, requestText, runFields, summaryOf, titleOf } from './common'
 import { MAX_CUT_REPLIES, notRun } from './cutReply'
@@ -294,7 +295,8 @@ export abstract class EngineRun extends RoutineEngine {
     }
 
     const fail = (message: string, errorPart: Part, text = '', before: Part[] = [], after: Part[] = []) => {
-      const failure = save({ estado: 'failed', erro: message })
+      const accountFailure = failureOf(errorPart) ?? undefined
+      const failure = save({ estado: 'failed', erro: message, accountFailure })
       if (failure) this.closeDelegation(failure, 'failed', message)
       this.post(e, agent, text, [...before, ...parts, errorPart, ...after])
       this.state(ws.id, agent.id, 'failed', message.slice(0, 120))
@@ -714,7 +716,7 @@ export abstract class EngineRun extends RoutineEngine {
     } catch (error) {
       if (signal?.aborted) return
       const rawMsg = (error as Error).message
-      const msg = readableError(rawMsg)
+      const msg = hideSecrets(agent.id, readableError(rawMsg))
       if (error instanceof AccountError) {
         logRaw(this.log, error, runFields(e))
         this.o.registraErro?.(
@@ -740,7 +742,7 @@ export abstract class EngineRun extends RoutineEngine {
           tentarEm: now() + 2 * 60_000,
         })
         if (e.tentativas === 0 && !e.rotinaId && !this.withoutPerson(e))
-          this.post(e, agent, notice, parts.splice(0))
+          this.post(e, agent, notice, [...parts.splice(0), waitingPart(error, agent, notice)])
         this.state(ws.id, agent.id, 'working', tr.t('roda.esperandoConta'))
         return
       }
@@ -759,7 +761,8 @@ export abstract class EngineRun extends RoutineEngine {
           : tr.t('roda.provedorParou', { provedor: error.provedor })
         steps = [...steps, { texto: notice, estado: 'esperando', em: now() }]
         save({ estado: 'queued', erro: notice, tentativas: e.tentativas + 1, tentarEm: rollback })
-        if (limit && e.tentativas === 0) this.post(e, agent, notice, parts.splice(0))
+        if (limit && e.tentativas === 0)
+          this.post(e, agent, notice, [...parts.splice(0), waitingPart(error, agent, notice, rollback)])
         const activity = limit ? tr.t('roda.voltaQuando', { quando: asWhen }) : tr.t('roda.tentandoDeNovo')
         this.state(ws.id, agent.id, limit ? 'sleeping' : 'working', activity)
         return
@@ -783,12 +786,7 @@ export abstract class EngineRun extends RoutineEngine {
       }
       const errorPart: Part =
         error instanceof AccountError
-          ? {
-              tipo: 'error',
-              texto: errorMessage(error.codigo, error.provedor, error.voltaEm, ws.ajustes.fuso, language),
-              codigo: error.codigo,
-              ...(error.voltaEm ? { voltaEm: error.voltaEm } : {}),
-            }
+          ? failedPart(error, agent, e, !this.withoutPerson(e), ws.ajustes.fuso, language)
           : { tipo: 'error', texto: msg }
       fail(msg, errorPart)
     } finally {

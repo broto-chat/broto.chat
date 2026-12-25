@@ -638,10 +638,6 @@
 .campo-mais:not(:hover) {
   background: transparent;
 }
-.bolha-erro .erro-conta-texto {
-  color: var(--texto);
-  font-size: 15px;
-}
 .msg-bloco {
   width: 100%;
 }

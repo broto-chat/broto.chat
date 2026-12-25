@@ -74,7 +74,6 @@ export function useInbox() {
     noticesNotify(t('inbox.archived'), { desfazer: () => desarquiva(keys) })
   }
   const doOpen = (i: InboxItem | GroupedItem) => {
-    if ('semConta' in i && i.semConta) return go(`/w/${ws}/ajustes/ia`)
     const a = i.alvo
     if (a.tela === 'conversa') go(`/w/${ws}/c/${a.conversaId}${a.threadId ? `/t/${a.threadId}` : ''}`)
     else if (a.tela === 'aprovar') {

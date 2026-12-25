@@ -52,7 +52,7 @@ function markdownPart(p: Part, language: WorkspaceLanguage, translator: ExportTr
     case 'memory':
       return `> ${translate('chatMd.remembered', { text: singleLine(p.texto) })}`
     case 'error':
-      return `> ${translate('chatMd.error', { text: singleLine(p.texto) })}`
+      return p.waiting ? '' : `> ${translate('chatMd.error', { text: singleLine(p.texto) })}`
     case 'change':
       return `> ${translate('chatMd.changed', { title: singleLine(p.titulo) })}${p.desfeita ? ` (${translate('chatMd.undone')})` : ''}`
     case 'choices': {

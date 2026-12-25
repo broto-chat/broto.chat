@@ -17,8 +17,10 @@ import { approvalOf, enterInBatch, phrase, typing, useInbox } from './items'
 import { LoadingInbox } from './LoadingInbox'
 import { Petals } from './Petals'
 import { Preview } from './Preview'
+import { ProblemActions } from './ProblemActions'
 import { shownItem } from './shownItem'
 import { has, timeShort } from './teamPackage'
+import { useProblemPermissions } from './usePermissions'
 
 const INBOX_FILTERS: [string, Key, (i: InboxItem) => boolean, boolean][] = [
   ['tudo', 'inbox.filter.all', () => true, true],
@@ -66,10 +68,12 @@ export function InboxPanel() {
   const [error, setError] = useState('')
   const wide = useMedia('(min-width: 64rem)')
 
+  const { accounts, apps } = useProblemPermissions()
+
   const items = useMemo(() => {
     const f = INBOX_FILTERS.find(([k]) => k === filter)?.[2] ?? (() => true)
-    return groupFailures((caixa?.itens ?? []).filter(IN_INBOX).filter(f))
-  }, [caixa, filter])
+    return groupFailures((caixa?.itens ?? []).filter(IN_INBOX).filter(f), { accounts, apps })
+  }, [caixa, filter, accounts, apps])
 
   const request = items.filter((i) => i.pendente)
   const rest = items.filter((i) => !i.pendente)
@@ -268,6 +272,7 @@ export function InboxPanel() {
           </span>
         </span>
       </button>
+      <ProblemActions item={i} />
     </li>
   )
 

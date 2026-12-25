@@ -29,6 +29,7 @@ import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
 import { createShortcut } from './shortcut'
 import { has, timeShort } from './teamPackage'
+import { useProblemPermissions } from './usePermissions'
 
 const DAY = 86_400_000
 
@@ -77,11 +78,16 @@ export function InboxStart() {
     if (firstUsage === 'novo' && withoutTeam) setFirstUsage('aberto')
   }, [firstUsage, withoutTeam])
 
-  const items = useMemo(() => groupFailures((caixa?.itens ?? []).filter(IN_INBOX)), [caixa])
+  const { accounts, apps } = useProblemPermissions()
+
+  const items = useMemo(
+    () => groupFailures((caixa?.itens ?? []).filter(IN_INBOX), { accounts, apps }),
+    [caixa, accounts, apps],
+  )
   if (!caixa) return <div className="pagina carregando" />
 
   const request = items.filter((i) => i.pendente)
-  const withoutAccount = items.find((i) => i.semConta)
+  const withoutAccount = items.find((i) => i.erro?.codigo === 'sem_conta')
   const today = new Date().setHours(0, 0, 0, 0)
   const since = outside >= 3_600_000 ? Date.now() - outside : today
   const failureRoutines = (data?.rotinas ?? []).filter(
@@ -163,9 +169,11 @@ export function InboxStart() {
             <span>
               <strong>{withoutAccount.titulo}</strong> {withoutAccount.texto}
             </span>
-            <button type="button" className="link-botao" onClick={() => abre(withoutAccount)}>
-              {t('inbox.connectAi')}
-            </button>
+            {withoutAccount.button && (
+              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+                {withoutAccount.button.label}
+              </button>
+            )}
           </output>
         )}
         {request.length > 0 && <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} />}

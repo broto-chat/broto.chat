@@ -2,7 +2,7 @@
   "sistema": 7405,
   "ferramentas": {
     "arquivos": 3760,
-    "cofre": 1789,
+    "cofre": 1839,
     "comandos": 9847,
     "conversas": 5908,
     "gestao": 11631,
@@ -12,6 +12,6 @@
     "wiki": 1948,
     "zeladoria": 413
   },
-  "totalFerramentas": 47033,
+  "totalFerramentas": 47083,
   "quantasFerramentas": 77
 }

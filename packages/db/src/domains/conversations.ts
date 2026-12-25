@@ -47,8 +47,11 @@ export class Conversations extends BaseDatabase {
     return c
   }
 
-  addParticipant(conversationId: Id, p: Participant) {
-    this.exec('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversationId, p.tipo, p.id)
+  addParticipant(conversationId: Id, p: Participant): boolean {
+    return (
+      this.exec('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversationId, p.tipo, p.id).changes >
+      0
+    )
   }
 
   removeParticipant(conversationId: Id, p: Participant) {

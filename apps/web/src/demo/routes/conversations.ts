@@ -64,6 +64,7 @@ function sendMessage(conversation: (typeof conversations)[number], text: string,
   )) {
     targets.set(a.id, a)
     addParticipant(conversation.id, { tipo: 'agent', id: a.id })
+    notify({ tipo: 'conversa', conversa: conversationForList(conversation) })
   }
   let request = text
   let title: string | undefined

@@ -34,6 +34,7 @@ export const settingsDefaults: Record<keyof typeof en, string> = {
   'settings.agentDefaults.network.placeholder': 'localhost:11434',
   'settings.agentDefaults.network.label': 'Endereço',
   'settings.agentDefaults.network.add': 'Liberar',
+  'settings.agentDefaults.network.invalid': 'Use só o endereço e a porta, como localhost:11434.',
   'settings.agentDefaults.network.remove': 'Remover {address}',
   'settings.agentDefaults.network.added': '{address} liberado',
   'settings.agentDefaults.network.removed': '{address} bloqueado de novo',

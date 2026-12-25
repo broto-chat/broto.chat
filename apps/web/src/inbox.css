@@ -874,6 +874,17 @@ button.ini-textos {
   border-color: var(--pede-risca);
   background: var(--pede-codigo);
 }
+.cxa-problema {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.cxa-problema .cxa-codigo {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .cxa-motivo {
   display: flex;
   flex-direction: column;

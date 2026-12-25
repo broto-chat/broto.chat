@@ -5,7 +5,7 @@ import type { Id } from './id'
 import type { Proposal } from './management'
 import type { WikiPage } from './memory'
 import type { CheckRequest } from './prVerifier'
-import type { Approval, Run } from './run'
+import type { AccountFailure, Approval, Run } from './run'
 import { redact } from './safeLog'
 import type { Delivery, Task } from './task'
 
@@ -43,6 +43,7 @@ export interface InboxItem {
     | { tipo: 'escolhas'; mensagemId: Id; opcoes: string[] }
     | { tipo: 'enquete'; mensagemId: Id; opcoes: string[]; multipla: boolean; fechaEm: number }
   onde?: string
+  erro?: Partial<AccountFailure> & { detalhe: string }
 }
 
 export interface InboxData {
@@ -293,6 +294,7 @@ export function buildInbox(d: InboxData): InboxItem[] {
         name: agent(e.agenteId)?.nome ?? translate('inbox.anAgent'),
       }),
       texto: cutLine(`${e.titulo}${e.erro ? `: ${readableError(e.erro)}` : ''}`),
+      erro: { ...e.accountFailure, detalhe: e.erro ? readableError(e.erro) : '' },
       em: e.atualizadoEm,
       agenteId: e.agenteId,
       autor: agent(e.agenteId)?.nome ?? translate('inbox.agent'),

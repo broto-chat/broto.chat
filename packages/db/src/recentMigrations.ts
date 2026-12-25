@@ -163,4 +163,5 @@ export const RECENT_MIGRATIONS = [
   valueMigration('access', 'ida'),
   valueMigration('data', 'ida'),
   valueMigration('watcher', 'ida'),
+  'ALTER TABLE runs ADD COLUMN account_failure TEXT;',
 ]

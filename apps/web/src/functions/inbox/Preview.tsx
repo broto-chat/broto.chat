@@ -16,6 +16,7 @@ import { Icon } from '../../primitives/Icon'
 import { Approve } from './Inbox'
 import type { GroupedItem } from './inboxGroup'
 import { approvalOf, phrase } from './items'
+import { ProblemActions } from './ProblemActions'
 import { sendReply } from './sendReply'
 import { has } from './teamPackage'
 
@@ -77,7 +78,7 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
           </button>
         )}
         <button type="button" className="cxa-botao contorno" onClick={abre}>
-          {item.semConta ? t('inbox.connectAi') : labelOpen}
+          {labelOpen}
           <Icon nome="seta" tamanho={14} />
         </button>
       </header>
@@ -114,6 +115,7 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
                 </div>
               )}
               {item.acao && <InboxAction acao={item.acao} />}
+              <ProblemActions item={item} />
               {a.tela === 'entrega' && (
                 <a
                   className="cxa-botao contorno cxa-arquivo"

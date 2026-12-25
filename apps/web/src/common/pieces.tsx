@@ -1,4 +1,5 @@
 import type { Agent, Approval, Message as Msg, Step } from '@broto/types'
+import { isWaiting } from '@broto/types'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { reload, useAppState } from '../client/store'
 import { useTextHeight } from '../hooks/dom'
@@ -137,7 +138,7 @@ export function Message({
             <time dateTime={new Date(m.criadoEm).toISOString()}>{messageHour(m.criadoEm)}</time>
           </header>
         )}
-        {m.texto && <TextBlock texto={m.texto} nomes={eu ? [eu] : []} />}
+        {m.texto && !isWaiting(m) && <TextBlock texto={m.texto} nomes={eu ? [eu] : []} />}
         {m.partes.map((p, i) => {
           if (p.tipo === 'steps') return <Steps key={i} itens={p.itens} aberto={comoFizAberto} />
           if (p.tipo === 'delivery') return <DeliveryCard key={i} parte={p} />
@@ -151,7 +152,7 @@ export function Message({
           if (p.tipo === 'page') return <PageCard key={i} parte={p} />
           if (p.tipo === 'delegation') return <DelegationCard key={i} delegacaoId={p.delegacaoId} />
           if (p.tipo === 'speech') return <SpeechCard key={i} parte={p} />
-          if (p.tipo === 'error') return <AccountError key={i} texto={p.texto} codigo={p.codigo} />
+          if (p.tipo === 'error') return <AccountError key={i} part={p} />
           return null
         })}
         {abreThread && m.respostas ? (

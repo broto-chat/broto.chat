@@ -1,6 +1,8 @@
 import type { Message, Part } from './conversation'
 import { readableSize } from './files'
-import { screenLocale, translate, translatePlural } from './i18n'
+import { createTranslator } from './i18n'
+import { typeCatalogs } from './texts'
+import type { WorkspaceLanguage } from './workspace'
 
 export interface MessageForExport {
   autor: string
@@ -8,6 +10,7 @@ export interface MessageForExport {
 }
 
 export interface ConversationForExport {
+  idioma: WorkspaceLanguage
   titulo: string
   onde: string
   fuso: string
@@ -15,9 +18,14 @@ export interface ConversationForExport {
   mensagens: MessageForExport[]
 }
 
-function when(t: number, timezone: string) {
+export const exportTranslator = (language: WorkspaceLanguage) =>
+  createTranslator<string>(typeCatalogs, language)
+
+type ExportTranslator = ReturnType<typeof exportTranslator>
+
+function when(t: number, timezone: string, language: WorkspaceLanguage) {
   try {
-    return new Intl.DateTimeFormat(screenLocale(), {
+    return new Intl.DateTimeFormat(language, {
       timeZone: timezone,
       day: '2-digit',
       month: '2-digit',
@@ -32,10 +40,11 @@ function when(t: number, timezone: string) {
 
 const singleLine = (t: string) => t.replace(/\s+/g, ' ').trim()
 
-function markdownPart(p: Part): string {
+function markdownPart(p: Part, language: WorkspaceLanguage, translator: ExportTranslator): string {
+  const { t: translate, plural: translatePlural } = translator
   switch (p.tipo) {
     case 'attachment':
-      return `> ${translate('chatMd.attachment', { name: p.nome, size: readableSize(p.tamanho) })}${p.voz ? `, ${translate('chatMd.voice', { seconds: Math.round(p.voz.duracaoMs / 1000) })}` : ''}`
+      return `> ${translate('chatMd.attachment', { name: p.nome, size: readableSize(p.tamanho, language === 'en' ? 'en' : 'pt-BR') })}${p.voz ? `, ${translate('chatMd.voice', { seconds: Math.round(p.voz.duracaoMs / 1000) })}` : ''}`
     case 'delivery':
       return `> ${translate('chatMd.delivery', { title: p.titulo, format: p.formato.toUpperCase() })}`
     case 'page':
@@ -67,17 +76,19 @@ function markdownPart(p: Part): string {
 }
 
 export function markdownConversation(c: ConversationForExport): string {
+  const translator = exportTranslator(c.idioma)
+  const { t: translate, plural: translatePlural } = translator
   const lines = [
     `# ${c.titulo}`,
     '',
-    `${c.onde} · ${translate('chatMd.exportedAt', { when: when(c.exportadaEm, c.fuso), zone: c.fuso })}`,
+    `${c.onde} · ${translate('chatMd.exportedAt', { when: when(c.exportadaEm, c.fuso, c.idioma), zone: c.fuso })}`,
     '',
   ]
   if (c.mensagens.length === 0) lines.push(`_${translate('chatMd.noMessages')}_`, '')
   for (const { autor, mensagem: m } of c.mensagens) {
-    lines.push('---', '', `**${autor}** · ${when(m.criadoEm, c.fuso)}`, '')
+    lines.push('---', '', `**${autor}** · ${when(m.criadoEm, c.fuso, c.idioma)}`, '')
     if (m.texto.trim()) lines.push(m.texto.trim(), '')
-    const extra = m.partes.map(markdownPart).filter(Boolean)
+    const extra = m.partes.map((p) => markdownPart(p, c.idioma, translator)).filter(Boolean)
     if (extra.length) lines.push(...extra, '')
     if (m.respostas) lines.push(`_${translatePlural('chatMd.threadReplies', m.respostas)}_`, '')
   }

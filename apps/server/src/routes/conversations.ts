@@ -6,6 +6,7 @@ import {
   type Conversation,
   canReduce,
   countPoll,
+  exportTranslator,
   type Id,
   type Message,
   markdownConversation,
@@ -16,6 +17,7 @@ import {
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { attachmentName, attachmentType } from '../http/file'
+import { requestLanguage } from '../http/language'
 import { body, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
 
@@ -562,6 +564,8 @@ Go ahead with what the group decided.`,
         before = page[0]?.criadoEm
       }
     }
+    const language = requestLanguage(c)
+    const { t } = exportTranslator(language)
     const names = new Map<string, string>()
     const author = (m: Message) => {
       const k = `${m.autorTipo}:${m.autorId}`
@@ -571,7 +575,7 @@ Go ahead with what the group decided.`,
           (m.autorTipo === 'person' && m.autorId && db.person(m.autorId)?.nome) ||
             (m.autorTipo === 'agent' && m.autorId && db.agent(m.autorId)?.nome) ||
             (m.autorTipo === 'integration' && m.autorId && db.integration(m.autorId)?.nome) ||
-            (m.autorTipo === 'system' ? 'broto' : 'someone'),
+            (m.autorTipo === 'system' ? 'broto' : t('chatMd.someone')),
         )
       return names.get(k) as string
     }
@@ -580,10 +584,11 @@ Go ahead with what the group decided.`,
       conversation.tipo === 'channel'
         ? `#${conversation.nome}`
         : agent
-          ? `Conversa com ${agent.nome}`
-          : conversation.nome || 'Conversa'
+          ? t('chatMd.titleWithAgent', { name: agent.nome })
+          : conversation.nome || t('chatMd.title')
     const md = markdownConversation({
-      titulo: thread ? `Thread em ${conversationName}` : conversationName,
+      idioma: language,
+      titulo: thread ? t('chatMd.titleThread', { name: conversationName }) : conversationName,
       onde: ws.nome,
       fuso: ws.ajustes.fuso,
       exportadaEm: Date.now(),
@@ -602,7 +607,7 @@ Go ahead with what the group decided.`,
         .replace(/^#/, '')
         .replace(/[^\p{L}\p{N}._ -]+/gu, '')
         .trim()
-        .slice(0, 60) || 'conversa'
+        .slice(0, 60) || t('chatMd.fileName')
     }.md`
     return new Response(md, {
       headers: {

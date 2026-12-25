@@ -207,7 +207,7 @@ export class Housekeeping {
       responsavelId: responsible,
       acessos: {
         conversas: 'write',
-        tarefas: 'write',
+        tasks: 'write',
         files: 'none',
         web: 'none',
         computador: 'none',

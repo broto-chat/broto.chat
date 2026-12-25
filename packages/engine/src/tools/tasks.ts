@@ -74,8 +74,8 @@ export const TASKS_ORDER = 5
 
 export const tasksTools: Tool[] = [
   {
-    nome: 'criar_tarefa',
-    grupo: 'tarefas',
+    nome: 'create_task',
+    grupo: 'tasks',
     nivel: 'write',
     descricao: 'Creates a task on the team board, optionally for an agent by name.',
     parametros: obj(
@@ -103,8 +103,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'comentar_tarefa',
-    grupo: 'tarefas',
+    nome: 'comment_task',
+    grupo: 'tasks',
     nivel: 'write',
     descricao: 'Leaves a comment on a board task (by number), for whoever follows it.',
     parametros: obj({ numero: { type: 'number', description: 'task number' }, texto: str('the comment') }, [
@@ -126,8 +126,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_quadro',
-    grupo: 'tarefas',
+    nome: 'view_board',
+    grupo: 'tasks',
     nivel: 'read',
     descricao:
       'Lists the tasks on the team board: number, state, title, owner, priority, due date and plan. Filter by state, by owner or by words. ' +
@@ -178,13 +178,13 @@ export const tasksTools: Tool[] = [
       return [
         `${list.length} task${list.length === 1 ? '' : 's'}${list.length > MAX ? ` (showing ${MAX}; filter to see the rest)` : ''}:`,
         ...lines,
-        'Details of a task (description, plan, diary and comments): ler_tarefa with the number.',
+        'Details of a task (description, plan, diary and comments): read_task with the number.',
       ].join('\n')
     },
   },
   {
-    nome: 'ler_tarefa',
-    grupo: 'tarefas',
+    nome: 'read_task',
+    grupo: 'tasks',
     nivel: 'read',
     descricao:
       'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
@@ -235,8 +235,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'mover_tarefa',
-    grupo: 'tarefas',
+    nome: 'move_task',
+    grupo: 'tasks',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:
@@ -308,8 +308,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'planejar',
-    grupo: 'tarefas',
+    nome: 'plan',
+    grupo: 'tasks',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:
@@ -334,7 +334,7 @@ export const tasksTools: Tool[] = [
       if (!items.length) throw new Error('send at least one item')
       if (t.plano.length && a.substituir !== true)
         throw new Error(
-          'this task already has a plan; carry on with marcar_item, or use substituir=true if the request changed',
+          'this task already has a plan; carry on with check_item, or use substituir=true if the request changed',
         )
       const x = ctx.db.updateTask(t.id, {
         plano: items.map((text, i) => ({
@@ -349,8 +349,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'marcar_item',
-    grupo: 'tarefas',
+    nome: 'check_item',
+    grupo: 'tasks',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:
@@ -384,8 +384,8 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'anexar_prova',
-    grupo: 'tarefas',
+    nome: 'attach_proof',
+    grupo: 'tasks',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:

@@ -50,7 +50,7 @@ async function run(replies: Omit<ResponseRecord, 'uso'>[]) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { tarefas: 'write' },
+    acessos: { tasks: 'write' },
     responsavelId: person.id,
   })
   const conversation = engine.direct(ws.id, person.id, teo)
@@ -67,7 +67,7 @@ async function run(replies: Omit<ResponseRecord, 'uso'>[]) {
   return { db, ws, run: db.runs(ws.id).find((r) => r.id === created.id), messages, seen, requests: step }
 }
 
-const create = { id: '1', nome: 'criar_tarefa', argumentos: { titulo: 'Revisar' } }
+const create = { id: '1', nome: 'create_task', argumentos: { titulo: 'Revisar' } }
 
 describe('cut reply', () => {
   test('a cut text reply fails the run and keeps what arrived', async () => {
@@ -139,7 +139,7 @@ describe('each provider says when the reply was cut', () => {
   })
 
   test('Chat Completions, with a half written call', async () => {
-    const call = { id: 'c', function: { name: 'criar_tarefa', arguments: '{"titulo":"Rev' } }
+    const call = { id: 'c', function: { name: 'create_task', arguments: '{"titulo":"Rev' } }
     reply({ choices: [{ finish_reason: 'length', message: { tool_calls: [call] } }] })
     const r = await openai('http://localhost:1/v1').responde(request)
     expect(r.cut).toBe(true)

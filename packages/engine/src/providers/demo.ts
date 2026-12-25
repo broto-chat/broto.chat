@@ -35,8 +35,8 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('deliver')) return r(t('demo.entregue'))
         if (names.includes('run_command'))
           return r(t('demo.rodou', { saida: res[0]?.conteudo.slice(0, 400) ?? '' }))
-        if (names.includes('criar_tarefa')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('agendar_retorno'))
+        if (names.includes('create_task')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('schedule_return'))
           return r(t('demo.retorno', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('memorizar')) return r(t('demo.memorizou'))
         if (names.includes('navegador_abrir')) return r(t('demo.abriuNavegador'))
@@ -210,15 +210,15 @@ export function demo(language?: WorkspaceLanguage): Provider {
           }),
         ])
       }
-      if (/\b(tarefa|task)\b/.test(low) && has('criar_tarefa')) {
+      if (/\b(tarefa|task)\b/.test(low) && has('create_task')) {
         return r('', [
-          call('criar_tarefa', {
+          call('create_task', {
             titulo: request.replace(/^.*(?:tarefa|task)( para| for)?:?\s*/i, '').slice(0, 80) || request,
           }),
         ])
       }
-      if (/\b(lembre|retorno|volte|depois|remind|follow up|later)\b/.test(low) && has('agendar_retorno')) {
-        return r('', [call('agendar_retorno', { em_minutos: 60, motivo: request })])
+      if (/\b(lembre|retorno|volte|depois|remind|follow up|later)\b/.test(low) && has('schedule_return')) {
+        return r('', [call('schedule_return', { em_minutos: 60, motivo: request })])
       }
       if (/\b(pasta|arquivos|folder|files)\b/.test(low) && has('list_files')) {
         return r('', [call('list_files', {})])

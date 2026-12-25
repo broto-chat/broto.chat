@@ -7,7 +7,7 @@ const GROUP_DEFAULT: [string, Access][] = [
   ['files', 'write'],
   ['commands', 'none'],
   ['web', 'read'],
-  ['tarefas', 'write'],
+  ['tasks', 'write'],
   ['memoria', 'write'],
   ['computador', 'write'],
   ['cofre', 'read'],

@@ -23,7 +23,7 @@ const ICONS: Record<string, string> = {
   files: 'pasta',
   commands: 'terminal',
   web: 'globo',
-  tarefas: 'tarefas',
+  tasks: 'tarefas',
   memoria: 'memoria',
   computador: 'computador',
   cofre: 'chave',

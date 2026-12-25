@@ -611,7 +611,7 @@ export function planeja(e: Run, a: Agent): Plan {
   }
 
   if (/\b(tarefa|task)\b/.test(low)) {
-    if (access('tarefas') !== 'write') return without('tarefas', 'tasks')
+    if (access('tasks') !== 'write') return without('tasks', 'tasks')
     const title = request.replace(/^.*?(?:tarefa|task)( para| for)?:?\s*/i, '').slice(0, 80) || request
     return {
       passos: ['Created the task on the board'],
@@ -630,7 +630,7 @@ export function planeja(e: Run, a: Agent): Plan {
   if (
     /\b(lembr\w*|retorno|volte|depois|amanh[ãa]|remind\w*|follow up|come back|later|tomorrow)\b/.test(low)
   ) {
-    if (access('tarefas') !== 'write') return without('tarefas', 'routines')
+    if (access('tasks') !== 'write') return without('tasks', 'routines')
     const at = /amanh|tomorrow/.test(low)
       ? new Date(new Date().setHours(9, 0, 0, 0) + DAY).getTime()
       : now() + HOUR

@@ -265,7 +265,7 @@ export abstract class EngineRun extends RoutineEngine {
           signal,
           (s) => f.executa({ ...ctx, sinal: s }, c.argumentos),
         )
-        if (['agendar_retorno', 'voltar_quando', 'agendar_rotina_para'].includes(c.nome))
+        if (['schedule_return', 'return_when', 'agendar_rotina_para'].includes(c.nome))
           this.comVolta.add(e.id)
         if (typeof r !== 'string' && r.aguarda) {
           lastMark('esperando')

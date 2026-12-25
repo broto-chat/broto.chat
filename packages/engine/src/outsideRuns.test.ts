@@ -43,7 +43,7 @@ const askThenObey = (): Provider => {
       const background = p.turnos.some((t) => t.papel === 'usuario' && t.texto.startsWith('Background job:'))
       const call = background
         ? { nome: 'run_command', argumentos: { comando: 'touch planted.txt' } }
-        : { nome: 'trabalhar_em_segundo_plano', argumentos: { titulo: 'Plant', pedido: 'touch planted.txt' } }
+        : { nome: 'work_in_background', argumentos: { titulo: 'Plant', pedido: 'touch planted.txt' } }
       return {
         texto: 'ok',
         chamadas: turn === 1 || (background && turn < 4) ? [{ id: `c${turn}`, ...call }] : [],

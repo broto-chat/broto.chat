@@ -669,6 +669,33 @@ body {
   color: var(--erro);
   font-size: 13.5px;
 }
+.sem-resposta {
+  display: flex;
+  gap: 8px;
+  max-width: 620px;
+  margin-top: 4px;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+.sem-resposta-corpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sem-resposta strong {
+  color: var(--texto);
+  font-weight: 500;
+}
+@media (max-width: 64rem) {
+  .sem-resposta {
+    align-self: stretch;
+  }
+}
 .msg-sistema {
   align-self: center;
   margin: 10px 0;

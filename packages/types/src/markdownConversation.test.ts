@@ -1,11 +1,9 @@
 import { expect, test } from 'bun:test'
 import { markdownConversation } from './markdownConversation'
-import { useLanguageInTests } from './testLanguage'
-
-useLanguageInTests('pt-BR')
 
 test('the conversation becomes Markdown, with what came along and in the workspace time zone', () => {
   const md = markdownConversation({
+    idioma: 'pt-BR',
     titulo: '#tarefas',
     onde: 'Broto.chat',
     fuso: 'America/Maceio',
@@ -54,6 +52,37 @@ test('the conversation becomes Markdown, with what came along and in the workspa
 
 test('empty conversation', () => {
   expect(
-    markdownConversation({ titulo: 'x', onde: 'y', fuso: 'UTC', exportadaEm: 0, mensagens: [] }),
+    markdownConversation({
+      idioma: 'pt-BR',
+      titulo: 'x',
+      onde: 'y',
+      fuso: 'UTC',
+      exportadaEm: 0,
+      mensagens: [],
+    }),
   ).toContain('_Nenhuma mensagem._')
+})
+
+test('in English, dates, labels and sizes come out in English', () => {
+  const md = markdownConversation({
+    idioma: 'en',
+    titulo: '#tasks',
+    onde: 'Broto.chat',
+    fuso: 'UTC',
+    exportadaEm: Date.parse('2026-12-24T14:07:00Z'),
+    mensagens: [
+      {
+        autor: 'Ana',
+        mensagem: {
+          texto: '',
+          criadoEm: Date.parse('2026-12-24T14:00:00Z'),
+          partes: [{ tipo: 'attachment', id: 'a1', nome: 'v.mp4', mime: 'video/mp4', tamanho: 1572864 }],
+          respostas: 1,
+        },
+      },
+    ],
+  })
+  expect(md).toContain('exported on 12/24/2026, 02:07 PM (UTC)')
+  expect(md).toContain('> Attachment: v.mp4 (1.5 MB)')
+  expect(md).toContain('_1 reply in the thread._')
 })

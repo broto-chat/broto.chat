@@ -38,7 +38,26 @@ const literalInRegex = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 const PROGRAM_FOLDERS = ['.rustup', '.local/lib', '.local/share/uv', '.local/share/pnpm']
 const BROAD_FOLDERS = ['.config', '.local']
-const PRIVATE_IN_PROGRAM_FOLDERS = ['.cargo/credentials', '.cargo/credentials.toml', '.gem/credentials']
+const TOOL_PARTS = [
+  'lib',
+  'lib64',
+  'libexec',
+  'include',
+  'src',
+  'pkg',
+  'versions',
+  'version',
+  'install/global',
+  'pyvenv.cfg',
+  'release',
+  'conf/security',
+]
+const PRIVATE_IN_PROGRAM_FOLDERS = [
+  '.cargo/credentials',
+  '.cargo/credentials.toml',
+  '.gem/credentials',
+  '.local/share/uv/credentials',
+]
 
 const inside = (parent: string, path: string) => {
   const rest = relative(parent, path)
@@ -56,7 +75,8 @@ function programFolders(home: string, path: string): string[] {
       top.startsWith('.') &&
       inside(home, parent) &&
       !BROAD_FOLDERS.some((folder) => parent === join(home, folder))
-    found.push(toolRoot ? parent : entry)
+    found.push(entry)
+    if (toolRoot) found.push(...TOOL_PARTS.map((part) => join(parent, part)))
   }
   return [...new Set(found.map(real))]
 }
@@ -110,7 +130,7 @@ export class Guard {
     })
     const personal = PRIVATE_IN_PROGRAM_FOLDERS.map((file, i) => {
       params[`PERSONAL${i}`] = join(this.home, file)
-      return `(deny file-read* (literal (param "PERSONAL${i}")))`
+      return `(deny file-read* (subpath (param "PERSONAL${i}")))`
     })
     const extra = writes.map((path, i) => {
       params[`JOB${i}`] = real(path)
@@ -141,6 +161,7 @@ export class Guard {
       '(allow network-outbound (remote unix-socket (subpath (param "AGENTS"))))',
       '(allow network-outbound (remote unix-socket (subpath (param "SHARED"))))',
       '(deny mach-lookup (global-name "com.apple.SecurityServer") (global-name "com.apple.securityd.xpc"))',
+      '(deny mach-lookup (global-name "com.apple.cfprefsd.daemon") (global-name "com.apple.cfprefsd.agent"))',
       '(deny lsopen)',
       '(deny appleevent-send)',
       '(deny hid-control)',

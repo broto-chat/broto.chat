@@ -3,6 +3,7 @@ export const settingsMachines = {
   'settings.machines.title': 'Machines',
   'settings.machines.hint':
     'Each agent can have a computer: screen, browser and terminal. You watch live and take over whenever you want.',
+  'settings.machines.readOnly': 'Only whoever manages the team can change machines.',
   'settings.machines.run.title': 'Run this on the machine you will connect',
   'settings.machines.run.before': 'Installs what is missing and connects it. On Linux, ',
   'settings.machines.run.mid': ' at the end installs the desktop and the browser, and ',

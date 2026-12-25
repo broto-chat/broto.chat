@@ -5,6 +5,7 @@ export const settingsMachines: Record<keyof typeof en, string> = {
   'settings.machines.title': 'Máquinas',
   'settings.machines.hint':
     'Cada agente pode ter um computador: tela, navegador e terminal. Você assiste ao vivo e assume quando quiser.',
+  'settings.machines.readOnly': 'Só quem cuida do time muda as máquinas.',
   'settings.machines.run.title': 'Rode isto na máquina que vai ligar',
   'settings.machines.run.before': 'Instala o que falta e liga. No Linux, ',
   'settings.machines.run.mid': ' no fim instala a área de trabalho e o navegador, e ',

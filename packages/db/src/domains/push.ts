@@ -5,11 +5,19 @@ import { n, or, s, toWatcher } from '../lines'
 
 const deviceId = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 16)
 
+const WITH_SESSION = `EXISTS (SELECT 1 FROM sessions s WHERE s.token_hash = push_subscriptions.session_hash
+  AND s.person_id = push_subscriptions.person_id AND s.expires_at > ?)`
+
 export class Push extends BaseDatabase {
-  savePush(personId: Id, i: { endpoint: string; p256dh: string; auth: string; nome?: string }) {
+  savePush(
+    personId: Id,
+    i: { endpoint: string; p256dh: string; auth: string; nome?: string; sessionHash?: string | null },
+  ) {
     this.exec(
-      `INSERT INTO push_subscriptions (endpoint, person_id, p256dh, auth, name, created_at) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO push_subscriptions (endpoint, person_id, p256dh, auth, name, created_at, session_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (endpoint) DO UPDATE SET person_id = excluded.person_id, p256dh = excluded.p256dh, auth = excluded.auth,
+         session_hash = excluded.session_hash,
          name = CASE WHEN excluded.name <> '' THEN excluded.name ELSE push_subscriptions.name END`,
       i.endpoint,
       personId,
@@ -17,13 +25,25 @@ export class Push extends BaseDatabase {
       i.auth,
       i.nome ?? '',
       Date.now(),
+      i.sessionHash ?? null,
+    )
+  }
+
+  renewPush(personId: Id, endpoint: string, sessionHash: string) {
+    this.exec(
+      'UPDATE push_subscriptions SET session_hash = ? WHERE endpoint = ? AND person_id = ?',
+      sessionHash,
+      endpoint,
+      personId,
     )
   }
 
   pushDevices(personId: Id): { id: string; nome: string; app: boolean; criadoEm: number }[] {
     return this.all(
-      'SELECT endpoint, name, created_at FROM push_subscriptions WHERE person_id = ? ORDER BY created_at',
+      `SELECT endpoint, name, created_at FROM push_subscriptions
+        WHERE person_id = ? AND ${WITH_SESSION} ORDER BY created_at`,
       personId,
+      Date.now(),
     ).map((l) => ({
       id: deviceId(s(l.endpoint)),
       nome: s(l.name),
@@ -43,8 +63,9 @@ export class Push extends BaseDatabase {
 
   pushOf(personId: Id): { endpoint: string; p256dh: string; auth: string }[] {
     return this.all(
-      'SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE person_id = ?',
+      `SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE person_id = ? AND ${WITH_SESSION}`,
       personId,
+      Date.now(),
     ).map((l) => ({
       endpoint: s(l.endpoint),
       p256dh: s(l.p256dh),

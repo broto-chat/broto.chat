@@ -144,6 +144,7 @@ describe('modo automático', () => {
     expect(JSON.stringify(ofAgent.at(-1)?.turnos)).toContain('DEVOLVIDO_42')
     for (const p of ofVerifier) {
       expect(p.turnos).toHaveLength(1)
+      expect(p).toMatchObject({ leve: true, keepModel: true })
       expect(JSON.stringify(p.turnos)).not.toContain('DEVOLVIDO_42')
     }
   })
@@ -494,6 +495,7 @@ describe('avaliador e curadoria', () => {
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
     expect(provider.pedidos[4]?.sistema).toContain('skepticism')
     expect(provider.pedidos[4]?.ferramentas).toHaveLength(0)
+    expect(provider.pedidos[4]).toMatchObject({ leve: true, keepModel: true })
   })
 
   test('curation: merges repeats without a model and what the model asks, without touching what a person wrote', async () => {
@@ -514,6 +516,8 @@ describe('avaliador e curadoria', () => {
     const texts = db.memories(agente.id, 'active').map((x) => x.texto)
     expect(texts).toContain('Reports go out on Fridays, in PDF')
     expect(texts).toContain('Never talk about price without Ana')
+    expect(provider.pedidos[0]?.leve).toBe(true)
+    expect(provider.pedidos[0]?.keepModel).toBeUndefined()
     // a pessoa não foi para o modelo
     expect(JSON.stringify(provider.pedidos[0]?.turnos)).not.toContain('Ana')
     // sem forçar, só cura quando passa do tamanho e uma vez por dia

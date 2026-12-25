@@ -28,6 +28,14 @@ describe('conversation scope in the engine', () => {
     )
   })
 
+  test('without a machine the scope says why', () => {
+    const reason = (accesses: Record<string, Access>, machineId: string | null) =>
+      engineScope(agent(accesses, machineId), null, {}).naoPode.find((i) => i.grupo === 'computador')?.motivo
+    expect(reason({ computador: 'escrever' }, null)).toBe('sem-maquina')
+    expect(reason({ computador: 'nenhum' }, null)).toBe('desligado-no-agente')
+    expect(reason({ computador: 'escrever' }, 'm1')).toBeUndefined()
+  })
+
   test('management: only the main one has it without ticking', () => {
     expect(engineAccess(agent(), 'gestao', 'ag1')).toBe('escrever')
     expect(engineAccess(agent(), 'gestao', 'outro')).toBe('nenhum')

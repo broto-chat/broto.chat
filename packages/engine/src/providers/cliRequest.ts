@@ -14,14 +14,18 @@ function line(c: Call, r: Result | undefined, n: number) {
   return `${n}. ${c.nome} ${shorten(JSON.stringify(c.argumentos), MAX_ARGUMENTS)}\n${r?.erro ? 'Failed' : 'Result'}: ${shorten(outcome, MAX_RESULT)}`
 }
 
-export function cliRequest(turns: Turn[]): string {
-  const last = [...turns].reverse().find((t) => t.papel === 'usuario')
-  const request = last && last.papel === 'usuario' ? last.texto : ''
+export function actionLines(turns: Turn[]): string {
   const results = new Map<string, Result>()
   for (const t of turns)
     if (t.papel === 'ferramenta') for (const r of t.resultados) results.set(r.chamadaId, r)
   const calls = turns.flatMap((t) => (t.papel === 'assistente' ? t.chamadas : []))
-  if (!calls.length) return request
-  const done = calls.map((c, i) => line(c, results.get(c.id), i + 1)).join('\n\n')
+  return calls.map((c, i) => line(c, results.get(c.id), i + 1)).join('\n\n')
+}
+
+export function cliRequest(turns: Turn[]): string {
+  const last = [...turns].reverse().find((t) => t.papel === 'usuario')
+  const request = last && last.papel === 'usuario' ? last.texto : ''
+  const done = actionLines(turns)
+  if (!done) return request
   return `${request}\n\nYou already started on this request, and the attempt stopped before you could reply. These actions were already taken. Do not repeat them: continue from here.\n\n${done}`
 }

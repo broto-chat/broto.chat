@@ -70,6 +70,7 @@ export const apiAccount = {
   chavePush: () => pede<{ chave: string }>('GET', '/push/key'),
   inscrevePush: (d: { endpoint: string; keys: { p256dh: string; auth: string }; nome: string }) =>
     pede<{ ok: boolean }>('POST', '/push/subscriptions', d),
+  renovaPush: (endpoint: string) => pede<{ ok: boolean }>('POST', '/push/subscriptions/renew', { endpoint }),
   aparelhosPush: () =>
     pede<{ aparelhos: { id: string; nome: string; app: boolean; criadoEm: number }[] }>(
       'GET',

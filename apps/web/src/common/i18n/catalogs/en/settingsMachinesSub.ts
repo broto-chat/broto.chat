@@ -45,6 +45,7 @@ export const settingsMachinesSub = {
   'settings.machines.remove': 'Remove',
   'settings.vault.allAgents': 'all agents',
   'settings.vault.noAgent': 'no agents',
+  'settings.vault.readOnly': 'Only whoever manages the team can change the vault.',
   'settings.vault.title': 'Vault',
   'settings.vault.intro':
     'Agents use it without seeing it: they type the password on their own screen or get the key in the terminal.',

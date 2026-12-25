@@ -26,6 +26,8 @@ const getDrag = (e: DragEvent): Drag | null => {
   }
 }
 
+const setDrag = (e: DragEvent, drag: Drag) => e.dataTransfer.setData(TYPE, JSON.stringify(drag))
+
 function useTarget(accept: (a: Drag) => boolean, drop: (a: Drag) => void) {
   const [about, setAbout] = useState(false)
   return {
@@ -119,7 +121,7 @@ export function OrgChart() {
   )
 }
 
-function ByPerson({ organiza }: { organiza: (a: Agent) => void }) {
+export function ByPerson({ organiza }: { organiza: (a: Agent) => void }) {
   const { t } = useT()
   const panel = useEstado((e) => e.painel)
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
@@ -287,7 +289,7 @@ function AgentCard({
       className={`org-no org-agente ${target.sobre ? 'alvo-drop' : ''} ${a.pausado ? 'pausado' : ''}`}
       draggable
       onDragStart={(e) => {
-        e.dataTransfer.setData(TYPE, JSON.stringify({ tipo: 'agent', id: a.id }))
+        setDrag(e, { tipo: 'agente', id: a.id })
         e.dataTransfer.effectAllowed = 'move'
       }}
       {...target.props}
@@ -345,7 +347,7 @@ async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typ
   }
 }
 
-function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
+export function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
   const panel = useEstado((e) => e.painel)
   if (!panel) return null
   const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
@@ -409,7 +411,7 @@ function DepartmentColumn({
       draggable={!!s}
       onDragStart={(e) => {
         if (!s || e.target !== e.currentTarget) return
-        e.dataTransfer.setData(TYPE, JSON.stringify({ tipo: 'setor', id: s.id }))
+        setDrag(e, { tipo: 'setor', id: s.id })
       }}
       {...target.props}
     >

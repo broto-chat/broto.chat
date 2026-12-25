@@ -2,20 +2,44 @@ import type { Id } from './id'
 
 export const MAX_CHAIN = 6
 
-export function textMarked(text: string, agents: { id: Id; nome: string }[]): Id[] {
-  const findings: Id[] = []
+type Named = { nome: string }
+
+const NAME_END = '(?![\\p{L}\\d_-])'
+const BY_AT = (name: string) => `(?<=(?:^|[^\\p{L}\\d_.])@)${name}${NAME_END}`
+const BY_START = (name: string) =>
+  `(?<=(?:^|\\n)\\s*(?:(?:oi|ei|olá|ola|e aí|e ai|hi|hey|hello),?\\s+)?)${name}${NAME_END}`
+const BY_COMMA = (name: string) => `(?<=^|[^\\p{L}\\d_@-])${name}(?=\\s*[,:])`
+
+function namesFound<T extends Named>(text: string, agents: T[], shapes: ((name: string) => string)[]): T[] {
   const low = text.toLowerCase()
-  for (const a of agents) {
-    const name = a.nome.toLowerCase()
+  const hits: { agent: T; start: number; end: number }[] = []
+  for (const agent of agents) {
+    const name = agent.nome.toLowerCase()
     if (!name) continue
     const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const end = '(?![\\p{L}\\d_-])'
-    const withAt = new RegExp(`(^|[^\\p{L}\\d_.])@${esc}${end}`, 'u')
-    const inStart = new RegExp(`(^|\\n)\\s*((oi|ei|olá|ola|e aí|e ai|hi|hey|hello),?\\s+)?${esc}${end}`, 'u')
-    const called = new RegExp(`(^|[^\\p{L}\\d_@-])${esc}\\s*[,:]`, 'u')
-    if (withAt.test(low) || inStart.test(low) || called.test(low)) findings.push(a.id)
+    for (const shape of shapes)
+      for (const m of low.matchAll(new RegExp(shape(esc), 'gu')))
+        hits.push({ agent, start: m.index, end: m.index + name.length })
   }
-  return findings
+  const covered = (h: (typeof hits)[number]) =>
+    hits.some((o) => o.start <= h.start && o.end >= h.end && o.end - o.start > h.end - h.start)
+  const found = new Set(hits.filter((h) => !covered(h)).map((h) => h.agent))
+  return agents.filter((a) => found.has(a))
+}
+
+export function mentionedAgents<T extends Named>(text: string, agents: T[]): T[] {
+  return namesFound(text, agents, [BY_AT])
+}
+
+export function textMarked(
+  text: string,
+  agents: { id: Id; nome: string }[],
+  everyone: { id: Id; nome: string }[] = agents,
+): Id[] {
+  const wanted = new Set(agents.map((a) => a.id))
+  return namesFound(text, everyone, [BY_AT, BY_START, BY_COMMA])
+    .map((a) => a.id)
+    .filter((id) => wanted.has(id))
 }
 
 export interface ChannelMessage {

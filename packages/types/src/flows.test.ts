@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { equalAlmost, keyDepth, promisedReturn, textMarked, whoReplyWithoutMark } from './flows'
+import {
+  equalAlmost,
+  keyDepth,
+  mentionedAgents,
+  promisedReturn,
+  textMarked,
+  whoReplyWithoutMark,
+} from './flows'
 
 const time = [
   { id: 'max', nome: 'Max' },
@@ -19,6 +26,32 @@ describe('who was called', () => {
     expect(textMarked('Then Rui has not started the task yet', time)).toEqual([])
     expect(textMarked('I read the code yesterday', time)).toEqual([])
     expect(textMarked('email@max.com', time)).toEqual([])
+  })
+})
+
+describe('compound names', () => {
+  const team = [
+    { id: 'teste', nome: 'Teste' },
+    { id: 'nina', nome: 'Teste Nina' },
+    { id: 'solo', nome: 'Nina' },
+  ]
+  const called = (t: string) => mentionedAgents(t, team).map((a) => a.id)
+
+  test('@ takes the whole name, the longest one first', () => {
+    expect(called('@Teste Nina, can you look?')).toEqual(['nina'])
+    expect(called('(@teste nina)')).toEqual(['nina'])
+    expect(called('@Teste and @Teste Nina')).toEqual(['teste', 'nina'])
+    expect(called('@Teste Ninas')).toEqual(['teste'])
+    expect(called('mail@Teste Nina')).toEqual([])
+  })
+
+  test('the name without @ follows the same rule', () => {
+    expect(textMarked('Teste Nina, review it', team)).toEqual(['nina'])
+    expect(textMarked('hi teste nina', team)).toEqual(['nina'])
+  })
+
+  test('the longer name wins even when it is not among the candidates', () => {
+    expect(textMarked('@Teste Nina', [team[0] as (typeof team)[number]], team)).toEqual([])
   })
 })
 

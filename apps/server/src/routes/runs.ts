@@ -87,7 +87,7 @@ export function runsRoutes({
     const ws = c.get('workspace')
     const e = ofWs(db.getRun(c.req.param('id')), ws)
     if (!visao(c).ve(e.agenteId) || !leitor(c).trabalho(e)) throw new RequestError(404, 'Not found.')
-    if (e.estado !== 'stopped' || !e.conversaId || !canAskAgain(e))
+    if (!['stopped', 'ready', 'failed'].includes(e.estado) || !e.conversaId || !canAskAgain(e))
       throw new RequestError(400, 'There is no request to redo.')
     if (e.pessoaId !== c.get('pessoa').id)
       throw new RequestError(403, 'Only the person who made this request can ask again.')
@@ -99,9 +99,13 @@ export function runsRoutes({
     exigeNoCanal(c, conversation, 'enviar')
     if (conversation.tipo === 'channel') exigeNoCanal(c, conversation, 'chamar')
     exigeFalar(c, a)
-    const line = db.stoppedMessage(conversation.id, e.id)
-    const part = line?.partes.find((p) => p.tipo === 'stopped')
-    if (!line || !part) throw new RequestError(400, 'There is no request to redo.')
+    const stopped = e.estado === 'stopped'
+    const line = stopped
+      ? db.stoppedMessage(conversation.id, e.id)
+      : db.unansweredMessage(conversation.id, e.id)
+    const part = line?.partes.find((p) => p.tipo === (stopped ? 'stopped' : 'unanswered'))
+    if (!line || (part?.tipo !== 'stopped' && part?.tipo !== 'unanswered'))
+      throw new RequestError(400, 'There is no request to redo.')
     if (part.asked) throw new RequestError(409, 'This request was already asked again.')
     const again = db.createRun({
       workspaceId: ws.id,
@@ -116,6 +120,7 @@ export function runsRoutes({
       partes: line.partes.map((p) => (p === part ? { ...part, asked: true } : p)),
     })
     if (marked) avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: conversation.id, mensagem: marked })
+    motor.carryOver(e, again, part.tipo === 'unanswered' ? (part.cut ? line.texto : '') : null)
     motor.enqueue(again)
     return c.json(again, 201)
   })

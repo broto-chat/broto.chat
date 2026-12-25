@@ -18,7 +18,7 @@ function randomGesture(): string | undefined {
   return list?.length ? list[Math.floor(Math.random() * list.length)]?.id : undefined
 }
 
-export function Appearance({ agente }: { agente: Ag }) {
+export function Appearance({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const { salva, estado } = useSave(agente)
   const el = useRef<BrotoPetElement | null>(null)
@@ -45,7 +45,7 @@ export function Appearance({ agente }: { agente: Ag }) {
       <div className="pf-principal">
         <section className="pf-cartao">
           <h2>{t('agent.appearance.colorTitle')}</h2>
-          <fieldset className="pf-cores" aria-label={t('agent.appearance.color')}>
+          <fieldset className="pf-cores" aria-label={t('agent.appearance.color')} disabled={readOnly}>
             {BROTO_COLORS.map((c) => (
               <button key={c} type="button" aria-pressed={agente.cor === c} onClick={() => salva({ cor: c })}>
                 <i style={{ background: brotoColor[c as keyof typeof brotoColor] }} aria-hidden="true" />
@@ -62,6 +62,7 @@ export function Appearance({ agente }: { agente: Ag }) {
               valor={agente.chapeu as BrotoHat}
               opcoes={BROTO_HATS.map((c) => ({ valor: c, texto: HAT_NAME[c] }))}
               muda={(c) => salva({ chapeu: c })}
+              desligado={readOnly}
             />
           </div>
         </section>

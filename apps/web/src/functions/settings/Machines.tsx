@@ -79,6 +79,11 @@ export function MachinesSection() {
           />
         )}
       </SettingsTop>
+      {!can && (
+        <p className="aviso-faixa">
+          <Icon nome="cadeado" tamanho={15} /> {t('settings.machines.readOnly')}
+        </p>
+      )}
 
       {command && (
         <section className="cartao aviso-comando">

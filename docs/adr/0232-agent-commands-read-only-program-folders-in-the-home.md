@@ -9,11 +9,12 @@ On the computer the desktop app runs, agent commands are born inside a macOS san
 
 ## Decision
 
-Inside the sandbox the home folder can be listed by metadata only. Reading content is allowed in the agents' folders, the shared folder, the downloads, the connector's own program and the program folders: what the person's terminal `PATH` points to (with the tool's root when the entry is a `bin` inside a dot folder) and a short fixed list of runtime folders. Package registry sign-ins kept inside those folders stay closed. The system keychain service is not reachable.
+Inside the sandbox the home folder can be listed by metadata only. Reading content is allowed in the agents' folders, the shared folder, the downloads, the connector's own program and the program folders: what the person's terminal `PATH` points to (plus the tool's runtime parts, such as `lib` and `versions`, when the entry is a `bin` inside a dot folder, never the whole tool folder) and a short fixed list of runtime folders. Package registry sign-ins kept inside those folders stay closed. Neither the system keychain service nor the preferences service is reachable.
 
 ## Limits
 
 - A tool installed in the home and outside `PATH` and the fixed list does not run.
+- A tool in a dot folder that needs another part of its own folder does not run.
 - A `PATH` entry that is a folder of documents becomes readable.
 - The keychain rule has no automated test.
 

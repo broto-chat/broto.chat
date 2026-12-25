@@ -72,6 +72,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'roda.procurando': 'Procurando ferramentas: {consulta}',
   'roda.recusado': '{titulo} (recusado)',
   'roda.bloqueado': '{titulo} (bloqueado)',
+  'roda.telaUsada': '{titulo} (não rodou: a tela foi usada)',
   'roda.barradoVerificador': '{titulo} (barrado pelo verificador)',
   'roda.trocouConta': 'Trocou para a conta {nova} ({antes} sem limite ou sem acesso)',
   'roda.bloqueouNuvem': 'Bloqueei a troca para a nuvem ({provedor}): este agente só usa modelo local.',
@@ -89,7 +90,8 @@ export const ptBR: Record<keyof typeof en, string> = {
   'roda.voltaQuando': 'Volta {quando}',
   'roda.tentandoDeNovo': 'Tentando de novo em instantes',
   'roda.falhaTemporariaTento': 'Falha temporária ({motivo}); tento de novo em {seg} s',
-  'roda.respostaCortada': 'A resposta do modelo foi cortada no limite de tamanho e ficou incompleta.',
+  'roda.respostaCortada': 'A resposta ficou longa demais e foi cortada.',
+  'desfecho.semResposta': '{nome} terminou sem responder.',
   'roda.respostaInterrompida':
     'O provedor do modelo interrompeu a resposta antes do fim e ela ficou incompleta.',
   'roda.semAgente': 'agente ou workspace não existe mais',

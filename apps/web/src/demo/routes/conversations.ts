@@ -5,6 +5,7 @@ import {
   type ConversationReductions,
   conversationScope,
   type Message,
+  mentionedAgents,
   type Participant,
   type ScheduledMessage,
   UNDO_SCOPE_MS,
@@ -12,7 +13,6 @@ import {
 import {
   addParticipant,
   agent,
-  agentByName,
   conversationForList,
   createConversation,
   createMessage,
@@ -23,6 +23,7 @@ import {
 import { enqueue } from '../run'
 import { ensure, type RequestRecord, type ResponseRecord } from '../server'
 import {
+  agents,
   conversations,
   eu,
   messages,
@@ -57,12 +58,12 @@ function sendMessage(conversation: (typeof conversations)[number], text: string,
     const a = agent(conversation.agenteId)
     if (a && !a.arquivado) targets.set(a.id, a)
   }
-  for (const [, n] of text.matchAll(/@([\p{L}\d_-]+)/gu)) {
-    const a = n ? agentByName(n) : null
-    if (a) {
-      targets.set(a.id, a)
-      addParticipant(conversation.id, { tipo: 'agent', id: a.id })
-    }
+  for (const a of mentionedAgents(
+    text,
+    agents.filter((x) => !x.arquivado),
+  )) {
+    targets.set(a.id, a)
+    addParticipant(conversation.id, { tipo: 'agent', id: a.id })
   }
   let request = text
   let title: string | undefined
@@ -96,7 +97,13 @@ function scopeRoutes(conversationId: string, p: RequestRecord): ResponseRecord {
   const a = ensure(agent(agentId), 'The agent is not in this conversation.')
   const slot = `${conversationId}/${a.id}`
   const own = { ...(reductions.get(slot) ?? {}) }
-  const scope = () => conversationScope(a, ws.ajustes.principalId ?? null, reductions.get(slot) ?? {})
+  const scope = () =>
+    conversationScope(
+      a,
+      ws.ajustes.principalId ?? null,
+      reductions.get(slot) ?? {},
+      !(a.maquinaId ?? ws.ajustes.maquinaPadraoId),
+    )
   if (p.metodo === 'GET') return [200, [{ agenteId: a.id, escopo: scope() }]]
   const group = String(p.corpo.grupo)
   if (p.partes[5] === 'reduzir') own[group] = p.corpo.acesso as Access

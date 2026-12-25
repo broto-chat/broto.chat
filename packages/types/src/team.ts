@@ -3,6 +3,7 @@ import type { AutonomyPolicy } from './autonomy'
 import type { Id } from './id'
 import { withTexts } from './lazyTexts'
 import type { Run } from './run'
+import { effectiveAccess } from './tools'
 import type { Scope } from './visibilidade'
 import type { Role } from './workspace'
 
@@ -235,6 +236,22 @@ export function canSpeak(
   if (q.todos) return true
   if (q.pessoas.includes(personId)) return true
   return [c.cargo, ...c.cargos].some((x) => q.cargos.includes(x))
+}
+
+export function agentTabRights(
+  personId: Id,
+  a: Pick<Agent, 'id' | 'responsavelId' | 'quemFala' | 'acessos'>,
+  c: PermissionContext,
+  permissions: Set<Permission>,
+  mainId: Id | null,
+): { memory: boolean; organize: boolean; routines: boolean } {
+  const guarded = effectiveAccess(a, 'gestao', mainId) !== 'nenhum' && !permissions.has('workspace.ajustes')
+  const open = !guarded && canSpeak(personId, a, c)
+  return {
+    memory: open && permissions.has('memoria.revisar'),
+    organize: open && permissions.has('agentes.editar'),
+    routines: open && permissions.has('rotinas.criar'),
+  }
 }
 
 export interface PersonLimits {

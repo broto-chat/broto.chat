@@ -13,6 +13,7 @@ import type {
   Routine,
   VoiceSituation,
   Workspace,
+  WorkspaceLanguage,
 } from '@broto/types'
 import type { Context, Hono } from 'hono'
 import type { Cipher } from '../cipher'
@@ -54,7 +55,7 @@ export interface RouteContext extends Permissions {
   motor: Motor
   eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
-  empurraPush: (devices: Inscricao[], notice: PushNotice) => Promise<number>
+  empurraPush: (devices: Inscricao[], notice: PushNotice, language: WorkspaceLanguage) => Promise<number>
   enviador: Sender | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>

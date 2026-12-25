@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
-import { tr } from '../http/language'
+import { requestLanguage, tr } from '../http/language'
 import { body } from '../http/request'
 import { APP_PREFIX, validAppToken } from '../pushApp'
 import { bodyCipher, validEndpoint, vapidKeys } from '../webpush'
@@ -64,12 +64,13 @@ export function pushRoutes({ app, db, cifra, eu, empurraPush }: RouteContext) {
       return c.json({ erro: tr(c, 'Wait a few seconds before testing again.') }, 429)
     }
     lastPushTest.set(p.id, now)
-    const sent = await empurraPush(devices, {
+    const notice = {
       titulo: tr(c, 'Test notice'),
       texto: tr(c, 'If you read this, notifications on this device work.'),
       url: '/',
       etiqueta: 'teste',
-    })
+    }
+    const sent = await empurraPush(devices, notice, requestLanguage(c))
     return c.json({ ok: true, aparelhos: devices.length, enviados: sent })
   })
   app.delete('/api/push/subscriptions', async (c) => {

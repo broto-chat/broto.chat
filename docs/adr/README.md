@@ -232,3 +232,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |
 | [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |
 | [0231](0231-account-usage-windows-come-from-the-cli-stream.md) | The 5 h and week usage of each AI account comes from the Claude Code stream, and the rest of the stream never goes to a log (proposed) |
+| [0233](0233-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |

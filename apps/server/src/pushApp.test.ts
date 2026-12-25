@@ -21,7 +21,8 @@ test('delivers through Expo and returns the device that no longer exists', async
   }
   const deadSubscriptions = await sendPushApp(
     [`expo:${T1}`, `expo:${T2}`, 'expo:lixo'],
-    { titulo: 'Sol pede seu ok', texto: 'Mandar e-mail', url: '/w/w1/caixa', etiqueta: 'aprovacoes' },
+    { url: '/w/w1/caixa', etiqueta: 'aprovacoes' },
+    'pt-BR',
     search,
   )
   expect(deadSubscriptions.sort()).toEqual([`expo:${T2}`, 'expo:lixo'].sort())
@@ -30,8 +31,8 @@ test('delivers through Expo and returns the device that no longer exists', async
   expect(requests[0]?.corpo).toEqual([
     expect.objectContaining({
       to: T1,
-      title: 'Sol pede seu ok',
-      body: 'Mandar e-mail',
+      title: 'broto.chat',
+      body: 'Tem algo esperando seu ok.',
       data: { url: '/w/w1/caixa' },
     }),
     expect.objectContaining({ to: T2 }),
@@ -39,12 +40,35 @@ test('delivers through Expo and returns the device that no longer exists', async
 })
 
 test('without network, nobody is deleted', async () => {
-  const deadSubscriptions = await sendPushApp(
-    [`expo:${T1}`],
-    { titulo: 'a', texto: 'b', url: '/' },
-    async () => {
-      throw new Error('sem rede')
-    },
-  )
+  const deadSubscriptions = await sendPushApp([`expo:${T1}`], { url: '/' }, 'en', async () => {
+    throw new Error('sem rede')
+  })
   expect(deadSubscriptions).toEqual([])
 })
+
+const PRIVATE = 'conteudo-que-nao-pode-sair'
+
+for (const [kind, expected] of [
+  ['aprovacoes', 'Tem algo esperando seu ok.'],
+  ['falhas', 'Um trabalho não terminou.'],
+  ['mencoes', 'Mencionaram você numa conversa.'],
+] as const) {
+  test(`the ${kind} notice leaves with a generic text only`, async () => {
+    let sent = ''
+    const notice = {
+      titulo: `Sol: ${PRIVATE}`,
+      texto: `rodar relatorio ${PRIVATE}`,
+      url: '/w/w1/caixa',
+      etiqueta: kind,
+    }
+    await sendPushApp([`expo:${T1}`], notice, 'pt-BR', async (_url, init) => {
+      sent = String(init.body)
+      return Response.json({ data: [{ status: 'ok' }] })
+    })
+    expect(sent).not.toContain(PRIVATE)
+    expect(sent).not.toContain('Sol')
+    expect(JSON.parse(sent)).toEqual([
+      expect.objectContaining({ title: 'broto.chat', body: expected, data: { url: '/w/w1/caixa' } }),
+    ])
+  })
+}

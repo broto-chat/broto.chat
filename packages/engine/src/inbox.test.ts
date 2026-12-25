@@ -80,6 +80,34 @@ describe('caixa de entrada', () => {
     expect(db.inputEvents(w.id).every((e) => e.estado === 'done' && e.execucaoId === es[0]?.id)).toBe(true)
   })
 
+  test('each person in a conversation gets their own run', async () => {
+    const { db, w, p, agente, motor, conversa } = scene()
+    const bia = db.createPerson('bia@b.c', 'Bia', 'x')
+    db.addMember(w.id, bia.id, 'member')
+    for (const [pessoaId, texto] of [
+      [bia.id, 'pedido da Bia'],
+      [p.id, 'pedido da Ana'],
+      [bia.id, 'mais um da Bia'],
+    ] as const)
+      db.createEvent({
+        workspaceId: w.id,
+        agenteId: agente.id,
+        tipo: 'message',
+        conversaId: conversa.id,
+        pessoaId,
+        texto,
+      })
+    motor.enqueue()
+    await motor.idle()
+    const runs = db.runs(w.id)
+    const of = (id: string) => runs.filter((r) => r.pessoaId === id).map((r) => r.pedido)
+    expect(runs).toHaveLength(2)
+    expect(of(p.id)).toEqual(['pedido da Ana'])
+    expect(of(bia.id)[0]).toContain('pedido da Bia')
+    expect(of(bia.id)[0]).toContain('mais um da Bia')
+    expect(of(bia.id)[0]).not.toContain('pedido da Ana')
+  })
+
   test('closing cancels what was waiting to merge messages', async () => {
     const { db, w, motor, mensagem } = scene(30)
     mensagem('oi')

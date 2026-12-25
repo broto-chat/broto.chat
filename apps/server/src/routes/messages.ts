@@ -136,10 +136,12 @@ export function messagesRoutes({
       const a = db.agent(conversation.agenteId)
       if (a && !a.arquivado) targets.set(a.id, a)
     }
+    let joined = false
     for (const a of called) {
       targets.set(a.id, a)
-      db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })
+      if (db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })) joined = true
     }
+    if (joined) avisa(ws.id, { tipo: 'conversa', conversa: conversation })
     if (conversation.tipo === 'channel') {
       const modes = conversation.respostas ?? {}
       const fromChannel = db

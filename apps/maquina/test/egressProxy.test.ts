@@ -120,6 +120,18 @@ test('a browser that gives up while the name resolves leaves no connection open'
   silent.close()
 })
 
+test('an answer cut in the middle closes the browser side', async () => {
+  const cut = createTcpServer((socket) =>
+    socket.once('data', () => socket.end('HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nabc')),
+  )
+  await once(cut.listen(0, '127.0.0.1'), 'listening')
+  const server = await proxyTo((cut.address() as AddressInfo).port)
+  const keepAlive = 'GET http://cut.exemplo/ HTTP/1.1\r\nHost: cut.exemplo\r\n\r\n'
+  expect(await send(keepAlive, (server.address() as AddressInfo).port)).toStartWith('HTTP/1.1 200')
+  server.close()
+  cut.close()
+})
+
 test('the browser sends loopback through the proxy too', () => {
   expect(proxyArgs(1234)).toContain('--proxy-server=http://127.0.0.1:1234')
   expect(proxyArgs(1234)).toContain('--proxy-bypass-list=<-loopback>')

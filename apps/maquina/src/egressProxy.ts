@@ -52,6 +52,8 @@ export function egressProxy(destinations: Destinations, dial: Dial = dialSystem)
       const upstream = request(
         { method: req.method, path: `${url.pathname}${url.search}`, headers, createConnection: () => socket },
         (answer) => {
+          answer.on('error', () => res.destroy())
+          answer.on('aborted', () => res.destroy())
           try {
             res.writeHead(answer.statusCode ?? 502, answer.headers)
             answer.pipe(res)

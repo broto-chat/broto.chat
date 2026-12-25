@@ -7,9 +7,13 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, spyOn, test }
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
+import { ErroDeConta } from '@broto/engine'
+import type { Agent } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { createCipher } from './cipher'
+import { createAiAccounts } from './composition/aiAccounts'
+import { createLog } from './observability'
 
 setDefaultTimeout(30_000)
 
@@ -559,5 +563,74 @@ describe('old accounts with an internal address (#1019)', () => {
     app.confereContasIaAntigas()
     expect(database.aiAccount(other.id)?.motivo).toBe('A chave foi recusada.')
     expect(database.aiAccount(local.id)?.estado).toBe('active')
+  })
+})
+
+describe('usage and failover by account', () => {
+  const owner = person()
+  const stranger = person()
+  let ws = ''
+
+  beforeAll(async () => {
+    const signup = async (u: ReturnType<typeof person>, email: string) =>
+      (await u('POST', '/api/account/signup', { nome: 'U', email, senha: 'senha-bem-longa-1' })).dados
+        .workspaces[0].id
+    ws = await signup(owner, 'uso@contas.test')
+    await signup(stranger, 'fora-uso@contas.test')
+  })
+
+  test('limit moves to the next account, shows the windows and keeps the key out of the logs', async () => {
+    const written: string[] = []
+    const output = spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      written.push(String(chunk))
+      return true
+    })
+    const add = async (apelido: string, credencial: string) =>
+      (await owner('POST', `/api/w/${ws}/ai-accounts`, { provedor: 'anthropic', apelido, credencial })).dados
+    const first = await add('Primeira', KEY)
+    const second = await add('Segunda', 'sk-ant-api03-OUTRA-DE-TESTE-wxyz9876')
+    const chaves = new Map([
+      [`${ws}:conta-ia:${first.id}`, KEY],
+      [`${ws}:conta-ia:${second.id}`, 'sk-ant-api03-OUTRA-DE-TESTE-wxyz9876'],
+    ])
+    const accounts = createAiAccounts({
+      db: database,
+      cfg,
+      chaves,
+      loginsClaude: {} as never,
+      log: createLog('debug', 'json'),
+      avisa: () => {},
+    })
+    const agent = { workspaceId: ws, provedor: 'anthropic', contaIaId: null } as unknown as Agent
+    const chosen = () => {
+      const c = accounts.contaPara(agent, new Set())
+      return c.tipo === 'conta' ? c.id : c.tipo
+    }
+    expect(chosen()).toBe(first.id)
+    accounts.marcaConta(
+      first.id,
+      'limite_esgotado',
+      Date.now() + 3600_000,
+      new ErroDeConta('limite_esgotado', 'Anthropic', `429 for key ${KEY}`),
+    )
+    expect(chosen()).toBe(second.id)
+    accounts.contaUso(second.id, [
+      { tipo: 'janela5h', percentual: 46, voltaEm: Date.now() + 3600_000 },
+      { tipo: 'semana', percentual: 25, voltaEm: Date.now() - 1 },
+    ])
+    output.mockRestore()
+
+    expect(written.join('')).toContain('AI account stopped')
+    expect(written.join('')).not.toContain('SEGREDO-DE-TESTE')
+    const r = await owner('GET', `/api/w/${ws}/ai-accounts/usage`)
+    expect(r.status).toBe(200)
+    expect(r.dados[1]).toMatchObject({
+      contaId: second.id,
+      janela5h: { percentual: 46, execucoes: 0 },
+      semana: { percentual: null, voltaEm: null },
+      agentes: [],
+    })
+    expect(r.texto).not.toContain('SEGREDO-DE-TESTE')
+    expect((await stranger('GET', `/api/w/${ws}/ai-accounts/usage`)).status).toBeGreaterThanOrEqual(403)
   })
 })

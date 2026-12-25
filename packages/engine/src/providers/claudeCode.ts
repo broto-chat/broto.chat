@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { processEnvironment } from '@broto/config'
-import { classifyCliOutput } from '../accountError'
+import type { AccountWindow, AccountWindowKind } from '@broto/types'
+import { AccountError, classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
 
@@ -33,7 +34,8 @@ function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
     '',
     '--no-session-persistence',
     '--output-format',
-    'json',
+    'stream-json',
+    '--verbose',
     '--strict-mcp-config',
     '--disable-slash-commands',
     '--model',
@@ -65,7 +67,8 @@ function completeArguments(bin: string, p: RequestRecord, systemFile: string, br
     '--append-system-prompt-file',
     systemFile,
     '--output-format',
-    'json',
+    'stream-json',
+    '--verbose',
     '--permission-mode',
     'acceptEdits',
     '--setting-sources',
@@ -83,7 +86,53 @@ function completeArguments(bin: string, p: RequestRecord, systemFile: string, br
   return args
 }
 
-export function claudeCode(bin: string, o: { pasta?: string; withheld?: readonly string[] } = {}): Provider {
+const WINDOWS: Record<string, AccountWindowKind> = { five_hour: 'janela5h', seven_day: 'semana' }
+
+type RateLimitInfo = {
+  status?: string
+  resetsAt?: number
+  unifiedWindows?: Record<string, { utilization?: number; resetsAt?: number }>
+}
+
+const inMs = (seconds: unknown) => (typeof seconds === 'number' && seconds > 0 ? seconds * 1000 : null)
+
+function windowsOf(info: RateLimitInfo): AccountWindow[] {
+  return Object.entries(info.unifiedWindows ?? {}).flatMap(([name, w]) => {
+    const tipo = WINDOWS[name]
+    const used = w?.utilization
+    if (!tipo || typeof used !== 'number' || !Number.isFinite(used) || used < 0) return []
+    return [{ tipo, percentual: Math.min(100, Math.round(used * 100)), voltaEm: inMs(w.resetsAt) }]
+  })
+}
+
+export function readClaudeOutput(output: string) {
+  let result = ''
+  let windows: AccountWindow[] = []
+  let blockedUntil: number | null = null
+  const loose: string[] = []
+  for (const line of output.split('\n')) {
+    if (!line.trim()) continue
+    try {
+      const d = JSON.parse(line) as { type?: string; rate_limit_info?: RateLimitInfo }
+      if (d.type === 'rate_limit_event' && d.rate_limit_info) {
+        windows = windowsOf(d.rate_limit_info)
+        blockedUntil = d.rate_limit_info.status === 'rejected' ? inMs(d.rate_limit_info.resetsAt) : null
+      } else if (d.type === 'result' || d.type === undefined) result = line
+    } catch {
+      if (!line.trimStart().startsWith('{')) loose.push(line)
+    }
+  }
+  return { result: result || loose.join('\n'), windows, blockedUntil }
+}
+
+export function claudeCode(
+  bin: string,
+  o: {
+    pasta?: string
+    withheld?: readonly string[]
+    onWindows?: ((windows: AccountWindow[]) => void) | undefined
+  } = {},
+): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
       const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
@@ -118,9 +167,15 @@ export function claudeCode(bin: string, o: { pasta?: string; withheld?: readonly
       const { output, error, code } = await run().finally(() => {
         rmSync(folder, { recursive: true, force: true })
       })
-      if (code !== 0) throw classifyCliOutput('Claude Code', code, output, error)
+      const { result, windows, blockedUntil } = readClaudeOutput(output)
+      if (windows.length) o.onWindows?.(windows)
+      if (code !== 0) {
+        const failure = classifyCliOutput('Claude Code', code, result, error)
+        if (failure.codigo !== 'limite_esgotado' || failure.voltaEm || !blockedUntil) throw failure
+        throw new AccountError(failure.codigo, failure.provedor, failure.bruto, blockedUntil)
+      }
       try {
-        const d = JSON.parse(output) as {
+        const d = JSON.parse(result) as {
           result?: string
           usage?: {
             input_tokens?: number
@@ -138,7 +193,7 @@ export function claudeCode(bin: string, o: { pasta?: string; withheld?: readonly
           },
         }
       } catch {
-        return { texto: output.trim(), chamadas: [], uso: { entrada: 0, saida: 0 } }
+        return { texto: result.trim(), chamadas: [], uso: { entrada: 0, saida: 0 } }
       }
     },
   }

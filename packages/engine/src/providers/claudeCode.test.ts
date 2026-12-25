@@ -253,3 +253,72 @@ describe('Claude Code with an account error', () => {
     expect(error.message).not.toMatch(/duration_api_ms|session_id|usage/)
   })
 })
+
+describe('account windows reported by the CLI', () => {
+  const info = (status: string) =>
+    JSON.stringify({
+      type: 'rate_limit_event',
+      rate_limit_info: {
+        status,
+        resetsAt: 4_000_000_000,
+        unifiedWindows: {
+          five_hour: { utilization: 0.46, resetsAt: 4_000_000_000 },
+          seven_day: { utilization: 0.25, resetsAt: 4_000_600_000 },
+        },
+      },
+    })
+  const script = (lines: string[], code = 0) => {
+    const bin = join(dir, `stream-${code}`)
+    writeFileSync(
+      bin,
+      `#!/bin/sh\ncat > /dev/null\n${lines.map((l) => `echo '${l}'`).join('\n')}\nexit ${code}\n`,
+    )
+    chmodSync(bin, 0o755)
+    return bin
+  }
+
+  test('reads the answer from the stream and reports 5h and week', async () => {
+    const seen: unknown[] = []
+    const bin = script([
+      '{"type":"system","subtype":"init"}',
+      info('allowed'),
+      '{"type":"result","result":" oi ","usage":{"input_tokens":3,"output_tokens":4}}',
+    ])
+    const r = await claudeCode(bin, { onWindows: (w) => seen.push(...w) }).responde(base)
+    expect(r.texto).toBe('oi')
+    expect(r.uso).toEqual({ entrada: 3, saida: 4 })
+    expect(seen).toEqual([
+      { tipo: 'janela5h', percentual: 46, voltaEm: 4_000_000_000_000 },
+      { tipo: 'semana', percentual: 25, voltaEm: 4_000_600_000_000 },
+    ])
+  })
+
+  test('a refused window gives the return time and the conversation stays out of the raw error', async () => {
+    const bin = script(
+      [
+        '{"type":"assistant","message":{"content":"conteudo-da-conversa sk-ant-api03-NAO-VAZA"}}',
+        info('rejected'),
+        '{"type":"result","is_error":true,"api_error_status":429,"result":"limit reached"}',
+      ],
+      1,
+    )
+    const error = await claudeCode(bin)
+      .responde(base)
+      .catch((e) => e)
+    expect(error).toMatchObject({ codigo: 'limite_esgotado', voltaEm: 4_000_000_000_000 })
+    expect(`${error.message} ${error.bruto}`).not.toContain('conteudo-da-conversa')
+    expect(`${error.message} ${error.bruto}`).not.toContain('NAO-VAZA')
+  })
+
+  test('a line cut mid-write does not reach the raw error nor change its code', async () => {
+    const bin = script(['{"type":"user","message":{"content":"conteudo-da-conversa 401'], 143)
+    const error = await claudeCode(bin)
+      .responde(base)
+      .catch((e) => e)
+    expect(`${error.message} ${error.bruto}`).not.toContain('conteudo-da-conversa')
+    const clean = await claudeCode(script([], 143))
+      .responde(base)
+      .catch((e) => e)
+    expect(error.codigo).toBe(clean.codigo)
+  })
+})

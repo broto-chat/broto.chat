@@ -1,3 +1,4 @@
+import { describeGithubWhen } from './githubRoutine'
 import { translate } from './i18n'
 
 type Field = Set<number>
@@ -111,8 +112,11 @@ export function explain(expr: string): string {
   if (!hour) return translate('cron.custom')
   if (d === '*' && month === '*' && s === '*') return translate('cron.daily', { time: hour })
   if (d === '*' && month === '*' && s === '1-5') return translate('cron.weekdays', { time: hour })
-  if (d === '*' && month === '*' && /^\d$/.test(s ?? ''))
-    return translate('cron.weekly', { day: translate(`cron.day.${Number(s) % 7}`), time: hour })
+  if (d === '*' && month === '*' && /^\d$/.test(s ?? '')) {
+    const day = Number(s) % 7
+    const key = day === 0 || day === 6 ? 'cron.weeklyWeekend' : 'cron.weekly'
+    return translate(key, { day: translate(`cron.day.${day}`), time: hour })
+  }
   if (/^\d+$/.test(d ?? '') && month === '*' && s === '*')
     return translate('cron.monthly', { day: d ?? '', time: hour })
   if (d === '*' && month === '*' && s === '0,6') return translate('cron.weekends', { time: hour })
@@ -132,4 +136,11 @@ export function explain(expr: string): string {
     return translate('cron.list', { list: together, time: hour })
   }
   return translate('cron.custom')
+}
+
+export function describeWhen(routine: { quando: string; gatilho?: string }): string {
+  if (routine.gatilho === 'webhook') return translate('routine.whenWebhook')
+  if (routine.gatilho === 'github') return describeGithubWhen(routine.quando)
+  if (routine.quando === 'once') return translate('routine.whenOnce')
+  return explain(routine.quando)
 }

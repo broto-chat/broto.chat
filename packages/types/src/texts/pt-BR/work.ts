@@ -139,6 +139,7 @@ export const work: Record<keyof typeof en, string> = {
   'cron.daily': 'todo dia às {time}',
   'cron.weekdays': 'de segunda a sexta às {time}',
   'cron.weekly': 'toda {day} às {time}',
+  'cron.weeklyWeekend': 'todo {day} às {time}',
   'cron.monthly': 'todo dia {day} às {time}',
   'cron.weekends': 'nos fins de semana às {time}',
   'cron.listAnd': '{head} e {last}',
@@ -207,4 +208,6 @@ export const work: Record<keyof typeof en, string> = {
   'github.whenAny': 'quando algo acontecer no GitHub',
   'github.when': 'quando houver {event}',
   'github.whenRepo': 'quando houver {event} em {repo}',
+  'routine.whenWebhook': 'quando o endereço for chamado',
+  'routine.whenOnce': 'uma vez',
 }

@@ -17,7 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { leEstado, muda, useEstado } from '@/cliente/estado'
 import { abreConversa } from '@/cliente/sessao'
-import { t } from '@/comum/i18n'
+import { t, tp } from '@/comum/i18n'
 import { useMolaAte } from '@/ganchos/animacao'
 import { useAoAbrirConversa, useDigitacao } from '@/ganchos/conversa'
 import { BotaoRedondo } from '@/primitivas/BotaoRedondo'
@@ -290,7 +290,7 @@ export default function ConversaTela() {
                         <View style={[estilos.chip, { backgroundColor: cores.elevada }]}>
                           <Ionicons name="sparkles-outline" size={13} color={cores.textoSuave} />
                           <Texto estilo="legenda" tom="textoSuave">
-                            {passos} {passos === 1 ? 'passo' : 'passos'}
+                            {tp('chat.steps', passos)}
                           </Texto>
                         </View>
                       ) : null}

@@ -79,6 +79,8 @@ export const ptBR: Record<Chave, string> = {
   'chat.messageTo': 'Mensagem para {name}',
   'chat.message': 'Mensagem',
   'chat.send': 'Enviar',
+  'chat.steps.one': '{n} passo',
+  'chat.steps.other': '{n} passos',
   'screen.title': 'Tela de {name}',
   'screen.titleBare': 'Tela',
   'screen.label': 'A tela do computador de {name}',

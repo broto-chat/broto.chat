@@ -3,28 +3,28 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { explore } from '../packages/engine/src/explorer'
 import { type MapFunction, validateMap } from '../packages/types/src/contract'
-import { provaDeDesempenho, provaDoBundle } from './performance-proof'
-import { provaDePilotagem } from './piloting-proof'
-import { esperaOServidor } from './server-proof'
-import { leContrato } from './verify'
+import { bundleProof, performanceProof } from './performance-proof'
+import { pilotingProof } from './piloting-proof'
+import { waitForServer } from './server-proof'
+import { readContract } from './verify'
 
-export async function tiraProvas(
-  raiz: string,
-  funcoes: MapFunction[],
-  endereco: string,
-  saida: string,
-  antesDeAbrir?: string,
-  cliques = 0,
+export async function takeProofs(
+  root: string,
+  functions: MapFunction[],
+  address: string,
+  output: string,
+  beforeOpen?: string,
+  clicks = 0,
 ) {
-  const chromeLocalSemProxy = ['127.0.0.1', process.env.NO_PROXY]
-  process.env.NO_PROXY = chromeLocalSemProxy.filter(Boolean).join(',')
+  const chromeLocalWithoutProxy = ['127.0.0.1', process.env.NO_PROXY]
+  process.env.NO_PROXY = chromeLocalWithoutProxy.filter(Boolean).join(',')
   return explore({
-    endereco,
-    funcoes,
-    saida,
-    raiz,
-    cliques,
-    ...(antesDeAbrir ? { antesDeAbrir } : {}),
+    endereco: address,
+    funcoes: functions,
+    saida: output,
+    raiz: root,
+    cliques: clicks,
+    ...(beforeOpen ? { antesDeAbrir: beforeOpen } : {}),
     ...(process.env.CHROME ? { chrome: process.env.CHROME } : {}),
     semSandbox: !!process.env.CI,
   })
@@ -47,80 +47,80 @@ if (import.meta.main) {
       ambiente: { type: 'string' },
     },
   })
-  const raiz = resolve(o.raiz ?? join(import.meta.dir, '..'))
-  const contrato = leContrato(raiz)
-  if (o.bundle) process.exit(provaDoBundle({ raiz, contrato, descer: !!o.descer }))
-  if (!contrato.mapa || !contrato.provas) {
+  const root = resolve(o.raiz ?? join(import.meta.dir, '..'))
+  const contract = readContract(root)
+  if (o.bundle) process.exit(bundleProof({ raiz: root, contrato: contract, descer: !!o.descer }))
+  if (!contract.mapa || !contract.provas) {
     console.error('broto.json needs "mapa" and "provas" to take proofs.')
     process.exit(2)
   }
-  const v = validateMap(JSON.parse(readFileSync(join(raiz, contrato.mapa), 'utf8')))
+  const v = validateMap(JSON.parse(readFileSync(join(root, contract.mapa), 'utf8')))
   if (!v.ok) {
     console.error(`Invalid function map:\n${v.erros.join('\n')}`)
     process.exit(2)
   }
-  const escolhidas = o.funcao?.length ? o.funcao : o.todas ? [] : (contrato.provas.funcoes ?? [])
-  const desconhecidas = escolhidas.filter((id) => !v.mapa.funcoes.some((f) => f.id === id))
-  if (desconhecidas.length) {
-    console.error(`Not in the map: ${desconhecidas.join(', ')}`)
+  const chosen = o.funcao?.length ? o.funcao : o.todas ? [] : (contract.provas.funcoes ?? [])
+  const unknown = chosen.filter((id) => !v.mapa.funcoes.some((f) => f.id === id))
+  if (unknown.length) {
+    console.error(`Not in the map: ${unknown.join(', ')}`)
     process.exit(2)
   }
-  const funcoes = escolhidas.length ? v.mapa.funcoes.filter((f) => escolhidas.includes(f.id)) : v.mapa.funcoes
-  if (contrato.provas.construir && !o['sem-construir']) {
-    const b = Bun.spawnSync(['bash', '-lc', contrato.provas.construir], {
-      cwd: raiz,
+  const functions = chosen.length ? v.mapa.funcoes.filter((f) => chosen.includes(f.id)) : v.mapa.funcoes
+  if (contract.provas.construir && !o['sem-construir']) {
+    const b = Bun.spawnSync(['bash', '-lc', contract.provas.construir], {
+      cwd: root,
       stdout: 'ignore',
       stderr: 'inherit',
     })
     if (b.exitCode !== 0) process.exit(1)
   }
-  const servidor = contrato.provas.iniciar
-    ? Bun.spawn(['bash', '-lc', contrato.provas.iniciar], { cwd: raiz, stdout: 'ignore', stderr: 'ignore' })
+  const server = contract.provas.iniciar
+    ? Bun.spawn(['bash', '-lc', contract.provas.iniciar], { cwd: root, stdout: 'ignore', stderr: 'ignore' })
     : null
-  const saida = resolve(raiz, o.saida ?? 'prova')
-  const navegador = {
+  const output = resolve(root, o.saida ?? 'prova')
+  const browser = {
     ...(process.env.CHROME ? { chrome: process.env.CHROME } : {}),
     semSandbox: !!process.env.CI,
   }
   process.env.NO_PROXY = ['127.0.0.1', process.env.NO_PROXY].filter(Boolean).join(',')
-  mkdirSync(saida, { recursive: true })
+  mkdirSync(output, { recursive: true })
   try {
-    if (servidor) await esperaOServidor({ endereco: contrato.provas.endereco, servidor })
+    if (server) await waitForServer({ endereco: contract.provas.endereco, servidor: server })
     if (o.desempenho || o.descer) {
-      process.exitCode = await provaDeDesempenho({
-        raiz,
-        contrato,
-        saida,
+      process.exitCode = await performanceProof({
+        raiz: root,
+        contrato: contract,
+        saida: output,
         descer: !!o.descer,
         ...(o.ambiente ? { ambiente: o.ambiente } : {}),
         ...(o.rodadas ? { rodadas: Number(o.rodadas) } : {}),
-        ...navegador,
+        ...browser,
       })
     } else if (o.pilotar) {
-      process.exitCode = await provaDePilotagem({
-        raiz,
-        provas: contrato.provas,
-        funcoes,
-        saida,
-        ...navegador,
+      process.exitCode = await pilotingProof({
+        raiz: root,
+        provas: contract.provas,
+        funcoes: functions,
+        saida: output,
+        ...browser,
       })
     } else {
-      const tiros = await tiraProvas(
-        raiz,
-        funcoes,
-        contrato.provas.endereco,
-        saida,
-        contrato.provas.antesDeAbrir,
+      const shots = await takeProofs(
+        root,
+        functions,
+        contract.provas.endereco,
+        output,
+        contract.provas.antesDeAbrir,
         o.cliques ? Number(o.cliques) : 0,
       )
-      writeFileSync(join(saida, 'relatorio.json'), `${JSON.stringify(tiros, null, 2)}\n`)
-      const comErro = tiros.filter((t) => t.erros.length)
-      console.log(`${tiros.length} screenshots of ${funcoes.length} functions in ${saida}`)
-      for (const t of comErro)
+      writeFileSync(join(output, 'relatorio.json'), `${JSON.stringify(shots, null, 2)}\n`)
+      const withError = shots.filter((t) => t.erros.length)
+      console.log(`${shots.length} screenshots of ${functions.length} functions in ${output}`)
+      for (const t of withError)
         console.error(`\n${t.funcao} (${t.tela}, ${t.tema}):\n  ${t.erros.join('\n  ')}`)
-      process.exitCode = comErro.length ? 1 : 0
+      process.exitCode = withError.length ? 1 : 0
     }
   } finally {
-    servidor?.kill()
+    server?.kill()
   }
 }

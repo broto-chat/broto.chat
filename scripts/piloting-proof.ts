@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { drive, type PilotingResult } from '../packages/engine/src/pilot'
 import type { ContractProofs, MapFunction } from '../packages/types/src/contract'
 
-export async function provaDePilotagem(o: {
+export async function pilotingProof(o: {
   raiz: string
   provas: ContractProofs
   funcoes: MapFunction[]
@@ -11,24 +11,24 @@ export async function provaDePilotagem(o: {
   chrome?: string
   semSandbox: boolean
 }): Promise<number> {
-  const sem = o.funcoes.filter((f) => !f.pilotagem)
-  if (sem.length) {
-    console.error(`No piloting in the map: ${sem.map((f) => f.id).join(', ')}`)
+  const without = o.funcoes.filter((f) => !f.pilotagem)
+  if (without.length) {
+    console.error(`No piloting in the map: ${without.map((f) => f.id).join(', ')}`)
     return 2
   }
-  const resultados: PilotingResult[] = []
-  for (const funcao of o.funcoes) {
+  const results: PilotingResult[] = []
+  for (const fn of o.funcoes) {
     const r = await drive({
       endereco: o.provas.endereco,
       raiz: o.raiz,
-      funcao,
+      funcao: fn,
       saida: join(o.saida, 'pilotagem'),
       ...(o.provas.antesDeAbrir ? { antesDeAbrir: o.provas.antesDeAbrir } : {}),
       ...(o.chrome ? { chrome: o.chrome } : {}),
       semSandbox: o.semSandbox,
     })
-    resultados.push(r)
-    console.log(`${r.ok ? 'ok    ' : 'FAILED'} ${funcao.id}: ${r.comoChegar.join(' › ')}`)
+    results.push(r)
+    console.log(`${r.ok ? 'ok    ' : 'FAILED'} ${fn.id}: ${r.comoChegar.join(' › ')}`)
     for (const p of r.passos)
       console.log(`  ${p.ok ? '·' : '✗'} ${p.passo} (${p.ms} ms)${p.erro ? `: ${p.erro}` : ''}`)
     console.log(
@@ -36,6 +36,6 @@ export async function provaDePilotagem(o: {
     )
     for (const e of r.erros) console.error(`  error: ${e}`)
   }
-  writeFileSync(join(o.saida, 'pilotagem.json'), `${JSON.stringify(resultados, null, 2)}\n`)
-  return resultados.every((r) => r.ok) ? 0 : 1
+  writeFileSync(join(o.saida, 'pilotagem.json'), `${JSON.stringify(results, null, 2)}\n`)
+  return results.every((r) => r.ok) ? 0 : 1
 }

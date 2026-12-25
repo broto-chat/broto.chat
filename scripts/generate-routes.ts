@@ -1,23 +1,23 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PASTA_DAS_ROTAS = join(import.meta.dir, '..', 'apps', 'server', 'src', 'routes')
-export const INDICE_DAS_ROTAS = join(PASTA_DAS_ROTAS, 'index.ts')
-export const PASTA_DA_DEMO = join(import.meta.dir, '..', 'apps', 'web', 'src', 'demo', 'routes')
-export const INDICE_DA_DEMO = join(PASTA_DA_DEMO, 'index.ts')
+export const ROUTE_FOLDER = join(import.meta.dir, '..', 'apps', 'server', 'src', 'routes')
+export const ROUTE_INDEX = join(ROUTE_FOLDER, 'index.ts')
+export const DEMO_FOLDER = join(import.meta.dir, '..', 'apps', 'web', 'src', 'demo', 'routes')
+export const DEMO_INDEX = join(DEMO_FOLDER, 'index.ts')
 
-export function areasDaPasta(arquivos: string[]) {
-  return arquivos
+export function folderAreas(files: string[]) {
+  return files
     .filter((a) => /^[a-z][A-Za-z0-9]*\.ts$/.test(a) && a !== 'indice.ts' && a !== 'index.ts')
     .map((a) => a.slice(0, -'.ts'.length))
     .sort()
 }
 
-const LARGURA_DO_BIOME = 110
+const BIOME_WIDTH = 110
 
-function listaDasAreas(areas: string[]) {
-  const umaLinha = `export const AREAS = [${areas.join(', ')}] as const satisfies readonly Area[]`
-  if (umaLinha.length <= LARGURA_DO_BIOME) return umaLinha
+function listAreas(areas: string[]) {
+  const singleLine = `export const AREAS = [${areas.join(', ')}] as const satisfies readonly Area[]`
+  if (singleLine.length <= BIOME_WIDTH) return singleLine
   return [
     'export const AREAS = [',
     ...areas.map((a) => `  ${a},`),
@@ -25,33 +25,33 @@ function listaDasAreas(areas: string[]) {
   ].join('\n')
 }
 
-export function indiceDasRotas(
+export function routeIndex(
   areas: string[],
-  tipoDaArea = '../http/context',
+  areaType = '../http/context',
   exportada: (area: string) => string = () => 'rotas',
 ) {
   return [
-    `import type { Area } from '${tipoDaArea}'`,
+    `import type { Area } from '${areaType}'`,
     ...areas.map((a) => `import { ${exportada(a)} as ${a} } from './${a}'`),
     '',
-    listaDasAreas(areas),
+    listAreas(areas),
     '',
   ].join('\n')
 }
 
-export const indiceEsperado = () =>
-  indiceDasRotas(areasDaPasta(readdirSync(PASTA_DAS_ROTAS)), '../http/context', (a) => `${a}Routes`)
+export const generateRoutesExpectedIndex = () =>
+  routeIndex(folderAreas(readdirSync(ROUTE_FOLDER)), '../http/context', (a) => `${a}Routes`)
 
-export const indiceGravado = () => readFileSync(INDICE_DAS_ROTAS, 'utf8')
+export const generateRoutesRecordedIndex = () => readFileSync(ROUTE_INDEX, 'utf8')
 
-export const indiceEsperadoDaDemo = () =>
-  indiceDasRotas(areasDaPasta(readdirSync(PASTA_DA_DEMO)), '../server', (a) => `${a}Routes`)
+export const demoExpectedIndex = () =>
+  routeIndex(folderAreas(readdirSync(DEMO_FOLDER)), '../server', (a) => `${a}Routes`)
 
-export const indiceGravadoDaDemo = () => readFileSync(INDICE_DA_DEMO, 'utf8')
+export const demoRecordedIndex = () => readFileSync(DEMO_INDEX, 'utf8')
 
 if (import.meta.main) {
-  writeFileSync(INDICE_DAS_ROTAS, indiceEsperado())
-  writeFileSync(INDICE_DA_DEMO, indiceEsperadoDaDemo())
-  console.log(`routes/index.ts: ${areasDaPasta(readdirSync(PASTA_DAS_ROTAS)).length} area(s)`)
-  console.log(`demo/routes/index.ts: ${areasDaPasta(readdirSync(PASTA_DA_DEMO)).length} area(s)`)
+  writeFileSync(ROUTE_INDEX, generateRoutesExpectedIndex())
+  writeFileSync(DEMO_INDEX, demoExpectedIndex())
+  console.log(`routes/index.ts: ${folderAreas(readdirSync(ROUTE_FOLDER)).length} area(s)`)
+  console.log(`demo/routes/index.ts: ${folderAreas(readdirSync(DEMO_FOLDER)).length} area(s)`)
 }

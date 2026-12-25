@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'bun:test'
-import { type CommitDoPr, coautores, confere, confereCommit, noFormato, veioDeFork } from './pr-rules'
+import { cameFromFork, check, checkCommit, coautores, inFormat, type PrCommit } from './pr-rules'
 
 const CLAUDE = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
-const commit = (mensagem: string, extra: Partial<CommitDoPr> = {}): CommitDoPr => ({
+const commit = (message: string, extra: Partial<PrCommit> = {}): PrCommit => ({
   sha: 'abcdef1234',
   autor: 'enrick-dev',
   pais: 1,
-  mensagem,
+  mensagem: message,
   ...extra,
 })
 const pr = (
-  o: { titulo?: string; corpo?: string; autor?: string; deFora?: boolean; commits?: CommitDoPr[] } = {},
+  o: { titulo?: string; corpo?: string; autor?: string; deFora?: boolean; commits?: PrCommit[] } = {},
 ) =>
-  confere({
+  check({
     titulo: o.titulo ?? 'fix(motor): frictionless team',
     corpo: o.corpo ?? 'Closes #12',
     autor: o.autor ?? 'enrick-dev',
@@ -28,7 +28,7 @@ describe('PR rules', () => {
       'chore(deps)!: something',
       'ci(seguranca): x',
     ])
-      expect(noFormato(t)).toBe(true)
+      expect(inFormat(t)).toBe(true)
     for (const t of [
       'Task waits for its own work (#655)',
       'fix:something',
@@ -36,7 +36,7 @@ describe('PR rules', () => {
       'fix(): y',
       'fix(a b): y',
     ])
-      expect(noFormato(t)).toBe(false)
+      expect(inFormat(t)).toBe(false)
   })
 
   test('an up-to-date PR passes with no error or warning', () => {
@@ -44,10 +44,10 @@ describe('PR rules', () => {
   })
 
   test('a commit without Claude as co-author, or with an agent as co-author, fails', () => {
-    expect(confereCommit(commit('fix(x): y'))[0]).toContain('missing Co-Authored-By: Claude')
-    const comAgente = confereCommit(commit(`fix(x): y\n\n${CLAUDE}\nCo-Authored-By: Lodi <lodi@broto.chat>`))
-    expect(comAgente).toHaveLength(1)
-    expect(comAgente[0]).toContain('co-author "Lodi" is not valid')
+    expect(checkCommit(commit('fix(x): y'))[0]).toContain('missing Co-Authored-By: Claude')
+    const withAgent = checkCommit(commit(`fix(x): y\n\n${CLAUDE}\nCo-Authored-By: Lodi <lodi@broto.chat>`))
+    expect(withAgent).toHaveLength(1)
+    expect(withAgent[0]).toContain('co-author "Lodi" is not valid')
     expect(coautores(`a\n\nco-authored-by: Claude <x>\nCo-Authored-By: Dani <d>`)).toEqual([
       'Claude <x>',
       'Dani <d>',
@@ -55,19 +55,21 @@ describe('PR rules', () => {
   })
 
   test('a PR from a fork does not need the Claude co-author, and the other rules still apply', () => {
-    const deFora = (mensagem: string) => pr({ deFora: true, commits: [commit(mensagem)] }).erros
-    expect(deFora('fix(x): y')).toEqual([])
-    expect(deFora(`fix(x): y\n\n${CLAUDE}`)).toEqual([])
-    expect(deFora('fix(x): y\n\nCo-Authored-By: Lodi <lodi@broto.chat>')[0]).toContain('"Lodi" is not valid')
-    expect(deFora('fixes some things')[0]).toContain('the commit title must be')
+    const fromOutside = (message: string) => pr({ deFora: true, commits: [commit(message)] }).erros
+    expect(fromOutside('fix(x): y')).toEqual([])
+    expect(fromOutside(`fix(x): y\n\n${CLAUDE}`)).toEqual([])
+    expect(fromOutside('fix(x): y\n\nCo-Authored-By: Lodi <lodi@broto.chat>')[0]).toContain(
+      '"Lodi" is not valid',
+    )
+    expect(fromOutside('fixes some things')[0]).toContain('the commit title must be')
     expect(pr({ deFora: true, titulo: 'Fixes some things' }).erros[0]).toContain('PR title')
   })
 
   test('a fork is a different repository, or one that was deleted', () => {
     const base = { full_name: 'broto-chat/broto.chat' }
-    expect(veioDeFork(base, { ...base })).toBe(false)
-    expect(veioDeFork(base, { full_name: 'someone/broto.chat' })).toBe(true)
-    expect(veioDeFork(base, null)).toBe(true)
+    expect(cameFromFork(base, { ...base })).toBe(false)
+    expect(cameFromFork(base, { full_name: 'someone/broto.chat' })).toBe(true)
+    expect(cameFromFork(base, null)).toBe(true)
   })
 
   test('a title outside the format, in the PR or in the commit, fails; a dash in the title too', () => {
@@ -79,8 +81,8 @@ describe('PR rules', () => {
   })
 
   test('merges and bots are left out', () => {
-    expect(confereCommit(commit("Merge branch 'main' into x", { pais: 2 }))).toEqual([])
-    expect(confereCommit(commit('chore(deps): Bump zod', { autor: 'dependabot[bot]' }))).toEqual([])
+    expect(checkCommit(commit("Merge branch 'main' into x", { pais: 2 }))).toEqual([])
+    expect(checkCommit(commit('chore(deps): Bump zod', { autor: 'dependabot[bot]' }))).toEqual([])
     expect(pr({ autor: 'app/dependabot', titulo: 'Bump zod', corpo: '', commits: [] })).toEqual({
       erros: [],
       avisos: [],

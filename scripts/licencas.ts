@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PERMITIDAS = new Set([
+export const ALLOWED_LICENSES = new Set([
   'MIT',
   'MIT-0',
   'ISC',
@@ -28,18 +28,18 @@ export const PERMITIDAS = new Set([
   'AGPL-3.0-or-later',
 ])
 
-export const LIBERADOS: Record<string, string> = {}
+export const RELEASED: Record<string, string> = {}
 
-export function aceita(expressao: string): boolean {
-  const e = expressao.trim().replace(/^\((.*)\)$/, '$1')
+export function accept(expression: string): boolean {
+  const e = expression.trim().replace(/^\((.*)\)$/, '$1')
   if (!e) return false
-  if (/\sOR\s/i.test(e)) return e.split(/\s+OR\s+/i).some(aceita)
-  if (/\sAND\s/i.test(e)) return e.split(/\s+AND\s+/i).every(aceita)
-  return PERMITIDAS.has(e.replace(/\s+WITH\s+.*/i, '').replace(/\+$/, '-or-later'))
+  if (/\sOR\s/i.test(e)) return e.split(/\s+OR\s+/i).some(accept)
+  if (/\sAND\s/i.test(e)) return e.split(/\s+AND\s+/i).every(accept)
+  return ALLOWED_LICENSES.has(e.replace(/\s+WITH\s+.*/i, '').replace(/\+$/, '-or-later'))
 }
 
-export function licencaDe(pacote: { license?: unknown; licenses?: unknown }): string {
-  const l = pacote.license ?? pacote.licenses
+export function licenseOf(bundle: { license?: unknown; licenses?: unknown }): string {
+  const l = bundle.license ?? bundle.licenses
   if (typeof l === 'string') return l
   if (Array.isArray(l))
     return l
@@ -50,40 +50,39 @@ export function licencaDe(pacote: { license?: unknown; licenses?: unknown }): st
   return ''
 }
 
-export type Pacote = { nome: string; versao: string; licenca: string }
+export type Package = { nome: string; versao: string; licenca: string }
 
-export function instalados(raiz = 'node_modules/.bun'): Pacote[] {
-  const lista: Pacote[] = []
-  for (const pasta of readdirSync(raiz)) {
-    if (pasta.startsWith('.') || pasta === 'node_modules') continue
-    const nome = pasta.startsWith('@')
-      ? `@${pasta.slice(1).split('@')[0]?.replace('+', '/')}`
-      : (pasta.split('@')[0] as string)
-    const arquivo = join(raiz, pasta, 'node_modules', nome, 'package.json')
-    if (!existsSync(arquivo)) continue
-    const j = JSON.parse(readFileSync(arquivo, 'utf8'))
-    lista.push({ nome: j.name ?? nome, versao: j.version ?? '', licenca: licencaDe(j) })
+export function installed(root = 'node_modules/.bun'): Package[] {
+  const list: Package[] = []
+  for (const folder of readdirSync(root)) {
+    if (folder.startsWith('.') || folder === 'node_modules') continue
+    const name = folder.startsWith('@')
+      ? `@${folder.slice(1).split('@')[0]?.replace('+', '/')}`
+      : (folder.split('@')[0] as string)
+    const file = join(root, folder, 'node_modules', name, 'package.json')
+    if (!existsSync(file)) continue
+    const j = JSON.parse(readFileSync(file, 'utf8'))
+    list.push({ nome: j.name ?? name, versao: j.version ?? '', licenca: licenseOf(j) })
   }
-  return lista
+  return list
 }
 
-export const recusados = (lista: Pacote[]) =>
-  lista.filter((p) => !(p.nome in LIBERADOS) && !aceita(p.licenca))
+export const rejected = (list: Package[]) => list.filter((p) => !(p.nome in RELEASED) && !accept(p.licenca))
 
 if (import.meta.main) {
   if (!existsSync('node_modules/.bun')) {
     console.error('No node_modules/.bun: run bun install first.')
     process.exit(1)
   }
-  const lista = instalados()
-  const fora = recusados(lista)
-  for (const p of fora)
+  const list = installed()
+  const outside = rejected(list)
+  for (const p of outside)
     console.error(`${p.nome}@${p.versao}: license "${p.licenca || 'none'}" not on the list`)
-  if (fora.length) {
+  if (outside.length) {
     console.error(
       '\nLicense not compatible with AGPL-3.0 (or not declared). Swap the dependency or justify it in the issue.',
     )
     process.exit(1)
   }
-  console.log(`Licenses ok in ${lista.length} packages.`)
+  console.log(`Licenses ok in ${list.length} packages.`)
 }

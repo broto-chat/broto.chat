@@ -1,23 +1,23 @@
 #!/usr/bin/env bun
 import { versionNotes } from '../apps/server/src/versionNotes'
 
-export const textoDasNotas = (versao: string): string => {
-  const linhas = versionNotes(versao.replace(/^v/, ''))
-  return linhas.length ? `## What's new\n\n${linhas.map((l) => `- ${l}`).join('\n')}\n` : ''
+export const noteText = (version: string): string => {
+  const lines = versionNotes(version.replace(/^v/, ''))
+  return lines.length ? `## What's new\n\n${lines.map((l) => `- ${l}`).join('\n')}\n` : ''
 }
 
 if (import.meta.main) {
-  const versao = process.argv[2]
-  if (!versao) {
+  const version = process.argv[2]
+  if (!version) {
     console.error('usage: bun scripts/release-notes.ts <version>')
     process.exit(2)
   }
-  const texto = textoDasNotas(versao)
-  if (!texto) {
+  const text = noteText(version)
+  if (!text) {
     console.error(
-      `Version ${versao} has no notes in apps/server/src/versionNotes.ts. Write them before the tag.`,
+      `Version ${version} has no notes in apps/server/src/versionNotes.ts. Write them before the tag.`,
     )
     process.exit(1)
   }
-  process.stdout.write(texto)
+  process.stdout.write(text)
 }

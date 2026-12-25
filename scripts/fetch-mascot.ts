@@ -2,39 +2,41 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const DESTINO = join(import.meta.dir, '..', 'packages/mascot/src/engine')
+export const DESTINATION = join(import.meta.dir, '..', 'packages/mascot/src/engine')
 
-export function arquivosDoMotor(pasta: string): string[] {
-  return readdirSync(join(pasta, 'src/motor'))
+export function engineFiles(folder: string): string[] {
+  return readdirSync(join(folder, 'src/motor'))
     .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
     .sort()
 }
 
-export function difMotor(pasta: string, destino = DESTINO): string[] {
-  const doMascote = arquivosDoMotor(pasta)
-  const daqui = existsSync(destino)
-    ? readdirSync(destino)
+export function difEngine(folder: string, destination = DESTINATION): string[] {
+  const ofMascot = engineFiles(folder)
+  const fromHere = existsSync(destination)
+    ? readdirSync(destination)
         .filter((f) => f.endsWith('.ts'))
         .sort()
     : []
   const dif: string[] = []
-  for (const f of doMascote) {
-    if (!daqui.includes(f)) dif.push(`falta ${f}`)
-    else if (readFileSync(join(pasta, 'src/motor', f), 'utf8') !== readFileSync(join(destino, f), 'utf8'))
+  for (const f of ofMascot) {
+    if (!fromHere.includes(f)) dif.push(`falta ${f}`)
+    else if (
+      readFileSync(join(folder, 'src/motor', f), 'utf8') !== readFileSync(join(destination, f), 'utf8')
+    )
       dif.push(`mudou ${f}`)
   }
-  for (const f of daqui) if (!doMascote.includes(f)) dif.push(`sobra ${f}`)
+  for (const f of fromHere) if (!ofMascot.includes(f)) dif.push(`sobra ${f}`)
   return dif
 }
 
 if (import.meta.main) {
-  const pasta = process.argv[2] ?? process.env.MASCOT_DIR
-  if (!pasta || !existsSync(join(pasta, 'src/motor'))) {
+  const folder = process.argv[2] ?? process.env.MASCOT_DIR
+  if (!folder || !existsSync(join(folder, 'src/motor'))) {
     process.stderr.write('Give the mascot folder: bun scripts/fetch-mascot.ts ../broto-chat-mascot\n')
     process.exit(1)
   }
-  rmSync(DESTINO, { recursive: true, force: true })
-  mkdirSync(DESTINO, { recursive: true })
-  for (const f of arquivosDoMotor(pasta)) copyFileSync(join(pasta, 'src/motor', f), join(DESTINO, f))
-  process.stdout.write(`Engine brought in: ${arquivosDoMotor(pasta).length} files.\n`)
+  rmSync(DESTINATION, { recursive: true, force: true })
+  mkdirSync(DESTINATION, { recursive: true })
+  for (const f of engineFiles(folder)) copyFileSync(join(folder, 'src/motor', f), join(DESTINATION, f))
+  process.stdout.write(`Engine brought in: ${engineFiles(folder).length} files.\n`)
 }

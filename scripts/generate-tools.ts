@@ -1,60 +1,62 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PASTA_DAS_FERRAMENTAS = join(import.meta.dir, '..', 'packages', 'engine', 'src', 'tools')
-export const INDICE_DAS_FERRAMENTAS = join(PASTA_DAS_FERRAMENTAS, 'index.ts')
+export const TOOL_FOLDER = join(import.meta.dir, '..', 'packages', 'engine', 'src', 'tools')
+export const TOOL_INDEX = join(TOOL_FOLDER, 'index.ts')
 
-const FORA_DA_LISTA = new Set(['index.ts'])
+const OUTSIDE_THE_LIST = new Set(['index.ts'])
 
-export function ordemDoArquivo(conteudo: string): number | null {
-  const m = /^export const [A-Z0-9_]+_ORDER = (\d+)$/m.exec(conteudo)
+export function fileOrder(content: string): number | null {
+  const m = /^export const [A-Z0-9_]+_ORDER = (\d+)$/m.exec(content)
   return m ? Number(m[1]) : null
 }
 
-export function gruposDaPasta(arquivos: { nome: string; conteudo: string }[]) {
-  return arquivos
+export function folderGroups(files: { nome: string; conteudo: string }[]) {
+  return files
     .filter(
       (a) =>
-        /^[a-z][A-Za-z0-9]*\.ts$/.test(a.nome) && !FORA_DA_LISTA.has(a.nome) && !a.nome.startsWith('common'),
+        /^[a-z][A-Za-z0-9]*\.ts$/.test(a.nome) &&
+        !OUTSIDE_THE_LIST.has(a.nome) &&
+        !a.nome.startsWith('common'),
     )
     .map((a) => {
-      const ordem = ordemDoArquivo(a.conteudo)
-      if (ordem === null) throw new Error(`tools/${a.nome} does not export an ORDER`)
-      return { grupo: a.nome.slice(0, -'.ts'.length), ordem }
+      const order = fileOrder(a.conteudo)
+      if (order === null) throw new Error(`tools/${a.nome} does not export an ORDER`)
+      return { grupo: a.nome.slice(0, -'.ts'.length), ordem: order }
     })
     .sort((a, b) => a.ordem - b.ordem || a.grupo.localeCompare(b.grupo))
     .map((a) => a.grupo)
 }
 
-const LARGURA_DO_BIOME = 110
+const BIOME_WIDTH = 110
 
-function listaDosGrupos(grupos: string[]) {
-  const umaLinha = `export const GROUPS: readonly (readonly Tool[])[] = [${grupos.join(', ')}]`
-  if (umaLinha.length <= LARGURA_DO_BIOME) return umaLinha
-  return ['export const GROUPS: readonly (readonly Tool[])[] = [', ...grupos.map((g) => `  ${g},`), ']'].join(
+function groupList(groups: string[]) {
+  const singleLine = `export const GROUPS: readonly (readonly Tool[])[] = [${groups.join(', ')}]`
+  if (singleLine.length <= BIOME_WIDTH) return singleLine
+  return ['export const GROUPS: readonly (readonly Tool[])[] = [', ...groups.map((g) => `  ${g},`), ']'].join(
     '\n',
   )
 }
 
-export function indiceDasFerramentas(grupos: string[]) {
+export function toolIndex(groups: string[]) {
   const imports = [
-    ...grupos.map((g) => ({ de: g, linha: `import { ${g}Tools as ${g} } from './${g}'` })),
+    ...groups.map((g) => ({ de: g, linha: `import { ${g}Tools as ${g} } from './${g}'` })),
     { de: 'common', linha: "import type { Tool } from './common'" },
   ].sort((a, b) => (a.de < b.de ? -1 : 1))
-  return [...imports.map((i) => i.linha), '', listaDosGrupos(grupos), ''].join('\n')
+  return [...imports.map((i) => i.linha), '', groupList(groups), ''].join('\n')
 }
 
-const arquivosDaPasta = () =>
-  readdirSync(PASTA_DAS_FERRAMENTAS).map((nome) => ({
-    nome,
-    conteudo: nome.endsWith('.ts') ? readFileSync(join(PASTA_DAS_FERRAMENTAS, nome), 'utf8') : '',
+const folderFiles = () =>
+  readdirSync(TOOL_FOLDER).map((name) => ({
+    nome: name,
+    conteudo: name.endsWith('.ts') ? readFileSync(join(TOOL_FOLDER, name), 'utf8') : '',
   }))
 
-export const indiceEsperado = () => indiceDasFerramentas(gruposDaPasta(arquivosDaPasta()))
+export const generateToolsExpectedIndex = () => toolIndex(folderGroups(folderFiles()))
 
-export const indiceGravado = () => readFileSync(INDICE_DAS_FERRAMENTAS, 'utf8')
+export const generateToolsRecordedIndex = () => readFileSync(TOOL_INDEX, 'utf8')
 
 if (import.meta.main) {
-  writeFileSync(INDICE_DAS_FERRAMENTAS, indiceEsperado())
-  console.log(`tools/index.ts: ${gruposDaPasta(arquivosDaPasta()).length} group(s)`)
+  writeFileSync(TOOL_INDEX, generateToolsExpectedIndex())
+  console.log(`tools/index.ts: ${folderGroups(folderFiles()).length} group(s)`)
 }

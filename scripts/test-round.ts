@@ -1,11 +1,11 @@
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
-export const PREFIXO_DA_RODADA = 'broto-testes-'
+export const ROUND_PREFIX = 'broto-testes-'
 
-const CHAVES = ['TMPDIR', 'TMP', 'TEMP'] as const
+const KEYS = ['TMPDIR', 'TMP', 'TEMP'] as const
 
-const vivo = (pid: number) => {
+const alive = (pid: number) => {
   try {
     process.kill(pid, 0)
     return true
@@ -14,24 +14,24 @@ const vivo = (pid: number) => {
   }
 }
 
-export const rodadasMortas = (nomes: string[], estaVivo: (pid: number) => boolean) =>
-  nomes.filter((nome) => {
-    const pid = new RegExp(`^${PREFIXO_DA_RODADA}(\\d+)-`).exec(nome)?.[1]
-    return pid !== undefined && !estaVivo(Number(pid))
+export const deadRounds = (names: string[], isAlive: (pid: number) => boolean) =>
+  names.filter((name) => {
+    const pid = new RegExp(`^${ROUND_PREFIX}(\\d+)-`).exec(name)?.[1]
+    return pid !== undefined && !isAlive(Number(pid))
   })
 
-export function abreRodada(base: string, estaVivo = vivo) {
-  for (const nome of rodadasMortas(readdirSync(base), estaVivo))
-    rmSync(join(base, nome), { recursive: true, force: true })
-  const pasta = mkdtempSync(join(base, `${PREFIXO_DA_RODADA}${process.pid}-`))
-  const antes = CHAVES.map((chave) => [chave, process.env[chave]] as const)
-  for (const chave of CHAVES) process.env[chave] = pasta
-  const fecha = () => {
-    for (const [chave, valor] of antes) {
-      if (valor === undefined) delete process.env[chave]
-      else process.env[chave] = valor
+export function openRound(base: string, isAlive = alive) {
+  for (const name of deadRounds(readdirSync(base), isAlive))
+    rmSync(join(base, name), { recursive: true, force: true })
+  const folder = mkdtempSync(join(base, `${ROUND_PREFIX}${process.pid}-`))
+  const before = KEYS.map((key) => [key, process.env[key]] as const)
+  for (const key of KEYS) process.env[key] = folder
+  const close = () => {
+    for (const [key, value] of before) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
     }
-    rmSync(pasta, { recursive: true, force: true })
+    rmSync(folder, { recursive: true, force: true })
   }
-  return { pasta, fecha }
+  return { pasta: folder, fecha: close }
 }

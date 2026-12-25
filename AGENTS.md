@@ -51,9 +51,9 @@ Each app or package only imports what is on its row. CI checks it with `bun scri
 | `apps/desktop`, `apps/machine` | types, config |
 | `apps/broto` | machine, types, config |
 
-A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCECOES` list.
+A package never imports an app. Reading `package.json` (version) is allowed anywhere. An exception only with a reason and an issue, in the script's `EXCEPTIONS` list.
 
-Inside an app, the folder says what the file may import (`REGRAS_DE_PASTA` in the same script, with a ratchet in `broto.fronteiras.json`; ADR 0157): a function does not import another function, a primitive does not import a client or a function, `common/` (what more than one function uses) does not import a function, the shell only finds functions through the generated list (`bun run funcoes`), the desktop app's main process does not import the preload, and a domain file of the types does not import `index.ts`. Cleaned up an old case? `bun scripts/fronteiras.ts --descer`.
+Inside an app, the folder says what the file may import (`FOLDER_RULES` in the same script, with a ratchet in `broto.fronteiras.json`; ADR 0157): a function does not import another function, a primitive does not import a client or a function, `common/` (what more than one function uses) does not import a function, the shell only finds functions through the generated list (`bun run funcoes`), the desktop app's main process does not import the preload, and a domain file of the types does not import `index.ts`. Cleaned up an old case? `bun scripts/fronteiras.ts --descer`.
 
 A new dependency needs a license compatible with AGPL-3.0 (`bun scripts/licencas.ts`) and a justification in the issue.
 

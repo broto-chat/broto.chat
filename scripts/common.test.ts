@@ -5,39 +5,42 @@ import { dirname, join, normalize, relative } from 'node:path'
 const SRC = join(import.meta.dir, '..', 'apps', 'web', 'src')
 const IMPORT = /\bfrom\s*'(\.[^']+)'|\bimport\s*\(\s*'(\.[^']+)'/g
 
-const arquivos = (pasta: string): string[] =>
-  readdirSync(pasta, { withFileTypes: true }).flatMap((d) =>
+const files = (folder: string): string[] =>
+  readdirSync(folder, { withFileTypes: true }).flatMap((d) =>
     d.isDirectory()
-      ? arquivos(join(pasta, d.name))
+      ? files(join(folder, d.name))
       : /\.tsx?$/.test(d.name) && !/\.test\.tsx?$/.test(d.name)
-        ? [join(pasta, d.name)]
+        ? [join(folder, d.name)]
         : [],
   )
 
-export function donoDe(caminho: string) {
-  const [topo, funcao] = caminho.split('/')
-  if (topo === 'functions' && funcao && !/\.tsx?$/.test(funcao)) return `functions/${funcao}`
-  return topo === 'common' ? caminho.replace(/\.tsx?$/, '') : (topo as string)
+export function ownerOf(path: string) {
+  const [top, fn] = path.split('/')
+  if (top === 'functions' && fn && !/\.tsx?$/.test(fn)) return `functions/${fn}`
+  return top === 'common' ? path.replace(/\.tsx?$/, '') : (top as string)
 }
 
 test('each file in common/ serves at least two owners (functions or the shell), directly or through another in common/', () => {
-  const quem = new Map<string, Set<string>>()
-  for (const f of arquivos(SRC)) {
-    const de = relative(SRC, f)
+  const who = new Map<string, Set<string>>()
+  for (const f of files(SRC)) {
+    const from = relative(SRC, f)
     for (const m of readFileSync(f, 'utf8').matchAll(IMPORT)) {
-      const alvo = normalize(join(dirname(de), (m[1] ?? m[2]) as string)).replace(/\.tsx?$/, '')
-      const dono = donoDe(de)
-      if (alvo.startsWith('common/') && dono !== alvo) quem.set(alvo, (quem.get(alvo) ?? new Set()).add(dono))
+      const target = normalize(join(dirname(from), (m[1] ?? m[2]) as string)).replace(/\.tsx?$/, '')
+      const owner = ownerOf(from)
+      if (target.startsWith('common/') && owner !== target)
+        who.set(target, (who.get(target) ?? new Set()).add(owner))
     }
   }
-  const donos = (c: string, visto = new Set<string>()): Set<string> => {
-    if (visto.has(c)) return new Set()
-    visto.add(c)
+  const owners = (c: string, seen = new Set<string>()): Set<string> => {
+    if (seen.has(c)) return new Set()
+    seen.add(c)
     return new Set(
-      [...(quem.get(c) ?? [])].flatMap((d) => (d.startsWith('common/') ? [...donos(d, visto)] : [d])),
+      [...(who.get(c) ?? [])].flatMap((d) => (d.startsWith('common/') ? [...owners(d, seen)] : [d])),
     )
   }
-  const comum = arquivos(join(SRC, 'common')).map((f) => relative(SRC, f).replace(/\.tsx?$/, ''))
-  const sozinhos = comum.map((c) => ({ c, donos: [...donos(c)].sort() })).filter((x) => x.donos.length < 2)
-  expect(sozinhos).toEqual([])
+  const common = files(join(SRC, 'common')).map((f) => relative(SRC, f).replace(/\.tsx?$/, ''))
+  const standalone = common
+    .map((c) => ({ c, donos: [...owners(c)].sort() }))
+    .filter((x) => x.donos.length < 2)
+  expect(standalone).toEqual([])
 })

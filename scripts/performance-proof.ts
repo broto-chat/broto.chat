@@ -18,36 +18,36 @@ import {
   variation,
 } from '../packages/types/src/performance'
 
-export function leCatracaDesempenho(raiz: string, contrato: ProjectContract) {
-  const caminho = join(raiz, contrato.desempenho ?? DEFAULT_PERFORMANCE)
-  const v = validatePerformanceRatchet(JSON.parse(readFileSync(caminho, 'utf8')))
-  if (!v.ok) throw new Error(`${caminho} invalid:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
-  return { caminho, catraca: v.catraca }
+export function readPerformanceRatchet(root: string, contract: ProjectContract) {
+  const path = join(root, contract.desempenho ?? DEFAULT_PERFORMANCE)
+  const v = validatePerformanceRatchet(JSON.parse(readFileSync(path, 'utf8')))
+  if (!v.ok) throw new Error(`${path} invalid:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
+  return { caminho: path, catraca: v.catraca }
 }
 
-export function medeBundle(pasta: string) {
+export function measureBundle(folder: string) {
   let bytes = 0
   let gzip = 0
-  const arquivos: { arquivo: string; bytes: number; gzip: number }[] = []
+  const files: { arquivo: string; bytes: number; gzip: number }[] = []
   const anda = (dir: string) => {
-    for (const nome of readdirSync(dir).sort()) {
-      const caminho = join(dir, nome)
-      if (statSync(caminho).isDirectory()) anda(caminho)
-      else if (/\.(js|mjs|css)$/.test(nome)) {
-        const conteudo = readFileSync(caminho)
-        const z = gzipSync(conteudo).length
-        bytes += conteudo.length
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) anda(path)
+      else if (/\.(js|mjs|css)$/.test(name)) {
+        const content = readFileSync(path)
+        const z = gzipSync(content).length
+        bytes += content.length
         gzip += z
-        arquivos.push({ arquivo: caminho.slice(pasta.length + 1), bytes: conteudo.length, gzip: z })
+        files.push({ arquivo: path.slice(folder.length + 1), bytes: content.length, gzip: z })
       }
     }
   }
-  anda(pasta)
-  if (!arquivos.length) throw new Error(`no .js or .css in ${pasta}`)
-  return { bytes, gzip, arquivos }
+  anda(folder)
+  if (!files.length) throw new Error(`no .js or .css in ${folder}`)
+  return { bytes, gzip, arquivos: files }
 }
 
-const DA_RODADA: Record<
+const ROUND_OF: Record<
   Exclude<PerformanceMetric, 'bundle-bytes' | 'bundle-gzip-bytes'>,
   keyof PerformanceRound
 > = {
@@ -56,28 +56,28 @@ const DA_RODADA: Record<
   'memoria-js-bytes': 'memoriaJsBytes',
 }
 
-export function resumeRodadas(rodadas: PerformanceRound[]) {
-  const resumo = {} as Record<
-    keyof typeof DA_RODADA,
+export function resumeRounds(rounds: PerformanceRound[]) {
+  const summary = {} as Record<
+    keyof typeof ROUND_OF,
     { mediana: number; min: number; max: number; espalhamento: number }
   >
-  for (const [medida, campo] of Object.entries(DA_RODADA) as [
-    keyof typeof DA_RODADA,
+  for (const [measure, field] of Object.entries(ROUND_OF) as [
+    keyof typeof ROUND_OF,
     keyof PerformanceRound,
   ][]) {
-    const valores = rodadas.map((r) => r[campo])
-    const v = variation(valores)
-    resumo[medida] = {
-      mediana: round(medida, median(valores)),
-      min: round(medida, v.min),
-      max: round(medida, v.max),
+    const values = rounds.map((r) => r[field])
+    const v = variation(values)
+    summary[measure] = {
+      mediana: round(measure, median(values)),
+      min: round(measure, v.min),
+      max: round(measure, v.max),
       espalhamento: Math.round(v.espalhamento * 1000) / 1000,
     }
   }
-  return resumo
+  return summary
 }
 
-export async function provaDeDesempenho(o: {
+export async function performanceProof(o: {
   raiz: string
   contrato: ProjectContract
   saida: string
@@ -87,11 +87,11 @@ export async function provaDeDesempenho(o: {
   chrome?: string
   semSandbox: boolean
 }): Promise<number> {
-  const { caminho, catraca: gravada } = leCatracaDesempenho(o.raiz, o.contrato)
+  const { caminho, catraca: gravada } = readPerformanceRatchet(o.raiz, o.contrato)
   const { catraca, aviso } = environmentRatchet(gravada, o.ambiente)
   if (!o.contrato.provas) throw new Error('broto.json needs "provas" to measure performance.')
-  const bundle = montaEMedeBundle(o.raiz, catraca)
-  const rodadas = await measurePerformance({
+  const bundle = buildAndMeasureBundle(o.raiz, catraca)
+  const rounds = await measurePerformance({
     endereco: o.contrato.provas.endereco,
     raiz: o.raiz,
     rodadas: o.rodadas ?? catraca.rodadas,
@@ -101,16 +101,16 @@ export async function provaDeDesempenho(o: {
     ...(o.chrome ? { chrome: o.chrome } : {}),
     semSandbox: o.semSandbox,
   })
-  const resumo = resumeRodadas(rodadas)
-  const medidas: Measures = {
-    'abertura-ms': resumo['abertura-ms'].mediana,
-    'digitacao-ms': resumo['digitacao-ms'].mediana,
-    'memoria-js-bytes': resumo['memoria-js-bytes'].mediana,
+  const summary = resumeRounds(rounds)
+  const measures: Measures = {
+    'abertura-ms': summary['abertura-ms'].mediana,
+    'digitacao-ms': summary['digitacao-ms'].mediana,
+    'memoria-js-bytes': summary['memoria-js-bytes'].mediana,
     'bundle-bytes': bundle.bytes,
     'bundle-gzip-bytes': bundle.gzip,
   }
-  const comparacao = comparePerformance(catraca, medidas)
-  const relatorio = {
+  const comparison = comparePerformance(catraca, measures)
+  const report = {
     quando: new Date().toISOString(),
     ambiente: o.ambiente ?? null,
     maquina: {
@@ -119,35 +119,35 @@ export async function provaDeDesempenho(o: {
       nucleos: cpus().length,
       memoria: totalmem(),
     },
-    medidas,
-    variacao: resumo,
-    rodadas,
+    medidas: measures,
+    variacao: summary,
+    rodadas: rounds,
     bundle,
-    comparacao,
+    comparacao: comparison,
   }
-  writeFileSync(join(o.saida, 'desempenho.json'), `${JSON.stringify(relatorio, null, 2)}\n`)
-  return concluiComparacao({
+  writeFileSync(join(o.saida, 'desempenho.json'), `${JSON.stringify(report, null, 2)}\n`)
+  return concludeComparison({
     caminho,
     gravada,
     ambiente: o.ambiente,
     aviso,
-    medidas,
-    comparacao,
+    medidas: measures,
+    comparacao: comparison,
     descer: o.descer,
   })
 }
 
-function montaEMedeBundle(raiz: string, catraca: PerformanceRatchet) {
-  const montou = Bun.spawnSync(['bash', '-lc', catraca.bundle.construir], {
-    cwd: raiz,
+function buildAndMeasureBundle(root: string, ratchet: PerformanceRatchet) {
+  const montou = Bun.spawnSync(['bash', '-lc', ratchet.bundle.construir], {
+    cwd: root,
     stdout: 'ignore',
     stderr: 'inherit',
   })
-  if (montou.exitCode !== 0) throw new Error(`the bundle did not build: ${catraca.bundle.construir}`)
-  return medeBundle(join(raiz, catraca.bundle.pasta))
+  if (montou.exitCode !== 0) throw new Error(`the bundle did not build: ${ratchet.bundle.construir}`)
+  return measureBundle(join(root, ratchet.bundle.pasta))
 }
 
-function concluiComparacao(o: {
+function concludeComparison(o: {
   caminho: string
   gravada: PerformanceRatchet
   ambiente?: string | undefined
@@ -160,17 +160,17 @@ function concluiComparacao(o: {
     console.log(
       `${c.piorou ? 'WORSE' : c.melhorou ? 'better' : 'ok    '} ${c.medida.padEnd(18)} ${c.medido} (reference ${c.referencia}, limit ${Math.round(c.limite * 100) / 100})`,
     )
-  const piores = o.comparacao.filter((c) => c.piorou)
-  const onde = o.ambiente ? `ambientes.${o.ambiente} of ${o.caminho}` : o.caminho
-  if (piores.length && o.aviso) {
+  const worses = o.comparacao.filter((c) => c.piorou)
+  const where = o.ambiente ? `ambientes.${o.ambiente} of ${o.caminho}` : o.caminho
+  if (worses.length && o.aviso) {
     console.log(
-      `::warning title=performance on ${o.ambiente}::got worse beyond the margin in ${piores.map((c) => c.medida).join(', ')}. The environment still only warns; check whether it is noise or a new cost.`,
+      `::warning title=performance on ${o.ambiente}::got worse beyond the margin in ${worses.map((c) => c.medida).join(', ')}. The environment still only warns; check whether it is noise or a new cost.`,
     )
     return 0
   }
-  if (piores.length) {
+  if (worses.length) {
     console.error(
-      `\nPerformance got worse beyond the margin in ${piores.map((c) => c.medida).join(', ')}. Find the cause; raising the reference in ${onde} needs a reason in the PR.`,
+      `\nPerformance got worse beyond the margin in ${worses.map((c) => c.medida).join(', ')}. Find the cause; raising the reference in ${where} needs a reason in the PR.`,
     )
     return 1
   }
@@ -179,20 +179,20 @@ function concluiComparacao(o: {
       o.caminho,
       `${JSON.stringify(lowerInEnvironment(o.gravada, o.ambiente, o.medidas), null, 2)}\n`,
     )
-    console.log(`\nLower references saved in ${onde}.`)
+    console.log(`\nLower references saved in ${where}.`)
   }
   return 0
 }
 
-export function provaDoBundle(o: { raiz: string; contrato: ProjectContract; descer: boolean }): number {
-  const { caminho, catraca } = leCatracaDesempenho(o.raiz, o.contrato)
-  const bundle = montaEMedeBundle(o.raiz, catraca)
-  const medidas = { 'bundle-bytes': bundle.bytes, 'bundle-gzip-bytes': bundle.gzip }
-  return concluiComparacao({
+export function bundleProof(o: { raiz: string; contrato: ProjectContract; descer: boolean }): number {
+  const { caminho, catraca } = readPerformanceRatchet(o.raiz, o.contrato)
+  const bundle = buildAndMeasureBundle(o.raiz, catraca)
+  const measures = { 'bundle-bytes': bundle.bytes, 'bundle-gzip-bytes': bundle.gzip }
+  return concludeComparison({
     caminho,
     gravada: catraca,
-    medidas,
-    comparacao: comparePerformance(catraca, medidas),
+    medidas: measures,
+    comparacao: comparePerformance(catraca, measures),
     descer: o.descer,
   })
 }

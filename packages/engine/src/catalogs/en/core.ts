@@ -12,7 +12,8 @@ export const en = {
   'limite.agenteExecucoes.aviso': '{nome} has already made {feitas} of {lim} runs this month',
   'limite.pausado': '{nome} is paused. Turn them back on in their profile to continue.',
   'limite.agenteMensal': '{nome} reached the limit of US$ {valor} this month.',
-  'limite.teto': 'The team reached the ceiling of US$ {valor} this month. Raise it in Settings › Usage.',
+  'limite.teto':
+    'The team reached the ceiling of US$ {valor} this month. Raise it in Settings › AI and usage › Usage.',
   'limite.pessoa.chegou': '{nome} reached the limit of US$ {valor} for the month',
   'limite.pessoa.bloqueio':
     '{nome} reached the limit of US$ {valor} this month. Whoever looks after costs can raise it in Team › Governance.',
@@ -54,11 +55,13 @@ export const en = {
   'desfecho.avaliacaoMotivo': 'Evaluation: {motivo}',
   'controle.parouTudo.one': 'Stopped everything: {n} job',
   'controle.parouTudo.other': 'Stopped everything: {n} jobs',
+  'controle.parou': '{pessoa} stopped {agente}.',
   'controle.naoVolta': 'This action cannot be undone. Hold the button for 1 second to approve.',
   'controle.aprovou': 'Approved: {titulo}',
   'controle.recusou': 'Declined: {titulo}',
   'controle.ignoradaMudou': 'Decision ignored, the request changed: {titulo}',
   'controle.ignoradaJa': 'Decision ignored, the request was already {estado}: {titulo}',
+  'controle.semContinuacao': 'Not resumed, the person who asked is no longer on the team: {titulo}',
   'controle.pedidoDe': 'Request from {nome}',
   'controle.chamou': '{de} asked {para}: {pedido}',
   'controle.delegacaoResumo': 'Request from {de} to {para}: {estado}',
@@ -79,7 +82,7 @@ export const en = {
   'roda.acoesParaAprovar': '{n} actions to approve',
   'roda.limiteDeVoltas': 'I hit the turn limit without finishing',
   'roda.contaDesconectada':
-    'The AI account ({provedor}) is disconnected. I will resume on my own as soon as it is back; if nobody is reconnecting, reconnect it in Settings › AI accounts.',
+    'The AI account ({provedor}) is disconnected. I will resume on my own as soon as it is back; if nobody is reconnecting, reconnect it in Settings › AI and usage.',
   'roda.esperandoConta': 'Waiting for the AI account to come back',
   'roda.limiteContaProvedor':
     'The AI account usage limit ({provedor}) ran out. I will resume on my own {quando}, where I left off.',
@@ -195,4 +198,7 @@ export const en = {
   'housekeeping.brain.reason': 'the team brain has {lista}',
   'housekeeping.brain.notice':
     'The team brain needs a review: {lista}. In Library › Team brain, the health view shows which ones; "still valid" renews a note without rewriting it.',
+  'menu.agentAccess': 'Team › {nome} › Access',
+  'menu.readAndWrite': 'Read and write',
+  'menu.inboxProblems': 'Inbox › Problems',
 } as const satisfies Record<string, string>

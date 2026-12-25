@@ -182,7 +182,8 @@ export const access: Record<keyof typeof en, string> = {
   'install.after.tunel':
     'Rode o túnel que aparece no fim e entre {where} com o endereço local que ele mostra.',
   'install.where.here': 'aqui em "Num servidor"',
-  'install.where.app': 'no app do broto.chat, em "Num servidor", e no celular pelo QR de Ajustes > Celular',
+  'install.where.app':
+    'no app do broto.chat, em "Num servidor", e no celular pelo QR de Ajustes > Onde o broto roda',
   'install.domainError': 'Escreva o domínio, como broto.suaempresa.com.',
   'install.instructions.intro': 'Para instalar o broto.chat num servidor Linux (uma VPS, por exemplo):',
   'install.instructions.ssh': 'Entre no servidor por SSH.',

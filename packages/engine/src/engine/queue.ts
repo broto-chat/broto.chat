@@ -25,6 +25,8 @@ export abstract class QueueEngine extends EngineRun {
           ev.tarefaId,
           ev.rotinaId,
           ev.outsideOrigin,
+          ev.pessoaId,
+          ev.chave?.startsWith('decisao:'),
         ].join('|')
         batches.set(k, [...(batches.get(k) ?? []), ev])
       }

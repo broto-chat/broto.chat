@@ -1,9 +1,9 @@
 export const trabalho = {
   'inbox.error.credit':
-    'The AI account is out of credit. Add credit or switch the account in Settings › AI accounts.',
+    'The AI account is out of credit. Add credit or switch the account in Settings › AI and usage.',
   'inbox.error.limit': 'The AI account hit its usage limit. Wait a bit or switch the account.',
   'inbox.error.login':
-    'The AI account is disconnected or the login expired. Sign in again in Settings › AI accounts.',
+    'The AI account is disconnected or the login expired. Sign in again in Settings › AI and usage.',
   'inbox.error.failed':
     'The AI account failed. Try again; if it keeps happening, the reason is in Settings › Workspace › Error report.',
   'inbox.noVerifier.noCandidate':
@@ -137,6 +137,7 @@ export const trabalho = {
   'cron.daily': 'every day at {time}',
   'cron.weekdays': 'Monday to Friday at {time}',
   'cron.weekly': 'every {day} at {time}',
+  'cron.weeklyWeekend': 'every {day} at {time}',
   'cron.monthly': 'on day {day} at {time}',
   'cron.weekends': 'on weekends at {time}',
   'cron.listAnd': '{head} and {last}',
@@ -206,4 +207,6 @@ export const trabalho = {
   'github.whenAny': 'when something happens on GitHub',
   'github.when': 'on {event}',
   'github.whenRepo': 'on {event} in {repo}',
+  'routine.whenWebhook': 'when the address is called',
+  'routine.whenOnce': 'once',
 } as const

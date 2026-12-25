@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
 import { t } from './i18n'
 
-export const workAreaHas = (prog: string) => spawnSync(['sh', '-c', `command -v ${prog}`]).exitCode === 0
+export const workAreaHas = (prog: string) => spawnSync(['/bin/sh', '-c', `command -v ${prog}`]).exitCode === 0
 
 export const SCREEN_PACKAGES = [
   'tigervnc-standalone-server',

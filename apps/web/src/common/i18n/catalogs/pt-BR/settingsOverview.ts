@@ -17,6 +17,7 @@ export const settingsOverview: Record<keyof typeof en, string> = {
   'settings.overview.title': 'Visão geral',
   'settings.overview.hint': 'O que falta para o time ficar pronto e o que pede atenção agora.',
   'settings.overview.ready': 'Deixe o workspace pronto · {feitos} de {total}',
+  'settings.overview.askManager': 'Peça a quem cuida do time.',
   'settings.overview.do': 'Fazer',
   'settings.overview.now': 'Agora',
   'settings.overview.usage.title': 'Seu uso este mês',

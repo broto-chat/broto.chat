@@ -42,6 +42,12 @@ export const settingsServer = {
     'Deleting old backups keeps the two newest. Conversation files and agent folders go away by deleting conversations and agents.',
   'settings.server.health.hintNoOld':
     'There are no old backups to delete. Conversation files and agent folders go away by deleting conversations and agents.',
+  'settings.server.health.part.database': 'Database',
+  'settings.server.health.part.backups': 'Database backups',
+  'settings.server.health.part.files': 'Conversation files',
+  'settings.server.health.part.agents': 'Agent folders',
+  'settings.server.health.part.voice': 'Voice models',
+  'settings.server.health.part.others': 'Others',
   'settings.server.health.partial':
     'The count stopped halfway through a very large folder, so the numbers are a minimum.',
   'settings.server.news.titleMany': "What's new",

@@ -91,6 +91,8 @@ export const settingsPage = {
   'settings.usage.perDay': 'Tokens per day',
   'settings.usage.today.label': 'today',
   'settings.usage.dayTitle': '{dia}: {n} tokens',
+  'settings.usage.loadFailed': 'Could not load usage',
+  'settings.usage.loading': 'Loading usage',
   'settings.usage.none': 'No usage in the period.',
   'settings.usage.archived': 'Archived',
   'settings.usage.line.one': '{n} run · {tokens} tokens · ',

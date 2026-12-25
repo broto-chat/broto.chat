@@ -1,11 +1,12 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
 import { join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
 import { findBrowser } from './computer'
-import { prepareDownloads } from './downloaded'
+import { downloadedFolder, prepareDownloads } from './downloaded'
+import { proxyArgs, proxyPort } from './egressProxy'
 import { enableShared } from './files'
-import { networkFilter } from './networkFilter'
+import { destinationsFor, networkFilter } from './networkFilter'
 import {
   argsWithoutScreen,
   type Browser,
@@ -23,15 +24,16 @@ const HEIGHT = 800
 
 export { workAreaHas as tem } from './workArea'
 
+import type { Guard } from './guard'
 import { t } from './i18n'
 import { workAreaHas } from './workArea'
 
-export function resources() {
+export function resources(guard: Guard | null = null, has = workAreaHas) {
   const browser = findBrowser()
   return {
-    tela: workAreaHas('Xtigervnc') && workAreaHas('xdotool') && workAreaHas('import'),
+    tela: !guard && has('Xtigervnc') && has('xdotool') && has('import'),
     navegador: browser,
-    janelas: ['openbox', 'xfwm4', 'fluxbox'].find(workAreaHas) ?? null,
+    janelas: ['openbox', 'xfwm4', 'fluxbox'].find(has) ?? null,
     areaCompleta: hasCompleteArea(),
   }
 }
@@ -81,13 +83,28 @@ export class Screens {
   private proximo = 40
   private nomes = new Map<string, string>()
   private pastasComCompartilhadaConferida = new Set<string>()
-  constructor(private raiz: string) {}
+  constructor(
+    private raiz: string,
+    private guard: Guard | null = null,
+  ) {}
+
+  private profileOf(agent: string) {
+    return this.guard?.state('perfis', agent) ?? join(this.pasta(agent), '.navegador')
+  }
+
+  private downloadsOf(agent: string) {
+    return this.guard?.state('baixados', agent) ?? downloadedFolder(this.pasta(agent))
+  }
 
   pasta(agent: string) {
     const p = join(this.raiz, 'agentes', agent.replace(/[^a-zA-Z0-9_-]/g, ''))
     mkdirSync(p, { recursive: true })
     if (!this.pastasComCompartilhadaConferida.has(p)) {
       enableShared(this.raiz, p)
+      if (this.guard)
+        try {
+          symlinkSync(this.guard.state('baixados', agent), downloadedFolder(p))
+        } catch {}
       this.pastasComCompartilhadaConferida.add(p)
     }
     return p
@@ -100,7 +117,7 @@ export class Screens {
   async ensure(agent: string): Promise<Desktop> {
     const already = this.telas.get(agent)
     if (already && already.x.exitCode === null) return already
-    const r = resources()
+    const r = resources(this.guard)
     if (!r.tela) throw new Error(t('screen.none'))
     let display = this.proximo++
     while (existsSync(`/tmp/.X11-unix/X${display}`) || existsSync(`/tmp/.X${display}-lock`))
@@ -201,7 +218,7 @@ export class Screens {
   }
 
   async foto(agent: string) {
-    if (!resources().tela) {
+    if (!resources(this.guard).tela) {
       const r = await this.requirePage(agent).naAba<{ data: string }>('Page.captureScreenshot', {
         format: 'png',
       })
@@ -222,7 +239,7 @@ export class Screens {
   }
 
   async mouse(agent: string, o: PageMouse) {
-    if (!resources().tela) {
+    if (!resources(this.guard).tela) {
       const n = this.requirePage(agent)
       for (const c of mouseEvents(o)) await n.naAba(c.metodo, c.params)
       return { ok: true }
@@ -253,7 +270,7 @@ export class Screens {
   }
 
   async teclado(agent: string, o: { texto?: string | undefined; teclas?: string | undefined }) {
-    if (!resources().tela) {
+    if (!resources(this.guard).tela) {
       const n = this.requirePage(agent)
       const keys = o.teclas ? keyboardEvents(o.teclas) : []
       if (o.texto) await n.naAba('Input.insertText', { text: o.texto })
@@ -267,11 +284,11 @@ export class Screens {
   }
 
   async navegador(agent: string, url: string) {
-    const r = resources()
+    const r = resources(this.guard)
     if (!r.navegador) throw new Error(t('browser.none'))
     if (!r.tela) return this.browserWithoutScreen(agent, url, r.navegador)
     const d = await this.ensure(agent)
-    const profile = join(this.pasta(agent), '.navegador')
+    const profile = this.profileOf(agent)
     const args = [
       `--user-data-dir=${profile}`,
       '--no-first-run',
@@ -295,9 +312,10 @@ export class Screens {
         await Bun.sleep(500)
       }
     }
-    spawnSync(['pkill', '-f', '--', `--user-data-dir=${profile}`])
-    prepareDownloads(profile, this.pasta(agent))
-    d.navegador = launchBrowser(r.navegador, args, this.env(d, agent), networkFilter(agent))
+    spawnSync(['/usr/bin/pkill', '-f', '--', `--user-data-dir=${profile}`])
+    prepareDownloads(profile, this.downloadsOf(agent))
+    const proxy = proxyArgs(await proxyPort(agent, destinationsFor(agent)))
+    d.navegador = launchBrowser(r.navegador, [...proxy, ...args], this.env(d, agent), networkFilter(agent))
     await Bun.sleep(1500)
     return { ok: true }
   }
@@ -314,11 +332,15 @@ export class Screens {
         await Bun.sleep(500)
       }
     }
-    const profile = join(this.pasta(agent), '.navegador')
-    if (process.platform !== 'win32') spawnSync(['pkill', '-f', '--', `--user-data-dir=${profile}`])
-    prepareDownloads(profile, this.pasta(agent))
+    const profile = this.profileOf(agent)
+    if (process.platform !== 'win32') spawnSync(['/usr/bin/pkill', '-f', '--', `--user-data-dir=${profile}`])
+    prepareDownloads(profile, this.downloadsOf(agent))
     const args = argsWithoutScreen(profile, url, WIDTH, HEIGHT, process.getuid?.() === 0)
-    this.navegadoresSemTela.set(agent, launchBrowser(bin, args, undefined, networkFilter(agent)))
+    const proxy = proxyArgs(await proxyPort(agent, destinationsFor(agent)))
+    this.navegadoresSemTela.set(
+      agent,
+      launchBrowser(bin, [...proxy, ...args], undefined, networkFilter(agent)),
+    )
     await Bun.sleep(1500)
     return { ok: true }
   }

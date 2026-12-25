@@ -799,6 +799,71 @@ describe('communication between agents', () => {
     expect(x.db.getRun(d?.execucaoId ?? '')?.estado).toBe('stopped')
     expect(x.db.approvals(x.w.id, 'pending')).toHaveLength(0)
   })
+
+  test('a person stopping leaves a line in the conversation, before and after the agent wrote', async () => {
+    const x = prepare()
+    const early = x.pede('oi')
+    x.motor.target(early.id, x.p.id)
+    const first = x.db.messages(x.conversa.id).at(-1)
+    expect(first?.autorTipo).toBe('system')
+    expect(first?.partes).toEqual([
+      { tipo: 'stopped', runId: early.id, agentId: x.agente.id, personId: x.p.id, askerId: x.p.id },
+    ])
+    expect(first?.texto).toContain('Ana')
+    expect(first?.texto).toContain('Teo')
+
+    const late = x.pede('rode `echo x`')
+    await x.motor.idle()
+    const written = x.db.messages(x.conversa.id).filter((m) => m.execucaoId === late.id)
+    expect(written.length).toBeGreaterThan(0)
+    x.motor.target(late.id, x.p.id)
+    const after = x.db.messages(x.conversa.id)
+    expect(after.filter((m) => m.execucaoId === late.id && m.autorTipo === 'agent')).toHaveLength(
+      written.length,
+    )
+    expect(after.at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', runId: late.id })
+  })
+
+  test('the stop line stays in the thread of the work', () => {
+    const x = prepare()
+    const root = x.db.createMessage({
+      conversaId: x.conversa.id,
+      autorTipo: 'person',
+      autorId: x.p.id,
+      texto: 'oi',
+    })
+    const e = x.db.createRun({
+      workspaceId: x.w.id,
+      agenteId: x.agente.id,
+      conversaId: x.conversa.id,
+      threadId: root.id,
+      pessoaId: x.p.id,
+      pedido: 'oi',
+    })
+    x.motor.target(e.id, x.p.id)
+    expect(x.db.stoppedMessage(x.conversa.id, e.id)?.threadId).toBe(root.id)
+  })
+
+  test('work that did not come from a person request cannot be asked again', () => {
+    const x = prepare()
+    const e = x.db.createRun({
+      workspaceId: x.w.id,
+      agenteId: x.agente.id,
+      conversaId: x.conversa.id,
+      pedido: 'oi',
+      outsideOrigin: true,
+    })
+    x.motor.target(e.id, x.p.id)
+    expect(x.db.messages(x.conversa.id).at(-1)?.partes[0]).toMatchObject({ tipo: 'stopped', askerId: null })
+  })
+
+  test('a stop without a person, or a second stop, writes no line', async () => {
+    const x = prepare()
+    const e = x.pede('oi')
+    x.motor.target(e.id)
+    x.motor.target(e.id, x.p.id)
+    expect(x.db.messages(x.conversa.id).filter((m) => m.autorTipo === 'system')).toHaveLength(0)
+  })
 })
 
 describe('resilience', () => {
@@ -893,7 +958,7 @@ describe('resilience', () => {
     const exec = x.db.getRun(e.id)
     expect(exec?.estado).toBe('failed')
     expect(exec?.tentativas ?? 0).toBe(0)
-    expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|usage/)
+    expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|"usage"/)
     const msg = x.db.messages(x.conversa.id).at(-1)
     const error = msg?.partes?.find((p) => p.tipo === 'error')
     expect(error).toMatchObject({ tipo: 'error', codigo: 'credito_esgotado' })

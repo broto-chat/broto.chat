@@ -1,7 +1,9 @@
 import { sameMemory } from '@broto/types'
 import { searchTerms, thatMemoriesMatch } from '../combinaThatMemory'
 import { folderAttachments } from '../folderAttachments'
-import { filesOf, obj, str, type Tool, text } from './common'
+import { mayTeach } from '../management/check'
+import { type Context, filesOf, obj, str, type Tool, text } from './common'
+import { inNameOf, wsOf } from './commonManagement'
 
 export const skillName = (s: string) =>
   s
@@ -14,6 +16,11 @@ export const skillName = (s: string) =>
     .slice(0, 40)
 
 export const MEMORY_ORDER = 8
+
+const teaches = (ctx: Context, agentId: string | null) => mayTeach(ctx.db, wsOf(ctx), agentId, inNameOf(ctx))
+
+export const NEEDS_SETTINGS =
+  'the person this is for cannot change the team settings, and this would change what an agent with management access reads or runs; ask someone who can'
 
 export const memoryTools: Tool[] = [
   {
@@ -29,6 +36,7 @@ export const memoryTools: Tool[] = [
     async executa(ctx, a) {
       const t = text(a.texto).trim().slice(0, 500)
       if (!t) throw new Error('nothing to save')
+      if (!teaches(ctx, ctx.agente.id)) throw new Error(NEEDS_SETTINGS)
       const already = ctx.db.memories(ctx.agente.id).find((m) => sameMemory(m.texto, t))
       if (already) {
         if (t.length > already.texto.length) {
@@ -111,16 +119,23 @@ export const memoryTools: Tool[] = [
       const name = skillName(text(a.nome))
       if (!name) throw new Error('invalid name')
       const exist = ctx.db.skillByName(ctx.agente.workspaceId, name, true)
+      const allowed = teaches(ctx, exist?.agenteId ?? null)
+      if (!allowed && exist && exist.estado !== 'proposed') throw new Error(NEEDS_SETTINGS)
+      const fresh = {
+        workspaceId: ctx.agente.workspaceId,
+        nome: name,
+        titulo: text(a.titulo, name),
+        instrucao: text(a.instrucao),
+        descricao: `Taught to ${ctx.agente.nome}`,
+      }
       const h = exist
         ? ctx.db.updateSkill(exist.id, { titulo: text(a.titulo), instrucao: text(a.instrucao) })
-        : ctx.db.createSkill({
-            workspaceId: ctx.agente.workspaceId,
-            nome: name,
-            titulo: text(a.titulo, name),
-            instrucao: text(a.instrucao),
-            descricao: `Taught to ${ctx.agente.nome}`,
-          })
+        : allowed
+          ? ctx.db.createSkill(fresh)
+          : ctx.db.proposeSkill(fresh)
       if (h) ctx.avisa({ tipo: 'habilidade', habilidade: h })
+      if (h?.estado === 'proposed')
+        return `Skill /${name} saved as a proposal: it only works after someone who can change the team settings turns it on.`
       return `Skill /${name} ${exist ? 'updated' : 'saved'}.`
     },
   },

@@ -10,12 +10,11 @@
     "apps/desktop/src/main/start/main.ts": 1,
     "apps/maquina/src/computer.ts": 5,
     "apps/maquina/src/environment.ts": 1,
-    "apps/maquina/src/main.ts": 4,
+    "apps/maquina/src/main.ts": 2,
     "apps/maquina/src/portraits.ts": 3,
     "apps/maquina/src/screen.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
-    "packages/engine/src/providers/claudeCode.ts": 2,
     "packages/engine/src/tools/common.ts": 1,
     "packages/engine/src/tools/processes.ts": 1
   },

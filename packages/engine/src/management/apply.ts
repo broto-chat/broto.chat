@@ -22,7 +22,7 @@ import {
   type Workspace,
 } from '@broto/types'
 import { next } from '@broto/types/cron'
-import { type Author, type ManagementHooks, nameOf, only, whoEnter, wsChannel } from './check'
+import { type Author, type ManagementHooks, nameOf, only, routineLimit, whoEnter, wsChannel } from './check'
 
 export function applyItem(
   db: Db,
@@ -166,6 +166,7 @@ function applyInDatabase(
         quando: d.quando,
         instrucao: d.instrucao.slice(0, 8000),
         conversaId: d.conversaId ?? null,
+        limitedTo: routineLimit(db, ws, author.emNomeDe, item.agenteId),
         proximaEm: next(d.quando, Date.now(), ws.ajustes.fuso),
       })
       notify({ tipo: 'rotina', rotina: r })

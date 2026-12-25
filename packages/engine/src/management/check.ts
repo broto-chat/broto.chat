@@ -3,6 +3,8 @@ import {
   type Connection,
   type Conversation,
   canInChannel,
+  editsManagerPrompt,
+  effectiveAccess,
   type Id,
   type Invite,
   itemPermissions,
@@ -11,6 +13,7 @@ import {
   type Participant,
   type Permission,
   permissionsOf,
+  type Routine,
   type TeamMember,
   type Workspace,
 } from '@broto/types'
@@ -44,6 +47,41 @@ export function personPermissions(db: Db, ws: Workspace, personId: Id | null): S
   })
 }
 
+export function teachesManager(db: Db, ws: Workspace, agentId: Id | null): boolean {
+  const mainId = ws.ajustes.principalId ?? null
+  const agent = agentId ? db.agent(agentId) : null
+  const readers = agentId ? (agent ? [agent] : []) : db.agents(ws.id)
+  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'nenhum')
+}
+
+export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id | null): boolean {
+  return !teachesManager(db, ws, agentId) || personPermissions(db, ws, personId).has('workspace.ajustes')
+}
+
+export function leftTheTeam(db: Db, workspaceId: Id, personId: Id | null | undefined): boolean {
+  return !!personId && !db.role(workspaceId, personId)
+}
+
+export function routineLimit(db: Db, ws: Workspace, personId: Id | null, agentId: Id): Id | null {
+  const ownerLeft = leftTheTeam(db, ws.id, db.agent(agentId)?.responsavelId)
+  return !ownerLeft && personPermissions(db, ws, personId).has('workspace.ajustes') ? null : personId
+}
+
+const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
+
+export function routineLimitAfterEdit(
+  db: Db,
+  ws: Workspace,
+  personId: Id,
+  current: Routine,
+  next: { instrucao?: string; quando?: string },
+): { limitedTo?: Id | null } {
+  if (next.instrucao !== undefined && !sameText(next.instrucao, current.instrucao))
+    return { limitedTo: routineLimit(db, ws, personId, current.agenteId) }
+  if (next.quando === undefined || next.quando === current.quando || current.limitedTo) return {}
+  return { limitedTo: routineLimit(db, ws, personId, current.agenteId) }
+}
+
 export function wsChannel(db: Db, ws: Workspace, id: Id): Conversation {
   const c = ofWs(db.conversation(id), ws, 'canal')
   if (c.tipo !== 'channel') throw new Error('channel not found')
@@ -66,7 +104,14 @@ export function checkItem(db: Db, ws: Workspace, item: ManagementItem, personId:
     throw new Error('there is no person to make this change on behalf of; propose it instead of applying it')
   const permissions = personPermissions(db, ws, personId)
   const demand = [...itemPermissions(item)]
-  if ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao)
+  const target = item.tipo === 'alterar_agente' ? db.agent(item.agenteId) : null
+  if (
+    ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao) ||
+    (item.tipo === 'alterar_agente' &&
+      target &&
+      editsManagerPrompt(target, item.dados, ws.ajustes.principalId ?? null)) ||
+    (item.tipo === 'criar_rotina' && teachesManager(db, ws, item.agenteId))
+  )
     demand.push('workspace.ajustes')
   const miss = demand.filter((p) => !permissions.has(p))
   if (item.tipo === 'alterar_agente' && miss.length === 1 && miss[0] === 'agentes.editar') {

@@ -250,6 +250,77 @@ describe('SSO (OIDC)', () => {
   })
 })
 
+describe('team membership after leaving', () => {
+  const GONE = 'no longer on this team'
+  const signIn = async (sub: string, email: string) => {
+    const a = await start()
+    next = { sub, email, email_verified: true, name: 'Duda Reis', nonce: a.nonce }
+    const v = await rollback(a.state, a.preso)
+    return {
+      onde: decodeURIComponent(v.headers.get('location') ?? ''),
+      sessao: (v.headers.get('set-cookie') ?? '').includes('broto_sessao='),
+    }
+  }
+  const member = (email: string) => database.members(ws).find((m) => m.email === email)
+  const remove = async (email: string) => {
+    expect((await eu('DELETE', `/api/w/${ws}/members/${member(email)?.id}`)).status).toBe(200)
+  }
+
+  test('a first sign-in creates the member, and a removed one does not come back', async () => {
+    expect((await signIn('u-duda', 'duda@acme.com')).sessao).toBe(true)
+    await remove('duda@acme.com')
+    const back = await signIn('u-duda', 'duda@acme.com')
+    expect(back.onde).toContain(GONE)
+    expect(back.sessao).toBe(false)
+    expect(member('duda@acme.com')).toBeUndefined()
+    // a new address at the provider is still the same person
+    expect((await signIn('u-duda', 'duda.reis@acme.com')).onde).toContain(GONE)
+  })
+
+  test('a new invitation gives the access back, one time only', async () => {
+    expect(
+      (await eu('POST', `/api/w/${ws}/invites`, { email: 'duda@acme.com', cargo: 'admin' })).status,
+    ).toBe(201)
+    expect((await signIn('u-duda', 'duda@acme.com')).sessao).toBe(true)
+    expect(member('duda@acme.com')?.cargo).toBe('admin')
+    expect(database.invites(ws)).toEqual([])
+    await remove('duda@acme.com')
+    expect((await signIn('u-duda', 'duda@acme.com')).onde).toContain(GONE)
+  })
+
+  test('an invitation from before the removal does not count', async () => {
+    await eu('POST', `/api/w/${ws}/invites`, { email: 'nina@acme.com' })
+    expect((await signIn('u-nina', 'nina@acme.com')).sessao).toBe(true)
+    await remove('nina@acme.com')
+    expect((await signIn('u-nina', 'nina@acme.com')).onde).toContain(GONE)
+  })
+
+  test('deleting the account afterwards does not open a way back', async () => {
+    database.deletePerson(database.personByEmail('nina@acme.com')?.id ?? '')
+    expect((await signIn('u-nina', 'nina@acme.com')).onde).toContain(GONE)
+    expect(database.personByEmail('nina@acme.com')).toBeNull()
+    await eu('POST', `/api/w/${ws}/invites`, { email: 'nina@acme.com' })
+    expect((await signIn('u-nina', 'nina@acme.com')).sessao).toBe(true)
+  })
+
+  test('reactivation through SCIM gives the access back', async () => {
+    const token = (await eu('POST', `/api/w/${ws}/scim/token`)).dados.token
+    const sso = (await eu('GET', `/api/w/${ws}`)).dados.workspace.ajustes.sso
+    await eu('PATCH', `/api/w/${ws}`, { ajustes: { sso: { ...sso, scim: true } } })
+    const id = database.personByEmail('duda@acme.com')?.id
+    const r = await app.app.request(`/scim/v2/${ws}/Users/${id}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/scim+json' },
+      body: JSON.stringify({
+        schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+        Operations: [{ op: 'replace', path: 'active', value: true }],
+      }),
+    })
+    expect(r.status).toBe(200)
+    expect((await signIn('u-duda', 'duda@acme.com')).sessao).toBe(true)
+  })
+})
+
 describe('SSO only gets into an account linked to it (#688)', () => {
   /** Mal cria o próprio workspace e liga SSO com o provedor dele. */
   const bad = browser()

@@ -1,18 +1,20 @@
-import { descreve, nomeDeHabilidade } from '@broto/engine'
+import { nomeDeHabilidade } from '@broto/engine'
 import {
   type ActionCategory,
   BROTO_COLORS,
   BROTO_EXPRESSIONS,
   BROTO_HATS,
   DEFAULT_SSO,
-  describeGithubWhen,
   englishValue,
+  inLanguage,
   type Permission,
   PROVIDER_IDS,
   type Routine,
   type SsoSettings,
   type ValueField,
+  type WorkspaceLanguage,
 } from '@broto/types'
+import { describeWhen } from '@broto/types/cron'
 import { z } from 'zod'
 import { RequestError } from './request'
 
@@ -25,17 +27,10 @@ export const name = z.string().trim().min(1).max(80)
 
 export const withoutSecret = (r: Routine) => ({ ...r, token: null })
 
-export const withDescription = <T extends { quando: string; gatilho?: string }>(r: T) => ({
-  ...r,
-  descricao:
-    r.gatilho === 'webhook'
-      ? 'when the address is called'
-      : r.gatilho === 'github'
-        ? describeGithubWhen(r.quando)
-        : r.quando === 'once'
-          ? 'once'
-          : descreve(r.quando),
-})
+export const withDescription = <T extends { quando: string; gatilho?: string }>(
+  r: T,
+  language: WorkspaceLanguage,
+) => ({ ...r, descricao: inLanguage(language, () => describeWhen(r)) })
 
 export const triggerToken = () =>
   Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url')

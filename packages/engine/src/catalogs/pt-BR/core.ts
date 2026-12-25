@@ -14,7 +14,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'limite.agenteExecucoes.aviso': '{nome} já fez {feitas} de {lim} execuções deste mês',
   'limite.pausado': '{nome} está pausado. Volte a ligar no perfil dele para continuar.',
   'limite.agenteMensal': '{nome} chegou ao limite de US$ {valor} deste mês.',
-  'limite.teto': 'O time chegou ao teto de US$ {valor} deste mês. Aumente em Ajustes › Uso.',
+  'limite.teto': 'O time chegou ao teto de US$ {valor} deste mês. Aumente em Ajustes › IA e uso › Uso.',
   'limite.pessoa.chegou': '{nome} chegou ao limite de US$ {valor} do mês',
   'limite.pessoa.bloqueio':
     '{nome} chegou ao limite de US$ {valor} deste mês. Quem cuida dos custos pode aumentar em Equipe › Governança.',
@@ -54,11 +54,13 @@ export const ptBR: Record<keyof typeof en, string> = {
   'desfecho.avaliacaoMotivo': 'Avaliação: {motivo}',
   'controle.parouTudo.one': 'Parou tudo: {n} trabalho',
   'controle.parouTudo.other': 'Parou tudo: {n} trabalhos',
+  'controle.parou': '{pessoa} parou o trabalho de {agente}.',
   'controle.naoVolta': 'Esta ação não volta. Segure o botão por 1 segundo para aprovar.',
   'controle.aprovou': 'Aprovou: {titulo}',
   'controle.recusou': 'Recusou: {titulo}',
   'controle.ignoradaMudou': 'Decisão ignorada, o pedido mudou: {titulo}',
   'controle.ignoradaJa': 'Decisão ignorada, o pedido já estava {estado}: {titulo}',
+  'controle.semContinuacao': 'Sem continuação, quem pediu não faz mais parte do time: {titulo}',
   'controle.pedidoDe': 'Pedido de {nome}',
   'controle.chamou': '{de} pediu a {para}: {pedido}',
   'controle.delegacaoResumo': 'Pedido de {de} a {para}: {estado}',
@@ -79,7 +81,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'roda.acoesParaAprovar': '{n} ações para aprovar',
   'roda.limiteDeVoltas': 'Passei do limite de voltas sem terminar',
   'roda.contaDesconectada':
-    'A conta de IA ({provedor}) está desconectada. Retomo sozinho assim que ela voltar; se ninguém estiver reconectando, reconecte em Configurações › Contas de IA.',
+    'A conta de IA ({provedor}) está desconectada. Retomo sozinho assim que ela voltar; se ninguém estiver reconectando, reconecte em Ajustes › IA e uso.',
   'roda.esperandoConta': 'Esperando a conta de IA voltar',
   'roda.limiteContaProvedor':
     'O limite de uso da conta de IA ({provedor}) acabou. Retomo sozinho {quando}, de onde parei.',
@@ -194,4 +196,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'housekeeping.brain.reason': 'o cérebro do time tem {lista}',
   'housekeeping.brain.notice':
     'O cérebro do time precisa de revisão: {lista}. Em Biblioteca › Cérebro do time, a visão de saúde mostra quais são; "ainda vale" renova uma nota sem reescrever.',
+  'menu.agentAccess': 'Equipe › {nome} › Acesso',
+  'menu.readAndWrite': 'Ler e escrever',
+  'menu.inboxProblems': 'Caixa › Problemas',
 }

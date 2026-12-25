@@ -1,12 +1,21 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade, proxima, valida } from '@broto/engine'
+import {
+  nomeDeHabilidade,
+  permissoesDaPessoa,
+  proxima,
+  routineLimit,
+  routineLimitAfterEdit,
+  teachesManager,
+  valida,
+} from '@broto/engine'
 import {
   type Agent,
   appearanceValidate,
   automaticAppearance,
   automaticExpression,
   type Conversation,
+  editsManagerPrompt,
   filterAttachments,
   fits,
   type Id,
@@ -102,7 +111,11 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     return false
   }
 
+  const setsUp = permissoesDaPessoa(db, ws, personId).has('workspace.ajustes')
+
   const skillOwners = new Map<string, string[]>()
+  const existingAgents = new Map<string, Id>()
+  const locked = (agentId: Id | null) => !setsUp && teachesManager(db, ws, agentId)
   for (const a of p.agentes)
     if (chosen('agente', a.chave))
       for (const h of a.habilidades) skillOwners.set(h, [...(skillOwners.get(h) ?? []), a.chave])
@@ -137,7 +150,9 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     }
     const before = exist('habilidade', h.chave, (id) => Boolean(db.skill(id)))
     const imp = print(data)
-    if (before) {
+    if (before?.impressao !== imp && locked(before ? (db.skill(before.alvoId)?.agenteId ?? null) : null)) {
+      output.push({ item: { ...item, acao: 'pular', motivo: 'sem_ajustes' }, dados: data })
+    } else if (before) {
       output.push({
         item: { ...item, acao: before.impressao === imp ? 'igual' : 'atualizar', alvoId: before.alvoId },
         dados: data,
@@ -177,6 +192,13 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     })
     if (before) {
       const current = db.agent(before.alvoId) as Agent
+      if (!setsUp && editsManagerPrompt(current, content, ws.ajustes.principalId ?? null)) {
+        output.push({
+          item: { ...base, rotulo: current.nome, acao: 'pular', motivo: 'sem_ajustes' },
+          dados: {},
+        })
+        continue
+      }
       output.push({
         item: {
           ...base,
@@ -196,6 +218,7 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
       })
     }
     incomingAgents.add(a.chave)
+    if (before) existingAgents.set(a.chave, before.alvoId)
   }
 
   const incomingChannels = new Set<string>()
@@ -287,7 +310,10 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
       ...(clean.oculto ? { segredoOculto: true } : {}),
     }
     const before = exist('rotina', r.chave, (id) => Boolean(db.routine(id)))
-    if (before) {
+    const target = existingAgents.get(r.agente)
+    if (before?.impressao !== imp && target && locked(target)) {
+      output.push({ item: { ...base, rotulo: name, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    } else if (before) {
       const equal = before.impressao === imp
       output.push({
         item: {
@@ -332,7 +358,10 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     const before = exist('memoria', m.chave, (id) =>
       m.agente ? Boolean(db.memory(id)) : Boolean(db.page(id)),
     )
-    if (before)
+    const target = m.agente ? existingAgents.get(m.agente) : undefined
+    if (before?.impressao !== imp && target && locked(target))
+      output.push({ item: { ...base, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    else if (before)
       output.push({
         item: {
           ...base,
@@ -486,6 +515,12 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
           db.updateRoutine(id, {
             nome: t(d.nome),
             instrucao: t(d.instrucao),
+            ...(current
+              ? routineLimitAfterEdit(db, ws, personId, current, {
+                  instrucao: t(d.instrucao),
+                  ...(webhook ? {} : { quando: when }),
+                })
+              : {}),
             ...(webhook ? {} : { quando: when }),
             ...(current?.ativa && !webhook && when !== 'once'
               ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) }
@@ -499,6 +534,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
             quando: when,
             instrucao: t(d.instrucao),
             conversaId: conversationId,
+            limitedTo: routineLimit(db, ws, personId, agentId),
             gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
             proximaEm: when === 'once' ? (d.em as number) : null,
@@ -557,9 +593,12 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
       done.push({ ...item, acao: 'pular', motivo: 'falhou' })
     }
   }
+  const setsUp = permissoesDaPessoa(db, ws, personId).has('workspace.ajustes')
   for (const h of skills) {
     const owners = h.donos.map((k) => agentOf.get(k)).filter(Boolean) as Id[]
-    if (owners.length === 1) db.updateSkill(h.id, { agenteId: owners[0] })
+    const [owner, ...others] = owners
+    if (owner && !others.length && (setsUp || !teachesManager(db, ws, owner)))
+      db.updateSkill(h.id, { agenteId: owner })
   }
   db.register({
     workspaceId: ws.id,

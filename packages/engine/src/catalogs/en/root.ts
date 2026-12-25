@@ -10,13 +10,13 @@ export const en = {
   'barra.desc.assumir': 'Takes control of the machine',
   'hardware.aviso':
     'This model needs about {preciso} GB and the machine has {ram} GB. It may be slow or freeze.',
-  'conta.semConta': 'No AI account ({provedor}) connected. Connect one in Settings › AI accounts.',
+  'conta.semConta': 'No AI account ({provedor}) connected. Connect one in Settings › AI and usage.',
   'conta.desconectada':
-    'The AI account ({provedor}) is disconnected. Reconnect it in Settings › AI accounts.',
+    'The AI account ({provedor}) is disconnected. Reconnect it in Settings › AI and usage.',
   'conta.loginExpirado':
-    'The login of the AI account ({provedor}) expired. Sign in again in Settings › AI accounts.',
+    'The login of the AI account ({provedor}) expired. Sign in again in Settings › AI and usage.',
   'conta.creditoEsgotado':
-    'The credit of the AI account ({provedor}) ran out. Add credit or switch the account in Settings › AI accounts.',
+    'The credit of the AI account ({provedor}) ran out. Add credit or switch the account in Settings › AI and usage.',
   'conta.limiteVolta': 'The usage limit of the AI account ({provedor}) ran out. Back {quando}.',
   'conta.limiteEspere':
     'The usage limit of the AI account ({provedor}) ran out. Wait a bit or switch the account.',

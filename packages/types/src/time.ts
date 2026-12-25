@@ -437,7 +437,14 @@ export type ItemType = 'habilidade' | 'agente' | 'canal' | 'rotina' | 'memoria'
 export const TYPE_ORDER: ItemType[] = ['habilidade', 'agente', 'canal', 'rotina', 'memoria']
 
 export type ItemReason =
-  'existe' | 'agente_fora' | 'canal_fora' | 'habilidade_invalida' | 'agenda_invalida' | 'repetido' | 'falhou'
+  | 'existe'
+  | 'agente_fora'
+  | 'canal_fora'
+  | 'habilidade_invalida'
+  | 'agenda_invalida'
+  | 'repetido'
+  | 'sem_ajustes'
+  | 'falhou'
 
 export interface TeamPlanItem {
   tipo: ItemType
@@ -460,6 +467,7 @@ export const REASON_LABEL: Record<ItemReason, string> = withTexts({}, {
   habilidade_invalida: 'teamExport.reason.invalidSkill',
   agenda_invalida: 'teamExport.reason.invalidSchedule',
   repetido: 'teamExport.reason.duplicate',
+  sem_ajustes: 'teamExport.reason.needsSettings',
   falhou: 'teamExport.reason.failed',
 } satisfies Record<ItemReason, string>)
 

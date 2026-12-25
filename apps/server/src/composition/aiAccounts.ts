@@ -1,12 +1,13 @@
 import type { Config } from '@broto/config'
 import type { Db } from '@broto/db'
 import type { CodigoErroConta, ErroDeConta, EscolhaDeConta } from '@broto/engine'
-import type { Agent, AiAccount, Id, Notice } from '@broto/types'
+import type { AccountWindow, Agent, AiAccount, Id, Notice } from '@broto/types'
 import type { Cipher } from '../cipher'
 import { SECRETS } from '../keys'
 import { rejectLocalAddress } from '../localAddress'
 import { accountFolder, type LoginsClaude } from '../loginClaude'
 import type { Log } from '../observability'
+import { sameAddress } from '../voice'
 
 export function createKeys(db: Db, cipher: Cipher) {
   const keys = new Map<string, string>()
@@ -39,6 +40,42 @@ export const environmentOf = (cfg: Config): Record<string, string | undefined> =
   VOZ_API_KEY: cfg.VOZ_API_KEY,
   VOZ_MODELO: cfg.VOZ_MODELO,
 })
+
+function forTeamAddresses(
+  environment: Record<string, string | undefined>,
+  chaves: ReadonlyMap<string, string>,
+  ws: Id,
+  voiceAddress: string | undefined,
+) {
+  const moved = (name: string, chosen = chaves.get(`${ws}:${name}`)) =>
+    Boolean(chosen) && !sameAddress(chosen, environment[name])
+  const allowed = { ...environment }
+  if (moved('OPENAI_BASE_URL')) delete allowed.OPENAI_API_KEY
+  if (moved('VOZ_URL') || moved('VOZ_URL', voiceAddress)) delete allowed.VOZ_API_KEY
+  return allowed
+}
+
+export function environmentFor(
+  db: Db,
+  environment: Record<string, string | undefined>,
+  chaves: ReadonlyMap<string, string>,
+  ws: Id,
+  voiceAddress?: string,
+) {
+  if (db.hasServerOwner(ws)) return forTeamAddresses(environment, chaves, ws, voiceAddress)
+  const own = { ...environment }
+  if (own.ANTHROPIC_API_KEY) delete own.ANTHROPIC_API_KEY
+  if (own.OPENAI_API_KEY) {
+    delete own.OPENAI_API_KEY
+    delete own.OPENAI_BASE_URL
+  }
+  if (own.VOZ_API_KEY) {
+    delete own.VOZ_API_KEY
+    delete own.VOZ_URL
+    delete own.VOZ_MODELO
+  }
+  return own
+}
 
 export interface DepsAiAccounts {
   db: Db
@@ -127,6 +164,9 @@ export function createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa }: 
     })
     avisa(account.workspaceId, { tipo: 'contas_ia', workspaceId: account.workspaceId })
   }
+  const accountUsage = (accountId: Id, windows: AccountWindow[]) => {
+    if (db.aiAccount(accountId)) db.saveAiAccountWindows(accountId, windows)
+  }
   const accountOk = (accountId: Id) => {
     const account = db.aiAccount(accountId)
     if (account?.estado !== 'limit') return
@@ -149,6 +189,7 @@ export function createAiAccounts({ db, cfg, chaves, loginsClaude, log, avisa }: 
     contaPara: accountFor,
     marcaConta: accountMark,
     contaOk: accountOk,
+    contaUso: accountUsage,
     enderecoLocalDaConta: accountLocalAddress,
   }
 }

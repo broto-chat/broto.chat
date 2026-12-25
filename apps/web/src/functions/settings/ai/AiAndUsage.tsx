@@ -1,4 +1,11 @@
-import { type Agent, type AiAccount, type Effort, PROVIDERS, type Provider, screenLocale } from '@broto/types'
+import {
+  type Agent,
+  type AiAccount,
+  type AiAccountUsage,
+  type Effort,
+  PROVIDERS,
+  type Provider,
+} from '@broto/types'
 import { useCallback, useRef, useState } from 'react'
 import { api, type Providers } from '../../../client/api'
 import type { ProvidersWithCodex } from '../../../client/codex'
@@ -23,15 +30,16 @@ import { LocalModels } from '../LocalModels'
 import { Usage } from '../Settings'
 import { SettingsTabs, SettingsTop } from '../SettingsTop'
 import { MonthSummary } from '../UsageSection'
+import { AccountUsage } from './AccountUsage'
 import { AccountBadge, accountDetail } from './accounts'
 import { ClaudeCodeVersion } from './ClaudeCodeVersion'
 import { InstallCodex } from './InstallCodex'
+import { loadState } from './loadState'
 import { arrowForFocar } from './orderFocus'
 import { PlanMeter } from './PlanMeter'
 import { ProvidersSummary } from './ProvidersSummary'
 import type { ListProvider } from './providerCount'
 import { SpokenVoice } from './SpokenVoice'
-import { usageByAccount } from './usageByAccount'
 import { VoiceDictionary, VoiceSection } from './VoiceSection'
 
 const AI: Record<string, { nome: string | Key; cor: string; letra: string }> = {
@@ -90,14 +98,6 @@ const names = (t: ReturnType<typeof useT>['t'], as: Agent[]) =>
           .join(', '),
         mais: as.length > 3 ? ` ${t('settings.ai.accounts.andMore', { n: as.length - 3 })}` : '',
       })
-
-function accountUsage(t: ReturnType<typeof useT>['t'], u: { execucoes: number; tokens: number } | undefined) {
-  if (!u) return t('settings.ai.accounts.noUsage')
-  return t(u.execucoes === 1 ? 'settings.ai.accounts.usage.one' : 'settings.ai.accounts.usage.other', {
-    n: u.execucoes.toLocaleString(screenLocale()),
-    tokens: u.tokens.toLocaleString(screenLocale()),
-  })
-}
 
 export function AiSection({ sub }: { sub?: string | undefined }) {
   const { t } = useT()
@@ -173,7 +173,7 @@ function AiAccounts({
   const [accounts, setAccounts] = useState<AiAccount[] | null>(null)
   const [provider, setProvider] = useState<Providers | null>(null)
   const canUsage = useEstado((e) => e.painel?.permissoes.includes('custos.ver'))
-  const [usage, setUsage] = useState<ReturnType<typeof usageByAccount> | null>(null)
+  const [usage, setUsage] = useState<AiAccountUsage[] | 'loading' | 'failed'>('loading')
   const [failed, setFailed] = useState(false)
   const [renaming, setRenaming] = useState<{ id: string; nome: string } | null>(null)
   const [filter, setFilter] = useState<ListProvider | null>(null)
@@ -187,11 +187,12 @@ function AiAccounts({
       .then(setProvider)
       .catch(() => {})
     if (!canAccounts) return setAccounts([])
+    setUsage((u) => (u === 'failed' ? 'loading' : u))
     if (canUsage)
       api
-        .usoAgregado(ws)
-        .then((u) => setUsage(usageByAccount(u.linhas)))
-        .catch(() => setUsage(null))
+        .usoContasIa(ws)
+        .then(setUsage)
+        .catch(() => setUsage('failed'))
     api
       .contasIa(ws)
       .then(setAccounts)
@@ -247,7 +248,14 @@ function AiAccounts({
     return arrows?.[arrowForFocar(m.posicao, group.length, m.passo) === -1 ? 0 : 1]
   }, [accounts])
 
-  if (aba === 'agentes') return <WhoThinks contas={visible} provedores={provider} />
+  if (aba === 'agentes') {
+    const state = loadState(accounts, failed)
+    if (state === 'failed')
+      return <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />
+    if (state === 'loading')
+      return <Skeleton rotulo={t('settings.ai.accounts.loading')} linhas={3} alturaMinima={140} />
+    return <WhoThinks contas={visible} provedores={provider} />
+  }
 
   return (
     <>
@@ -255,6 +263,14 @@ function AiAccounts({
       <section className="grupo-apps">
         <h3>{t('settings.ai.accounts.title')}</h3>
         <p className="discreto pequeno">{t('settings.ai.accounts.hint')}</p>
+        {canUsage && usage === 'failed' && (
+          <p className="discreto pequeno" role="alert">
+            {t('settings.ai.accounts.usage.failed')}{' '}
+            <button type="button" className="barra-uso-tentar" onClick={load}>
+              {t('settings.ai.accounts.usage.retry')}
+            </button>
+          </p>
+        )}
         {failed ? (
           <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />
         ) : !accounts ? (
@@ -274,9 +290,11 @@ function AiAccounts({
             {visible
               .filter((c) => !filter || c.provedor === filter)
               .map((c) => {
-                const who = whoThink(c, visible, agents)
+                const used = Array.isArray(usage) ? usage.find((u) => u.contaId === c.id) : undefined
+                const thinking = whoThink(c, visible, agents)
+                const who = agents.filter((a) => thinking.includes(a) || used?.agentes.includes(a.id))
                 return (
-                  <li key={c.id} className="linha-conta">
+                  <li key={c.id} className={canUsage ? 'linha-conta com-uso' : 'linha-conta'}>
                     <LogoAi
                       provedor={c.provedor === 'ollama' && c.runtime === 'lmstudio' ? 'lmstudio' : c.provedor}
                     />
@@ -310,17 +328,20 @@ function AiAccounts({
                         </span>
                       )}
                       <span className="item-sub">{accountDetail(c)}</span>
-                      {c.motivo && (c.estado === 'invalid' || c.estado === 'limit') ? (
+                      {c.motivo && (c.estado === 'invalid' || c.estado === 'limit') && (
                         <span
                           className={`item-sub ${c.estado === 'invalid' ? 'papel-texto-erro' : 'papel-texto-atencao'}`}
                         >
                           {c.motivo}
                         </span>
-                      ) : (
-                        <span className="item-sub">{names(t, who)}</span>
                       )}
-                      {usage && (
-                        <span className="item-sub uso-da-conta">{accountUsage(t, usage.get(c.id))}</span>
+                      <span className="item-sub">{names(t, who)}</span>
+                      {canUsage && usage !== 'failed' && (
+                        <AccountUsage
+                          conta={c.apelido}
+                          comChave={Boolean(c.ultimos4)}
+                          uso={usage === 'loading' ? usage : used}
+                        />
                       )}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">
@@ -501,7 +522,7 @@ function AiAccounts({
         </section>
       )}
 
-      <LocalModels />
+      {canAccounts && <LocalModels />}
 
       {adicionando && (
         <AddAccount

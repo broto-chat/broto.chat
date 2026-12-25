@@ -11,7 +11,7 @@ import { personLanguage, translateInLanguage } from '../http/language'
 import { privateReleasedIp } from '../localAddress'
 import type { CentralMachines } from '../machines'
 import type { Log } from '../observability'
-import type { createAiAccounts } from './aiAccounts'
+import { type createAiAccounts, environmentFor } from './aiAccounts'
 
 export interface DepsApps {
   db: Db
@@ -73,8 +73,9 @@ export function createEngine(d: DepsEngine) {
     chave: (ws, n) =>
       (n === 'OLLAMA_URL' && enderecoLocalDaConta(ws)) ||
       chaves.get(`${ws}:${n}`) ||
-      ambiente[n] ||
+      environmentFor(db, ambiente, chaves, ws)[n] ||
       undefined,
+    openaiKeyWithheld: (ws) => Boolean(ambiente.OPENAI_API_KEY) && !db.hasServerOwner(ws),
     contas: { contaPara, marcaConta, contaOk },
     ...engineProviders(cfg),
     paralelas: simultaneousRuns(cfg.EXECUCOES_SIMULTANEAS, totalmem()),

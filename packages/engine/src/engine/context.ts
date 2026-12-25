@@ -110,7 +110,7 @@ export function oServerOThatHas(has: (program: string) => boolean = (p) => Boole
 export { isFromOpenAi }
 
 export abstract class ContextEngine extends BaseEngine {
-  provider(agent: Agent, onUseAccount?: (accountId: Id) => void): Provider {
+  provider(agent: Agent, onUseAccount?: (accountId: Id, from?: string) => void): Provider {
     if (this.o.provedorDe) return this.o.provedorDe(agent)
     const ws = agent.workspaceId
     switch (agent.provedor) {
@@ -135,7 +135,9 @@ export abstract class ContextEngine extends BaseEngine {
           : undefined
         const old = () => {
           const k = this.o.chave(ws, 'OPENAI_API_KEY')
-          if (!k && isFromOpenAi(base)) throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
+          const withheld = ofRealVault === undefined && this.o.openaiKeyWithheld?.(ws)
+          if (!k && (isFromOpenAi(base) || withheld))
+            throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
           return openai(base, k, { idioma, ...(oldNetwork ? { rede: oldNetwork } : {}) })
         }
         if (!this.o.contas) return old()
@@ -373,7 +375,8 @@ export abstract class ContextEngine extends BaseEngine {
   protected withoutTerminal(agent: Agent) {
     if (agent.acessos.comandos === 'escrever') return ''
     const who = agent.responsavelId ? this.db.person(agent.responsavelId)?.nome : null
-    return `You do not run terminal commands: your "comandos" access is ${agent.acessos.comandos ?? 'none'}. Without it you cannot clone, install, run tests, open a zip or use git and gh. If the work needs that, say exactly this and who grants it: ${who ?? 'whoever looks after you'}, in Team › ${agent.nome} › Access, turning on "comandos". Do not say the tool vanished, do not try it through the browser and, if a colleague has the access, hand the terminal part to them.`
+    const { t } = coreTranslator(this.timeLanguage(null, agent))
+    return `You do not run terminal commands: your "comandos" access is ${agent.acessos.comandos ?? 'none'}. Without it you cannot clone, install, run tests, open a zip or use git and gh. If the work needs that, say exactly this and who grants it: ${who ?? 'whoever looks after you'}, in ${t('menu.agentAccess', { nome: agent.nome })}, setting "Terminal" to "${t('menu.readAndWrite')}". Do not say the tool vanished, do not try it through the browser and, if a colleague has the access, hand the terminal part to them.`
   }
 
   protected teamIncident(agent: Agent, ws: Workspace) {
@@ -382,7 +385,8 @@ export abstract class ContextEngine extends BaseEngine {
       main && main.id !== agent.id
         ? `If it is something only the person can solve (a GitHub key, turning the computer back on, the AI account), tell @${main.nome} once, with the exact error; they are the one who talks to the person.`
         : 'You are the one who talks to the person: gather what the colleagues report into a single notice, with the exact error and what they need to do, and do not repeat it.'
-    return `A machine down, GitHub refusing or an AI account at its limit for the whole team is a single incident. broto shows the machine and the disk in Home › Problems and resumes automatic work by itself when the machine or the account comes back. Do not schedule returns to check again, do not write "still stuck" and do not count the same blocker twice: say in one line where it stopped and finish. ${speechWho}`
+    const { t } = coreTranslator(this.timeLanguage(null, agent))
+    return `A machine down, GitHub refusing or an AI account at its limit for the whole team is a single incident. broto shows the machine and the disk in ${t('menu.inboxProblems')} and resumes automatic work by itself when the machine or the account comes back. Do not schedule returns to check again, do not write "still stuck" and do not count the same blocker twice: say in one line where it stopped and finish. ${speechWho}`
   }
 
   protected managementOf(agent: Agent, ws: Workspace) {

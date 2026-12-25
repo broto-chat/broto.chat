@@ -15,6 +15,15 @@ const size = (b: number) =>
     ? `${(b / 1024 ** 3).toLocaleString(currentLanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`
     : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`
 
+const PARTS = {
+  banco: 'settings.server.health.part.database',
+  copias: 'settings.server.health.part.backups',
+  arquivos: 'settings.server.health.part.files',
+  agentes: 'settings.server.health.part.agents',
+  voz: 'settings.server.health.part.voice',
+  outros: 'settings.server.health.part.others',
+} as const
+
 const scrollFor = (id: string) =>
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
@@ -124,7 +133,7 @@ export function ServerHealth() {
               .filter((p) => p.bytes > 0)
               .map((p) => (
                 <li key={p.id}>
-                  <span>{p.nome}</span>
+                  <span>{p.id in PARTS ? t(PARTS[p.id as keyof typeof PARTS]) : p.nome}</span>
                   <span className="discreto">{size(p.bytes)}</span>
                 </li>
               ))}

@@ -5,6 +5,7 @@ import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { Broto } from '../../primitives/Broto'
+import { ButtonWithPointer } from '../../primitives/CardWithPointer'
 import { Icon } from '../../primitives/Icon'
 import { AvatarPerson } from '../../primitives/People'
 import { useSituations } from './Agents'
@@ -31,7 +32,12 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
           const response = panel.membros.find((m) => m.id === a.responsavelId)
           const s = situations.de(a)
           return (
-            <button key={a.id} type="button" className="tm-cartao" onClick={() => go(`/w/${ws}/a/${a.id}`)}>
+            <ButtonWithPointer
+              key={a.id}
+              agente={a}
+              className="tm-cartao"
+              onClick={() => go(`/w/${ws}/a/${a.id}`)}
+            >
               <span
                 className="tm-faixa"
                 style={{ '--cor-agente': agentColor[a.cor as keyof typeof agentColor] } as never}
@@ -70,7 +76,7 @@ export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente:
                 <span className="tm-folga" />
                 <span>{modelName(a.provedor, a.modelo)}</span>
               </span>
-            </button>
+            </ButtonWithPointer>
           )
         })}
         {novoAgente && (

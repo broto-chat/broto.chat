@@ -125,6 +125,8 @@ export interface Routine {
   token: string | null
   temEndereco: boolean
   trustedSource?: boolean
+  limitedTo?: Id
+  stoppedAt?: number
   criadoEm: number
 }
 

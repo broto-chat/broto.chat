@@ -62,7 +62,7 @@ export const notes: Record<string, string> = {
   'A request for help on the screen waits up to 30 minutes, and an ok that arrives later wakes the agent.':
     'Pedido de ajuda na tela espera até 30 minutos, e o ok que chega depois acorda o agente.',
   'Bring your team from another agent manager, or take this one with you, in Settings › Bring and take the team.':
-    'Traga o seu time de outro gerenciador de agentes, ou leve o daqui, em Configurações › Trazer e levar o time.',
+    'Traga o seu time de outro gerenciador de agentes, ou leve o daqui, em Ajustes › Trazer e levar o time.',
   'Skills from a GitHub link, reactions on messages and read-only queries to a Postgres database from the vault.':
     'Habilidades por link do GitHub, reações nas mensagens e consulta só de leitura a um banco Postgres do cofre.',
   'The notch gained motion: the island opens with a spring, the Brotos slide between views and each card has its own color.':
@@ -72,7 +72,7 @@ export const notes: Record<string, string> = {
   'Phone app for iPhone and Android: live conversations, Inbox with approve, agents, tasks and notifications, with the Broto just like on the computer.':
     'App de celular para iPhone e Android: conversas ao vivo, Caixa com aprovar, agentes, tarefas e avisos, com o Broto igual ao do computador.',
   'Bring your team from another manager or the Claude Code agents, in Settings › Bring and take the team.':
-    'Traga o seu time de outro gerenciador ou os agentes do Claude Code, em Configurações › Trazer e levar o time.',
+    'Traga o seu time de outro gerenciador ou os agentes do Claude Code, em Ajustes › Trazer e levar o time.',
   'Routines triggered by GitHub events, and scheduled messages that go out at the time you choose.':
     'Rotinas disparadas por eventos do GitHub, e mensagem agendada para sair no horário que você escolher.',
   'Project loop in the Operation panel: what came in, what came back and how long it took, per repository.':
@@ -142,7 +142,7 @@ export const notes: Record<string, string> = {
   'In the notch: the recording in progress, the calendar reminder, the identified call and the notes ready.':
     'No notch: a gravação em andamento, o lembrete da agenda, a chamada identificada e as notas prontas.',
   'Settings organized into You, Workspace and Agents, with Overview, search by setting and undo.':
-    'Configurações organizadas em Você, Workspace e Agentes, com Visão geral, busca por ajuste e desfazer.',
+    'Ajustes organizados em Você, Workspace e Agentes, com Visão geral, busca por ajuste e desfazer.',
   'Where broto runs: server, this computer, machines and phone on a single page.':
     'Onde o broto roda: servidor, este computador, máquinas e celular numa página só.',
   "In each app, what the agents did: the last use, the week's failures and each call.":
@@ -230,7 +230,7 @@ export const notes: Record<string, string> = {
   'An update no longer leaves the app unable to open: databases from version 0.2.38 or from development builds open again and keep their data.':
     'A atualização não deixa mais o app sem abrir: bancos da versão 0.2.38 ou de versões em desenvolvimento voltam a abrir com os dados.',
   'New look across the app: one sidebar with names, and redesigned Home, Inbox, conversations, Work, Library, Team and Settings.':
-    'Visual novo no app todo: uma barra lateral só, com nomes, e Início, Caixa de entrada, conversas, Trabalho, Biblioteca, Equipe e Configurações redesenhados.',
+    'Visual novo no app todo: uma barra lateral só, com nomes, e Início, Caixa de entrada, conversas, Trabalho, Biblioteca, Equipe e Ajustes redesenhados.',
   "The agent's computer opens in full screen, showing what it is doing.":
     'O computador do agente abre em tela cheia e mostra o que ele está fazendo.',
   'With Claude Code, a message that starts with two hyphens is no longer read as a setting.':
@@ -240,5 +240,11 @@ export const notes: Record<string, string> = {
   'With an official OpenAI account, the models are now gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna. An agent saved with gpt-5 or gpt-5-mini gets an error saying which one to pick.':
     'Com uma conta oficial da OpenAI, os modelos agora são gpt-6.2-sol, gpt-6.1-terra e gpt-6-luna. Um agente salvo com gpt-5 ou gpt-5-mini recebe um erro dizendo qual escolher.',
   "The agent's web tools and the browser on its computer now open an internal network address only when the server owner allows it in Settings › Behavior, even if it is on the agent's site list. Each exception is an exact host, with or without a port: for a development server, add localhost and its port (allowing 127.0.0.1 does not allow localhost).":
-    'As ferramentas de web do agente e o navegador do computador dele agora só abrem um endereço da rede interna quando o dono do servidor libera em Configurações › Comportamento, mesmo que ele esteja na lista de sites do agente. Cada exceção vale para o host exato, com ou sem porta: para um servidor de desenvolvimento, libere localhost e a porta dele (liberar 127.0.0.1 não libera localhost).',
+    'As ferramentas de web do agente e o navegador do computador dele agora só abrem um endereço da rede interna quando o dono do servidor libera em Ajustes › Comportamento, mesmo que ele esteja na lista de sites do agente. Cada exceção vale para o host exato, com ou sem porta: para um servidor de desenvolvimento, libere localhost e a porta dele (liberar 127.0.0.1 não libera localhost).',
+  "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.":
+    'O login e as chaves de IA configurados no servidor agora valem só para os times do dono do servidor. Os outros times precisam conectar a própria conta de IA ou salvar a própria chave.',
+  "If you saved only an AI or voice address in the vault, or picked another voice service in the voice settings, save a key for it too: the keys set up on the server now work only with the server's own addresses.":
+    'Se você salvou só o endereço da IA ou da voz no cofre, ou escolheu outro serviço nos ajustes de voz, salve também a chave: as chaves configuradas no servidor agora valem só com os endereços do próprio servidor.',
+  'For an agent with management access, only people who can change the team settings can now change its skills, memories and routines, or ask it to remember something or come back later.':
+    'Num agente com acesso de gestão, só quem pode mudar os ajustes do time agora muda habilidades, memórias e rotinas, ou pede para ele lembrar de algo ou voltar depois.',
 }

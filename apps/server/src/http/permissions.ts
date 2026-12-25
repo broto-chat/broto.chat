@@ -13,7 +13,6 @@ import {
   type ManagementChange,
   manageAgent,
   type Notice,
-  PERMISSIONS,
   type Permission,
   type PermissionContext,
   type Person,
@@ -26,6 +25,7 @@ import {
 } from '@broto/types'
 import type { Context } from 'hono'
 import { approvalFor, runFor, visibleDelivery } from '../visibleNotice'
+import { PERMISSION_ACTIONS } from './permissionActions'
 import { ofWs, RequestError, type Vars, type WithWho } from './request'
 
 export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: Notice) => void }) {
@@ -159,9 +159,8 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
   }
   const demand = (c: Context<{ Variables: Vars }>, p: Permission) => {
     if (!permissions(c).has(p)) {
-      const name = PERMISSIONS.find((x) => x.id === p)?.titulo.toLowerCase() ?? p
       throw new RequestError(403, 'Your role does not allow you to {action}. Ask whoever manages the team.', {
-        action: name,
+        action: PERMISSION_ACTIONS[p],
       })
     }
   }

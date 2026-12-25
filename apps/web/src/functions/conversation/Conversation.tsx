@@ -21,9 +21,9 @@ import { OtherPlaceQuestions } from '../../common/OtherPlaceQuestions'
 import { paused, willStart } from '../../common/paused'
 import { authorName } from '../../common/pieces'
 import { TeamChips } from '../../common/TeamByModel'
-import { myContext } from '../../common/team'
+import { manage, myContext } from '../../common/team'
 import { useConversationScroll, useOnOpenConversation } from '../../hooks/conversation'
-import { useScrollUntil } from '../../hooks/dom'
+import { useOnResize, useScrollUntil } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -38,8 +38,20 @@ import { DownloadConversation } from './DownloadConversation'
 import { DraftField } from './DraftField'
 import { linkMessage, messageLink, withoutMessage } from './linkMessage'
 import { NewLine } from './NewLine'
-import { arrivalsSummary, buttonLabel, decideScroll, firstNew, marked, my, placeAnnouncement } from './place'
+import {
+  arrivalsSummary,
+  buttonLabel,
+  decideScroll,
+  firstNew,
+  keepAtEnd,
+  marked,
+  my,
+  placeAnnouncement,
+} from './place'
 import { ResumoDeVolta } from './RollbackSummary'
+import { redoableReply } from './redoable'
+import { ScopeRow } from './ScopeRow'
+import { hasAppAccess } from './scopeChips'
 import { ConversationVoice } from './voice/ConversationVoice'
 import { WaitingResponses } from './WaitingResponses'
 
@@ -273,6 +285,9 @@ export function Conversation({
     }
   }, [messages, active.length, pending.length, typing, readingResponse])
 
+  const ready = Boolean(conversation && messages && panel)
+  useOnResize(scroll, () => keepAtEnd(scroll.current, opened.current && pasted.current), [id, ready])
+
   const goToEnd = () => {
     const r = scroll.current
     if (!r) return
@@ -342,9 +357,7 @@ export function Conversation({
   const howIDidIt = panel.workspace.ajustes.comoFizAberto
   const withoutRequest = !messages.some((m) => m.autorTipo === 'person')
   const thinking = agent && (agent.estado === 'thinking' || active.some((e) => willStart(e)))
-  const lastFromAgent = active.length
-    ? undefined
-    : [...messages].reverse().find((m) => m.autorTipo === 'agent')
+  const redoId = active.length ? null : redoableReply(eu, conversation, messages, panel.agentes, ctx)
   const arrivals = arrivalsSummary(arrived, nameOf, personName())
   const label = buttonLabel(arrivals, readingResponse)
   const showButton = readingResponse || arrivals.n > 0 || longe
@@ -568,7 +581,7 @@ export function Conversation({
                     abreThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
                     aoEditar={agent ? () => react(agent.id, 'inclina-curioso') : undefined}
-                    refaz={m.id === lastFromAgent?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
+                    refaz={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
                       conversation.tipo === 'direct' && agent?.acessos.comandos === 'escrever'
                         ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})
@@ -632,6 +645,15 @@ export function Conversation({
             <>
               <ConversationScheduled ws={ws} conversaId={id} threadId={null} />
               {conversation.tipo === 'direct' && conversation.agenteId === mainId && <TeamChips />}
+              {!channel && agent && (
+                <ScopeRow
+                  ws={ws}
+                  conversationId={id}
+                  agentId={agent.id}
+                  canChangeAgent={manage(panel, eu, agent)}
+                  apps={hasAppAccess(agent.acessos)}
+                />
+              )}
               <DraftField
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={notify}

@@ -94,9 +94,9 @@ const BUBBLES: Bubble[] = [
 ]
 
 const BUBBLES_WITH_HAT: Bubble[] = [
-  [1.5, -1.18, 0.045],
-  [1.35, -1.28, 0.065],
-  [1.43, -1.46, 0.09]
+  [1.39, -1.16, 0.045],
+  [1.39, -1.3, 0.065],
+  [1.45, -1.46, 0.09]
 ]
 
 export const STATES: StateDef[] = [

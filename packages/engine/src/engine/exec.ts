@@ -366,9 +366,9 @@ export abstract class EngineRun extends RoutineEngine {
           ? [{ ...agent.reserva, contaId: null }]
           : []
       let usedAccount: Id | null = e.contaId ?? null
-      const didUseAccount = (id: Id) => {
+      const didUseAccount = (id: Id, from?: string) => {
         if (id === usedAccount) return
-        const before = usedAccount ? db.aiAccount(usedAccount)?.apelido : null
+        const before = from ?? (usedAccount ? db.aiAccount(usedAccount)?.apelido : null)
         usedAccount = id
         db.updateRun(e.id, { contaId: id })
         const fresh = db.aiAccount(id)?.apelido

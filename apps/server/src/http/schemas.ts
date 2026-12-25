@@ -5,6 +5,8 @@ import {
   BROTO_EXPRESSIONS,
   BROTO_HATS,
   DEFAULT_SSO,
+  englishGroupKeys,
+  englishRuleTarget,
   englishValue,
   inLanguage,
   type Permission,
@@ -43,9 +45,8 @@ export const policySchema = z.object({
         alvo: z
           .string()
           .max(140)
-          .regex(/^(cat:[a-z]+|ferramenta:[\w.:-]+)$/) as z.ZodType<
-          `cat:${ActionCategory}` | `ferramenta:${string}`
-        >,
+          .regex(/^(cat:[a-z]+|ferramenta:[\w.:-]+)$/)
+          .transform(englishRuleTarget) as z.ZodType<`cat:${ActionCategory}` | `ferramenta:${string}`>,
         decisao: z.enum(['permitir', 'perguntar', 'negar']),
       }),
     )
@@ -115,7 +116,10 @@ export const agentSchema = z.object({
   provedor: z.enum(PROVIDER_IDS).default('demo'),
   modelo: z.string().trim().min(1).max(120).default('demo'),
   esforco: listAcceptingOld('agents.effort', ['low', 'medium', 'high']).default('medium'),
-  acessos: z.record(z.string(), listAcceptingOld('agents.access', ['none', 'read', 'write'])).optional(),
+  acessos: z
+    .record(z.string(), listAcceptingOld('agents.access', ['none', 'read', 'write']))
+    .transform(englishGroupKeys)
+    .optional(),
   reserva: z
     .object({
       provedor: z.enum(PROVIDER_IDS),

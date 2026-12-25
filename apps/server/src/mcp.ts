@@ -1,4 +1,4 @@
-import { dateTimeInTimezone, timezoneHour } from '@broto/types'
+import { dateTimeInTimezone, englishTool, timezoneHour } from '@broto/types'
 import type { Context } from 'hono'
 
 export interface McpTool {
@@ -54,7 +54,7 @@ async function um(p: RequestRecord, cat: McpCatalog) {
         })),
       })
     case 'tools/call': {
-      const name = String(p.params?.name ?? '')
+      const name = englishTool(String(p.params?.name ?? ''))
       if (!cat.ferramentas.some((f) => f.nome === name))
         return error(-32602, `ferramenta desconhecida: ${name}`)
       try {

@@ -5,6 +5,8 @@ import {
   type AutonomyLayers,
   categoryOf,
   type Department,
+  englishTool,
+  englishToolList,
   type Workspace,
 } from '@broto/types'
 import type { Tool } from './tools/common'
@@ -12,9 +14,9 @@ import { GROUPS } from './tools/index'
 
 export const TOOLS: Tool[] = GROUPS.flat()
 
-export const tool = (name: string) => TOOLS.find((f) => f.nome === name)
+export const tool = (name: string) => TOOLS.find((f) => f.nome === englishTool(name))
 
-export const askPerson = (name: string) => TOOLS.some((f) => f.nome === name && f.pedePessoa)
+export const askPerson = (name: string) => TOOLS.some((f) => f.nome === englishTool(name) && f.pedePessoa)
 
 export function available(accesses: Record<string, Access>): Tool[] {
   return TOOLS.filter((f) => {
@@ -33,7 +35,7 @@ export const actionOf = (f: Tool, args: Record<string, unknown>): Action => ({
 
 export function validAlways(list: string[], kit: Tool[]): string[] {
   const apps = new Map(kit.filter((f) => f.impressao).map((f) => [f.nome, f.impressao]))
-  return list.flatMap((e) => {
+  return englishToolList(list).flatMap((e) => {
     const i = e.indexOf('@')
     if (i < 0) return apps.has(e) ? [] : [e]
     const name = e.slice(0, i)

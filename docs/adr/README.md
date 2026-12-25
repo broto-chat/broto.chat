@@ -239,3 +239,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0236](0236-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |
 | [0237](0237-access-levels-and-stored-json-values-in-english.md) | Access levels and the values inside stored JSON in English, old words still read (accepted) |
 | [0238](0238-desktop-rollback-restores-the-database.md) | The desktop rollback restores the database too (accepted) |
+| [0239](0239-english-tool-names-and-group-ids-with-old-names-accepted.md) | Tool names and tool group ids in English through one map and one normalizer, with a migration per group and the old names still accepted (accepted) |

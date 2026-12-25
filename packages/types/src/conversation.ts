@@ -1,7 +1,7 @@
 import type { Card } from './card'
 import type { Id } from './id'
 import type { Run } from './run'
-import type { Step } from './step'
+import { englishSteps, type Step } from './step'
 import type { ChannelException } from './team'
 
 export type ConversationType = 'channel' | 'direct'
@@ -107,7 +107,8 @@ export const OLD_PART_TYPES: Readonly<Record<string, Part['tipo']>> = {
 
 export const englishPart = (p: Part): Part => {
   const fresh = OLD_PART_TYPES[p.tipo as string]
-  return fresh ? ({ ...p, tipo: fresh } as Part) : p
+  const part = fresh ? ({ ...p, tipo: fresh } as Part) : p
+  return part.tipo === 'steps' ? { ...part, itens: englishSteps(part.itens) } : part
 }
 
 export const isWaiting = (m: { partes: Part[] }) => m.partes.some((p) => p.tipo === 'error' && !!p.waiting)

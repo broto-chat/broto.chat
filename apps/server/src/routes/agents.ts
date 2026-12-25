@@ -6,6 +6,7 @@ import {
   automaticAppearance,
   automaticExpression,
   editsManagerPrompt,
+  englishToolList,
   raisesManagement,
   type Workspace,
 } from '@broto/types'
@@ -126,9 +127,10 @@ export function agentsRoutes({
     const before = ofWs(db.agent(c.req.param('id')), ws)
     const b = await body(
       c,
-      agentSchema
-        .partial()
-        .extend({ sempreAprovado: z.array(z.string()).optional(), autonomia: policySchema.optional() }),
+      agentSchema.partial().extend({
+        sempreAprovado: z.array(z.string()).transform(englishToolList).optional(),
+        autonomia: policySchema.optional(),
+      }),
     )
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent)) as Partial<Agent>

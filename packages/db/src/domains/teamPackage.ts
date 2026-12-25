@@ -1,4 +1,4 @@
-import type { Department, Id, TeamRole } from '@broto/types'
+import { type Department, type Id, policyOf, type TeamRole } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, n, newId, toDepartment, toTeamRole } from '../lines'
@@ -111,7 +111,7 @@ export class Time extends BaseDatabase {
       v.substitutoId,
       v.supervisorId,
       v.ordem,
-      JSON.stringify(v.autonomia),
+      JSON.stringify(policyOf(v.autonomia)),
       id,
     )
     return this.department(id)

@@ -1,4 +1,5 @@
 import { PROVIDERS, type Provider } from './providers'
+import { englishGroupKeys } from './renamedTools'
 import { englishValue } from './renamedValues'
 import type { Access } from './tools'
 
@@ -70,8 +71,9 @@ const LEVELS: Access[] = ['none', 'read', 'write']
 
 export function packageAccesses(raw: Record<string, unknown>): PackageAccesses {
   const accesses: PackageAccesses = {}
+  const given = englishGroupKeys(raw)
   for (const g of PACKAGE_GROUPS) {
-    const v = englishValue('agents.access', raw[g])
+    const v = englishValue('agents.access', given[g])
     if (typeof v === 'string' && LEVELS.includes(v as Access)) accesses[g] = v as Access
   }
   return accesses

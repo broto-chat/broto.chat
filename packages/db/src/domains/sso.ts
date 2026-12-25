@@ -1,4 +1,12 @@
-import type { Id, Role, Scope, TeamMember, Workspace, WorkspaceSettings } from '@broto/types'
+import {
+  type Id,
+  type Role,
+  type Scope,
+  type TeamMember,
+  type Workspace,
+  type WorkspaceSettings,
+  workspacePolicyOf,
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { json, n, or, s, toWorkspace } from '../lines'
@@ -133,7 +141,8 @@ export class Sso extends BaseDatabase {
     const w = this.workspace(id)
     if (!w) return null
     const name = data.nome?.trim() || w.nome
-    const settings = { ...w.ajustes, ...data.ajustes }
+    const merged = { ...w.ajustes, ...data.ajustes }
+    const settings = { ...merged, autonomia: workspacePolicyOf(merged.autonomia) }
     this.exec('UPDATE workspaces SET name = ?, settings = ? WHERE id = ?', name, JSON.stringify(settings), id)
     return this.workspace(id)
   }

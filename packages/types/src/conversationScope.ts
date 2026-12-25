@@ -1,5 +1,6 @@
 import type { Agent } from './agent'
 import type { Id } from './id'
+import { englishGroup } from './renamedTools'
 import { englishValue } from './renamedValues'
 import type { Access } from './tools'
 import { effectiveAccess, TOOL_GROUPS } from './tools'
@@ -50,9 +51,11 @@ export function validReductions(raw: unknown): ConversationReductions {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
   const groups = new Set(TOOL_GROUPS.map((g) => g.id))
   const out: ConversationReductions = {}
-  for (const [group, stored] of Object.entries(raw as Record<string, unknown>)) {
-    if (!Object.hasOwn(raw, group) || !groups.has(group)) continue
-    const access = englishValue('agents.access', stored)
+  for (const [stored, level] of Object.entries(raw as Record<string, unknown>)) {
+    const group = englishGroup(stored)
+    if (!Object.hasOwn(raw, stored) || !groups.has(group)) continue
+    if (group !== stored && Object.hasOwn(raw, group)) continue
+    const access = englishValue('agents.access', level)
     out[group] = isAccess(access) ? access : 'none'
   }
   return out

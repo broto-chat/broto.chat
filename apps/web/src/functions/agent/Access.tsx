@@ -19,7 +19,7 @@ const CATEGORY: Record<string, ActionCategory> = {
   memory: 'conhecimento',
   wiki: 'conhecimento',
   computer: 'computador',
-  cofre: 'segredos',
+  vault: 'segredos',
   gestao: 'gestao',
   apps: 'apps',
 }
@@ -32,7 +32,7 @@ const ICON: Record<string, string> = {
   tasks: 'ok',
   memory: 'broto',
   wiki: 'broto',
-  cofre: 'cadeado',
+  vault: 'cadeado',
   gestao: 'usuario',
 }
 

@@ -7,7 +7,7 @@ const { Decision, Preview } = await import('./Preview')
 if (before === undefined) delete browser.window
 else browser.window = before
 
-const request = (id: string, version = 1) => ({ id, versao: version, ferramenta: 'cofre_pedir' })
+const request = (id: string, version = 1) => ({ id, versao: version, ferramenta: 'vault_request' })
 
 describe('decision in the inbox preview', () => {
   test('each request gets its own form', () => {

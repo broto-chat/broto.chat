@@ -329,7 +329,7 @@ export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }>
   )
 }
 
-const OWN_FORM = new Set(['cofre_pedir', 'ask', 'ask_help_on_screen'])
+const OWN_FORM = new Set(['vault_request', 'ask', 'ask_help_on_screen'])
 
 export function ApprovalCard({
   aprovacao,
@@ -409,7 +409,7 @@ export function ApprovalCard({
           <Icon nome="escudo" tamanho={12} /> {t('common.cards.because', { reason: aprovacao.motivo })}
         </p>
       )}
-      {!decided && aprovacao.ferramenta === 'cofre_pedir' && <FormSecret aprovacao={aprovacao} />}
+      {!decided && aprovacao.ferramenta === 'vault_request' && <FormSecret aprovacao={aprovacao} />}
       {!decided && aprovacao.ferramenta === 'ask' && <FormQuestion aprovacao={aprovacao} />}
       {!decided && aprovacao.ferramenta === 'ask_help_on_screen' && <FormScreenHelp aprovacao={aprovacao} />}
       {decided && aprovacao.resposta && aprovacao.resposta !== 'feito' && (

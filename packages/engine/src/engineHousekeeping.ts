@@ -212,7 +212,7 @@ export class Housekeeping {
         web: 'none',
         computer: 'none',
         memory: 'none',
-        cofre: 'none',
+        vault: 'none',
         wiki: 'none',
         [HOUSEKEEPING_GROUP]: 'write',
       },

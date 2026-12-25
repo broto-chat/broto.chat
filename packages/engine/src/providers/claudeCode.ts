@@ -23,6 +23,10 @@ export function lightModel(model: string) {
   return /haiku|sonnet/i.test(model) ? model : 'sonnet'
 }
 
+function modelArguments(model: string) {
+  return model && model !== 'default' && model !== 'padrão' ? ['--model', model] : []
+}
+
 function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
   return [
     bin,
@@ -39,8 +43,7 @@ function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
     '--verbose',
     '--strict-mcp-config',
     '--disable-slash-commands',
-    '--model',
-    lightModel(p.modelo),
+    ...(p.keepModel ? modelArguments(p.modelo) : ['--model', lightModel(p.modelo)]),
   ]
 }
 
@@ -77,7 +80,7 @@ function completeArguments(bin: string, p: RequestRecord, systemFile: string, br
     '--strict-mcp-config',
     '--disable-slash-commands',
   ]
-  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('--model', p.modelo)
+  args.push(...modelArguments(p.modelo))
   const effort = p.esforco ? EFFORT[p.esforco] : undefined
   if (effort) args.push('--effort', effort)
   if (bridgeConfig) {

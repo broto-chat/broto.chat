@@ -94,6 +94,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         const r = await this.provider(agent).responde({
           sistema: VERIFIER_SYSTEM,
           leve: true,
+          keepModel: true,
           turnos: [
             {
               papel: 'usuario',
@@ -536,6 +537,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       const r = await this.provider(agent).responde({
         sistema: EVALUATOR_SYSTEM,
         leve: true,
+        keepModel: true,
         turnos: [{ papel: 'usuario', texto: evaluationRequest({ ...t, resposta: response }) }],
         ferramentas: [],
         modelo: agent.modelo,

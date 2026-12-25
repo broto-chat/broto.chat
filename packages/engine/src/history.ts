@@ -73,6 +73,7 @@ export interface RequestRecord {
   }
   sinal?: AbortSignal
   leve?: boolean
+  keepModel?: boolean
 }
 
 export interface Provider {

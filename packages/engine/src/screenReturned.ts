@@ -5,16 +5,24 @@ import { type Context, describePage, photo, screenKey, seenPage, timezoneOf } fr
 
 export const REREAD = 'releitura'
 
-export const withReread = (parametros: Record<string, unknown>) => ({
-  ...parametros,
-  properties: {
-    ...(parametros.properties as Record<string, unknown>),
-    [REREAD]: {
-      type: 'string',
-      description: 'the reread code from the latest look, only after a person has used the screen',
-    },
-  },
-})
+export const withReread = <T extends { actsOnScreen?: boolean; parametros: Record<string, unknown> }>(
+  tool: T,
+): T =>
+  tool.actsOnScreen
+    ? {
+        ...tool,
+        parametros: {
+          ...tool.parametros,
+          properties: {
+            ...(tool.parametros.properties as Record<string, unknown>),
+            [REREAD]: {
+              type: 'string',
+              description: 'the reread code from the latest look, only after a person has used the screen',
+            },
+          },
+        },
+      }
+    : tool
 
 function unseenReturn(ctx: Context) {
   const m = ctx.maquina
@@ -46,7 +54,9 @@ export async function blockReturnedScreen(ctx: Context) {
   const screen = await photo(ctx, '').catch(() => null)
   return {
     notice,
-    text: [notice, page].filter(Boolean).join('\n\n'),
-    ...(screen && typeof screen !== 'string' && screen.imagem ? { image: screen.imagem } : {}),
+    shown: {
+      conteudo: [notice, page].filter(Boolean).join('\n\n'),
+      ...(screen && typeof screen !== 'string' && screen.imagem ? { imagem: screen.imagem } : {}),
+    },
   }
 }

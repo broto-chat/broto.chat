@@ -255,12 +255,7 @@ export abstract class EngineRun extends RoutineEngine {
         if (blocked) {
           lastMark('falhou', { texto: tr.t('roda.telaUsada', { titulo: f.titulo(c.argumentos) }) })
           if (ef) db.closeEffect(ef.id, 'failed', blocked.notice)
-          return {
-            chamadaId: c.id,
-            nome: c.nome,
-            conteudo: blocked.text,
-            ...(blocked.image ? { imagem: blocked.image } : {}),
-          }
+          return { chamadaId: c.id, nome: c.nome, ...blocked.shown }
         }
         const r = await withLimit(
           `The tool ${c.nome}`,
@@ -436,9 +431,7 @@ export abstract class EngineRun extends RoutineEngine {
         bridgeByThe = true
         const ofBridge = demandUnderBridge({
           execucaoId: e.id,
-          kit: kit
-            .filter((f) => !cliNative(f))
-            .map((f) => (f.actsOnScreen ? { ...f, parametros: withReread(f.parametros) } : f)),
+          kit: kit.filter((f) => !cliNative(f)).map(withReread),
           adiados: postponed,
           chama: async (name, args) => {
             const f = find(name)

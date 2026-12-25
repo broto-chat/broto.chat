@@ -99,7 +99,16 @@ export abstract class PreparationEngine extends OutcomeEngine {
     } catch {}
   }
 
-  protected firstTurn(e: Run, agent: Agent, ws: Workspace, budget?: number): Turn {
+  protected async openHistory(e: Run, agent: Agent, ws: Workspace): Promise<Turn[]> {
+    const history = this.db.history<Turn>(e.id)
+    const head = history[0]
+    if (head && !(head.papel === 'usuario' && !head.texto)) return history
+    const carried = head?.papel === 'usuario' ? head.carried : undefined
+    history[0] = this.firstTurn(e, agent, ws, await this.localBudget(agent, ws), carried)
+    return history
+  }
+
+  protected firstTurn(e: Run, agent: Agent, ws: Workspace, budget?: number, carried?: string): Turn {
     const textNow = `Now: ${nowByLong(Date.now(), ws.ajustes.fuso)}, in the timezone ${ws.ajustes.fuso}. Always state times in this timezone.`
     let context =
       ws.ajustes.principalId === agent.id ? `${textNow}\n${this.news(ws, agent)}\n\n` : `${textNow}\n\n`
@@ -124,7 +133,8 @@ export abstract class PreparationEngine extends OutcomeEngine {
         : ''
     return {
       papel: 'usuario',
-      texto: `${context}${origin}: ${e.pedido}${this.timeMemory(agent, e.pedido)}${silence}${this.taskRoutine(e)}`,
+      texto: `${context}${origin}: ${e.pedido}${this.timeMemory(agent, e.pedido)}${silence}${this.taskRoutine(e)}${carried ?? ''}`,
+      ...(carried ? { carried } : {}),
     }
   }
 

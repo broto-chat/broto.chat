@@ -39,6 +39,7 @@ import { CartaoAprovacao, rememberPending } from './ApprovalCard'
 import { firstLink } from './firstLink'
 import { PreviewOfLink } from './LinkPreview'
 import { StoppedLine } from './StoppedLine'
+import { UnansweredCard } from './UnansweredCard'
 
 const ownOrigin = typeof location === 'undefined' ? '' : location.origin
 
@@ -267,6 +268,8 @@ export function ChatBubble({
   const steps = m.partes.filter((p) => p.tipo === 'steps')
   const inside: ReactNode[] = []
   const outside: ReactNode[] = []
+  const unanswered = m.partes.find((p) => p.tipo === 'unanswered')
+  const text = unanswered && !unanswered.cut ? '' : m.texto
   m.partes.forEach((p, i) => {
     if (p.tipo === 'delivery') inside.push(<FileCard key={i} parte={p} />)
     else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} />)
@@ -275,7 +278,7 @@ export function ChatBubble({
     else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} parte={p} />)
     else if (p.tipo === 'change') inside.push(<ChangeCard key={i} parte={p} />)
     else if (p.tipo === 'proposal') inside.push(<ProposalCard key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error')
+    else if (p.tipo === 'error' && !unanswered)
       inside.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
     else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'poll') outside.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
@@ -287,7 +290,7 @@ export function ChatBubble({
   })
   const previewLink = m.autorTipo !== 'system' ? firstLink(m.texto, ownOrigin) : null
   if (previewLink) inside.push(<PreviewOfLink key="previa" url={previewLink} />)
-  const hasBubble = Boolean(m.texto.trim()) || inside.length > 0
+  const hasBubble = Boolean(text.trim()) || inside.length > 0
 
   const stopped = m.partes.find((p) => p.tipo === 'stopped')
   if (system && stopped) return <StoppedLine part={stopped} />
@@ -317,7 +320,9 @@ export function ChatBubble({
         )}
         {canal && my && !agrupada && null}
         {steps.map((p, i) =>
-          p.tipo === 'steps' ? <StepCard key={`p${i}`} itens={p.itens} aberto={comoFizAberto} /> : null,
+          p.tipo === 'steps' ? (
+            <StepCard key={`p${i}`} itens={p.itens} aberto={comoFizAberto || Boolean(unanswered)} />
+          ) : null,
         )}
         {editing !== null ? (
           <form
@@ -355,10 +360,13 @@ export function ChatBubble({
         ) : (
           hasBubble && (
             <div className="bolha">
-              {m.texto.trim() && <Texto texto={m.texto} nomes={first ? [first] : []} />}
+              {text.trim() && <Texto texto={text} nomes={first ? [first] : []} />}
               {inside}
             </div>
           )
+        )}
+        {unanswered && (
+          <UnansweredCard part={unanswered} withText={Boolean(text.trim())} withSteps={steps.length > 0} />
         )}
         {outside}
         {m.reacoes?.length ? (

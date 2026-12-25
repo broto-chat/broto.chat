@@ -149,8 +149,8 @@ describe('conta de IA reconectando', () => {
     const said = texts(db, conversa.id)
     expect(said.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(said.at(-1)).toBe('feito')
-    // nenhuma bolha de erro na conversa
-    expect(db.messages(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
+    const errors = db.messages(conversa.id).flatMap((m) => m.partes.filter((x) => x.tipo === 'error'))
+    expect(errors.map((x) => x.waiting)).toEqual([true])
   })
 
   test('retorno marcado espera calado', async () => {

@@ -1,8 +1,7 @@
 import type { Part } from '@broto/types'
-import { useState } from 'react'
-import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { useAskAgain } from '../../hooks/askAgain'
 import { Button } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
@@ -16,23 +15,9 @@ export function UnansweredCard({
   withSteps: boolean
 }) {
   const { t } = useT()
-  const ws = useAppState((e) => e.ws)
   const canAsk = useAppState((e) => e.conta?.pessoa?.id === part.askerId)
   const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState(false)
-  const askAgain = async () => {
-    if (!ws) return
-    setSending(true)
-    setError(false)
-    try {
-      await api.pedeDeNovo(ws, part.runId)
-    } catch {
-      setError(true)
-    } finally {
-      setSending(false)
-    }
-  }
+  const { sending, error, askAgain } = useAskAgain(part.runId)
   const goesOn = withText || withSteps
   return (
     <div className="sem-resposta">

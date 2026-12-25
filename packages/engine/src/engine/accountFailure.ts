@@ -38,7 +38,7 @@ export const failedPart = (
   agentId: agent.id,
   ...(error.voltaEm ? { voltaEm: error.voltaEm } : {}),
   ...(error.codigo === 'falha_do_provedor' && asked && canAskAgain(run)
-    ? { runId: run.id, askerId: run.pessoaId }
+    ? { runId: run.id, askerId: run.pessoaId ?? undefined }
     : {}),
 })
 

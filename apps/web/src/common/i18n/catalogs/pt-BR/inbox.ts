@@ -13,7 +13,6 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.group.today': 'Hoje',
   'inbox.group.week': 'Nesta semana',
   'inbox.group.before': 'Antes',
-  'inbox.connectAi': 'Conectar contas de IA',
   'inbox.review': 'Revisar',
   'inbox.reply': 'Responder',
   'inbox.seeProposal': 'Ver a proposta',
@@ -148,6 +147,4 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.limit.goOn': 'Os agentes continuam, e quem cuida dos custos já sabe.',
   'inbox.limit.left': 'Faltam {valor}.',
   'inbox.limit.view': 'Ver uso',
-  'inbox.noAccount.title': 'Nenhuma conta de IA conectada.',
-  'inbox.noAccount.text': 'Conecte uma para os agentes responderem.',
 }

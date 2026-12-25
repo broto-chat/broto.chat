@@ -167,6 +167,14 @@ test('a routine written by a member runs in their name, not in the owner name', 
   await bia('PATCH', `${base}/routines/${hers.dados.id}`, { instrucao: 'Salve uma habilidade.' })
   expect(database.routine(hers.dados.id)?.limitedTo).toBe(member)
 
+  await ana('PATCH', `${base}/routines/${theirs.dados.id}`, { quando: '0 10 * * *' })
+  expect(database.routine(theirs.dados.id)?.limitedTo).toBe(member)
+  await ana('PATCH', `${base}/routines/${theirs.dados.id}`, {
+    quando: '0 11 * * *',
+    instrucao: `  ${routine.instrucao}\r\n`,
+  })
+  expect(database.routine(theirs.dados.id)?.limitedTo).toBe(member)
+
   await ana('PATCH', `${base}/routines/${theirs.dados.id}`, { instrucao: 'Revisada.' })
   expect(database.routine(theirs.dados.id)?.limitedTo).toBeUndefined()
   expect(owner).not.toBe(member)
@@ -206,4 +214,28 @@ test('importing again does not move a skill into an agent that became managing',
   await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { gestao: 'escrever' } })
   expect((await bia('POST', `${base}/team/import`, file('gil', 'b'))).status).toBe(200)
   expect(database.skillByName(ws, 'fechar', true)?.agenteId).toBe(id('rex'))
+})
+
+test('importing again with only another schedule keeps the routine in the member name', async () => {
+  const { ana, bia, ws, base, member } = await pair('when')
+  const file = (quando: string, instrucao: string) => ({
+    arquivo: {
+      formato: 'broto.time',
+      versao: 1,
+      origem: { app: 'broto', ref: 'when', nome: 'when' },
+      agentes: [{ chave: 'sol', nome: 'sol', funcao: 'Apoio', instrucoes: '', habilidades: [] }],
+      habilidades: [],
+      canais: [],
+      rotinas: [{ chave: 'dia', nome: 'Dia', agente: 'sol', quando, instrucao }],
+      memorias: [],
+    },
+  })
+  expect((await ana('POST', `${base}/team/import`, file('0 9 * * *', 'Resuma o dia.'))).status).toBe(200)
+  const routine = () => database.routines(ws).find((r) => r.nome === 'Dia')
+  await bia('PATCH', `${base}/routines/${routine()?.id}`, { instrucao: 'Salve uma habilidade.' })
+  expect(routine()?.limitedTo).toBe(member)
+  const again = await ana('POST', `${base}/team/import`, file('0 10 * * *', 'Salve uma habilidade.'))
+  expect(again.status).toBe(200)
+  expect(routine()?.quando).toBe('0 10 * * *')
+  expect(routine()?.limitedTo).toBe(member)
 })

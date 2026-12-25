@@ -13,6 +13,7 @@ import {
   type Participant,
   type Permission,
   permissionsOf,
+  type Routine,
   type TeamMember,
   type Workspace,
 } from '@broto/types'
@@ -59,6 +60,21 @@ export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id
 
 export function routineLimit(db: Db, ws: Workspace, personId: Id | null): Id | null {
   return personPermissions(db, ws, personId).has('workspace.ajustes') ? null : personId
+}
+
+const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
+
+export function routineLimitAfterEdit(
+  db: Db,
+  ws: Workspace,
+  personId: Id,
+  current: Routine,
+  next: { instrucao?: string; quando?: string },
+): { limitedTo?: Id | null } {
+  if (next.instrucao !== undefined && !sameText(next.instrucao, current.instrucao))
+    return { limitedTo: routineLimit(db, ws, personId) }
+  if (next.quando === undefined || next.quando === current.quando || current.limitedTo) return {}
+  return { limitedTo: routineLimit(db, ws, personId) }
 }
 
 export function wsChannel(db: Db, ws: Workspace, id: Id): Conversation {

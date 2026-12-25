@@ -5,6 +5,7 @@ import {
   permissoesDaPessoa,
   proxima,
   routineLimit,
+  routineLimitAfterEdit,
   teachesManager,
   valida,
 } from '@broto/engine'
@@ -514,8 +515,11 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
           db.updateRoutine(id, {
             nome: t(d.nome),
             instrucao: t(d.instrucao),
-            ...(current?.instrucao !== t(d.instrucao) || (!webhook && current?.quando !== when)
-              ? { limitedTo: routineLimit(db, ws, personId) }
+            ...(current
+              ? routineLimitAfterEdit(db, ws, personId, current, {
+                  instrucao: t(d.instrucao),
+                  ...(webhook ? {} : { quando: when }),
+                })
               : {}),
             ...(webhook ? {} : { quando: when }),
             ...(current?.ativa && !webhook && when !== 'once'

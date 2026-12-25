@@ -60,6 +60,7 @@ export {
   mayTeach,
   personPermissions as permissoesDaPessoa,
   routineLimit,
+  routineLimitAfterEdit,
   teachesManager,
 } from './management/check'
 export {

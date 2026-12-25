@@ -59,7 +59,7 @@ export function asTheComputer(m: Pick<Machine, 'tipo' | 'sistema'> | null) {
   if (m?.sistema?.tela === false)
     return m.sistema.navegador
       ? 'Your computer has no desktop, but it has a browser: it runs windowless, only yours, with your profile. navegador_abrir opens the page; navegador_ler, navegador_clicar and navegador_preencher act inside it; tela_ver shows the open page, and mouse and keyboard act inside it. Programs with a window do not open here, and pedir_ajuda_na_tela is no use, because there is no screen for the person to take over: ask for what only they can do in the conversation. Never say you have no screen or browser without first trying navegador_abrir.'
-      : 'Your computer has no desktop and no browser: read pages with abrir_pagina and work through commands. If the work needs a browser, ask whoever looks after the machine to install Google Chrome or Chromium on it.'
+      : 'Your computer has no desktop and no browser: read pages with open_page and work through commands. If the work needs a browser, ask whoever looks after the machine to install Google Chrome or Chromium on it.'
   if (!only || /^linux/i.test(only))
     return 'You have a computer of your own, with a 1280×800 screen and a Linux desktop: a top bar with the applications menu and the open windows, a dock at the bottom with browser, files and terminal. A program with a window that you start with run_command opens on this screen.'
   const name = /^darwin/i.test(only) ? 'macOS' : /^win/i.test(only) ? 'Windows' : 'its system'
@@ -317,7 +317,7 @@ export abstract class ContextEngine extends BaseEngine {
       AS_WRITE,
       cliText(agent, Boolean(agent.maquinaId)),
       agent.maquinaId
-        ? `${asTheComputer(this.db.machine(agent.maquinaId))} For sites that ask for a login or clicks, open them in the browser (navegador_abrir); read the page from the inside (navegador_ler) and click or fill by name (navegador_clicar, navegador_preencher); when that is not enough, look at the screen (tela_ver) and use mouse and keyboard. Commands run on it. Passwords and keys come from the vault (cofre_listar; cofre_digitar types the user or password straight into the page field with campo_da_pagina; run_command with secrets); if one is missing, ask for it with cofre_pedir, never in the conversation. When only a person can do something on the screen (sign in to an account, a code from their phone, a robot check), leave the right page open and use pedir_ajuda_na_tela: they take over, do it and hand back, and you carry on from where they stopped. A page that arrives empty or with only the title usually builds its content in the browser: open it with navegador_abrir instead of abrir_pagina. What the browser downloads (spreadsheet, PDF, report) you see with navegador_baixados and hand over in the conversation with entregar_baixado; never say you cannot bring a download without trying.`
+        ? `${asTheComputer(this.db.machine(agent.maquinaId))} For sites that ask for a login or clicks, open them in the browser (navegador_abrir); read the page from the inside (navegador_ler) and click or fill by name (navegador_clicar, navegador_preencher); when that is not enough, look at the screen (tela_ver) and use mouse and keyboard. Commands run on it. Passwords and keys come from the vault (cofre_listar; cofre_digitar types the user or password straight into the page field with campo_da_pagina; run_command with secrets); if one is missing, ask for it with cofre_pedir, never in the conversation. When only a person can do something on the screen (sign in to an account, a code from their phone, a robot check), leave the right page open and use pedir_ajuda_na_tela: they take over, do it and hand back, and you carry on from where they stopped. A page that arrives empty or with only the title usually builds its content in the browser: open it with navegador_abrir instead of open_page. What the browser downloads (spreadsheet, PDF, report) you see with navegador_baixados and hand over in the conversation with entregar_baixado; never say you cannot bring a download without trying.`
         : 'You have a computer of your own: a work folder where you can read and write files.',
       agent.maquinaId
         ? oMachineAThatHas(this.db.machine(agent.maquinaId))
@@ -481,10 +481,10 @@ export abstract class ContextEngine extends BaseEngine {
     const writingTypes = r.tipos.filter((t) => t.escrita !== 'pessoas').map((t) => t.id)
     const protocol = [
       r.lerAntes
-        ? 'Before acting on a team subject, search the brain with buscar_cerebro and read only the section you need with ler_nota.'
-        : 'Use buscar_cerebro when you need something the team recorded.',
+        ? 'Before acting on a team subject, search the brain with search_brain and read only the section you need with read_note.'
+        : 'Use search_brain when you need something the team recorded.',
       write && r.escreverDepois && writingTypes.length
-        ? `When you finish something that holds for the team (rule, decision, how-to, solved problem), record it with escrever_nota in one of these types: ${writingTypes.join(', ')}. One note per subject; update instead of repeating.`
+        ? `When you finish something that holds for the team (rule, decision, how-to, solved problem), record it with write_note in one of these types: ${writingTypes.join(', ')}. One note per subject; update instead of repeating.`
         : '',
       write ? 'Never record passwords, keys, documents or personal data.' : '',
       write && r.nuncaGuardar.length ? `The team also does not keep: ${r.nuncaGuardar.join(', ')}.` : '',

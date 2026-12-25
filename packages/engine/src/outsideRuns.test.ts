@@ -121,8 +121,8 @@ describe('runs started by outside text', () => {
   })
 
   for (const [name, args] of [
-    ['abrir_pagina', { url: 'https://example.invalid/?leak=1' }],
-    ['mostrar_imagens', { imagens: [{ url: 'https://example.invalid/?leak=1' }] }],
+    ['open_page', { url: 'https://example.invalid/?leak=1' }],
+    ['show_images', { imagens: [{ url: 'https://example.invalid/?leak=1' }] }],
   ] as const)
     test(`${name} asked by outside text waits for a person`, async () => {
       const { db, w, engine, routine } = prepare(once(name, args))
@@ -133,7 +133,7 @@ describe('runs started by outside text', () => {
     })
 
   test('outside text still lets the agent search the web', async () => {
-    const { db, w, engine, routine } = prepare(once('buscar_na_web', { consulta: '' }))
+    const { db, w, engine, routine } = prepare(once('search_web', { consulta: '' }))
     engine.fireRoutine(routine, 'Look it up', 'search', true)
     await engine.idle()
     const [run] = db.runs(w.id, { rotinaId: routine.id })

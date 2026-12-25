@@ -4,7 +4,7 @@ import { coreTranslator } from './catalogs/core'
 import { GROUPS } from './tools/index'
 
 /** Titles that are only what the model or the person wrote: there is nothing to translate. */
-const OWN_WORDS = new Set(['chamar_agente', 'consultar_colega', 'chamar_api'])
+const OWN_WORDS = new Set(['chamar_agente', 'consultar_colega', 'call_api'])
 
 const title = (name: string, language: WorkspaceLanguage) => {
   const tool = GROUPS.flat().find((f) => f.nome === name)

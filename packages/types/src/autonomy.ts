@@ -235,7 +235,7 @@ const HELD_FROM_OUTSIDE: ActionCategory[] = [
 
 const SCHEDULES_LATER_RUN = ['agendar_retorno', 'voltar_quando']
 
-const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'buscar_na_web'
+const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'search_web'
 
 const heldFromOutside = (a: Action) =>
   carriesAddressOut(a) ||

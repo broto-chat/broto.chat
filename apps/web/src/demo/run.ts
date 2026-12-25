@@ -260,7 +260,7 @@ function demoVerdict(a: Agent, x: NonNullable<Plan['aprova']>) {
 const DEMO_GROUP: Record<string, string> = {
   run_command: 'commands',
   write_file: 'files',
-  chamar_api: 'web',
+  call_api: 'web',
   cofre_pedir: 'cofre',
   navegador_preencher: 'computador',
   pedir_ajuda_na_tela: 'computador',

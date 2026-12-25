@@ -18,6 +18,13 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   processo_iniciar: 'process_start',
   processo_ver: 'process_view',
   processo_parar: 'process_stop',
+  abrir_pagina: 'open_page',
+  buscar_na_web: 'search_web',
+  mostrar_imagens: 'show_images',
+  chamar_api: 'call_api',
+  buscar_cerebro: 'search_brain',
+  ler_nota: 'read_note',
+  escrever_nota: 'write_note',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {

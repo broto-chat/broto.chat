@@ -315,7 +315,7 @@ describe('approvals: denial cases', () => {
     database.updateConnection(cx.id, {
       ferramentas: [
         {
-          nome: 'ler_nota',
+          nome: 'read_note',
           titulo: 'Ler nota',
           descricao: '',
           parametros: {},
@@ -326,7 +326,7 @@ describe('approvals: denial cases', () => {
         },
       ],
     } as never)
-    const url = `/api/w/${ws}/connections/${cx.id}/tools/ler_nota/read`
+    const url = `/api/w/${ws}/connections/${cx.id}/tools/read_note/read`
     const old = await owner('PUT', url, { soLeitura: false, impressao: 'velha' })
     expect(old.status).toBe(409)
     const without = await owner('PUT', url, { soLeitura: true })

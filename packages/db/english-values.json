@@ -857,7 +857,7 @@
       }
     },
     "tools-web": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "abrir_pagina": "open_page",

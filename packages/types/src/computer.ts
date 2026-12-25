@@ -2,6 +2,8 @@ export type AppMode = 'local' | 'servidor' | 'nuvem'
 export type AppScope =
   { tipo: 'local' } | { tipo: 'tailscale' } | { tipo: 'funnel' } | { tipo: 'endereco'; endereco: string }
 
+export const REFUSED_TOKEN_EXIT = 77
+
 export interface ComputerState {
   plataforma: 'darwin' | 'win32' | 'linux'
   versao: string
@@ -49,6 +51,7 @@ export interface ComputerState {
     maquinaId: string
     ligada: boolean
     conectada: boolean
+    recusada?: boolean
   }[]
   emUso: { workspaceId: string; agente: string; acao: string; em: number }[]
   ferramentas: { nome: string; caminho: string | null }[]

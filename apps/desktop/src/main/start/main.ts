@@ -39,6 +39,7 @@ import {
   knownTools,
   onChange,
   openSystemSettings,
+  pendingCount,
   permissions,
   preventSleep,
   recentActivity,
@@ -601,7 +602,6 @@ async function state(): Promise<ComputerState> {
   const c = config()
   const ts = await tailscaleState()
   const permissionSet = permissions()
-  const using = c.maquinas.some((m) => m.ligada)
   return {
     plataforma: process.platform as ComputerState['plataforma'],
     versao: app.getVersion(),
@@ -619,9 +619,7 @@ async function state(): Promise<ComputerState> {
           }
         : null,
     permissoes: permissionSet,
-    pendencias: using
-      ? permissionSet.filter((p) => p.estado === 'nao' && !['disco', 'microfone'].includes(p.id)).length
-      : 0,
+    pendencias: pendingCount(permissionSet, origin()),
     alcance: c.alcance,
     tailscale: { ...ts, download: DOWNLOAD_TAILSCALE },
     abreAoLigar: openOnEnable(),

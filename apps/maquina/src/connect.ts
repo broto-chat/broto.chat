@@ -29,6 +29,7 @@ export interface MachineOptions {
   atualiza?: { arquivo: string; reinicia: () => void }
   env?: Record<string, string | undefined>
   idioma?: string
+  recusado?: () => void
 }
 
 const OUTPUT_LIMIT = 20_000
@@ -380,7 +381,8 @@ export function connectMachine(op: MachineOptions) {
       if (!currentEra) return
       if (e.code === REJECTED_TOKEN_CODE) {
         log(t('conn.tokenRefused'))
-        stopped = true
+        target()
+        op.recusado?.()
         return
       }
       attempt = setTimeout(enable, wait)

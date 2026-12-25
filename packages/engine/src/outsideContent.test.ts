@@ -210,8 +210,8 @@ describe('engine: every outside result goes in the envelope', () => {
     for (const name of [
       'read_file',
       'run_command',
-      'abrir_pagina',
-      'chamar_api',
+      'open_page',
+      'call_api',
       'navegador_ler',
       'navegador_clicar',
       'navegador_preencher',

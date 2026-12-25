@@ -8,8 +8,9 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
+import { AccountError } from './accountError'
 import { Engine } from './engine'
-import type { EngineMachines } from './engine/base'
+import type { EngineMachines, EngineOptions } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
 
 const PASSWORD = 'S3nh4-do-homolog'
@@ -34,7 +35,8 @@ function prepare(
   },
   pageOutsideFailure?: string,
   secret = PASSWORD,
-  providerFailure?: string,
+  providerFailure?: string | Error,
+  extra: Partial<EngineOptions> = {},
 ) {
   const dataDir = temporaryFolder('broto-cofre-digitar-')
   folders.push(dataDir)
@@ -48,7 +50,8 @@ function prepare(
     async responde(ask: RequestRecord): Promise<ResponseRecord> {
       seen.push(ask)
       const c = calls[i++]
-      if (!c && providerFailure) throw new Error(providerFailure)
+      if (!c && providerFailure)
+        throw typeof providerFailure === 'string' ? new Error(providerFailure) : providerFailure
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
@@ -92,6 +95,7 @@ function prepare(
     maquinas: central,
     maquinaPadrao: () => machine.id,
     cofre: async () => secret,
+    ...extra,
   })
   const lia = db.createAgent(w.id, {
     nome: 'Lia',
@@ -229,6 +233,36 @@ describe('cofre_digitar', () => {
     expect(db.getRun(run.id)?.estado).toBe('failed')
     expect(db.getRun(run.id)?.erro).toContain('bad request near')
     expect(db.getRun(run.id)?.erro).not.toContain(PASSWORD)
+  })
+
+  test('a provider refusal that echoes a vault value hides it in the problem record and in the log', async () => {
+    const problems: string[] = []
+    const logged: string[] = []
+    const record = (m: string, f?: Record<string, unknown>) => logged.push(`${m} ${JSON.stringify(f)}`)
+    const { pede, aprovaTudo } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      undefined,
+      undefined,
+      PASSWORD,
+      new AccountError('falha_do_provedor', 'Acme', `refused near ${PASSWORD}`),
+      {
+        registraErro: (_ws, e) => problems.push(e.mensagem),
+        log: { info: record, warn: record, error: record },
+      },
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    expect(problems.join()).toContain('refused near')
+    expect(problems.join()).not.toContain(PASSWORD)
+    expect(logged.join()).toContain('refused near')
+    expect(logged.join()).not.toContain(PASSWORD)
   })
 
   test('without a page field, types where the cursor is', async () => {

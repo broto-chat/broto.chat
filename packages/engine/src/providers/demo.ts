@@ -47,8 +47,8 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('navegador_ler'))
           return r(t('demo.leuPagina', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
         if (names.includes('tela_ver')) return r(t('demo.olhouTela'))
-        if (names.includes('escrever_nota')) return r(t('demo.nota', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('buscar_cerebro') || names.includes('ler_nota'))
+        if (names.includes('write_note')) return r(t('demo.nota', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('search_brain') || names.includes('read_note'))
           return r(t('demo.cerebro', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
         if (names.includes('chamar_agente'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
@@ -140,7 +140,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
         /\b(documente|registre|coloque|escreva|anote|document|record|write|note)\b.*\b(wiki|c[ée]rebro|brain)\b/.test(
           low,
         ) &&
-        has('escrever_nota')
+        has('write_note')
       ) {
         const subject =
           request
@@ -153,7 +153,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
             .replace(/\s*n[oa] (wiki|c[ée]rebro).*$/i, '') || t('demo.notasDoTime')
         const title = subject.charAt(0).toUpperCase() + subject.slice(1, 60)
         return r('', [
-          call('escrever_nota', {
+          call('write_note', {
             tipo: 'licao',
             titulo: title,
             resumo: title,
@@ -161,9 +161,9 @@ export function demo(language?: WorkspaceLanguage): Provider {
           }),
         ])
       }
-      if (/\b(wiki|c[ée]rebro|brain)\b/.test(low) && has('buscar_cerebro')) {
+      if (/\b(wiki|c[ée]rebro|brain)\b/.test(low) && has('search_brain')) {
         const search = request.match(/(?:sobre|about) ([^?.!]+)/i)?.[1]?.trim() ?? request
-        return r('', [call('buscar_cerebro', { consulta: search })])
+        return r('', [call('search_brain', { consulta: search })])
       }
       if (
         /\b(salve (isso )?como habilidade|save (this )?as a skill)\b/.test(low) &&

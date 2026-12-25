@@ -19,7 +19,7 @@ export const WEB_ORDER = 4
 
 export const webTools: Tool[] = [
   {
-    nome: 'abrir_pagina',
+    nome: 'open_page',
     grupo: 'web',
     nivel: 'read',
     descricao: 'Opens a public page or API (GET) and returns the text.',
@@ -53,12 +53,12 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'buscar_na_web',
+    nome: 'search_web',
     grupo: 'web',
     nivel: 'read',
     descricao:
       'Searches the web and returns the results (title, address and snippet). Use it for current facts, news, prices, ' +
-      'documentation and anything that may have changed; then open the pages that matter with abrir_pagina ' +
+      'documentation and anything that may have changed; then open the pages that matter with open_page ' +
       'and cite the sources with the links.',
     parametros: obj(
       {
@@ -88,7 +88,7 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'mostrar_imagens',
+    nome: 'show_images',
     grupo: 'web',
     nivel: 'read',
     descricao:
@@ -153,7 +153,7 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'chamar_api',
+    nome: 'call_api',
     grupo: 'web',
     nivel: 'write',
     descricao: 'Sends data to an API (POST, PUT, PATCH or DELETE).',

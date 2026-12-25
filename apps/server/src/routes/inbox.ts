@@ -65,7 +65,7 @@ export function inboxRoutes({
           (r) =>
             (r.proximaEm && r.proximaEm < dayStart + 86_400_000) || (r.ultimaEm && r.ultimaEm >= dayStart),
         )
-        .map(withDescription),
+        .map((r) => withDescription(r, requestLanguage(c))),
     })
   })
 

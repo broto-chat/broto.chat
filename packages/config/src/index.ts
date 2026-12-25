@@ -195,3 +195,4 @@ export const engineProviders = (c: Pick<Config, 'OLLAMA_URL' | 'CLAUDE_BIN' | 'C
 })
 
 export * from './codex'
+export * from './serverOnly'

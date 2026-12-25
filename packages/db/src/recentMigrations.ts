@@ -96,6 +96,15 @@ export const AI_ACCOUNT_WINDOWS_MIGRATION = `
   );
 `
 
+export const DEPARTED_MEMBERS_MIGRATION = `
+  CREATE TABLE departed_members (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    departed_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, email)
+  );
+`
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -127,4 +136,5 @@ export const RECENT_MIGRATIONS = [
   SERVER_OWNER_MIGRATION,
   'ALTER TABLE routines ADD COLUMN limited_to TEXT;',
   AI_ACCOUNT_WINDOWS_MIGRATION,
+  DEPARTED_MEMBERS_MIGRATION,
 ]

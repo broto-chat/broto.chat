@@ -17,6 +17,8 @@ Migrations only move forward (there is no "undo" in SQL). Going back means resto
 
 What was written after going up is lost on the way back. That is why the backup comes first.
 
+The desktop app does this by itself when it rolls back a version that failed to open: it restores the copy taken on the first boot of the new version (ADR 0238).
+
 ## Tests
 
 `packages/db/src/migrations.test.ts`, which CI runs along with `bun test`:

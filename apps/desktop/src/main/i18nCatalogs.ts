@@ -200,8 +200,11 @@ export const en = {
   'update.log.error': 'Update: {erro}',
   'update.log.installed': 'Version {versao} installed, reopening',
   'update.log.installing': 'Installing version {versao}',
+  'update.log.noRollback':
+    'Version {para} did not open properly. Staying on it: there is no copy of the data to go back with',
   'update.log.refused': 'Update to {versao} refused: {erro}',
   'update.log.rollback': 'Version {para} did not open properly; going back to {de}',
+  'update.log.snapshotFailed': 'Could not copy the data before the update: {erro}',
   'update.log.updated': 'Updated to version {para}',
   'update.newBody': '{versao} is ready. Update from the notice in the app or leave it for the early morning.',
   'update.newTitle': 'New version of broto.chat',
@@ -414,8 +417,11 @@ export const ptBR: Record<keyof typeof en, string> = {
   'update.log.error': 'Atualização: {erro}',
   'update.log.installed': 'Versão {versao} instalada, abrindo de novo',
   'update.log.installing': 'Instalando a versão {versao}',
+  'update.log.noRollback':
+    'A versão {para} não abriu direito. Ficando nela: não há cópia dos dados para voltar',
   'update.log.refused': 'Atualização para a {versao} recusada: {erro}',
   'update.log.rollback': 'A versão {para} não abriu direito; voltando para a {de}',
+  'update.log.snapshotFailed': 'Não deu para copiar os dados antes da atualização: {erro}',
   'update.log.updated': 'Atualizado para a versão {para}',
   'update.newBody': 'A {versao} está pronta. Atualize pelo aviso no app ou deixe para a madrugada.',
   'update.newTitle': 'Versão nova do broto.chat',

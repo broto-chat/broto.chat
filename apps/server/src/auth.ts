@@ -100,6 +100,11 @@ export function sessionHash(c: Context) {
   return token ? hash(token) : null
 }
 
+export function credentialHash(c: Context) {
+  const portador = c.req.header('authorization')?.match(/^Bearer (brt_[\w-]+)$/)?.[1]
+  return portador ? hash(portador) : sessionHash(c)
+}
+
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
 
 export function newTotpSecret() {

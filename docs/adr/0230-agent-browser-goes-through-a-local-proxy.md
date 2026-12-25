@@ -14,6 +14,7 @@ The computer runs one proxy per agent, listening on the loopback interface only.
 its traffic through it, loopback included. The proxy resolves the name, applies the destination rule and
 connects to the address it has just checked. QUIC and WebRTC outside the proxy are turned off. The
 request check stays, so a blocked page is refused before it leaves the browser.
+WebSocket goes through the proxy too, so the destination rule now covers it (ADR 0223 left it out).
 
 ## Consequences
 

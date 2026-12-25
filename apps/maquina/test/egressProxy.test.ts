@@ -5,7 +5,10 @@ import { type AddressInfo, connect } from 'node:net'
 import { egressProxy, proxyArgs } from '../src/egressProxy'
 import { destinationsFor } from '../src/networkFilter'
 
-const site = createServer((req, res) => res.end(`site ${req.headers.host} ${req.url}`))
+const site = createServer((req, res) => {
+  res.setHeader('content-type', 'text/plain')
+  res.end(`site ${req.headers.host} ${req.url}`)
+})
 await once(site.listen(0, '127.0.0.1'), 'listening')
 const sitePort = (site.address() as AddressInfo).port
 
@@ -64,6 +67,14 @@ test('a tunnel goes to the checked address and is refused after rebinding', asyn
   expect(answer).toContain('site inside /inside')
   expect(await send(tunnel)).toStartWith('HTTP/1.1 403')
   expect(dialed).toEqual(['93.184.216.34'])
+})
+
+test('a WebSocket tunnel to an internal address is refused', async () => {
+  answers = 1
+  dialed.length = 0
+  const tunnel = 'CONNECT rebind.exemplo:80 HTTP/1.1\r\nHost: rebind.exemplo:80\r\n\r\n'
+  expect(await send(tunnel)).toStartWith('HTTP/1.1 403')
+  expect(dialed).toEqual([])
 })
 
 test('the browser sends loopback through the proxy too', () => {

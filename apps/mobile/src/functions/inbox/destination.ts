@@ -9,7 +9,7 @@ export type Destination =
 const OPENS_ON_COMPUTER: Destination = { kind: 'computer', hint: 'inbox.opensOnComputer' }
 
 export function canDecideHere(approval: Approval | undefined): approval is Approval {
-  return approval?.estado === 'pending' && !approval.reservada && approval.ferramenta !== 'perguntar'
+  return approval?.estado === 'pending' && !approval.reservada && approval.ferramenta !== 'ask'
 }
 
 export function destination(item: Pick<InboxItem, 'alvo'>, approvals: Approval[]): Destination {

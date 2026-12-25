@@ -58,7 +58,7 @@ function prepare(by: Record<string, Call[]>) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'write' },
+      acessos: { conversations: 'write' },
       responsavelId: p.id,
     })
   const teo = fresh('Teo')
@@ -90,7 +90,7 @@ const call = (name: string, args: Record<string, unknown>): Call => ({
 describe('agentes conversam', () => {
   test('talking in the channel: the message goes out there, @Bia wakes Bia, and the conversation shows where it went', async () => {
     const { db, motor, canal, conversa, bia, pede } = prepare({
-      Teo: [call('falar', { para: '#produto', texto: '@Bia o deploy de hoje saiu, confere o painel?' })],
+      Teo: [call('say', { para: '#produto', texto: '@Bia o deploy de hoje saiu, confere o painel?' })],
     })
     pede('avise o time no #produto')
     await motor.idle()
@@ -104,8 +104,8 @@ describe('agentes conversam', () => {
 
   test('whoever was woken by another agent wakes nobody else (no ping-pong)', async () => {
     const { db, motor, canal, teo, pede } = prepare({
-      Teo: [call('falar', { para: '#produto', texto: '@Bia pode olhar?' })],
-      Bia: [call('falar', { para: '#produto', texto: '@Teo I looked, and you?' })],
+      Teo: [call('say', { para: '#produto', texto: '@Bia pode olhar?' })],
+      Bia: [call('say', { para: '#produto', texto: '@Teo I looked, and you?' })],
     })
     db.addParticipant(canal.id, { tipo: 'agent', id: teo.id })
     pede('avise a Bia')
@@ -117,7 +117,7 @@ describe('agentes conversam', () => {
 
   test('a channel out of reach and an unknown person become a clear error', async () => {
     const { db, motor, conversa, pede, w } = prepare({
-      Teo: [call('falar', { para: '#vendas', texto: 'oi' }), call('falar', { para: 'Zeca', texto: 'oi' })],
+      Teo: [call('say', { para: '#vendas', texto: 'oi' }), call('say', { para: 'Zeca', texto: 'oi' })],
     })
     db.createConversation(w.id, 'channel', 'vendas', [])
     pede('fale com todo mundo')
@@ -129,7 +129,7 @@ describe('agentes conversam', () => {
     expect(steps.filter((x) => x.estado === 'falhou')).toHaveLength(2)
   })
 
-  test("talking with an agent's name teaches chamar_agente, with or without #", async () => {
+  test("talking with an agent's name teaches call_agent, with or without #", async () => {
     const { db, teo, conversa, w } = prepare({})
     const getRun = db.createRun({
       workspaceId: w.id,
@@ -137,17 +137,17 @@ describe('agentes conversam', () => {
       conversaId: conversa.id,
       pedido: 'x',
     })
-    const speak = TOOLS.find((f) => f.nome === 'falar')
+    const speak = TOOLS.find((f) => f.nome === 'say')
     const ctx = { db, agente: teo, execucao: getRun, partes: [] } as unknown as Parameters<Tool['executa']>[0]
     for (const target of ['Bia', '#Bia', '@bia'])
       await expect(speak?.executa(ctx, { para: target, texto: 'oi' })).rejects.toThrow(
-        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente',
+        'Bia is an agent, not a person or channel. To ask for something and wait for the answer, use call_agent',
       )
   })
 
   test('talking to a person goes to their direct conversation with the agent', async () => {
     const { db, motor, p, teo, w, pede } = prepare({
-      Teo: [call('falar', { para: 'Ana', texto: 'Terminei.' })],
+      Teo: [call('say', { para: 'Ana', texto: 'Terminei.' })],
     })
     const other = db.createPerson('rui@b.c', 'Rui', 'x')
     db.addMember(w.id, other.id, 'member')
@@ -161,13 +161,13 @@ describe('agentes conversam', () => {
 
   test('asking: waits for the answer and the agent carries on with it', async () => {
     const { db, motor, p, w, pede } = prepare({
-      Teo: [call('perguntar', { pergunta: 'Which environment?', opcoes: ['production', 'staging'] })],
+      Teo: [call('ask', { pergunta: 'Which environment?', opcoes: ['production', 'staging'] })],
     })
     const e = pede('suba a versão')
     await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.ferramenta).toBe('perguntar')
+    expect(app?.ferramenta).toBe('ask')
     db.replyApproval(app?.id ?? '', 'teste')
     motor.decide(app?.id ?? '', 'approved', p.id)
     await motor.idle()

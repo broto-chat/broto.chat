@@ -31,14 +31,14 @@ export const approvalOf = (i: InboxItem, approvals: Approval[]) => {
 }
 
 export const phrase = (i: InboxItem, approval?: Approval) =>
-  t(approval?.ferramenta === 'perguntar' ? 'inbox.kind.question' : PHRASE[i.tipo])
+  t(approval?.ferramenta === 'ask' ? 'inbox.kind.question' : PHRASE[i.tipo])
 
 export const enterInBatch = (i: InboxItem, approval?: Approval) =>
   i.pendente
     ? Boolean(
         approval &&
           !approval.irreversivel &&
-          !['cofre_pedir', 'perguntar', 'pedir_ajuda_na_tela'].includes(approval.ferramenta),
+          !['cofre_pedir', 'ask', 'pedir_ajuda_na_tela'].includes(approval.ferramenta),
       )
     : true
 

@@ -1,17 +1,17 @@
 {
-  "sistema": 7373,
+  "sistema": 7370,
   "ferramentas": {
     "cofre": 1837,
     "commands": 9804,
-    "conversas": 5908,
+    "conversations": 5874,
     "files": 3721,
-    "gestao": 11617,
+    "gestao": 11614,
     "memoria": 1600,
     "tasks": 8481,
     "web": 1592,
     "wiki": 1944,
     "zeladoria": 413
   },
-  "totalFerramentas": 46917,
+  "totalFerramentas": 46880,
   "quantasFerramentas": 77
 }

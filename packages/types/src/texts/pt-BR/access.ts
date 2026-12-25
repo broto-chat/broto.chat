@@ -218,8 +218,8 @@ export const access: Record<keyof typeof en, string> = {
     'Ler: ver os nomes, pedir um login ou chave a você e digitar os que recebeu, sem ver os valores. Escrever: também usar as chaves nos comandos',
   'access.tools.wiki.name': 'Wiki do time',
   'access.tools.wiki.desc': 'Ler e escrever as páginas que todo o time consulta',
-  'access.tools.conversas.name': 'Conversas',
-  'access.tools.conversas.desc': 'Escrever em canais e chamar outros agentes',
+  'access.tools.conversations.name': 'Conversas',
+  'access.tools.conversations.desc': 'Escrever em canais e chamar outros agentes',
   'access.tools.gestao.name': 'Gestão do time',
   'access.tools.gestao.desc':
     'Ler: ver todos os agentes, ajustes e o histórico. Escrever: criar e mudar agentes, ajustes e rotinas, sempre com o limite de quem pediu',

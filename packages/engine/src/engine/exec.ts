@@ -240,7 +240,7 @@ export abstract class EngineRun extends RoutineEngine {
       step(titleOf(f, c.argumentos, language), 'rodando', f.nome)
       this.state(ws.id, agent.id, 'working', titleOf(f, c.argumentos, language))
       const ef =
-        f.nivel === 'write' && f.nome !== 'chamar_agente'
+        f.nivel === 'write' && f.nome !== 'call_agent'
           ? db.startEffect({
               workspaceId: ws.id,
               execucaoId: e.id,

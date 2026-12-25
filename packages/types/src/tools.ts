@@ -12,7 +12,7 @@ const GROUP_DEFAULT: [string, Access][] = [
   ['computador', 'write'],
   ['cofre', 'read'],
   ['wiki', 'write'],
-  ['conversas', 'write'],
+  ['conversations', 'write'],
   ['gestao', 'none'],
 ]
 

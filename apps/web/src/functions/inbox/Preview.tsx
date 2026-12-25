@@ -99,7 +99,7 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
                   <p>{approval.motivo}</p>
                 </div>
               )}
-              {approval.ferramenta === 'perguntar' ? (
+              {approval.ferramenta === 'ask' ? (
                 <FormQuestion aprovacao={approval} />
               ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
                 <FormScreenHelp aprovacao={approval} />

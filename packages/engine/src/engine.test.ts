@@ -1213,7 +1213,7 @@ describe('conversation memory', () => {
     expect(first?.texto).toContain('Summary of what came before')
     expect(first?.texto).toContain('mensagem 45')
     expect(first?.texto.split('Recent conversation')[1]).not.toContain('mensagem 2\n')
-    expect(first?.texto).toContain('buscar_na_conversa')
+    expect(first?.texto).toContain('search_conversation')
     expect(x.db.conversationSearch(x.conversa.id, 'prazo estúdio')).toHaveLength(1)
   })
 })

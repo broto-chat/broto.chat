@@ -167,7 +167,7 @@ const BY_GROUP: Record<string, ActionCategory> = {
   wiki: 'conhecimento',
   computador: 'computador',
   cofre: 'segredos',
-  conversas: 'agentes',
+  conversations: 'agentes',
   habilidades: 'conhecimento',
   gestao: 'gestao',
 }

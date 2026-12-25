@@ -50,7 +50,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('write_note')) return r(t('demo.nota', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('search_brain') || names.includes('read_note'))
           return r(t('demo.cerebro', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('chamar_agente'))
+        if (names.includes('call_agent'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
         if (names.includes('salvar_habilidade'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
@@ -91,11 +91,11 @@ export function demo(language?: WorkspaceLanguage): Provider {
       if (
         delegate?.[1] &&
         delegate[2] &&
-        has('chamar_agente') &&
+        has('call_agent') &&
         !/\b(chave|senha|login|token|key|password)\b/.test(low)
       )
         return r('', [
-          call('chamar_agente', {
+          call('call_agent', {
             agente: delegate[1],
             pedido: delegate[2].trim(),
             contexto: `The person asked: ${request.slice(0, 300)}`,

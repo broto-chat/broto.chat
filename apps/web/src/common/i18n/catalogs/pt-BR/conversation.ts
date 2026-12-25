@@ -310,6 +310,8 @@ export const conversation: Record<keyof typeof en, string> = {
   'chat.scheduled.tomorrow': 'amanhã, {hora}',
   'chat.scheduled.retry': 'Tentar de novo',
   'chat.scheduled.cancel': 'Cancelar',
+  'chat.scheduled.canceled': 'Agendamento cancelado.',
+  'chat.scheduled.returned': 'Agendamento cancelado. O texto voltou para o campo.',
   'chat.arrived.one': '1 mensagem nova',
   'chat.arrived.other': '{n} mensagens novas',
   'chat.arrived.mentionedBy': '{quem} marcou você',

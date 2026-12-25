@@ -309,4 +309,16 @@ describe('account windows reported by the CLI', () => {
     expect(`${error.message} ${error.bruto}`).not.toContain('conteudo-da-conversa')
     expect(`${error.message} ${error.bruto}`).not.toContain('NAO-VAZA')
   })
+
+  test('a line cut mid-write does not reach the raw error nor change its code', async () => {
+    const bin = script(['{"type":"user","message":{"content":"conteudo-da-conversa 401'], 143)
+    const error = await claudeCode(bin)
+      .responde(base)
+      .catch((e) => e)
+    expect(`${error.message} ${error.bruto}`).not.toContain('conteudo-da-conversa')
+    const clean = await claudeCode(script([], 143))
+      .responde(base)
+      .catch((e) => e)
+    expect(error.codigo).toBe(clean.codigo)
+  })
 })

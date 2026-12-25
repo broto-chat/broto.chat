@@ -119,7 +119,7 @@ export function readClaudeOutput(output: string) {
         blockedUntil = d.rate_limit_info.status === 'rejected' ? inMs(d.rate_limit_info.resetsAt) : null
       } else if (d.type === 'result' || d.type === undefined) result = line
     } catch {
-      loose.push(line)
+      if (!line.trimStart().startsWith('{')) loose.push(line)
     }
   }
   return { result: result || loose.join('\n'), windows, blockedUntil }

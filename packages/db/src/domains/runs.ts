@@ -3,7 +3,6 @@ import { BaseDatabase } from '../base'
 import { json, newId, or, toDelegation, toRun } from '../lines'
 
 export class Runs extends BaseDatabase {
-  /** What a run already wrote under this key, so the same call made again writes nothing. */
   runDone(runId: Id, key: string): Id | null {
     return (this.um('SELECT ref FROM run_done WHERE run_id = ? AND "key" = ?', runId, key)?.ref as Id) ?? null
   }

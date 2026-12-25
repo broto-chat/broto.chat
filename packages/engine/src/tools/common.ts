@@ -101,7 +101,6 @@ export function writable(folder: string, path: string) {
   return target
 }
 
-/** Same words with other spacing or case still count as the same request. */
 export const onceKey = (...parts: string[]) =>
   JSON.stringify(parts.map((p) => p.replace(/\s+/g, ' ').trim().toLowerCase()))
 

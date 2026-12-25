@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, loadStdinSecrets } from '@broto/config'
 import { Db } from '@broto/db'
-import { pastaDoAgente, rodaNaPastaDoAgente, Zeladoria } from '@broto/engine'
+import { pastaDoAgente, rodaNaPastaDoAgente, wholeReply, Zeladoria } from '@broto/engine'
 import { describeError, redact } from '@broto/types'
 import { createApp } from './app'
 import { createCipher, masterSecret } from './cipher'
@@ -142,7 +142,7 @@ const housekeeping = new Zeladoria({
       esforco: 'low',
       pasta: pastaDoAgente(c.DATA_DIR, agent.id),
     })
-    return r.texto
+    return wholeReply(r).texto
   },
 })
 const housekeepingClock = setInterval(

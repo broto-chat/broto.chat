@@ -55,6 +55,7 @@ export interface ResponseRecord {
   chamadas: Call[]
   replay?: Replay
   cut?: true
+  stopped?: true
   uso: { entrada: number; saida: number }
 }
 

@@ -5,6 +5,7 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
 import { Engine } from './engine'
+import { wholeReply } from './engine/cutReply'
 import type { Provider, RequestRecord, ResponseRecord } from './history'
 import { anthropic } from './providers/anthropic'
 import { openai } from './providers/openai'
@@ -83,6 +84,25 @@ describe('cut reply', () => {
     expect(done?.estado).toBe('ready')
   })
 
+  test('a reply the provider stopped fails the run and runs nothing', async () => {
+    const {
+      db,
+      ws,
+      run: done,
+      messages,
+    } = await run([{ texto: 'Os passos', chamadas: [create], stopped: true }])
+    expect(done?.estado).toBe('failed')
+    expect(db.tasks(ws.id)).toHaveLength(0)
+    expect(JSON.stringify(messages)).toContain('interrompeu')
+  })
+
+  test('a one-off answer that is not whole is refused', () => {
+    const whole = { texto: 'ok', chamadas: [], uso: usage }
+    expect(wholeReply(whole)).toBe(whole)
+    expect(() => wholeReply({ ...whole, cut: true })).toThrow()
+    expect(() => wholeReply({ ...whole, stopped: true })).toThrow()
+  })
+
   test('a call with invalid arguments does not run', async () => {
     const { db, ws, seen } = await run([{ texto: '', chamadas: [{ ...create, invalid: true }] }])
     expect(db.tasks(ws.id)).toHaveLength(0)
@@ -131,5 +151,16 @@ describe('each provider says when the reply was cut', () => {
     const r = readResponses({ status: 'incomplete', output }, 'm')
     expect(r.cut).toBe(true)
     expect(r.replay).toBeUndefined()
+  })
+
+  test('Responses stopped for another reason is not called cut', () => {
+    const r = readResponses({ status: 'incomplete', incomplete_details: { reason: 'content_filter' } }, 'm')
+    expect(r.cut).toBeUndefined()
+    expect(r.stopped).toBe(true)
+  })
+
+  test('Chat Completions stopped by the content filter', async () => {
+    reply({ choices: [{ finish_reason: 'content_filter', message: { content: 'a' } }] })
+    expect((await openai('http://localhost:1/v1').responde(request)).stopped).toBe(true)
   })
 })

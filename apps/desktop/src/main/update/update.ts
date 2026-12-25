@@ -8,6 +8,9 @@ import { register } from '../computer/computer'
 import { config, save } from '../config/config'
 import { tr } from '../i18n'
 import { checkSignature } from '../security/appSignature'
+import { copyFolder } from '../server/copies'
+import { clearOrphans, data } from '../server/localServer'
+import { canRollBack, restoreSnapshot, takeSnapshot } from './databaseSnapshot'
 import { canSwap } from './swapFolder'
 import { checkSum } from './verify'
 import {
@@ -24,6 +27,7 @@ export const REPO = 'broto-chat/broto.chat'
 const platform = process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux'
 const mark = () => join(app.getPath('userData'), 'atualizacao.json')
 const draw = () => join(app.getPath('userData'), 'sorteio-de-atualizacao.json')
+const beforeUpdate = () => join(app.getPath('userData'), 'database-before-update')
 
 function installationNumber() {
   try {
@@ -249,7 +253,12 @@ export async function instala(l: Release, onChange: () => void = () => {}) {
   app.exit(0)
 }
 
-export function confereAoAbrir() {
+function forgetUpdate() {
+  rmSync(mark(), { force: true })
+  rmSync(beforeUpdate(), { recursive: true, force: true })
+}
+
+export async function confereAoAbrir() {
   if (!existsSync(mark())) return
   const m = JSON.parse(readFileSync(mark(), 'utf8')) as {
     de: string
@@ -257,14 +266,32 @@ export function confereAoAbrir() {
     aqui: string
     anterior: string
     tentativas: number
+    database?: string
   }
   if (app.getVersion() !== m.para) {
-    rmSync(mark(), { force: true })
+    forgetUpdate()
     return
+  }
+  if (m.tentativas === 0) {
+    try {
+      await clearOrphans()
+      if (takeSnapshot(data, beforeUpdate())) m.database = beforeUpdate()
+    } catch (e) {
+      register({ tipo: 'erro', texto: tr('update.log.snapshotFailed', { erro: (e as Error).message }) })
+    }
   }
   m.tentativas++
   writeFileSync(mark(), JSON.stringify(m))
   if (m.tentativas <= 2 || !existsSync(m.anterior) || process.platform === 'win32') return
+  if (!canRollBack(data, m.database)) {
+    register({ tipo: 'erro', texto: tr('update.log.noRollback', { para: m.para }) })
+    return
+  }
+  if (m.database) {
+    await clearOrphans()
+    const stamp = new Date().toISOString().replaceAll(':', '-')
+    restoreSnapshot(data, m.database, join(copyFolder(), `antes-de-voltar-${stamp}.db`))
+  }
   register({ tipo: 'atualizacao', texto: tr('update.log.rollback', { para: m.para, de: m.de }) })
   const a = config().atualizacao
   save({
@@ -279,7 +306,7 @@ export function confereAoAbrir() {
   rmSync(broken, { recursive: true, force: true })
   renameSync(m.aqui, broken)
   renameSync(m.anterior, m.aqui)
-  rmSync(mark(), { force: true })
+  forgetUpdate()
   app.relaunch({
     execPath:
       process.platform === 'darwin' ? join(m.aqui, 'Contents', 'MacOS', 'broto.chat') : process.execPath,
@@ -291,7 +318,7 @@ export function confirma() {
   if (!existsSync(mark())) return
   const m = JSON.parse(readFileSync(mark(), 'utf8')) as { para: string; anterior: string }
   if (app.getVersion() !== m.para) return
-  rmSync(mark(), { force: true })
+  forgetUpdate()
   rmSync(m.anterior, { recursive: true, force: true })
   register({ tipo: 'atualizacao', texto: tr('update.log.updated', { para: m.para }) })
 }

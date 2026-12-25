@@ -5081,6 +5081,12 @@ details[open]::details-content {
   margin-bottom: 6px;
   font-size: 12px;
 }
+.escopo-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
 .escopo-rotulo {
   color: var(--texto-fraco);
 }

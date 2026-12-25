@@ -185,12 +185,20 @@ export function ScopeRow({
   return (
     <>
       <fieldset ref={row} className="escopo-fileira" aria-label={t('chat.scope.title')} onKeyDown={arrows}>
-        {can.shown.length > 0 && <span className="escopo-rotulo">{t('chat.scope.can')}</span>}
-        {can.shown.map((x) => chip(x, true))}
-        {more(can.hidden)}
-        {cannot.shown.length > 0 && <span className="escopo-rotulo">{t('chat.scope.cannot')}</span>}
-        {cannot.shown.map((x) => chip(x, false))}
-        {more(cannot.hidden)}
+        {can.shown.length > 0 && (
+          <span className="escopo-grupo">
+            <span className="escopo-rotulo">{t('chat.scope.can')}</span>
+            {can.shown.map((x) => chip(x, true))}
+            {more(can.hidden)}
+          </span>
+        )}
+        {cannot.shown.length > 0 && (
+          <span className="escopo-grupo">
+            <span className="escopo-rotulo">{t('chat.scope.cannot')}</span>
+            {cannot.shown.map((x) => chip(x, false))}
+            {more(cannot.hidden)}
+          </span>
+        )}
         {apps && <span className="escopo-rotulo">{t('chat.scope.appsOutside')}</span>}
         <button
           type="button"

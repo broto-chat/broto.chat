@@ -87,6 +87,20 @@ test('only who changes the team settings grants management access to an agent', 
   expect((await ana('PATCH', mine, { acessos: {} })).status).toBe(200)
 })
 
+test('a change through the API with the old group names restricts the agent', async () => {
+  const noa = browser()
+  const ws: string = (
+    await noa('POST', '/api/account/signup', { nome: 'Noa', email: 'noa@access.com', senha: '12345678' })
+  ).dados.workspaces[0].id
+  const base = `/api/w/${ws}/agents`
+  const fields = { nome: 'Lis', funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
+  const created = await noa('POST', base, { ...fields, acessos: { commands: 'write', files: 'write' } })
+  const path = `${base}/${created.dados.agente.id}`
+  const changed = await noa('PATCH', path, { acessos: { comandos: 'none', arquivos: 'none' } })
+  expect(changed.status).toBe(200)
+  expect(database.agent(created.dados.agente.id)?.acessos).toMatchObject({ commands: 'none', files: 'none' })
+})
+
 test('the prompt of an agent with management access only changes with the team settings', async () => {
   const eva = browser()
   const leo = browser()

@@ -230,6 +230,24 @@ describe('right hand', () => {
     expect(db.agent(a.id)?.provedor).toBe('ollama')
   })
 
+  test('a change pending with the old group names still restricts the agent', () => {
+    const { db, w, dona, teo } = scene(script([]))
+    db.updateAgent(teo.id, { acessos: { commands: 'write', files: 'write', web: 'read' } })
+    const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+    applyItem(
+      db,
+      ws,
+      {
+        tipo: 'alterar_agente',
+        agenteId: teo.id,
+        dados: { acessos: { comandos: 'none', arquivos: 'none' } },
+      },
+      { tipo: 'person', id: dona.id, emNomeDe: dona.id },
+      () => {},
+    )
+    expect(db.agent(teo.id)?.acessos).toMatchObject({ commands: 'none', files: 'none', web: 'read' })
+  })
+
   test('propor_time builds department and agents in a single proposal; applying puts each in the new department', async () => {
     const provider = script([call('propor_time', { modelo: 'marketing' }), speech('ok')])
     const { db, w, dona, pede, motor } = scene(provider)

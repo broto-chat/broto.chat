@@ -15,4 +15,14 @@ export interface Watcher {
   expiraEm: number
   criadoEm: number
   disparouEm: number | null
+  stoppedAt?: number
+}
+
+export interface StoppedWatcher {
+  id: Id
+  agenteId: Id
+  tipo: Watcher['tipo']
+  motivo: string
+  nome: string
+  stoppedAt: number
 }

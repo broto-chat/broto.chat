@@ -147,6 +147,7 @@ export abstract class RoutineEngine extends WatcherEngine {
     this.batimento = setInterval(() => this.hit(), Math.max(1000, Math.floor(this.leaseMs / 3)))
     this.relogio = setInterval(() => {
       if (this.trava) return
+      this.stopDeparted()
       this.verifyRoutines()
       this.verifyDeadlines()
       this.verifyWatchers().catch((error) =>

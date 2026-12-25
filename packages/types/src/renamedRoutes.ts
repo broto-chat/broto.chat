@@ -9,6 +9,7 @@ const ofWorkspace: RoutePair[] = [
   ['/calendar/google/connect', '/agenda/google/ligar'],
   ['/scheduled', '/agendadas'],
   ['/scheduled/:id', '/agendadas/:id'],
+  ['/scheduled/:id/restore', '/agendadas/:id/restaurar'],
   ['/scheduled/:id/retry', '/agendadas/:id/tentar-de-novo'],
   ['/agents', '/agentes'],
   ['/agents/:id', '/agentes/:id'],

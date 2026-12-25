@@ -82,6 +82,10 @@ export class Conversations extends BaseDatabase {
     ).map((l) => s(l.ref_id))
   }
 
+  participates(conversationId: Id, personId: Id): boolean {
+    return this.participants(conversationId).some((p) => p.tipo === 'person' && p.id === personId)
+  }
+
   participants(conversationId: Id): Participant[] {
     return this.all('SELECT type, ref_id FROM participants WHERE conversation_id = ?', conversationId).map(
       (l) => ({

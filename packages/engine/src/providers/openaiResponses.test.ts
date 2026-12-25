@@ -145,6 +145,8 @@ describe('official OpenAI account (Responses API)', () => {
     ['gpt-5', 'gpt-6.2-sol'],
     ['gpt-5-mini', 'gpt-6.1-terra'],
     ['gpt-5-2025-08-07', 'gpt-6.2-sol'],
+    ['gpt-5-nano', 'gpt-6-luna'],
+    ['gpt-5-pro', 'gpt-6.2-sol'],
   ])('%s was shut down: the error names %s and nothing is sent', async (old, replacement) => {
     await expect(official(network()).responde({ ...request, modelo: old })).rejects.toThrow(replacement)
     expect(sent.length).toBe(0)

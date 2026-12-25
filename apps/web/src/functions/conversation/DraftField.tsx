@@ -1,4 +1,4 @@
-import { type ComponentProps, useId, useRef, useState } from 'react'
+import { type ComponentProps, type Ref, useId, useImperativeHandle, useRef, useState } from 'react'
 import { drafts } from '../../client/deviceDraft'
 import { type ChaveRascunho, keyOf, WAIT_MS, wasWhen } from '../../client/draft'
 import { useT } from '../../common/i18n'
@@ -8,7 +8,12 @@ import { useEvent } from '../../hooks/event'
 import { useAfter } from '../../hooks/teamPackage'
 import { MessageField } from './MessageField'
 
+export interface FieldHandle {
+  receive: (conversaId: string, threadId: string | null, text: string) => boolean
+}
+
 type Props = ComponentProps<typeof MessageField> & {
+  ref?: Ref<FieldHandle>
   chave: ChaveRascunho
   anuncia: (text: string) => void
 }
@@ -20,7 +25,7 @@ function putInField(el: HTMLTextAreaElement, text: string) {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-export function DraftField({ chave, anuncia, envia, ...resto }: Props) {
+export function DraftField({ chave, anuncia, envia, ref, ...resto }: Props) {
   const { t } = useT()
   const k = keyOf(chave)
   const inbox = useRef<HTMLDivElement>(null)
@@ -101,6 +106,24 @@ export function DraftField({ chave, anuncia, envia, ...resto }: Props) {
   }
   useEvent(inbox, 'input', listen)
   useEvent(inbox, 'focusout', listen)
+
+  useImperativeHandle(ref, () => ({
+    receive: (conversaId, threadId, text) => {
+      const target = { ...current.current, conversa: conversaId, thread: threadId }
+      if (keyOf(target) !== keyOf(current.current)) {
+        if (drafts.abre(target)) return false
+        drafts.guarda(target, text)
+        return true
+      }
+      const el = field()
+      if (!el || el.value.trim()) return false
+      putInField(el, text)
+      setDeleted(null)
+      setLine(null)
+      el.focus()
+      return true
+    },
+  }))
 
   const schedule = resto.agenda
   const scheduled = schedule

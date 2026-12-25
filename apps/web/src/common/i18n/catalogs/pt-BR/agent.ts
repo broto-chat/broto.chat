@@ -134,6 +134,7 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.routines.new': 'Nova rotina',
   'agent.routines.empty': 'Rotinas fazem {name} trabalhar sozinho, num horário.',
   'agent.routines.next': 'próxima {when}',
+  'agent.routines.stopped': 'Parada',
   'agent.routines.run': 'Rodar agora',
   'agent.overview.state.queued': 'na fila',
   'agent.overview.state.waiting': 'esperando você',

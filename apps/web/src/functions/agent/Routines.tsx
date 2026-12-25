@@ -109,10 +109,14 @@ export function AgentRoutines({
                     {t('work.routines.trust.badge')}
                   </Label>
                 )}
-                {!readOnly && (
-                  <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
-                    {t('agent.routines.run')}
-                  </button>
+                {r.stoppedAt && !r.ativa ? (
+                  <Label papel="neutro">{t('agent.routines.stopped')}</Label>
+                ) : (
+                  !readOnly && (
+                    <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
+                      {t('agent.routines.run')}
+                    </button>
+                  )
                 )}
               </div>
             ))}

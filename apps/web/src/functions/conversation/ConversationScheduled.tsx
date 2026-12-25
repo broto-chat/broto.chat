@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { type RefObject, useState } from 'react'
 import { api, type Scheduled } from '../../client/api'
 import { currentLanguage, t, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Icon } from '../../primitives/Icon'
+import { noticesNotify, notifyError } from '../../primitives/Notices'
+import { cancelScheduled } from './cancelScheduled'
+import type { FieldHandle } from './DraftField'
 
 const whenExit = (ts: number) => {
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -28,10 +31,12 @@ export function ConversationScheduled({
   ws,
   conversaId,
   threadId,
+  field,
 }: {
   ws: string
   conversaId: string
   threadId: string | null
+  field: RefObject<FieldHandle | null>
 }) {
   const { t } = useT()
   const [list, setList] = useState<Scheduled[]>([])
@@ -52,6 +57,15 @@ export function ConversationScheduled({
       a.threadId === threadId &&
       (a.estado === 'scheduled' || (a.estado === 'failed' && Date.now() - a.quando < 86_400_000)),
   )
+  const cancel = (a: Scheduled) =>
+    cancelScheduled({
+      cancel: () => api.cancelaAgendada(ws, a.id),
+      restore: () => api.restauraAgendada(ws, a.id),
+      receive: () => field.current?.receive(conversaId, threadId, a.texto) ?? false,
+      returned: () => noticesNotify(t('chat.scheduled.returned')),
+      offerUndo: (desfazer) => noticesNotify(t('chat.scheduled.canceled'), { desfazer }),
+      failed: notifyError,
+    })
   if (!fromHere.length) return null
   return (
     <ul className="agendadas" aria-label={t('chat.scheduled.label')}>
@@ -80,9 +94,7 @@ export function ConversationScheduled({
           <button
             type="button"
             className="botao botao-fantasma botao-p agendada-acao"
-            onClick={() => {
-              api.cancelaAgendada(ws, a.id).catch(() => {})
-            }}
+            onClick={() => cancel(a)}
           >
             {t('chat.scheduled.cancel')}
           </button>

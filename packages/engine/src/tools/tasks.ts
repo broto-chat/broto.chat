@@ -86,7 +86,7 @@ export const tasksTools: Tool[] = [
     titulo: (a) => `Create task "${text(a.titulo).slice(0, 60)}"`,
     async executa(ctx, a) {
       const target = a.agente ? ctx.db.agentByName(ctx.agente.workspaceId, text(a.agente)) : null
-      const key = onceKey('task', target?.id ?? '', text(a.titulo))
+      const key = onceKey('task', target?.id ?? '', text(a.titulo), text(a.descricao))
       const before = ctx.db.runDone(ctx.execucao.id, key)
       const same = before ? ctx.db.task(before) : null
       if (same) return `Task #${same.numero} was already created in this run; nothing new was created.`

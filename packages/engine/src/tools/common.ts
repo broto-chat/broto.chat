@@ -439,7 +439,10 @@ export async function photo(ctx: Context, text: string): Promise<Output> {
       await inPage(ctx, { acao: 'ler' })
     } catch {
       e.vistoNaPagina = false
+      e.leituraCortada = false
     }
+    if (e.leituraCortada)
+      return `${text} I did not take the picture: the page is too large to check for vault values.`.trim()
     if (e.vistoNaPagina)
       return `${text} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
   }
@@ -530,7 +533,7 @@ export async function seenPage(ctx: Context, a: PageAction) {
   return r
 }
 
-const USED_SECRETS = new Map<Id, { valores: Set<string>; vistoNaPagina: boolean }>()
+const USED_SECRETS = new Map<Id, { valores: Set<string>; vistoNaPagina: boolean; leituraCortada: boolean }>()
 
 const MAX_AGENTS_WITH_SECRETS = 500
 
@@ -542,7 +545,7 @@ function rememberSecret(agentId: Id, value: string) {
       const first = USED_SECRETS.keys().next().value
       if (first) USED_SECRETS.delete(first)
     }
-    e = { valores: new Set(), vistoNaPagina: false }
+    e = { valores: new Set(), vistoNaPagina: false, leituraCortada: false }
     USED_SECRETS.set(agentId, e)
   }
   e.valores.add(value)
@@ -555,12 +558,14 @@ export function hideSecrets(agentId: Id, t: string) {
 }
 
 function hidePage(agentId: Id, r: PageResponse): PageResponse {
+  const { naTela = [], naTelaCortada = false, ...p } = r.pagina
   const e = USED_SECRETS.get(agentId)
-  if (!e) return r
+  if (!e) return { ...r, pagina: p }
   const es = (t: string) => hideSecrets(agentId, t)
-  const p = r.pagina
-  const seen = es(JSON.stringify([r.feito, p])) !== JSON.stringify([r.feito, p])
+  const shown = [JSON.stringify([r.feito, p]), ...naTela]
+  const seen = shown.some((t) => es(t) !== t)
   e.vistoNaPagina = seen
+  e.leituraCortada = naTelaCortada
   return {
     ...r,
     feito: es(r.feito ?? ''),

@@ -28,7 +28,7 @@ function prepare(brain: 'claude-code' | 'codex', attempt: (call: Call, n: number
   const write = (name: string, run: (text: string) => Promise<string>): Tool => ({
     nome: name,
     grupo: 'app:con1',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: name,
     parametros: { type: 'object', properties: { text: { type: 'string' } } },
     risco: () => 'low',
@@ -79,7 +79,7 @@ function prepare(brain: 'claude-code' | 'codex', attempt: (call: Call, n: number
     instrucoes: '',
     provedor: brain,
     modelo: 'default',
-    acessos: { memoria: 'escrever' },
+    acessos: { memoria: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

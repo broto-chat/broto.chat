@@ -51,7 +51,7 @@ function scene(provider: Provider) {
     provedorDe: () => provider,
     juntaMs: 0,
   })
-  const fresh = (name: string, tasks: 'ler' | 'escrever' = 'ler') =>
+  const fresh = (name: string, tasks: 'read' | 'write' = 'read') =>
     db.createAgent(w.id, {
       nome: name,
       funcao: 'PM',
@@ -92,7 +92,7 @@ describe('ler o quadro de tarefas', () => {
       speech('conferi'),
     ])
     const { db, w, p, motor, agente, conversa, novo } = scene(provider)
-    const bruno = novo('Bruno', 'escrever')
+    const bruno = novo('Bruno', 'write')
     const t1 = db.createTask({
       workspaceId: w.id,
       titulo: 'Agente lê o quadro',
@@ -143,10 +143,10 @@ describe('ler o quadro de tarefas', () => {
     const prod = db.createDepartment(w.id, { nome: 'Produto', cor: 'green' })
     const bruno = novo('Bruno')
     db.updateAgent(bruno.id, { setorId: eng.id })
-    db.updateAgent(agente.id, { setorId: prod.id, acessos: { tarefas: 'escrever' } })
+    db.updateAgent(agente.id, { setorId: prod.id, acessos: { tarefas: 'write' } })
     db.createTask({ workspaceId: w.id, titulo: 'Cofre', descricao: 'segredo do setor', agenteId: bruno.id })
     motor.enqueue(
-      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'ler' }),
+      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'read' }),
     )
     await motor.idle()
     const r = results(provider)

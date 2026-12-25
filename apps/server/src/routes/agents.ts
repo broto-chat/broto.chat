@@ -52,7 +52,7 @@ export function agentsRoutes({
     }
   }
 
-  const grantsManagement = (level: Access | undefined) => !!level && level !== 'nenhum'
+  const grantsManagement = (level: Access | undefined) => !!level && level !== 'none'
 
   w.post('/agents', async (c) => {
     const ws = c.get('workspace')

@@ -53,7 +53,7 @@ function scene(provider: Provider) {
     provedorDe: () => provider,
     juntaMs: 0,
   })
-  const fresh = (name: string, tasks: 'ler' | 'escrever' = 'escrever') =>
+  const fresh = (name: string, tasks: 'read' | 'write' = 'write') =>
     db.createAgent(w.id, {
       nome: name,
       funcao: 'PM',
@@ -116,7 +116,7 @@ describe('a PM move o quadro', () => {
   test('with read-only tasks, there is no mover_tarefa', async () => {
     const provider = script([speech('ok')])
     const { db, w, p, motor, novo } = scene(provider)
-    const reader = novo('Lodi', 'ler')
+    const reader = novo('Lodi', 'read')
     const c = motor.direct(w.id, p.id, reader)
     motor.enqueue(db.createRun({ workspaceId: w.id, agenteId: reader.id, conversaId: c.id, pedido: 'oi' }))
     await motor.idle()

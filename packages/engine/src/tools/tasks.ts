@@ -76,7 +76,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'criar_tarefa',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Creates a task on the team board, optionally for an agent by name.',
     parametros: obj(
       { titulo: str('short title'), descricao: str('details'), agente: str('agent name, optional') },
@@ -105,7 +105,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'comentar_tarefa',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Leaves a comment on a board task (by number), for whoever follows it.',
     parametros: obj({ numero: { type: 'number', description: 'task number' }, texto: str('the comment') }, [
       'numero',
@@ -128,7 +128,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'ver_quadro',
     grupo: 'tarefas',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Lists the tasks on the team board: number, state, title, owner, priority, due date and plan. Filter by state, by owner or by words. ' +
       'Use it before saying who handles what, before distributing work or before starting something that may already have an owner.',
@@ -147,15 +147,9 @@ export const tasksTools: Tool[] = [
       if (state && !TASK_STATES[state]) throw new Error('estado is todo, doing, review or done')
       const owner = text(a.dono).trim().toLowerCase()
       const search = text(a.busca).trim().toLowerCase()
-      const withoutOwner = [
-        'nobody',
-        'none',
-        'no owner',
-        'ninguém',
-        'ninguem',
-        'sem dono',
-        'nenhum',
-      ].includes(owner)
+      const withoutOwner = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'none'].includes(
+        owner,
+      )
       const all = boardOf(ctx, a.arquivadas === true)
       const list = all
         .filter((t) => !state || t.estado === state)
@@ -191,7 +185,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'ler_tarefa',
     grupo: 'tarefas',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
     parametros: obj({ numero: { type: 'number', description: 'task number' } }, ['numero']),
@@ -243,7 +237,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'mover_tarefa',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Changes a board task by number: the state (todo, doing, review, done), the owner (agent name, or "nobody"), the priority (low, normal, high) ' +
@@ -316,7 +310,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'planejar',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'On a long task, writes the plan: small, verifiable items, in order. It is saved on the task, and the next session resumes from it. ' +
@@ -357,7 +351,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'marcar_item',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Marks a plan item as done. Only mark it after checking that it really works (ran, opened, the test passed), and say how you checked.',
@@ -392,7 +386,7 @@ export const tasksTools: Tool[] = [
   {
     nome: 'anexar_prova',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Attaches to the task a proof that it works, for the review to look at before the code. Send one of three: ' +

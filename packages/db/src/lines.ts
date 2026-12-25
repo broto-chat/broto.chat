@@ -23,6 +23,7 @@ import {
   type Delivery,
   type Department,
   type Effect,
+  englishAccesses,
   englishChangeData,
   englishItem,
   englishPart,
@@ -167,7 +168,7 @@ export const toAgent = (l: Line): Agent => ({
     const r = json<Agent['reserva']>(l.fallback, null)
     return r ? { ...r, modelo: englishText('agents.model', r.modelo) } : r
   })(),
-  acessos: { ...DEFAULT_ACCESSES, ...json(l.access, {}) },
+  acessos: { ...DEFAULT_ACCESSES, ...englishAccesses(json(l.access, {})) },
   sempreAprovado: json(l.always_approved, []),
   autonomia: policyOf(json(l.autonomy, null)),
   estado: s(l.state) as AgentState,
@@ -457,7 +458,7 @@ export const toConnectionUsage = (l: Line): ConnectionUsage => ({
   agenteId: s(l.agent_id),
   execucaoId: s(l.run_id),
   conversaId: l.conversation_id == null ? null : s(l.conversation_id),
-  nivel: s(l.level) === 'escrever' ? 'escrever' : 'ler',
+  nivel: englishText('connection_uses.level', s(l.level)) === 'write' ? 'write' : 'read',
   ok: n(l.ok) === 1,
   erro: l.error == null ? null : s(l.error),
   duracaoMs: n(l.duration_ms),

@@ -46,7 +46,7 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_listar',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     descricao: 'Lists the vault logins and keys you can use (names only; you never see the values).',
     parametros: obj({}),
     risco: () => 'low',
@@ -69,7 +69,7 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_digitar',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     actsOnScreen: true,
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
@@ -140,7 +140,7 @@ export const vaultTools: Tool[] = [
   {
     nome: 'banco_consultar',
     grupo: 'cofre',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Queries a Postgres database whose address (postgres://user:password@host:5432/database) is in the vault, without seeing the address. ' +
       'Read only: one statement at a time (SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW), in a READ ONLY transaction with a 15 s limit and up to 200 rows. ' +
@@ -177,7 +177,7 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_pedir',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     pedePessoa: true,
     descricao:
       'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of rodar_comando.',

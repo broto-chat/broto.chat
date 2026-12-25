@@ -40,7 +40,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'registrar_progresso',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Writes in the task diary what was done and what comes next. Do it before ending a session: the next one starts by reading this, without the rest of the conversation.',
@@ -65,7 +65,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'agendar_retorno',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Schedules a return: you go back to work on this subject in a few minutes, in this same conversation.',
     parametros: obj(
@@ -99,7 +99,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'voltar_quando',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Schedules you to return to this conversation when something happens, without checking in a loop. ' +
       '"page": checks a page from time to time and returns when a text appears, disappears or when it ' +
@@ -207,7 +207,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'ver_vigias',
     grupo: 'tarefas',
-    nivel: 'ler',
+    nivel: 'read',
     descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
     risco: () => 'low',
@@ -232,7 +232,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'cancelar_vigia',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
     parametros: obj({ id: str('the watch id') }, ['id']),
     risco: () => 'low',
@@ -248,7 +248,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'trabalhar_em_segundo_plano',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Hands a long job to yourself, in the background: investigating logs, building or fixing a project, ' +
       'reviewing a lot of things, anything beyond a few steps. The conversation stays free (you answer ' +
@@ -308,7 +308,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'ver_trabalhos',
     grupo: 'tarefas',
-    nivel: 'ler',
+    nivel: 'read',
     descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
     risco: () => 'low',
@@ -327,7 +327,7 @@ export const resultTools: Tool[] = [
   {
     nome: 'parar_trabalho',
     grupo: 'tarefas',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
     parametros: obj({ id: str('the job id') }, ['id']),
     risco: () => 'low',

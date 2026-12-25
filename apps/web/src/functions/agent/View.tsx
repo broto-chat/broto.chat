@@ -83,11 +83,9 @@ export function View({
     .filter((g) => g !== undefined)
   const withLevel = (level: string) =>
     tools.filter((g) => (agente.acessos[g.id] ?? g.padrao) === level).map((g) => g.nome.toLowerCase())
-  const write = withLevel('escrever')
-  const read = withLevel('ler')
-  const apps = Object.entries(agente.acessos).filter(
-    ([k, v]) => k.startsWith('app:') && v !== 'nenhum',
-  ).length
+  const write = withLevel('write')
+  const read = withLevel('read')
+  const apps = Object.entries(agente.acessos).filter(([k, v]) => k.startsWith('app:') && v !== 'none').length
   const access =
     [
       write.join(', '),

@@ -122,7 +122,7 @@ export function AgentPanel({
   if (!agent || !panel) return null
   const profile = (tab = '') => go(`/w/${ws}/a/${agent.id}${tab ? `/${tab}` : ''}`)
   const released = panel.grupos.filter(
-    (g) => effectiveAccess(agent, g.id, panel.workspace.ajustes.principalId) !== 'nenhum',
+    (g) => effectiveAccess(agent, g.id, panel.workspace.ajustes.principalId) !== 'none',
   ).length
   const machine = panel.maquinas.find((m) => m.id === agentMachine(agent, panel.workspace))
 

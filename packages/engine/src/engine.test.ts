@@ -43,7 +43,7 @@ function prepare(provider?: Provider, extra: Partial<ConstructorParameters<typeo
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -177,7 +177,7 @@ describe('motor', () => {
 
   test('without command access, the tool does not even appear', async () => {
     const { db, motor, pede, agente, w } = prepare()
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, comandos: 'nenhum' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, comandos: 'none' } })
     pede('rode `ls`')
     await motor.idle()
     expect(db.approvals(w.id)).toHaveLength(0)
@@ -201,7 +201,7 @@ describe('motor', () => {
       pede('oi')
       await motor.idle()
       expect(vistas.at(-1)).toContain('rodar_comando')
-      db.reduceConversation(conversa.id, agente.id, 'comandos', 'nenhum', p.id)
+      db.reduceConversation(conversa.id, agente.id, 'comandos', 'none', p.id)
       pede('rode `ls`')
       await motor.idle()
       expect(vistas.at(-1)).not.toContain('rodar_comando')
@@ -432,7 +432,7 @@ describe('cron', () => {
       },
     }
     const { db, agente, w, p, pede, motor } = prepare(spy)
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, wiki: 'nenhum' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, wiki: 'none' } })
     const rule = db.createPage({
       workspaceId: w.id,
       slug: 'commits',
@@ -447,7 +447,7 @@ describe('cron', () => {
     expect(system).toContain('Team rules')
     expect(system).toContain('Commit sem citar IA e no formato tipo(escopo).')
     expect(system).not.toContain('Cérebro do time')
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, wiki: 'escrever' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, wiki: 'write' } })
     const ctx = {
       db,
       agente: db.agent(agente.id) as never,
@@ -733,7 +733,7 @@ describe('communication between agents', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { comandos: 'escrever' },
+      acessos: { comandos: 'write' },
       responsavelId: x.p.id,
     })
 
@@ -1148,7 +1148,7 @@ describe('resilience', () => {
         }
       },
     })
-    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tarefas: 'escrever' } })
+    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tarefas: 'write' } })
     const e = x.db.createRun({
       workspaceId: x.w.id,
       agenteId: x.agente.id,

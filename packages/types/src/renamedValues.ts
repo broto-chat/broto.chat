@@ -1,4 +1,5 @@
 import type { ChangeTarget, ManagementItem } from './management'
+import type { Access } from './tools'
 export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
   'tasks.priority': { baixa: 'low', alta: 'high' },
@@ -155,6 +156,10 @@ export const RENAMED_VALUES = {
   'memories.source': { pessoa: 'person', agente: 'agent' },
   'members.role': { dono: 'owner', membro: 'member' },
   'invites.role': { dono: 'owner', membro: 'member' },
+  'connection_uses.level': { ler: 'read', escrever: 'write' },
+  'conversation_scope.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'conversation_scope.previous': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'agents.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
   'agents.model': { padrão: 'default' },
   'runs.model': { padrão: 'default' },
   'ai_accounts.model': { padrão: 'default' },
@@ -181,6 +186,13 @@ export const AGENT_VOCABULARY = {
 export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: string): string =>
   (AGENT_VOCABULARY[field] as Record<string, string>)[value] ?? value
 
+export const englishAccesses = (accesses: unknown): Record<string, Access> => {
+  if (!accesses || typeof accesses !== 'object' || Array.isArray(accesses)) return {}
+  return Object.fromEntries(
+    Object.entries(accesses).map(([group, level]) => [group, englishValue('agents.access', level) as Access]),
+  )
+}
+
 export const englishRole = (id: string) => englishText('members.role', id)
 
 export const englishText = (field: ValueField, value: string) => englishValue(field, value) as string
@@ -190,6 +202,7 @@ type Data = Record<string, unknown>
 const rename = (data: Data, fields: Record<string, ValueField>): Data => {
   const out = { ...data }
   for (const [key, field] of Object.entries(fields)) if (key in out) out[key] = englishValue(field, out[key])
+  if (out.acessos && typeof out.acessos === 'object') out.acessos = englishAccesses(out.acessos)
   return out
 }
 

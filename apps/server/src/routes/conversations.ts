@@ -182,7 +182,7 @@ export function conversationsRoutes({
       z.object({
         agenteId: z.string().min(1).max(80),
         grupo: z.string().min(1).max(40),
-        acesso: z.enum(['nenhum', 'ler', 'escrever']),
+        acesso: listAcceptingOld('agents.access', ['none', 'read', 'write']),
       }),
     )
     exigeNoCanal(c, conversation, 'gerenciar')

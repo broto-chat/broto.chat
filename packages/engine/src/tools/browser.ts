@@ -26,7 +26,7 @@ export const browserTools: Tool[] = [
   {
     nome: 'navegador_reiniciar',
     grupo: 'computador',
-    nivel: 'escrever',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
       'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
@@ -42,7 +42,7 @@ export const browserTools: Tool[] = [
   {
     nome: 'navegador_baixados',
     grupo: 'computador',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Lists what your browser downloaded (spreadsheets, PDFs, reports), newest first. After clicking download, wait a few seconds and check here.',
     parametros: obj({}),
@@ -71,7 +71,7 @@ export const browserTools: Tool[] = [
   {
     nome: 'entregar_baixado',
     grupo: 'computador',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Delivers in the conversation a file your browser downloaded (see the name in navegador_baixados). It becomes a card for the person to open and download, and it is also kept in your folder, in baixados/. Up to 10 MB.',
     parametros: obj(
@@ -117,7 +117,7 @@ export const browserTools: Tool[] = [
   {
     nome: 'pedir_ajuda_na_tela',
     grupo: 'computador',
-    nivel: 'ler',
+    nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',
     descricao:

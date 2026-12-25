@@ -192,7 +192,7 @@ export abstract class EngineRun extends RoutineEngine {
       kit.push({
         ...def,
         grupo: 'ferramentas',
-        nivel: 'ler',
+        nivel: 'read',
         categoria: 'conhecimento',
         risco: () => 'low',
         titulo: (a) => tr.t('roda.procurando', { consulta: String(a.consulta ?? '').slice(0, 60) }),
@@ -239,7 +239,7 @@ export abstract class EngineRun extends RoutineEngine {
       step(titleOf(f, c.argumentos, language), 'rodando', f.nome)
       this.state(ws.id, agent.id, 'working', titleOf(f, c.argumentos, language))
       const ef =
-        f.nivel === 'escrever' && f.nome !== 'chamar_agente'
+        f.nivel === 'write' && f.nome !== 'chamar_agente'
           ? db.startEffect({
               workspaceId: ws.id,
               execucaoId: e.id,

@@ -73,7 +73,7 @@ export type Output =
 
 export interface Tool extends ToolDefinition {
   grupo: string
-  nivel: 'ler' | 'escrever'
+  nivel: 'read' | 'write'
   risco: (args: Record<string, unknown>) => Risk
   titulo: (args: Record<string, unknown>, t: TCore) => string
   executa: (ctx: Context, args: Record<string, unknown>) => Promise<Output>

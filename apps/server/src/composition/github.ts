@@ -83,7 +83,7 @@ export function createGithub({ db, apps, motor, relogios, travaDeDisco, avisa, l
       autenticacao: 'github-app',
     })
     for (const a of db.agents(ws)) {
-      const fresh = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(connection.id)]: 'escrever' } })
+      const fresh = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(connection.id)]: 'write' } })
       if (fresh) avisa(ws, { tipo: 'agente', agente: fresh })
     }
     db.register({

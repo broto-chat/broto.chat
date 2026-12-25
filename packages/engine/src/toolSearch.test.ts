@@ -49,7 +49,7 @@ function fakeConnector(n = 60): Tool[] {
     return {
       nome: `git__${action}_${thing}`,
       grupo: 'app:con1',
-      nivel: action === 'listar' || action === 'buscar' ? 'ler' : 'escrever',
+      nivel: action === 'listar' || action === 'buscar' ? 'read' : 'write',
       descricao: `[Git] ${action} ${thing.replace('_', ' ')} no repositório. Recebe o dono, o nome do repositório e os campos da ${thing}.`,
       parametros: {
         type: 'object',
@@ -240,7 +240,7 @@ function prepare(
     instrucoes: '',
     provedor: provider,
     modelo: provider === 'anthropic' ? 'claude-sonnet-5-5' : 'demo',
-    acessos: { arquivos: 'escrever', memoria: 'escrever' },
+    acessos: { arquivos: 'write', memoria: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

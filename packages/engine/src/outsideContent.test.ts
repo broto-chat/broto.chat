@@ -262,7 +262,7 @@ describe('engine: every outside result goes in the envelope', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { arquivos: 'ler' },
+      acessos: { arquivos: 'read' },
       responsavelId: p.id,
     })
     const folder = agentFolder(dataDir, agent.id)

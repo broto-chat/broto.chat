@@ -88,6 +88,6 @@ export function appRoutine(app: string): AppRoutine | null {
 
 export function whoDoes(agents: Agent[], connection: Pick<Connection, 'id'>, mainId: string | null): Agent[] {
   return agents
-    .filter((a) => !a.arquivado && (a.acessos[appKey(connection.id)] ?? 'nenhum') !== 'nenhum')
+    .filter((a) => !a.arquivado && (a.acessos[appKey(connection.id)] ?? 'none') !== 'none')
     .sort((a, b) => Number(a.id === mainId) - Number(b.id === mainId))
 }

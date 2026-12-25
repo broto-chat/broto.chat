@@ -58,7 +58,7 @@ describe('visible scope of the Conversation (#294)', () => {
   test('shows the effective scope, with a reason on each cannot', async () => {
     const e = await scope()
     expect(e.restrito).toBe(false)
-    expect(web(e).acesso).toBe('ler')
+    expect(web(e).acesso).toBe('read')
     const commands = e.naoPode.find((x: { grupo: string }) => x.grupo === 'comandos')
     expect(commands.motivo).toBe('desligado-no-agente')
   })
@@ -66,7 +66,7 @@ describe('visible scope of the Conversation (#294)', () => {
   test('shows the same access the run has: no machine, no screen', async () => {
     const e = await scope()
     const screen = e.naoPode.find((x: { grupo: string }) => x.grupo === 'computador')
-    expect(screen?.acesso).toBe('nenhum')
+    expect(screen?.acesso).toBe('none')
     expect(screen?.motivo).toBe('sem-maquina')
   })
 
@@ -81,25 +81,25 @@ describe('visible scope of the Conversation (#294)', () => {
     const r = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
-      acesso: 'nenhum',
+      acesso: 'none',
     })
     expect(r.status).toBe(200)
     expect(web(r.dados.escopo)).toMatchObject({
-      acesso: 'nenhum',
+      acesso: 'none',
       motivo: 'tirado-na-conversa',
-      doAgente: 'ler',
+      doAgente: 'read',
     })
     expect(r.dados.desfazerAte).toBeGreaterThan(Date.now())
     // o agente fora desta conversa continua igual
     const a = (await request('GET', `/api/w/${ws}`)).dados.agentes.find((x: { id: string }) => x.id === seiva)
-    expect(a.acessos.web ?? 'ler').toBe('ler')
+    expect(a.acessos.web ?? 'read').toBe('read')
     const trace = JSON.stringify((await request('GET', `/api/w/${ws}/audit`)).dados)
     expect(trace).toContain('conversa.escopo.reduzido')
     // ampliar por esta rota é recusado
     const amplia = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
-      acesso: 'ler',
+      acesso: 'read',
     })
     expect(amplia.status).toBe(400)
   })
@@ -110,7 +110,7 @@ describe('visible scope of the Conversation (#294)', () => {
       grupo: 'web',
     })
     expect(d.status).toBe(200)
-    expect(web(d.dados.escopo).acesso).toBe('ler')
+    expect(web(d.dados.escopo).acesso).toBe('read')
     const other = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
       agenteId: seiva,
       grupo: 'web',
@@ -122,7 +122,7 @@ describe('visible scope of the Conversation (#294)', () => {
     await request('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'web',
-      acesso: 'nenhum',
+      acesso: 'none',
     })
     setSystemTime(new Date(Date.now() + 11_000))
     const d = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/undo`, {
@@ -131,20 +131,20 @@ describe('visible scope of the Conversation (#294)', () => {
     })
     setSystemTime()
     expect(d.status).toBe(409)
-    expect(web(await scope()).acesso).toBe('nenhum')
+    expect(web(await scope()).acesso).toBe('none')
   })
 
   test('outside agent and unknown group are refused', async () => {
     const outside = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: 'x-fora',
       grupo: 'web',
-      acesso: 'nenhum',
+      acesso: 'none',
     })
     expect(outside.status).toBe(404)
     const group = await request('POST', `/api/w/${ws}/conversations/${dm}/scope/reduce`, {
       agenteId: seiva,
       grupo: 'nada',
-      acesso: 'nenhum',
+      acesso: 'none',
     })
     expect(group.status).toBe(400)
     expect((await request('GET', `/api/w/${ws}/conversations/${dm}/scope?agente=x-fora`)).status).toBe(404)

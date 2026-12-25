@@ -169,7 +169,7 @@ const BY_GROUP: Record<string, ActionCategory> = {
   vault: 'segredos',
   conversations: 'agentes',
   habilidades: 'conhecimento',
-  gestao: 'gestao',
+  management: 'gestao',
 }
 
 export function categoryOf(f: { nome: string; grupo?: string; doApp?: boolean }): ActionCategory {

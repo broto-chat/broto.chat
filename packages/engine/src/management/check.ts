@@ -51,7 +51,7 @@ export function teachesManager(db: Db, ws: Workspace, agentId: Id | null): boole
   const mainId = ws.ajustes.principalId ?? null
   const agent = agentId ? db.agent(agentId) : null
   const readers = agentId ? (agent ? [agent] : []) : db.agents(ws.id)
-  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'none')
+  return readers.some((a) => effectiveAccess(a, 'management', mainId) !== 'none')
 }
 
 export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id | null): boolean {
@@ -106,7 +106,7 @@ export function checkItem(db: Db, ws: Workspace, item: ManagementItem, personId:
   const demand = [...itemPermissions(item)]
   const target = item.tipo === 'alterar_agente' ? db.agent(item.agenteId) : null
   if (
-    ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.gestao) ||
+    ((item.tipo === 'criar_agente' || item.tipo === 'alterar_agente') && item.dados.acessos?.management) ||
     (item.tipo === 'alterar_agente' &&
       target &&
       editsManagerPrompt(target, item.dados, ws.ajustes.principalId ?? null)) ||

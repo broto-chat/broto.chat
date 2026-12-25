@@ -20,7 +20,7 @@ test('what was removed in the conversation is never hidden behind the counter', 
   const { shown, hidden } = chipsOf(
     [
       item('commands', 'desligado-no-agente'),
-      item('gestao', 'desligado-no-agente'),
+      item('management', 'desligado-no-agente'),
       item('vault', 'tirado-na-conversa'),
     ],
     2,

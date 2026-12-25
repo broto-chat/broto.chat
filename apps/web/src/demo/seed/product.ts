@@ -216,7 +216,7 @@ export function seedProduct({
       3 * HOUR - MIN,
       {
         partes: [
-          passos(3 * HOUR, 'Checked how Max is doing (ver_agente)', "Changed Max's autonomy"),
+          passos(3 * HOUR, 'Checked how Max is doing (view_agent)', "Changed Max's autonomy"),
           {
             tipo: 'change',
             titulo: "Max's autonomy",

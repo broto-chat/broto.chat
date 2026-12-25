@@ -220,8 +220,8 @@ export const access: Record<keyof typeof en, string> = {
   'access.tools.wiki.desc': 'Ler e escrever as páginas que todo o time consulta',
   'access.tools.conversations.name': 'Conversas',
   'access.tools.conversations.desc': 'Escrever em canais e chamar outros agentes',
-  'access.tools.gestao.name': 'Gestão do time',
-  'access.tools.gestao.desc':
+  'access.tools.management.name': 'Gestão do time',
+  'access.tools.management.desc':
     'Ler: ver todos os agentes, ajustes e o histórico. Escrever: criar e mudar agentes, ajustes e rotinas, sempre com o limite de quem pediu',
   'voice.local.parakeet-tdt-v3.desc':
     '25 línguas europeias, português incluído. O mais rápido e o mais preciso daqui.',

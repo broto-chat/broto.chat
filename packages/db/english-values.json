@@ -961,7 +961,7 @@
       }
     },
     "tools-management": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "ver_time": "view_team",

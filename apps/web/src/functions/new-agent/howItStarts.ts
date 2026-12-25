@@ -11,7 +11,7 @@ const PHRASES: Record<string, { read?: Key; write: Key }> = {
   vault: { read: 'newAgent.can.vault.read', write: 'newAgent.can.vault.write' },
   wiki: { read: 'newAgent.can.wiki.read', write: 'newAgent.can.wiki.write' },
   conversations: { read: 'newAgent.can.conversations.read', write: 'newAgent.can.conversations.write' },
-  gestao: { read: 'newAgent.can.management.read', write: 'newAgent.can.management.write' },
+  management: { read: 'newAgent.can.management.read', write: 'newAgent.can.management.write' },
 }
 
 export interface AccessGroup {

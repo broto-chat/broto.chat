@@ -61,7 +61,7 @@ describe('team language', () => {
   test('the first message points to the settings menu by its real name', async () => {
     const pt = await team('pt-BR', 'menu-pt@example.com')
     const en = await team('en', 'menu-en@example.com')
-    expect(pt.welcome).toContain('Configurações › IA e uso')
+    expect(pt.welcome).toContain('Ajustes › IA e uso')
     expect(en.welcome).toContain('Settings › AI and usage')
     expect(pt.welcome + en.welcome).not.toMatch(/› (Providers|Provedores)/)
   })

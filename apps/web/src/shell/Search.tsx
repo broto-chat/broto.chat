@@ -12,6 +12,7 @@ import { Broto } from '../primitives/Broto'
 import { when } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
 import { byName, searchFilters, snippetPieces } from './filterSearch'
+import { matchPages, SEARCH_PAGES } from './searchPages'
 
 const GROUPS: Record<string, Key> = {
   pedir: 'shell.search.group.ask',
@@ -20,34 +21,6 @@ const GROUPS: Record<string, Key> = {
   irPara: 'shell.search.group.goTo',
   biblioteca: 'shell.search.group.files',
 }
-
-const PAGES: [Key, string, string, Key][] = [
-  ['shell.search.page.home', '', 'inicio', 'shell.search.kind.page'],
-  ['shell.search.page.agents', '/agentes', 'bot', 'shell.search.kind.page'],
-  ['shell.search.page.tasks', '/trabalho/tarefas', 'trabalho', 'shell.search.kind.page'],
-  ['shell.search.page.routines', '/trabalho/rotinas', 'relogio', 'shell.search.kind.page'],
-  ['shell.search.page.files', '/biblioteca', 'arquivo', 'shell.search.kind.page'],
-  ['shell.search.page.skills', '/biblioteca/habilidades', 'raio', 'shell.search.kind.page'],
-  ['shell.search.page.brain', '/biblioteca/wiki', 'wiki', 'shell.search.kind.page'],
-  ['shell.search.page.newAgent', '/novo', 'mais', 'shell.search.kind.action'],
-  ['shell.search.page.connectApp', '/ajustes/apps', 'tomada', 'shell.search.kind.action'],
-  ['shell.search.page.invite', '/ajustes/pessoas', 'pessoas', 'shell.search.kind.action'],
-  ['shell.search.page.settings', '/ajustes', 'ajustes', 'shell.search.kind.settings'],
-  ['shell.search.page.account', '/ajustes/conta', 'usuario', 'shell.search.kind.settings'],
-  ['shell.search.page.notifications', '/ajustes/notificacoes', 'sino', 'shell.search.kind.settings'],
-  ['shell.search.page.ai', '/ajustes/ia', 'ia', 'shell.search.kind.settings'],
-  ['shell.search.page.apps', '/ajustes/apps', 'tomada', 'shell.search.kind.settings'],
-  ['shell.search.page.machines', '/ajustes/maquinas', 'computador', 'shell.search.kind.settings'],
-  ['shell.search.page.vault', '/ajustes/cofre', 'cadeado', 'shell.search.kind.settings'],
-  ['shell.search.page.usage', '/ajustes/ia/uso', 'grafico', 'shell.search.kind.settings'],
-  ['shell.search.page.people', '/ajustes/pessoas', 'pessoas', 'shell.search.kind.settings'],
-  ['shell.search.page.audit', '/ajustes/auditoria', 'historico', 'shell.search.kind.settings'],
-  ['shell.search.page.overview', '/ajustes/inicio', 'inicio', 'shell.search.kind.settings'],
-  ['shell.search.page.identity', '/ajustes/workspace', 'grade', 'shell.search.kind.settings'],
-  ['shell.search.page.agentDefaults', '/ajustes/comportamento', 'bot', 'shell.search.kind.settings'],
-  ['shell.search.page.data', '/ajustes/workspace', 'download', 'shell.search.kind.settings'],
-  ['shell.search.page.where', '/ajustes/onde', 'globo', 'shell.search.kind.settings'],
-]
 
 export function Search({ fecha }: { fecha: () => void }) {
   const { t } = useT()
@@ -211,18 +184,19 @@ export function Search({ fecha }: { fecha: () => void }) {
         faz: () => go(`/w/${ws}/biblioteca/wiki/${p.id}`),
       })
     }
-    for (const [nameKey, c, i, subKey] of PAGES) {
-      const n = t(nameKey)
-      if (term && !n.toLowerCase().includes(term)) continue
-      const perm = SECTION_PERMISSION[c.replace(/^\/ajustes\//, '')]
-      if (perm && !panel?.permissoes.includes(perm)) continue
+    const allowed = SEARCH_PAGES.filter(({ route }) => {
+      const perm = SECTION_PERMISSION[route.replace(/^\/ajustes\//, '')]
+      return !perm || panel.permissoes.includes(perm)
+    })
+    const goTo = matchPages(allowed, term, t)
+    for (const { name, route, icon, kind } of goTo.pages) {
       r.push({
-        chave: c || 'inicio',
+        chave: route || 'inicio',
         grupo: 'irPara',
-        rotulo: n,
-        sub: t(subKey),
-        icone: <Icon nome={i} tamanho={18} />,
-        faz: () => go(`/w/${ws}${c}`),
+        rotulo: t(name),
+        sub: t(kind),
+        icone: <Icon nome={icon} tamanho={18} />,
+        faz: () => go(`/w/${ws}${route}`),
       })
     }
     for (const m of findings) {
@@ -274,7 +248,9 @@ export function Search({ fecha }: { fecha: () => void }) {
         ? { mensagens: 20 }
         : { pedir: 2, conversas: 6, mensagens: 8, biblioteca: 5, irPara: 6 }
       : { conversas: 6, irPara: 7 }
-    const order = ['pedir', 'conversas', 'biblioteca', 'mensagens', 'irPara']
+    const order = goTo.direct
+      ? ['irPara', 'pedir', 'conversas', 'biblioteca', 'mensagens']
+      : ['pedir', 'conversas', 'biblioteca', 'mensagens', 'irPara']
     return order.flatMap((g) => r.filter((x) => x.grupo === g).slice(0, limit[g] ?? 0))
   }, [panel, q, ws, wiki, files, findings, withFilter, t])
 

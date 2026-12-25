@@ -2,12 +2,12 @@ import type { trabalho as en } from '../en/work'
 
 export const work: Record<keyof typeof en, string> = {
   'inbox.error.credit':
-    'O crédito da conta de IA acabou. Adicione crédito ou troque a conta em Configurações › Contas de IA.',
+    'O crédito da conta de IA acabou. Adicione crédito ou troque a conta em Ajustes › IA e uso.',
   'inbox.error.limit': 'O limite de uso da conta de IA acabou. Espere um pouco ou troque a conta.',
   'inbox.error.login':
-    'A conta de IA está desconectada ou o login venceu. Entre de novo em Configurações › Contas de IA.',
+    'A conta de IA está desconectada ou o login venceu. Entre de novo em Ajustes › IA e uso.',
   'inbox.error.failed':
-    'A conta de IA falhou. Tente de novo; se repetir, o motivo está em Configurações › Workspace › Relatório de erros.',
+    'A conta de IA falhou. Tente de novo; se repetir, o motivo está em Ajustes › Workspace › Relatório de erros.',
   'inbox.noVerifier.noCandidate':
     'Ninguém do time pode verificar: falta um agente com terminal e GitHub que não tenha escrito o PR. Escolha quem verifica ou dê acesso a alguém.',
   'inbox.noVerifier.exhausted':

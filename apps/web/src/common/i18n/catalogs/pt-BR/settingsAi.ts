@@ -154,7 +154,7 @@ export const settingsAi: Record<keyof typeof en, string> = {
     'Usa o endereço de voz do cofre, se houver, ou a conta OpenAI ou Groq que o time já pôs.',
   'settings.voice.backToAuto': 'Voltar ao automático',
   'settings.voice.noAccounts':
-    'Nenhuma conta da OpenAI ou do Groq por aqui. Adicione uma em Contas de IA ou use uma chave nova.',
+    'Nenhuma conta da OpenAI ou do Groq por aqui. Adicione uma em Ajustes › IA e uso ou use uma chave nova.',
   'settings.voice.accountHint': 'A transcrição sai da conta escolhida, com a chave que ela já tem.',
   'settings.voice.account': 'Conta',
   'settings.voice.useAccount': 'Usar esta conta',

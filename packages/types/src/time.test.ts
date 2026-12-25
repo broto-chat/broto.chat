@@ -248,7 +248,7 @@ test('the reason for being left out comes in the screen language', () => {
     idioma: () => 'pt-BR',
   })
   try {
-    expect(outsideReasonText('teamExport.todo.connectApps')).toBe('conecte em Configurações, Apps')
+    expect(outsideReasonText('teamExport.todo.connectApps')).toBe('conecte em Ajustes, Apps')
     const r = readPackage({})
     expect(r.ok === false && r.erro).toBe('O arquivo não é um time exportado.')
   } finally {

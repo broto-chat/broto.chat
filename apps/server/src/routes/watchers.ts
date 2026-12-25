@@ -27,13 +27,13 @@ export function watchersRoutes({ w, cfg, db, motor, visao, permissoes, exige, ex
     if (!found) throw new RequestError(404, 'Not found.')
     return found
   }
-  const register = (c: Context, v: Watcher, tipo: string, resumo: string) =>
+  const register = (c: Context, v: Watcher, type: string, summary: string) =>
     db.register({
       workspaceId: v.workspaceId,
-      tipo,
+      tipo: type,
       atorTipo: 'person',
       atorId: c.get('pessoa').id,
-      resumo,
+      resumo: summary,
       dados: { vigiaId: v.id, agenteId: v.agenteId },
     })
 

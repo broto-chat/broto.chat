@@ -242,7 +242,7 @@ async function judge(
   return { ordem: order, vencedor: winner, motivo: r.texto.trim().slice(0, 1000) }
 }
 
-const adherencePct = (rounds: Round[], side: 'a' | 'b') => {
+const adherencePercent = (rounds: Round[], side: 'a' | 'b') => {
   const all = rounds.flatMap((r) => r[side].adesao)
   return all.length ? Math.round((all.filter((x) => x.ok).length / all.length) * 100) : 100
 }
@@ -297,6 +297,6 @@ export async function evaluate(o: EvaluationOptions): Promise<EvaluationResult> 
       B: list.filter((r) => r.vencedor === 'B').length,
       empate: list.filter((r) => r.vencedor === 'empate').length,
     },
-    adesao: { A: adherencePct(list, 'a'), B: adherencePct(list, 'b') },
+    adesao: { A: adherencePercent(list, 'a'), B: adherencePercent(list, 'b') },
   }
 }

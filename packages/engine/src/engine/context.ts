@@ -126,7 +126,7 @@ export abstract class ContextEngine extends BaseEngine {
         return providerWithAccounts(agent, this.o.contas, (c) => anthropic(c.chave), old, onUseAccount)
       }
       case 'openai': {
-        const idioma = this.timeLanguage(null, agent)
+        const language = this.timeLanguage(null, agent)
         const ofVault = this.o.chave(ws, 'OPENAI_BASE_URL')
         const base = ofVault ?? this.o.openaiBase ?? 'https://api.openai.com/v1'
         const ofRealVault = ofVault !== undefined && ofVault !== this.o.openaiBase ? ofVault : undefined
@@ -138,7 +138,7 @@ export abstract class ContextEngine extends BaseEngine {
           const withheld = ofRealVault === undefined && this.o.openaiKeyWithheld?.(ws)
           if (!k && (isFromOpenAi(base) || withheld))
             throw new AccountError('sem_conta', 'OpenAI', 'no OPENAI_API_KEY')
-          return openai(base, k, { idioma, ...(oldNetwork ? { rede: oldNetwork } : {}) })
+          return openai(base, k, { idioma: language, ...(oldNetwork ? { rede: oldNetwork } : {}) })
         }
         if (!this.o.contas) return old()
         return providerWithAccounts(
@@ -146,8 +146,11 @@ export abstract class ContextEngine extends BaseEngine {
           this.o.contas,
           (c) =>
             c.enderecoBase && this.o.redeContasIa
-              ? openai(c.enderecoBase, c.chave, { idioma, rede: this.o.redeContasIa(c.enderecoBase) })
-              : openai(c.enderecoBase ?? base, c.chave, { idioma }),
+              ? openai(c.enderecoBase, c.chave, {
+                  idioma: language,
+                  rede: this.o.redeContasIa(c.enderecoBase),
+                })
+              : openai(c.enderecoBase ?? base, c.chave, { idioma: language }),
           old,
           onUseAccount,
         )

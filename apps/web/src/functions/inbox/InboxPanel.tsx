@@ -2,7 +2,7 @@ import type { InboxItem } from '@broto/types'
 import { useMemo, useState } from 'react'
 import { api, decisionError } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { IN_INBOX } from '../../common/inboxCount'
 import { InboxAction } from '../../common/OtherPlaceQuestions'
@@ -57,7 +57,7 @@ const isProblem = (i: InboxItem) => i.tipo === 'falha' || i.tipo === 'servidor'
 export function InboxPanel() {
   const { t, plural } = useT()
   const { ws, caixa, aprovacoes, vista, arquiva, abre } = useInbox()
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [filter, setFilter] = useState('tudo')
   const [sel, setSel] = useState<string | null>(null)
   const [selecionando, setSelecionando] = useState(false)

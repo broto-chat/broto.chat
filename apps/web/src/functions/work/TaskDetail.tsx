@@ -2,7 +2,7 @@ import { canWorkOnTask, type Task, type TaskState } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { myContext } from '../../common/team'
 import { useEvent } from '../../hooks/event'
@@ -28,14 +28,14 @@ export function TaskDetail({
   fecha: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const members = useEstado((e) => e.painel?.membros) ?? []
-  const eu = useEstado((e) => e.conta?.pessoa?.id)
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const members = useAppState((e) => e.painel?.membros) ?? []
+  const eu = useAppState((e) => e.conta?.pessoa?.id)
   const [comment, setComment] = useState('')
   const [description, setDescription] = useState<string | null>(null)
   const [refusal, setRefusal] = useState('')
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   useEvent('janela', 'keydown', (e) => {
     if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.balao')) fecha()
   })
@@ -89,7 +89,7 @@ export function TaskDetail({
           </p>
         )}
         <fieldset className="tarefa-trava" disabled={!may}>
-          {description === null ? (
+          {!may && !tf.descricao ? null : description === null ? (
             <button type="button" className="tarefa-texto" onClick={() => setDescription(tf.descricao)}>
               {tf.descricao || <span>{t('work.task.addDetails')}</span>}
             </button>

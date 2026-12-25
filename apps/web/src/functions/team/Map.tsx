@@ -2,7 +2,7 @@ import type { Agent } from '@broto/types'
 import { type DragEvent, useCallback, useRef, useState } from 'react'
 import { api, type RoutineDetail, type TeamMap } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { isWorking, manage } from '../../common/team'
 import { useOnResize } from '../../hooks/dom'
@@ -16,9 +16,9 @@ const TYPE = 'application/x-broto-mapa'
 
 export function TeamMapView() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [map, setMap] = useState<TeamMap | null>(null)
   const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [highlight, setHighlight] = useState<string | null>(null)
@@ -297,9 +297,9 @@ function ChannelColumn({
   abre?: () => void
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const runs = useEstado((e) => e.execucoes)
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const runs = useAppState((e) => e.execucoes)
   const drop = useDrop(id, move)
   if (!panel) return null
   return (

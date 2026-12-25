@@ -128,7 +128,7 @@ export const vaultTools: Tool[] = [
         return type === 'senha' ? response : withPhoto(ctx, response)
       }
       const m = await freeMachine(ctx, { semEsperar: true })
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),

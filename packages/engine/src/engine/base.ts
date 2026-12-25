@@ -66,9 +66,9 @@ export interface EngineOptions {
 export type NewEvent = Parameters<Db['createEvent']>[0]
 
 export interface EngineMachines {
-  ligada(machineId: Id): boolean
-  pede<T = unknown>(machineId: Id, order: Order, ms?: number): Promise<T>
-  assumidaPor(machineId: Id, agentId: Id): Id | null
+  enabled(machineId: Id): boolean
+  request<T = unknown>(machineId: Id, order: Order, ms?: number): Promise<T>
+  assumedBy(machineId: Id, agentId: Id): Id | null
   wait(machineId: Id, signal?: AbortSignal): Promise<void>
 }
 

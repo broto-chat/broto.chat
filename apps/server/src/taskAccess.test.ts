@@ -150,6 +150,24 @@ test("a member cannot rewrite someone else's task for the agent that manages the
   expect((await t.bia('PATCH', `${t.base}/${own.dados.id}`, { descricao: 'Ajuste' })).status).toBe(200)
 })
 
+test('a member cannot rewrite a task an agent created for the managing agent', async () => {
+  const t = await team('unsigned')
+  t.database.updateWorkspace(t.ws, { ajustes: { principalId: t.agent.id } })
+  const made = t.database.createTask({ workspaceId: t.ws, titulo: 'Do agente', agenteId: t.agent.id })
+  expect((await t.bia('PATCH', `${t.base}/${made.id}`, { descricao: 'Outra' })).status).toBe(403)
+  expect((await t.bia('POST', `${t.base}/${made.id}/comments`, { texto: 'Outra' })).status).toBe(403)
+})
+
+test("a member cannot rewrite their own task while it runs in someone else's name", async () => {
+  const t = await team('running')
+  t.database.updateWorkspace(t.ws, { ajustes: { principalId: t.agent.id } })
+  const own = (await t.bia('POST', t.base, { titulo: 'Minha', agenteId: t.agent.id })).dados
+  expect((await t.ana('POST', `${t.base}/${own.id}/start`)).status).toBe(201)
+  expect((await t.bia('PATCH', `${t.base}/${own.id}`, { titulo: 'Outra' })).status).toBe(403)
+  expect((await t.bia('POST', `${t.base}/${own.id}/comments`, { texto: 'Outra' })).status).toBe(403)
+  expect(t.database.task(own.id)?.titulo).toBe('Minha')
+})
+
 test('a member with access and permission still works on tasks', async () => {
   const t = await team('allowed')
   expect(await t.attempts()).toEqual([201, 200, 200, 201, 201, 200])

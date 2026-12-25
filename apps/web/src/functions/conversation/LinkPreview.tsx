@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { api, type LinkPreview } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useLoad } from '../../hooks/load'
 
 const seenList = new Map<string, Promise<LinkPreview | null>>()
 
 export function PreviewOfLink({ url }: { url: string }) {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [preview, setPreview] = useState<LinkPreview | null>(null)
   useLoad(
     (alive) => {

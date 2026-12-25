@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useSendToApp, useWindowActions } from '../../hooks/bridge'
 import { useNotices } from '../../hooks/notices'
 import { useAfter } from '../../hooks/teamPackage'
@@ -30,7 +30,7 @@ declare global {
 }
 
 export function useAppMeeting() {
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const g = useMeetingRecording()
   const mic = useOpenMicrophone()
   const [writing, setWriting] = useState<{ id: string; titulo: string; decorrido: number } | null>(null)

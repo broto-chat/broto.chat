@@ -1,6 +1,6 @@
 import type { Agent, Approval, Message as Msg, Step } from '@broto/types'
 import { type KeyboardEvent, useRef, useState } from 'react'
-import { reload, useEstado } from '../client/store'
+import { reload, useAppState } from '../client/store'
 import { useTextHeight } from '../hooks/dom'
 import { useTypingNotice } from '../hooks/typing'
 import { Broto } from '../primitives/Broto'
@@ -12,7 +12,7 @@ import { DelegationCard } from './Delegation'
 import { t, useT } from './i18n'
 import { ProposalCard } from './Management'
 import { modelName } from './Model'
-import { Texto } from './TextBlock'
+import { TextBlock } from './TextBlock'
 
 export const update = () => reload().catch(() => {})
 
@@ -42,7 +42,7 @@ export function Steps({ itens, aberto: initial }: { itens: Step[]; aberto: boole
           {itens.map((p, i) => (
             <li key={i} className={`passo passo-${p.estado}`}>
               <Icon nome={icon[p.estado]} tamanho={14} />
-              <Texto texto={p.texto} />
+              <TextBlock texto={p.texto} />
             </li>
           ))}
         </ol>
@@ -61,8 +61,10 @@ export function Author({
   tamanho?: number
 }) {
   const { t } = useT()
-  const agent = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
-  const person = useEstado((e) =>
+  const agent = useAppState((e) =>
+    tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
+  )
+  const person = useAppState((e) =>
     tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agent)
@@ -120,8 +122,8 @@ export function Message({
   agrupada?: boolean
 }) {
   const { plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   if (!panel) return null
   const nome = authorName(m, panel.agentes, panel.membros, panel.integracoes)
   const eu = account?.pessoa?.nome.split(' ')[0]?.toLowerCase()
@@ -135,7 +137,7 @@ export function Message({
             <time dateTime={new Date(m.criadoEm).toISOString()}>{messageHour(m.criadoEm)}</time>
           </header>
         )}
-        {m.texto && <Texto texto={m.texto} nomes={eu ? [eu] : []} />}
+        {m.texto && <TextBlock texto={m.texto} nomes={eu ? [eu] : []} />}
         {m.partes.map((p, i) => {
           if (p.tipo === 'steps') return <Steps key={i} itens={p.itens} aberto={comoFizAberto} />
           if (p.tipo === 'delivery') return <DeliveryCard key={i} parte={p} />
@@ -188,8 +190,8 @@ export function Composer({
   onDigitando?: (yes: boolean) => void
 }) {
   const { t } = useT()
-  const agents = useEstado((e) => e.painel?.agentes)
-  const habilidades = useEstado((e) => e.painel?.habilidades)
+  const agents = useAppState((e) => e.painel?.agentes)
+  const habilidades = useAppState((e) => e.painel?.habilidades)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')

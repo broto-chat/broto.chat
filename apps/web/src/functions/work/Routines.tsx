@@ -2,7 +2,7 @@ import { agentTabRights, type Run, type StoppedWatcher } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { currentLanguage, useT } from '../../common/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../common/NewRoutine'
 import { myContext, myPermissions } from '../../common/team'
@@ -21,8 +21,8 @@ import { StoppedByExit } from './StoppedByExit'
 
 export function Routines() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [fresh, setNew] = useState(false)
   const [seen, setSeen] = useState<'lista' | 'semana'>('lista')
@@ -31,10 +31,10 @@ export function Routines() {
   const [newUrl, setNewUrl] = useState<RoutineDetail | null>(null)
   const [url, setUrl] = useState<{ id: string; url: string } | null>(null)
   const [error, setError] = useState('')
-  const timezone = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
-  const manages = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
-  const panel = useEstado((e) => e.painel)
-  const me = useEstado((e) => e.conta?.pessoa?.id)
+  const timezone = useAppState((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
+  const manages = useAppState((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
   const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
   const mayChange = (r: RoutineDetail) => {
     const agent = agents.find((x) => x.id === r.agenteId)
@@ -157,18 +157,20 @@ export function Routines() {
             />
           )}
         </span>
-        {may && (
-          <Menu
-            rotulo={t('work.routines.more', { name: r.nome })}
-            classeBase="secoes-icone"
-            itens={[
-              { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
-              { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
-              ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
-              { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
-            ]}
-          />
-        )}
+        <Menu
+          rotulo={t('work.routines.more', { name: r.nome })}
+          classeBase="secoes-icone"
+          itens={
+            may
+              ? [
+                  { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
+                  { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
+                  ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
+                  { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
+                ]
+              : [{ rotulo: t('work.routines.viewOne'), faz: () => toggle(r) }]
+          }
+        />
         {url?.id === r.id && (
           <div className="rotina-extra">
             <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
@@ -315,7 +317,7 @@ function DetalheRotina({
   changed: (fresh: RoutineDetail) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(r.nome)
   const [rWhen, setRWhen] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instruction, setInstruction] = useState(r.instrucao)

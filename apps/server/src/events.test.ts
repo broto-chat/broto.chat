@@ -44,7 +44,7 @@ const browser = () => {
     }
   }
   /** Abre o /eventos e devolve uma função que lê até achar `ate` (ou o tempo acabar). */
-  const ouve = async (ws: string, lastId?: string) => {
+  const listen = async (ws: string, lastId?: string) => {
     const r = await app.app.request(`/api/w/${ws}/events`, {
       headers: { cookie, ...(lastId ? { 'last-event-id': lastId } : {}) },
     })
@@ -63,7 +63,7 @@ const browser = () => {
     }
     return { le: read, fecha: () => reader.cancel() }
   }
-  return Object.assign(request, { ouve })
+  return Object.assign(request, { ouve: listen })
 }
 
 describe('/events only delivers what the person sees (#593)', () => {

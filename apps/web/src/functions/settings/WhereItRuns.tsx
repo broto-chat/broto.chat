@@ -1,7 +1,7 @@
 import type { ComputerState, Machine } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button, when } from '../../primitives/base'
@@ -55,7 +55,7 @@ function Block({
 
 export function WhereItRuns() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const server = useServerUpdate().estado
   const pc = appBridge()
   const [computer, setComputer] = useState<ComputerState | null>(null)

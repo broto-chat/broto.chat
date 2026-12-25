@@ -12,7 +12,7 @@ import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { ApiError, api } from '../../client/api'
 import { drafts } from '../../client/deviceDraft'
 import { go } from '../../client/route'
-import { change, current, listenNotices, useEstado } from '../../client/store'
+import { change, current, listenNotices, useAppState } from '../../client/store'
 import { AgentScreen, useMachineWithScreen } from '../../common/AgentScreen'
 import { backgroundShown, useBackgrounds } from '../../common/conversationBackground'
 import { useT } from '../../common/i18n'
@@ -79,11 +79,11 @@ export function Conversation({
   alternaPainel: () => void
 }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const mainId = panel?.workspace.ajustes.principalId
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const runs = useEstado((e) => e.execucoes)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const runs = useAppState((e) => e.execucoes)
   const [conversation, setConversation] = useState<Conv | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
   const [messages, setMessages] = useState<Msg[] | null>(null)

@@ -76,6 +76,7 @@ export const work: Record<keyof typeof en, string> = {
   'work.routines.runNow': 'Rodar agora',
   'work.routines.on': 'Rotina {name} ligada',
   'work.routines.view': 'Ver as rotinas',
+  'work.routines.viewOne': 'Ver rotina',
   'work.routines.list': 'Lista',
   'work.routines.week': 'Semana',
   'work.routines.noAccess': 'Você não tem acesso para mexer nesta rotina.',

@@ -1,7 +1,7 @@
 import { canWorkOnTask, type Task, type TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { myContext } from '../../common/team'
 import { useLoad } from '../../hooks/load'
@@ -27,8 +27,8 @@ const WEIGHT: Record<Task['prioridade'], number> = { high: 0, normal: 1, low: 2 
 
 export function Tasks() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [tasks, setTasks] = useState<Task[]>([])
   const [compondo, setCompondo] = useState(false)
   const [filter, setFilter] = useState('')
@@ -36,8 +36,8 @@ export function Tasks() {
   const [doneOpen, setDoneOpen] = usePreference('quadro-feito-aberto', false)
   const [dragging, setDragging] = useState<string | null>(null)
   const [about, setAbout] = useState<TaskState | null>(null)
-  const panel = useEstado((e) => e.painel)
-  const me = useEstado((e) => e.conta?.pessoa?.id)
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
   const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
   const mayWorkOn = (tf: Task) =>
     !!panel &&
@@ -298,13 +298,13 @@ export function Tasks() {
 
 function NewTask({ fecha }: { fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [title, setTitle] = useState('')
   const [agentId, setAgentId] = useState('')
   const [refusal, setRefusal] = useState('')
-  const panel = useEstado((e) => e.painel)
-  const me = useEstado((e) => e.conta?.pessoa?.id)
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
   const usable = agents.filter((a) => !!panel && !!me && canWorkOnTask(me, a, myContext(panel, me)))
   const create = async (e: FormEvent) => {
     e.preventDefault()

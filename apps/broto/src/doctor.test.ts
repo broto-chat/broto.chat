@@ -2,23 +2,23 @@ import { expect, test } from 'bun:test'
 import { temporaryFolder } from '../../../packages/types/src/temporary'
 import { diagnostico } from './doctor'
 
-const pasta = () => temporaryFolder('broto-doctor-')
-const falso = (rotas: Record<string, () => Response>) =>
+const folder = () => temporaryFolder('broto-doctor-')
+const fake = (routes: Record<string, () => Response>) =>
   (async (url: string) => {
-    const f = rotas[new URL(url).pathname]
+    const f = routes[new URL(url).pathname]
     if (!f) throw new Error('sem rede')
     return f()
   }) as unknown as typeof fetch
-const saude = (extra = {}) =>
+const health = (extra = {}) =>
   Response.json({ ok: true, app: 'broto.chat', versao: '1.0.0', publico: 'http://x', ...extra })
 
 test('all good', async () => {
   const r = await diagnostico({
     versao: '1.0.0',
-    dados: pasta(),
+    dados: folder(),
     servidor: 'http://x/',
-    busca: falso({
-      '/api/health': () => saude(),
+    busca: fake({
+      '/api/health': () => health(),
       '/api/mcp/bridge': () => new Response('', { status: 401 }),
     }),
   })
@@ -30,7 +30,7 @@ test('server down and folder missing', async () => {
     versao: '1.0.0',
     dados: '/nao/existe/broto',
     servidor: 'http://x',
-    busca: falso({}),
+    busca: fake({}),
   })
   expect(r.filter((c) => !c.ok).length).toBe(2)
 })
@@ -38,15 +38,15 @@ test('server down and folder missing', async () => {
 test('bridge 404, no public and different version fail', async () => {
   const r = await diagnostico({
     versao: '2.0.0',
-    dados: pasta(),
+    dados: folder(),
     servidor: 'http://x',
-    busca: falso({
-      '/api/health': () => saude({ publico: undefined }),
+    busca: fake({
+      '/api/health': () => health({ publico: undefined }),
       '/api/mcp/bridge': () => new Response('', { status: 404 }),
     }),
   })
-  const falhas = r.filter((c) => !c.ok).map((c) => c.texto)
-  expect(falhas.some((t) => t.includes('publico'))).toBe(true)
-  expect(falhas.some((t) => t.includes('differs'))).toBe(true)
-  expect(falhas.some((t) => t.includes('404'))).toBe(true)
+  const failures = r.filter((c) => !c.ok).map((c) => c.texto)
+  expect(failures.some((t) => t.includes('publico'))).toBe(true)
+  expect(failures.some((t) => t.includes('differs'))).toBe(true)
+  expect(failures.some((t) => t.includes('404'))).toBe(true)
 })

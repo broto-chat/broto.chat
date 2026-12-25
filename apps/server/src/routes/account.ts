@@ -32,7 +32,7 @@ import {
   Tickets,
 } from '../localInput'
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
-import { urlInsegura } from '../safeUrl'
+import { insecureUrl } from '../safeUrl'
 import { domainWorkspaces } from '../ssoRoutes'
 import { switchTeamLanguage } from '../teamLanguageSwitch'
 
@@ -328,7 +328,7 @@ export function accountRoutes({
     const b = await body(c, z.object({ nome: z.string().trim().min(1).max(80) }))
     const token = newPersonalToken()
     db.createSession(hashOfToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
-    return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
+    return c.json({ token, urlInsegura: insecureUrl(cfg.PUBLIC_URL) }, 201)
   })
 
   app.post('/api/account/two-factor/start', (c) => {
@@ -507,7 +507,7 @@ export function accountRoutes({
     const p = requestPerson(c, db)
     if (!p) return c.json({ pessoa: null, primeiroAcesso: db.countPeople() === 0 })
     const workspaces = db.workspacesOf(p.id)
-    const withoutHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
+    const withoutHttps = insecureUrl(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
     return c.json({ pessoa: p, workspaces, ...(withoutHttps ? { semHttps: true } : {}) })
   })
 }

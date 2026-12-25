@@ -2,7 +2,7 @@ import type { Connection, ConnectionUsage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Broto } from '../../../primitives/Broto'
@@ -14,8 +14,8 @@ type Filter = 'todas' | 'escrever' | 'falharam'
 
 export function ConnectionActivity({ conexao }: { conexao: Connection }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [usages, setUsages] = useState<ConnectionUsage[] | null | undefined>(undefined)
   const [filter, setFilter] = useState<Filter>('todas')
   const version = conexao.atualizadoEm

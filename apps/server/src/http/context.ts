@@ -35,7 +35,7 @@ import type { PasswordRequests } from '../recoverPassword'
 import type { TelegramBridge } from '../telegram'
 import type { Updater } from '../update'
 import type { ChosenEngine } from '../voice'
-import type { Inscricao, PushNotice } from '../webpush'
+import type { PushNotice, Subscription } from '../webpush'
 import type { createPermissions } from './permissions'
 import type { Vars } from './request'
 
@@ -55,7 +55,7 @@ export interface RouteContext extends Permissions {
   motor: Motor
   eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
-  empurraPush: (devices: Inscricao[], notice: PushNotice, language: WorkspaceLanguage) => Promise<number>
+  empurraPush: (devices: Subscription[], notice: PushNotice, language: WorkspaceLanguage) => Promise<number>
   enviador: Sender | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>

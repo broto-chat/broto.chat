@@ -18,8 +18,8 @@ export const reasonText = (item: ScopeItem) => (item.motivo ? REASON_TEXT[item.m
 export const changesOnAgent = (item: ScopeItem) =>
   item.motivo === 'desligado-no-agente' || item.motivo === 'sem-maquina'
 
-export const hasAppAccess = (acessos: Agent['acessos']) =>
-  Object.entries(acessos).some(([key, access]) => key.startsWith('app:') && access !== 'nenhum')
+export const hasAppAccess = (accesses: Agent['acessos']) =>
+  Object.entries(accesses).some(([key, access]) => key.startsWith('app:') && access !== 'nenhum')
 
 export function rowState(
   current: { scope: ConversationScope | null; failed: boolean } | null,

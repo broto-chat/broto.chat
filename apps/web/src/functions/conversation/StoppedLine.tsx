@@ -1,16 +1,16 @@
 import type { Part } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 
 export function StoppedLine({ part }: { part: Extract<Part, { tipo: 'stopped' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws)
-  const mine = useEstado((e) => e.conta?.pessoa?.id === part.personId)
-  const canAsk = useEstado((e) => e.conta?.pessoa?.id === part.askerId)
-  const agent = useEstado((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
-  const person = useEstado((e) => e.painel?.membros.find((p) => p.id === part.personId)?.nome)
+  const ws = useAppState((e) => e.ws)
+  const mine = useAppState((e) => e.conta?.pessoa?.id === part.personId)
+  const canAsk = useAppState((e) => e.conta?.pessoa?.id === part.askerId)
+  const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === part.agentId)?.nome)
+  const person = useAppState((e) => e.painel?.membros.find((p) => p.id === part.personId)?.nome)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const agente = agent ?? t('chat.msg.anAgent')

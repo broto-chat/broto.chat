@@ -32,8 +32,15 @@ export function tasksRoutes({
     return task
   }
   const speakingForAnother = (c: Request, task: Task, agentId: Id | null) => {
-    const author = task.criadaPor
-    if (!author || author === c.get('pessoa').id || !agentId) return
+    if (!agentId) return
+    const me = c.get('pessoa').id
+    const running = db
+      .runs(c.get('workspace').id, {
+        estados: ['queued', 'running', 'waiting'],
+        limite: Number.MAX_SAFE_INTEGER,
+      })
+      .some((run) => run.tarefaId === task.id && run.pessoaId !== me)
+    if (task.criadaPor === me && !running) return
     if (teachesManager(db, c.get('workspace'), agentId)) exige(c, 'workspace.ajustes')
   }
   const startConversation = (c: Request, task: Task) => {

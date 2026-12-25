@@ -2,7 +2,7 @@ import type { Approval, InboxItem } from '@broto/types'
 import { useRef } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { change, useEstado } from '../../client/store'
+import { change, useAppState } from '../../client/store'
 import type { Key } from '../../common/i18n'
 import { t } from '../../common/i18n'
 import { useAfter } from '../../hooks/teamPackage'
@@ -43,9 +43,9 @@ export const enterInBatch = (i: InboxItem, approval?: Approval) =>
     : true
 
 export function useInbox() {
-  const ws = useEstado((e) => e.ws) as string
-  const inbox = useEstado((e) => e.caixa)
-  const approvals = useEstado((e) => e.painel?.aprovacoes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const inbox = useAppState((e) => e.caixa)
+  const approvals = useAppState((e) => e.painel?.aprovacoes) ?? []
   const seenOnOpen = useRef<number | null>(null)
   if (inbox && seenOnOpen.current === null) seenOnOpen.current = inbox.vistaEm
 

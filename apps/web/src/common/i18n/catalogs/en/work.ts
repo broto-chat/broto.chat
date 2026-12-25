@@ -74,6 +74,7 @@ export const work = {
   'work.routines.runNow': 'Run now',
   'work.routines.on': 'Routine {name} on',
   'work.routines.view': 'View routines',
+  'work.routines.viewOne': 'View routine',
   'work.routines.list': 'List',
   'work.routines.week': 'Week',
   'work.routines.noAccess': "You don't have access to change this routine.",

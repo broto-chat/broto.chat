@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 
-const brotoPetDentroDaPagina = (): Plugin => ({
+const brotoPetInsidePage = (): Plugin => ({
   name: 'broto-inline',
   transformIndexHtml(html) {
     const js = readFileSync(new URL('./public/broto-pet.js', import.meta.url), 'utf8').replace(
@@ -15,7 +15,7 @@ const brotoPetDentroDaPagina = (): Plugin => ({
 })
 
 export default defineConfig({
-  plugins: [react(), brotoPetDentroDaPagina(), viteSingleFile()],
+  plugins: [react(), brotoPetInsidePage(), viteSingleFile()],
   define: { 'import.meta.env.VITE_ROTA': JSON.stringify('memoria') },
   publicDir: false,
   build: {

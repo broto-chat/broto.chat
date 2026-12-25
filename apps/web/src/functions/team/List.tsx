@@ -2,7 +2,7 @@ import { type Agent, PROVIDERS } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, type TeamMap } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { changeInBatch, conversationWith, manage } from '../../common/team'
@@ -27,7 +27,7 @@ interface Grupo {
 }
 
 export function useAgentChannels() {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [map, setMap] = useState<TeamMap | null>(null)
   useLoad(
     () =>
@@ -43,8 +43,8 @@ export function useAgentChannels() {
 
 export function List({ agentes, agrupa }: { agentes: Agent[]; agrupa: Agrupa }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const situations = useSituations()
   const [sel, setSel] = useState<Set<string>>(new Set())
   const [order, setOrder] = useState<'nome' | 'agora'>('agora')
@@ -198,9 +198,9 @@ function Line({
   alterna: () => void
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const situations = useSituations()
   if (!panel) return null
   const response = panel.membros.find((m) => m.id === a.responsavelId)
@@ -279,8 +279,8 @@ function Line({
 
 function BatchBar({ agentes, limpa }: { agentes: Agent[]; limpa: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [newDepartment, setNewDepartment] = useState(false)
   if (!panel) return null
   const n = agentes.length

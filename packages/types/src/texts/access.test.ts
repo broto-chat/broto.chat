@@ -3,7 +3,7 @@ import { decide, MODES, modeName, policySummary } from '../autonomy'
 import { createTranslator, registerTranslator } from '../i18n'
 import { CHANNEL_ACTIONS, PERMISSION_GROUPS } from '../team'
 import { versionNotice } from '../versions'
-import { SCOPES } from '../visibilidade'
+import { SCOPES } from '../visibility'
 import { typeCatalogs } from '.'
 
 const use = (language: 'en' | 'pt-BR') => {

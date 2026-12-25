@@ -32,9 +32,9 @@ export function housekeepingOptions(
   language: WorkspaceLanguage,
 ): { texto: string; decisao: HousekeepingDecision }[] {
   const catalog: Record<string, string> = typeCatalogs[language === 'pt-BR' ? 'pt-BR' : 'en']
-  return DECISIONS.map((decisao) => ({
-    texto: catalog[`housekeeping.option.${decisao}`] ?? decisao,
-    decisao,
+  return DECISIONS.map((decision) => ({
+    texto: catalog[`housekeeping.option.${decision}`] ?? decision,
+    decisao: decision,
   }))
 }
 

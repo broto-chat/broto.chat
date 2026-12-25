@@ -113,10 +113,11 @@ test('the stored data paths of events in the runtime equal the ones the migratio
   expect(JSON.stringify(EVENT_DATA_VALUES.map((r) => ({ table: 'events', ...r })))).toBe(
     JSON.stringify(ofMap),
   )
-  for (const p of VALUE_GROUPS.data?.paths ?? [])
-    expect(JSON.stringify(fieldValues(p.field)), p.field).toBe(
-      JSON.stringify((RENAMED_VALUES as Record<string, unknown>)[p.field]),
-    )
+  for (const p of Object.values(VALUE_GROUPS).flatMap((g) => g.paths ?? []))
+    if (p.field)
+      expect(JSON.stringify(fieldValues(p.field)), p.field).toBe(
+        JSON.stringify((RENAMED_VALUES as Record<string, unknown>)[p.field]),
+      )
 })
 
 test('the up migration rewrites stored values and the defaults, and the down migration restores both', () => {
@@ -404,4 +405,60 @@ test('an event written with the old words is read in English', () => {
     .run('{"metodo":"segurar","onde":"celular","irreversivel":false}', e.id)
   const read = db.events(w.id, 10, { tipo: 'aprovacao.' })[0]
   expect(read?.dados).toEqual({ metodo: 'hold', onde: 'phone', irreversivel: false })
+})
+
+test('the target of watchers goes up and comes back, and old rows are read in English', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  sql.exec(`
+    INSERT INTO watchers (id, workspace_id, agent_id, type, target, reason, state, next_at, expires_at, created_at) VALUES
+      ('v1', 'w1', 'a1', 'gancho', '{"repetir":true,"chamadas":2}', '', 'ativa', 1, 2, 1),
+      ('v2', 'w1', 'a1', 'gancho', '{"repetir":false,"chamadas":0}', '', 'ativa', 1, 2, 1),
+      ('v3', 'w1', 'a1', 'pagina', '{"url":"https://a.b","condicao":"aparecer","texto":"x"}', '', 'ativa', 1, 2, 1),
+      ('v4', 'w1', 'a1', 'pagina', '{"url":"https://a.b","condicao":"change"}', '', 'ativa', 1, 2, 1),
+      ('v5', 'w1', 'a1', 'processo', '{"processo":"p"}', '', 'ativa', 1, 2, 1);
+  `)
+  const read = () => sql.query('SELECT id, target FROM watchers ORDER BY id').all()
+  const before = read()
+  for (const m of ida()) sql.exec(m)
+  expect(read()).toEqual([
+    { id: 'v1', target: '{"chamadas":2,"repeat":true}' },
+    { id: 'v2', target: '{"chamadas":0,"repeat":false}' },
+    { id: 'v3', target: '{"url":"https://a.b","condicao":"appear","texto":"x"}' },
+    { id: 'v4', target: '{"url":"https://a.b","condicao":"change"}' },
+    { id: 'v5', target: '{"processo":"p"}' },
+  ])
+  for (const m of rollback()) sql.exec(m)
+  expect(JSON.parse((read()[0] as { target: string }).target)).toEqual({ repetir: true, chamadas: 2 })
+  expect(JSON.parse((read()[2] as { target: string }).target).condicao).toBe('aparecer')
+  expect(read().map((r) => (r as { id: string }).id)).toEqual((before as { id: string }[]).map((r) => r.id))
+})
+
+test('a watcher stored with the old target is read in English', () => {
+  const db = new Db()
+  const owner = db.createPerson('rita@a.com', 'Rita', 'x')
+  const w = db.createWorkspace('Time', owner.id)
+  const a = db.createAgent(w.id, {
+    nome: 'Teo',
+    funcao: '',
+    cor: 'ouro',
+    instrucoes: '',
+    provedor: 'demo',
+    modelo: 'demo',
+  })
+  const v = db.createWatcher({
+    workspaceId: w.id,
+    agenteId: a.id,
+    conversaId: null,
+    threadId: null,
+    pessoaId: null,
+    tipo: 'hook',
+    alvo: {},
+    motivo: '',
+    proximaEm: 1,
+    expiraEm: 2,
+    tokenHash: 'h',
+  })
+  db.sql.query('UPDATE watchers SET target = ? WHERE id = ?').run('{"repetir":true,"chamadas":1}', v.id)
+  expect(db.watcher(v.id)?.alvo).toEqual({ repeat: true, chamadas: 1 })
 })

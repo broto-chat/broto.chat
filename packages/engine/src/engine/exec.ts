@@ -272,7 +272,8 @@ export abstract class EngineRun extends RoutineEngine {
             }
       } catch (error) {
         lastMark('falhou')
-        const message = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const raw = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const message = f.deFora ? envelope(f.deFora(c.argumentos), raw) : raw
         if (ef) db.closeEffect(ef.id, 'failed', message)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${message}`, erro: true }
       }

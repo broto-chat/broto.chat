@@ -47,12 +47,18 @@ export function egressProxy(destinations: Destinations, dial: Dial = dialSystem)
     if (!addresses) return fail(403)
     try {
       const socket = await reach(addresses, Number(url.port || 80), dial)
+      if (res.destroyed) return socket.destroy()
       const { 'proxy-connection': _, 'proxy-authorization': __, ...headers } = req.headers
       const upstream = request(
         { method: req.method, path: `${url.pathname}${url.search}`, headers, createConnection: () => socket },
         (answer) => {
-          res.writeHead(answer.statusCode ?? 502, answer.headers)
-          answer.pipe(res)
+          try {
+            res.writeHead(answer.statusCode ?? 502, answer.headers)
+            answer.pipe(res)
+          } catch {
+            fail(502)
+            socket.destroy()
+          }
         },
       )
       upstream.on('error', () => (res.headersSent ? res.destroy() : fail(502)))
@@ -70,6 +76,7 @@ export function egressProxy(destinations: Destinations, dial: Dial = dialSystem)
     if (!addresses) return refuse(client, '403 Forbidden')
     try {
       const socket = await reach(addresses, Number(url.port || 443), dial)
+      if (client.destroyed) return socket.destroy()
       socket.on('error', () => client.destroy())
       socket.on('close', () => client.destroy())
       client.on('close', () => socket.destroy())

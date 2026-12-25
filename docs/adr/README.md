@@ -229,3 +229,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0227](0227-agent-commands-on-the-app-computer-run-isolated.md) | Agent commands on the computer the desktop app runs are born in a macOS sandbox: they write only in the agents' folders and the shared one, and keys reach child processes through standard input (accepted) |
 | [0228](0228-teaching-a-managing-agent-needs-team-settings.md) | Teaching an agent with management access needs the team settings (accepted) |
 | [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |
+| [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |

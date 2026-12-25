@@ -4,8 +4,9 @@ import { join } from 'node:path'
 import { type Subprocess, spawn, spawnSync } from 'bun'
 import { findBrowser } from './computer'
 import { downloadedFolder, prepareDownloads } from './downloaded'
+import { proxyArgs, proxyPort } from './egressProxy'
 import { enableShared } from './files'
-import { networkFilter } from './networkFilter'
+import { destinationsFor, networkFilter } from './networkFilter'
 import {
   argsWithoutScreen,
   type Browser,
@@ -313,7 +314,8 @@ export class Screens {
     }
     spawnSync(['/usr/bin/pkill', '-f', '--', `--user-data-dir=${profile}`])
     prepareDownloads(profile, this.downloadsOf(agent))
-    d.navegador = launchBrowser(r.navegador, args, this.env(d, agent), networkFilter(agent))
+    const proxy = proxyArgs(await proxyPort(agent, destinationsFor(agent)))
+    d.navegador = launchBrowser(r.navegador, [...proxy, ...args], this.env(d, agent), networkFilter(agent))
     await Bun.sleep(1500)
     return { ok: true }
   }
@@ -334,7 +336,11 @@ export class Screens {
     if (process.platform !== 'win32') spawnSync(['/usr/bin/pkill', '-f', '--', `--user-data-dir=${profile}`])
     prepareDownloads(profile, this.downloadsOf(agent))
     const args = argsWithoutScreen(profile, url, WIDTH, HEIGHT, process.getuid?.() === 0)
-    this.navegadoresSemTela.set(agent, launchBrowser(bin, args, undefined, networkFilter(agent)))
+    const proxy = proxyArgs(await proxyPort(agent, destinationsFor(agent)))
+    this.navegadoresSemTela.set(
+      agent,
+      launchBrowser(bin, [...proxy, ...args], undefined, networkFilter(agent)),
+    )
     await Bun.sleep(1500)
     return { ok: true }
   }

@@ -3,9 +3,10 @@ import type { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
+import { proxyArgs, proxyPort } from './egressProxy'
 import type { Guard } from './guard'
 import { t } from './i18n'
-import { networkFilter } from './networkFilter'
+import { destinationsFor, networkFilter } from './networkFilter'
 import { type Browser, inPage, launchBrowser, type PageAction } from './page'
 
 type Mouse = {
@@ -429,7 +430,8 @@ export class Computer {
           await Bun.sleep(500)
         }
       }
-      this.navegadores.set(agent, launchBrowser(bin, args, undefined, networkFilter(agent)))
+      const proxy = proxyArgs(await proxyPort(agent, destinationsFor(agent)))
+      this.navegadores.set(agent, launchBrowser(bin, [...proxy, ...args], undefined, networkFilter(agent)))
       await Bun.sleep(1500)
       return { ok: true }
     })

@@ -26,6 +26,7 @@ function prepare(
   },
   pageOutsideFailure?: string,
   secret = PASSWORD,
+  providerFailure?: string,
 ) {
   const dataDir = temporaryFolder('broto-cofre-digitar-')
   folders.push(dataDir)
@@ -39,6 +40,7 @@ function prepare(
     async responde(ask: RequestRecord): Promise<ResponseRecord> {
       seen.push(ask)
       const c = calls[i++]
+      if (!c && providerFailure) throw new Error(providerFailure)
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
@@ -140,6 +142,7 @@ function prepare(
   }
   return {
     motor: engine,
+    db,
     pede: request,
     vistos: seen,
     ordens: orders,
@@ -192,6 +195,28 @@ describe('cofre_digitar', () => {
     const after = JSON.stringify(vistos.at(-1)?.turnos)
     expect(after).toContain('Put the password of \\"homolog\\" in the field \\"Senha\\" and submitted')
     expect(after).not.toContain(PASSWORD)
+  })
+
+  test('a failure that echoes a vault value hides it in the run details', async () => {
+    const { db, pede, aprovaTudo } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      undefined,
+      undefined,
+      PASSWORD,
+      `bad request near ${PASSWORD}`,
+    )
+    const run = pede('entre no homolog')
+    await aprovaTudo()
+    expect(db.getRun(run.id)?.estado).toBe('failed')
+    expect(db.getRun(run.id)?.erro).toContain('bad request near')
+    expect(db.getRun(run.id)?.erro).not.toContain(PASSWORD)
   })
 
   test('without a page field, types where the cursor is', async () => {

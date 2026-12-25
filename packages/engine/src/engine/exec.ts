@@ -716,7 +716,7 @@ export abstract class EngineRun extends RoutineEngine {
     } catch (error) {
       if (signal?.aborted) return
       const rawMsg = (error as Error).message
-      const msg = readableError(rawMsg)
+      const msg = hideSecrets(agent.id, readableError(rawMsg))
       if (error instanceof AccountError) {
         logRaw(this.log, error, runFields(e))
         this.o.registraErro?.(

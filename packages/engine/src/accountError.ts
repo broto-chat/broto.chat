@@ -26,6 +26,10 @@ export class AccountError extends Error {
     if (rollbackIn !== undefined) this.voltaEm = rollbackIn
     Object.defineProperty(this, 'bruto', { value: raw, enumerable: false })
   }
+
+  masked(mask: (text: string) => string): AccountError {
+    return new AccountError(this.codigo, this.provedor, mask(this.bruto), this.voltaEm)
+  }
 }
 
 function rollbackWhen(ms: number, timezone: string | undefined, language?: WorkspaceLanguage): string {

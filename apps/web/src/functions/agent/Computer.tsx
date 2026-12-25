@@ -14,7 +14,7 @@ import { Icon } from '../../primitives/Icon'
 import { computerView } from './computerView'
 import { ViewSkeleton } from './View'
 
-export function Computer({ agente }: { agente: Ag }) {
+export function Computer({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const panel = useEstado((e) => e.painel)
   const [openItem, setOpenItem] = useState(false)
@@ -92,7 +92,7 @@ export function Computer({ agente }: { agente: Ag }) {
           </span>
           <Choice
             rotulo={t('agent.computer.machine')}
-            desativado={panel.cargo === 'member'}
+            desativado={readOnly || panel.cargo === 'member'}
             valor={agente.maquinaId ?? ''}
             opcoes={[
               {

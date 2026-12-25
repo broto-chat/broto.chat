@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { hasMachine } from '../../common/machines'
 import { AppIcon } from '../../primitives/AppIcon'
 import { agentLayers, decideCategory, Effect, inheritance, Rules } from '../../primitives/Autonomy'
 import { Button, Segmented } from '../../primitives/base'
@@ -46,7 +47,7 @@ interface Line {
   muda: Access
 }
 
-export function AccessTab({ agente }: { agente: Ag }) {
+export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
   const panel = useEstado((e) => e.painel)
   const { salva, estado } = useSave(agente)
@@ -90,7 +91,23 @@ export function AccessTab({ agente }: { agente: Ag }) {
         : app
           ? t('agent.access.level.change')
           : t('agent.access.level.write')
+  const withoutMachine = !hasMachine(agente, panel.workspace, panel.maquinas)
   const how = (l: Line) => {
+    if (l.id === 'computador' && withoutMachine)
+      return (
+        <span className="pf-como">
+          <b>{t('agent.access.noMachine')}</b>
+          {panel.permissoes.includes('maquinas.gerenciar') && (
+            <button
+              type="button"
+              className="tm-link sublinhado pf-pequeno"
+              onClick={() => go(`/w/${agente.workspaceId}/ajustes/maquinas`)}
+            >
+              {t('agent.access.addMachine')}
+            </button>
+          )}
+        </span>
+      )
     if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
     const v = decideCategory(l.categoria, layers)
     if (v.decisao === 'permitir') return <span title={v.motivo}>{t('agent.access.alone')}</span>
@@ -129,7 +146,7 @@ export function AccessTab({ agente }: { agente: Ag }) {
   }
   return (
     <div className="pf-estreita larga">
-      <AgentAutonomy agente={agente} />
+      <AgentAutonomy agente={agente} readOnly={readOnly} />
       <section className="pf-secao">
         <div className="pf-titulo">
           <h2>{t('agent.access.canUse', { name: agente.nome })}</h2>
@@ -138,13 +155,15 @@ export function AccessTab({ agente }: { agente: Ag }) {
           </span>
           <Save {...estado} />
           <span className="tm-folga" />
-          <button
-            type="button"
-            className="tm-link pf-pequeno"
-            onClick={() => go(`/w/${agente.workspaceId}/ajustes/apps`)}
-          >
-            {t('agent.access.connectApp')}
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="tm-link pf-pequeno"
+              onClick={() => go(`/w/${agente.workspaceId}/ajustes/apps`)}
+            >
+              {t('agent.access.connectApp')}
+            </button>
+          )}
         </div>
         <table className="pf-tabela">
           <thead>
@@ -157,7 +176,7 @@ export function AccessTab({ agente }: { agente: Ag }) {
           <tbody>
             {lines.map((l) => {
               const app = l.id.startsWith('app:')
-              const openItem = l.valor !== l.padrao || openItems.includes(l.id)
+              const openItem = !readOnly && (l.valor !== l.padrao || openItems.includes(l.id))
               return (
                 <tr key={l.id}>
                   <th scope="row">
@@ -185,16 +204,18 @@ export function AccessTab({ agente }: { agente: Ag }) {
                     ) : (
                       <span className="pf-nivel">
                         {level(l.valor, app)}
-                        <button
-                          type="button"
-                          className="tm-link sublinhado pf-pequeno"
-                          aria-label={t(app ? 'agent.access.appLabel' : 'agent.access.groupLabel', {
-                            name: l.nome,
-                          })}
-                          onClick={() => setOpenItems((a) => [...a, l.id])}
-                        >
-                          {t('agent.access.change')}
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className="tm-link sublinhado pf-pequeno"
+                            aria-label={t(app ? 'agent.access.appLabel' : 'agent.access.groupLabel', {
+                              name: l.nome,
+                            })}
+                            onClick={() => setOpenItems((a) => [...a, l.id])}
+                          >
+                            {t('agent.access.change')}
+                          </button>
+                        )}
                       </span>
                     )}
                   </td>
@@ -212,7 +233,7 @@ export function AccessTab({ agente }: { agente: Ag }) {
           sites === null
             ? t('agent.access.sites.anyShort')
             : plural('agent.access.sites.count', sites.length),
-          <ReleasedSites agente={agente} />,
+          <ReleasedSites agente={agente} readOnly={readOnly} />,
         )}
         {section(
           'sempre',
@@ -229,14 +250,16 @@ export function AccessTab({ agente }: { agente: Ag }) {
                   <Icon nome="ok" tamanho={15} className="papel-texto-pronto" />
                   <code>{f}</code>
                   <span className="tm-folga" />
-                  <button
-                    type="button"
-                    className="botao-icone"
-                    aria-label={t('agent.access.always.revoke', { name: f })}
-                    onClick={() => salva({ sempreAprovado: agente.sempreAprovado.filter((x) => x !== f) })}
-                  >
-                    <Icon nome="x" tamanho={15} />
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      className="botao-icone"
+                      aria-label={t('agent.access.always.revoke', { name: f })}
+                      onClick={() => salva({ sempreAprovado: agente.sempreAprovado.filter((x) => x !== f) })}
+                    >
+                      <Icon nome="x" tamanho={15} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -255,7 +278,7 @@ export function AccessTab({ agente }: { agente: Ag }) {
                   panel.setores.find((s) => s.id === agente.setorId),
                 ).regras
               }
-              desativado={!panel.permissoes.includes('autonomia.gerenciar')}
+              desativado={readOnly || !panel.permissoes.includes('autonomia.gerenciar')}
               muda={(p) => salva({ autonomia: p })}
             />
             <p className="pf-fraco">{t('agent.autonomy.effect')}</p>
@@ -267,7 +290,7 @@ export function AccessTab({ agente }: { agente: Ag }) {
   )
 }
 
-function ReleasedSites({ agente }: { agente: Ag }) {
+function ReleasedSites({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const { salva, estado } = useSave(agente)
   const [fresh, setNew] = useState('')
@@ -293,6 +316,7 @@ function ReleasedSites({ agente }: { agente: Ag }) {
           { valor: 'lista', texto: t('agent.access.sites.only') },
         ]}
         muda={(v) => salva({ sitesLiberados: v === 'todos' ? null : (sites ?? []) })}
+        desligado={readOnly}
       />
       {sites !== null && (
         <>
@@ -302,36 +326,42 @@ function ReleasedSites({ agente }: { agente: Ag }) {
                 <Icon nome="globo" tamanho={15} />
                 <span className="item-nome">{d}</span>
                 <span className="espaco" />
-                <button
-                  type="button"
-                  className="botao-icone"
-                  aria-label={t('agent.access.sites.remove', { domain: d })}
-                  onClick={() => salva({ sitesLiberados: sites.filter((x) => x !== d) })}
-                >
-                  <Icon nome="x" tamanho={15} />
-                </button>
+                {!readOnly && (
+                  <button
+                    type="button"
+                    className="botao-icone"
+                    aria-label={t('agent.access.sites.remove', { domain: d })}
+                    onClick={() => salva({ sitesLiberados: sites.filter((x) => x !== d) })}
+                  >
+                    <Icon nome="x" tamanho={15} />
+                  </button>
+                )}
               </li>
             ))}
             {sites.length === 0 && <li className="discreto">{t('agent.access.sites.none')}</li>}
           </ul>
-          <form
-            className="linha"
-            onSubmit={(e) => {
-              e.preventDefault()
-              add()
-            }}
-          >
-            <input
-              value={fresh}
-              onChange={(e) => setNew(e.target.value)}
-              placeholder={t('agent.access.sites.placeholder')}
-              aria-label={t('agent.access.sites.domainLabel')}
-            />
-            <Button pequeno type="submit" disabled={!fresh.trim()}>
-              {t('agent.access.sites.allow')}
-            </Button>
-          </form>
-          <p className="discreto pequeno">{t('agent.access.sites.hint')}</p>
+          {!readOnly && (
+            <>
+              <form
+                className="linha"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  add()
+                }}
+              >
+                <input
+                  value={fresh}
+                  onChange={(e) => setNew(e.target.value)}
+                  placeholder={t('agent.access.sites.placeholder')}
+                  aria-label={t('agent.access.sites.domainLabel')}
+                />
+                <Button pequeno type="submit" disabled={!fresh.trim()}>
+                  {t('agent.access.sites.allow')}
+                </Button>
+              </form>
+              <p className="discreto pequeno">{t('agent.access.sites.hint')}</p>
+            </>
+          )}
         </>
       )}
     </>

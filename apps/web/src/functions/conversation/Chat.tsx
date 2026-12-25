@@ -30,6 +30,7 @@ import { FormScreenHelp } from '../../common/ScreenHelp'
 import { Texto, type TextPiece, textPieces } from '../../common/TextBlock'
 import { approve, handledBy } from '../../common/team'
 import { useRememberPending } from '../../hooks/approvals'
+import { useEvent } from '../../hooks/event'
 import { ApproveButton, type HowApproved } from '../../primitives/ApproveButton'
 import { Broto } from '../../primitives/Broto'
 import { baseHour, initial, when } from '../../primitives/base'
@@ -245,6 +246,16 @@ export function ChatBubble({
   const [editing, setEditing] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
   const ws = useEstado((e) => e.ws)
+  useEvent(
+    'documento',
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      setPalette(false)
+    },
+    { ligado: palette },
+  )
   if (!panel) return null
   const eu = account?.pessoa?.id
   const react = (emoji: string) => {
@@ -343,7 +354,10 @@ export function ChatBubble({
               rows={Math.min(8, editing.split('\n').length + 1)}
               onChange={(e) => setEditing(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditing(null)
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setEditing(null)
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
                   e.currentTarget.form?.requestSubmit()

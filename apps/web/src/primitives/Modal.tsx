@@ -2,6 +2,7 @@ import { translate } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { useFocus } from '../hooks/dom'
 import { useEvent } from '../hooks/event'
+import { useTabTrap } from '../hooks/tabTrap'
 import { useWindowFocus } from '../hooks/window'
 import { IconButton } from './base'
 
@@ -35,26 +36,7 @@ export function Modal({
     e.stopPropagation()
     exit()
   })
-  useEvent('janela', 'keydown', (e) => {
-    if (e.key !== 'Tab' || !inbox.current) return
-    const foc = [
-      ...inbox.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])',
-      ),
-    ]
-    const first = foc[0]
-    const last = foc[foc.length - 1]
-    if (!first || !last) return
-    const active = document.activeElement
-    const outside = !inbox.current.contains(active)
-    if (e.shiftKey && (active === first || outside)) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && (active === last || outside)) {
-      e.preventDefault()
-      first.focus()
-    }
-  })
+  useTabTrap(inbox)
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking outside closes; the keyboard closes with Esc
     <div

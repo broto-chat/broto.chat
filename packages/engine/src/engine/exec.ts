@@ -561,9 +561,8 @@ export abstract class EngineRun extends RoutineEngine {
         cutConsecutive = r.cut ? cutConsecutive + 1 : 0
         if ((r.cut && !r.chamadas.length) || cutConsecutive >= MAX_CUT_REPLIES) {
           const message = tr.t('roda.respostaCortada')
-          const card = this.awaitsReply(e) ? [this.unansweredPart(e, agent, true)] : []
-          const done: Part[] = card.length && steps.length ? [{ tipo: 'steps', itens: steps }] : []
-          fail(message, { tipo: 'error', texto: message, codigo: 'reply_cut' }, r.texto, done, card)
+          const error: Part = { tipo: 'error', texto: message, codigo: 'reply_cut' }
+          fail(message, error, r.texto, ...this.cutParts(e, agent, steps))
           return
         }
 

@@ -420,6 +420,12 @@ export abstract class OutcomeEngine extends ControlEngine {
     }
   }
 
+  protected cutParts(e: Run, agent: Agent, steps: Step[]): [before: Part[], after: Part[]] {
+    if (!this.awaitsReply(e)) return [[], []]
+    const done: Part[] = steps.length ? [{ tipo: 'steps', itens: steps }] : []
+    return [done, [this.unansweredPart(e, agent, true)]]
+  }
+
   protected waitSomeone(e: Run) {
     if (this.comVolta.has(e.id)) return true
     if (this.db.runApprovals(e.id).some((a) => a.estado === 'pending')) return true

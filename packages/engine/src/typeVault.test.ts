@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { AccountError } from './accountError'
+import { AccountError, ProviderError } from './accountError'
 import { Engine } from './engine'
 import type { EngineMachines, EngineOptions } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
@@ -164,6 +164,7 @@ function prepare(
     ordens: orders,
     aprovaTudo: approveEverything,
     central,
+    lia,
   }
 }
 
@@ -263,6 +264,39 @@ describe('cofre_digitar', () => {
     expect(problems.join()).not.toContain(PASSWORD)
     expect(logged.join()).toContain('refused near')
     expect(logged.join()).not.toContain(PASSWORD)
+  })
+
+  test('a long generic refusal is kept short and masked at the cut, in the run and in other calls', async () => {
+    const refusal = new ProviderError(
+      'Acme responded 400',
+      `${'x'.repeat(292)}${PASSWORD} ${'y'.repeat(5000)}`,
+    )
+    const { pede, aprovaTudo, db, motor, lia } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      undefined,
+      undefined,
+      PASSWORD,
+      refusal,
+    )
+    const run = pede('entre no homolog')
+    await aprovaTudo()
+    const saved = db.getRun(run.id)?.erro ?? ''
+    expect(db.getRun(run.id)?.estado).toBe('failed')
+    expect(saved.length).toBeLessThan(340)
+    expect(saved).not.toContain(PASSWORD.slice(0, 6))
+    const other = await motor
+      .provider(lia)
+      .responde({ sistema: 's', turnos: [], ferramentas: [], modelo: 'demo', pasta: '.', esforco: 'medium' })
+      .catch((e: Error) => e)
+    expect((other as Error).message).toContain('Acme responded 400')
+    expect((other as Error).stack).not.toContain(PASSWORD.slice(0, 6))
   })
 
   test('without a page field, types where the cursor is', async () => {

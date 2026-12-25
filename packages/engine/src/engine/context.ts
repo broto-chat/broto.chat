@@ -15,7 +15,7 @@ import {
   type Workspace,
   type WorkspaceLanguage,
 } from '@broto/types'
-import { AccountError } from '../accountError'
+import { AccountError, ProviderError } from '../accountError'
 import { providerWithAccounts } from '../accounts'
 import { appOficial } from '../apps'
 import { coreTranslator } from '../catalogs/core'
@@ -30,6 +30,7 @@ import { openai } from '../providers/openai'
 import { isFromOpenAi } from '../providers/openaiResponses'
 import type { NetworkOptions } from '../safeDestination'
 import { teamRules } from '../teamRules'
+import { hideSecrets } from '../tools/common'
 import { BaseEngine } from './base'
 import { now } from './common'
 
@@ -111,6 +112,20 @@ export { isFromOpenAi }
 
 export abstract class ContextEngine extends BaseEngine {
   provider(agent: Agent, onUseAccount?: (accountId: Id, from?: string) => void): Provider {
+    const bare = this.bareProvider(agent, onUseAccount)
+    return {
+      responde: async (request) => {
+        try {
+          return await bare.responde(request)
+        } catch (error) {
+          if (error instanceof ProviderError) throw error.masked((t) => hideSecrets(agent.id, t))
+          throw error
+        }
+      },
+    }
+  }
+
+  private bareProvider(agent: Agent, onUseAccount?: (accountId: Id, from?: string) => void): Provider {
     if (this.o.provedorDe) return this.o.provedorDe(agent)
     const ws = agent.workspaceId
     switch (agent.provedor) {

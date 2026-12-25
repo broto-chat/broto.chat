@@ -100,7 +100,11 @@ export function VaultSection() {
           />
         )}
       </SettingsTop>
-      {!can && <p className="discreto">{t('settings.overview.askManager')}</p>}
+      {!can && (
+        <p className="aviso-faixa">
+          <Icon nome="cadeado" tamanho={15} /> {t('settings.vault.readOnly')}
+        </p>
+      )}
       <section className="grupo-ajustes">
         {items === null ? (
           <p className="discreto">{t('settings.vault.opening')}</p>

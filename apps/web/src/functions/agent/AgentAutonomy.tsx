@@ -46,7 +46,7 @@ export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: bool
             ))}
           </fieldset>
           <span className="tm-folga" />
-          {!temporary && (
+          {!temporary && !readOnly && (
             <button
               type="button"
               className="tm-btn"
@@ -75,7 +75,7 @@ export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: bool
           {!can && !readOnly && ` ${t('agent.autonomy.cannot')}`}
         </p>
         {(temporary || liberando) && (
-          <Temporary politica={pol} teto={ceiling} desativado={!can} muda={change} />
+          <Temporary politica={pol} teto={ceiling} desativado={!can} somenteLer={readOnly} muda={change} />
         )}
       </div>
     </section>

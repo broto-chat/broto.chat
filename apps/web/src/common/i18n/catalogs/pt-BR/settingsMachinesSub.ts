@@ -47,6 +47,7 @@ export const settingsMachinesSub: Record<keyof typeof en, string> = {
   'settings.machines.remove': 'Remover',
   'settings.vault.allAgents': 'todos os agentes',
   'settings.vault.noAgent': 'nenhum agente',
+  'settings.vault.readOnly': 'Só quem cuida do time muda o cofre.',
   'settings.vault.title': 'Cofre',
   'settings.vault.intro':
     'Os agentes usam sem ver: digitam a senha na tela deles ou recebem a chave no terminal.',

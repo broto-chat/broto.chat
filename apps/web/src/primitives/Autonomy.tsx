@@ -254,11 +254,13 @@ export function Temporary({
   muda,
   teto,
   desativado,
+  somenteLer,
 }: {
   politica: AutonomyPolicy
   muda: (p: AutonomyPolicy) => void
   teto?: AutonomyMode
   desativado?: boolean
+  somenteLer?: boolean
 }) {
   const now = Date.now()
   const active = politica.temporario && politica.temporario.ate > now ? politica.temporario : null
@@ -280,14 +282,16 @@ export function Temporary({
               }),
             })}
           </span>
-          <button
-            type="button"
-            className="link-botao pequeno"
-            disabled={desativado}
-            onClick={() => muda({ ...politica, temporario: null })}
-          >
-            {translate('ui.autonomy.backToNormal')}
-          </button>
+          {!somenteLer && (
+            <button
+              type="button"
+              className="link-botao pequeno"
+              disabled={desativado}
+              onClick={() => muda({ ...politica, temporario: null })}
+            >
+              {translate('ui.autonomy.backToNormal')}
+            </button>
+          )}
         </>
       ) : (
         <>

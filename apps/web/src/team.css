@@ -1522,6 +1522,14 @@ button.tm-no {
   color: var(--texto);
   font-size: 13px;
 }
+.pf-campo input:read-only,
+.pf-limite:read-only,
+.pf-editor:read-only {
+  border-color: var(--linha);
+  background: color-mix(in srgb, var(--texto) 5%, transparent);
+  cursor: default;
+  resize: none;
+}
 .pf-ensina {
   display: flex;
   gap: 8px;
@@ -1624,6 +1632,9 @@ button.pf-item {
   border: 1px solid var(--linha-campo);
   border-radius: 50%;
 }
+button.pf-item:disabled {
+  cursor: default;
+}
 .pf-item[aria-pressed="true"] .pf-marca {
   border-color: var(--acento);
   background: var(--acento);
@@ -1708,6 +1719,12 @@ button.pf-item {
 .pf-cores button[aria-pressed="true"] i {
   outline: 2px solid var(--texto);
   outline-offset: 2px;
+}
+.pf-cores button:disabled {
+  cursor: default;
+}
+.pf-cores button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.5;
 }
 .pf-autonomia-linha {
   display: flex;

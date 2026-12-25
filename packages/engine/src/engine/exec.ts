@@ -426,7 +426,7 @@ export abstract class EngineRun extends RoutineEngine {
 
       const inMachine = Boolean(agent.maquinaId && this.o.maquinas)
       const withoutCliFiles = inMachine || Boolean(e.outsideOrigin)
-      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'arquivos'
+      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'arquivos' && f.nome !== 'ler_arquivo'
       if ((brain.provedor === 'claude-code' || brain.provedor === 'codex') && this.o.enderecoPonte) {
         tokenBridge = randomBytes(24).toString('base64url')
         bridgeByThe = true

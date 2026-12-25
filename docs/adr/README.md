@@ -239,3 +239,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0236](0236-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |
 | [0237](0237-access-levels-and-stored-json-values-in-english.md) | Access levels and the values inside stored JSON in English, old words still read (accepted) |
 | [0238](0238-desktop-rollback-restores-the-database.md) | The desktop rollback restores the database too (accepted) |
+| [0240](0240-agents-read-attached-documents-as-text.md) | Agents read the text of attached PDF, Word, spreadsheet and presentation files; other binaries get a warning, never bytes (accepted) |

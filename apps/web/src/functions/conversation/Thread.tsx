@@ -1,7 +1,7 @@
 import type { Approval, Message as Msg } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -29,9 +29,9 @@ export function Thread({
   fecha: () => void
 }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const howIDidIt = useEstado((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const howIDidIt = useAppState((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
   const [ms, setMs] = useState<Msg[]>([])
   const field = useRef<FieldHandle>(null)
   useLoad(() => api.mensagens(ws, conversaId, threadId).then(setMs), [ws, conversaId, threadId])

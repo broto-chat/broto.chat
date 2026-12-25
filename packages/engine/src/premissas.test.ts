@@ -149,6 +149,64 @@ describe('modo automático', () => {
     }
   })
 
+  const askModel = ({ db, w, agente }: ReturnType<typeof scene>) => {
+    const settings = db.workspace(w.id)?.ajustes
+    if (!settings) throw new Error('sem workspace')
+    db.updateWorkspace(w.id, { ajustes: { autonomia: { ...settings.autonomia, verificador: 'modelo' } } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+  }
+  const unavailable = (): ResponseRecord => {
+    throw new Error('usage limit reached')
+  }
+
+  test('a model verifier that does not answer stops the action and asks for ok', async () => {
+    const provider = script([
+      call('rodar_comando', { comando: 'echo SAIDA_$((40+2))' }),
+      unavailable,
+      speech('pronto'),
+    ])
+    const s = scene(provider)
+    askModel(s)
+    const e = s.pede('rode o comando')
+    await s.motor.idle()
+    expect(s.db.getRun(e.id)?.estado).toBe('waiting')
+    expect(JSON.stringify(provider.pedidos.map((p) => p.turnos))).not.toContain('SAIDA_42')
+    const [app] = s.db.approvals(s.w.id, 'pending')
+    expect(app?.motivo).toContain('conferência de segurança não respondeu')
+    expect(app?.motivo).not.toContain('usage limit')
+    expect(app?.liberavel).toBe(false)
+
+    s.motor.decide(app?.id ?? '', 'approved', s.p.id)
+    await s.motor.idle()
+    expect(s.db.getRun(e.id)?.estado).toBe('ready')
+    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('SAIDA_42')
+  })
+
+  test('under the bridge, a verifier that does not answer also asks for ok', async () => {
+    let answer = ''
+    const provider: Provider = {
+      async responde(p) {
+        if (!p.ponte) return unavailable()
+        const bridge = s.motor.bridge(p.ponte.token)
+        const r = await bridge?.chama('rodar_comando', { comando: 'echo SAIDA_$((40+2))' })
+        answer = r?.texto ?? ''
+        return speech('pronto')()
+      },
+    }
+    const s = scene(provider, { enderecoPonte: () => 'http://localhost:1' })
+    askModel(s)
+    s.db.updateAgent(s.agente.id, { provedor: 'claude-code', modelo: 'default' })
+    s.pede('rode o comando')
+    while (!s.db.approvals(s.w.id, 'pending').length && !answer) await Bun.sleep(5)
+    const [app] = s.db.approvals(s.w.id, 'pending')
+    expect(app?.motivo).toContain('conferência de segurança não respondeu')
+    expect(answer).toBe('')
+
+    s.motor.decide(app?.id ?? '', 'declined', s.p.id)
+    await s.motor.idle()
+    expect(answer).not.toContain('SAIDA_42')
+  })
+
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
     const provider = script([call('rodar_comando', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = scene(provider)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type CommitDoPr, coautores, confere, confereCommit, noFormato } from './regras-do-pr'
+import { type CommitDoPr, coautores, confere, confereCommit, noFormato, veioDeFork } from './regras-do-pr'
 
 const CLAUDE = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 const commit = (mensagem: string, extra: Partial<CommitDoPr> = {}): CommitDoPr => ({
@@ -9,11 +9,14 @@ const commit = (mensagem: string, extra: Partial<CommitDoPr> = {}): CommitDoPr =
   mensagem,
   ...extra,
 })
-const pr = (o: { titulo?: string; corpo?: string; autor?: string; commits?: CommitDoPr[] } = {}) =>
+const pr = (
+  o: { titulo?: string; corpo?: string; autor?: string; deFora?: boolean; commits?: CommitDoPr[] } = {},
+) =>
   confere({
     titulo: o.titulo ?? 'fix(motor): frictionless team',
     corpo: o.corpo ?? 'Closes #12',
     autor: o.autor ?? 'enrick-dev',
+    deFora: o.deFora ?? false,
     commits: o.commits ?? [commit(`fix(motor): frictionless team\n\n${CLAUDE}`)],
   })
 
@@ -49,6 +52,22 @@ describe('PR rules', () => {
       'Claude <x>',
       'Dani <d>',
     ])
+  })
+
+  test('a PR from a fork does not need the Claude co-author, and the other rules still apply', () => {
+    const deFora = (mensagem: string) => pr({ deFora: true, commits: [commit(mensagem)] }).erros
+    expect(deFora('fix(x): y')).toEqual([])
+    expect(deFora(`fix(x): y\n\n${CLAUDE}`)).toEqual([])
+    expect(deFora('fix(x): y\n\nCo-Authored-By: Lodi <lodi@broto.chat>')[0]).toContain('"Lodi" is not valid')
+    expect(deFora('fixes some things')[0]).toContain('the commit title must be')
+    expect(pr({ deFora: true, titulo: 'Fixes some things' }).erros[0]).toContain('PR title')
+  })
+
+  test('a fork is a different repository, or one that was deleted', () => {
+    const base = { full_name: 'broto-chat/broto.chat' }
+    expect(veioDeFork(base, { ...base })).toBe(false)
+    expect(veioDeFork(base, { full_name: 'someone/broto.chat' })).toBe(true)
+    expect(veioDeFork(base, null)).toBe(true)
   })
 
   test('a title outside the format, in the PR or in the commit, fails; a dash in the title too', () => {

@@ -6,6 +6,7 @@ import { reload, toggleConversation, useEstado } from '../client/store'
 import { type Key, useT } from '../common/i18n'
 import { paused, rollbackWhen } from '../common/paused'
 import { FUNCTIONS } from '../functions/index'
+import { useMedia } from '../hooks/dom'
 import { usePreference } from '../hooks/preference'
 import { Broto } from '../primitives/Broto'
 import { Icon } from '../primitives/Icon'
@@ -69,6 +70,7 @@ export function LateralList({
   atalhos: () => void
 }) {
   const { t, plural } = useT()
+  const phone = useMedia('(max-width: 63.99rem)')
   const panel = useEstado((e) => e.painel)
   const account = useEstado((e) => e.conta)
   const runs = useEstado((e) => e.execucoes)
@@ -177,7 +179,13 @@ export function LateralList({
         >
           {a ? (
             <span className="lat-avatar">
-              <Broto cor={a.cor} estado={a.estado} expressao={a.expressao} agenteId={a.id} tamanho={26} />
+              <Broto
+                cor={a.cor}
+                estado={a.estado}
+                expressao={a.expressao}
+                agenteId={a.id}
+                tamanho={phone ? 38 : 26}
+              />
             </span>
           ) : (
             <span className="lat-hash" aria-hidden="true">
@@ -354,7 +362,7 @@ export function LateralList({
             <span>{p.rotulo}</span>
             {p.pede ? (
               <span className="lat-contador" title={plural('shell.rail.waitingCount', p.pede)}>
-                {p.pede > 99 ? '99+' : p.pede}
+                <span key={p.pede}>{p.pede > 99 ? '99+' : p.pede}</span>
               </span>
             ) : p.vivo ? (
               <span className="lat-ponto trabalhando" />

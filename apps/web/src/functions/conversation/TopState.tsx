@@ -18,8 +18,10 @@ export function StateBody({ agente, tom }: { agente: Agent; tom: Tom }) {
 }
 
 export function TopState({ agente }: { agente: Agent }) {
+  const { t } = useT()
   const items = useEstado((e) => e.caixa?.itens)
   const approvals = useEstado((e) => e.painel?.aprovacoes)
   const request = requestsByAgent(items, approvals ?? []).get(agente.id)
+  if (agente.pausado) return <span className="conversa-topo-funcao">{t('chat.header.paused')}</span>
   return <StateBody agente={agente} tom={agentSituation(agente, request).tom} />
 }

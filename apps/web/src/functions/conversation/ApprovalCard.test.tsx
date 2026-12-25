@@ -38,6 +38,20 @@ describe('CartaoAprovacao', () => {
     expect(h).not.toContain('SEGREDO')
     expect(h).not.toContain('See what')
   })
+  test('expired says nobody replied, instead of a refusal, and offers to ask again', () => {
+    const approval = { ...(base as object), estado: 'expired' } as never
+    const h = renderToStaticMarkup(<ApprovalView ap={approval} askAgain={() => {}} />)
+    expect(h).toContain('Expired')
+    expect(h).toContain('No reply in time')
+    expect(h).toContain('Ask again')
+    expect(h).not.toContain('Declined')
+  })
+  test('says where the person decided when it was away from the app', () => {
+    const approval = { ...(base as object), decididaPor: 'p', decididaOnde: 'phone' } as never
+    expect(renderToStaticMarkup(<ApprovalView ap={approval} quem="Marina" />)).toContain(
+      'Approved by Marina on the phone',
+    )
+  })
   test('pending does not render', () => {
     expect(
       renderToStaticMarkup(<ApprovalView ap={{ ...(base as object), estado: 'pending' } as never} />),

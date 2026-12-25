@@ -41,6 +41,7 @@ export const en = {
   'adia.vezSegundoPlano': 'Waiting for a turn: other background jobs are running',
   'adia.vezAutomaticos': 'Waiting for a turn: other automatic jobs are running',
   'desfecho.barrou': 'Verifier blocked {acao}: {motivo}',
+  'desfecho.conferenciaSemResposta': 'the safety check did not answer, so this only runs with your ok',
   'desfecho.calouRepetir': '{nome} was about to repeat what was just said and kept quiet',
   'desfecho.naoAcordou': "{alvo} was not woken: {nome}'s message had nothing for them",
   'desfecho.calouStatus': '{nome} was about to say again that nothing changed and kept quiet',

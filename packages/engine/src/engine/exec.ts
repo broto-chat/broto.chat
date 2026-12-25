@@ -443,7 +443,11 @@ export abstract class EngineRun extends RoutineEngine {
               outsideOrigin: e.outsideOrigin,
             })
             if (v.decisao === 'negar') return denied(v.motivo)
-            if (v.decisao === 'perguntar') {
+            const ver =
+              v.decisao !== 'perguntar' && v.verificar
+                ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+                : null
+            if (v.decisao === 'perguntar' || ver?.unanswered) {
               const app = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
@@ -455,8 +459,8 @@ export abstract class EngineRun extends RoutineEngine {
                 titulo: titleOf(f, own, language),
                 resumo: summaryOf(c, language),
                 risco: f.risco(own),
-                motivo: v.motivo,
-                liberavel: v.liberavel,
+                motivo: ver?.unanswered ? ver.motivo : v.motivo,
+                liberavel: !ver?.unanswered && v.liberavel,
                 irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
@@ -466,13 +470,8 @@ export abstract class EngineRun extends RoutineEngine {
               const decision = await this.waitDecision(app.id, signal)
               this.state(ws.id, agent.id, 'working', titleOf(f, own, language))
               if (decision !== 'approved') return unapproved(decision, f.pedePessoa)
-            } else if (v.verificar) {
-              const ver = await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
-              if (!ver.permitir)
-                return {
-                  texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`,
-                  erro: true,
-                }
+            } else if (ver && !ver.permitir) {
+              return { texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`, erro: true }
             }
             if (f.actsOnScreen) acceptReread(ctx, reread)
             const startedAt = Date.now()
@@ -587,6 +586,19 @@ export abstract class EngineRun extends RoutineEngine {
           const broken = Boolean(r.cut || c.invalid)
           const f = broken ? undefined : find(c.nome)
           const v = f ? decideIn(language, actionOf(f, c.argumentos), layers) : null
+          const asks =
+            f &&
+            v?.decisao === 'perguntar' &&
+            !(
+              this.trabalhoLiberado.has(e.id) &&
+              v.liberavel &&
+              !f.pedePessoa &&
+              !isIrreversible(actionOf(f, c.argumentos))
+            )
+          const ver =
+            f && v?.verificar && v.decisao !== 'negar' && !asks
+              ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+              : null
           if (broken) {
             results.push({ chamadaId: c.id, nome: c.nome, conteudo: notRun(Boolean(r.cut)), erro: true })
           } else if (f && v?.decisao === 'negar') {
@@ -604,23 +616,10 @@ export abstract class EngineRun extends RoutineEngine {
               conteudo: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
               erro: true,
             })
-          } else if (
-            f &&
-            v?.decisao === 'perguntar' &&
-            !(
-              this.trabalhoLiberado.has(e.id) &&
-              v.liberavel &&
-              !f.pedePessoa &&
-              !isIrreversible(actionOf(f, c.argumentos))
-            )
-          )
-            pending.push({ c, v })
-          else if (
-            f &&
-            v?.verificar &&
-            !(await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))).permitir
-          ) {
-            const ver = this.ultimaVerificacao
+          } else if (asks && v) pending.push({ c, v })
+          else if (ver?.unanswered && v)
+            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: ver.motivo, liberavel: false } })
+          else if (f && v && ver && !ver.permitir) {
             rejected++
             blockedConsecutive++
             if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {

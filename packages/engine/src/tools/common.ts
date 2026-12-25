@@ -278,7 +278,7 @@ async function runWithoutBrake(
           ? { retrato: r.retrato }
           : {}),
       },
-      'maquina',
+      'machine',
     )
     return { codigo: r.codigo, saida: esconde(r.saida), estouro: r.estouro ?? null, lim: limit }
   }

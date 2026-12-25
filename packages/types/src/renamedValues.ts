@@ -160,6 +160,7 @@ export const RENAMED_VALUES = {
   'conversation_scope.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
   'conversation_scope.previous': { nenhum: 'none', ler: 'read', escrever: 'write' },
   'agents.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'events.where': { maquina: 'machine' },
   'agents.model': { padrão: 'default' },
   'runs.model': { padrão: 'default' },
   'ai_accounts.model': { padrão: 'default' },
@@ -240,3 +241,54 @@ export function englishItem(item: ManagementItem): ManagementItem {
   }
   return { ...item, dados: data } as ManagementItem
 }
+
+export const EVENT_DATA_VALUES: readonly {
+  match: string
+  key: string
+  field: ValueField
+  object?: boolean
+}[] = [
+  { match: 'aprovacao.', key: 'metodo', field: 'approvals.decided_method' },
+  { match: 'aprovacao.', key: 'onde', field: 'approvals.decided_where' },
+  { match: 'aprovacao.', key: 'estado', field: 'approvals.state' },
+  { match: 'aprovacao.', key: 'tentou', field: 'approvals.state' },
+  { match: 'conversa.escopo.', key: 'de', field: 'agents.access' },
+  { match: 'conversa.escopo.', key: 'para', field: 'agents.access' },
+  { match: 'conversa.escopo.', key: 'voltouPara', field: 'agents.access' },
+  { match: 'comando.', key: 'onde', field: 'events.where' },
+  { match: 'maquina.', key: 'tipo', field: 'machines.type' },
+  { match: 'conexao.', key: 'autenticacao', field: 'connections.authentication' },
+  { match: 'agente.alterado', key: 'antes.esforco', field: 'agents.effort' },
+  { match: 'agente.alterado', key: 'antes.modelo', field: 'agents.model' },
+  { match: 'agente.alterado', key: 'antes.politicaTroca', field: 'agents.switch_policy' },
+  { match: 'agente.alterado', key: 'antes.acessos', field: 'agents.access', object: true },
+  { match: 'agente.alterado', key: 'depois.esforco', field: 'agents.effort' },
+  { match: 'agente.alterado', key: 'depois.modelo', field: 'agents.model' },
+  { match: 'agente.alterado', key: 'depois.politicaTroca', field: 'agents.switch_policy' },
+  { match: 'agente.alterado', key: 'depois.acessos', field: 'agents.access', object: true },
+]
+
+export function englishEventData(type: string, data: Data): Data {
+  let out = data
+  for (const rule of EVENT_DATA_VALUES) {
+    if (!type.startsWith(rule.match)) continue
+    const path = rule.key.split('.')
+    const last = path.pop() as string
+    let parent: unknown = out
+    for (const step of path) parent = (parent as Data | undefined)?.[step]
+    if (!parent || typeof parent !== 'object' || !(last in parent)) continue
+    const current = (parent as Data)[last]
+    const next = rule.object ? englishObject(rule.field, current) : englishValue(rule.field, current)
+    if (JSON.stringify(next) === JSON.stringify(current)) continue
+    if (out === data) out = structuredClone(data)
+    let target = out as Data
+    for (const step of path) target = target[step] as Data
+    target[last] = next
+  }
+  return out
+}
+
+const englishObject = (field: ValueField, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, englishValue(field, v)]))
+    : value

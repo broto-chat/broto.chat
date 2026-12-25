@@ -79,6 +79,8 @@ export const newAgent: Record<keyof typeof en, string> = {
   'newAgent.hint': 'Pelo nome, parece um agente de {pista}. Já preenchi a função e as instruções.',
   'newAgent.sector': 'Setor',
   'newAgent.noSector': 'Sem setor',
+  'newAgent.models.failed':
+    'A lista de modelos não carregou. Se criar agora, o agente pode começar no modelo de demonstração.',
   'newAgent.model': 'Modelo',
   'newAgent.provider.off': 'desligado',
   'newAgent.provider.notInstalled': 'não instalado',

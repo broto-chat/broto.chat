@@ -25,7 +25,15 @@ const MORE: [string, Key, string][] = [
   ['governanca', 'team.views.governance', 'escudo'],
 ]
 
-export function Team({ vista, novoAgente }: { vista: string; novoAgente: () => void }) {
+export function Team({
+  vista,
+  pessoa,
+  novoAgente,
+}: {
+  vista: string
+  pessoa?: string | undefined
+  novoAgente: () => void
+}) {
   const { t } = useT()
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
@@ -97,7 +105,7 @@ export function Team({ vista, novoAgente }: { vista: string; novoAgente: () => v
         />
       )}
       {current === 'pessoas' && <PeopleList />}
-      {current === 'organograma' && <OrgChart />}
+      {current === 'organograma' && <OrgChart key={pessoa} pessoa={pessoa} />}
       {MORE.some((v) => v[0] === current) && (
         <div className="tm-rolagem">
           <div className="tm-coluna tm-antiga">

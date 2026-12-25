@@ -12,11 +12,19 @@ export function useMachineWithScreen(agent: Agent | null | undefined): Machine |
   return machine?.estado === 'connected' && machine.sistema?.tela ? machine : undefined
 }
 
-export function AgentScreen({ agent, close }: { agent: Agent; close: () => void }) {
+export function AgentScreen({
+  agent,
+  close,
+  assumido = false,
+}: {
+  agent: Agent
+  close: () => void
+  assumido?: boolean
+}) {
   const panel = useAppState((e) => e.painel)
   const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const machine = useMachineWithScreen(agent)
-  const [takeOver, setTakeOver] = useState(false)
+  const [takeOver, setTakeOver] = useState(assumido)
   if (!panel || !machine) return null
   return (
     <ScreenViewer

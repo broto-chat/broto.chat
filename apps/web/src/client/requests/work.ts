@@ -99,6 +99,8 @@ export const apiWork = {
       modelo: model,
     }).then((r) => r.capacidade),
   contasIa: (ws: string) => pede<AiAccount[]>('GET', w(ws, '/ai-accounts')),
+  usoContasIa: (ws: string) =>
+    pede<import('@broto/types').AiAccountUsage[]>('GET', w(ws, '/ai-accounts/usage')),
   mudaContaIa: (
     ws: string,
     id: string,

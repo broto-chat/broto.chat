@@ -92,6 +92,30 @@ describe('right hand', () => {
     expect(available(teo.acessos).some((f) => f.grupo === 'gestao')).toBe(false)
   })
 
+  test('effort changed by an agent, once approved, is stored in English', async () => {
+    for (const [asked, stored] of [
+      ['low', 'low'],
+      ['high', 'high'],
+      ['alto', 'high'],
+      ['baixo', 'low'],
+      ['medio', 'medium'],
+    ]) {
+      const provider = script([
+        call('alterar_agente', { agente: 'Teo', mudancas: { esforco: asked }, motivo: 'x' }),
+        speech('pronto'),
+      ])
+      const { db, w, dona, teo, pede, motor } = scene(provider)
+      db.updateAgent(teo.id, { esforco: stored === 'medium' ? 'low' : 'medium' })
+      pede('ajuste o esforço do Teo')
+      await motor.idle()
+      motor.decide(db.approvals(w.id, 'pending')[0]?.id as string, 'approved', dona.id)
+      await motor.idle()
+      expect(db.agent(teo.id)?.esforco).toBe(stored as 'low')
+      const tool = provider.pedidos[0]?.ferramentas.find((f) => f.nome === 'alterar_agente')
+      expect(tool?.descricao).toContain('esforco (low, medium, high)')
+    }
+  })
+
   test('by default, changing another agent asks for ok; approved, it applies and enters the history', async () => {
     const provider = script([
       call('alterar_agente', {

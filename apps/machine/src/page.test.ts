@@ -163,7 +163,7 @@ describe('JS_READ (what is checked before a capture)', () => {
     new Function('document', 'location', `return ${JS_READ}`)(
       { title: '', links: [], body: { innerText }, querySelectorAll: () => fields },
       { href: 'https://x.com' },
-    ) as { naTela: string[] }
+    ) as { naTela: string[]; naTelaCortada: boolean }
 
   test('brings long values, fields past the 60th, textareas and text past the cut', () => {
     const long = 'k'.repeat(500)
@@ -173,10 +173,22 @@ describe('JS_READ (what is checked before a capture)', () => {
       field('in-a-textarea', 'textarea'),
       field('off-screen', 'text', 0),
     ]
-    const { naTela } = read(fields, `${'x'.repeat(20_000)}end-of-page`)
+    const { naTela, naTelaCortada } = read(fields, `${'x'.repeat(20_000)}end-of-page`)
+    expect(naTelaCortada).toBe(false)
     expect(naTela).toContain(long)
     expect(naTela).toContain('in-a-textarea')
     expect(naTela).not.toContain('off-screen')
     expect(naTela[0]).toEndWith('end-of-page')
+  })
+
+  test('stays under the size limit and says when the reading was cut', () => {
+    const huge = 'x'.repeat(3_000_000)
+    for (const page of [read([field('a')], huge), read([field(huge), field('a')])]) {
+      expect(page.naTelaCortada).toBe(true)
+      expect(page.naTela.join('').length).toBeLessThanOrEqual(1_000_000)
+    }
+    const many = read(Array.from({ length: 30 }, () => field('y'.repeat(100_000))))
+    expect(many.naTelaCortada).toBe(true)
+    expect(many.naTela.join('').length).toBeLessThanOrEqual(1_000_000)
   })
 })

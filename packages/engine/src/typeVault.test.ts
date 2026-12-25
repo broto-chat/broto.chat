@@ -21,7 +21,9 @@ afterEach(() => {
 function prepare(
   calls: Call[],
   vaultAccess: 'ler' | 'escrever' | 'nenhum' = 'ler',
-  page: { url: string; texto?: string; valor?: string; naTela?: string[] } = { url: 'https://homolog.x' },
+  page: { url: string; texto?: string; valor?: string; naTela?: string[]; naTelaCortada?: boolean } = {
+    url: 'https://homolog.x',
+  },
   pageOutsideFailure?: string,
   secret = PASSWORD,
 ) {
@@ -58,6 +60,7 @@ function prepare(
             links: [],
             campos: page.valor ? [{ tipo: 'text', nome: 'senha', rotulo: 'Senha', valor: page.valor }] : [],
             ...(page.naTela ? { naTela: page.naTela } : {}),
+            ...(page.naTelaCortada ? { naTelaCortada: true } : {}),
           },
         } as T
       if (pageOutsideFailure) throw new Error(pageOutsideFailure)
@@ -298,9 +301,10 @@ describe('cofre_digitar', () => {
 
   const longSecret = `sk-${'a1B2c3D4'.repeat(40)}`
 
-  for (const [name, naTela, taken] of [
-    ['a value only in the full reading blocks the photo', ['ok', longSecret], false],
-    ['a page without the value still allows the photo', ['ok', 'nothing here'], true],
+  for (const [name, naTela, naTelaCortada, taken] of [
+    ['a value only in the full reading blocks the photo', ['ok', longSecret], false, false],
+    ['a page without the value still allows the photo', ['ok', 'nothing here'], false, true],
+    ['a cut reading does not produce a photo', ['ok'], true, false],
   ] as const)
     test(name, async () => {
       const { pede, vistos, ordens, aprovaTudo } = prepare(
@@ -313,7 +317,13 @@ describe('cofre_digitar', () => {
           { id: 'c2', nome: 'tela_ver', argumentos: {} },
         ],
         'ler',
-        { url: 'https://homolog.x', texto: 'ok', valor: longSecret.slice(0, 200), naTela: [...naTela] },
+        {
+          url: 'https://homolog.x',
+          texto: 'ok',
+          valor: longSecret.slice(0, 200),
+          naTela: [...naTela],
+          naTelaCortada,
+        },
         undefined,
         longSecret,
       )

@@ -22,6 +22,7 @@ export interface Page {
   links: { texto: string; href: string }[]
   campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
   naTela?: string[]
+  naTelaCortada?: boolean
 }
 
 export interface Browser {
@@ -254,8 +255,20 @@ const acha = (alvo, seletor) => {
 }
 `
 
+const MAX_SCREEN_CHECK_CHARS = 1_000_000
+
 export const JS_READ = `(() => {
 ${JS_FIND}
+  const naTela = []
+  let sobra = ${MAX_SCREEN_CHECK_CHARS}
+  let naTelaCortada = false
+  const guarda = (t) => {
+    if (t.length > sobra) naTelaCortada = true
+    else if (t) { naTela.push(t); sobra -= t.length }
+  }
+  guarda(document.body ? document.body.innerText : '')
+  for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select'))
+    if (visivel(el)) guarda(String(el.value || ''))
   return {
     url: location.href,
     titulo: document.title,
@@ -265,11 +278,8 @@ ${JS_FIND}
     campos: [...document.querySelectorAll('input:not([type=hidden]), textarea, select, button, [role=button]')]
       .filter(visivel).slice(0, 60)
       .map((el) => ({ tipo: el.type || el.tagName.toLowerCase(), nome: el.name || el.id || '', rotulo: rotulo(el).slice(0, 80), valor: ['text', 'search', 'email', 'tel', 'url', 'number'].includes(el.type) ? String(el.value || '').slice(0, 200) : '' })),
-    naTela: [
-      document.body ? document.body.innerText : '',
-      ...[...document.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select')]
-        .filter(visivel).map((el) => String(el.value || '')),
-    ],
+    naTela,
+    naTelaCortada,
   }
 })()`
 

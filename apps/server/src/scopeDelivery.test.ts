@@ -226,7 +226,8 @@ describe('deliveries and stopping a run respect scope and conversation (#675)', 
     expect((await again(bia)).status).toBe(404)
     const first = await again(ana)
     expect(first.status).toBe(201)
-    expect(first.dados.pedido).toContain('half of the report')
+    expect(first.dados.pedido).toBe('p')
+    expect(JSON.stringify(database.history(first.dados.id))).toContain('half of the report')
     expect((await again(ana)).status).toBe(409)
   })
 

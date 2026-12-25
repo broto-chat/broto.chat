@@ -389,15 +389,20 @@ export abstract class OutcomeEngine extends ControlEngine {
     }
   }
 
-  continuation(e: Run, delivered: string) {
-    const history = this.db.history<Turn>(e.id)
-    const done = actionLines(history)
-    if (!done && !delivered) return e.pedido
-    const actions = done ? `\n\nThese actions were already taken. Do not repeat them.\n\n${done}` : ''
-    const sent = delivered
-      ? `\n\nThe person already received the text below. Continue from where it stops, without repeating it.\n\n${delivered.slice(-4000)}`
-      : ''
-    return `${e.pedido}\n\n(Your previous reply to this request was not finished. Continue it.)${actions}${sent}`
+  carryOver(from: Run, to: Run, delivered: string | null) {
+    const history = this.db.history<Turn>(from.id)
+    const head = history[0]
+    let carried = head?.papel === 'usuario' ? (head.carried ?? '') : ''
+    if (delivered !== null) {
+      const done = actionLines(history)
+      const actions = done ? `\n\nThese actions were already taken. Do not repeat them.\n\n${done}` : ''
+      const sent = delivered
+        ? `\n\nThe person already received the text below. Continue from where it stops, without repeating it.\n\n${delivered.slice(-4000)}`
+        : ''
+      if (actions || sent)
+        carried += `\n\n(Your previous reply to this request was not finished. Continue it.)${actions}${sent}`
+    }
+    if (carried) this.db.updateRun(to.id, { historico: [{ papel: 'usuario', texto: '', carried }] })
   }
 
   protected awaitsReply(e: Run) {

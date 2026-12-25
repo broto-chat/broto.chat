@@ -34,7 +34,7 @@ export function relieveImages(turns: Turn[]): Turn[] {
 }
 
 export type Turn =
-  | { papel: 'usuario'; texto: string }
+  | { papel: 'usuario'; texto: string; carried?: string }
   | { papel: 'assistente'; texto: string; chamadas: Call[]; replay?: Replay | undefined }
   | { papel: 'ferramenta'; resultados: Result[] }
 

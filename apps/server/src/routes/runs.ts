@@ -113,15 +113,14 @@ export function runsRoutes({
       conversaId: e.conversaId,
       threadId: e.threadId,
       pessoaId: c.get('pessoa').id,
-      pedido: stopped
-        ? e.pedido
-        : motor.continuation(e, part.tipo === 'unanswered' && part.cut ? line.texto : ''),
+      pedido: e.pedido,
       titulo: e.titulo,
     })
     const marked = db.updateMessage(line.id, {
       partes: line.partes.map((p) => (p === part ? { ...part, asked: true } : p)),
     })
     if (marked) avisa(ws.id, { tipo: 'mensagem-alterada', conversaId: conversation.id, mensagem: marked })
+    motor.carryOver(e, again, part.tipo === 'unanswered' ? (part.cut ? line.texto : '') : null)
     motor.enqueue(again)
     return c.json(again, 201)
   })

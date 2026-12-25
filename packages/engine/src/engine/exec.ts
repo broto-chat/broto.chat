@@ -102,8 +102,7 @@ export abstract class EngineRun extends RoutineEngine {
     await mkdir(folder, { recursive: true })
     if (!agent.maquinaId) enableShared(join(this.o.dataDir, 'compartilhadas', ws.id), folder)
     await this.bringAttachments(e, folder, agent.maquinaId)
-    const history = db.history<Turn>(e.id)
-    if (!history.length) history.push(this.firstTurn(e, agent, ws, await this.localBudget(agent, ws)))
+    const history = await this.openHistory(e, agent, ws)
     let steps: Step[] = [...e.passos]
     const parts: Part[] = []
     const ctx: Context = {

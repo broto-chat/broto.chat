@@ -108,11 +108,37 @@ describe('unanswered request', () => {
 
   test('a cut reply keeps the text and offers to continue', async () => {
     const x = prepare([{ texto: 'half of it', cut: true }])
-    const e = await x.run()
+    await x.run()
     const [m] = x.posted()
     expect(m?.texto).toBe('half of it')
     expect(m?.partes.find((p) => p.tipo === 'unanswered')).toMatchObject({ cut: true })
-    expect(x.engine.continuation(e, m?.texto ?? '')).toContain('half of it')
+  })
+
+  test('continuing keeps the request as written and tells the model what was already done', async () => {
+    const call = { id: 'c1', nome: 'no_such_tool', argumentos: { q: 'report' } }
+    const x = prepare([{ chamadas: [call] }, {}, {}, { texto: 'done' }])
+    const first = await x.run()
+    const again = (from: typeof first, delivered: string) => {
+      const next = x.db.createRun({
+        workspaceId: from.workspaceId,
+        agenteId: from.agenteId,
+        conversaId: from.conversaId,
+        pessoaId: from.pessoaId,
+        pedido: from.pedido,
+      })
+      x.engine.carryOver(from, next, delivered)
+      x.engine.enqueue(next)
+      return next
+    }
+    const second = again(first, '')
+    await x.engine.idle()
+    const third = again(second, 'half of it')
+    await x.engine.idle()
+    expect(x.db.getRun(third.id)?.pedido).toBe('do it')
+    const [head] = x.db.history<{ texto: string }>(third.id)
+    expect(head?.texto).toContain('Request: do it')
+    expect(head?.texto).toContain('no_such_tool {"q":"report"}')
+    expect(head?.texto).toContain('half of it')
   })
 
   test('an ordinary reply carries no notice', async () => {

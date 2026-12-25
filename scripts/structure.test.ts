@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { destinationOf, verify } from './fronteiras'
-import { accept, licenseOf, rejected } from './licencas'
+import { destinationOf, verify } from './boundaries'
+import { accept, licenseOf, rejected } from './licenses'
 
 test('boundaries: web does not import server or db, motor does not import web', () => {
   expect(verify('apps/web/src/a.tsx', "import { x } from '@broto/db'")).toHaveLength(1)

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { accept, licenseOf, RELEASED, rejected } from './licencas'
+import { accept, licenseOf, RELEASED, rejected } from './licenses'
 
 test('a permissive or AGPL-compatible copyleft license passes, a closed one does not', () => {
   expect(accept('MIT')).toBe(true)

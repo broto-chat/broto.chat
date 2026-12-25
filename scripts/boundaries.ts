@@ -402,7 +402,7 @@ if (import.meta.main) {
   const adotar = args.includes('--adotar') ? args[args.indexOf('--adotar') + 1] : undefined
   if (adotar !== undefined) {
     if (!FOLDER_RULES.some((r) => r.id === adotar)) {
-      console.error(`There is no folder rule "${adotar}" in scripts/fronteiras.ts.`)
+      console.error(`There is no folder rule "${adotar}" in scripts/boundaries.ts.`)
       process.exit(2)
     }
     const fresh = lowerFolderRatchet({ ...saved, [adotar]: current[adotar] ?? {} }, current, FOLDER_RULES)
@@ -434,7 +434,7 @@ if (import.meta.main) {
   }
   if (comp.melhorou.length)
     console.error(
-      `The folder ratchet is above the code:\n${comp.melhorou.map((m) => `  ${explain(m)}`).join('\n')}\nRun "bun scripts/fronteiras.ts --descer" and include ${FOLDER_RATCHET_FILE}.`,
+      `The folder ratchet is above the code:\n${comp.melhorou.map((m) => `  ${explain(m)}`).join('\n')}\nRun "bun scripts/boundaries.ts --descer" and include ${FOLDER_RATCHET_FILE}.`,
     )
   if (
     violations.length ||
@@ -444,7 +444,7 @@ if (import.meta.main) {
     comp.melhorou.length
   ) {
     console.error(
-      '\nOutside the boundaries rule (AGENTS.md). Fix the import or the table in scripts/fronteiras.ts.',
+      '\nOutside the boundaries rule (AGENTS.md). Fix the import or the table in scripts/boundaries.ts.',
     )
     process.exit(1)
   }

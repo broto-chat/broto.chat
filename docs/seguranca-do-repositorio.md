@@ -122,7 +122,7 @@ Deleting the commit is not enough: the repository is public and has already been
 | `licenças das dependências` | On every PR | A license incompatible with AGPL-3.0. |
 | Dependabot | Alert on the spot, version PR every Monday | Opens a fix PR for a known vulnerability. |
 
-The `licenças das dependências` job runs `bun install && bun scripts/licencas.ts`, with no network: it reads each package's
+The `licenças das dependências` job runs `bun install && bun scripts/licenses.ts`, with no network: it reads each package's
 `package.json` in `node_modules/.bun` and exits with 1 if any license is not in the
 script's list (permissive ones and copyleft ones that AGPL-3.0 accepts in the same program). An undeclared
 license is refused. In an SPDX expression, `A OR B` passes if one passes and `A AND B` only if all

@@ -101,8 +101,8 @@ export function writable(folder: string, path: string) {
   return target
 }
 
-export const onceKey = (...parts: string[]) =>
-  JSON.stringify(parts.map((p) => p.replace(/\s+/g, ' ').trim().toLowerCase()))
+export const onceKey = (kind: string, target: string, title: string, body = '') =>
+  JSON.stringify([kind, target, title.replace(/\s+/g, ' ').trim().toLowerCase(), body.trim()])
 
 export const obj = (props: Record<string, unknown>, required: string[] = []) => ({
   type: 'object',

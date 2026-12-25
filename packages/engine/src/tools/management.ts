@@ -528,7 +528,7 @@ export const managementTools: Tool[] = [
           done.push(`${target.nome} is paused (not sent)`)
           continue
         }
-        const key = onceKey('sent', target.id, txt(a.titulo).slice(0, 200))
+        const key = onceKey('sent', target.id, txt(a.titulo).slice(0, 200), txt(a.pedido))
         const before = ctx.db.runDone(ctx.execucao.id, key)
         const same = before ? ctx.db.task(before) : null
         if (same) {

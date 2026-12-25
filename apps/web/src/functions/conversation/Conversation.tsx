@@ -40,6 +40,7 @@ import { linkMessage, messageLink, withoutMessage } from './linkMessage'
 import { NewLine } from './NewLine'
 import { arrivalsSummary, buttonLabel, decideScroll, firstNew, marked, my, placeAnnouncement } from './place'
 import { ResumoDeVolta } from './RollbackSummary'
+import { redoableReply } from './redoable'
 import { ConversationVoice } from './voice/ConversationVoice'
 import { WaitingResponses } from './WaitingResponses'
 
@@ -342,9 +343,7 @@ export function Conversation({
   const howIDidIt = panel.workspace.ajustes.comoFizAberto
   const withoutRequest = !messages.some((m) => m.autorTipo === 'person')
   const thinking = agent && (agent.estado === 'thinking' || active.some((e) => willStart(e)))
-  const lastFromAgent = active.length
-    ? undefined
-    : [...messages].reverse().find((m) => m.autorTipo === 'agent')
+  const redoId = active.length ? null : redoableReply(eu, conversation, messages, panel.agentes, ctx)
   const arrivals = arrivalsSummary(arrived, nameOf, personName())
   const label = buttonLabel(arrivals, readingResponse)
   const showButton = readingResponse || arrivals.n > 0 || longe
@@ -568,7 +567,7 @@ export function Conversation({
                     abreThread={(t) => go(`/w/${ws}/c/${id}/t/${t}`)}
                     edita={(mid, t) => api.editaMensagem(ws, mid, t)}
                     aoEditar={agent ? () => react(agent.id, 'inclina-curioso') : undefined}
-                    refaz={m.id === lastFromAgent?.id ? () => api.refaz(ws, id).catch(() => {}) : undefined}
+                    refaz={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
                       conversation.tipo === 'direct' && agent?.acessos.comandos === 'escrever'
                         ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})

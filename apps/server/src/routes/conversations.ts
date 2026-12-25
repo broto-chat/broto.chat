@@ -488,11 +488,18 @@ Go ahead with what the group decided.`,
     const msgs = db.messages(conversation.id, b.threadId ? { threadId: b.threadId } : { limite: 50 })
     const request = [...msgs].reverse().find((m) => m.autorTipo === 'person')
     if (!request) throw new RequestError(400, 'There is no request to redo.')
+    if (request.autorId !== c.get('pessoa').id)
+      throw new RequestError(403, 'Only the person who made this request can ask again.')
     const agentId =
       conversation.agenteId ??
       [...msgs].reverse().find((m) => m.autorTipo === 'agent' && m.criadoEm > request.criadoEm)?.autorId
     const a = agentId ? db.agent(agentId) : null
     if (!a || a.arquivado) throw new RequestError(400, 'No agent to redo.')
+    if (conversation.arquivada)
+      throw new RequestError(409, 'This channel is archived. Unarchive it to write.')
+    exigeNoCanal(c, conversation, 'enviar')
+    if (conversation.tipo === 'channel') exigeNoCanal(c, conversation, 'chamar')
+    exigeFalar(c, a)
     const e = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,

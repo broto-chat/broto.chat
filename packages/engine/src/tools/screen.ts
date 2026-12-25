@@ -69,7 +69,7 @@ export const screenTools: Tool[] = [
     grupo: 'computer',
     nivel: 'write',
     actsOnScreen: true,
-    descricao: 'Types text where the cursor is. For passwords and keys, use cofre_digitar.',
+    descricao: 'Types text where the cursor is. For passwords and keys, use vault_type.',
     parametros: obj({ texto: str('the text') }, ['texto']),
     risco: () => 'low',
     titulo: (a, t) => t('titulo.tela.digitar', { texto: text(a.texto).slice(0, 40) }),
@@ -210,7 +210,7 @@ export const screenTools: Tool[] = [
     nivel: 'write',
     actsOnScreen: true,
     descricao:
-      'Fills in a field on the open page, found by label, placeholder, name or CSS selector. With enviar, submits the form. Never use it for passwords: there is cofre_digitar for that.',
+      'Fills in a field on the open page, found by label, placeholder, name or CSS selector. With enviar, submits the form. Never use it for passwords: there is vault_type for that.',
     parametros: obj(
       {
         alvo: str('label, placeholder, field name or CSS selector'),

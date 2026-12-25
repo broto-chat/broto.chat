@@ -16,7 +16,7 @@ test('Dev and QA show the terminal in "You can already"', () => {
 })
 
 test('imported agent follows the file', () => {
-  const c = howItStarts(TOOL_GROUPS, { cofre: 'write', web: 'none' })
+  const c = howItStarts(TOOL_GROUPS, { vault: 'write', web: 'none' })
   expect(c.jaPode).toContain('Uses the vault keys without seeing the values')
   expect(c.jaPode.some((x) => x.includes('web'))).toBe(false)
   expect(c.aindaNao).not.toContain('Use the vault keys')

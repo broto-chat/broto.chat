@@ -66,6 +66,10 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   navegador_baixados: 'browser_downloads',
   entregar_baixado: 'deliver_downloaded',
   pedir_ajuda_na_tela: 'ask_help_on_screen',
+  cofre_listar: 'vault_list',
+  cofre_digitar: 'vault_type',
+  banco_consultar: 'query_database',
+  cofre_pedir: 'vault_request',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
@@ -75,6 +79,7 @@ export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   conversas: 'conversations',
   memoria: 'memory',
   computador: 'computer',
+  cofre: 'vault',
 }
 
 const RULE_PREFIX = 'ferramenta:'

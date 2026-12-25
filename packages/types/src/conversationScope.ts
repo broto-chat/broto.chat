@@ -14,7 +14,7 @@ export const smallerAccess = (a: Access, b: Access): Access => (ORDER[a] <= ORDE
 
 export type ConversationReductions = Record<string, Access>
 
-export type NotReasonCan = 'desligado-no-agente' | 'tirado-na-conversa' | 'escopo-ilegivel'
+export type NotReasonCan = 'desligado-no-agente' | 'sem-maquina' | 'tirado-na-conversa' | 'escopo-ilegivel'
 
 export interface ScopeItem {
   grupo: string
@@ -32,6 +32,7 @@ export interface ConversationScope {
 
 export const REASON_TEXT: Record<NotReasonCan, string> = translatedRecord({
   'desligado-no-agente': 'scope.reason.offOnAgent',
+  'sem-maquina': 'scope.reason.noMachine',
   'tirado-na-conversa': 'scope.reason.removedInChat',
   'escopo-ilegivel': 'scope.reason.unreadable',
 })
@@ -59,6 +60,7 @@ export function conversationScope(
   agent: Pick<Agent, 'id' | 'acessos'>,
   mainId: Id | null,
   reductions: ConversationReductions | null,
+  withoutMachine = false,
 ): ConversationScope {
   const can: ScopeItem[] = []
   const notCan: ScopeItem[] = []
@@ -72,6 +74,10 @@ export function conversationScope(
         doAgente: ofAgent,
         motivo: 'escopo-ilegivel',
       })
+      continue
+    }
+    if (g.id === 'computador' && withoutMachine && ofAgent !== 'nenhum') {
+      notCan.push({ grupo: g.id, nome: g.nome, acesso: 'nenhum', doAgente: ofAgent, motivo: 'sem-maquina' })
       continue
     }
     const request: unknown = Object.hasOwn(reductions, g.id) ? reductions[g.id] : undefined

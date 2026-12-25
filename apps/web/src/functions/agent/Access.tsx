@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { hasMachine } from '../../common/machines'
 import { AppIcon } from '../../primitives/AppIcon'
 import { agentLayers, decideCategory, Effect, inheritance, Rules } from '../../primitives/Autonomy'
 import { Button, Segmented } from '../../primitives/base'
@@ -90,7 +91,23 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
         : app
           ? t('agent.access.level.change')
           : t('agent.access.level.write')
+  const withoutMachine = !hasMachine(agente, panel.workspace, panel.maquinas)
   const how = (l: Line) => {
+    if (l.id === 'computador' && withoutMachine)
+      return (
+        <span className="pf-como">
+          <b>{t('agent.access.noMachine')}</b>
+          {panel.permissoes.includes('maquinas.gerenciar') && (
+            <button
+              type="button"
+              className="tm-link sublinhado pf-pequeno"
+              onClick={() => go(`/w/${agente.workspaceId}/ajustes/maquinas`)}
+            >
+              {t('agent.access.addMachine')}
+            </button>
+          )}
+        </span>
+      )
     if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
     const v = decideCategory(l.categoria, layers)
     if (v.decisao === 'permitir') return <span title={v.motivo}>{t('agent.access.alone')}</span>

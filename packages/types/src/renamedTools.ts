@@ -88,6 +88,14 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   propor_time: 'propose_team',
   propor_mudancas: 'propose_changes',
   mandar_fazer: 'delegate_work',
+  decidir_zeladoria: 'decide_housekeeping',
+  buscar_ferramentas: 'search_tools',
+  usar_ferramenta: 'use_tool',
+  ver_workspaces: 'view_workspaces',
+  conversar: 'converse',
+  ler_conversa: 'read_conversation',
+  decidir_aprovacao: 'decide_approval',
+  decidir_proposta: 'decide_proposal',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
@@ -99,6 +107,7 @@ export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   computador: 'computer',
   cofre: 'vault',
   gestao: 'management',
+  zeladoria: 'housekeeping',
 }
 
 const RULE_PREFIX = 'ferramenta:'

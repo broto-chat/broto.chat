@@ -244,7 +244,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
 
   const tools: (McpTool & { faz: (a: Record<string, unknown>) => Promise<string> })[] = [
     {
-      nome: 'ver_workspaces',
+      nome: 'view_workspaces',
       descricao: "Lists this person's workspaces in broto.chat.",
       parametros: obj({}),
       faz: async () => {
@@ -288,9 +288,9 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
       },
     },
     {
-      nome: 'conversar',
+      nome: 'converse',
       descricao:
-        "Sends a message to an agent, in this person's direct conversation with it, and waits for the reply (up to esperar_segundos). If it asks for approval, the reply shows the id to decide with decidir_aprovacao.",
+        "Sends a message to an agent, in this person's direct conversation with it, and waits for the reply (up to esperar_segundos). If it asks for approval, the reply shows the id to decide with decide_approval.",
       parametros: obj(
         {
           agente: str('agent name (e.g. Seiva)'),
@@ -333,11 +333,11 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
           if (ms.length && stopped && Date.now() - lastChange > 2000)
             return ms.map((m) => explain(m, names, w.ajustes?.fuso)).join('\n')
         }
-        return `${agentEntry.nome} is still working. Read later with ler_conversa.`
+        return `${agentEntry.nome} is still working. Read later with read_conversation.`
       },
     },
     {
-      nome: 'ler_conversa',
+      nome: 'read_conversation',
       descricao: "Reads the latest messages of this person's direct conversation with an agent.",
       parametros: obj({ agente: str('agent name'), limite: { type: 'number' }, ...WS }, ['agente']),
       faz: async (a) => {
@@ -358,7 +358,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
       },
     },
     {
-      nome: 'decidir_aprovacao',
+      nome: 'decide_approval',
       descricao:
         "Approves or declines an agent's request for ok (the id shows in the conversation or in view_team).",
       parametros: obj(
@@ -378,7 +378,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
       },
     },
     {
-      nome: 'decidir_proposta',
+      nome: 'decide_proposal',
       descricao:
         'Applies or declines a change proposal from the main agent (the id shows in the conversation or in view_team).',
       parametros: obj(
@@ -416,7 +416,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
   ]
   return {
     nome: 'broto.chat',
-    instrucoes: `You enter broto.chat as ${personName}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with view_team.`,
+    instrucoes: `You enter broto.chat as ${personName}: talk to their agents (converse), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with view_team.`,
     ferramentas: tools,
     chama: async (name, args) => {
       const f = tools.find((x) => x.nome === name)

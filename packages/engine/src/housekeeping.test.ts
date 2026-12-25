@@ -503,8 +503,8 @@ describe('aplicaDecisao', () => {
   })
 })
 
-describe('decidir_zeladoria', () => {
-  const tool = TOOLS.find((f) => f.nome === 'decidir_zeladoria')
+describe('decide_housekeeping', () => {
+  const tool = TOOLS.find((f) => f.nome === 'decide_housekeeping')
   const prepare = async () => {
     const x = scene()
     await x.z.housekeep(x.w.id)
@@ -557,10 +557,10 @@ describe('decidir_zeladoria', () => {
 
   test('only the janitor receives and uses the tool', async () => {
     const { x, a, ctx, limpa } = await prepare()
-    expect(available(x.teo.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
-    expect(available(x.seiva.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(false)
+    expect(available(x.teo.acessos).some((f) => f.nome === 'decide_housekeeping')).toBe(false)
+    expect(available(x.seiva.acessos).some((f) => f.nome === 'decide_housekeeping')).toBe(false)
     const zeca = x.db.agent(x.db.workspace(x.w.id)?.ajustes.zeladoria?.agenteId as string) as Agent
-    expect(available(zeca.acessos).some((f) => f.nome === 'decidir_zeladoria')).toBe(true)
+    expect(available(zeca.acessos).some((f) => f.nome === 'decide_housekeeping')).toBe(true)
     await expect(tool?.executa(ctx(x.teo), { achado: a.id }) as Promise<unknown>).rejects.toThrow(
       'only the team housekeeper',
     )

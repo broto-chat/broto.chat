@@ -988,7 +988,7 @@
       }
     },
     "tools-housekeeping": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "decidir_zeladoria": "decide_housekeeping",

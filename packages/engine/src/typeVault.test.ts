@@ -244,7 +244,7 @@ describe('vault_type', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
       ],
@@ -275,7 +275,7 @@ describe('vault_type', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
       ],

@@ -81,7 +81,7 @@ describe('skill from a run (#590)', () => {
       [
         { id: 'c1', nome: 'ler_planilha', argumentos: { nome: 'a' } },
         { id: 'c2', nome: 'ler_planilha', argumentos: { nome: 'b' } },
-        { id: 'c3', nome: 'buscar_ferramentas', argumentos: { consulta: 'x' } },
+        { id: 'c3', nome: 'search_tools', argumentos: { consulta: 'x' } },
       ],
       ['c2'],
     )
@@ -93,7 +93,7 @@ describe('skill from a run (#590)', () => {
     const r = runSkill(exec(), h, find)
     expect(r.passos.map((p) => p.valor)).toEqual(['Ler a'])
     expect(() =>
-      runSkill(exec(), history([{ id: 'c3', nome: 'buscar_ferramentas', argumentos: {} }]), find),
+      runSkill(exec(), history([{ id: 'c3', nome: 'search_tools', argumentos: {} }]), find),
     ).toThrow('has no steps')
   })
 

@@ -46,6 +46,12 @@ export const settingsServer: Record<keyof typeof en, string> = {
     'Apagar as cópias antigas deixa as duas mais novas. Arquivos das conversas e pastas dos agentes saem apagando conversas e agentes.',
   'settings.server.health.hintNoOld':
     'Não há cópias antigas para apagar. Arquivos das conversas e pastas dos agentes saem apagando conversas e agentes.',
+  'settings.server.health.part.database': 'Banco de dados',
+  'settings.server.health.part.backups': 'Cópias do banco',
+  'settings.server.health.part.files': 'Arquivos das conversas',
+  'settings.server.health.part.agents': 'Pastas dos agentes',
+  'settings.server.health.part.voice': 'Modelos de voz',
+  'settings.server.health.part.others': 'Outros',
   'settings.server.health.partial':
     'A conta parou no meio de uma pasta muito grande: os números são o mínimo.',
   'settings.server.news.titleMany': 'O que há de novo',

@@ -2629,7 +2629,7 @@ button.painel-linha {
 .quadro {
   grid-template-columns: repeat(4, minmax(200px, 1fr));
 }
-.ajustes-conteudo > * {
+.ajustes-conteudo > :not(:where(.fundo-modal)) {
   max-width: 880px;
 }
 .linha-pessoa {

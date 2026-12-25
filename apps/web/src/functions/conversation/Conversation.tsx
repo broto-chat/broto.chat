@@ -21,7 +21,7 @@ import { OtherPlaceQuestions } from '../../common/OtherPlaceQuestions'
 import { paused, willStart } from '../../common/paused'
 import { authorName } from '../../common/pieces'
 import { TeamChips } from '../../common/TeamByModel'
-import { myContext } from '../../common/team'
+import { manage, myContext } from '../../common/team'
 import { useConversationScroll, useOnOpenConversation } from '../../hooks/conversation'
 import { useScrollUntil } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
@@ -41,6 +41,7 @@ import { NewLine } from './NewLine'
 import { arrivalsSummary, buttonLabel, decideScroll, firstNew, marked, my, placeAnnouncement } from './place'
 import { ResumoDeVolta } from './RollbackSummary'
 import { redoableReply } from './redoable'
+import { ScopeRow } from './ScopeRow'
 import { ConversationVoice } from './voice/ConversationVoice'
 import { WaitingResponses } from './WaitingResponses'
 
@@ -631,6 +632,14 @@ export function Conversation({
             <>
               <ConversationScheduled ws={ws} conversaId={id} threadId={null} />
               {conversation.tipo === 'direct' && conversation.agenteId === mainId && <TeamChips />}
+              {!channel && agent && (
+                <ScopeRow
+                  ws={ws}
+                  conversationId={id}
+                  agentId={agent.id}
+                  canChangeAgent={manage(panel, eu, agent)}
+                />
+              )}
               <DraftField
                 chave={{ pessoa: eu, ws, conversa: id, thread: null }}
                 anuncia={notify}

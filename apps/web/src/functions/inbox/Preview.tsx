@@ -10,26 +10,27 @@ import { InboxAction } from '../../common/OtherPlaceQuestions'
 import { FormScreenHelp } from '../../common/ScreenHelp'
 import { Texto } from '../../common/TextBlock'
 import { useLoad } from '../../hooks/load'
-import { useWhenChange } from '../../hooks/whenChange'
 import { Broto } from '../../primitives/Broto'
 import { initial } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Approve } from './Inbox'
 import type { GroupedItem } from './inboxGroup'
 import { approvalOf, phrase } from './items'
+import { sendReply } from './sendReply'
 import { has } from './teamPackage'
 
-export function Preview({
-  item,
-  selecionando,
-  abre,
-  arquiva,
-}: {
+interface PreviewProps {
   item: GroupedItem
   selecionando: boolean
   abre: () => void
   arquiva: () => void
-}) {
+}
+
+export function Preview(props: PreviewProps) {
+  return <ItemPreview key={props.item.chave} {...props} />
+}
+
+function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const agents = useEstado((e) => e.painel?.agentes) ?? []
@@ -130,12 +131,7 @@ export function Preview({
       {conversationId && <WhereFrom conversaId={conversationId} threadId={threadId} item={item} />}
       <div className="cxa-previa-pe">
         {conversationId && (
-          <Reply
-            key={item.chave}
-            conversaId={conversationId}
-            threadId={threadId}
-            nome={agentEntry?.nome ?? item.autor}
-          />
+          <Reply conversaId={conversationId} threadId={threadId} nome={agentEntry?.nome ?? item.autor} />
         )}
         <p className="cxa-teclas">
           {selecionando ? <span>{t('inbox.keys.select')}</span> : null}
@@ -218,17 +214,21 @@ function Reply({
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [response, setResponse] = useState('')
-  const [sent, setSent] = useState(false)
+  const [status, setStatus] = useState<'sending' | 'sent' | 'failed' | null>(null)
+  const sending = useRef(false)
   const field = useRef<HTMLInputElement>(null)
-  useWhenChange([conversaId, threadId], () => {
-    setResponse('')
-    setSent(false)
-  })
+  const write = (text: string) => {
+    if (sending.current) return
+    setResponse(text)
+    setStatus(null)
+  }
   const reply = async () => {
-    if (!response.trim()) return
-    await api.envia(ws, conversaId, response.trim(), threadId).catch(() => {})
-    setResponse('')
-    setSent(true)
+    if (!response.trim() || sending.current) return
+    setStatus('sending')
+    const result = await sendReply(sending, response, (text) => api.envia(ws, conversaId, text, threadId))
+    if (result === 'ignored') return
+    if (result === 'sent') setResponse('')
+    setStatus(result)
   }
   const hint = threadId ? t('inbox.preview.replyThread') : t('inbox.preview.replyTo', { nome })
   return (
@@ -243,21 +243,27 @@ function Reply({
         <input
           ref={field}
           value={response}
-          onChange={(e) => setResponse(e.target.value)}
+          readOnly={status === 'sending'}
+          onChange={(e) => write(e.target.value)}
           placeholder={hint}
           aria-label={hint}
         />
-        <DictateButton ws={ws} campo={field} texto={response} muda={setResponse} />
+        <DictateButton ws={ws} campo={field} texto={response} muda={write} />
         <button
           type="submit"
           className="cxa-enviar"
           aria-label={t('inbox.preview.reply')}
-          disabled={!response.trim()}
+          disabled={!response.trim() || status === 'sending'}
         >
           <Icon nome="enviar" tamanho={18} />
         </button>
       </form>
-      {sent && <output className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</output>}
+      {status === 'sent' && <output className="papel-texto-pronto pequeno">{t('inbox.preview.sent')}</output>}
+      {status === 'failed' && (
+        <p className="erro-texto" role="alert">
+          {t('inbox.preview.notSent')}
+        </p>
+      )}
     </>
   )
 }

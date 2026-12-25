@@ -110,9 +110,13 @@ export abstract class OutcomeEngine extends ControlEngine {
         v = readCheck(r.texto)
       } catch (error) {
         this.log.error('step failed', { ...runFields(e, 'verificador'), erro: describeError(error) })
+        v = {
+          permitir: false,
+          motivo: coreTranslator(this.timeLanguage(e.pessoaId, agent)).t('desfecho.conferenciaSemResposta'),
+          unanswered: true,
+        }
       }
     }
-    this.ultimaVerificacao = v
     if (!v.permitir)
       this.db.register({
         workspaceId: ws.id,

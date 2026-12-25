@@ -70,6 +70,19 @@ function prepare(replies: Partial<ResponseRecord>[]) {
     await engine.idle()
     return db.getRun(e.id) ?? e
   }
+  const runWaiting = async (erro: string) => {
+    const e = db.createRun({
+      workspaceId: ws.id,
+      agenteId: agent.id,
+      conversaId: conversation.id,
+      pessoaId: person.id,
+      pedido: 'do it',
+    })
+    db.updateRun(e.id, { erro })
+    engine.enqueue(db.getRun(e.id) ?? e)
+    await engine.idle()
+    return db.getRun(e.id) ?? e
+  }
   const delegate = () => {
     const origin = db.createRun({ workspaceId: ws.id, agenteId: agent.id, pedido: 'ask' })
     db.updateRun(origin.id, { estado: 'ready' })
@@ -88,7 +101,15 @@ function prepare(replies: Partial<ResponseRecord>[]) {
       prazoEm: Date.now() + 60_000,
     })
   }
-  return { db, engine, run, runWith, delegate, posted }
+  return {
+    runWaiting,
+    db,
+    engine,
+    run,
+    runWith,
+    delegate,
+    posted,
+  }
 }
 
 describe('unanswered request', () => {
@@ -161,4 +182,11 @@ describe('unanswered request', () => {
     expect(e.estado).toBe('ready')
     expect(x.posted()).toHaveLength(0)
   })
+})
+
+test('a run that waited drops the waiting reason when it starts', async () => {
+  const { runWaiting } = prepare([{ texto: 'done' }])
+  const e = await runWaiting('Waiting for the machine to come back')
+  expect(e.estado).toBe('ready')
+  expect(e.erro ?? null).toBeNull()
 })

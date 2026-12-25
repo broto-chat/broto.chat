@@ -224,6 +224,10 @@ export abstract class PreparationEngine extends OutcomeEngine {
       if (automaticItems >= (this.o.automaticasPorWorkspace ?? 4))
         return postpone(t + 30_000, tr('adia.vezAutomaticos'))
     }
+    if (e.erro) {
+      const x = this.db.updateRun(e.id, { erro: null })
+      if (x) this.notify(ws.id, { tipo: 'execucao', execucao: x })
+    }
     return false
   }
 

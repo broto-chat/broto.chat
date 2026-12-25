@@ -147,7 +147,7 @@
   },
   "alocacao-no-quadro": {},
   "arquivo-grande": {
-    "apps/desktop/src/main/start/main.ts": 1135,
+    "apps/desktop/src/main/start/main.ts": 1133,
     "packages/db/src/migrations.ts": 1039,
     "packages/mascot/src/engine/reactions.ts": 997
   },

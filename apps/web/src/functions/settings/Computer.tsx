@@ -1,10 +1,12 @@
 import type { AppBridge, AppScope, ComputerState } from '@broto/types'
 import { screenLocale } from '@broto/types'
-import { useCallback, useState } from 'react'
-import { api } from '../../client/api'
+import { useCallback, useRef, useState } from 'react'
+import { ApiError, api } from '../../client/api'
+import { go } from '../../client/route'
 import { useCan, useEstado } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useComputerChanges } from '../../hooks/bridge'
+import { useFocus } from '../../hooks/dom'
 import { useInterval } from '../../hooks/teamPackage'
 import { Broto } from '../../primitives/Broto'
 import { Button, Interruptor, Label, Segmented, when } from '../../primitives/base'
@@ -14,6 +16,7 @@ import { noticesNotify } from '../../primitives/Notices'
 import { buildParts, textForCopy } from './buildLine'
 import { Activity, OApp } from './LocalServer'
 import { NotchScreens, NotchSize } from './NotchSettings'
+import { RefusedComputer } from './RefusedComputer'
 
 export const appBridge = () => (window as unknown as { brotoApp?: AppBridge }).brotoApp?.computador
 
@@ -324,12 +327,35 @@ function AppsWithoutCall({ lista, pc }: { lista: string[]; pc: Bridge }) {
   )
 }
 
+async function renewAccess(ws: string, machine: string, name: string) {
+  try {
+    const { token } = await api.novoTokenMaquina(ws, machine)
+    return { machine, token, created: false }
+  } catch (x) {
+    if (!(x instanceof ApiError && x.status === 404)) throw x
+    const r = await api.criaMaquina(ws, { nome: name, tipo: 'connected' })
+    if (!r.token) throw x
+    return { machine: r.maquina.id, token: r.token, created: true }
+  }
+}
+
 function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
   const { t } = useT()
   const panel = useEstado((s) => s.painel)
   const canMachines = useCan('maquinas.gerenciar')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [failure, setFailure] = useState('')
+  const [recreated, setRecreated] = useState(false)
+  const switchHere = useRef<HTMLSpanElement>(null)
+  const focusSwitch = useRef(false)
+  const refused = e.maquinas.find((m) => m.workspaceId === panel?.workspace.id)?.recusada
+  useFocus(() => {
+    const button = switchHere.current?.querySelector('button')
+    if (!focusSwitch.current || !button || button.disabled) return null
+    focusSwitch.current = false
+    return button
+  }, [refused, busy])
   if (!panel) return null
   const ws = panel.workspace
   const fromHere = e.maquinas.find((m) => m.workspaceId === ws.id)
@@ -356,43 +382,82 @@ function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
       setBusy(false)
     }
   }
+  const reconnect = async () => {
+    if (!fromHere) return
+    setBusy(true)
+    setFailure('')
+    setRecreated(false)
+    try {
+      const { machine, token, created } = await renewAccess(ws.id, fromHere.maquinaId, e.nome)
+      const x = await pc.ligaMaquina({ ...fromHere, maquinaId: machine, token, ligada: true })
+      if (!x.ok) throw new Error(x.erro)
+      focusSwitch.current = true
+      if (created) setRecreated(true)
+      else noticesNotify(t('settings.computer.who.done'))
+    } catch (x) {
+      setFailure(
+        x instanceof ApiError && x.status < 500 ? x.message : t('settings.computer.who.checkInternet'),
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <section className="grupo-ajustes">
       <h3>{t('settings.computer.who.title')}</h3>
       <div className="lista-ajustes">
-        <Line
-          titulo={ws.nome}
-          texto={
-            fromHere
-              ? t('settings.computer.who.yes', {
-                  conectando:
-                    fromHere.ligada && !fromHere.conectada ? t('settings.computer.who.connecting') : '',
-                })
-              : t('settings.computer.who.no')
-          }
-        >
-          {fromHere ? (
-            <span className="linha">
-              <Interruptor
-                rotulo={t('settings.computer.who.agentsOf', { nome: ws.nome })}
-                ligado={fromHere.ligada}
-                muda={(v) => pc.ligaMaquina({ ...fromHere, ligada: v })}
-              />
-            </span>
-          ) : (
-            <Button pequeno tipo="principal" disabled={!canMachines || busy} onClick={release}>
-              {busy ? t('settings.computer.who.releasing') : t('settings.computer.who.release')}
-            </Button>
-          )}
-        </Line>
+        {fromHere?.recusada ? (
+          <RefusedComputer
+            workspace={ws.nome}
+            busy={busy}
+            failure={failure}
+            allowed={canMachines}
+            onReconnect={reconnect}
+            onForget={() => pc.esqueceMaquina(ws.id)}
+          />
+        ) : (
+          <Line
+            titulo={ws.nome}
+            texto={
+              fromHere
+                ? t('settings.computer.who.yes', {
+                    conectando:
+                      fromHere.ligada && !fromHere.conectada ? t('settings.computer.who.connecting') : '',
+                  })
+                : t('settings.computer.who.no')
+            }
+          >
+            {fromHere ? (
+              <span className="linha" ref={switchHere}>
+                <Interruptor
+                  rotulo={t('settings.computer.who.agentsOf', { nome: ws.nome })}
+                  ligado={fromHere.ligada}
+                  muda={(v) => pc.ligaMaquina({ ...fromHere, ligada: v })}
+                />
+              </span>
+            ) : (
+              <Button pequeno tipo="principal" disabled={!canMachines || busy} onClick={release}>
+                {busy ? t('settings.computer.who.releasing') : t('settings.computer.who.release')}
+              </Button>
+            )}
+          </Line>
+        )}
         {other.map((m) => (
-          <Line key={m.workspaceId} titulo={m.workspaceNome} texto={t('settings.computer.who.other')}>
+          <Line
+            key={m.workspaceId}
+            titulo={m.workspaceNome}
+            texto={t(m.recusada ? 'settings.computer.who.lostOther' : 'settings.computer.who.other')}
+          >
             <span className="linha">
-              <Interruptor
-                rotulo={t('settings.computer.who.agentsOfOther', { nome: m.workspaceNome })}
-                ligado={m.ligada}
-                muda={(v) => pc.ligaMaquina({ ...m, ligada: v })}
-              />
+              {m.recusada ? (
+                <Label papel="atencao">{t('settings.computer.who.refused')}</Label>
+              ) : (
+                <Interruptor
+                  rotulo={t('settings.computer.who.agentsOfOther', { nome: m.workspaceNome })}
+                  ligado={m.ligada}
+                  muda={(v) => pc.ligaMaquina({ ...m, ligada: v })}
+                />
+              )}
               <Button pequeno tipo="fantasma" onClick={() => pc.esqueceMaquina(m.workspaceId)}>
                 {t('settings.computer.who.forget')}
               </Button>
@@ -401,6 +466,17 @@ function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
         ))}
       </div>
       {!fromHere && !canMachines && <p className="discreto pequeno">{t('settings.computer.who.needPerm')}</p>}
+      {fromHere?.recusada && !canMachines && (
+        <p className="discreto pequeno">{t('settings.computer.who.reconnectPerm')}</p>
+      )}
+      {recreated && fromHere && !fromHere.recusada && (
+        <p className="discreto pequeno" role="status">
+          {t('settings.computer.who.recreated')}{' '}
+          <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws.id}/ajustes/maquinas`)}>
+            {t('settings.computer.who.machines')}
+          </Button>
+        </p>
+      )}
       {error && <p className="erro-texto pequeno">{error}</p>}
       {e.emUso.length > 0 && (
         <div className="em-uso">

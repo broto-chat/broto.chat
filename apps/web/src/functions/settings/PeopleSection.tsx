@@ -4,13 +4,15 @@ import { api, type Member } from '../../client/api'
 import { go } from '../../client/route'
 import { closeWorkspace, reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Button, Label, Segmented, when } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Line } from '../../primitives/Line'
+import { Loaded } from '../../primitives/Loaded'
 import { Confirm, Modal } from '../../primitives/Modal'
 import { noticesNotify } from '../../primitives/Notices'
+import { Skeleton } from '../../primitives/States'
 import { PersonAvatar } from './Account'
 import { PeopleTabs } from './PeopleTabs'
 import { SettingsTop } from './SettingsTop'
@@ -26,7 +28,6 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
   const eu = useAppState((e) => e.conta?.pessoa)
-  const [data, setData] = useState<{ membros: Member[]; convites: Invite[]; email: boolean } | null>(null)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'member' | 'admin'>('member')
   const [link, setLink] = useState<{ link: string; enviado: boolean; email: string } | null>(null)
@@ -35,15 +36,35 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
   const [copied, setCopied] = useState(false)
   const [search, setSearch] = useState('')
   const [view, setView] = useState<Member | null>(null)
+  const people = useFetched(() => api.pessoas(ws), [ws])
+  const data = people.data
   const load = () =>
     api
       .pessoas(ws)
-      .then(setData)
+      .then((next) => people.change(() => next))
       .catch(() => {})
-  useLoad(load, [ws])
-  if (!panel || !data || !eu) return null
+  if (!panel || !eu) return <Skeleton />
   const myRole = panel.cargo
   const can = myRole !== 'member'
+  const top = (
+    <>
+      <SettingsTop titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
+        {can && aba === 'pessoas' && (
+          <Button tipo="principal" onClick={() => go(`/w/${ws}/ajustes/pessoas/convites`)}>
+            {t('settings.people.invite.button')}
+          </Button>
+        )}
+      </SettingsTop>
+      <PeopleTabs atual={aba} convites={data?.convites.length ?? 0} />
+    </>
+  )
+  if (!data)
+    return (
+      <>
+        {top}
+        <Loaded work={people}>{() => null}</Loaded>
+      </>
+    )
   const invite = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
@@ -71,14 +92,7 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
   }
   return (
     <>
-      <SettingsTop titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
-        {can && aba === 'pessoas' && (
-          <Button tipo="principal" onClick={() => go(`/w/${ws}/ajustes/pessoas/convites`)}>
-            {t('settings.people.invite.button')}
-          </Button>
-        )}
-      </SettingsTop>
-      <PeopleTabs atual={aba} convites={data.convites.length} />
+      {top}
       {can && aba === 'convites' && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.invite.title')}</h3>

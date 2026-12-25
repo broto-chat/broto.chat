@@ -4,31 +4,25 @@ import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { DelegationCard } from '../../common/Delegation'
 import { useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { useNotices } from '../../hooks/notices'
 import { Broto } from '../../primitives/Broto'
 import { Empty, Segmented, when } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
+import { Failure } from '../../primitives/States'
 
 export function Requests() {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const [list, setList] = useState<Delegation[] | null>(null)
   const [filter, setFilter] = useState<'abertos' | 'problemas' | 'todos'>('abertos')
   const [agent, setAgent] = useState('')
 
-  useLoad(
-    () =>
-      api
-        .delegacoes(ws)
-        .then(setList)
-        .catch(() => setList([])),
-    [ws],
-  )
+  const requests = useFetched(() => api.delegacoes(ws), [ws])
+  const list = requests.data
   useNotices((a) => {
     if (a.tipo !== 'delegacao') return
-    setList((l) => (l ? [a.delegacao, ...l.filter((x) => x.id !== a.delegacao.id)] : l))
+    requests.change((l) => [a.delegacao, ...l.filter((x) => x.id !== a.delegacao.id)])
   })
 
   const accounts = useMemo(() => {
@@ -44,6 +38,7 @@ export function Requests() {
     return m
   }, [list])
 
+  if (requests.failed) return <Failure nivel="h3" aoTentar={requests.retry} />
   if (!panel || !list) return <p className="discreto">{t('team.requests.loading')}</p>
   const visible = list
     .filter((d) =>

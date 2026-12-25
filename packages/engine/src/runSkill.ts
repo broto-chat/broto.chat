@@ -23,13 +23,7 @@ export interface RunSkill {
   origem: { execucaoId: string; tokensEntrada: number; tokensSaida: number }
 }
 
-const BACKSTAGE_TOOLS = new Set([
-  'buscar_ferramentas',
-  'use_skill',
-  'save_skill',
-  'memorize',
-  'search_memory',
-])
+const BACKSTAGE_TOOLS = new Set(['search_tools', 'use_skill', 'save_skill', 'memorize', 'search_memory'])
 const SENSITIVE_GROUPS = new Set(['vault', 'commands'])
 const SENSITIVE_NAMES = /^(vault_|run_command$)/
 export const MAX_SKILL_STEPS = 50

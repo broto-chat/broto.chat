@@ -98,11 +98,11 @@ describe('MCP', () => {
     const names = (await mcp(`/api/mcp/person/${token}`, 'tools/list')).dados.result.tools.map(
       (t: { name: string }) => t.name,
     )
-    expect(names).toContain('conversar')
+    expect(names).toContain('converse')
     const time = await mcp(`/api/mcp/person/${token}`, 'tools/call', { name: 'view_team', arguments: {} })
     expect(time.dados.result.content[0].text).toContain('Seiva')
     const conversation = await mcp(`/api/mcp/person/${token}`, 'tools/call', {
-      name: 'conversar',
+      name: 'converse',
       arguments: { agente: 'Seiva', mensagem: 'oi', esperar_segundos: 20 },
     })
     expect(conversation.dados.result.isError).toBe(false)
@@ -113,7 +113,7 @@ describe('MCP', () => {
     const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'default' })
     await mcp(`/api/mcp/person/${token}`, 'tools/call', {
-      name: 'conversar',
+      name: 'converse',
       arguments: { agente: 'Seiva', mensagem: 'como está o time?', esperar_segundos: 20 },
     })
     expect(seenBridgeByThe).toContain('view_team')

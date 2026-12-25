@@ -77,6 +77,7 @@ export const MIGRATED_GROUPS = [
   'models',
   'access',
   'data',
+  'watcher',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -161,4 +162,5 @@ export const RECENT_MIGRATIONS = [
   PUSH_SESSION_MIGRATION,
   valueMigration('access', 'ida'),
   valueMigration('data', 'ida'),
+  valueMigration('watcher', 'ida'),
 ]

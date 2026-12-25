@@ -197,7 +197,7 @@ describe('voltar_quando: link', () => {
     if (!after) throw new Error('sumiu')
     expect(c.motor.callHook(after, 'de novo', null)).toBe(false)
 
-    const r2 = await call('voltar_quando', c.ctx, { tipo: 'link', motivo: 'cada build', repetir: true })
+    const r2 = await call('voltar_quando', c.ctx, { tipo: 'link', motivo: 'cada build', repeat: true })
     const v2 = c.db.tokenWatcher(hookHash(/\/api\/hook\/([\w-]+)/.exec(r2)?.[1] as string))
     if (!v2) throw new Error('sem vigia')
     c.motor.callHook(v2, 'build 1', 'entrega-1')
@@ -237,7 +237,7 @@ describe('where a watch returns', () => {
       workspaceId: c.w.id,
       agenteId: c.agente.id,
       tipo: 'hook',
-      alvo: { repetir: true, chamadas: 0 },
+      alvo: { repeat: true, chamadas: 0 },
       motivo: 'x',
       conversaId: conversationId,
       threadId: 'thread-1',
@@ -258,7 +258,7 @@ describe('where a watch returns', () => {
       const c = scene()
       const m = member(c)
       const v = watchIn(c, m.id, c.conversa.id)
-      c.motor.callHook({ ...v, alvo: { repetir: repeat, chamadas: 0 } }, 'ok', null)
+      c.motor.callHook({ ...v, alvo: { repeat: repeat, chamadas: 0 } }, 'ok', null)
       const [got] = c.recebidos
       expect(got?.conversaId).toBe(c.motor.direct(c.w.id, m.id, c.agente).id)
       expect(got?.conversaId).not.toBe(c.conversa.id)

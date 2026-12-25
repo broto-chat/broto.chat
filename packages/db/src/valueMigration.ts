@@ -3,10 +3,11 @@ import mapa from '../english-values.json'
 export type ValueColumn = { default?: string; values: Record<string, string> }
 export type ValueIndex = { name: string; before: string; after: string }
 export type DataPath = {
-  table: 'events' | 'changes'
+  table: 'events' | 'changes' | 'watchers'
   match: string
   key: string
-  field: string
+  field?: string
+  renameTo?: string
   object?: boolean
 }
 export type ValueGroup = {
@@ -53,11 +54,21 @@ const cases = (column: string, values: Record<string, string>) =>
 const DATA_COLUMNS = {
   events: { columns: ['data'], filter: (m: string) => `substr(type, 1, ${m.length}) = ${quotes(m)}` },
   changes: { columns: ['before_data', 'after_data'], filter: (m: string) => `target_type = ${quotes(m)}` },
+  watchers: { columns: ['target'], filter: (m: string) => `type = ${quotes(m)}` },
 } as const
 
 function pathMigration(p: DataPath, direction: Direction): string[] {
   const { columns, filter } = DATA_COLUMNS[p.table]
-  const values = columnValues({ values: fieldValues(p.field) }, direction)
+  if (p.renameTo) {
+    const [from, to] = direction === 'ida' ? [p.key, p.renameTo] : [p.renameTo, p.key]
+    return columns.map(
+      (
+        c,
+      ) => `UPDATE ${p.table} SET ${c} = json_remove(json_set(${c}, '$.${to}', json(${c} -> '$.${from}')), '$.${from}')
+    WHERE json_valid(${c}) AND ${filter(p.match)} AND json_type(${c}, '$.${from}') IS NOT NULL AND json_type(${c}, '$.${to}') IS NULL;`,
+    )
+  }
+  const values = columnValues({ values: fieldValues(p.field as string) }, direction)
   const ofOf = Object.keys(values).map(quotes).join(', ')
   const path = quotes(`$.${p.key}`)
   return columns.map((c) => {

@@ -793,6 +793,31 @@
           "field": "machines.type"
         }
       ]
+    },
+    "watcher": {
+      "status": "migrated",
+      "columns": {},
+      "values": {
+        "watchers.condition": {
+          "aparecer": "appear",
+          "sumir": "disappear",
+          "mudar": "change"
+        }
+      },
+      "paths": [
+        {
+          "table": "watchers",
+          "match": "page",
+          "key": "condicao",
+          "field": "watchers.condition"
+        },
+        {
+          "table": "watchers",
+          "match": "hook",
+          "key": "repetir",
+          "renameTo": "repeat"
+        }
+      ]
     }
   },
   "notStoredInTheDatabase": {

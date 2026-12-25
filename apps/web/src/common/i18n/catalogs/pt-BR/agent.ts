@@ -24,6 +24,7 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.profile.export': 'Exportar (.json)',
   'agent.profile.archiveConfirm': 'Sim, arquivar (ele para de trabalhar)',
   'agent.profile.archive': 'Arquivar {name}',
+  'agent.profile.readOnly': 'Só quem cuida de {name} muda isto.',
   'agent.profile.pausedBanner': '{name} está pausado: não responde nem roda rotinas.',
   'agent.profile.resumeShort': 'Voltar a ligar',
   'agent.access.groupLabel': 'Acesso a {name}',

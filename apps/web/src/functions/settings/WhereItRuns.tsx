@@ -130,10 +130,16 @@ export function WhereItRuns() {
                     : '',
                 })
           }
-          detalhe={{
-            rotulo: machines.length ? t('settings.where.machines.see') : t('settings.where.machines.add'),
-            vai: () => ir('maquinas'),
-          }}
+          detalhe={
+            machines.length || panel.permissoes.includes('maquinas.gerenciar')
+              ? {
+                  rotulo: machines.length
+                    ? t('settings.where.machines.see')
+                    : t('settings.where.machines.add'),
+                  vai: () => ir('maquinas'),
+                }
+              : undefined
+          }
         >
           {withError.length > 0 && (
             <ul className="onde-problemas">

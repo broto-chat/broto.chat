@@ -24,7 +24,7 @@ export async function bestBrain(
     const accountsOf = (provider: Provider) =>
       db.aiAccounts(ws).filter((x) => x.provedor === provider && x.estado !== 'disabled')
     const hasKey = Boolean(
-      chaves.get(`${ws}:ANTHROPIC_API_KEY`) || environmentFor(db, ambiente, ws).ANTHROPIC_API_KEY,
+      chaves.get(`${ws}:ANTHROPIC_API_KEY`) || environmentFor(db, ambiente, chaves, ws).ANTHROPIC_API_KEY,
     )
     if (hasKey || usable(accountsOf('anthropic')))
       return { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' }

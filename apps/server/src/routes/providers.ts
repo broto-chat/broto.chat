@@ -14,7 +14,7 @@ export function providersRoutes({ w, cfg, db, cifra, chaves, carregaChaves, ambi
       .then((r) => (r.ok ? (r.json() as Promise<{ models?: { name: string }[] }>) : null))
       .catch(() => null)
     const claude = Bun.which(cfg.CLAUDE_BIN)
-    const environment: Record<string, string | undefined> = environmentFor(db, ambiente, ws.id)
+    const environment: Record<string, string | undefined> = environmentFor(db, ambiente, chaves, ws.id)
     return c.json({
       segredos: SECRETS.map((n) => ({
         nome: n,

@@ -103,6 +103,7 @@ function readChat(d: ChatReply): ResponseRecord {
     texto: (m?.content ?? '').trim(),
     chamadas: calls,
     ...(d.choices[0]?.finish_reason === 'length' ? { cut: true as const } : {}),
+    ...(d.choices[0]?.finish_reason === 'content_filter' ? { stopped: true as const } : {}),
     uso: { entrada: d.usage?.prompt_tokens ?? 0, saida: d.usage?.completion_tokens ?? 0 },
   }
 }

@@ -32,6 +32,7 @@ import { ofTask } from '../tools/result'
 import { judgeWakeBefore, shouldWake, WAKE_JUDGE_SYSTEM, wakeJudgeRequest } from '../wakeJudge'
 import { hasSilence, now, requestText, runFields, SILENCE, summaryOf, withoutSilence } from './common'
 import { ControlEngine } from './control'
+import { wholeReply } from './cutReply'
 
 export abstract class OutcomeEngine extends ControlEngine {
   protected async maybeSummarize(e: Run, agent: Agent) {
@@ -58,8 +59,8 @@ export abstract class OutcomeEngine extends ControlEngine {
             esforco: 'low',
             pasta: agentFolder(this.o.dataDir, agent.id),
           })
-          text = r.texto.trim()
           this.db.updateRun(e.id, { tokens: r.uso })
+          text = wholeReply(r).texto.trim()
         } catch {}
       }
       if (!text) text = extractiveSummary(previous?.texto ?? '', fold)
@@ -492,7 +493,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         pasta: agentFolder(this.o.dataDir, agent.id),
       })
       this.db.updateRun(e.id, { tokens: r.uso })
-      text = r.texto
+      text = wholeReply(r).texto
     }
     const a = readEvaluation(
       text,

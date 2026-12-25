@@ -30,6 +30,7 @@ export {
   type TeamSituation as SituacaoDoTime,
   type TeamState as EstadoDoTime,
 } from './engine/control'
+export { wholeReply } from './engine/cutReply'
 export {
   applyDecision as aplicaDecisao,
   Housekeeping as Zeladoria,

@@ -21,6 +21,7 @@ type OutputItem = {
 export type ResponsesReply = {
   status?: string
   error?: { message?: string } | null
+  incomplete_details?: { reason?: string } | null
   output?: OutputItem[]
   usage?: { input_tokens: number; output_tokens: number }
 }
@@ -62,13 +63,17 @@ export function readResponses(d: ResponsesReply, model: string): ResponseRecord 
   const calls: Call[] = output
     .filter((i) => i.type === 'function_call')
     .map((i) => ({ id: i.call_id ?? '', nome: i.name ?? '', ...readArguments(i.arguments ?? '') }))
-  const cut = d.status === 'incomplete'
+  const incomplete = d.status === 'incomplete'
+  const cut = incomplete && (d.incomplete_details?.reason ?? 'max_output_tokens') === 'max_output_tokens'
   return {
     texto: text.trim(),
     chamadas: calls,
     uso: { entrada: d.usage?.input_tokens ?? 0, saida: d.usage?.output_tokens ?? 0 },
     ...(cut ? { cut: true as const } : {}),
-    ...(calls.length && !cut && !calls.some((c) => c.invalid) ? { replay: { model, items: output } } : {}),
+    ...(incomplete && !cut ? { stopped: true as const } : {}),
+    ...(calls.length && !incomplete && !calls.some((c) => c.invalid)
+      ? { replay: { model, items: output } }
+      : {}),
   }
 }
 

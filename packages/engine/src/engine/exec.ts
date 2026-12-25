@@ -551,6 +551,12 @@ export abstract class EngineRun extends RoutineEngine {
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
+        if (r.stopped) {
+          const message = tr.t('roda.respostaInterrompida')
+          fail(message, { tipo: 'error', texto: message }, r.texto)
+          return
+        }
+
         cutConsecutive = r.cut ? cutConsecutive + 1 : 0
         if ((r.cut && !r.chamadas.length) || cutConsecutive >= MAX_CUT_REPLIES) {
           const message = tr.t('roda.respostaCortada')

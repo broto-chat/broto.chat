@@ -53,6 +53,7 @@ export const shell = {
   'shell.signIn.subtitle': 'AI agents working with you and your team.',
   'shell.signIn.yourName': 'Your name',
   'shell.signIn.email': 'Email',
+  'shell.signIn.emailPlaceholder': 'you@company.com',
   'shell.signIn.sso': 'Sign in with {name} login',
   'shell.signIn.password': 'Password',
   'shell.signIn.passwordHint': 'At least 8 characters.',

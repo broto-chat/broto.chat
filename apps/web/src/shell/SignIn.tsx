@@ -162,6 +162,7 @@ export function SignIn({
         <Field rotulo={t('shell.signIn.email')}>
           <input
             type="email"
+            placeholder={t('shell.signIn.emailPlaceholder')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required

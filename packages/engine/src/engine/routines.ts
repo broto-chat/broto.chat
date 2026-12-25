@@ -10,6 +10,7 @@ import {
 } from '@broto/types'
 import { next } from '@broto/types/cron'
 import { coreTranslator } from '../catalogs/core'
+import { leftTheTeam } from '../management/check'
 import { envelope } from '../outsideContent'
 import { now } from './common'
 import { WatcherEngine } from './watchers'
@@ -33,14 +34,24 @@ export abstract class RoutineEngine extends WatcherEngine {
   }
 
   protected routineConversation(r: Routine, agent: Agent, ws: Workspace) {
-    if (r.conversaId) return r.conversaId
-    return agent.responsavelId ? this.direct(ws.id, agent.responsavelId, agent).id : null
+    if (r.conversaId && (!r.limitedTo || this.db.participates(r.conversaId, r.limitedTo))) return r.conversaId
+    const host =
+      r.limitedTo ?? (leftTheTeam(this.db, ws.id, agent.responsavelId) ? null : agent.responsavelId)
+    return host ? this.direct(ws.id, host, agent).id : null
+  }
+
+  private stopIfLeft(r: Routine, agent: Agent) {
+    if (!leftTheTeam(this.db, r.workspaceId, r.limitedTo ?? agent.responsavelId)) return false
+    this.db.stopRoutine(r.id)
+    const current = this.db.routine(r.id)
+    if (current) this.notify(r.workspaceId, { tipo: 'rotina', rotina: current })
+    return true
   }
 
   fireRoutine(r: Routine, extra = '', key: string | null = null, external = false, title = r.nome) {
     const agent = this.db.agent(r.agenteId)
     const ws = this.db.workspace(r.workspaceId)
-    if (!agent || !ws || agent.arquivado || agent.pausado) return null
+    if (!agent || !ws || agent.arquivado || agent.pausado || this.stopIfLeft(r, agent)) return null
     const { evento, novo } = this.receive({
       workspaceId: ws.id,
       agenteId: agent.id,
@@ -70,6 +81,7 @@ export abstract class RoutineEngine extends WatcherEngine {
         this.db.updateRoutine(r.id, { ativa: false })
         continue
       }
+      if (this.stopIfLeft(r, agent)) continue
       const single = r.quando === 'once'
       let nextIn: number | null = null
       if (!single) {
@@ -136,6 +148,7 @@ export abstract class RoutineEngine extends WatcherEngine {
     this.batimento = setInterval(() => this.hit(), Math.max(1000, Math.floor(this.leaseMs / 3)))
     this.relogio = setInterval(() => {
       if (this.trava) return
+      this.stopDeparted()
       this.verifyRoutines()
       this.verifyDeadlines()
       this.verifyWatchers().catch((error) =>

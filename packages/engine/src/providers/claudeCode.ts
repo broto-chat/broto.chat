@@ -1,11 +1,12 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { processEnvironment } from '@broto/config'
 import type { AccountWindow, AccountWindowKind } from '@broto/types'
+import { temporaryFolder } from '@broto/types/temporary'
 import { AccountError, classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
 import { inputOf } from './anthropic'
+import { cliRequest } from './cliRequest'
 
 const OUTSIDE_LOGIN = [
   'ANTHROPIC_API_KEY',
@@ -20,6 +21,10 @@ const EFFORT: Record<string, string> = { low: 'low', medium: 'medium', high: 'hi
 
 export function lightModel(model: string) {
   return /haiku|sonnet/i.test(model) ? model : 'sonnet'
+}
+
+function modelArguments(model: string) {
+  return model && model !== 'default' && model !== 'padrão' ? ['--model', model] : []
 }
 
 function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
@@ -38,13 +43,12 @@ function lightArguments(bin: string, p: RequestRecord, systemFile: string) {
     '--verbose',
     '--strict-mcp-config',
     '--disable-slash-commands',
-    '--model',
-    lightModel(p.modelo),
+    ...(p.keepModel ? modelArguments(p.modelo) : ['--model', lightModel(p.modelo)]),
   ]
 }
 
 function writeRunFiles(p: RequestRecord) {
-  const folder = mkdtempSync(join(tmpdir(), 'broto-claude-'))
+  const folder = temporaryFolder('broto-claude-')
   try {
     const systemFile = join(folder, 'system.txt')
     writeFileSync(systemFile, p.sistema, { mode: 0o600 })
@@ -76,7 +80,7 @@ function completeArguments(bin: string, p: RequestRecord, systemFile: string, br
     '--strict-mcp-config',
     '--disable-slash-commands',
   ]
-  if (p.modelo && p.modelo !== 'default' && p.modelo !== 'padrão') args.push('--model', p.modelo)
+  args.push(...modelArguments(p.modelo))
   const effort = p.esforco ? EFFORT[p.esforco] : undefined
   if (effort) args.push('--effort', effort)
   if (bridgeConfig) {
@@ -135,8 +139,7 @@ export function claudeCode(
 ): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
-      const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const turn = last && last.papel === 'usuario' ? last.texto : ''
+      const turn = cliRequest(p.turnos)
       const { folder, systemFile, bridgeConfig } = writeRunFiles(p)
       const args = p.leve
         ? lightArguments(bin, p, systemFile)

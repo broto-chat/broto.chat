@@ -59,6 +59,12 @@ export abstract class ControlEngine extends MemoryEngine {
     return stop
   }
 
+  stopDeparted() {
+    const { events, runs } = this.db.departedWork()
+    for (const id of events) this.db.discardEvent(id)
+    for (const id of runs) this.target(id)
+  }
+
   private stoppedLine(e: Run, personId: Id) {
     if (!e.conversaId) return
     const person = this.db.person(personId)

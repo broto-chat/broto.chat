@@ -1,6 +1,7 @@
 import { describeError, type Watcher } from '@broto/types'
 import type { SeenProcess } from '@broto/types/processes'
 import { brake } from '../brake'
+import { leftTheTeam } from '../management/check'
 import { agentFolder, agentNetwork } from '../tools/common'
 import { describeProcess, processMask, RETAINED_OUTPUT } from '../tools/processes'
 import {
@@ -15,8 +16,15 @@ import { now } from './common'
 import { PreparationEngine } from './preparation'
 
 export abstract class WatcherEngine extends PreparationEngine {
+  private stopIfOrphan(v: Watcher) {
+    const person = v.pessoaId ?? this.db.agent(v.agenteId)?.responsavelId
+    if (!leftTheTeam(this.db, v.workspaceId, person)) return false
+    this.db.stopWatcher(v.id)
+    return true
+  }
+
   fireWatcher(v: Watcher, text: string, title: string) {
-    if (v.estado !== 'active') return false
+    if (v.estado !== 'active' || this.stopIfOrphan(v)) return false
     this.db.updateWatcher(v.id, { estado: 'fired', disparouEm: now() })
     const agent = this.db.agent(v.agenteId)
     if (!agent || agent.arquivado) return false
@@ -38,12 +46,14 @@ export abstract class WatcherEngine extends PreparationEngine {
     if (this.conferindoVigias) return
     this.conferindoVigias = true
     try {
+      await this.endStoppedProcesses()
       const t = now()
       for (const v of this.db.expiredWatchers(t)) {
         if (v.expiraEm <= t) {
           this.db.updateWatcher(v.id, { estado: 'expired' })
           continue
         }
+        if (this.stopIfOrphan(v)) continue
         if (v.tipo === 'process') await this.checkProcess(v)
         else if (v.tipo === 'page') await this.checkPage(v)
         else this.db.updateWatcher(v.id, { proximaEm: v.expiraEm })
@@ -53,8 +63,28 @@ export abstract class WatcherEngine extends PreparationEngine {
     }
   }
 
+  private async endStoppedProcesses() {
+    for (const v of this.db.processesToEnd()) {
+      const id = String(v.alvo.processo ?? '')
+      const machineId = typeof v.alvo.maquina === 'string' ? v.alvo.maquina : null
+      try {
+        if (machineId) {
+          const central = this.o.maquinas
+          if (!central?.ligada(machineId)) continue
+          await central.pede(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
+        } else {
+          await this.processos.target(v.agenteId, agentFolder(this.o.dataDir, v.agenteId), id)
+        }
+      } catch (error) {
+        this.log.error('could not end the process of a stopped watch', { erro: describeError(error) })
+      }
+      brake.release(id)
+      this.db.updateWatcher(v.id, { alvo: { ...v.alvo, ended: true } })
+    }
+  }
+
   callHook(v: Watcher, body: string, delivery: string | null) {
-    if (v.estado !== 'active' || v.expiraEm <= now()) return false
+    if (v.estado !== 'active' || v.expiraEm <= now() || this.stopIfOrphan(v)) return false
     const repeat = v.alvo.repetir === true
     const calls = (Number(v.alvo.chamadas) || 0) + 1
     const text =

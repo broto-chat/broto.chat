@@ -25,6 +25,7 @@ import type { EngineMachines, NewEvent } from '../engine/base'
 import type { ToolDefinition } from '../history'
 import type { ManagementHooks } from '../management/check'
 import type { NetworkOptions } from '../safeDestination'
+import { sawScreen } from '../screenSeen'
 import { awsEnvironment } from '../temporaryAws'
 
 export interface Context {
@@ -74,6 +75,7 @@ export interface Tool extends ToolDefinition {
   titulo: (args: Record<string, unknown>) => string
   executa: (ctx: Context, args: Record<string, unknown>) => Promise<Output>
   pedePessoa?: boolean
+  actsOnScreen?: boolean
   categoria?: ActionCategory
   deFora?: (args: Record<string, unknown>) => string
   impressao?: string
@@ -100,6 +102,9 @@ export function writable(folder: string, path: string) {
     throw new Error(`the ${RESERVED_FOLDER} folder is reserved`)
   return target
 }
+
+export const onceKey = (kind: string, target: string, title: string, body = '') =>
+  JSON.stringify([kind, target, title.replace(/\s+/g, ' ').trim().toLowerCase(), body.trim()])
 
 export const obj = (props: Record<string, unknown>, required: string[] = []) => ({
   type: 'object',
@@ -406,6 +411,9 @@ export async function onAir(
 export const conversation = (ctx: Context) =>
   ctx.execucao.conversaId ? { conversa: ctx.execucao.conversaId } : {}
 
+export const screenKey = (ctx: Context) =>
+  `${ctx.maquina?.id}:${ctx.agente.id}:${ctx.execucao.conversaId ?? ''}`
+
 export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
@@ -433,11 +441,13 @@ export async function photo(ctx: Context, text: string): Promise<Output> {
       return `${text} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
   }
   await Bun.sleep(400)
+  const askedAt = Date.now()
   const t = await m.central.pede<ScreenResponse>(
     m.id,
     { tipo: 'tela', agente: ctx.agente.id, ...conversation(ctx) },
     30_000,
   )
+  sawScreen(ctx.execucao.id, screenKey(ctx), askedAt)
   return { texto: `${text} Screen of ${t.largura}×${t.altura}.`, imagem: t.png }
 }
 
@@ -501,6 +511,13 @@ export async function inPage(ctx: Context, a: PageAction) {
   } catch (e) {
     throw new Error(hideSecrets(ctx.agente.id, (e as Error).message))
   }
+}
+
+export async function seenPage(ctx: Context, a: PageAction) {
+  const askedAt = Date.now()
+  const r = await inPage(ctx, a)
+  sawScreen(ctx.execucao.id, screenKey(ctx), askedAt)
+  return r
 }
 
 const USED_SECRETS = new Map<Id, { valores: Set<string>; vistoNaPagina: boolean }>()

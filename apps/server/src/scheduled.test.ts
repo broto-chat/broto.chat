@@ -84,6 +84,14 @@ test('schedules, lists, cancels and sends on time as the person', async () => {
   ).json()) as ScheduledMessage
   expect((await request('DELETE', `/scheduled/${other.id}`)).status).toBe(200)
   expect((await request('DELETE', `/scheduled/${other.id}`)).status).toBe(409)
+  expect((await request('POST', `/scheduled/${other.id}/restore`)).status).toBe(200)
+  expect(database.scheduled(other.id)?.estado).toBe('scheduled')
+  expect((await request('POST', `/scheduled/${other.id}/restore`)).status).toBe(409)
+  database.changeScheduled(other.id, 'scheduled', { estado: 'failed', motivo: 'no channel' })
+  await request('DELETE', `/scheduled/${other.id}`)
+  await request('POST', `/scheduled/${other.id}/restore`)
+  expect(database.scheduled(other.id)?.estado).toBe('failed')
+  database.changeScheduled(other.id, 'failed', { estado: 'canceled' })
 
   const list = (await (await request('GET', '/scheduled')).json()) as ScheduledMessage[]
   expect(list.map((x) => x.estado).sort()).toEqual(['canceled', 'scheduled'])

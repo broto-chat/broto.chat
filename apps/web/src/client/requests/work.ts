@@ -1,4 +1,14 @@
-import type { AiAccount, Approval, Delegation, Delivery, Integration, Routine, Run, Task } from '@broto/types'
+import type {
+  AiAccount,
+  Approval,
+  Delegation,
+  Delivery,
+  Integration,
+  Routine,
+  Run,
+  StoppedWatcher,
+  Task,
+} from '@broto/types'
 import { type GithubAppState, pede, type RoutineDetail, w } from '../api'
 
 export const apiWork = {
@@ -83,6 +93,11 @@ export const apiWork = {
   execucoesDaRotina: (ws: string, id: string) => pede<Run[]>('GET', w(ws, `/routines/${id}/runs`)),
   apagaRotina: (ws: string, id: string) => pede('DELETE', w(ws, `/routines/${id}`)),
 
+  stoppedWatchers: (ws: string) => pede<StoppedWatcher[]>('GET', w(ws, '/watchers/stopped')),
+  resumeWatcher: (ws: string, id: string) =>
+    pede<{ url: string | null }>('POST', w(ws, `/watchers/${id}/resume`)),
+  dismissWatcher: (ws: string, id: string) => pede('DELETE', w(ws, `/watchers/${id}`)),
+
   entregas: (ws: string) => pede<Delivery[]>('GET', w(ws, '/deliveries')),
   urlEntrega: (ws: string, id: string) => `/api${w(ws, `/deliveries/${id}/file`)}`,
   textoEntrega: (ws: string, id: string) =>
@@ -99,6 +114,8 @@ export const apiWork = {
       modelo: model,
     }).then((r) => r.capacidade),
   contasIa: (ws: string) => pede<AiAccount[]>('GET', w(ws, '/ai-accounts')),
+  usoContasIa: (ws: string) =>
+    pede<import('@broto/types').AiAccountUsage[]>('GET', w(ws, '/ai-accounts/usage')),
   mudaContaIa: (
     ws: string,
     id: string,

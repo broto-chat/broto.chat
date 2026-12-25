@@ -182,6 +182,30 @@ describe('team and governance', () => {
     expect((await caio('POST', `/api/w/${ws}/agents/${bia.id}/conversation`)).status).toBe(200)
   })
 
+  test('a compound name calls the whole agent and keeps its permissions', async () => {
+    const nina = (await owner('POST', `/api/w/${ws}/agents`, { nome: 'Teste Nina', funcao: 'QA' })).dados
+      .agente
+    await owner('POST', `/api/w/${ws}/agents`, { nome: 'Teste', funcao: 'QA' })
+    const room = (await owner('POST', `/api/w/${ws}/conversations`, { nome: 'compound' })).dados
+    const say = (texto: string) => caio('POST', `/api/w/${ws}/conversations/${room.id}/messages`, { texto })
+    const added = () =>
+      database
+        .participants(room.id)
+        .filter((p) => p.tipo === 'agent')
+        .map((p) => p.id)
+    await owner('PATCH', `/api/w/${ws}/agents/${nina.id}`, {
+      quemFala: { todos: false, cargos: [], pessoas: [] },
+    })
+    const before = added()
+    expect((await say('@Teste Nina can you look?')).status).toBe(403)
+    expect(added()).toEqual(before)
+    await owner('PATCH', `/api/w/${ws}/agents/${nina.id}`, {
+      quemFala: { todos: false, cargos: [], pessoas: [caioId] },
+    })
+    expect((await say('@teste nina can you look?')).status).toBe(201)
+    expect(added().filter((id) => !before.includes(id))).toEqual([nina.id])
+  })
+
   test('per-person limit for new work and warns', () => {
     const w = database.workspace(ws)
     if (!w) throw new Error('sem workspace')

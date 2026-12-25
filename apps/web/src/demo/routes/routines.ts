@@ -11,6 +11,8 @@ export function routinesRoutes(p: RequestRecord): ResponseRecord | undefined {
   const b = p.corpo
   const m = p.metodo
   switch (r2) {
+    case 'watchers':
+      return m === 'GET' ? [200, []] : undefined
     case 'rotinas': {
       if (!r3) {
         if (m === 'POST') {

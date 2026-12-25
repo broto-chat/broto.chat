@@ -27,6 +27,7 @@ export const browserTools: Tool[] = [
     nome: 'navegador_reiniciar',
     grupo: 'computador',
     nivel: 'escrever',
+    actsOnScreen: true,
     descricao:
       'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
     parametros: obj({}),

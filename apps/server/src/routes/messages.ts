@@ -4,6 +4,7 @@ import {
   type Agent,
   type Conversation,
   type Id,
+  mentionedAgents,
   type ScheduledMessage,
   textMarked,
   whoReplyWithoutMark,
@@ -72,9 +73,8 @@ export function messagesRoutes({
       if (dito) text = text ? `${text}\n\n${dito}` : dito
       voice = { anexo: audio.id, duracaoMs: b.voz.duracaoMs, transcrita: Boolean(dito) }
     }
-    const called = [...text.matchAll(/@([\p{L}\d_-]+)/gu)]
-      .map(([, n]) => (n ? db.agentByName(ws.id, n) : null))
-      .filter((a): a is Agent => !!a && !a.arquivado)
+    const team = db.agents(ws.id).filter((a) => !a.arquivado)
+    const called = mentionedAgents(text, team)
     if (called.length) exigeNoCanal(c, conversation, 'chamar')
     if (conversation.tipo === 'direct' && conversation.agenteId) {
       const a = db.agent(conversation.agenteId)
@@ -135,12 +135,9 @@ export function messagesRoutes({
       const a = db.agent(conversation.agenteId)
       if (a && !a.arquivado) targets.set(a.id, a)
     }
-    for (const [, n] of text.matchAll(/@([\p{L}\d_-]+)/gu)) {
-      const a = n ? db.agentByName(ws.id, n) : null
-      if (a) {
-        targets.set(a.id, a)
-        db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })
-      }
+    for (const a of called) {
+      targets.set(a.id, a)
+      db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })
     }
     if (conversation.tipo === 'channel') {
       const modes = conversation.respostas ?? {}
@@ -149,7 +146,7 @@ export function messagesRoutes({
         .filter((x) => x.tipo === 'agent')
         .map((x) => db.agent(x.id))
         .filter((a): a is Agent => !!a && !a.arquivado && a.workspaceId === ws.id && modes[a.id] !== 'nunca')
-      for (const id of textMarked(text, fromChannel)) {
+      for (const id of textMarked(text, fromChannel, team)) {
         const a = fromChannel.find((x) => x.id === id)
         if (a) targets.set(a.id, a)
       }
@@ -277,6 +274,18 @@ export function messagesRoutes({
       !db.changeScheduled(a.id, 'failed', { estado: 'canceled' })
     )
       throw new RequestError(409, 'That message has already been sent or canceled.')
+    const fresh = db.scheduled(a.id) as ScheduledMessage
+    avisa(ws.id, { tipo: 'agendada', agendada: fresh })
+    return c.json(withConversation(fresh))
+  })
+
+  w.post('/scheduled/:id/restore', (c) => {
+    const ws = c.get('workspace')
+    const a = db.scheduled(c.req.param('id'))
+    if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
+      throw new RequestError(404, 'Scheduled message not found.')
+    if (!db.changeScheduled(a.id, 'canceled', { estado: a.motivo ? 'failed' : 'scheduled' }))
+      throw new RequestError(409, 'Only a canceled message can be restored.')
     const fresh = db.scheduled(a.id) as ScheduledMessage
     avisa(ws.id, { tipo: 'agendada', agendada: fresh })
     return c.json(withConversation(fresh))

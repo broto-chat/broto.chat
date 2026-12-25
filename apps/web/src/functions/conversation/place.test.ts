@@ -5,6 +5,7 @@ import {
   buttonLabel,
   decideScroll,
   firstNew,
+  keepAtEnd,
   marked,
   placeAnnouncement,
   spokeWho,
@@ -95,4 +96,20 @@ describe('scrolling', () => {
     expect(decideScroll({ ...base, noFim: false, minha: true, deAgente: false })).toBe('fim'))
   test('long message from a person sticks to the bottom', () =>
     expect(decideScroll({ ...base, deAgente: false, alturaUltima: 900 })).toBe('fim'))
+})
+
+describe('the area above the field grows', () => {
+  const list = () => ({ scrollTop: 500, scrollHeight: 1000 })
+
+  test('at the end, it stays at the end', () => {
+    const el = list()
+    keepAtEnd(el, true)
+    expect(el.scrollTop).toBe(1000)
+  })
+
+  test('whoever scrolled up is not pulled down', () => {
+    const el = list()
+    keepAtEnd(el, false)
+    expect(el.scrollTop).toBe(500)
+  })
 })

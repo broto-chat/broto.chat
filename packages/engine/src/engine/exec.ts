@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, lstatSync, mkdirSync, symlinkSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Db } from '@broto/db'
@@ -25,10 +24,13 @@ import { coreTranslator } from '../catalogs/core'
 import { demandUnderBridge, withIndex } from '../demandUnderBridge'
 import { type Call, type Provider, type Result, relieveImages, type Turn } from '../history'
 import { withLimit } from '../limit'
+import { leftTheTeam } from '../management/check'
 import { envelope } from '../outsideContent'
 import { openPrAppByThe } from '../projectContract'
 import { DEFAULT_POLICY, withRepetition } from '../repeat'
 import { applyReductions } from '../scope'
+import { acceptReread, blockReturnedScreen, REREAD, rereadNote, withReread } from '../screenReturned'
+import { modelReceivedScreen } from '../screenSeen'
 import {
   DEFAULT_LIMIT,
   indexText,
@@ -43,25 +45,12 @@ import {
 import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
+import { bridgeCallId, bridgeRecorder, fromBridge, INTERRUPTED, unfinished } from './bridgeCalls'
 import { languageWhen, now, requestText, runFields, summaryOf } from './common'
+import { MAX_CUT_REPLIES, notRun } from './cutReply'
+import { denied, unapproved } from './refusals'
 import { RoutineEngine } from './routines'
-
-export function enableShared(common: string, folder: string) {
-  try {
-    mkdirSync(common, { recursive: true })
-    const link = join(folder, 'compartilhada')
-    if (existsSync(link) || lstatOr(link)) return
-    symlinkSync(common, link, process.platform === 'win32' ? 'junction' : 'dir')
-  } catch {}
-}
-
-const lstatOr = (p: string) => {
-  try {
-    return lstatSync(p)
-  } catch {
-    return null
-  }
-}
+import { enableShared } from './shared'
 
 const CLI_TERMINAL = ['Bash', 'BashOutput', 'KillShell', 'KillBash']
 
@@ -77,6 +66,9 @@ export const responseTime = (e: Pick<Run, 'segundoPlano'>, base: number) =>
 
 const MAX_ATTEMPTS = 3
 
+const INTERRUPTED_BY_RESTART =
+  'This action was interrupted by a restart midway. It may have taken effect: check before repeating.'
+
 const ACCOUNT_WAITS = 15
 
 const TEMPORARY =
@@ -85,6 +77,10 @@ const TEMPORARY =
 export abstract class EngineRun extends RoutineEngine {
   async exec(e: Run, signal?: AbortSignal) {
     const db = this.db
+    if (leftTheTeam(db, e.workspaceId, e.pessoaId)) {
+      this.target(e.id)
+      return
+    }
     const ofDatabase = db.agent(e.agenteId)
     const ws = db.workspace(e.workspaceId)
     if (!ofDatabase || !ws) {
@@ -106,8 +102,7 @@ export abstract class EngineRun extends RoutineEngine {
     await mkdir(folder, { recursive: true })
     if (!agent.maquinaId) enableShared(join(this.o.dataDir, 'compartilhadas', ws.id), folder)
     await this.bringAttachments(e, folder, agent.maquinaId)
-    const history = db.history<Turn>(e.id)
-    if (!history.length) history.push(this.firstTurn(e, agent, ws, await this.localBudget(agent, ws)))
+    const history = await this.openHistory(e, agent, ws)
     let steps: Step[] = [...e.passos]
     const parts: Part[] = []
     const ctx: Context = {
@@ -169,6 +164,7 @@ export abstract class EngineRun extends RoutineEngine {
       const apps = this.o.apps
       ctx.credencialGit = () => apps.gitCredential(timeAccess)
     }
+    const recorder = bridgeRecorder(db, e.id, history, () => save({}))
     const kit = [
       ...available(timeAccess.acessos).filter((f) => timeAccess.maquinaId || !OF_MACHINE.has(f.nome)),
       ...(this.o.apps?.toolsFor(timeAccess) ?? []),
@@ -249,6 +245,12 @@ export abstract class EngineRun extends RoutineEngine {
           : null
       try {
         ctx.chamadaId = c.id
+        const blocked = f.actsOnScreen ? await blockReturnedScreen({ ...ctx, sinal: signal }) : null
+        if (blocked) {
+          lastMark('falhou', { texto: tr.t('roda.telaUsada', { titulo: f.titulo(c.argumentos) }) })
+          if (ef) db.closeEffect(ef.id, 'failed', blocked.notice)
+          return { chamadaId: c.id, nome: c.nome, ...blocked.shown }
+        }
         const r = await withLimit(
           `The tool ${c.nome}`,
           this.o.tempoFerramentaMs ?? 10 * 60_000,
@@ -278,9 +280,21 @@ export abstract class EngineRun extends RoutineEngine {
             }
       } catch (error) {
         lastMark('falhou')
-        const message = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const raw = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const message = f.deFora ? envelope(f.deFora(c.argumentos), raw) : raw
         if (ef) db.closeEffect(ef.id, 'failed', message)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${message}`, erro: true }
+      }
+    }
+
+    const fail = (message: string, errorPart: Part, text = '', before: Part[] = [], after: Part[] = []) => {
+      const failure = save({ estado: 'failed', erro: message })
+      if (failure) this.closeDelegation(failure, 'failed', message)
+      this.post(e, agent, text, [...before, ...parts, errorPart, ...after])
+      this.state(ws.id, agent.id, 'failed', message.slice(0, 120))
+      if (e.rotinaId) {
+        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
+        if (rot) this.notify(ws.id, { tipo: 'rotina', rotina: rot })
       }
     }
 
@@ -299,7 +313,9 @@ export abstract class EngineRun extends RoutineEngine {
         for (const c of previous.chamadas.filter((x) => !done.has(x.id))) {
           const app = apps.find((a) => a.chamadaId === c.id)
           const d = dels.find((x) => x.chamadaId === c.id && x.espera)
-          if (d) {
+          if (fromBridge(c)) {
+            last.resultados.push(unfinished(db, e.id, c, INTERRUPTED))
+          } else if (d) {
             if (OPEN_DELEGATION.includes(d.estado)) waiting.push(d.id)
             else last.resultados.push(this.responseOf(d, c))
           } else if (app?.estado === 'approved') {
@@ -321,30 +337,12 @@ export abstract class EngineRun extends RoutineEngine {
               conteudo: 'The person declined this action. Do not try again; say what was left missing.',
               erro: true,
             })
+          } else if (db.effect(e.id, c.id)) {
+            last.resultados.push(unfinished(db, e.id, c, INTERRUPTED_BY_RESTART))
           } else {
-            const ef = db.effect(e.id, c.id)
-            if (ef?.estado === 'done')
-              last.resultados.push({ chamadaId: c.id, nome: c.nome, conteudo: ef.resultado })
-            else if (ef?.estado === 'failed')
-              last.resultados.push({
-                chamadaId: c.id,
-                nome: c.nome,
-                conteudo: `Error: ${ef.resultado}`,
-                erro: true,
-              })
-            else if (ef)
-              last.resultados.push({
-                chamadaId: c.id,
-                nome: c.nome,
-                conteudo:
-                  'This action was interrupted by a restart midway. It may have taken effect: check before repeating.',
-                erro: true,
-              })
-            else {
-              const r = await execute(c)
-              if (r.aguarda) waiting.push(r.aguarda)
-              else last.resultados.push(r)
-            }
+            const r = await execute(c)
+            if (r.aguarda) waiting.push(r.aguarda)
+            else last.resultados.push(r)
           }
         }
         if (waiting.length) {
@@ -404,13 +402,18 @@ export abstract class EngineRun extends RoutineEngine {
       const rollbackTools = () => {
         const native = brain.provedor === 'anthropic'
         const released = native ? null : releasedOf(history)
+        const bridged = new Set(
+          history.flatMap((t) =>
+            t.papel === 'assistente' ? t.chamadas.filter(fromBridge).map((c) => c.nome) : [],
+          ),
+        )
         return kit
-          .filter((f) => native || !postponed.has(f.nome) || released?.has(f.nome))
+          .filter((f) => native || !postponed.has(f.nome) || released?.has(f.nome) || bridged.has(f.nome))
           .map(({ nome, descricao, parametros }) => ({
             nome,
             descricao,
             parametros,
-            ...(native && postponed.has(nome) ? { adiada: true } : {}),
+            ...(native && postponed.has(nome) && !bridged.has(nome) ? { adiada: true } : {}),
           }))
       }
       this.state(ws.id, agent.id, 'thinking', e.titulo)
@@ -423,65 +426,57 @@ export abstract class EngineRun extends RoutineEngine {
         bridgeByThe = true
         const ofBridge = demandUnderBridge({
           execucaoId: e.id,
-          kit: kit.filter((f) => !cliNative(f)),
+          kit: kit.filter((f) => !cliNative(f)).map(withReread),
           adiados: postponed,
           chama: async (name, args) => {
             const f = find(name)
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
-            const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: args }
-            const v = decide(actionOf(f, args), {
+            const { [REREAD]: reread, ...own } = args
+            const c: Call = { id: bridgeCallId(randomBytes(6).toString('hex')), nome: name, argumentos: own }
+            const v = decide(actionOf(f, own), {
               ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
               outsideOrigin: e.outsideOrigin,
             })
-            if (v.decisao === 'negar')
-              return {
-                texto: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
-                erro: true,
-              }
-            if (v.decisao === 'perguntar') {
+            if (v.decisao === 'negar') return denied(v.motivo)
+            const ver =
+              v.decisao !== 'perguntar' && v.verificar
+                ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+                : null
+            if (v.decisao === 'perguntar' || ver?.unanswered) {
               const app = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
                 agenteId: agent.id,
                 conversaId: e.conversaId,
                 ferramenta: name,
-                argumentos: args,
+                argumentos: own,
                 chamadaId: c.id,
-                titulo: f.titulo(args),
+                titulo: f.titulo(own),
                 resumo: summaryOf(c, language),
-                risco: f.risco(args),
-                motivo: v.motivo,
-                liberavel: v.liberavel,
-                irreversivel: isIrreversible(actionOf(f, args)),
+                risco: f.risco(own),
+                motivo: ver?.unanswered ? ver.motivo : v.motivo,
+                liberavel: !ver?.unanswered && v.liberavel,
+                irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
               this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
-              this.postRequest(e, agent, app.id, f.titulo(args))
-              this.state(ws.id, agent.id, 'waiting', f.titulo(args))
+              this.postRequest(e, agent, app.id, f.titulo(own))
+              this.state(ws.id, agent.id, 'waiting', f.titulo(own))
               const decision = await this.waitDecision(app.id, signal)
-              this.state(ws.id, agent.id, 'working', f.titulo(args))
-              if (decision !== 'approved')
-                return {
-                  texto:
-                    decision === 'expirou'
-                      ? f.pedePessoa
-                        ? 'Nobody has taken it yet. The request stays open in the conversation: when the person does it, you are called back here and continue from where you stopped. End your turn saying, in one line, what you expect from them; do not ask again.'
-                        : 'Nobody decided in 30 minutes. The request stays open: if the person decides later, you are called back. Say in one line that the action is waiting for their OK.'
-                      : 'The person declined this action. Do not try again; say what was left missing.',
-                  erro: true,
-                }
-            } else if (v.verificar) {
-              const ver = await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
-              if (!ver.permitir)
-                return {
-                  texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`,
-                  erro: true,
-                }
+              this.state(ws.id, agent.id, 'working', f.titulo(own))
+              if (decision !== 'approved') return unapproved(decision, f.pedePessoa)
+            } else if (ver && !ver.permitir) {
+              return { texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`, erro: true }
             }
-            const r = await execute(c)
-            if (r.aguarda) return { texto: 'Request sent. The reply arrives later, in this conversation.' }
+            if (f.actsOnScreen) acceptReread(ctx, reread)
+            const startedAt = Date.now()
+            const finish = recorder.start(c)
+            const { aguarda, ...r } = await execute(c)
+            const sent = 'Request sent. The reply arrives later, in this conversation.'
+            finish(aguarda ? { ...r, conteudo: sent } : r)
+            if (aguarda) return { texto: sent }
             return {
-              texto: r.conteudo,
+              texto: r.conteudo + rereadNote(ctx, startedAt),
               ...(r.imagem ? { imagem: r.imagem } : {}),
               ...(r.erro ? { erro: true } : {}),
             }
@@ -504,10 +499,12 @@ export abstract class EngineRun extends RoutineEngine {
 
       let blockedConsecutive = 0
       let rejected = 0
+      let cutConsecutive = 0
       for (let rollback = 0; rollback < roundsOf(e, this.o.maxVoltas ?? 12); rollback++) {
         if (signal?.aborted) return
-        const request = () =>
-          withLimit(
+        const request = () => {
+          recorder.seal()
+          return withLimit(
             'The provider response',
             responseTime(e, this.o.tempoProvedorMs ?? 30 * 60_000),
             signal,
@@ -523,6 +520,7 @@ export abstract class EngineRun extends RoutineEngine {
                 sinal: s,
               }),
           )
+        }
         const requestWithRepetition = () =>
           withRepetition(request, this.o.repeticao ?? DEFAULT_POLICY, {
             sinal: signal,
@@ -547,8 +545,24 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
+        modelReceivedScreen(e.id)
+        recorder.seal()
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
+
+        if (r.stopped) {
+          const message = tr.t('roda.respostaInterrompida')
+          fail(message, { tipo: 'error', texto: message }, r.texto)
+          return
+        }
+
+        cutConsecutive = r.cut ? cutConsecutive + 1 : 0
+        if ((r.cut && !r.chamadas.length) || cutConsecutive >= MAX_CUT_REPLIES) {
+          const message = tr.t('roda.respostaCortada')
+          const error: Part = { tipo: 'error', texto: message, codigo: 'reply_cut' }
+          fail(message, error, r.texto, ...this.cutParts(e, agent, steps))
+          return
+        }
 
         if (!r.chamadas.length) {
           this.conclude(e, agent, r.texto, steps, parts)
@@ -564,9 +578,25 @@ export abstract class EngineRun extends RoutineEngine {
           outsideOrigin: e.outsideOrigin,
         }
         for (const c of r.chamadas) {
-          const f = find(c.nome)
+          const broken = Boolean(r.cut || c.invalid)
+          const f = broken ? undefined : find(c.nome)
           const v = f ? decide(actionOf(f, c.argumentos), layers) : null
-          if (f && v?.decisao === 'negar') {
+          const asks =
+            f &&
+            v?.decisao === 'perguntar' &&
+            !(
+              this.trabalhoLiberado.has(e.id) &&
+              v.liberavel &&
+              !f.pedePessoa &&
+              !isIrreversible(actionOf(f, c.argumentos))
+            )
+          const ver =
+            f && v?.verificar && v.decisao !== 'negar' && !asks
+              ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
+              : null
+          if (broken) {
+            results.push({ chamadaId: c.id, nome: c.nome, conteudo: notRun(Boolean(r.cut)), erro: true })
+          } else if (f && v?.decisao === 'negar') {
             steps = [
               ...steps,
               {
@@ -581,23 +611,10 @@ export abstract class EngineRun extends RoutineEngine {
               conteudo: `Blocked by the autonomy policy (${v.motivo}). Do not try again or work around it; tell the person what was left missing.`,
               erro: true,
             })
-          } else if (
-            f &&
-            v?.decisao === 'perguntar' &&
-            !(
-              this.trabalhoLiberado.has(e.id) &&
-              v.liberavel &&
-              !f.pedePessoa &&
-              !isIrreversible(actionOf(f, c.argumentos))
-            )
-          )
-            pending.push({ c, v })
-          else if (
-            f &&
-            v?.verificar &&
-            !(await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))).permitir
-          ) {
-            const ver = this.ultimaVerificacao
+          } else if (asks && v) pending.push({ c, v })
+          else if (ver?.unanswered && v)
+            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: ver.motivo, liberavel: false } })
+          else if (f && v && ver && !ver.permitir) {
             rejected++
             blockedConsecutive++
             if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
@@ -763,8 +780,6 @@ export abstract class EngineRun extends RoutineEngine {
         this.state(ws.id, agent.id, 'working', tr.t('roda.tentandoDeNovo'))
         return
       }
-      const failure = save({ estado: 'failed', erro: msg })
-      if (failure) this.closeDelegation(failure, 'failed', msg)
       const errorPart: Part =
         error instanceof AccountError
           ? {
@@ -774,13 +789,9 @@ export abstract class EngineRun extends RoutineEngine {
               ...(error.voltaEm ? { voltaEm: error.voltaEm } : {}),
             }
           : { tipo: 'error', texto: msg }
-      this.post(e, agent, '', [...parts, errorPart])
-      this.state(ws.id, agent.id, 'failed', msg.slice(0, 120))
-      if (e.rotinaId) {
-        const rot = db.updateRoutine(e.rotinaId, { ultimoEstado: 'failed' })
-        if (rot) this.notify(ws.id, { tipo: 'rotina', rotina: rot })
-      }
+      fail(msg, errorPart)
     } finally {
+      recorder.drop()
       if (tokenBridge) this.pontes.delete(tokenBridge)
     }
   }

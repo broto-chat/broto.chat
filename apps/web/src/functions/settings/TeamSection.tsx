@@ -62,6 +62,7 @@ const key = (i: Pick<TeamPlanItem, 'tipo' | 'chave'>) => `${i.tipo}:${i.chave}`
 export function TeamSection() {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
+  const canExport = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes') ?? false)
   const [file, setFile] = useState<unknown>(null)
   const [fileName, setFileName] = useState('')
   const [preview, setPreview] = useState<TeamPreview | null>(null)
@@ -541,9 +542,13 @@ export function TeamSection() {
               <span className="item-nome">{t('settings.team.download.title')}</span>
               <span className="item-sub">{t('settings.team.download.hint')}</span>
             </div>
-            <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
-              <Icon nome="download" tamanho={14} /> {t('settings.team.download')}
-            </a>
+            {canExport ? (
+              <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
+                <Icon nome="download" tamanho={14} /> {t('settings.team.download')}
+              </a>
+            ) : (
+              <span className="discreto pequeno">{t('settings.team.download.askManager')}</span>
+            )}
           </div>
         </div>
       </section>

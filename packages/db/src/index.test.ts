@@ -363,7 +363,7 @@ describe('webhook address secret (#1089)', () => {
   test('generating a new URL invalidates the old one', () => {
     const db = new Db()
     const r = routine(db, 'velho')
-    const fresh = db.swapRoutineToken(r.id, 'novo')
+    const fresh = db.swapRoutineToken(r.id, 'novo', 'someone')
     expect(fresh?.token).toBe('novo')
     expect(db.routineByToken('velho')).toBeNull()
     expect(db.routineByToken('novo')?.id).toBe(r.id)

@@ -8,7 +8,15 @@ import { Broto } from '../../primitives/Broto'
 import { Label, when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
-export function AgentRoutines({ agente, rotinas }: { agente: Ag; rotinas: RoutineDetail[] }) {
+export function AgentRoutines({
+  agente,
+  rotinas,
+  readOnly,
+}: {
+  agente: Ag
+  rotinas: RoutineDetail[]
+  readOnly: boolean
+}) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [fresh, setNew] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
@@ -43,39 +51,45 @@ export function AgentRoutines({ agente, rotinas }: { agente: Ag; rotinas: Routin
             <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={40} />
             <strong>{t('agent.routines.emptyTitle', { name: agente.nome })}</strong>
             <p>{t('agent.routines.empty', { name: agente.nome })}</p>
-            <button type="button" className="tm-btn claro grande" onClick={() => setNew({})}>
-              {t('agent.routines.new')}
-            </button>
+            {!readOnly && (
+              <button type="button" className="tm-btn claro grande" onClick={() => setNew({})}>
+                {t('agent.routines.new')}
+              </button>
+            )}
           </div>
-          <section className="pf-secao">
-            <h2>{t('agent.routines.suggestions')}</h2>
-            <div className="pf-lista">
-              {suggestions.map((s) => (
-                <div key={s.cron} className="pf-item">
-                  <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
-                  <span className="pf-item-textos">
-                    <span>{t(s.nome)}</span>
-                    <small>{t(s.quando)}</small>
-                  </span>
-                  <button
-                    type="button"
-                    className="tm-btn mini"
-                    onClick={() => setNew({ nome: t(s.nome), quando: s.cron, instrucao: t(s.texto) })}
-                  >
-                    {t('agent.routines.use')}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
+          {!readOnly && (
+            <section className="pf-secao">
+              <h2>{t('agent.routines.suggestions')}</h2>
+              <div className="pf-lista">
+                {suggestions.map((s) => (
+                  <div key={s.cron} className="pf-item">
+                    <Icon nome="relogio" tamanho={16} className="papel-texto-agendado" />
+                    <span className="pf-item-textos">
+                      <span>{t(s.nome)}</span>
+                      <small>{t(s.quando)}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="tm-btn mini"
+                      onClick={() => setNew({ nome: t(s.nome), quando: s.cron, instrucao: t(s.texto) })}
+                    >
+                      {t('agent.routines.use')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       ) : (
         <section className="pf-secao">
           <div className="pf-titulo">
             <h2>{t('agent.routines.title', { name: agente.nome })}</h2>
-            <button type="button" className="tm-btn mini" onClick={() => setNew({})}>
-              {t('agent.routines.new')}
-            </button>
+            {!readOnly && (
+              <button type="button" className="tm-btn mini" onClick={() => setNew({})}>
+                {t('agent.routines.new')}
+              </button>
+            )}
           </div>
           <div className="pf-lista">
             {rotinas.map((r) => (
@@ -95,9 +109,15 @@ export function AgentRoutines({ agente, rotinas }: { agente: Ag; rotinas: Routin
                     {t('work.routines.trust.badge')}
                   </Label>
                 )}
-                <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
-                  {t('agent.routines.run')}
-                </button>
+                {r.stoppedAt && !r.ativa ? (
+                  <Label papel="neutro">{t('agent.routines.stopped')}</Label>
+                ) : (
+                  !readOnly && (
+                    <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
+                      {t('agent.routines.run')}
+                    </button>
+                  )
+                )}
               </div>
             ))}
           </div>

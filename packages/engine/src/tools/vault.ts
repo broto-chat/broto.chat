@@ -10,6 +10,7 @@ import {
   obj,
   photo,
   releasedSite,
+  seenPage,
   str,
   type Tool,
   text,
@@ -69,6 +70,7 @@ export const vaultTools: Tool[] = [
     nome: 'cofre_digitar',
     grupo: 'cofre',
     nivel: 'ler',
+    actsOnScreen: true,
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
       'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the login site page. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
@@ -105,7 +107,7 @@ export const vaultTools: Tool[] = [
       const which = a.campo === 'usuario' ? 'the user' : 'the password'
       if (target) {
         const type = a.campo === 'usuario' ? 'usuario' : 'senha'
-        const r = await inPage(ctx, {
+        const r = await seenPage(ctx, {
           acao: 'preencher',
           alvo: target,
           texto: value,

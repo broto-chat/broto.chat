@@ -1,9 +1,10 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { processEnvironment } from '@broto/config'
+import { temporaryFolder } from '@broto/types/temporary'
 import { classifyCliOutput } from '../accountError'
 import type { Provider, RequestRecord, ResponseRecord } from '../history'
+import { cliRequest } from './cliRequest'
 
 const OUTSIDE_LOGIN = ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']
 const EFFORT: Record<string, string> = { low: 'low', medium: 'medium', high: 'high' }
@@ -93,9 +94,8 @@ export function codexEnvironment(p: RequestRecord, o: CodexAccount): Record<stri
 export function codex(bin: string, o: CodexAccount = {}): Provider {
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
-      const last = [...p.turnos].reverse().find((t) => t.papel === 'usuario')
-      const prompt = `${p.sistema}\n\n${last && last.papel === 'usuario' ? last.texto : ''}`
-      const tempFolder = await mkdtemp(join(tmpdir(), 'broto-codex-'))
+      const prompt = `${p.sistema}\n\n${cliRequest(p.turnos)}`
+      const tempFolder = temporaryFolder('broto-codex-')
       const lastOne = join(tempFolder, 'ultima.txt')
       try {
         const proc = Bun.spawn(codexArguments(bin, p, lastOne), {

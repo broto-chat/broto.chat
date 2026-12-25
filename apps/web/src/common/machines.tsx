@@ -9,6 +9,12 @@ export const agentMachine = (
   workspace: Pick<Workspace, 'ajustes'> | undefined,
 ): string | null => agent.maquinaId ?? workspace?.ajustes.maquinaPadraoId ?? null
 
+export const hasMachine = (
+  agent: Pick<Agent, 'maquinaId'>,
+  workspace: Pick<Workspace, 'ajustes'> | undefined,
+  machines: Pick<Machine, 'id'>[],
+): boolean => machines.some((m) => m.id === agentMachine(agent, workspace))
+
 export const TYPES: {
   tipo: Machine['tipo']
   titulo: string

@@ -222,6 +222,7 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0219](0219-no-release-without-the-mac-files.md) | A release is only published with the Mac files in it; otherwise it stays a draft and the run ends red, and re-running the failed jobs completes it (accepted) |
 | [0220](0220-outside-runs-ask-before-opening-an-address.md) | A run started by outside text asks a person before opening an address, because the address itself can carry data out (accepted) |
 | [0221](0221-official-openai-accounts-use-the-responses-api.md) | Official OpenAI accounts use the Responses API with nothing stored on their side; compatible addresses and local runtimes stay on Chat Completions; a shut-down model is named in the error instead of swapped (accepted) |
+| [0222](0222-look-again-after-the-person-returns-the-screen.md) | After a person returns the screen, actions that change it only run once the model received a view taken after the return; through the tool bridge it sends back a reread code (accepted) |
 | [0223](0223-internal-network-is-opened-only-by-the-server-owner.md) | The internal network is opened only by the server owner: the agent's site list only restricts, metadata is never allowed, and the computer's browser checks every request |
 | [0224](0224-ad-hoc-app-keeps-its-secrets-in-owner-only-files.md) | The ad-hoc Mac app keeps the server secret and computer tokens in owner-only files, and never replaces a secret it cannot read (accepted) |
 | [0225](0225-audit-summaries-are-translated-on-read.md) | Audit summaries stay stored in English and are translated when a screen reads them; export and webhook keep English (accepted) |
@@ -231,3 +232,5 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |
 | [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |
 | [0231](0231-account-usage-windows-come-from-the-cli-stream.md) | The 5 h and week usage of each AI account comes from the Claude Code stream, and the rest of the stream never goes to a log (proposed) |
+| [0233](0233-action-verifier-and-task-evaluation-keep-the-agent-model.md) | The action verifier and the task evaluation keep the agent's model |
+| [0235](0235-action-verifier-without-an-answer-asks-the-person.md) | An action verifier that does not answer asks the person |

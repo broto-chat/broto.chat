@@ -69,7 +69,7 @@ export function View({
   const response = panel.membros.find((m) => m.id === agente.responsavelId)
   const department = panel.setores.find((s) => s.id === agente.setorId)
   const boss = panel.agentes.find((a) => a.id === agente.respondeA)
-  const tools = ['arquivos', 'comandos', 'web', 'computador']
+  const tools = ['arquivos', 'comandos', 'web', ...(machine ? ['computador'] : [])]
     .map((id) => panel.grupos.find((g) => g.id === id))
     .filter((g) => g !== undefined)
   const withLevel = (level: string) =>

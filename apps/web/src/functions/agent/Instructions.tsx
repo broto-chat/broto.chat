@@ -9,7 +9,7 @@ import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Save, useSave } from './common'
 
-export function Instructions({ agente }: { agente: Ag }) {
+export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const [text, setText] = useState(agente.instrucoes)
   const [nome, setName] = useState(agente.nome)
@@ -27,7 +27,7 @@ export function Instructions({ agente }: { agente: Ag }) {
         <section className="pf-secao">
           <div className="pf-titulo">
             <h2>{t('agent.instructions.title', { name: agente.nome })}</h2>
-            {changed ? (
+            {readOnly ? null : changed ? (
               <button
                 type="button"
                 className="tm-btn claro mini"
@@ -47,6 +47,7 @@ export function Instructions({ agente }: { agente: Ag }) {
           <textarea
             className="pf-editor"
             value={text}
+            readOnly={readOnly}
             onChange={(e) => setText(e.target.value)}
             rows={14}
             aria-label={t('agent.instructions.label')}
@@ -61,35 +62,37 @@ export function Instructions({ agente }: { agente: Ag }) {
           <h2>{t('agent.instructions.identity')}</h2>
           <label className="pf-campo">
             <span>{t('agent.instructions.name')}</span>
-            <input value={nome} onChange={(e) => setName(e.target.value)} />
+            <input value={nome} readOnly={readOnly} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="pf-campo">
             <span>{t('agent.instructions.role')}</span>
-            <input value={fn} onChange={(e) => setFunction(e.target.value)} />
+            <input value={fn} readOnly={readOnly} onChange={(e) => setFunction(e.target.value)} />
           </label>
         </section>
-        <section className="pf-secao">
-          <h2>{t('agent.instructions.add')}</h2>
-          <div className="pf-botoes">
-            {shortcuts.map(([label, insert]) => (
-              <button
-                key={label}
-                type="button"
-                className="tm-btn"
-                onClick={() => setText((x) => x + t(insert))}
-              >
-                {t(label)}
-              </button>
-            ))}
-          </div>
-        </section>
-        <Versions agente={agente} usa={setText} />
+        {!readOnly && (
+          <section className="pf-secao">
+            <h2>{t('agent.instructions.add')}</h2>
+            <div className="pf-botoes">
+              {shortcuts.map(([label, insert]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="tm-btn"
+                  onClick={() => setText((x) => x + t(insert))}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+        <Versions agente={agente} usa={readOnly ? undefined : setText} />
       </div>
     </div>
   )
 }
 
-function Versions({ agente, usa }: { agente: Ag; usa: (text: string) => void }) {
+function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) | undefined }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [list, setList] = useState<{ em: number; por: string; instrucoes: string }[] | null>(null)
@@ -110,14 +113,16 @@ function Versions({ agente, usa }: { agente: Ag; usa: (text: string) => void }) 
               <span>{when(v.em)}</span>
               <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
             </span>
-            <button
-              type="button"
-              className="tm-btn quieto mini"
-              title={v.instrucoes || t('agent.instructions.empty')}
-              onClick={() => usa(v.instrucoes)}
-            >
-              {t('agent.instructions.bring')}
-            </button>
+            {usa && (
+              <button
+                type="button"
+                className="tm-btn quieto mini"
+                title={v.instrucoes || t('agent.instructions.empty')}
+                onClick={() => usa(v.instrucoes)}
+              >
+                {t('agent.instructions.bring')}
+              </button>
+            )}
           </div>
         ))}
       </div>

@@ -144,8 +144,67 @@ describe('modo automático', () => {
     expect(JSON.stringify(ofAgent.at(-1)?.turnos)).toContain('DEVOLVIDO_42')
     for (const p of ofVerifier) {
       expect(p.turnos).toHaveLength(1)
+      expect(p).toMatchObject({ leve: true, keepModel: true })
       expect(JSON.stringify(p.turnos)).not.toContain('DEVOLVIDO_42')
     }
+  })
+
+  const askModel = ({ db, w, agente }: ReturnType<typeof scene>) => {
+    const settings = db.workspace(w.id)?.ajustes
+    if (!settings) throw new Error('sem workspace')
+    db.updateWorkspace(w.id, { ajustes: { autonomia: { ...settings.autonomia, verificador: 'modelo' } } })
+    db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
+  }
+  const unavailable = (): ResponseRecord => {
+    throw new Error('usage limit reached')
+  }
+
+  test('a model verifier that does not answer stops the action and asks for ok', async () => {
+    const provider = script([
+      call('rodar_comando', { comando: 'echo SAIDA_$((40+2))' }),
+      unavailable,
+      speech('pronto'),
+    ])
+    const s = scene(provider)
+    askModel(s)
+    const e = s.pede('rode o comando')
+    await s.motor.idle()
+    expect(s.db.getRun(e.id)?.estado).toBe('waiting')
+    expect(JSON.stringify(provider.pedidos.map((p) => p.turnos))).not.toContain('SAIDA_42')
+    const [app] = s.db.approvals(s.w.id, 'pending')
+    expect(app?.motivo).toContain('conferência de segurança não respondeu')
+    expect(app?.motivo).not.toContain('usage limit')
+    expect(app?.liberavel).toBe(false)
+
+    s.motor.decide(app?.id ?? '', 'approved', s.p.id)
+    await s.motor.idle()
+    expect(s.db.getRun(e.id)?.estado).toBe('ready')
+    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('SAIDA_42')
+  })
+
+  test('under the bridge, a verifier that does not answer also asks for ok', async () => {
+    let answer = ''
+    const provider: Provider = {
+      async responde(p) {
+        if (!p.ponte) return unavailable()
+        const bridge = s.motor.bridge(p.ponte.token)
+        const r = await bridge?.chama('rodar_comando', { comando: 'echo SAIDA_$((40+2))' })
+        answer = r?.texto ?? ''
+        return speech('pronto')()
+      },
+    }
+    const s = scene(provider, { enderecoPonte: () => 'http://localhost:1' })
+    askModel(s)
+    s.db.updateAgent(s.agente.id, { provedor: 'claude-code', modelo: 'default' })
+    s.pede('rode o comando')
+    while (!s.db.approvals(s.w.id, 'pending').length && !answer) await Bun.sleep(5)
+    const [app] = s.db.approvals(s.w.id, 'pending')
+    expect(app?.motivo).toContain('conferência de segurança não respondeu')
+    expect(answer).toBe('')
+
+    s.motor.decide(app?.id ?? '', 'declined', s.p.id)
+    await s.motor.idle()
+    expect(answer).not.toContain('SAIDA_42')
   })
 
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
@@ -494,6 +553,7 @@ describe('avaliador e curadoria', () => {
     // o avaliador não viu a conversa da sessão, só o resumo da tarefa
     expect(provider.pedidos[4]?.sistema).toContain('skepticism')
     expect(provider.pedidos[4]?.ferramentas).toHaveLength(0)
+    expect(provider.pedidos[4]).toMatchObject({ leve: true, keepModel: true })
   })
 
   test('curation: merges repeats without a model and what the model asks, without touching what a person wrote', async () => {
@@ -514,6 +574,8 @@ describe('avaliador e curadoria', () => {
     const texts = db.memories(agente.id, 'active').map((x) => x.texto)
     expect(texts).toContain('Reports go out on Fridays, in PDF')
     expect(texts).toContain('Never talk about price without Ana')
+    expect(provider.pedidos[0]?.leve).toBe(true)
+    expect(provider.pedidos[0]?.keepModel).toBeUndefined()
     // a pessoa não foi para o modelo
     expect(JSON.stringify(provider.pedidos[0]?.turnos)).not.toContain('Ana')
     // sem forçar, só cura quando passa do tamanho e uma vez por dia

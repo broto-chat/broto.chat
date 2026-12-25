@@ -1,6 +1,7 @@
 import {
   type Agent,
   type Check,
+  canAskAgain,
   describeError,
   equalAlmost,
   type Id,
@@ -22,9 +23,10 @@ import {
 } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
 import { EVALUATOR_SYSTEM, evaluationRequest, readEvaluation } from '../curation'
-import type { Call, ResponseRecord } from '../history'
+import type { Call, ResponseRecord, Turn } from '../history'
 import { mayTeach, routineLimit } from '../management/check'
 import { afterOf, extractiveSummary, FOLD_FROM, SUMMARY_SYSTEM, summaryRequest, WINDOW } from '../memory'
+import { actionLines } from '../providers/cliRequest'
 import { isStatusWithoutNews } from '../status'
 import { actionOf } from '../tools'
 import { agentFolder, type Tool } from '../tools/common'
@@ -32,6 +34,7 @@ import { ofTask } from '../tools/result'
 import { judgeWakeBefore, shouldWake, WAKE_JUDGE_SYSTEM, wakeJudgeRequest } from '../wakeJudge'
 import { hasSilence, now, requestText, runFields, SILENCE, summaryOf, withoutSilence } from './common'
 import { ControlEngine } from './control'
+import { wholeReply } from './cutReply'
 
 export abstract class OutcomeEngine extends ControlEngine {
   protected async maybeSummarize(e: Run, agent: Agent) {
@@ -58,8 +61,8 @@ export abstract class OutcomeEngine extends ControlEngine {
             esforco: 'low',
             pasta: agentFolder(this.o.dataDir, agent.id),
           })
-          text = r.texto.trim()
           this.db.updateRun(e.id, { tokens: r.uso })
+          text = wholeReply(r).texto.trim()
         } catch {}
       }
       if (!text) text = extractiveSummary(previous?.texto ?? '', fold)
@@ -91,6 +94,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         const r = await this.provider(agent).responde({
           sistema: VERIFIER_SYSTEM,
           leve: true,
+          keepModel: true,
           turnos: [
             {
               papel: 'usuario',
@@ -106,9 +110,13 @@ export abstract class OutcomeEngine extends ControlEngine {
         v = readCheck(r.texto)
       } catch (error) {
         this.log.error('step failed', { ...runFields(e, 'verificador'), erro: describeError(error) })
+        v = {
+          permitir: false,
+          motivo: coreTranslator(this.timeLanguage(e.pessoaId, agent)).t('desfecho.conferenciaSemResposta'),
+          unanswered: true,
+        }
       }
     }
-    this.ultimaVerificacao = v
     if (!v.permitir)
       this.db.register({
         workspaceId: ws.id,
@@ -226,10 +234,11 @@ export abstract class OutcomeEngine extends ControlEngine {
     if (conversation?.tipo !== 'channel' || !m.texto) return
     const modes = conversation.respostas ?? {}
     const whoRequested = e.delegacaoId ? this.db.delegation(e.delegacaoId)?.deAgenteId : null
-    const candidates = this.db
-      .agents(e.workspaceId)
-      .filter((a) => !a.arquivado && a.id !== agent.id && a.id !== whoRequested && modes[a.id] !== 'nunca')
-    const ids = textMarked(m.texto, candidates)
+    const team = this.db.agents(e.workspaceId).filter((a) => !a.arquivado)
+    const candidates = team.filter(
+      (a) => a.id !== agent.id && a.id !== whoRequested && modes[a.id] !== 'nunca',
+    )
+    const ids = textMarked(m.texto, candidates, team)
     if (!ids.length) return
     const events = this.db.runEvents(e.id)
     const ofPerson = events.some(
@@ -333,7 +342,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       quando: 'once',
       instrucao: `You had said: "${snippet}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCE}: a repeated status helps nobody.${ofTask(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
-      limitedTo: routineLimit(this.db, ws, e.pessoaId ?? agent.responsavelId),
+      limitedTo: routineLimit(this.db, ws, e.pessoaId ?? agent.responsavelId, agent.id),
       proximaEm: now() + minutes * 60_000,
     })
     this.comVolta.add(e.id)
@@ -355,21 +364,27 @@ export abstract class OutcomeEngine extends ControlEngine {
     const withSteps: Part[] = steps.length ? [{ tipo: 'steps', itens: steps }, ...parts] : parts
     const withoutPerson = this.withoutPerson(e)
     const clean = withoutSilence(text).trim()
+    const empty = !clean && !parts.length
     const reacted =
-      e.conversaId && !clean && !parts.length && hasSilence(text)
-        ? this.db.agentReactedSince(agent.id, e.conversaId as Id, e.criadoEm)
-        : false
+      e.conversaId && empty ? this.db.agentReactedSince(agent.id, e.conversaId as Id, e.criadoEm) : false
     const quiet =
       reacted ||
       ((Boolean(e.rotinaId) || withoutPerson) && hasSilence(text) && !parts.length) ||
       (withoutPerson && !parts.length && this.repeat(e, agent, clean)) ||
       ((Boolean(e.rotinaId) || withoutPerson) && !parts.length && this.newStatus(e, agent, clean))
-    const empty = !clean && !parts.length
-    const m = quiet || empty ? null : this.post(e, agent, clean, withSteps)
-    if (m) this.wakeMarked(e, agent, m)
+    if (empty && !quiet && this.awaitsReply(e)) {
+      const notice = coreTranslator(this.timeLanguage(e.pessoaId, agent)).t('desfecho.semResposta', {
+        nome: agent.nome,
+      })
+      this.post(e, agent, notice, [...withSteps, this.unansweredPart(e, agent)])
+    } else if (!quiet && !empty) {
+      const m = this.post(e, agent, clean, withSteps)
+      if (m) this.wakeMarked(e, agent, m)
+    }
     if (!quiet) this.fulfillPromise(e, agent, clean)
     this.state(e.workspaceId, agent.id, 'replied')
-    this.closeDelegation(e, 'completed', text)
+    if (empty && !reacted) this.closeDelegation(e, 'failed', 'finished without replying')
+    else this.closeDelegation(e, 'completed', text)
     this.maybeSummarize(e, agent).catch((error) =>
       this.log.error('step failed', { ...runFields(e, 'resumo'), erro: describeError(error) }),
     )
@@ -378,6 +393,48 @@ export abstract class OutcomeEngine extends ControlEngine {
       const r = this.db.updateRoutine(e.rotinaId, { ultimoEstado: 'ready' })
       if (r) this.notify(e.workspaceId, { tipo: 'rotina', rotina: r })
     }
+  }
+
+  carryOver(from: Run, to: Run, delivered: string | null) {
+    const history = this.db.history<Turn>(from.id)
+    const head = history[0]
+    let carried = head?.papel === 'usuario' ? (head.carried ?? '') : ''
+    if (delivered !== null) {
+      const done = actionLines(history)
+      const actions = done ? `\n\nThese actions were already taken. Do not repeat them.\n\n${done}` : ''
+      const sent = delivered
+        ? `\n\nThe person already received the text below. Continue from where it stops, without repeating it.\n\n${delivered.slice(-4000)}`
+        : ''
+      if (actions || sent)
+        carried += `\n\n(Your previous reply to this request was not finished. Continue it.)${actions}${sent}`
+    }
+    if (carried) this.db.updateRun(to.id, { historico: [{ papel: 'usuario', texto: '', carried }] })
+  }
+
+  protected awaitsReply(e: Run) {
+    return (
+      Boolean(e.conversaId && e.pessoaId) &&
+      !e.rotinaId &&
+      !e.tarefaId &&
+      !e.delegacaoId &&
+      !this.withoutPerson(e)
+    )
+  }
+
+  protected unansweredPart(e: Run, agent: Agent, cut = false): Part {
+    return {
+      tipo: 'unanswered',
+      runId: e.id,
+      agentId: agent.id,
+      askerId: canAskAgain(e) ? e.pessoaId : null,
+      ...(cut ? { cut } : {}),
+    }
+  }
+
+  protected cutParts(e: Run, agent: Agent, steps: Step[]): [before: Part[], after: Part[]] {
+    if (!this.awaitsReply(e)) return [[], []]
+    const done: Part[] = steps.length ? [{ tipo: 'steps', itens: steps }] : []
+    return [done, [this.unansweredPart(e, agent, true)]]
   }
 
   protected waitSomeone(e: Run) {
@@ -485,6 +542,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       const r = await this.provider(agent).responde({
         sistema: EVALUATOR_SYSTEM,
         leve: true,
+        keepModel: true,
         turnos: [{ papel: 'usuario', texto: evaluationRequest({ ...t, resposta: response }) }],
         ferramentas: [],
         modelo: agent.modelo,
@@ -492,7 +550,7 @@ export abstract class OutcomeEngine extends ControlEngine {
         pasta: agentFolder(this.o.dataDir, agent.id),
       })
       this.db.updateRun(e.id, { tokens: r.uso })
-      text = r.texto
+      text = wholeReply(r).texto
     }
     const a = readEvaluation(
       text,

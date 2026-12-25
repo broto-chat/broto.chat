@@ -52,6 +52,11 @@ export function messagesRoutes(p: RequestRecord): ResponseRecord | undefined {
         notify({ tipo: 'agendada', agendada: a })
         return [200, { ...a, onde: '' }]
       }
+      if (r4 === 'restaurar' && m === 'POST') {
+        a.estado = a.motivo ? 'failed' : 'scheduled'
+        notify({ tipo: 'agendada', agendada: a })
+        return [200, { ...a, onde: '' }]
+      }
       if (r4 === 'tentar-de-novo' && m === 'POST') {
         a.estado = 'scheduled'
         a.motivo = null

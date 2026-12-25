@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { currentLanguage, type Key, useT } from '../../common/i18n'
+import { noticesRenewed } from '../../common/noticeSession'
 import { useFocus } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
 import { useAfter } from '../../hooks/teamPackage'
@@ -67,6 +68,7 @@ export function BrowserNotices() {
     async (alive) => {
       setFailedList(false)
       try {
+        await noticesRenewed()
         const r = await api.aparelhosPush()
         const sub = support ? await currentSubscription().catch(() => null) : null
         const id = sub ? await deviceId(sub.endpoint) : null

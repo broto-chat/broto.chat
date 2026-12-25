@@ -2,6 +2,7 @@ export interface Call {
   id: string
   nome: string
   argumentos: Record<string, unknown>
+  invalid?: true
 }
 
 export interface Result {
@@ -33,7 +34,7 @@ export function relieveImages(turns: Turn[]): Turn[] {
 }
 
 export type Turn =
-  | { papel: 'usuario'; texto: string }
+  | { papel: 'usuario'; texto: string; carried?: string }
   | { papel: 'assistente'; texto: string; chamadas: Call[]; replay?: Replay | undefined }
   | { papel: 'ferramenta'; resultados: Result[] }
 
@@ -53,6 +54,8 @@ export interface ResponseRecord {
   texto: string
   chamadas: Call[]
   replay?: Replay
+  cut?: true
+  stopped?: true
   uso: { entrada: number; saida: number }
 }
 
@@ -70,6 +73,7 @@ export interface RequestRecord {
   }
   sinal?: AbortSignal
   leve?: boolean
+  keepModel?: boolean
 }
 
 export interface Provider {

@@ -1,8 +1,18 @@
-import type { Agent, Conversation, Message, Participant, ScheduledMessage } from '@broto/types'
+import {
+  type Access,
+  type Agent,
+  type Conversation,
+  type ConversationReductions,
+  conversationScope,
+  type Message,
+  mentionedAgents,
+  type Participant,
+  type ScheduledMessage,
+  UNDO_SCOPE_MS,
+} from '@broto/types'
 import {
   addParticipant,
   agent,
-  agentByName,
   conversationForList,
   createConversation,
   createMessage,
@@ -13,6 +23,7 @@ import {
 import { enqueue } from '../run'
 import { ensure, type RequestRecord, type ResponseRecord } from '../server'
 import {
+  agents,
   conversations,
   eu,
   messages,
@@ -47,12 +58,12 @@ function sendMessage(conversation: (typeof conversations)[number], text: string,
     const a = agent(conversation.agenteId)
     if (a && !a.arquivado) targets.set(a.id, a)
   }
-  for (const [, n] of text.matchAll(/@([\p{L}\d_-]+)/gu)) {
-    const a = n ? agentByName(n) : null
-    if (a) {
-      targets.set(a.id, a)
-      addParticipant(conversation.id, { tipo: 'agent', id: a.id })
-    }
+  for (const a of mentionedAgents(
+    text,
+    agents.filter((x) => !x.arquivado),
+  )) {
+    targets.set(a.id, a)
+    addParticipant(conversation.id, { tipo: 'agent', id: a.id })
   }
   let request = text
   let title: string | undefined
@@ -77,6 +88,29 @@ function sendMessage(conversation: (typeof conversations)[number], text: string,
     enqueue(e)
   }
   return m
+}
+
+const reductions = new Map<string, ConversationReductions>()
+
+function scopeRoutes(conversationId: string, p: RequestRecord): ResponseRecord {
+  const agentId = String(p.busca.get('agente') ?? p.corpo.agenteId ?? '')
+  const a = ensure(agent(agentId), 'The agent is not in this conversation.')
+  const slot = `${conversationId}/${a.id}`
+  const own = { ...(reductions.get(slot) ?? {}) }
+  const scope = () =>
+    conversationScope(
+      a,
+      ws.ajustes.principalId ?? null,
+      reductions.get(slot) ?? {},
+      !(a.maquinaId ?? ws.ajustes.maquinaPadraoId),
+    )
+  if (p.metodo === 'GET') return [200, [{ agenteId: a.id, escopo: scope() }]]
+  const group = String(p.corpo.grupo)
+  if (p.partes[5] === 'reduzir') own[group] = p.corpo.acesso as Access
+  else delete own[group]
+  reductions.set(slot, own)
+  notify({ tipo: 'escopo', conversaId: conversationId, agenteId: a.id })
+  return [200, { escopo: scope(), desfazerAte: Date.now() + UNDO_SCOPE_MS }]
 }
 
 export function conversationsRoutes(p: RequestRecord): ResponseRecord | undefined {
@@ -198,6 +232,7 @@ export function conversationsRoutes(p: RequestRecord): ResponseRecord | undefine
         notify({ tipo: 'agendada', agendada: a })
         return [201, { ...a, onde: conversation.nome }]
       }
+      if (r4 === 'escopo') return scopeRoutes(conversation.id, p)
       if (r4 === 'lida') {
         conversation.lidaEm = now()
         return [200, { ok: true }]

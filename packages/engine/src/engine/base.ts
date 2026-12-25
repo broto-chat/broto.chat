@@ -2,7 +2,6 @@ import { hostname } from 'node:os'
 import type { Db } from '@broto/db'
 import {
   type Agent,
-  type Check,
   describeError,
   type Id,
   type Notice,
@@ -238,8 +237,6 @@ export abstract class BaseEngine {
   }
 
   protected avisosDeLimite = new Set<string>()
-
-  protected ultimaVerificacao: Check = { permitir: true, motivo: '' }
 
   protected readonly pares = new Map<string, number[]>()
   protected readonly julgando = new Set<Promise<unknown>>()

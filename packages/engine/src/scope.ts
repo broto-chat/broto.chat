@@ -13,10 +13,14 @@ import {
 
 type EngineAgent = Pick<Agent, 'id' | 'acessos' | 'maquinaId'>
 
-export function engineAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
+function tickedAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
   if (group === 'gestao') return effectiveAccess(agent, group, mainId)
-  if (group === 'computador' && !agent.maquinaId) return 'nenhum'
   return agent.acessos[group] ?? 'nenhum'
+}
+
+export function engineAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
+  if (group === 'computador' && !agent.maquinaId) return 'nenhum'
+  return tickedAccess(agent, group, mainId)
 }
 
 function asInEngine<T extends EngineAgent>(agent: T, mainId: Id | null): T {
@@ -27,7 +31,9 @@ function asInEngine<T extends EngineAgent>(agent: T, mainId: Id | null): T {
 
 export function engineScope(agent: EngineAgent, mainId: Id | null, reductions: unknown): ConversationScope {
   const r = reductions === null ? null : validReductions(reductions)
-  return conversationScope(asInEngine(agent, mainId), mainId, r)
+  const accesses: Record<string, Access> = { ...agent.acessos }
+  for (const g of TOOL_GROUPS) accesses[g.id] = tickedAccess(agent, g.id, mainId)
+  return conversationScope({ ...agent, acessos: accesses }, mainId, r, !agent.maquinaId)
 }
 
 export function applyReductions<T extends EngineAgent>(agent: T, mainId: Id | null, reductions: unknown): T {

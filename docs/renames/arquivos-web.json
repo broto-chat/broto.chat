@@ -1,0 +1,13 @@
+{
+  "arquivos": {
+    "apps/web/public/icones/apple-touch-icon.png": "apps/web/public/icons/apple-touch-icon.png",
+    "apps/web/public/icones/broto.svg": "apps/web/public/icons/broto.svg",
+    "apps/web/public/icones/icone-192.png": "apps/web/public/icons/icon-192.png",
+    "apps/web/public/icones/icone-512.png": "apps/web/public/icons/icon-512.png",
+    "apps/web/public/icones/icone-maskable-192.png": "apps/web/public/icons/icon-maskable-192.png",
+    "apps/web/public/icones/icone-maskable-512.png": "apps/web/public/icons/icon-maskable-512.png"
+  },
+  "pastas": {
+    "apps/web/public/icones": "apps/web/public/icons"
+  }
+}

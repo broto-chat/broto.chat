@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import type { Skill } from '@broto/types'
 import { activeSkills } from './skillList'
 
-const skill = (id: string, estado: Skill['estado'] = 'active'): Skill => ({
+const skill = (id: string, state: Skill['estado'] = 'active'): Skill => ({
   id,
   workspaceId: 'w',
   agenteId: null,
@@ -10,7 +10,7 @@ const skill = (id: string, estado: Skill['estado'] = 'active'): Skill => ({
   titulo: id,
   descricao: '',
   instrucao: 'x',
-  estado,
+  estado: state,
   usos: 0,
   criadoEm: 1,
   atualizadoEm: 1,

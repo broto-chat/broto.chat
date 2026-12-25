@@ -1,7 +1,7 @@
 import { type Access, type ActionCategory, type Agent as Ag, effectiveAccess } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { hasMachine } from '../../common/machines'
 import { AppIcon } from '../../primitives/AppIcon'
@@ -49,7 +49,7 @@ interface Line {
 
 export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const { salva, estado } = useSave(agente)
   const [openItems, setOpenItems] = useState<string[]>([])
   if (!panel) return null

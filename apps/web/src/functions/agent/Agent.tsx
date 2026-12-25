@@ -4,7 +4,7 @@ import { agentTabRights } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { agentSituation } from '../../common/agentSituation'
 import { type Key, useT } from '../../common/i18n'
 import { requestsByAgent } from '../../common/requests'
@@ -37,16 +37,16 @@ const TABS: [string, Key][] = [
 
 export function Agent({ id, aba }: { id: string; aba: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const agent = panel?.agentes.find((a) => a.id === id)
   const [runs, setRuns] = useState<Run[]>([])
   useAfter(() => react(id, 'varre-sala', { prioridade: 'ocioso' }), 600, [id])
   const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [usage, setUsage] = useState({ execucoes: 0, entrada: 0, saida: 0 })
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const inbox = useEstado((e) => e.caixa)
-  const alive = useEstado((e) => e.execucoes)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const inbox = useAppState((e) => e.caixa)
+  const alive = useAppState((e) => e.execucoes)
   const [menu, setMenu] = useState(false)
   const [confirmFile, setConfirmFile] = useState(false)
 

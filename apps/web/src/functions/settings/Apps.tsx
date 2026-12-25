@@ -2,7 +2,7 @@ import { APPS_CATALOG, type Connection, officialApp, validReading } from '@broto
 import { type FormEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Call, type NewConnection } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { t as traduz, useT } from '../../common/i18n'
 import { useEvent } from '../../hooks/event'
 import { useWhenChange } from '../../hooks/whenChange'
@@ -66,8 +66,8 @@ export function ConnectApp({
   reconectar?: Connection
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const origem = reconectar ?? base
   const model = APPS_CATALOG.find((a) => a.id === (origem?.app ?? app))
   const own = !model
@@ -572,7 +572,7 @@ export function ConnectApp({
 
 function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
   const { t, plural } = useT()
-  const c = useEstado((e) => e.painel?.conexoes.find((x) => x.id === ligacao.conexao.id)) ?? ligacao.conexao
+  const c = useAppState((e) => e.painel?.conexoes.find((x) => x.id === ligacao.conexao.id)) ?? ligacao.conexao
   return (
     <>
       <div className="modal-corpo resultado-conexao">
@@ -615,8 +615,8 @@ function Result({ ligacao, fecha }: { ligacao: Call; fecha: () => void }) {
 
 export function ToolList({ conexao }: { conexao: Connection }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const can = useEstado((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
+  const ws = useAppState((e) => e.ws) as string
+  const can = useAppState((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
   const [c, setC] = useState(conexao)
   const [all, setAll] = useState(false)
   const [marking, setMarking] = useState<string | null>(null)

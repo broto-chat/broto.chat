@@ -1,4 +1,4 @@
-import { reconnect, useEstado } from '../client/store'
+import { reconnect, useAppState } from '../client/store'
 import { useT } from '../common/i18n'
 import { Icon } from '../primitives/Icon'
 
@@ -16,6 +16,6 @@ export function RangeBodyWithoutConnection({ tenta }: { tenta: () => void }) {
 }
 
 export function RangeWithoutConnection() {
-  const fell = useEstado((e) => e.conexao === 'caiu')
+  const fell = useAppState((e) => e.conexao === 'caiu')
   return fell ? <RangeBodyWithoutConnection tenta={reconnect} /> : null
 }

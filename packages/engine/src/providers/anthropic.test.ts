@@ -28,15 +28,15 @@ async function sentBody(over: Partial<RequestRecord>) {
 describe('Anthropic request', () => {
   test.each(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-4-8'])(
     '%s receives the effort of the agent',
-    async (modelo) => {
-      expect((await sentBody({ modelo, esforco: 'high' })).output_config).toEqual({ effort: 'high' })
+    async (model) => {
+      expect((await sentBody({ modelo: model, esforco: 'high' })).output_config).toEqual({ effort: 'high' })
     },
   )
 
   test.each(['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-opus-4-1-20250805', 'claude-opus-4-20250514'])(
     '%s does not take effort, so none is sent',
-    async (modelo) => {
-      expect((await sentBody({ modelo })).output_config).toBeUndefined()
+    async (model) => {
+      expect((await sentBody({ modelo: model })).output_config).toBeUndefined()
     },
   )
 

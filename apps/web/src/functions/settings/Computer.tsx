@@ -3,7 +3,7 @@ import { screenLocale } from '@broto/types'
 import { useCallback, useRef, useState } from 'react'
 import { ApiError, api } from '../../client/api'
 import { go } from '../../client/route'
-import { useCan, useEstado } from '../../client/store'
+import { useAppState, useCan } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useComputerChanges } from '../../hooks/bridge'
 import { useFocus } from '../../hooks/dom'
@@ -341,7 +341,7 @@ async function renewAccess(ws: string, machine: string, name: string) {
 
 function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
   const { t } = useT()
-  const panel = useEstado((s) => s.painel)
+  const panel = useAppState((s) => s.painel)
   const canMachines = useCan('maquinas.gerenciar')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

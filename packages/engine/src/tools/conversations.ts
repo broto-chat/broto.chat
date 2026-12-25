@@ -193,20 +193,20 @@ export const conversationsTools: Tool[] = [
           msg,
           ctx.db.agents(ws).filter((x) => !x.arquivado),
         )) {
-          const alvo = ctx.db.agent(id)
-          if (!alvo || alvo.id === ctx.agente.id || marked.includes(alvo.nome)) continue
-          ctx.db.addParticipant(conversationId, { tipo: 'agent', id: alvo.id })
+          const destination = ctx.db.agent(id)
+          if (!destination || destination.id === ctx.agente.id || marked.includes(destination.nome)) continue
+          ctx.db.addParticipant(conversationId, { tipo: 'agent', id: destination.id })
           ctx.recebe({
             workspaceId: ws,
-            agenteId: alvo.id,
+            agenteId: destination.id,
             tipo: 'message',
-            chave: `fala:${m.id}:${alvo.id}:${step}`,
+            chave: `fala:${m.id}:${destination.id}:${step}`,
             conversaId: conversationId,
             pessoaId: ctx.execucao.pessoaId,
             texto: `${ctx.agente.nome} wrote in ${where}: ${msg}`,
             titulo: msg.slice(0, 80),
           })
-          marked.push(alvo.nome)
+          marked.push(destination.nome)
         }
       return `Sent in ${where}.${marked.length ? ` ${marked.join(', ')} will read it and answer there.` : ''}`
     },

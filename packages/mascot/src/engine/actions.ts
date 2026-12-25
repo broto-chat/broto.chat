@@ -11,7 +11,7 @@ import type { Expression } from './expressions'
 import { REST_BODY, type PoseBody } from './shape'
 import { orbitArc, star, exclamation, drop, ze, type Mark } from './marks'
 import { pair, type EyePair } from './eyes'
-import { CLOSED, breathe } from './vida'
+import { CLOSED, breathe } from './life'
 
 export type StateId =
   | 'idle'

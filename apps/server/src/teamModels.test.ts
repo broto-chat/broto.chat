@@ -32,8 +32,8 @@ const browser = () => {
     })
     const sc = r.headers.get('set-cookie')
     if (sc) cookie = sc.split(';')[0] ?? ''
-    const tipo = r.headers.get('content-type') ?? ''
-    return { status: r.status, dados: tipo.includes('json') ? await r.json() : await r.text() }
+    const type = r.headers.get('content-type') ?? ''
+    return { status: r.status, dados: type.includes('json') ? await r.json() : await r.text() }
   }
 }
 
@@ -53,11 +53,11 @@ beforeAll(async () => {
   })
 })
 
-const agentes = async () => (await owner('GET', `/api/w/${ws}/agents`)).dados as Json[]
+const agents = async () => (await owner('GET', `/api/w/${ws}/agents`)).dados as Json[]
 const departments = () => database.departments(ws)
 
 describe('team from a template', () => {
-  const pedido = {
+  const request = {
     department: 'Desenvolvimento',
     members: [
       { template: 'Paula', name: 'Paula', role: 'Gerente de produto' },
@@ -67,22 +67,22 @@ describe('team from a template', () => {
 
   test('a member cannot list nor create', async () => {
     expect((await member('GET', `/api/w/${ws}/team-templates`)).status).toBe(403)
-    expect((await member('POST', `/api/w/${ws}/team-templates/desenvolvimento`, pedido)).status).toBe(403)
+    expect((await member('POST', `/api/w/${ws}/team-templates/desenvolvimento`, request)).status).toBe(403)
   })
 
   test('creates the department and the chosen people, all in the history', async () => {
-    const r = await owner('POST', `/api/w/${ws}/team-templates/desenvolvimento`, pedido)
+    const r = await owner('POST', `/api/w/${ws}/team-templates/desenvolvimento`, request)
     expect(r.status).toBe(201)
-    const setor = departments().find((s) => s.nome === 'Desenvolvimento')
-    const novos = (await agentes()).filter((a) => a.setorId === setor?.id)
-    expect(novos.map((a) => a.nome).sort()).toEqual(['Davi', 'Paula'])
+    const department = departments().find((s) => s.nome === 'Desenvolvimento')
+    const fresh = (await agents()).filter((a) => a.setorId === department?.id)
+    expect(fresh.map((a) => a.nome).sort()).toEqual(['Davi', 'Paula'])
     const h = (await owner('GET', `/api/w/${ws}/changes`)).dados as Json[]
     expect(h.filter((m) => m.acao === 'criar' && ['agente', 'setor'].includes(m.alvoTipo))).toHaveLength(3)
     expect((await owner('GET', `/api/w/${ws}/team-templates`)).dados.names).toContain('Davi')
   })
 
   test('a taken name changes nothing', async () => {
-    const antes = (await agentes()).length
+    const before = (await agents()).length
     const r = await owner('POST', `/api/w/${ws}/team-templates/atendimento`, {
       department: 'Atendimento',
       members: [
@@ -91,12 +91,12 @@ describe('team from a template', () => {
       ],
     })
     expect(r.status).toBe(409)
-    expect((await agentes()).length).toBe(antes)
+    expect((await agents()).length).toBe(before)
     expect(departments().some((s) => s.nome === 'Atendimento')).toBe(false)
   })
 
   test('refuses an unknown template and a job title as name', async () => {
-    expect((await owner('POST', `/api/w/${ws}/team-templates/nada`, pedido)).status).toBe(404)
+    expect((await owner('POST', `/api/w/${ws}/team-templates/nada`, request)).status).toBe(404)
     const r = await owner('POST', `/api/w/${ws}/team-templates/marketing`, {
       department: 'Marketing',
       members: [{ template: 'Max', name: 'Agent 2' }],

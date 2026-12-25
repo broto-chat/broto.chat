@@ -110,8 +110,8 @@ export function skillRequests(files: SkillAttachment[], alsoRead: string[] = [])
     pede: PATTERNS.map(([signal]) => signal).filter((s) => asked.has(s)),
     linhas: commands.flatMap(({ file, commands }) =>
       commands.flatMap((c) =>
-        fileSignals(file, `${c.texto}\n`).map((sinal) => ({
-          sinal,
+        fileSignals(file, `${c.texto}\n`).map((signal) => ({
+          sinal: signal,
           caminho: file.caminho,
           linha: c.linha,
           ate: c.ate,

@@ -4,7 +4,7 @@ import type { Id } from './id'
 import { withTexts } from './lazyTexts'
 import type { Run } from './run'
 import { effectiveAccess } from './tools'
-import type { Scope } from './visibilidade'
+import type { Scope } from './visibility'
 import type { Role } from './workspace'
 
 export type Permission =

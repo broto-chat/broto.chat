@@ -1,7 +1,7 @@
 import type { Delegation, Effect, InputEventRecord, Step } from '@broto/types'
 import { useId, useState } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useLoad } from '../hooks/load'
 import { baseHour, Label, when } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
@@ -26,8 +26,8 @@ const EFFECT: Record<Effect['estado'], { texto: Key; papel: 'pronto' | 'erro' | 
 
 export function RunDetail({ id, fecha }: { id: string; fecha: () => void }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [d, setD] = useState<Awaited<ReturnType<typeof api.detalheExecucao>> | null>(null)
   const [error, setError] = useState('')
   useLoad(() => {

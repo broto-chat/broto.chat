@@ -2,7 +2,7 @@ import { type Conversation as Conv, effectiveAccess, type Participant, type Run 
 import { type ReactNode, useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { agentMachine } from '../../common/machines'
@@ -86,8 +86,8 @@ export function AgentPanel({
   entra: boolean
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const agent = panel?.agentes.find((a) => a.id === agenteId)
   const [sub, setSub] = useState<Sub>('raiz')
   useAfter(() => react(agenteId, 'varre-sala', { prioridade: 'ocioso' }), 600, [agenteId])
@@ -276,8 +276,8 @@ export function ChannelPanel({
   fecha: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [add, setAdd] = useState(false)
   const [take, setTake] = useState<string | null>(null)
   const [permissions, setPermissions] = useState(false)

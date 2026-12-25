@@ -1,7 +1,7 @@
 import type { Approval } from '@broto/types'
 import { useState } from 'react'
 import { api, decisionError } from '../client/api'
-import { reload, useEstado } from '../client/store'
+import { reload, useAppState } from '../client/store'
 import { Broto } from '../primitives/Broto'
 import { Button } from '../primitives/base'
 import { useT } from './i18n'
@@ -13,9 +13,9 @@ const update = () => reload().catch(() => {})
 
 export function FormScreenHelp({ aprovacao }: { aprovacao: Approval }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const agent = panel?.agentes.find((a) => a.id === aprovacao.agenteId)
   const [openItem, setOpenItem] = useState(false)
   const [note, setNote] = useState('')

@@ -8,11 +8,11 @@ import {
   snippetPackage,
 } from '@broto/types'
 import { z } from 'zod'
-import { exportaTime } from '../exportTeam'
+import { exportTeam } from '../exportTeam'
 import { githubFiles, readGithubLink, withTokenIfNeeded } from '../githubSkills'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
-import { apply, count, importedBrain, planeja } from '../importTeam'
+import { apply, count, importedBrain, plan } from '../importTeam'
 
 export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: RouteContext) {
   const teamSchema = z.object({
@@ -50,7 +50,7 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
     const ws = c.get('workspace')
     const b = await body(c, teamSchema)
     const r = readTeam(b.arquivo)
-    const items = planeja(depsImport, ws, c.get('pessoa').id, { pacote: r.pacote, escolha: b.escolha })
+    const items = plan(depsImport, ws, c.get('pessoa').id, { pacote: r.pacote, escolha: b.escolha })
     return c.json({
       de: r.de,
       origem: r.pacote.origem,
@@ -120,7 +120,7 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
       resumo: 'Exported the team',
       dados: {},
     })
-    return c.json(exportaTime(db, ws), 200, {
+    return c.json(exportTeam(db, ws), 200, {
       'content-disposition': `attachment; filename="time-${day}.broto.json"`,
     })
   })

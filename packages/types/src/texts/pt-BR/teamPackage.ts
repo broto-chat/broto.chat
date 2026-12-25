@@ -1,4 +1,4 @@
-import type { time as en } from '../en/time'
+import type { time as en } from '../en/teamPackage'
 
 export const time: Record<keyof typeof en, string> = {
   'teamExport.error.notTeam': 'O arquivo não é um time exportado.',

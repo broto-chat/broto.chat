@@ -518,10 +518,10 @@ describe('ferramentas de rede', () => {
     const machine = {
       id: 'm1',
       central: {
-        ligada: () => true,
-        assumidaPor: () => null,
+        enabled: () => true,
+        assumedBy: () => null,
         wait: async () => {},
-        pede: async (_id: string, o: { url?: string }) => {
+        request: async (_id: string, o: { url?: string }) => {
           requests.push(String(o.url))
           return { largura: 1, altura: 1, png: '' }
         },

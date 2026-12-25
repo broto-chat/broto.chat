@@ -1,9 +1,9 @@
 import type { Delivery } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { Texto } from '../../common/TextBlock'
+import { TextBlock } from '../../common/TextBlock'
 import { useLoad } from '../../hooks/load'
 import { Broto } from '../../primitives/Broto'
 import { when } from '../../primitives/base'
@@ -29,8 +29,8 @@ const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'svg', 'gif', 'webp']
 
 export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((s) => s.ws) as string
-  const a = useEstado((s) => s.painel?.agentes.find((x) => x.id === e.agenteId))
+  const ws = useAppState((s) => s.ws) as string
+  const a = useAppState((s) => s.painel?.agentes.find((x) => x.id === e.agenteId))
   const [text, setText] = useState<string | null>(null)
   const hasText = TEXT_EXTENSIONS.includes(e.formato)
   useLoad(
@@ -80,7 +80,7 @@ export function FilePreview({ entrega: e, fecha }: { entrega: Delivery; fecha: (
       ) : text === null ? null : (
         <article>
           {e.formato === 'md' ? (
-            <Texto texto={text.replace(/^\s*#\s+.+\n+/, '')} />
+            <TextBlock texto={text.replace(/^\s*#\s+.+\n+/, '')} />
           ) : e.formato === 'csv' || e.formato === 'tsv' ? (
             <Table texto={text} separador={e.formato === 'tsv' ? '\t' : ','} />
           ) : (

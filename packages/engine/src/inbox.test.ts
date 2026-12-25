@@ -84,7 +84,7 @@ describe('caixa de entrada', () => {
     const { db, w, p, agente, motor, conversa } = scene()
     const bia = db.createPerson('bia@b.c', 'Bia', 'x')
     db.addMember(w.id, bia.id, 'member')
-    for (const [pessoaId, texto] of [
+    for (const [personId, text] of [
       [bia.id, 'pedido da Bia'],
       [p.id, 'pedido da Ana'],
       [bia.id, 'mais um da Bia'],
@@ -94,8 +94,8 @@ describe('caixa de entrada', () => {
         agenteId: agente.id,
         tipo: 'message',
         conversaId: conversa.id,
-        pessoaId,
-        texto,
+        pessoaId: personId,
+        texto: text,
       })
     motor.enqueue()
     await motor.idle()

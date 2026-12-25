@@ -1,12 +1,12 @@
 import type { WorkspaceSettings } from '@broto/types'
 import { api } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { noticesNotify } from '../../primitives/Notices'
 
 type Change = { nome?: string; ajustes?: Partial<WorkspaceSettings> }
 
 export function useAdjustWorkspace(onError: (m: string) => void) {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return async (d: Change, text?: string, before?: Change) => {
     onError('')
     try {

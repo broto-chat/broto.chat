@@ -14,7 +14,7 @@ export interface VapidKeys {
   privada: string
 }
 
-export interface Inscricao {
+export interface Subscription {
   endpoint: string
   p256dh: string
   auth: string
@@ -76,20 +76,20 @@ function hkdf(sal: Buffer, ikm: Buffer, info: Buffer, tam: number) {
 }
 
 export function bodyCipher(
-  insc: Inscricao,
+  insc: Subscription,
   text: Buffer,
   testEphemeralPin?: { privada: Buffer; sal: Buffer },
 ): Buffer {
   const ua = desb64(insc.p256dh)
-  const autenticacao = desb64(insc.auth)
-  if (ua.length !== 65 || ua[0] !== 4 || autenticacao.length !== 16) throw new Error('invalid subscription')
+  const authentication = desb64(insc.auth)
+  if (ua.length !== 65 || ua[0] !== 4 || authentication.length !== 16) throw new Error('invalid subscription')
   const ecdh = createECDH('prime256v1')
   if (testEphemeralPin) ecdh.setPrivateKey(testEphemeralPin.privada)
   else ecdh.generateKeys()
   const publicAs = ecdh.getPublicKey()
   const sal = testEphemeralPin?.sal ?? randomBytes(16)
   const secret = ecdh.computeSecret(ua)
-  const ikm = hkdf(autenticacao, secret, Buffer.concat([Buffer.from('WebPush: info\0'), ua, publicAs]), 32)
+  const ikm = hkdf(authentication, secret, Buffer.concat([Buffer.from('WebPush: info\0'), ua, publicAs]), 32)
   const key = hkdf(sal, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16)
   const nonce = hkdf(sal, ikm, Buffer.from('Content-Encoding: nonce\0'), 12)
   const c = createCipheriv('aes-128-gcm', key, nonce)
@@ -132,7 +132,7 @@ export type Send = 'enviado' | 'expirada' | 'falhou'
 type Search = (url: string, init: RequestInit) => Promise<Response>
 
 export async function sendPush(
-  insc: Inscricao,
+  insc: Subscription,
   notice: PushNotice,
   k: VapidKeys,
   contact: string,

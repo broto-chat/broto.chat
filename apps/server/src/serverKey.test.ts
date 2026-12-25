@@ -58,13 +58,13 @@ async function twoTeams(env: Record<string, string>) {
       return (await res.json()) as Record<string, never>
     }
     const personId = db.members(ws)[0]?.id ?? ''
-    const run = async (provedor: 'anthropic' | 'openai') => {
+    const run = async (provider: 'anthropic' | 'openai') => {
       const agent = db.createAgent(ws, {
         nome: 'Rui',
         funcao: '',
         cor: 'turquoise',
         instrucoes: '',
-        provedor,
+        provedor: provider,
         modelo: 'm',
       })
       sent.length = 0
@@ -164,11 +164,11 @@ describe('AI keys from the server environment', () => {
   test('a voice address chosen in the voice settings never receives the server key', async () => {
     const { owner, outsider } = await twoTeams({ VOZ_API_KEY: 'voice-of-server' })
     const admin = await outsider.join(owner.ws)
-    for (const motor of [
+    for (const engine of [
       { tipo: 'chave', provedor: 'outro', url: 'http://1.1.1.1/v1', modelo: 'm' },
       { tipo: 'chave', provedor: 'groq', modelo: 'm' },
     ]) {
-      expect((await admin('PUT', '/voice', { motor })).status).toBe(200)
+      expect((await admin('PUT', '/voice', { motor: engine })).status).toBe(200)
       expect(used(await owner.dictate())).not.toContain('server')
     }
   })
@@ -176,8 +176,8 @@ describe('AI keys from the server environment', () => {
   test('the server voice key is used with the server address, chosen or not', async () => {
     const { owner } = await twoTeams({ VOZ_API_KEY: 'voice-of-server', VOZ_URL: 'http://1.1.1.1/v1' })
     expect((await owner.dictate()).sent[0]?.auth).toContain('server')
-    const motor = { tipo: 'chave', provedor: 'outro', url: 'http://1.1.1.1/v1/', modelo: 'm' }
-    await owner.call('PUT', '/voice', { motor })
+    const engine = { tipo: 'chave', provedor: 'outro', url: 'http://1.1.1.1/v1/', modelo: 'm' }
+    await owner.call('PUT', '/voice', { motor: engine })
     expect((await owner.dictate()).sent[0]?.auth).toContain('server')
   })
 
@@ -191,8 +191,8 @@ describe('AI keys from the server environment', () => {
 
   test('a team with its own voice key sends it where it chose', async () => {
     const { owner } = await twoTeams({ VOZ_API_KEY: 'voice-of-server' })
-    const motor = { tipo: 'chave', provedor: 'groq', modelo: 'm' }
-    await owner.call('PUT', '/voice', { motor, chave: 'value-of-team' })
+    const engine = { tipo: 'chave', provedor: 'groq', modelo: 'm' }
+    await owner.call('PUT', '/voice', { motor: engine, chave: 'value-of-team' })
     const out = await owner.dictate()
     expect(out.sent[0]?.url).toStartWith('https://api.groq.com/')
     expect(used(out)).toContain('value-of-team')

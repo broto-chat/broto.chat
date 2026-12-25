@@ -16,7 +16,7 @@ export function GithubItem({
 }) {
   const { t } = useT()
   const [open, setOpen] = useState(false)
-  const anexos = skill.arquivos.length - 1
+  const attachments = skill.arquivos.length - 1
   return (
     <li className="habilidade-previa">
       <div className="loja-linha">
@@ -26,8 +26,8 @@ export function GithubItem({
         <span className="loja-linha-textos">
           <span>
             <strong>{skill.titulo}</strong> <code className="discreto">/{skill.nome}</code>
-            {anexos > 0 && (
-              <span className="discreto"> {t('library.github.attachments', { n: anexos })}</span>
+            {attachments > 0 && (
+              <span className="discreto"> {t('library.github.attachments', { n: attachments })}</span>
             )}
           </span>
           <span className="discreto">

@@ -56,6 +56,6 @@ test('Codex account by key gets in like the others, and without a key is refused
     codex: { instalado: boolean }
   }
   expect(provider.codex.instalado).toBe(false)
-  const entrar = await request(`/api/w/${ws}/ai-accounts/codex/sign-in`, cookie, 'POST', {})
-  expect(entrar.status).toBe(409)
+  const signIn = await request(`/api/w/${ws}/ai-accounts/codex/sign-in`, cookie, 'POST', {})
+  expect(signIn.status).toBe(409)
 }, 30_000)

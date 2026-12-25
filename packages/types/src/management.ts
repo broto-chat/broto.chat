@@ -7,7 +7,7 @@ import type { Provider } from './providers'
 import { englishRole, englishValue } from './renamedValues'
 import { ALL_PERMISSIONS, type Permission } from './team'
 import { translatedRecord } from './translatedRecord'
-import type { Scope } from './visibilidade'
+import type { Scope } from './visibility'
 
 export type ChangeTarget =
   | 'agente'

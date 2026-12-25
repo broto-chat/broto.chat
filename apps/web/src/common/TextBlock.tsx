@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { CodeBlock } from './CodeBlock'
 
 export function mentionPattern(agentNames: string[]) {
@@ -14,7 +14,7 @@ export function mentionPattern(agentNames: string[]) {
   )
 }
 
-export function Texto({
+export function TextBlock({
   texto,
   nomes = [],
   agentes,
@@ -23,7 +23,7 @@ export function Texto({
   nomes?: string[]
   agentes?: string[]
 }) {
-  const team = useEstado((e) => e.painel?.agentes)
+  const team = useAppState((e) => e.painel?.agentes)
   const re = mentionPattern(agentes ?? (team ?? []).filter((a) => !a.arquivado).map((a) => a.nome))
   const blocks: ReactNode[] = []
   const lines = texto.replace(/\r/g, '').split('\n')

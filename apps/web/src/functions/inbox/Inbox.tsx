@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Start as DadosDoInicio, decisionError, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { FormSecret } from '../../common/Cards'
 import { DictateButton } from '../../common/DictateButton'
 import { currentLanguage, useT } from '../../common/i18n'
@@ -35,9 +35,9 @@ const DAY = 86_400_000
 export function InboxStart() {
   const { t, plural } = useT()
   const { ws, caixa, aprovacoes, abre } = useInbox()
-  const account = useEstado((e) => e.conta)
-  const panel = useEstado((e) => e.painel)
-  const runs = useEstado((e) => e.execucoes)
+  const account = useAppState((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const runs = useAppState((e) => e.execucoes)
   const [data, setData] = useState<DadosDoInicio | null>(null)
   const [outside, setOutside] = useState(0)
 
@@ -189,8 +189,8 @@ function NeedsFromYou({
   abre: (i: InboxItem) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const first = itens.find((i) => approvalOf(i, aprovacoes))
   return (
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
@@ -251,8 +251,8 @@ function NeedsFromYou({
 
 export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean; sempre?: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const approval = useEstado((e) => e.painel?.aprovacoes.find((a) => a.id === id))
+  const ws = useAppState((e) => e.ws) as string
+  const approval = useAppState((e) => e.painel?.aprovacoes.find((a) => a.id === id))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const decide = async (d: 'approved' | 'declined', how?: HowApproved, forever = false, rest = false) => {
@@ -339,8 +339,8 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
 function QuickRequest() {
   const wide = useMedia('(min-width: 64rem)')
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [request, setRequest] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
@@ -470,9 +470,9 @@ function QuickRequest() {
 
 function WorkingNow({ ativas }: { ativas: Run[] }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const conversations = useEstado((e) => e.painel?.conversas) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const conversations = useAppState((e) => e.painel?.conversas) ?? []
   const [everything, setEverything] = useState(false)
   const { lista, escondidas, naFila } = seenNow(ativas, everything)
   const free = agents.filter((a) => !a.pausado && !ativas.some((e) => e.agenteId === a.id)).length
@@ -552,8 +552,8 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
 
 function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const today = new Date().setHours(0, 0, 0, 0)
   const lines = rotinas
     .map((r) => {
@@ -604,8 +604,8 @@ function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
 
 function Deliveries({ entregas }: { entregas: Delivery[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   return (
     <section className="ini-secao" aria-label={t('inbox.files.label')}>
       <div className="ini-titulo leve">
@@ -635,8 +635,8 @@ function Deliveries({ entregas }: { entregas: Delivery[] }) {
 
 function LimitNotice() {
   const { t } = useT()
-  const usage = useEstado((e) => e.painel?.meuUso)
-  const ws = useEstado((e) => e.ws) as string
+  const usage = useAppState((e) => e.painel?.meuUso)
+  const ws = useAppState((e) => e.ws) as string
   if (!usage?.limite || usage.gasto < usage.limite * 0.8) return null
   const inIn = usage.gasto >= usage.limite
   const v = (x: number) =>

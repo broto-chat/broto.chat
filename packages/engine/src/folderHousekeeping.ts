@@ -12,14 +12,14 @@ const HOUSEKEEPING_LIMITS = { segundos: 120, maxSaidaKb: 256 }
 export function runAgentInFolder(o: {
   db: Db
   dataDir: string
-  maquinas?: Pick<EngineMachines, 'ligada' | 'pede'>
+  maquinas?: Pick<EngineMachines, 'enabled' | 'request'>
 }): DepsHousekeeping['roda'] {
   return async (agent, command) => {
     const limit = HOUSEKEEPING_LIMITS
     if (agent.maquinaId) {
       const m = o.db.machine(agent.maquinaId)
-      if (!o.maquinas?.ligada(agent.maquinaId) || /^win/i.test(m?.sistema?.so ?? '')) return null
-      const r = await o.maquinas.pede<{ codigo: number; saida: string }>(
+      if (!o.maquinas?.enabled(agent.maquinaId) || /^win/i.test(m?.sistema?.so ?? '')) return null
+      const r = await o.maquinas.request<{ codigo: number; saida: string }>(
         agent.maquinaId,
         { tipo: 'exec', agente: agent.id, comando: command, env: {}, ...limit },
         (limit.segundos + 15) * 1000,

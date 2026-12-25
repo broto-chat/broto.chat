@@ -2,9 +2,9 @@ import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from 
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { currentLanguage, type Key, t, useT } from '../../common/i18n'
-import { Texto } from '../../common/TextBlock'
+import { TextBlock } from '../../common/TextBlock'
 import { useAddressRollback } from '../../hooks/address'
 import { useScrollUntil } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
@@ -184,7 +184,7 @@ export function QuestionBar({
             <div key={c.chave} className="pergunta">
               <p className="pergunta-q">{c.pergunta}</p>
               <div className="pergunta-r">
-                <Texto texto={c.resposta} />
+                <TextBlock texto={c.resposta} />
                 <IconButton
                   icone="copiar"
                   rotulo={t('meetings.questions.copy')}
@@ -250,7 +250,7 @@ export function QuestionBar({
 
 function MeetingList() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const recording = useMeetingRecording()
   const [list, setList] = useState<Meeting[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -546,7 +546,7 @@ export function MeetingReminder({ rota }: { rota: string }) {
 
 export function StartingMeetingNotice() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const recording = useMeetingRecording()
   const [event, setEvent] = useState<EventSchedule | null>(null)
   const { abrindo, grava } = useRecord(ws ?? '')

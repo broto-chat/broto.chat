@@ -120,7 +120,7 @@ export function routinesRoutes({
     const when = b.quando ?? r.quando
     if (r.stoppedAt && b.ativa && r.quando === 'once' && (r.proximaEm ?? 0) <= Date.now())
       throw new RequestError(409, 'Its time has passed.')
-    const recalcula = (b.quando || b.ativa) && when !== 'once' && r.gatilho === 'schedule'
+    const recalculate = (b.quando || b.ativa) && when !== 'once' && r.gatilho === 'schedule'
     const fresh = db.updateRoutine(r.id, {
       ...b,
       ...routineLimitAfterEdit(db, ws, c.get('pessoa').id, r, b),
@@ -134,7 +134,7 @@ export function routinesRoutes({
               : { conversaId: motor.direct(ws.id, c.get('pessoa').id, ofWs(db.agent(r.agenteId), ws)).id }),
           }
         : {}),
-      ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
+      ...(recalculate ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })
     if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
     return c.json(fresh && withDescription(withoutSecret(fresh), requestLanguage(c)))

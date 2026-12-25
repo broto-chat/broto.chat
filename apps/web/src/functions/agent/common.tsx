@@ -1,7 +1,7 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 
 export function Save({ salvando, salvo, erro }: { salvando: boolean; salvo: boolean; erro: string }) {
@@ -13,7 +13,7 @@ export function Save({ salvando, salvo, erro }: { salvando: boolean; salvo: bool
 }
 
 export function useSave(agent: Ag) {
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')

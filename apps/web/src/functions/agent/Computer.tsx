@@ -2,7 +2,7 @@ import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type FileEntry } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { AgentScreen } from '../../common/AgentScreen'
 import { useT } from '../../common/i18n'
 import { LiveScreen } from '../../common/LiveScreen'
@@ -16,7 +16,7 @@ import { ViewSkeleton } from './View'
 
 export function Computer({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [openItem, setOpenItem] = useState(false)
   const [notice, setNotice] = useState('')
   if (!panel) return null
@@ -119,7 +119,7 @@ export function Computer({ agente, readOnly }: { agente: Ag; readOnly: boolean }
 
 function Folder({ agente }: { agente: Ag }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [folder, setFolder] = useState('.')
   const [items, setItems] = useState<FileEntry[] | null>(null)
   useLoad(() => {

@@ -2,7 +2,7 @@ import type { OperationPanel, QueuePriority } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Broto } from '../../primitives/Broto'
@@ -24,9 +24,9 @@ const percent = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%
 
 export function Operation() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const approvals = useEstado((e) => e.painel?.aprovacoes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const approvals = useAppState((e) => e.painel?.aprovacoes) ?? []
   const [p, setP] = useState<OperationPanel | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [section, setSection] = useState<'prs' | 'contratos' | null>(null)

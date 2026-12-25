@@ -2,7 +2,7 @@ import { type ModelMember, TEAM_MODELS, type TeamModel } from '@broto/types'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { ApiError, api } from '../client/api'
 import { go } from '../client/route'
-import { useCan, useEstado } from '../client/store'
+import { useAppState, useCan } from '../client/store'
 import { useLoad } from '../hooks/load'
 import { Broto } from '../primitives/Broto'
 import { Button, Interruptor } from '../primitives/base'
@@ -53,7 +53,7 @@ export function useCanBuildTeam() {
 export function TeamChips() {
   const { t } = useT()
   const can = useCanBuildTeam()
-  const withoutDepartment = useEstado((e) => e.painel?.setores.length === 0)
+  const withoutDepartment = useAppState((e) => e.painel?.setores.length === 0)
   const [open, setOpen] = useState<Id | null>(null)
   return (
     <>
@@ -74,7 +74,7 @@ export function TeamChips() {
 
 export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [names, setNames] = useState<string[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -88,7 +88,7 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
   const [department, setDepartment] = useState(() => (inicial ? t(TEXTS[inicial].setor) : ''))
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
-  const departments = useEstado((e) => e.painel?.setores)
+  const departments = useAppState((e) => e.painel?.setores)
   const idNotice = useId()
 
   useLoad(

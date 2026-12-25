@@ -45,7 +45,7 @@ async function requestInMachine<T>(
   await onAir(m, { sinal: ctx.sinal })
   inside(ctx.pasta, order.caminho)
   return m.central
-    .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
+    .request<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
     .catch(oldMachineWithoutSearch)
 }
 

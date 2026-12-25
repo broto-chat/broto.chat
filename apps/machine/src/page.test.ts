@@ -92,6 +92,73 @@ describe('jsPreencher with type (cofre_digitar)', () => {
   })
 })
 
+type FakeElement = Record<string, unknown>
+
+function fakeDocument(text: string, elements: FakeElement[] = []) {
+  return {
+    title: '',
+    links: [],
+    body: { innerText: text },
+    querySelectorAll: (selector: string) => {
+      if (selector === '*') return elements
+      if (selector.startsWith('input:not([type=hidden]):not([type=password])'))
+        return elements.filter((e) => e.localName === 'input')
+      return []
+    },
+  }
+}
+
+function fakeElement(localName: string, extra: FakeElement = {}, size = 100): FakeElement {
+  return {
+    localName,
+    getBoundingClientRect: () => ({ width: size, height: size }),
+    ...extra,
+  }
+}
+
+function read(document: ReturnType<typeof fakeDocument>) {
+  return new Function('document', 'location', 'getComputedStyle', `return ${JS_READ}`)(
+    document,
+    { href: 'https://x.com' },
+    (el: FakeElement) => ({ visibility: el.hidden ? 'hidden' : 'visible' }),
+  ) as { naTela: string[]; naTelaIlegivel: boolean }
+}
+
+describe('screen check reading', () => {
+  test('reads text and fields inside frames, at any depth', () => {
+    const inner = fakeDocument('deep value', [fakeElement('input', { value: 'typed value' })])
+    const outer = fakeDocument('frame value', [fakeElement('iframe', { contentDocument: inner })])
+    const r = read(fakeDocument('top', [fakeElement('iframe', { contentDocument: outer })]))
+    expect(r.naTela).toEqual(expect.arrayContaining(['top', 'frame value', 'deep value', 'typed value']))
+    expect(r.naTelaIlegivel).toBe(false)
+  })
+
+  test('reads inside an open shadow root', () => {
+    const shadowRoot = {
+      ...fakeDocument('', [fakeElement('input', { value: 'shadow field' })]),
+      children: [{ localName: 'p', innerText: 'shadow text' }],
+    }
+    const r = read(fakeDocument('top', [fakeElement('div', { shadowRoot })]))
+    expect(r.naTela).toEqual(expect.arrayContaining(['shadow text', 'shadow field']))
+  })
+
+  for (const tag of ['iframe', 'frame', 'object', 'embed'])
+    test(`a visible ${tag} that cannot be read is reported`, () => {
+      const r = read(fakeDocument('top', [fakeElement(tag, { contentDocument: null })]))
+      expect(r.naTelaIlegivel).toBe(true)
+    })
+
+  test('a frame nobody can see does not count', () => {
+    const r = read(
+      fakeDocument('top', [
+        fakeElement('iframe', { contentDocument: null }, 1),
+        fakeElement('iframe', { contentDocument: null, hidden: true }),
+      ]),
+    )
+    expect(r.naTelaIlegivel).toBe(false)
+  })
+})
+
 describe('headless browser', () => {
   test('opens without a window, with the agent profile and never over a network port', () => {
     const a = argsWithoutScreen('/p/.navegador', 'https://x.com', 1280, 800)

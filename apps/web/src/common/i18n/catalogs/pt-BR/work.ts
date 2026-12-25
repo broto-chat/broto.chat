@@ -226,7 +226,7 @@ export const work: Record<keyof typeof en, string> = {
   'work.routines.edit': 'Editar e histórico',
   'work.routines.delete': 'Apagar',
   'work.routines.deleteQuestion': 'Apagar “{name}”?',
-  'work.routines.deleteText': 'Ela para de rodar e o horário se perde.',
+  'work.routines.deleteText': 'Ela para de rodar e o horário se perde. O que já começou continua.',
   'work.routines.close': 'Fechar',
   'work.routines.previousWeek': 'Semana anterior',
   'work.routines.nextWeek': 'Próxima semana',

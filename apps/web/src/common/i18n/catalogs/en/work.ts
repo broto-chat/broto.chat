@@ -224,7 +224,7 @@ export const work = {
   'work.routines.edit': 'Edit and history',
   'work.routines.delete': 'Delete',
   'work.routines.deleteQuestion': 'Delete “{name}”?',
-  'work.routines.deleteText': 'It stops running and its schedule is lost.',
+  'work.routines.deleteText': 'It stops running and its schedule is lost. Work already started keeps going.',
   'work.routines.close': 'Close',
   'work.routines.previousWeek': 'Previous week',
   'work.routines.nextWeek': 'Next week',

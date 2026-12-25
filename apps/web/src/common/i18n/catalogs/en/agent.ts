@@ -131,6 +131,7 @@ export const agent = {
   'agent.routines.new': 'New routine',
   'agent.routines.empty': 'Routines make {name} work on its own, on a schedule.',
   'agent.routines.next': 'next {when}',
+  'agent.routines.stopped': 'Stopped',
   'agent.routines.run': 'Run now',
   'agent.overview.state.queued': 'queued',
   'agent.overview.state.waiting': 'waiting for you',

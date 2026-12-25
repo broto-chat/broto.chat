@@ -712,4 +712,5 @@ export const toWatcher = (l: Record<string, unknown>): Watcher => ({
   expiraEm: n(l.expires_at),
   criadoEm: n(l.created_at),
   disparouEm: l.fired_at == null ? null : n(l.fired_at),
+  ...(l.stopped_at == null ? {} : { stoppedAt: n(l.stopped_at) }),
 })

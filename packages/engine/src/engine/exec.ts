@@ -25,6 +25,7 @@ import { coreTranslator } from '../catalogs/core'
 import { demandUnderBridge, withIndex } from '../demandUnderBridge'
 import { type Call, type Provider, type Result, relieveImages, type Turn } from '../history'
 import { withLimit } from '../limit'
+import { leftTheTeam } from '../management/check'
 import { envelope } from '../outsideContent'
 import { openPrAppByThe } from '../projectContract'
 import { DEFAULT_POLICY, withRepetition } from '../repeat'
@@ -85,6 +86,10 @@ const TEMPORARY =
 export abstract class EngineRun extends RoutineEngine {
   async exec(e: Run, signal?: AbortSignal) {
     const db = this.db
+    if (leftTheTeam(db, e.workspaceId, e.pessoaId)) {
+      this.target(e.id)
+      return
+    }
     const ofDatabase = db.agent(e.agenteId)
     const ws = db.workspace(e.workspaceId)
     if (!ofDatabase || !ws) {

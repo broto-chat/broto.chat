@@ -95,9 +95,13 @@ export function AgentRoutines({ agente, rotinas }: { agente: Ag; rotinas: Routin
                     {t('work.routines.trust.badge')}
                   </Label>
                 )}
-                <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
-                  {t('agent.routines.run')}
-                </button>
+                {r.stoppedAt && !r.ativa ? (
+                  <Label papel="neutro">{t('agent.routines.stopped')}</Label>
+                ) : (
+                  <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
+                    {t('agent.routines.run')}
+                  </button>
+                )}
               </div>
             ))}
           </div>

@@ -592,6 +592,17 @@
 .rotina-linha.parada .rotina-broto {
   opacity: 0.55;
 }
+.rotinas-paradas > p {
+  margin: 0;
+  padding: 0 4px;
+}
+.rotina-linha.saiu {
+  grid-template-columns: 28px minmax(0, 1fr) auto 32px;
+}
+.rotina-motivo {
+  font-size: 12px;
+  color: var(--texto-fraco);
+}
 .rotina-nome {
   min-width: 0;
   display: flex;

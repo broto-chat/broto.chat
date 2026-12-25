@@ -1,5 +1,5 @@
 import { codexBin, serverOnlyVariables } from '@broto/config'
-import type { Agent, Id } from '@broto/types'
+import type { AccountWindow, Agent, Id } from '@broto/types'
 import { AccountError } from '../accountError'
 import { type AccountOptions, providerWithAccounts } from '../accounts'
 import type { Provider } from '../history'
@@ -16,19 +16,22 @@ export function cliProvider(
     contas?: AccountOptions | undefined
   },
   machineLogin: boolean,
-  onUseAccount?: (accountId: Id) => void,
+  onUseAccount?: (accountId: Id, from?: string) => void,
 ): Provider {
   const bin =
     which === 'codex' ? codexBin({ CODEX_BIN: o.codexBin ?? 'codex', DATA_DIR: o.dataDir }) : o.claudeBin
   const withheld = machineLogin ? [] : serverOnlyVariables()
-  const create = (c: { chave?: string; pasta?: string | undefined } = {}) =>
-    which === 'codex'
+  const create = (c: { id?: Id; chave?: string; pasta?: string | undefined } = {}) => {
+    const { id } = c
+    const onWindows = id ? (w: AccountWindow[]) => o.contas?.contaUso?.(id, w) : undefined
+    return which === 'codex'
       ? codex(bin, {
           withheld,
           ...(c.pasta ? { pasta: c.pasta } : {}),
           ...(c.chave ? { chave: c.chave } : {}),
         })
-      : claudeCode(bin, { withheld, ...(c.pasta ? { pasta: c.pasta } : {}) })
+      : claudeCode(bin, { withheld, onWindows, ...(c.pasta ? { pasta: c.pasta } : {}) })
+  }
   const onMachine = (): Provider => {
     if (machineLogin) return create()
     const name = which === 'codex' ? 'Codex' : 'Claude'

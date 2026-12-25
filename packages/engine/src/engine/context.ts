@@ -110,7 +110,7 @@ export function oServerOThatHas(has: (program: string) => boolean = (p) => Boole
 export { isFromOpenAi }
 
 export abstract class ContextEngine extends BaseEngine {
-  provider(agent: Agent, onUseAccount?: (accountId: Id) => void): Provider {
+  provider(agent: Agent, onUseAccount?: (accountId: Id, from?: string) => void): Provider {
     if (this.o.provedorDe) return this.o.provedorDe(agent)
     const ws = agent.workspaceId
     switch (agent.provedor) {

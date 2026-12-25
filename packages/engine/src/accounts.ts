@@ -1,4 +1,4 @@
-import type { Agent, Id } from '@broto/types'
+import type { AccountWindow, Agent, Id } from '@broto/types'
 import { AccountError, type AccountErrorCode } from './accountError'
 import type { Provider, RequestRecord, ResponseRecord } from './history'
 
@@ -21,6 +21,7 @@ export interface AccountOptions {
     | ((accountId: Id, code: AccountErrorCode, rollbackIn?: number, error?: AccountError) => void)
     | undefined
   contaOk?: ((accountId: Id) => void) | undefined
+  contaUso?: ((accountId: Id, windows: AccountWindow[]) => void) | undefined
 }
 
 const ACCOUNT_THAT_ERRORS_SWAP: ReadonlySet<AccountErrorCode> = new Set([
@@ -41,18 +42,20 @@ export function providerWithAccounts(
   agent: Agent,
   o: AccountOptions,
   factory: (account: {
+    id: Id
     chave: string
     enderecoBase?: string | undefined
     pasta?: string | undefined
   }) => Provider,
   withoutAccount: () => Provider,
-  onUse?: (accountId: Id) => void,
+  onUse?: (accountId: Id, from?: string) => void,
 ): Provider {
   const name = NAME[agent.provedor] ?? agent.provedor
   return {
     async responde(p: RequestRecord): Promise<ResponseRecord> {
       const skip = new Set<Id>()
       let last: AccountError | null = null
+      let from: string | undefined
       for (;;) {
         const e = o.contaPara(agent, skip)
         if (e.tipo === 'nenhuma') {
@@ -74,12 +77,13 @@ export function providerWithAccounts(
         try {
           const r = await factory(e).responde(p)
           o.contaOk?.(e.id)
-          onUse?.(e.id)
+          onUse?.(e.id, from)
           return r
         } catch (error) {
           if (!(error instanceof AccountError) || !ACCOUNT_THAT_ERRORS_SWAP.has(error.codigo)) throw error
           o.marcaConta?.(e.id, error.codigo, error.voltaEm, error)
           skip.add(e.id)
+          from = e.apelido
           last = error
         }
       }

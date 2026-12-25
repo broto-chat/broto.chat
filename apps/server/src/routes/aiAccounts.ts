@@ -3,6 +3,7 @@ import { descobreRuntimes, testaCapacidade } from '@broto/engine'
 import type { AiAccount, Id } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
+import { aiAccountUsage } from '../aiAccountUsage'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
@@ -122,6 +123,11 @@ export function aiAccountsRoutes({
     checkLogins(c.get('workspace').id)
     checkAiAccountAddresses(c.get('workspace').id)
     return c.json(db.aiAccounts(c.get('workspace').id))
+  })
+
+  w.get('/ai-accounts/usage', (c) => {
+    exige(c, 'custos.ver')
+    return c.json(aiAccountUsage(db, c.get('workspace').id))
   })
 
   w.post('/ai-accounts/claude/sign-in', async (c) => {

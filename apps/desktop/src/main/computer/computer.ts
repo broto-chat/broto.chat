@@ -9,6 +9,7 @@ import { app, desktopCapturer, Notification, powerSaveBlocker, shell, systemPref
 import { type AppMachine, config, decrypt, moveTokensOutOfVault, save } from '../config/config'
 import { tr } from '../i18n'
 import { clearOrphans, guardEnvironment, note, program, take, terminalPath } from '../server/localServer'
+import { connectKeepingRefusal } from './reconnect'
 
 export type PermissionState = 'sim' | 'nao' | 'talvez'
 
@@ -329,10 +330,17 @@ export function toAll() {
   register({ tipo: 'app', texto: tr('machine.log.stoppedByYou') })
 }
 
-export function saveMachine(m: AppMachine) {
+function storeMachine(m: AppMachine) {
   const other = config().maquinas.filter((x) => key(x) !== key(m))
   save({ maquinas: [...other, m] })
-  if (m.ligada) return enableConnector(m)
+}
+
+export function saveMachine(m: AppMachine) {
+  if (m.ligada) {
+    const wasRefused = Boolean(config().maquinas.find((x) => key(x) === key(m))?.recusada)
+    return connectKeepingRefusal(m, wasRefused, storeMachine, enableConnector)
+  }
+  storeMachine(m)
   disableConnector(m)
   return Promise.resolve()
 }

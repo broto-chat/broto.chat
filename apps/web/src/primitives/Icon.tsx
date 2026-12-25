@@ -88,6 +88,7 @@ const P: Record<string, string> = {
   servidor: 'M4 5h16v6H4zM4 13h16v6H4zM7.5 8h.01M7.5 16h.01',
   notebook: 'M5 6h14v9H5zM3 18h18',
   ajustes2: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6v4M9 14v4',
+  proibido: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM5.6 5.6l12.8 12.8',
   semana: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2',
 }
 

@@ -5,7 +5,7 @@ export const time: Record<keyof typeof en, string> = {
   'teamExport.error.newerVersion': 'Esse arquivo é de uma versão mais nova do broto.chat.',
   'teamExport.error.unsupportedVersion': 'Essa versão do arquivo ainda não é lida aqui.',
   'teamExport.error.noAgents': 'O arquivo não tem a lista de agentes.',
-  'teamExport.todo.connectApps': 'conecte em Configurações, Apps',
+  'teamExport.todo.connectApps': 'conecte em Ajustes, Apps',
   'teamExport.todo.vault': 'guarde no Cofre',
   'teamExport.todo.model': 'escolha o cérebro do agente',
   'teamExport.todo.machines': 'configure em Máquinas',
@@ -25,13 +25,13 @@ export const time: Record<keyof typeof en, string> = {
   'teamExport.reason.duplicate': 'aparece duas vezes no arquivo',
   'teamExport.reason.needsSettings': 'só quem muda os ajustes do time pode atualizar este agente',
   'teamExport.reason.failed': 'deu erro ao criar',
-  'teamExport.cc.mcpServers': 'servidores MCP do projeto: conecte em Configurações › Apps',
+  'teamExport.cc.mcpServers': 'servidores MCP do projeto: conecte em Ajustes › Apps',
   'teamExport.cc.settingsLabel': 'permissões e ganchos do Claude Code',
   'teamExport.cc.settings': 'aqui quem decide o que cada agente faz é o Acesso e a Autonomia de cada um',
   'teamExport.cc.tools':
     'ferramentas sem equivalente aqui; o terminal, os arquivos e a internet já vêm no Acesso de cada agente',
   'teamExport.cc.apps':
-    'apps que os subagentes usam: conecte em Configurações › Apps e libere no Acesso de cada agente',
+    'apps que os subagentes usam: conecte em Ajustes › Apps e libere no Acesso de cada agente',
   'teamExport.cc.models':
     'o modelo de cada um vem quando o cérebro da importação é Claude Code ou Anthropic; com outro, vale o escolhido',
 }

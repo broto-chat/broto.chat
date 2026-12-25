@@ -38,3 +38,26 @@ export interface AiAccount {
   removidaEm: number | null
   motivo?: string | null
 }
+
+export type AccountWindowKind = 'janela5h' | 'semana'
+
+export interface AccountWindow {
+  tipo: AccountWindowKind
+  percentual: number
+  voltaEm: number | null
+}
+
+export interface AiAccountWindowUsage {
+  execucoes: number
+  entrada: number
+  saida: number
+  percentual: number | null
+  voltaEm: number | null
+}
+
+export interface AiAccountUsage {
+  contaId: Id
+  janela5h: AiAccountWindowUsage
+  semana: AiAccountWindowUsage
+  agentes: Id[]
+}

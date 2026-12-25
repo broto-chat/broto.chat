@@ -43,7 +43,7 @@ describe('erro de conta de IA', () => {
       JSON.stringify({ is_error: true, result: 'Invalid API key · Please run /login', usage: {} }),
     )
     expect(e.codigo).toBe('conta_desconectada')
-    expect(e.message).toContain('AI accounts')
+    expect(e.message).toContain('AI and usage')
     withoutRaw(e)
   })
 

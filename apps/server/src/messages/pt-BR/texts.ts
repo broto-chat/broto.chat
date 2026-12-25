@@ -17,7 +17,7 @@ export const texts: Record<string, string> = {
   'Help with whatever is needed. When a request belongs to another area, call the right colleague.':
     'Ajude no que for preciso. Quando um pedido for de outra área, chame o colega certo.',
   "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. I'm in demo mode: connect an AI provider in Settings › AI and usage so I can really think.":
-    'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Estou no modo demonstração: ligue um provedor de IA em Configurações › IA e uso para eu pensar de verdade.',
+    'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Estou no modo demonstração: ligue um provedor de IA em Ajustes › IA e uso para eu pensar de verdade.',
   "Hi, {name}! I'm Seiva. I can write documents, organize tasks, schedule follow-ups and call other agents. Where do we start?":
     'Oi, {name}! Eu sou a Seiva. Posso escrever documentos, organizar tarefas, marcar retornos e chamar outros agentes. Por onde começamos?',
   '{inviter} invited you to {workspace} on broto.chat':
@@ -67,7 +67,7 @@ export const texts: Record<string, string> = {
   'GitHub did not list the repositories.': 'O GitHub não listou os repositórios.',
   'Create the app before installing.': 'Crie o app antes de instalar.',
   'This chat is not linked to an agent yet. In broto.chat, open Settings › Apps › Integrations › Telegram and generate the link.':
-    'Este chat ainda não está ligado a um agente. No broto.chat, abra Configurações › Apps › Integrações › Telegram e gere o link.',
+    'Este chat ainda não está ligado a um agente. No broto.chat, abra Ajustes › Apps › Integrações › Telegram e gere o link.',
   'You are talking to {agent}. Just write.': 'Você está falando com {agent}. É só escrever.',
   'the agent': 'o agente',
   'This chat link was undone in broto.chat. Generate a new link to connect again.':

@@ -71,6 +71,8 @@ export const libraries: Record<string, string> = {
   'the domain {domain} has not been proven by this workspace yet':
     'o domínio {domain} ainda não foi provado por este workspace',
   'Ask whoever manages the workspace for an invitation.': 'Peça um convite a quem cuida do workspace.',
+  'You are no longer on this team. Ask whoever manages it for a new invitation.':
+    'Você não faz mais parte deste time. Peça um convite novo a quem cuida dele.',
   'You are not in this workspace.': 'Você não está neste workspace.',
   'the provider confirmed {providerEmail}, but your account is {accountEmail}':
     'o provedor confirmou {providerEmail}, mas a sua conta é {accountEmail}',

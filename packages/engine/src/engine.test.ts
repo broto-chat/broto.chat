@@ -958,7 +958,7 @@ describe('resilience', () => {
     const exec = x.db.getRun(e.id)
     expect(exec?.estado).toBe('failed')
     expect(exec?.tentativas ?? 0).toBe(0)
-    expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|usage/)
+    expect(exec?.erro).not.toMatch(/duration_api_ms|session_id|"usage"/)
     const msg = x.db.messages(x.conversa.id).at(-1)
     const error = msg?.partes?.find((p) => p.tipo === 'error')
     expect(error).toMatchObject({ tipo: 'error', codigo: 'credito_esgotado' })

@@ -85,6 +85,31 @@ export const BRAIN_FINDING_KEY_MIGRATION = `UPDATE housekeeping SET state = 'res
       AND workspace_id IN (SELECT workspace_id FROM housekeeping WHERE "key" = 'brain');
   UPDATE OR IGNORE housekeeping SET "key" = 'brain' WHERE "key" = 'cerebro';`
 
+export const AI_ACCOUNT_WINDOWS_MIGRATION = `
+  CREATE TABLE ai_account_windows (
+    account_id TEXT NOT NULL REFERENCES ai_accounts(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    percent INTEGER NOT NULL,
+    resets_at INTEGER,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (account_id, kind)
+  );
+`
+
+export const DEPARTED_MEMBERS_MIGRATION = `
+  CREATE TABLE departed_members (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    email TEXT NOT NULL,
+    departed_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_id, email)
+  );
+`
+
+export const STOPPED_AUTOMATIONS_MIGRATION = `
+  ALTER TABLE routines ADD COLUMN stopped_at INTEGER;
+  ALTER TABLE watchers ADD COLUMN stopped_at INTEGER;
+`
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -115,4 +140,7 @@ export const RECENT_MIGRATIONS = [
   BRAIN_FINDING_KEY_MIGRATION,
   SERVER_OWNER_MIGRATION,
   'ALTER TABLE routines ADD COLUMN limited_to TEXT;',
+  AI_ACCOUNT_WINDOWS_MIGRATION,
+  DEPARTED_MEMBERS_MIGRATION,
+  STOPPED_AUTOMATIONS_MIGRATION,
 ]

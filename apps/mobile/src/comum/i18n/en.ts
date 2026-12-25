@@ -6,12 +6,14 @@ export const en = {
     "Could not reach {host}. Check that your broto is on and that the address opens in your phone's browser.",
   'api.tooOld': 'This broto is too old for the app: update the server.',
   'link.notQr':
-    'This is not the QR link. In your broto (on the computer or the VPS), open Settings and then Phone.',
+    'This is not the QR link. In your broto (on the computer or the VPS), open Settings and then Where Broto runs.',
   'link.https':
     'The phone only connects over HTTPS outside your home network. Install broto on the VPS with a domain or through Tailscale.',
   'link.notBroto': 'This is not the broto QR link.',
-  'link.address': 'This is the broto address, not the QR link. Open Settings and then Phone in it.',
-  'link.expired': 'This QR has expired or is incomplete. Generate another in Settings, then Phone.',
+  'link.address':
+    'This is the broto address, not the QR link. Open Settings and then Where Broto runs in it.',
+  'link.expired':
+    'This QR has expired or is incomplete. Generate another in Settings, then Where Broto runs.',
   'time.now': 'now',
   'time.minutesAgo': '{n} min ago',
   'time.yesterday': 'yesterday',
@@ -93,7 +95,7 @@ export const en = {
   'hold.hint': 'Hold until the bar fills',
   'login.failed': 'Could not sign in.',
   'login.step1': 'Open your broto: in the desktop app or in the browser, at the VPS address.',
-  'login.step2': 'Go to Settings and then Phone.',
+  'login.step2': 'Go to Settings and then Where Broto runs.',
   'login.step3': 'Point the camera at the QR.',
   'login.tagline':
     'Your team of agents in your pocket. Sign in with the QR from your broto, on the computer or the VPS.',

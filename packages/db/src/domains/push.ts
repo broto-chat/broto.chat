@@ -99,6 +99,19 @@ export class Push extends BaseDatabase {
       role,
       Date.now(),
     )
+    this.exec(
+      'DELETE FROM departed_members WHERE workspace_id = ? AND email = (SELECT lower(email) FROM people WHERE id = ?)',
+      workspaceId,
+      personId,
+    )
+  }
+
+  departed(workspaceId: Id, email: string): boolean {
+    return !!this.um(
+      'SELECT 1 FROM departed_members WHERE workspace_id = ? AND email = ?',
+      workspaceId,
+      email.trim().toLowerCase(),
+    )
   }
 
   changeRole(workspaceId: Id, personId: Id, role: Role) {
@@ -111,7 +124,74 @@ export class Push extends BaseDatabase {
   }
 
   removeMember(workspaceId: Id, personId: Id) {
-    this.exec('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, personId)
+    this.sql.transaction(() => {
+      this.exec(
+        `INSERT OR REPLACE INTO departed_members (workspace_id, email, departed_at)
+          SELECT m.workspace_id, lower(p.email), ? FROM members m JOIN people p ON p.id = m.person_id
+          WHERE m.workspace_id = ? AND m.person_id = ?`,
+        Date.now(),
+        workspaceId,
+        personId,
+      )
+      this.exec(
+        `DELETE FROM invites WHERE workspace_id = ? AND accepted_at IS NULL
+          AND lower(email) = (SELECT lower(email) FROM people WHERE id = ?)`,
+        workspaceId,
+        personId,
+      )
+      this.stopAutomations(workspaceId, personId)
+      this.exec('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, personId)
+    })()
+  }
+
+  private stopAutomations(workspaceId: Id, personId: Id) {
+    const now = Date.now()
+    const theirDirect = `SELECT c.id FROM conversations c JOIN participants p ON p.conversation_id = c.id
+      WHERE c.workspace_id = ? AND c.type = 'direct' AND p.type = 'person' AND p.ref_id = ?`
+    this.exec(
+      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, stopped_at = ?,
+         conversation_id = CASE WHEN conversation_id IN (${theirDirect}) THEN NULL ELSE conversation_id END
+       WHERE workspace_id = ? AND NOT (schedule = 'once' AND active = 0)
+         AND (coalesce(limited_to, (SELECT owner_id FROM agents WHERE agents.id = routines.agent_id)) = ?
+           OR conversation_id IN (${theirDirect}))`,
+      now,
+      workspaceId,
+      personId,
+      workspaceId,
+      personId,
+      workspaceId,
+      personId,
+    )
+    this.exec(
+      `UPDATE watchers SET state = 'canceled', token_hash = NULL, stopped_at = ?
+       WHERE workspace_id = ? AND state = 'active'
+         AND coalesce(person_id, (SELECT owner_id FROM agents WHERE agents.id = watchers.agent_id)) = ?`,
+      now,
+      workspaceId,
+      personId,
+    )
+  }
+
+  stopRoutine(id: Id) {
+    this.exec(
+      `UPDATE routines SET active = 0, token = NULL, token_hash = NULL, stopped_at = ?,
+         conversation_id = CASE WHEN conversation_id IN (
+           SELECT c.id FROM conversations c JOIN participants p ON p.conversation_id = c.id
+           WHERE c.type = 'direct' AND p.type = 'person' AND NOT EXISTS
+             (SELECT 1 FROM members m WHERE m.workspace_id = c.workspace_id AND m.person_id = p.ref_id)
+         ) THEN NULL ELSE conversation_id END
+       WHERE id = ?`,
+      Date.now(),
+      id,
+    )
+  }
+
+  stopWatcher(id: Id) {
+    this.exec(
+      "UPDATE watchers SET state = 'canceled', token_hash = NULL, stopped_at = ? WHERE id = ?",
+      Date.now(),
+      id,
+    )
   }
 
   setTokenScim(workspaceId: Id, hash: string | null) {

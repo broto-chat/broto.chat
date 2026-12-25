@@ -1,4 +1,4 @@
-import type { AiAccount, Id, Integration } from '@broto/types'
+import type { AccountWindow, AccountWindowKind, AiAccount, Id, Integration } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { n, newId, s, toAiAccount, toIntegration } from '../lines'
@@ -124,6 +124,29 @@ export class Integrations extends BaseDatabase {
       this.exec('UPDATE ai_accounts SET sort_order = ?, updated_at = ? WHERE id = ?', i, Date.now(), id)
     })
     return true
+  }
+
+  saveAiAccountWindows(accountId: Id, windows: AccountWindow[]) {
+    for (const w of windows)
+      this.exec(
+        'INSERT INTO ai_account_windows (account_id, kind, percent, resets_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (account_id, kind) DO UPDATE SET percent = excluded.percent, resets_at = excluded.resets_at, updated_at = excluded.updated_at',
+        accountId,
+        w.tipo,
+        w.percentual,
+        w.voltaEm,
+        Date.now(),
+      )
+  }
+
+  aiAccountWindows(accountId: Id): AccountWindow[] {
+    return this.all(
+      'SELECT kind, percent, resets_at FROM ai_account_windows WHERE account_id = ?',
+      accountId,
+    ).map((l) => ({
+      tipo: s(l.kind) as AccountWindowKind,
+      percentual: n(l.percent),
+      voltaEm: l.resets_at == null ? null : n(l.resets_at),
+    }))
   }
 
   removeAiAccount(id: Id) {

@@ -6,7 +6,7 @@ import { inheritance, Temporary } from '../../primitives/Autonomy'
 import { Icon } from '../../primitives/Icon'
 import { Save, useSave } from './common'
 
-export function AgentAutonomy({ agente }: { agente: Ag }) {
+export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const panel = useEstado((e) => e.painel)
   const { salva, estado } = useSave(agente)
@@ -15,7 +15,7 @@ export function AgentAutonomy({ agente }: { agente: Ag }) {
   const ws = panel.workspace
   const department = panel.setores.find((s) => s.id === agente.setorId) ?? null
   const up = inheritance(ws.ajustes.autonomia, department)
-  const can = panel.permissoes.includes('autonomia.gerenciar')
+  const can = !readOnly && panel.permissoes.includes('autonomia.gerenciar')
   const pol = agente.autonomia
   const ceiling = ws.ajustes.autonomia.teto
   const change = (p: typeof pol) => salva({ autonomia: p })
@@ -61,8 +61,8 @@ export function AgentAutonomy({ agente }: { agente: Ag }) {
         </div>
         <p className="pf-suave">
           {current ? current.curto.charAt(0).toUpperCase() + current.curto.slice(1) : ''}.{' '}
-          {pol.modo === null ? (
-            t('agent.autonomy.inherited', { from: up.de })
+          {pol.modo === null || readOnly ? (
+            pol.modo === null && t('agent.autonomy.inherited', { from: up.de })
           ) : (
             <button
               type="button"
@@ -72,7 +72,7 @@ export function AgentAutonomy({ agente }: { agente: Ag }) {
               {t('agent.autonomy.useInherited')}
             </button>
           )}
-          {!can && ` ${t('agent.autonomy.cannot')}`}
+          {!can && !readOnly && ` ${t('agent.autonomy.cannot')}`}
         </p>
         {(temporary || liberando) && (
           <Temporary politica={pol} teto={ceiling} desativado={!can} muda={change} />

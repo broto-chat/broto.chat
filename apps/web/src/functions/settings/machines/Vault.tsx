@@ -100,6 +100,7 @@ export function VaultSection() {
           />
         )}
       </SettingsTop>
+      {!can && <p className="discreto">{t('settings.overview.askManager')}</p>}
       <section className="grupo-ajustes">
         {items === null ? (
           <p className="discreto">{t('settings.vault.opening')}</p>

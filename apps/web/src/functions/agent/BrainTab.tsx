@@ -11,7 +11,7 @@ import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Save, useSave } from './common'
 
-export function BrainTab({ agente }: { agente: Ag }) {
+export function BrainTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const providers = useEstado((e) => e.painel?.provedores)
@@ -74,6 +74,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                 type="button"
                 aria-pressed={agente.provedor === p.id}
                 className="pf-item provedor"
+                disabled={readOnly}
                 onClick={() =>
                   salva({ provedor: p.id, modelo: models(p.id)[0] ?? p.modelos[0] ?? '', contaIaId: null })
                 }
@@ -106,6 +107,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                 <span>{t('agent.brain.model')}</span>
               </span>
               <Choice
+                desativado={readOnly}
                 rotulo={t('agent.brain.model')}
                 valor={agente.modelo}
                 opcoes={[...new Set([agente.modelo, ...models(agente.provedor)])].map((m) => ({
@@ -130,6 +132,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                   { valor: 'high', texto: t('agent.brain.effort.high') },
                 ]}
                 muda={(v) => salva({ esforco: v })}
+                desligado={readOnly}
               />
             </div>
             {accountsOf(agente.provedor).length > 0 && (
@@ -139,6 +142,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                   <small>{t('agent.brain.account.short')}</small>
                 </span>
                 <Choice
+                  desativado={readOnly}
                   rotulo={t('agent.brain.account.title')}
                   valor={agente.contaIaId ?? ''}
                   opcoes={[
@@ -167,6 +171,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                 </small>
               </span>
               <Choice
+                desativado={readOnly}
                 rotulo={t('agent.brain.backup.title')}
                 valor={agente.reserva ? `${agente.reserva.provedor}|${agente.reserva.modelo}` : ''}
                 opcoes={[
@@ -183,7 +188,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
                 }}
               />
             </div>
-            <SpentLimit agente={agente} />
+            <SpentLimit agente={agente} readOnly={readOnly} />
           </div>
         </section>
         <Main agente={agente} />
@@ -192,7 +197,7 @@ export function BrainTab({ agente }: { agente: Ag }) {
   )
 }
 
-function SpentLimit({ agente }: { agente: Ag }) {
+function SpentLimit({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
   const { salva, estado } = useSave(agente)
   const [value, setValue] = useState(agente.limiteMensal === null ? '' : String(agente.limiteMensal))
@@ -221,6 +226,7 @@ function SpentLimit({ agente }: { agente: Ag }) {
       <input
         inputMode="decimal"
         value={value}
+        readOnly={readOnly}
         onChange={(e) => setValue(e.target.value)}
         placeholder={t('agent.brain.limit.placeholder')}
         className="pf-limite"
@@ -245,7 +251,7 @@ function Main({ agente }: { agente: Ag }) {
         {current ? t('agent.brain.main.today', { name: current.nome }) : t('agent.brain.main.none')}
       </span>
       <span className="tm-folga" />
-      {!is && (
+      {!is && panel.permissoes.includes('workspace.ajustes') && (
         <button
           type="button"
           className="tm-btn mini"

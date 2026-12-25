@@ -7,7 +7,7 @@ import { useLoad } from '../../hooks/load'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 
-export function MemoryTab({ agente }: { agente: Ag }) {
+export function MemoryTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [list, setList] = useState<Memory[] | null>(null)
@@ -65,60 +65,62 @@ export function MemoryTab({ agente }: { agente: Ag }) {
           </small>
         </span>
       )}
-      {m.estado === 'suggested' && (
-        <>
-          <span className="pf-selo quieto">{t('agent.memory.suggested')}</span>
+      {m.estado === 'suggested' && <span className="pf-selo quieto">{t('agent.memory.suggested')}</span>}
+      {!readOnly && m.estado === 'suggested' && (
+        <button
+          type="button"
+          className="tm-btn mini"
+          onClick={() => api.mudaMemoria(ws, m.id, { estado: 'active' })}
+        >
+          {t('agent.memory.keep')}
+        </button>
+      )}
+      {!readOnly && (
+        <span className="pf-item-acoes">
           <button
             type="button"
-            className="tm-btn mini"
-            onClick={() => api.mudaMemoria(ws, m.id, { estado: 'active' })}
+            className="botao-icone"
+            aria-label={t('agent.memory.edit')}
+            title={t('agent.memory.edit')}
+            onClick={() => setEditing({ id: m.id, texto: m.texto })}
           >
-            {t('agent.memory.keep')}
+            <Icon nome="lapis" tamanho={15} />
           </button>
-        </>
+          <button
+            type="button"
+            className="botao-icone"
+            aria-label={t('agent.memory.forgetLabel', { text: m.texto })}
+            title={t('agent.memory.forget')}
+            onClick={() => api.apagaMemoria(ws, m.id)}
+          >
+            <Icon nome="x" tamanho={15} />
+          </button>
+        </span>
       )}
-      <span className="pf-item-acoes">
-        <button
-          type="button"
-          className="botao-icone"
-          aria-label={t('agent.memory.edit')}
-          title={t('agent.memory.edit')}
-          onClick={() => setEditing({ id: m.id, texto: m.texto })}
-        >
-          <Icon nome="lapis" tamanho={15} />
-        </button>
-        <button
-          type="button"
-          className="botao-icone"
-          aria-label={t('agent.memory.forgetLabel', { text: m.texto })}
-          title={t('agent.memory.forget')}
-          onClick={() => api.apagaMemoria(ws, m.id)}
-        >
-          <Icon nome="x" tamanho={15} />
-        </button>
-      </span>
     </li>
   )
   return (
     <div className="pf-estreita">
-      <form
-        className="pf-ensina"
-        onSubmit={(e) => {
-          e.preventDefault()
-          add()
-        }}
-      >
-        <input
-          value={fresh}
-          onChange={(e) => setNew(e.target.value)}
-          placeholder={t('agent.memory.placeholder', { name: agente.nome })}
-          aria-label={t('agent.memory.newLabel')}
-          maxLength={500}
-        />
-        <button type="submit" className="tm-btn grande" disabled={!fresh.trim()}>
-          {t('agent.memory.teach')}
-        </button>
-      </form>
+      {!readOnly && (
+        <form
+          className="pf-ensina"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add()
+          }}
+        >
+          <input
+            value={fresh}
+            onChange={(e) => setNew(e.target.value)}
+            placeholder={t('agent.memory.placeholder', { name: agente.nome })}
+            aria-label={t('agent.memory.newLabel')}
+            maxLength={500}
+          />
+          <button type="submit" className="tm-btn grande" disabled={!fresh.trim()}>
+            {t('agent.memory.teach')}
+          </button>
+        </form>
+      )}
       {error && <p className="erro-texto">{error}</p>}
       {withoutAccess && (
         <p className="papel-texto-risco pequeno">{t('agent.memory.off', { name: agente.nome })}</p>
@@ -129,7 +131,7 @@ export function MemoryTab({ agente }: { agente: Ag }) {
             {t('agent.memory.title', { name: agente.nome })}
           </h2>
           {list && <span className="pf-fraco">{plural('agent.memory.items', list.length)}</span>}
-          {list && list.length > 1 && !withoutAccess && (
+          {!readOnly && list && list.length > 1 && !withoutAccess && (
             <button
               type="button"
               className="tm-btn mini"

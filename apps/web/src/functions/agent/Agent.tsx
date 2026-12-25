@@ -80,6 +80,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
     go(`/w/${ws}/c/${c.id}`)
   }
   const inProgress = Object.values(alive).find((e) => e.agenteId === id && e.estado === 'running')
+  const canEdit = manage(panel, eu, agent)
   const situation = agentSituation(
     agent,
     requestsByAgent(inbox?.itens, panel.aprovacoes).get(agent.id),
@@ -139,28 +140,32 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
             </button>
             {menu && (
               <div className="menu">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setMenu(false)
-                    await api.mudaAgente(ws, agent.id, { pausado: !agent.pausado })
-                  }}
-                >
-                  <Icon nome={agent.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
-                  {agent.pausado
-                    ? t('agent.profile.resume', { name: agent.nome })
-                    : t('agent.profile.pause', { name: agent.nome })}
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setMenu(false)
-                    const d = await api.duplica(ws, agent.id)
-                    go(`/w/${ws}/a/${d.agente.id}`)
-                  }}
-                >
-                  <Icon nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenu(false)
+                      await api.mudaAgente(ws, agent.id, { pausado: !agent.pausado })
+                    }}
+                  >
+                    <Icon nome={agent.pausado ? 'play' : 'pausa'} tamanho={15} />{' '}
+                    {agent.pausado
+                      ? t('agent.profile.resume', { name: agent.nome })
+                      : t('agent.profile.pause', { name: agent.nome })}
+                  </button>
+                )}
+                {panel.permissoes.includes('agentes.criar') && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMenu(false)
+                      const d = await api.duplica(ws, agent.id)
+                      go(`/w/${ws}/a/${d.agente.id}`)
+                    }}
+                  >
+                    <Icon nome="duplicar" tamanho={15} /> {t('agent.profile.duplicate')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -170,7 +175,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
                 >
                   <Icon nome="download" tamanho={15} /> {t('agent.profile.export')}
                 </button>
-                {manage(panel, eu, agent) && (
+                {canEdit && (
                   <button
                     type="button"
                     className="perigo"
@@ -210,26 +215,33 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
       </header>
       <div className="tm-rolagem">
         <div className="pf-corpo">
+          {!canEdit && (
+            <p className="aviso-faixa pf-largo">
+              <Icon nome="cadeado" tamanho={15} /> {t('agent.profile.readOnly', { name: agent.nome })}
+            </p>
+          )}
           {agent.pausado && (
             <p className="aviso-faixa pf-largo">
               <Icon nome="pausa" tamanho={15} /> {t('agent.profile.pausedBanner', { name: agent.nome })}
-              <button
-                type="button"
-                className="link-botao"
-                onClick={() => api.mudaAgente(ws, agent.id, { pausado: false })}
-              >
-                {t('agent.profile.resumeShort')}
-              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  className="link-botao"
+                  onClick={() => api.mudaAgente(ws, agent.id, { pausado: false })}
+                >
+                  {t('agent.profile.resumeShort')}
+                </button>
+              )}
             </p>
           )}
           {aba === 'visao' && <View agente={agent} execucoes={runs} rotinas={routines.length} uso={usage} />}
-          {aba === 'instrucoes' && <Instructions agente={agent} />}
-          {aba === 'aparencia' && <Appearance agente={agent} />}
-          {aba === 'memoria' && <MemoryTab agente={agent} />}
-          {aba === 'acesso' && <AccessTab agente={agent} />}
-          {aba === 'cerebro' && <BrainTab agente={agent} />}
-          {aba === 'computador' && <Computer agente={agent} />}
-          {aba === 'rotinas' && <AgentRoutines agente={agent} rotinas={routines} />}
+          {aba === 'instrucoes' && <Instructions agente={agent} readOnly={!canEdit} />}
+          {aba === 'aparencia' && <Appearance agente={agent} readOnly={!canEdit} />}
+          {aba === 'memoria' && <MemoryTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'acesso' && <AccessTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'cerebro' && <BrainTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'computador' && <Computer agente={agent} readOnly={!canEdit} />}
+          {aba === 'rotinas' && <AgentRoutines agente={agent} rotinas={routines} readOnly={!canEdit} />}
         </div>
       </div>
     </div>

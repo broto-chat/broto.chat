@@ -79,6 +79,7 @@ export function MachinesSection() {
           />
         )}
       </SettingsTop>
+      {!can && <p className="discreto">{t('settings.overview.askManager')}</p>}
 
       {command && (
         <section className="cartao aviso-comando">

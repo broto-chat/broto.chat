@@ -22,6 +22,7 @@ export const agent = {
   'agent.profile.export': 'Export (.json)',
   'agent.profile.archiveConfirm': 'Yes, archive (it stops working)',
   'agent.profile.archive': 'Archive {name}',
+  'agent.profile.readOnly': 'Only whoever manages {name} can change this.',
   'agent.profile.pausedBanner': '{name} is paused: it does not reply or run routines.',
   'agent.profile.resumeShort': 'Turn back on',
   'agent.access.groupLabel': 'Access to {name}',

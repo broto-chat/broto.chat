@@ -59,6 +59,29 @@ describe('várias contas por provedor', () => {
     expect(boas).toEqual(['c2'])
   })
 
+  test('the switch tells which account was left, even on the first call of a run', async () => {
+    const from: (string | undefined)[] = []
+    const p = providerWithAccounts(
+      agent,
+      {
+        contaPara: (_a, skip) => {
+          const id = skip.has('c1') ? 'c2' : 'c1'
+          return { tipo: 'conta', id, apelido: id === 'c1' ? 'Pessoal' : 'Trabalho', chave: '' }
+        },
+      },
+      (c) => ({
+        responde: async () => {
+          if (c.id === 'c1') throw new AccountError('limite_esgotado', 'Claude', 'limite')
+          return ok(c.id)
+        },
+      }),
+      () => ({ responde: async () => ok('máquina') }),
+      (_id, left) => from.push(left),
+    )
+    await p.responde(request)
+    expect(from).toEqual(['Pessoal'])
+  })
+
   test('an expired login also switches account', async () => {
     const { p, marcadas } = scenario([
       { id: 'c1', falha: new AccountError('login_expirado', 'Claude', 'saiu') },

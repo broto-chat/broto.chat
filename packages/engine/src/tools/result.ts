@@ -88,7 +88,7 @@ export const resultTools: Tool[] = [
         quando: 'once',
         instrucao: `${text(a.motivo)}${ofTask(ctx.db, ctx.execucao.tarefaId)}`,
         conversaId: ctx.execucao.conversaId,
-        limitedTo: routineLimit(ctx.db, wsOf(ctx), inNameOf(ctx)),
+        limitedTo: routineLimit(ctx.db, wsOf(ctx), inNameOf(ctx), ctx.agente.id),
         proximaEm: when,
       })
       ctx.avisa({ tipo: 'rotina', rotina: r })

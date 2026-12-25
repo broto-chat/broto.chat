@@ -187,7 +187,7 @@ export const acesso = {
     'Run the tunnel that appears at the end and sign in {where} with the local address it shows.',
   'install.where.here': 'here in "On a server"',
   'install.where.app':
-    'in the broto.chat app, in "On a server", and on your phone through the QR in Settings > Phone',
+    'in the broto.chat app, in "On a server", and on your phone through the QR in Settings > Where Broto runs',
   'install.domainError': 'Enter the domain, like broto.yourcompany.com.',
   'install.instructions.intro': 'To install broto.chat on a Linux server (a VPS, for example):',
   'install.instructions.ssh': 'Sign in to the server over SSH.',

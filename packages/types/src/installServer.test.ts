@@ -30,6 +30,6 @@ describe('step by step to install on the VPS', () => {
     const t = installInstructions('dominio', 'broto.exemplo.com')
     expect(t).toContain('an A record')
     expect(t).toContain('--dominio broto.exemplo.com')
-    expect(t).toContain('Settings > Phone')
+    expect(t).toContain('Settings > Where Broto runs')
   })
 })

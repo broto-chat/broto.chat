@@ -333,7 +333,7 @@ export abstract class OutcomeEngine extends ControlEngine {
       quando: 'once',
       instrucao: `You had said: "${snippet}". Check how it is now and report what changed. If nothing has changed since your last message, answer only ${SILENCE}: a repeated status helps nobody.${ofTask(this.db, e.tarefaId)}`,
       conversaId: e.conversaId,
-      limitedTo: routineLimit(this.db, ws, e.pessoaId ?? agent.responsavelId),
+      limitedTo: routineLimit(this.db, ws, e.pessoaId ?? agent.responsavelId, agent.id),
       proximaEm: now() + minutes * 60_000,
     })
     this.comVolta.add(e.id)

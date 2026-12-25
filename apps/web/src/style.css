@@ -1458,7 +1458,7 @@ kbd {
   flex-direction: column;
   gap: 22px;
 }
-.ajustes-conteudo > * {
+.ajustes-conteudo > :not(:where(.fundo-modal)) {
   max-width: 860px;
 }
 .ajustes-topo {

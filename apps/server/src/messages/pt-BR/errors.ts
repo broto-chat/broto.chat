@@ -59,7 +59,7 @@ export const errors: Record<string, string> = {
   "Broto's GitHub app only works for the catalog GitHub.":
     'O app do GitHub do broto vale só para o GitHub do catálogo.',
   'Create and install the GitHub app in Settings › GitHub first.':
-    'Crie e instale o app do GitHub em Configurações › GitHub antes.',
+    'Crie e instale o app do GitHub em Ajustes › Apps › GitHub antes.',
   'The GitHub app connection signs in through the app, without a token.':
     'A conexão do app do GitHub entra pelo app, sem token.',
   'This connection does not sign in with a token.': 'Esta conexão não entra por token.',
@@ -128,6 +128,7 @@ export const errors: Record<string, string> = {
   'Type the workspace name to confirm.': 'Digite o nome do workspace para confirmar.',
   'Unknown secret.': 'Segredo desconhecido.',
   'Trigger not found.': 'Gatilho não encontrado.',
+  'Turn this routine back on before running it.': 'Ligue esta rotina de novo antes de rodar.',
   "This routine's agent no longer exists.": 'O agente desta rotina não existe mais.',
   "Recording a task only works on this machine's server.":
     'Gravar uma tarefa só vale no servidor desta máquina.',

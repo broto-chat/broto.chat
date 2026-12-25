@@ -529,6 +529,7 @@ export const toRoutine = (l: Line): Routine => ({
   temEndereco: or(l.token_hash) !== null,
   ...(l.trusted_source ? { trustedSource: true } : {}),
   ...(l.limited_to ? { limitedTo: s(l.limited_to) } : {}),
+  ...(l.stopped_at ? { stoppedAt: n(l.stopped_at) } : {}),
   criadoEm: n(l.created_at),
 })
 

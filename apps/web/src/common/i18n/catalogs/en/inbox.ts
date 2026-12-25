@@ -110,6 +110,7 @@ export const inbox = {
   'inbox.greeting.afternoon': 'Good afternoon',
   'inbox.greeting.evening': 'Good evening',
   'inbox.ask.placeholder': 'Ask {nome} for something',
+  'inbox.ask.short': 'Ask away',
   'inbox.ask.label': 'Request',
   'inbox.ask.toWhich': 'Which agent',
   'inbox.ask.add': 'Add: attach or use a skill',

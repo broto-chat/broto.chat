@@ -216,6 +216,7 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.computer.on': 'Ligada.',
   'agent.computer.off': 'Desligada.',
   'agent.computer.none': 'Sem máquina: o {name} tem só a pasta.',
+  'agent.computer.noneYet': '{name} ainda não tem computador.',
   'agent.computer.folder': 'Pasta do {name}',
   'agent.computer.onlyIt': 'só ele mexe aqui',
   'agent.computer.noScreen': 'Sem tela para mostrar',

@@ -1,14 +1,17 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type FileEntry } from '../../client/api'
+import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { AgentScreen } from '../../common/AgentScreen'
 import { useT } from '../../common/i18n'
 import { LiveScreen } from '../../common/LiveScreen'
 import { agentMachine } from '../../common/machines'
 import { useLoad } from '../../hooks/load'
+import { Broto } from '../../primitives/Broto'
 import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
+import { computerView } from './computerView'
 import { ViewSkeleton } from './View'
 
 export function Computer({ agente }: { agente: Ag }) {
@@ -20,18 +23,19 @@ export function Computer({ agente }: { agente: Ag }) {
   const ws = panel.workspace.id
   const machine = panel.maquinas.find((m) => m.id === agentMachine(agente, panel.workspace))
   const defaultValue = panel.maquinas.find((m) => m.id === panel.workspace.ajustes.maquinaPadraoId)
-  const enabled = machine?.estado === 'connected'
-  const hasScreen = enabled && Boolean(machine?.sistema?.tela)
+  const view = computerView(machine)
+  const hasScreen = view === 'screen'
   const working = agente.estado === 'working' || agente.estado === 'thinking'
-  const situation = !machine
-    ? t('agent.computer.none', { name: agente.nome })
-    : !enabled
-      ? t('agent.computer.off')
-      : !hasScreen
-        ? t('agent.computer.noScreen')
-        : working
-          ? t('agent.computer.using', { name: agente.nome })
-          : t('agent.computer.on')
+  const situation =
+    view === 'none'
+      ? t('agent.computer.none', { name: agente.nome })
+      : view === 'off'
+        ? t('agent.computer.off')
+        : view === 'noScreen'
+          ? t('agent.computer.noScreen')
+          : working
+            ? t('agent.computer.using', { name: agente.nome })
+            : t('agent.computer.on')
   return (
     <div className="pf-grade">
       <div className="pf-principal">
@@ -39,28 +43,46 @@ export function Computer({ agente }: { agente: Ag }) {
           <div className="pf-titulo">
             <h2>{t('agent.computer.screen')}</h2>
             <span className="tm-folga" />
-            <button
-              type="button"
-              className="tm-btn claro"
-              disabled={!hasScreen}
-              onClick={() => setOpenItem(true)}
-            >
-              {t('agent.computer.open')}
-            </button>
-          </div>
-          <div className="pf-tela">
-            {hasScreen && machine && !openItem ? (
-              <LiveScreen
-                maquinaId={machine.id}
-                agenteId={agente.id}
-                assumir={false}
-                aoCair={(m) => setNotice(m)}
-              />
-            ) : (
-              <ViewSkeleton />
+            {view !== 'none' && (
+              <button
+                type="button"
+                className="tm-btn claro"
+                disabled={!hasScreen}
+                onClick={() => setOpenItem(true)}
+              >
+                {t('agent.computer.open')}
+              </button>
             )}
-            {hasScreen && working && <span className="pf-vivo">{t('agent.overview.live')}</span>}
           </div>
+          {view === 'none' ? (
+            <div className="pf-sem-computador">
+              <Broto cor={agente.cor} agenteId={agente.id} expressao={agente.expressao} tamanho={96} />
+              <p>{t('agent.computer.noneYet', { name: agente.nome })}</p>
+              {panel.permissoes.includes('maquinas.gerenciar') && (
+                <button
+                  type="button"
+                  className="botao botao-principal botao-p"
+                  onClick={() => go(`/w/${ws}/ajustes/maquinas`)}
+                >
+                  {t('settings.machines.addOne')}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="pf-tela">
+              {machine && hasScreen && !openItem && (
+                <LiveScreen
+                  maquinaId={machine.id}
+                  agenteId={agente.id}
+                  assumir={false}
+                  aoCair={(m) => setNotice(m)}
+                />
+              )}
+              {hasScreen && openItem && <ViewSkeleton />}
+              {!hasScreen && <p className="pf-sem-tela">{situation}</p>}
+              {hasScreen && working && <span className="pf-vivo">{t('agent.overview.live')}</span>}
+            </div>
+          )}
           {notice && <p className="erro-texto pequeno">{notice}</p>}
         </section>
         <div className="pf-maquina">

@@ -128,6 +128,7 @@ export const errors: Record<string, string> = {
   'Type the workspace name to confirm.': 'Digite o nome do workspace para confirmar.',
   'Unknown secret.': 'Segredo desconhecido.',
   'Trigger not found.': 'Gatilho não encontrado.',
+  'Turn this routine back on before running it.': 'Ligue esta rotina de novo antes de rodar.',
   "This routine's agent no longer exists.": 'O agente desta rotina não existe mais.',
   "Recording a task only works on this machine's server.":
     'Gravar uma tarefa só vale no servidor desta máquina.',

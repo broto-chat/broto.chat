@@ -58,8 +58,13 @@ export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id
   return !teachesManager(db, ws, agentId) || personPermissions(db, ws, personId).has('workspace.ajustes')
 }
 
-export function routineLimit(db: Db, ws: Workspace, personId: Id | null): Id | null {
-  return personPermissions(db, ws, personId).has('workspace.ajustes') ? null : personId
+export function leftTheTeam(db: Db, workspaceId: Id, personId: Id | null | undefined): boolean {
+  return !!personId && !db.role(workspaceId, personId)
+}
+
+export function routineLimit(db: Db, ws: Workspace, personId: Id | null, agentId: Id): Id | null {
+  const ownerLeft = leftTheTeam(db, ws.id, db.agent(agentId)?.responsavelId)
+  return !ownerLeft && personPermissions(db, ws, personId).has('workspace.ajustes') ? null : personId
 }
 
 const sameText = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
@@ -72,9 +77,9 @@ export function routineLimitAfterEdit(
   next: { instrucao?: string; quando?: string },
 ): { limitedTo?: Id | null } {
   if (next.instrucao !== undefined && !sameText(next.instrucao, current.instrucao))
-    return { limitedTo: routineLimit(db, ws, personId) }
+    return { limitedTo: routineLimit(db, ws, personId, current.agenteId) }
   if (next.quando === undefined || next.quando === current.quando || current.limitedTo) return {}
-  return { limitedTo: routineLimit(db, ws, personId) }
+  return { limitedTo: routineLimit(db, ws, personId, current.agenteId) }
 }
 
 export function wsChannel(db: Db, ws: Workspace, id: Id): Conversation {

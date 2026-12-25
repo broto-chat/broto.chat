@@ -32,6 +32,11 @@ export function routinesRoutes({
     usableAgent(c, routine.agenteId)
     return routine
   }
+  const changeableRoutine = (c: Parameters<typeof exige>[0], routineId: string) => {
+    const routine = editableRoutine(c, routineId)
+    if (routine.stoppedAt) exige(c, 'workspace.ajustes')
+    return routine
+  }
 
   w.get('/routines', (c) => {
     const ws = c.get('workspace').id
@@ -78,7 +83,7 @@ export function routinesRoutes({
     const r = db.createRoutine({
       workspaceId: ws.id,
       ...dados,
-      limitedTo: routineLimit(db, ws, c.get('pessoa').id),
+      limitedTo: routineLimit(db, ws, c.get('pessoa').id, b.agenteId),
       quando: webhook ? 'webhook' : githubFilter || b.quando,
       token: webhook ? triggerToken() : null,
       proximaEm: webhook || githubFilter ? null : proxima(b.quando, Date.now(), ws.ajustes.fuso),
@@ -95,7 +100,7 @@ export function routinesRoutes({
 
   w.patch('/routines/:id', async (c) => {
     const ws = c.get('workspace')
-    const r = editableRoutine(c, c.req.param('id'))
+    const r = changeableRoutine(c, c.req.param('id'))
     const b = await body(
       c,
       z.object({
@@ -116,6 +121,9 @@ export function routinesRoutes({
     const fresh = db.updateRoutine(r.id, {
       ...b,
       ...routineLimitAfterEdit(db, ws, c.get('pessoa').id, r, b),
+      ...(r.stoppedAt && b.ativa
+        ? { limitedTo: c.get('pessoa').id, stoppedAt: null, trustedSource: false }
+        : {}),
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })
     if (fresh) avisa(ws.id, { tipo: 'rotina', rotina: withoutSecret(fresh) })
@@ -130,6 +138,7 @@ export function routinesRoutes({
     if (!leitor(c).decide(r.agenteId))
       throw new RequestError(403, 'Only who can approve for this agent can do this.')
     if (teachesManager(db, ws, r.agenteId)) exige(c, 'workspace.ajustes')
+    if (r.stoppedAt) exige(c, 'workspace.ajustes')
     if (r.gatilho === 'schedule') throw new RequestError(400, 'A scheduled routine gets no outside text.')
     const { trusted } = await body(c, z.object({ trusted: z.boolean() }))
     const fresh = db.updateRoutine(r.id, { trustedSource: trusted })
@@ -150,7 +159,7 @@ export function routinesRoutes({
 
   w.post('/routines/:id/new-url', (c) => {
     const ws = c.get('workspace')
-    const r = editableRoutine(c, c.req.param('id'))
+    const r = changeableRoutine(c, c.req.param('id'))
     if (r.gatilho !== 'webhook') throw new RequestError(400, 'Only a webhook routine has an address.')
     const fresh = db.swapRoutineToken(r.id, triggerToken())
     if (!fresh) throw new RequestError(404, 'Not found.')
@@ -169,14 +178,15 @@ export function routinesRoutes({
   })
 
   w.post('/routines/:id/run', (c) => {
-    const r = editableRoutine(c, c.req.param('id'))
+    const r = changeableRoutine(c, c.req.param('id'))
+    if (r.stoppedAt) throw new RequestError(409, 'Turn this routine back on before running it.')
     const d = motor.fireRoutine(r, r.gatilho === 'schedule' ? '' : '(teste manual, sem dados)')
     if (!d) throw new RequestError(400, "This routine's agent is paused or no longer exists.")
     return c.json({ ok: true })
   })
 
   w.delete('/routines/:id', (c) => {
-    const r = editableRoutine(c, c.req.param('id'))
+    const r = changeableRoutine(c, c.req.param('id'))
     db.deleteRoutine(r.id)
     return c.json({ ok: true })
   })

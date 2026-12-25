@@ -20,6 +20,7 @@ import {
 } from '@broto/types'
 import type { ProcessManager } from '@broto/types/processes'
 import { brake, isHeavy, withCheckedDisk, withPipefail } from '../brake'
+import type { TCore } from '../catalogs/core'
 import { COMMAND_LIMITS, runWithLimits } from '../command'
 import type { EngineMachines, NewEvent } from '../engine/base'
 import type { ToolDefinition } from '../history'
@@ -72,7 +73,7 @@ export interface Tool extends ToolDefinition {
   grupo: string
   nivel: 'ler' | 'escrever'
   risco: (args: Record<string, unknown>) => Risk
-  titulo: (args: Record<string, unknown>) => string
+  titulo: (args: Record<string, unknown>, t: TCore) => string
   executa: (ctx: Context, args: Record<string, unknown>) => Promise<Output>
   pedePessoa?: boolean
   actsOnScreen?: boolean

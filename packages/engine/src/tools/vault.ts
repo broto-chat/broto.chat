@@ -50,7 +50,7 @@ export const vaultTools: Tool[] = [
     descricao: 'Lists the vault logins and keys you can use (names only; you never see the values).',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'See what is in the vault',
+    titulo: (_, t) => t('titulo.cofre.ver'),
     async executa(ctx) {
       const items = ctx.db
         .vault(ctx.agente.workspaceId)
@@ -87,8 +87,14 @@ export const vaultTools: Tool[] = [
       ['nome', 'campo'],
     ),
     risco: () => 'medium',
-    titulo: (a) =>
-      `Put ${a.campo === 'usuario' ? 'the user' : 'the password'} of "${text(a.nome)}"${text(a.campo_da_pagina) ? ` in "${text(a.campo_da_pagina).slice(0, 30)}"` : ''}${a.enviar ? ' and submit' : ''}`,
+    titulo: (a, t) =>
+      `${t(a.campo === 'usuario' ? 'titulo.cofre.porUsuario' : 'titulo.cofre.porSenha', {
+        nome: text(a.nome),
+      })}${
+        text(a.campo_da_pagina)
+          ? ` ${t('titulo.cofre.noCampo', { campo: text(a.campo_da_pagina).slice(0, 30) })}`
+          : ''
+      }${a.enviar ? ` ${t('titulo.cofre.eEnviar')}` : ''}`,
     async executa(ctx, a) {
       const it = vaultItem(ctx, text(a.nome))
       const site = it.tipo === 'login' ? siteHost(it.site ?? '') : ''
@@ -146,7 +152,11 @@ export const vaultTools: Tool[] = [
       ['nome', 'sql'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Query ${text(a.nome)}: ${text(a.sql).replace(/\s+/g, ' ').slice(0, 120)}`,
+    titulo: (a, t) =>
+      t('titulo.cofre.consultar', {
+        nome: text(a.nome),
+        sql: text(a.sql).replace(/\s+/g, ' ').slice(0, 120),
+      }),
     deFora: (a) => `database ${text(a.nome)}`,
     async executa(ctx, a) {
       const checked = checkQuery(text(a.sql))
@@ -183,7 +193,8 @@ export const vaultTools: Tool[] = [
       ['tipo', 'nome', 'motivo'],
     ),
     risco: () => 'medium',
-    titulo: (a) => `Ask for ${a.tipo === 'login' ? 'the login' : 'the key'} "${text(a.nome)}"`,
+    titulo: (a, t) =>
+      t(a.tipo === 'login' ? 'titulo.cofre.pedirLogin' : 'titulo.cofre.pedirChave', { nome: text(a.nome) }),
     async executa(ctx, a) {
       const it = ctx.db.vaultItemByName(ctx.agente.workspaceId, text(a.nome))
       if (!it) throw new Error('the person did not save anything with that name')

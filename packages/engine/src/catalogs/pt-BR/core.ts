@@ -1,6 +1,8 @@
 import type { en } from '../en/core'
+import { toolTitlesPtBR } from './tools'
 
 export const ptBR: Record<keyof typeof en, string> = {
+  ...toolTitlesPtBR,
   'resumo.sim': 'Sim',
   'resumo.nao': 'Não',
   'resumo.comando': 'Comando: {comando}',

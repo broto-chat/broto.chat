@@ -83,7 +83,7 @@ export const tasksTools: Tool[] = [
       ['titulo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Create task "${text(a.titulo).slice(0, 60)}"`,
+    titulo: (a, t) => t('titulo.tarefa.criar', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       const target = a.agente ? ctx.db.agentByName(ctx.agente.workspaceId, text(a.agente)) : null
       const key = onceKey('task', target?.id ?? '', text(a.titulo), text(a.descricao))
@@ -112,7 +112,7 @@ export const tasksTools: Tool[] = [
       'texto',
     ]),
     risco: () => 'low',
-    titulo: (a) => `Comment on task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.comentar', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -139,7 +139,7 @@ export const tasksTools: Tool[] = [
       arquivadas: { type: 'boolean', description: 'include archived ones' },
     }),
     risco: () => 'low',
-    titulo: () => 'View the task board',
+    titulo: (_, t) => t('titulo.tarefa.quadro'),
     async executa(ctx, a) {
       const timezone = timezoneOf(ctx)
       const names = new Map(ctx.db.agents(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
@@ -196,7 +196,7 @@ export const tasksTools: Tool[] = [
       'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
     parametros: obj({ numero: { type: 'number', description: 'task number' } }, ['numero']),
     risco: () => 'low',
-    titulo: (a) => `Read task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.ler', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -260,7 +260,7 @@ export const tasksTools: Tool[] = [
       ['numero', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Change task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.mudar', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -330,7 +330,7 @@ export const tasksTools: Tool[] = [
       ['itens'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Plan ${Array.isArray(a.itens) ? a.itens.length : 0} items`,
+    titulo: (a, t) => t('titulo.tarefa.planejar', { n: Array.isArray(a.itens) ? a.itens.length : 0 }),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const items = (Array.isArray(a.itens) ? a.itens : [])
@@ -370,7 +370,7 @@ export const tasksTools: Tool[] = [
       ['numero', 'verificacao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Complete item ${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.concluir', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const id = String(Number(a.numero))
@@ -412,7 +412,7 @@ export const tasksTools: Tool[] = [
       ['titulo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Attach the proof ${text(a.titulo).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.tarefa.prova', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       const title = text(a.titulo).trim().slice(0, 120)
       if (!title) throw new Error('say what the proof shows')

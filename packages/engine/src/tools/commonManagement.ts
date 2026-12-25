@@ -402,7 +402,7 @@ export function manage(
   description: string,
   props: Record<string, unknown>,
   build: (a: Record<string, unknown>) => Record<string, unknown>,
-  title: (a: Record<string, unknown>) => string,
+  title: Tool['titulo'],
 ): Tool {
   return {
     nome: name,

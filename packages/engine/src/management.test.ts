@@ -129,7 +129,7 @@ describe('right hand', () => {
     const e = pede('troque o modelo do Teo para o Sonnet')
     await motor.idle()
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.motivo).toContain('Team management')
+    expect(app?.motivo).toContain('Gestão do time')
     expect(db.agent(teo.id)?.modelo).toBe('demo')
     motor.decide(app?.id as string, 'approved', dona.id)
     await motor.idle()
@@ -510,7 +510,7 @@ describe('right hand: channels', () => {
     await motor.idle()
     // gestão do time pede ok no padrão: nada criado antes de aprovar
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.motivo).toContain('Team management')
+    expect(app?.motivo).toContain('Gestão do time')
     expect(db.channels(w.id).some((c) => c.nome === 'vendas-time')).toBe(false)
     motor.decide(app?.id as string, 'approved', dona.id)
     await motor.idle()

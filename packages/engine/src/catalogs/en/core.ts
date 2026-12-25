@@ -1,4 +1,7 @@
+import { toolTitles } from './tools'
+
 export const en = {
+  ...toolTitles,
   'resumo.sim': 'Yes',
   'resumo.nao': 'No',
   'resumo.comando': 'Command: {comando}',

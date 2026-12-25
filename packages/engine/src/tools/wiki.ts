@@ -46,7 +46,7 @@ export const wikiTools: Tool[] = [
       ['consulta'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.consulta)}" in the brain`,
+    titulo: (a, t) => t('titulo.wiki.buscar', { consulta: text(a.consulta) }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
@@ -82,7 +82,8 @@ export const wikiTools: Tool[] = [
       ['nota'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Ler ${text(a.nota)}${text(a.secao) ? ` › ${text(a.secao)}` : ''}`,
+    titulo: (a, t) =>
+      t('titulo.wiki.ler', { nota: `${text(a.nota)}${text(a.secao) ? ` › ${text(a.secao)}` : ''}` }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
@@ -132,7 +133,7 @@ export const wikiTools: Tool[] = [
       ['tipo', 'titulo', 'resumo', 'corpo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Record "${text(a.titulo)}" in the brain`,
+    titulo: (a, t) => t('titulo.wiki.anotar', { titulo: text(a.titulo) }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')

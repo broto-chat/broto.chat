@@ -179,8 +179,7 @@ const addRule: Tool = {
     ['id', 'arquivos', 'mensagem', 'exemplos'],
   ),
   risco: () => 'high',
-  titulo: (a) =>
-    `Add the rule ${text(a.id).slice(0, 40)} to the contract (without a broto.json, runs the project's own check scripts)`,
+  titulo: (a, t) => t('titulo.contrato.regra', { id: text(a.id).slice(0, 40) }),
   deFora: () => 'command output',
   async executa(ctx, a) {
     const folder = text(a.pasta) || '.'
@@ -262,8 +261,10 @@ const proposeContract: Tool = {
     [],
   ),
   risco: () => 'high',
-  titulo: (a) =>
-    `Propose the project contract${text(a.pasta) ? ` of ${text(a.pasta).slice(0, 60)}` : ''} (runs the project's own check scripts)`,
+  titulo: (a, t) =>
+    a.pasta
+      ? t('titulo.contrato.proporDe', { pasta: text(a.pasta).slice(0, 60) })
+      : t('titulo.contrato.propor'),
   deFora: () => 'command output',
   async executa(ctx, a) {
     const { raiz, naRaiz, atual } = await readContract(ctx, text(a.pasta) || '.')

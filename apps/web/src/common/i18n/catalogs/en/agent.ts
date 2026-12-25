@@ -214,6 +214,7 @@ export const agent = {
   'agent.computer.on': 'On.',
   'agent.computer.off': 'Off.',
   'agent.computer.none': 'No machine: {name} only has its folder.',
+  'agent.computer.noneYet': '{name} does not have a computer yet.',
   'agent.computer.folder': 'Folder of {name}',
   'agent.computer.onlyIt': 'only it writes here',
   'agent.computer.noScreen': 'No screen to show',

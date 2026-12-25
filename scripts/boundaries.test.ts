@@ -8,7 +8,7 @@ import {
   lowerFolderRatchet,
   verify,
   verifyFolders,
-} from './fronteiras'
+} from './boundaries'
 
 const exception = (until: string): Exception => ({
   de: 'apps/server/src/a.test.ts',

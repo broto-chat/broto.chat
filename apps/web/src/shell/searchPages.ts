@@ -58,7 +58,7 @@ export const SEARCH_PAGES: SearchPage[] = [
   action('shell.search.page.newAgent', '/novo', 'mais'),
   action('shell.search.page.connectApp', '/ajustes/apps', 'tomada'),
   action('shell.search.page.invite', '/ajustes/pessoas', 'pessoas'),
-  setting('shell.search.page.settings', '/ajustes', 'ajustes'),
+  { ...setting('shell.search.page.settings', '/ajustes', 'ajustes'), alias: 'shell.search.alias.settings' },
   setting('shell.search.page.account', '/ajustes/conta', 'usuario'),
   setting('shell.search.page.notifications', '/ajustes/notificacoes', 'sino'),
   setting('shell.search.page.ai', '/ajustes/ia', 'ia'),

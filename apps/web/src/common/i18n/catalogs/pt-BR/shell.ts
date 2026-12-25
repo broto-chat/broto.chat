@@ -165,6 +165,7 @@ export const shell: Record<keyof typeof en, string> = {
   'shell.search.alias.work': 'tarefas',
   'shell.search.alias.team': 'agentes',
   'shell.search.alias.library': 'arquivos',
+  'shell.search.alias.settings': 'configurações',
   'shell.search.page.routines': 'Rotinas',
   'shell.search.page.skills': 'Habilidades',
   'shell.search.page.brain': 'Cérebro do time',

@@ -176,6 +176,7 @@ describe('runs started by outside text', () => {
     await c.engine.idle()
     const [run] = c.db.runs(c.w.id, { agenteId: c.agent.id })
     expect(run?.outsideOrigin).toBe(true)
+    expect(c.db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(['rodar_comando'])
     expect(existsSync(c.planted)).toBe(false)
   })
 
@@ -185,6 +186,11 @@ describe('runs started by outside text', () => {
       const v = watch(c, 'process', outsideOrigin ? { outsideOrigin } : {})
       c.engine.fireWatcher(v, 'The process finished', 'Process')
       await c.engine.idle()
+      const [run] = c.db.runs(c.w.id, { agenteId: c.agent.id })
+      expect(Boolean(run?.outsideOrigin)).toBe(outsideOrigin)
+      expect(c.db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(
+        outsideOrigin ? ['rodar_comando'] : [],
+      )
       expect(existsSync(c.planted)).toBe(!outsideOrigin)
     })
 

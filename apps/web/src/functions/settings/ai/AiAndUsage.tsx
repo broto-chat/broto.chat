@@ -522,7 +522,7 @@ function AiAccounts({
         </section>
       )}
 
-      <LocalModels />
+      {canAccounts && <LocalModels />}
 
       {adicionando && (
         <AddAccount

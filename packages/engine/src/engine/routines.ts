@@ -48,7 +48,7 @@ export abstract class RoutineEngine extends WatcherEngine {
       chave: key ? `webhook:${r.id}:${key}` : null,
       conversaId: this.routineConversation(r, agent, ws),
       rotinaId: r.id,
-      pessoaId: agent.responsavelId,
+      pessoaId: r.limitedTo ?? agent.responsavelId,
       texto: extra
         ? `${r.instrucao}\n\nDados recebidos:\n${envelope('webhook', extra.slice(0, 8000))}`
         : r.instrucao,
@@ -92,7 +92,7 @@ export abstract class RoutineEngine extends WatcherEngine {
         chave: `timer:${r.id}:${r.proximaEm}`,
         conversaId: this.routineConversation(r, agent, ws),
         rotinaId: r.id,
-        pessoaId: agent.responsavelId,
+        pessoaId: r.limitedTo ?? agent.responsavelId,
         texto: r.instrucao,
         titulo: r.nome,
       })

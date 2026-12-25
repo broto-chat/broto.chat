@@ -4,7 +4,7 @@ import type { AutonomyMode, AutonomyPolicy } from './autonomy'
 import { translate } from './i18n'
 import type { Id } from './id'
 import type { Provider } from './providers'
-import { englishAccesses, englishRole, englishValue } from './renamedValues'
+import { englishRole, englishValue } from './renamedValues'
 import { ALL_PERMISSIONS, type Permission } from './team'
 import { translatedRecord } from './translatedRecord'
 import type { Scope } from './visibility'
@@ -263,7 +263,7 @@ export function clearAgentData(d: Record<string, unknown>): AgentData {
         if (!ACCESSES.includes(level)) throw new Error(`access for ${g}: none, read or write`)
         a[g] = level
       }
-      r.acessos = englishAccesses(a)
+      r.acessos = a
     } else if (k === 'autonomia') {
       const p = v as { modo?: unknown; regras?: unknown }
       if (!p || typeof p !== 'object') throw new Error('autonomia: {modo, regras}')

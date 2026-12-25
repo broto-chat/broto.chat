@@ -7,10 +7,22 @@ export const RENAMED_TOOLS: Readonly<Record<string, string>> = {
   buscar_no_codigo: 'search_code',
   achar_arquivos: 'find_files',
   editar_arquivo: 'edit_file',
+  rodar_comando: 'run_command',
+  reservar_adr: 'reserve_adr',
+  verificar_projeto: 'check_project',
+  verificar_pr: 'verify_pr',
+  preparar_copia: 'prepare_copy',
+  remover_copia: 'remove_copy',
+  adicionar_regra: 'add_rule',
+  explorar_app: 'explore_app',
+  processo_iniciar: 'process_start',
+  processo_ver: 'process_view',
+  processo_parar: 'process_stop',
 }
 
 export const RENAMED_GROUPS: Readonly<Record<string, string>> = {
   arquivos: 'files',
+  comandos: 'commands',
 }
 
 const RULE_PREFIX = 'ferramenta:'

@@ -59,7 +59,7 @@ describe('visible scope of the Conversation (#294)', () => {
     const e = await scope()
     expect(e.restrito).toBe(false)
     expect(web(e).acesso).toBe('read')
-    const commands = e.naoPode.find((x: { grupo: string }) => x.grupo === 'comandos')
+    const commands = e.naoPode.find((x: { grupo: string }) => x.grupo === 'commands')
     expect(commands.motivo).toBe('desligado-no-agente')
   })
 

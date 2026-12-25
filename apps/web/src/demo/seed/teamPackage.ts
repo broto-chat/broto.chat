@@ -30,7 +30,7 @@ export function seedTeam() {
       provedor: 'claude-code',
       modelo: 'default',
       esforco: 'high',
-      acessos: { comandos: 'write', web: 'read' },
+      acessos: { commands: 'write', web: 'read' },
       sempreAprovado: [],
       reserva: { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' },
     },
@@ -76,7 +76,7 @@ export function seedTeam() {
         'Test every new screen on mobile and on desktop. Open a task for each problem, with the steps to reproduce.',
       provedor: 'openai',
       modelo: 'gpt-6.1-terra',
-      acessos: { comandos: 'read' },
+      acessos: { commands: 'read' },
     },
     t0 - 10 * DAY,
   )

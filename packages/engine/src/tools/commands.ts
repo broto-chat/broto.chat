@@ -151,7 +151,7 @@ export async function prGateBefore(
   name: string,
   a: Record<string, unknown>,
 ): Promise<string | null> {
-  if (name === 'rodar_comando') {
+  if (name === 'run_command') {
     const command = text(a.comando)
     if (!openPrGhByThe(command)) return null
     const folder = commandFolder(command)
@@ -193,12 +193,12 @@ export async function prGateBefore(
     if (mergeAppByThe(name)) {
       const root = checks.branchRoot(ctx.agente.id, repository, branch)
       if (!root || !checks.passedInBranch(ctx.agente.id, repository, branch))
-        return `The PR was not merged: broto did not see verificar_projeto pass on branch ${branch || '(no branch)'} of ${repository}. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
+        return `The PR was not merged: broto did not see check_project pass on branch ${branch || '(no branch)'} of ${repository}. Run check_project in the repository folder, fix whatever fails and try again.`
       return canMerge(ctx, root, repository, prNumber(a), branch)
     }
     if (!checks.hasContract(repository)) return null
     if (branch && checks.passedInBranch(ctx.agente.id, repository, branch)) return null
-    return `The PR was not opened: ${repository} has a project contract (broto.json) and branch ${branch || '(no branch)'} has not passed it yet. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
+    return `The PR was not opened: ${repository} has a project contract (broto.json) and branch ${branch || '(no branch)'} has not passed it yet. Run check_project in the repository folder, fix whatever fails and try again.`
   }
   return null
 }
@@ -216,8 +216,8 @@ export const COMMANDS_ORDER = 2
 
 export const commandsTools: Tool[] = [
   {
-    nome: 'rodar_comando',
-    grupo: 'comandos',
+    nome: 'run_command',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       'Runs a terminal command (bash) in your folder, with a time limit (60 s by default) and an output limit; past the limit, the command is stopped. With segredos, the vault keys enter as environment variables (you do not see the values). ' +
@@ -247,7 +247,7 @@ export const commandsTools: Tool[] = [
       const withoutStash = blockedStash(command)
       if (withoutStash) throw new Error(withoutStash)
       await notePushes(ctx, command)
-      const block = await prGateBefore(ctx, 'rodar_comando', a)
+      const block = await prGateBefore(ctx, 'run_command', a)
       if (block) return block
       const r = await runInAgent(ctx, command, {
         segredos: Array.isArray(a.segredos) ? a.segredos.map(String) : [],
@@ -257,8 +257,8 @@ export const commandsTools: Tool[] = [
     },
   },
   {
-    nome: 'reservar_adr',
-    grupo: 'comandos',
+    nome: 'reserve_adr',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       "Reserves the next ADR number of a repository, for you and for 7 days: looks at docs/adr on main, in open PRs and at colleagues' reservations. " +
@@ -307,8 +307,8 @@ export const commandsTools: Tool[] = [
     },
   },
   {
-    nome: 'verificar_projeto',
-    grupo: 'comandos',
+    nome: 'check_project',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       'Checks the project contract (broto.json at the repository root): the rules with the ratchet and the gates (lint, types, tests...). ' +
@@ -335,13 +335,13 @@ export const commandsTools: Tool[] = [
   },
   verificador.ferramentaVerificarPr({ rodaNoAgente: runInAgent, guardaProva: saveProof }),
   {
-    nome: 'preparar_copia',
-    grupo: 'comandos',
+    nome: 'prepare_copy',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       'Prepares your working copy of a repository: a shared clone in compartilhada/repos (made once, then only updated) ' +
       'and a copy that is only yours (git worktree) on a new branch, in trabalhos/. Each job has its own copy, and several agents work on the same repository without stepping on each other. ' +
-      'Use it whenever you are going to change code. When you finish and after the PR, remove it with remover_copia.',
+      'Use it whenever you are going to change code. When you finish and after the PR, remove it with remove_copy.',
     parametros: obj(
       {
         repositorio: str('repository address (https or git@) or folder of an existing clone'),
@@ -401,15 +401,15 @@ export const commandsTools: Tool[] = [
         })
       const withoutContract =
         ofRemote && (await runInAgent(ctx, `test -f ${quotes(`${destination}/broto.json`)}`)).codigo !== 0
-      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destination}. Run verificar_projeto with pasta "${destination}" before the PR.${withoutContract ? contractNudge(ctx.db, whoOf(ctx), ofRemote) : ''}`
+      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destination}. Run check_project with pasta "${destination}" before the PR.${withoutContract ? contractNudge(ctx.db, whoOf(ctx), ofRemote) : ''}`
     },
   },
   {
-    nome: 'remover_copia',
-    grupo: 'comandos',
+    nome: 'remove_copy',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
-      'Removes a working copy made with preparar_copia, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
+      'Removes a working copy made with prepare_copy, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
     parametros: obj(
       {
         pasta: str('the copy folder, like trabalhos/ab12cd34-feat-x'),

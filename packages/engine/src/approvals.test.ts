@@ -27,7 +27,7 @@ function script(commands: string[]): Provider & { pedidos: RequestRecord[] } {
         texto: '',
         chamadas: commands.map(
           (command, i) =>
-            ({ id: `c${i + 1}`, nome: 'rodar_comando', argumentos: { comando: command } }) as Call,
+            ({ id: `c${i + 1}`, nome: 'run_command', argumentos: { comando: command } }) as Call,
         ),
         uso: usage,
       }
@@ -59,7 +59,7 @@ function scene(commands: string[]) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -199,7 +199,7 @@ describe('aprovar o resto deste trabalho', () => {
         const command = rollback === 1 ? 'echo um' : 'echo dois'
         return {
           texto: '',
-          chamadas: [{ id: `c${rollback}`, nome: 'rodar_comando', argumentos: { comando: command } } as Call],
+          chamadas: [{ id: `c${rollback}`, nome: 'run_command', argumentos: { comando: command } } as Call],
           uso: usage,
         }
       },
@@ -221,7 +221,7 @@ describe('aprovar o resto deste trabalho', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { comandos: 'write' },
+      acessos: { commands: 'write' },
       responsavelId: p.id,
     })
     const conversation = engine.direct(w.id, p.id, agent)

@@ -12,5 +12,5 @@ export function programOrTest(fn: string) {
 export function roleAccesses(fn: string, asked: Record<string, Access> = {}): Record<string, Access> {
   const requests = englishGroupKeys(asked)
   if (!programOrTest(fn)) return requests
-  return { comandos: 'write', files: 'write', ...requests }
+  return { commands: 'write', files: 'write', ...requests }
 }

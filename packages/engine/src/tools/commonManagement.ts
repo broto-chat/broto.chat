@@ -135,7 +135,7 @@ function validAccesses(ctx: Context, item: ManagementItem, targetId: string | nu
   if (item.tipo !== 'criar_agente' && item.tipo !== 'alterar_agente') return ''
   const a = targetId ? ctx.db.agent(targetId) : null
   if (!a) return ''
-  const groups = item.tipo === 'criar_agente' ? ['comandos', 'files'] : Object.keys(item.dados.acessos ?? {})
+  const groups = item.tipo === 'criar_agente' ? ['commands', 'files'] : Object.keys(item.dados.acessos ?? {})
   if (!groups.length) return ''
   return ` Access of ${a.nome} now: ${groups.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
 }
@@ -402,7 +402,7 @@ function dataOf(v: string): number {
 }
 
 export const TEXT_FIELDS =
-  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (low, medium, high), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: nenhum|ler|escrever}; whoever programs or tests needs comandos: escrever to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
+  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (low, medium, high), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: none|read|write}; whoever programs or tests needs commands: write to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
 
 export function manage(
   name: string,

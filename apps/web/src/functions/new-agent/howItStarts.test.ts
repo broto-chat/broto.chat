@@ -10,7 +10,7 @@ test('default: no terminal and with the vault key names', () => {
 })
 
 test('Dev and QA show the terminal in "You can already"', () => {
-  const c = howItStarts(TOOL_GROUPS, { comandos: 'write' })
+  const c = howItStarts(TOOL_GROUPS, { commands: 'write' })
   expect(c.jaPode).toContain('Uses the terminal in its folder')
   expect(c.aindaNao).not.toContain('Terminal')
 })

@@ -5,7 +5,7 @@ export type Access = 'none' | 'read' | 'write'
 
 const GROUP_DEFAULT: [string, Access][] = [
   ['files', 'write'],
-  ['comandos', 'none'],
+  ['commands', 'none'],
   ['web', 'read'],
   ['tarefas', 'write'],
   ['memoria', 'write'],

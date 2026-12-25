@@ -178,7 +178,7 @@ export const work: Record<keyof typeof en, string> = {
   'loop.next.noRules':
     'Quando corrigir a mesma coisa duas vezes, use "Virar regra do projeto" na mensagem: a correção vira checagem.',
   'loop.next.fewChecks':
-    'Peça aos agentes para rodar verificar_projeto antes de cada PR: é isso que prova o laço.',
+    'Peça aos agentes para rodar check_project antes de cada PR: é isso que prova o laço.',
   'loop.next.fewDeliveries': 'O laço ainda está se provando: falta volume de entregas no ramo principal.',
   'loop.next.missingHigh': 'Enquanto faltar algo da lista, os PRs voltam para uma pessoa juntar.',
   'loop.next.missingLow': 'Resolva o que falta da lista antes de subir o nível de confiança.',

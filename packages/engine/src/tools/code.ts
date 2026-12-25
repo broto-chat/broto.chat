@@ -31,7 +31,7 @@ function oldMachineWithoutSearch(error: unknown): never {
   const msg = (error as Error).message
   if (/desconhecida|base64|first argument/i.test(msg))
     throw new Error(
-      'the program on your computer does not have this search yet (it updates when it restarts); for now, use rodar_comando with grep or find',
+      'the program on your computer does not have this search yet (it updates when it restarts); for now, use run_command with grep or find',
     )
   throw error
 }

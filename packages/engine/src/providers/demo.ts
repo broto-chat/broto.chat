@@ -33,7 +33,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           return r('', [call('deliver', { caminho: path, titulo: titleOf(path) })])
         }
         if (names.includes('deliver')) return r(t('demo.entregue'))
-        if (names.includes('rodar_comando'))
+        if (names.includes('run_command'))
           return r(t('demo.rodou', { saida: res[0]?.conteudo.slice(0, 400) ?? '' }))
         if (names.includes('criar_tarefa')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('agendar_retorno'))
@@ -174,8 +174,8 @@ export function demo(language?: WorkspaceLanguage): Provider {
           call('salvar_habilidade', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
         ])
       }
-      if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('rodar_comando')) {
-        return r(t('demo.vouRodar'), [call('rodar_comando', { comando: backtick ?? 'ls -la' })])
+      if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('run_command')) {
+        return r(t('demo.vouRodar'), [call('run_command', { comando: backtick ?? 'ls -la' })])
       }
       if (
         /\b(escreva|escrever|crie um arquivo|arquivo|relatório|documento|write|file|report|document)\b/.test(

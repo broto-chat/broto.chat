@@ -78,18 +78,18 @@ test('approve always resolves the equal pending requests; those of another tool 
     modelo: 'demo',
     acessos: {},
   })
-  const a1 = request(agentEntry, 'rodar_comando', 'c1')
-  const a2 = request(agentEntry, 'rodar_comando', 'c2')
-  const a3 = request(agentEntry, 'rodar_comando', 'c3', { irreversivel: true })
+  const a1 = request(agentEntry, 'run_command', 'c1')
+  const a2 = request(agentEntry, 'run_command', 'c2')
+  const a3 = request(agentEntry, 'run_command', 'c3', { irreversivel: true })
   const b1 = request(agentEntry, 'write_file', 'c4')
-  const c1 = request(other.id, 'rodar_comando', 'c5')
+  const c1 = request(other.id, 'run_command', 'c5')
   const r = await send('POST', `/api/w/${ws}/approvals/${a1.id}`, { decisao: 'approved', sempre: true })
   expect(r.status).toBe(200)
   expect(database.approval(a2.id)?.estado).toBe('approved')
   expect(database.approval(a3.id)?.estado).toBe('pending')
   expect(database.approval(b1.id)?.estado).toBe('pending')
   expect(database.approval(c1.id)?.estado).toBe('pending')
-  expect(database.agent(agentEntry)?.sempreAprovado).toContain('rodar_comando')
+  expect(database.agent(agentEntry)?.sempreAprovado).toContain('run_command')
 })
 
 test('an action that cannot be undone never becomes "always" or releases the work', async () => {

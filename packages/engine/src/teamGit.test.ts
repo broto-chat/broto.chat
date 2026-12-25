@@ -47,7 +47,7 @@ describe("git with the team's GitHub", () => {
     expect(gitHubEnvironment('t1').GH_TOKEN).toBe('t1')
   })
 
-  test('rodar_comando with git receives the token, and the output never shows the value', async () => {
+  test('run_command with git receives the token, and the output never shows the value', async () => {
     const db = new Db()
     const p = db.createPerson('ana@b.c', 'Ana', 'x')
     const w = db.createWorkspace('Time', p.id)
@@ -70,7 +70,7 @@ describe("git with the team's GitHub", () => {
       enfileira: () => {},
       credencialGit: async () => 'ghs_tokenDeTeste123',
     } as unknown as Context
-    const execute = TOOLS.find((f) => f.nome === 'rodar_comando')
+    const execute = TOOLS.find((f) => f.nome === 'run_command')
     const withGit = await execute?.executa(ctx, {
       comando: `HOME=${folder} printf '${question.replace(/\n/g, '\\n')}' | git credential fill`,
     })

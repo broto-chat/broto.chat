@@ -117,7 +117,7 @@ test('an approval is decided only once', () => {
     execucaoId: e.id,
     agenteId: a.id,
     conversaId: null,
-    ferramenta: 'rodar_comando',
+    ferramenta: 'run_command',
     argumentos: { comando: 'ls' },
     chamadaId: 'c1',
     titulo: 'Rodar ls',

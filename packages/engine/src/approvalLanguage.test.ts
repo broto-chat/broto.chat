@@ -29,7 +29,7 @@ function script(commands: string[], tool?: Call): Provider & { pedidos: RequestR
           ? [tool]
           : commands.map(
               (command, i) =>
-                ({ id: `c${i + 1}`, nome: 'rodar_comando', argumentos: { comando: command } }) as Call,
+                ({ id: `c${i + 1}`, nome: 'run_command', argumentos: { comando: command } }) as Call,
             ),
         uso: usage,
       }
@@ -62,7 +62,7 @@ function scene(language: WorkspaceLanguage, tool?: Call) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write', gestao: 'write' },
+    acessos: { commands: 'write', gestao: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

@@ -30,7 +30,8 @@ export function createVoice({
   const wsEngine = (ws: Workspace): ChosenEngine | null =>
     chooseVoiceEngine({
       motor: ws.ajustes.voz,
-      chave: (n) => chaves.get(`${ws.id}:${n}`) || environmentFor(db, ambiente, ws.id)[n] || undefined,
+      chave: (n) =>
+        chaves.get(`${ws.id}:${n}`) || environmentFor(db, ambiente, chaves, ws.id)[n] || undefined,
       contas: db.aiAccounts(ws.id),
       chaveDaConta: (id) => chaves.get(`${ws.id}:conta-ia:${id}`) || '',
     })

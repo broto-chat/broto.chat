@@ -40,8 +40,28 @@ export const environmentOf = (cfg: Config): Record<string, string | undefined> =
   VOZ_MODELO: cfg.VOZ_MODELO,
 })
 
-export function environmentFor(db: Db, environment: Record<string, string | undefined>, ws: Id) {
-  if (db.hasServerOwner(ws)) return environment
+function forTeamAddresses(
+  environment: Record<string, string | undefined>,
+  chaves: ReadonlyMap<string, string>,
+  ws: Id,
+) {
+  const moved = (name: string) => {
+    const chosen = chaves.get(`${ws}:${name}`)
+    return Boolean(chosen) && chosen !== environment[name]
+  }
+  const allowed = { ...environment }
+  if (moved('OPENAI_BASE_URL')) delete allowed.OPENAI_API_KEY
+  if (moved('VOZ_URL')) delete allowed.VOZ_API_KEY
+  return allowed
+}
+
+export function environmentFor(
+  db: Db,
+  environment: Record<string, string | undefined>,
+  chaves: ReadonlyMap<string, string>,
+  ws: Id,
+) {
+  if (db.hasServerOwner(ws)) return forTeamAddresses(environment, chaves, ws)
   const own = { ...environment }
   if (own.ANTHROPIC_API_KEY) delete own.ANTHROPIC_API_KEY
   if (own.OPENAI_API_KEY) {

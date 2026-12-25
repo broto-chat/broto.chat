@@ -57,6 +57,7 @@ async function twoTeams(env: Record<string, string>) {
       })
       return (await res.json()) as Record<string, never>
     }
+    const personId = db.members(ws)[0]?.id ?? ''
     const run = async (provedor: 'anthropic' | 'openai') => {
       const agent = db.createAgent(ws, {
         nome: 'Rui',
@@ -81,7 +82,16 @@ async function twoTeams(env: Record<string, string>) {
         .catch((e) => e as { codigo?: string })
       return { codigo: error?.codigo, sent: [...sent] }
     }
-    return { ws, call, run, first: db.agents(ws)[0] }
+    const join = async (team: string) => {
+      db.addMember(team, personId, 'admin')
+      return (method: string, path: string, body?: unknown) =>
+        app.app.request(`/api/w/${team}${path}`, {
+          method,
+          headers: { 'content-type': 'application/json', cookie },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        })
+    }
+    return { ws, call, run, join, first: db.agents(ws)[0] }
   }
   return { owner: await signup('owner@key.test'), outsider: await signup('outsider@key.test') }
 }
@@ -123,6 +133,32 @@ describe('AI keys from the server environment', () => {
     await outsider.call('PUT', '/secrets/OPENAI_BASE_URL', { valor: 'http://1.1.1.1/v1' })
     const out = await outsider.run('openai')
     expect(used(out)).not.toContain('server')
+  })
+
+  test('an admin who is not the server owner cannot send the server key elsewhere', async () => {
+    const { owner, outsider } = await twoTeams(keys)
+    const admin = await outsider.join(owner.ws)
+    const saved = await admin('PUT', '/secrets/OPENAI_BASE_URL', { valor: 'http://1.1.1.1/v1' })
+    expect(saved.status).toBe(200)
+    expect(used(await owner.run('openai'))).not.toContain('server')
+  })
+
+  test('the server voice key stays with the server address', async () => {
+    const { owner } = await twoTeams({ VOZ_API_KEY: 'voice-of-server' })
+    await owner.call('PUT', '/secrets/VOZ_URL', { valor: 'http://1.1.1.1/v1' })
+    const p = (await owner.call('GET', '/providers')) as unknown as {
+      segredos: { nome: string; noAmbiente: boolean }[]
+    }
+    expect(p.segredos.find((s) => s.nome === 'VOZ_API_KEY')?.noAmbiente).toBe(false)
+  })
+
+  test('a team with its own key and address still uses them', async () => {
+    const { owner } = await twoTeams(keys)
+    await owner.call('PUT', '/secrets/OPENAI_BASE_URL', { valor: 'http://1.1.1.1/v1' })
+    await owner.call('PUT', '/secrets/OPENAI_API_KEY', { valor: 'value-of-team' })
+    const out = await owner.run('openai')
+    expect(used(out)).toContain('value-of-team')
+    expect(out.sent[0]?.url).toStartWith('http://1.1.1.1/')
   })
 
   test('with a paid address on the server, another team without a key is asked to connect one', async () => {

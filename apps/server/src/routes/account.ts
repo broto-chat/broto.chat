@@ -35,6 +35,7 @@ import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairing
 import { insecureUrl } from '../safeUrl'
 import { domainWorkspaces } from '../ssoRoutes'
 import { switchTeamLanguage } from '../teamLanguageSwitch'
+import { requireInvitedEmail } from './invites'
 
 export function accountRoutes({
   app,
@@ -108,6 +109,7 @@ export function accountRoutes({
     const invite = b.convite ? db.inviteByToken(b.convite) : null
     if (b.convite && !invite)
       throw new RequestError(404, 'This invitation has already been used or was canceled.')
+    if (invite) requireInvitedEmail(invite, b.email)
     if (!invite && db.countPeople() > 0 && !openRegistration(cfg))
       throw new RequestError(403, 'This server only accepts new accounts by invitation.')
     if (db.personByEmail(b.email)) throw new RequestError(409, 'An account with that email already exists.')

@@ -65,7 +65,7 @@ export const codeTools: Tool[] = [
   {
     nome: 'ler_arquivo',
     grupo: 'arquivos',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Reads a text file on your computer. A large file comes in chunks: give de_linha and linhas, or find the spot first with buscar_no_codigo.',
     parametros: object(
@@ -87,7 +87,7 @@ export const codeTools: Tool[] = [
   {
     nome: 'buscar_no_codigo',
     grupo: 'arquivos',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Searches for text inside the files in your folder, like grep, and returns file, line and snippet. Use it before reading whole files. Skips hidden files, node_modules, build, binaries and files that look like keys or passwords.',
     parametros: object(
@@ -124,7 +124,7 @@ export const codeTools: Tool[] = [
   {
     nome: 'achar_arquivos',
     grupo: 'arquivos',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Finds files by name in all subfolders, like **/*.test.ts or src/**/Botao*. Cheaper than listing folder by folder.',
     parametros: object(
@@ -143,7 +143,7 @@ export const codeTools: Tool[] = [
   {
     nome: 'editar_arquivo',
     grupo: 'arquivos',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; escrever_arquivo is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
     parametros: object(

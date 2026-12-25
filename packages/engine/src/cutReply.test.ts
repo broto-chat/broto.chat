@@ -50,7 +50,7 @@ async function run(replies: Omit<ResponseRecord, 'uso'>[]) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { tarefas: 'escrever' },
+    acessos: { tarefas: 'write' },
     responsavelId: person.id,
   })
   const conversation = engine.direct(ws.id, person.id, teo)

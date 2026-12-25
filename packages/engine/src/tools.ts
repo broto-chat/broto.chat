@@ -18,8 +18,8 @@ export const askPerson = (name: string) => TOOLS.some((f) => f.nome === name && 
 
 export function available(accesses: Record<string, Access>): Tool[] {
   return TOOLS.filter((f) => {
-    const a = accesses[f.grupo] ?? 'nenhum'
-    return a === 'escrever' || (a === 'ler' && f.nivel === 'ler')
+    const a = accesses[f.grupo] ?? 'none'
+    return a === 'write' || (a === 'read' && f.nivel === 'read')
   })
 }
 

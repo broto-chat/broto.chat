@@ -142,7 +142,7 @@ const gateText = (p: GateProposal) => ` ${textGates(p)}`
 const addRule: Tool = {
   nome: 'adicionar_regra',
   grupo: 'comandos',
-  nivel: 'escrever',
+  nivel: 'write',
   descricao:
     'Turns a correction into a rule of the project contract (broto.json): a forbidden pattern, checked with git grep -E, or a line limit per file, with the message on how to fix it. ' +
     'The cases that already exist go into the ratchet and can only go down; a new file starts from zero. Without broto.json, it creates one with the rules for any codebase. ' +
@@ -245,7 +245,7 @@ const addRule: Tool = {
 const proposeContract: Tool = {
   nome: 'propose_contract',
   grupo: 'comandos',
-  nivel: 'escrever',
+  nivel: 'write',
   descricao:
     "Without broto.json, creates the project contract: the rules for any codebase and the default rule packs (old cases adopted by the ratchet) and, as gates, the project's own check scripts that pass today. " +
     'With broto.json, adds the check scripts that pass today and are not gates yet, and the packs asked for. Send the result in a PR of its own.',

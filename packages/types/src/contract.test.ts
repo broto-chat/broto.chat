@@ -106,7 +106,7 @@ describe('command and output', () => {
     expect(quotes("a'b")).toBe(`'a'\\''b'`)
     expect(quotes('$(rm -rf ~) `x` \\')).toBe("'$(rm -rf ~) `x` \\'")
     expect(ruleCommand(color)).toBe(
-      `'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
+      `LC_ALL=C.UTF-8 'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
     )
   })
 
@@ -200,7 +200,7 @@ describe('file size rule', () => {
   })
 
   test('counts lines through git and only finds the file above the limit, with the lines as occurrences', () => {
-    expect(ruleCommand(large)).toBe(`'git' 'grep' '--untracked' '-cI' '-e' '' '--' 'src/*.ts'`)
+    expect(ruleCommand(large)).toBe(`LC_ALL=C.UTF-8 'git' 'grep' '--untracked' '-cI' '-e' '' '--' 'src/*.ts'`)
     const findings = outputFindings(large, 'src/a.ts:801\nsrc/b.ts:800\nsrc/c:d.ts:1200\n')
     expect(findings.map((a) => [a.arquivo, a.ocorrencias, a.trecho])).toEqual([
       ['src/a.ts', 801, '801 lines (limit 800)'],

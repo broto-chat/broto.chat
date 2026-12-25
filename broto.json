@@ -496,6 +496,7 @@
       "exemplos": {
         "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
         "naoCasa": [
+          "        ·",
           "<h3>{t('settings.appearance.title')}</h3>",
           "useState<Theme>(savedTheme())",
           "const f = (a: number) => a < 3"

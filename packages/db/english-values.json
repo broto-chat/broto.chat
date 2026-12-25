@@ -565,10 +565,33 @@
       }
     },
     "access": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {
         "connection_uses.level": {
           "values": {
+            "ler": "read",
+            "escrever": "write"
+          }
+        },
+        "conversation_scope.access": {
+          "values": {
+            "nenhum": "none",
+            "ler": "read",
+            "escrever": "write"
+          }
+        },
+        "conversation_scope.previous": {
+          "values": {
+            "nenhum": "none",
+            "ler": "read",
+            "escrever": "write"
+          }
+        }
+      },
+      "json": {
+        "agents.access": {
+          "values": {
+            "nenhum": "none",
             "ler": "read",
             "escrever": "write"
           }

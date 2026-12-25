@@ -30,7 +30,7 @@ export function seedTeam() {
       provedor: 'claude-code',
       modelo: 'default',
       esforco: 'high',
-      acessos: { comandos: 'escrever', web: 'ler' },
+      acessos: { comandos: 'write', web: 'read' },
       sempreAprovado: [],
       reserva: { provedor: 'anthropic', modelo: 'claude-sonnet-5-5' },
     },
@@ -47,7 +47,7 @@ export function seedTeam() {
       provedor: 'anthropic',
       modelo: 'claude-opus-5-5',
       esforco: 'high',
-      acessos: { web: 'escrever' },
+      acessos: { web: 'write' },
     },
     t0 - 30 * DAY,
   )
@@ -61,7 +61,7 @@ export function seedTeam() {
       instrucoes: 'Track AI costs and subscriptions. Every Friday, send the weekly summary in #general.',
       provedor: 'ollama',
       modelo: 'qwen2.5',
-      acessos: { web: 'nenhum' },
+      acessos: { web: 'none' },
     },
     t0 - 20 * DAY,
   )
@@ -76,7 +76,7 @@ export function seedTeam() {
         'Test every new screen on mobile and on desktop. Open a task for each problem, with the steps to reproduce.',
       provedor: 'openai',
       modelo: 'gpt-6.1-terra',
-      acessos: { comandos: 'ler' },
+      acessos: { comandos: 'read' },
     },
     t0 - 10 * DAY,
   )

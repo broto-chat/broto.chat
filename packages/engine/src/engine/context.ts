@@ -321,23 +321,23 @@ export abstract class ContextEngine extends BaseEngine {
         : 'You have a computer of your own: a work folder where you can read and write files.',
       agent.maquinaId
         ? oMachineAThatHas(this.db.machine(agent.maquinaId))
-        : agent.acessos.comandos === 'escrever'
+        : agent.acessos.comandos === 'write'
           ? oServerOThatHas()
           : '',
       this.withoutTerminal(agent),
       `In your folder, compartilhada/ is the same for all agents ${agent.maquinaId ? 'of this computer' : 'of the team'}: look there before cloning a repository or downloading something large, and put there what the others will use (repositories, data, tools). Never put passwords, keys, .env or logins there.`,
-      agent.acessos.tarefas === 'escrever'
+      agent.acessos.tarefas === 'write'
         ? 'Work of more than a few steps (investigating, building or fixing a project, reviewing a lot of things): use trabalhar_em_segundo_plano, say in one line what you will do and end your turn; the report arrives in the conversation when it is done.'
         : '',
-      agent.acessos.comandos === 'escrever'
+      agent.acessos.comandos === 'write'
         ? 'Before long work (a board task, background work or a request with several steps), start by restating the goal in your own words, in one sentence. To change code in a repository, prepare your own copy with preparar_copia (a branch and a folder only yours) and remove it with remover_copia after the PR. In a repository with broto.json (the project contract): run verificar_projeto before saying you are done and before opening a PR; the PR only goes out with the contract passing, and you fix the cause instead of working around it. At levels 2 and 3, the PR only merges with the verdict of another agent: whoever did not write the code prepares a copy of the PR branch and runs verificar_pr (the gates again, the behavior proven and the diff checked without trusting the description). If you are asked to verify, do not touch the code and give the verdict with the reason. A correction the person makes that holds forever becomes a rule in broto.json (pattern, files and how to fix), not a memory note. You get an ADR number with reservar_adr, never by guessing. A test that also fails on main is not yours: before investigating a failure, read compartilhada/falhas-conhecidas.md; if it is not there, check once on main and write down the test, the reason and the date. Do not create markdown, comments or notes nobody asked for. Refer to each screen by the name in the function map, if the project has one.'
         : '',
       this.teamIncident(agent, ws),
-      agent.acessos.tarefas === 'escrever'
+      agent.acessos.tarefas === 'write'
         ? "A task that arrived on its own (imported, or coming back to you): before starting, check in #tarefas whether the PM's latest triage gave this work to another colleague or changed the order. If so, stop and say so in one line, instead of doing it in parallel."
         : '',
-      agent.acessos.tarefas === 'ler' || agent.acessos.tarefas === 'escrever'
-        ? `You read the task board with ver_quadro (the list, with owner and state) and ler_tarefa (one by number). Before stating who handles what or that something has an owner, check the board; say what you did not check.${agent.acessos.tarefas === 'escrever' ? ' To change state, owner or priority, or to archive a duplicate task, use mover_tarefa with the reason, instead of asking a person.' : ''}`
+      agent.acessos.tarefas === 'read' || agent.acessos.tarefas === 'write'
+        ? `You read the task board with ver_quadro (the list, with owner and state) and ler_tarefa (one by number). Before stating who handles what or that something has an owner, check the board; say what you did not check.${agent.acessos.tarefas === 'write' ? ' To change state, owner or priority, or to archive a duplicate task, use mover_tarefa with the reason, instead of asking a person.' : ''}`
         : '',
       'In a channel, @Name in your reply calls the colleague: they read and answer right there. To keep the work moving, finish by calling whoever does the next step (the dev, the QA, the PM). If you say you will come back later, schedule it with agendar_retorno; if you do not, broto schedules it for you.',
       'When you produce a document, write the file and use the entregar tool.',
@@ -376,7 +376,7 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected withoutTerminal(agent: Agent) {
-    if (agent.acessos.comandos === 'escrever') return ''
+    if (agent.acessos.comandos === 'write') return ''
     const who = agent.responsavelId ? this.db.person(agent.responsavelId)?.nome : null
     const { t } = coreTranslator(this.timeLanguage(null, agent))
     return `You do not run terminal commands: your "comandos" access is ${agent.acessos.comandos ?? 'none'}. Without it you cannot clone, install, run tests, open a zip or use git and gh. If the work needs that, say exactly this and who grants it: ${who ?? 'whoever looks after you'}, in ${t('menu.agentAccess', { nome: agent.nome })}, setting "Terminal" to "${t('menu.readAndWrite')}". Do not say the tool vanished, do not try it through the browser and, if a colleague has the access, hand the terminal part to them.`
@@ -394,8 +394,8 @@ export abstract class ContextEngine extends BaseEngine {
 
   protected managementOf(agent: Agent, ws: Workspace) {
     const access = effectiveAccess(agent, 'gestao', ws.ajustes.principalId)
-    if (access === 'nenhum') return ''
-    if (access === 'ler')
+    if (access === 'none') return ''
+    if (access === 'read')
       return '\nYou can see the whole team (ver_time, ver_agente, ver_acessos, historico_de_mudancas), but not change anything: for changes, suggest them to the person.'
     return [
       "\nYou are the team's right hand: you see and manage everything, always within what the person who asked can do.",
@@ -409,7 +409,7 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected memoryOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
+    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
     const ms = this.db.memories(agent.id, 'active')
     const rule =
       'When the person asks you to remember something, or corrects you in a way that holds forever, use the memorizar tool.'
@@ -422,7 +422,7 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected timeMemory(agent: Agent, request: string) {
-    if ((agent.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
+    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
     const texts = this.db.memories(agent.id, 'active').map((m) => m.texto)
     const { fora } = memoryIndex(texts)
     if (!fora) return ''
@@ -436,7 +436,7 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected skillsOf(agent: Agent) {
-    if ((agent.acessos.memoria ?? 'nenhum') === 'nenhum') return ''
+    if ((agent.acessos.memoria ?? 'none') === 'none') return ''
     const hs = this.db
       .skills(agent.workspaceId)
       .filter((h) => !h.agenteId || h.agenteId === agent.id)
@@ -448,8 +448,8 @@ export abstract class ContextEngine extends BaseEngine {
   }
 
   protected brainOf(agent: Agent) {
-    const access = agent.acessos.wiki ?? 'nenhum'
-    if (access === 'nenhum') return ''
+    const access = agent.acessos.wiki ?? 'none'
+    if (access === 'none') return ''
     const ws = this.db.workspace(agent.workspaceId)
     if (!ws) return ''
     const r = ws.ajustes.cerebro
@@ -477,7 +477,7 @@ export abstract class ContextEngine extends BaseEngine {
       .filter((n) => n.fixada)
       .slice(0, 5)
       .map((n) => `- ${n.slug}: ${n.titulo}${n.resumo ? ` (${n.resumo})` : ''}`)
-    const write = access === 'escrever'
+    const write = access === 'write'
     const writingTypes = r.tipos.filter((t) => t.escrita !== 'pessoas').map((t) => t.id)
     const protocol = [
       r.lerAntes

@@ -40,7 +40,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'buscar_na_conversa',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'conhecimento',
     descricao:
       'Searches this conversation for old messages containing the given words: what someone said, decided or asked before.',
@@ -64,7 +64,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'chamar_agente',
     grupo: 'conversas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Asks another team agent to do work. By default you wait for their answer and carry on from here with it. ' +
@@ -109,7 +109,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'falar',
     grupo: 'conversas',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Sends a message in a team channel (para: "#name") or to a person (para: their name), outside this conversation. ' +
@@ -217,7 +217,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'avisar_agora',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Before a job that will take more than a minute (research, browser, several files, long commands), ' +
@@ -253,7 +253,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'perguntar',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',
     descricao:
@@ -278,7 +278,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'reagir',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       `Reacts with an emoji to a message in the conversation (${REACTION_EMOJIS.join(' ')}). Without a message, reacts to the ` +
@@ -320,7 +320,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'abrir_enquete',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Opens a poll in your answer when a group needs to decide together (date, option, priority). Each ' +
@@ -366,7 +366,7 @@ export const conversationsTools: Tool[] = [
   {
     nome: 'oferecer_escolhas',
     grupo: 'conversas',
-    nivel: 'ler',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'When your answer ends by asking the person to choose between clear options, put the options in a card ' +

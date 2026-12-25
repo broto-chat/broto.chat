@@ -1,9 +1,14 @@
-import { describeError } from '@broto/types'
+import { describeError, type Invite } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
+
+export function requireInvitedEmail(invite: Invite, email: string) {
+  if (invite.email.toLowerCase() !== email.trim().toLowerCase())
+    throw new RequestError(403, 'This invitation is for another email. Sign in with the invited email.')
+}
 
 export function invitesRoutes({
   app,
@@ -25,6 +30,8 @@ export function invitesRoutes({
 
   app.post('/api/invite/:token/accept', (c) => {
     const p = eu(c)
+    const open = db.inviteByToken(c.req.param('token'))
+    if (open) requireInvitedEmail(open, p.email)
     const cv = db.acceptInvite(c.req.param('token'), p.id)
     if (!cv) throw new RequestError(404, 'This invitation has already been used or was canceled.')
     db.register({

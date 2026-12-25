@@ -40,7 +40,7 @@ const call = (name: string, args: Record<string, unknown>) => (): ResponseRecord
   uso: { entrada: 1, saida: 1 },
 })
 
-function scene(provider: Provider, accesses: Record<string, 'nenhum' | 'ler' | 'escrever'> = {}) {
+function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'write'> = {}) {
   const dataDir = temporaryFolder('broto-naotravam-')
   folders.push(dataDir)
   const db = new Db()
@@ -63,7 +63,7 @@ function scene(provider: Provider, accesses: Record<string, 'nenhum' | 'ler' | '
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever', tarefas: 'escrever', memoria: 'escrever', ...accesses },
+    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write', ...accesses },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -380,7 +380,7 @@ describe('the agent knows what it has and what is missing', () => {
     'without commands, names the menus of the %s screen and who grants the access',
     async (language, menu, level, problems) => {
       const provider = script([speech('ok')])
-      const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'nenhum' })
+      const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'none' })
       db.updatePerson(agente.responsavelId as string, { idioma: language })
       motor.enqueue(
         db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
@@ -472,7 +472,7 @@ describe('team created through the conversation', () => {
     const w = db.createWorkspace('MASP', owner.id)
     const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
     const author = { tipo: 'person' as const, id: owner.id, emNomeDe: owner.id }
-    const create = (name: string, fn: string, accesses?: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
+    const create = (name: string, fn: string, accesses?: Record<string, 'none' | 'read' | 'write'>) =>
       applyItem(
         db,
         ws,
@@ -486,24 +486,24 @@ describe('team created through the conversation', () => {
     create('Nina', 'Dev full stack: implementa as tarefas')
     create('Lia', 'QA: testa e aprova')
     create('Max', 'PM: refina e distribui entre os devs')
-    create('Tutu', 'Dev', { comandos: 'nenhum' })
-    expect(db.agentByName(w.id, 'Nina')?.acessos.comandos).toBe('escrever')
-    expect(db.agentByName(w.id, 'Lia')?.acessos.comandos).toBe('escrever')
-    expect(db.agentByName(w.id, 'Max')?.acessos.comandos).toBe('nenhum')
-    expect(db.agentByName(w.id, 'Tutu')?.acessos.comandos).toBe('nenhum')
+    create('Tutu', 'Dev', { comandos: 'none' })
+    expect(db.agentByName(w.id, 'Nina')?.acessos.comandos).toBe('write')
+    expect(db.agentByName(w.id, 'Lia')?.acessos.comandos).toBe('write')
+    expect(db.agentByName(w.id, 'Max')?.acessos.comandos).toBe('none')
+    expect(db.agentByName(w.id, 'Tutu')?.acessos.comandos).toBe('none')
   })
 
   test('changing access returns what ended up in force, read from the database', async () => {
     const provider = script([
       call('alterar_agente', {
         agente: 'Rui',
-        mudancas: { acessos: { comandos: 'escrever' } },
+        mudancas: { acessos: { comandos: 'write' } },
         motivo: 'para testar',
       }),
       speech('pronto'),
     ])
     const { db, p, w, motor, agente, conversa } = scene(provider)
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, gestao: 'escrever', comandos: 'nenhum' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, gestao: 'write', comandos: 'none' } })
     motor.enqueue(
       db.createRun({
         workspaceId: w.id,
@@ -519,7 +519,7 @@ describe('team created through the conversation', () => {
       motor.decide(app.id, 'approved', p.id)
       await motor.idle()
     }
-    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos escrever')
-    expect(db.agent(agente.id)?.acessos.comandos).toBe('escrever')
+    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos write')
+    expect(db.agent(agente.id)?.acessos.comandos).toBe('write')
   })
 })

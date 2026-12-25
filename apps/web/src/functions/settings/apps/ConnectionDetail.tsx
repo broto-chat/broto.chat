@@ -194,7 +194,7 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
               </span>
               <Segmented<Access>
                 rotulo={t('settings.apps.detail.accessOf', { agente: a.nome, app: c.nome })}
-                valor={a.acessos[hubKeyOf(c)] ?? 'nenhum'}
+                valor={a.acessos[hubKeyOf(c)] ?? 'none'}
                 opcoes={ACCESS_OPTIONS.map((o) => ({ valor: o.valor, texto: t(o.chave) }))}
                 muda={(v) =>
                   void api

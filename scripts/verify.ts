@@ -14,6 +14,7 @@ import {
   proofCommand,
   proofFailures,
   type Ratchet,
+  RULE_LOCALE,
   ratchetTotal,
   ruleArgv,
   ruleReport,
@@ -37,7 +38,12 @@ export function readContract(root: string): ProjectContract {
 export function runRules(root: string, contract: ProjectContract): ContractFinding[] {
   const findings: ContractFinding[] = []
   for (const r of contract.regras) {
-    const p = Bun.spawnSync(ruleArgv(r), { cwd: root, stdout: 'pipe', stderr: 'pipe' })
+    const p = Bun.spawnSync(ruleArgv(r), {
+      cwd: root,
+      env: { ...process.env, LC_ALL: RULE_LOCALE },
+      stdout: 'pipe',
+      stderr: 'pipe',
+    })
     const gitGrepFoundNothing = p.exitCode === 1
     if (p.exitCode !== 0 && !gitGrepFoundNothing)
       throw new Error(`regra ${r.id}: ${p.stderr.toString().trim()}`)

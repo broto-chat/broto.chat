@@ -39,7 +39,7 @@ function prepare(replies: Partial<ResponseRecord>[]) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { tarefas: 'escrever' },
+    acessos: { tarefas: 'write' },
     responsavelId: person.id,
   })
   const conversation = engine.direct(ws.id, person.id, agent)

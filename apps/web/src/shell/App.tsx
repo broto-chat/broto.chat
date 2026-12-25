@@ -2,14 +2,17 @@ import { useState } from 'react'
 import { api } from '../client/api'
 import { go, matches, usePath } from '../client/route'
 import { change, useAppState } from '../client/store'
+import { exitFromAccount } from '../common/exit'
 import { useT } from '../common/i18n'
 import { renewNotices } from '../common/noticeSession'
 import { useLoad } from '../hooks/load'
 import { useRouteWorkspace } from '../hooks/workspace'
 import { AgentHat } from '../primitives/Broto'
+import { Button } from '../primitives/base'
 import { Hints } from '../primitives/Hints'
 import { Notices } from '../primitives/Notices'
 import { ConnectionError } from './ConnectionError'
+import { OtherEmailInvite } from './OtherEmailInvite'
 import { PairPhone } from './PairPhone'
 import { ResetPassword } from './ResetPassword'
 import { inviteSearch, openInvite, type RouteInvite } from './routeInvite'
@@ -107,6 +110,15 @@ function Content() {
       </main>
     ) : (
       <SignIn primeiroAcesso={Boolean(account.primeiroAcesso)} convite={openInvite(invite)} />
+    )
+  const invited = token ? openInvite(invite) : undefined
+  if (invited && invited.email !== account.pessoa.email)
+    return (
+      <OtherEmailInvite
+        email={invited.email}
+        onSignOut={() => exitFromAccount(personId, `/convite/${token}`)}
+        onHome={() => go('/', true)}
+      />
     )
   if (!panel)
     return (

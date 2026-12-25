@@ -75,6 +75,7 @@ export const MIGRATED_GROUPS = [
   'conversations',
   'roles',
   'models',
+  'access',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -157,4 +158,5 @@ export const RECENT_MIGRATIONS = [
   RUN_DONE_MIGRATION,
   ADDRESS_OWNER_MIGRATION,
   PUSH_SESSION_MIGRATION,
+  valueMigration('access', 'ida'),
 ]

@@ -57,7 +57,7 @@ export const withoutFinish = (c: Connection) =>
 export const quebrada = (c: Connection) => c.estado === 'error' && c.ferramentas.length > 0
 
 const withAccess = (agents: Agent[], c: Connection) =>
-  agents.filter((a) => (a.acessos[hubKeyOf(c)] ?? 'nenhum') !== 'nenhum')
+  agents.filter((a) => (a.acessos[hubKeyOf(c)] ?? 'none') !== 'none')
 
 export const whereRun = (c: Connection) => {
   if (c.transporte === 'stdio') return tg('settings.apps.onYourComputer')
@@ -387,9 +387,9 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
 }
 
 export const ACCESS_OPTIONS: { valor: Access; chave: Key }[] = [
-  { valor: 'nenhum', chave: 'settings.apps.access.none' },
-  { valor: 'ler', chave: 'settings.apps.access.read' },
-  { valor: 'escrever', chave: 'settings.apps.access.write' },
+  { valor: 'none', chave: 'settings.apps.access.none' },
+  { valor: 'read', chave: 'settings.apps.access.read' },
+  { valor: 'write', chave: 'settings.apps.access.write' },
 ]
 
 function AgentAccess() {
@@ -443,7 +443,7 @@ function AgentAccess() {
                   </span>
                 </th>
                 {connections.map((c) => {
-                  const v = a.acessos[hubKeyOf(c)] ?? 'nenhum'
+                  const v = a.acessos[hubKeyOf(c)] ?? 'none'
                   return (
                     <td key={c.id} className={`acesso-${v}`}>
                       <Choice<Access>

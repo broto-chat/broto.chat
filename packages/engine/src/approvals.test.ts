@@ -59,7 +59,7 @@ function scene(commands: string[]) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'escrever' },
+    acessos: { comandos: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -221,7 +221,7 @@ describe('aprovar o resto deste trabalho', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { comandos: 'escrever' },
+      acessos: { comandos: 'write' },
       responsavelId: p.id,
     })
     const conversation = engine.direct(w.id, p.id, agent)

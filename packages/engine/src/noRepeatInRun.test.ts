@@ -43,7 +43,7 @@ async function run(calls: Call[]) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'escrever', tarefas: 'escrever', gestao: 'escrever' },
+      acessos: { conversas: 'write', tarefas: 'write', gestao: 'write' },
       responsavelId: person.id,
     })
   const teo = fresh('Teo')

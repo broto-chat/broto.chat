@@ -73,7 +73,7 @@ function prepare(calls: Call[], machineName = 'Relatório 07-12.xlsx') {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'escrever', computador: 'escrever' },
+    acessos: { conversas: 'write', computador: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, teo)

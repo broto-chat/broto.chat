@@ -115,7 +115,7 @@ export const agentSchema = z.object({
   provedor: z.enum(PROVIDER_IDS).default('demo'),
   modelo: z.string().trim().min(1).max(120).default('demo'),
   esforco: listAcceptingOld('agents.effort', ['low', 'medium', 'high']).default('medium'),
-  acessos: z.record(z.string(), z.enum(['nenhum', 'ler', 'escrever'])).optional(),
+  acessos: z.record(z.string(), listAcceptingOld('agents.access', ['none', 'read', 'write'])).optional(),
   reserva: z
     .object({
       provedor: z.enum(PROVIDER_IDS),

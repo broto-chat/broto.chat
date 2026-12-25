@@ -26,7 +26,7 @@ function scene() {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { tarefas: 'escrever' },
+    acessos: { tarefas: 'write' },
     responsavelId: p.id,
   })
   const conversation = db.createConversation(w.id, 'direct', '', [])

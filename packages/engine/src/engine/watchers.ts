@@ -120,8 +120,8 @@ export abstract class WatcherEngine extends PreparationEngine {
   protected async checkPage(v: Watcher) {
     const target = v.alvo as unknown as PageTarget
     const agent = this.db.agent(v.agenteId)
-    const web = agent?.acessos.web ?? 'nenhum'
-    if (!agent || agent.arquivado || web === 'nenhum') {
+    const web = agent?.acessos.web ?? 'none'
+    if (!agent || agent.arquivado || web === 'none') {
       this.db.updateWatcher(v.id, { estado: 'canceled' })
       return
     }

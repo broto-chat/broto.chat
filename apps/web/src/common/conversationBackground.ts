@@ -36,6 +36,13 @@ export function readPreferences(raw: string | null): BackgroundPreferences {
 export const backgroundOf = (p: BackgroundPreferences, conversationId: string): Backdrop =>
   p.conversas[conversationId] ?? p.todas
 
+export const backgroundShown = (
+  p: BackgroundPreferences,
+  conversationId: string,
+  fresh: boolean,
+): Backdrop =>
+  fresh && !hasOwn(p, conversationId) && p.todas === 'nenhum' ? 'brotos' : backgroundOf(p, conversationId)
+
 export function changeBackground(
   p: BackgroundPreferences,
   scope: 'todas' | 'esta',

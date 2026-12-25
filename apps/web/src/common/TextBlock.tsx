@@ -143,6 +143,41 @@ export function Texto({
   return <div className="texto">{blocks}</div>
 }
 
+export interface TextPiece {
+  kind: 'prose' | 'block'
+  text: string
+}
+
+export function textPieces(text: string): TextPiece[] {
+  const lines = text.replace(/\r/g, '').split('\n')
+  const pieces: TextPiece[] = []
+  let prose: string[] = []
+  const closeProse = () => {
+    const joined = prose.join('\n').trim()
+    if (joined) pieces.push({ kind: 'prose', text: joined })
+    prose = []
+  }
+  let i = 0
+  while (i < lines.length) {
+    const from = i
+    if ((lines[i] as string).startsWith('```')) {
+      i++
+      while (i < lines.length && !(lines[i] as string).startsWith('```')) i++
+      i++
+    } else if (isTable(lines, i)) {
+      i += 2
+      while (i < lines.length && /^\s*\|/.test(lines[i] as string)) i++
+    } else {
+      prose.push(lines[i++] as string)
+      continue
+    }
+    closeProse()
+    pieces.push({ kind: 'block', text: lines.slice(from, i).join('\n') })
+  }
+  closeProse()
+  return pieces
+}
+
 function isTable(lines: string[], i: number) {
   const a = lines[i]
   const b = lines[i + 1]

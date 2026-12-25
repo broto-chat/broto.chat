@@ -362,7 +362,7 @@ export function LateralList({
             <span>{p.rotulo}</span>
             {p.pede ? (
               <span className="lat-contador" title={plural('shell.rail.waitingCount', p.pede)}>
-                {p.pede > 99 ? '99+' : p.pede}
+                <span key={p.pede}>{p.pede > 99 ? '99+' : p.pede}</span>
               </span>
             ) : p.vivo ? (
               <span className="lat-ponto trabalhando" />

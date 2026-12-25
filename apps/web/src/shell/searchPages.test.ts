@@ -28,6 +28,15 @@ describe('screen search', () => {
     expect(['Agentes', 'Tarefas', 'Arquivos'].map(route)).toEqual(['/equipe', '/trabalho', '/biblioteca'])
   })
 
+  test('the previous name of Ajustes still finds it', () => {
+    const t = languages['pt-BR']
+    for (const typed of ['Configurações', 'configuracoes']) {
+      const found = matchPages(SEARCH_PAGES, typed, t)
+      expect([typed, found.pages[0]?.route, found.direct]).toEqual([typed, '/ajustes', true])
+    }
+    expect(matchPages(SEARCH_PAGES, 'Settings', languages.en).pages[0]?.route).toBe('/ajustes')
+  })
+
   test('accents are optional and part of a word does not jump ahead', () => {
     const t = languages['pt-BR']
     expect(matchPages(SEARCH_PAGES, 'reunioes', t).pages[0]?.route).toBe('/reunioes')

@@ -164,6 +164,7 @@ export const shell = {
   'shell.search.alias.work': 'tasks',
   'shell.search.alias.team': 'agents',
   'shell.search.alias.library': 'files',
+  'shell.search.alias.settings': 'settings',
   'shell.search.page.routines': 'Routines',
   'shell.search.page.skills': 'Skills',
   'shell.search.page.brain': 'Team brain',

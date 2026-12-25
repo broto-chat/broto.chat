@@ -110,10 +110,10 @@ export function networkException(entry: string): string | null {
 }
 
 export function pastedException(text: string): string | null {
-  const address = text
+  const [address = ''] = text
     .trim()
     .replace(/^https?:\/\//i, '')
-    .replace(/[/?#].*$/, '')
+    .split(/[/?#]/, 1)
   return /:\/\/|^[a-z][a-z0-9+.-]*:$/i.test(address) ? null : networkException(address)
 }
 

@@ -1,5 +1,5 @@
 import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/types'
-import { translate } from '@broto/types'
+import { noticeKey, translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { type Account, api, type Inbox, type Panel } from './api'
 import { drafts } from './deviceDraft'
@@ -151,7 +151,9 @@ function browserNotice(a: Notice) {
   }
   if (!title) return
   try {
-    const n = new Notification(title, { body: body, tag: title })
+    const key = noticeKey(a)
+    const options = { body: body, tag: key ?? title, renotify: key !== undefined }
+    const n = new Notification(title, options)
     n.onclick = () => {
       window.focus()
       n.close()

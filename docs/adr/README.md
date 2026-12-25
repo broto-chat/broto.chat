@@ -227,3 +227,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0225](0225-audit-summaries-are-translated-on-read.md) | Audit summaries stay stored in English and are translated when a screen reads them; export and webhook keep English (accepted) |
 | [0226](0226-server-owner-is-recorded.md) | The server owner is recorded in the database at the first account and does not follow team membership (accepted) |
 | [0228](0228-teaching-a-managing-agent-needs-team-settings.md) | Teaching an agent with management access needs the team settings (accepted) |
+| [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |

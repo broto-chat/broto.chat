@@ -100,7 +100,7 @@ export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: Team
         atorTipo: 'system',
         atorId: null,
         resumo: 'Turned on the machine Este servidor for the agents',
-        dados: { maquinaId: fresh.id, tipo: 'servidor' },
+        dados: { maquinaId: fresh.id, tipo: 'server' },
       })
       avisa(wsId, { tipo: 'maquina', maquina: fresh })
       m = fresh

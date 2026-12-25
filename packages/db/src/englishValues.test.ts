@@ -1,12 +1,12 @@
 import { Database } from 'bun:sqlite'
 import { expect, setDefaultTimeout, test } from 'bun:test'
-import { RENAMED_VALUES } from '@broto/types'
+import { EVENT_DATA_VALUES, RENAMED_VALUES } from '@broto/types'
 import mapa from '../english-values.json'
 import { Db } from './index'
 import { MIGRATIONS } from './migrations'
 import { ENGLISH_NAME_MIGRATION } from './nameMigration'
 import { MIGRATED_GROUPS } from './recentMigrations'
-import { columnValues, VALUE_GROUPS, valueMigration } from './valueMigration'
+import { columnValues, fieldValues, VALUE_GROUPS, valueMigration } from './valueMigration'
 
 setDefaultTimeout(30_000)
 
@@ -98,14 +98,25 @@ test('every mapped column is a real text column and the map is a bijection', () 
 
 test('the runtime table of renamed values equals the migrated groups of the map', () => {
   const ofMap: Record<string, Record<string, string>> = {}
-  for (const g of MIGRATED_GROUPS)
-    for (const [key, column] of Object.entries({
-      ...VALUE_GROUPS[g]?.columns,
-      ...VALUE_GROUPS[g]?.json,
-    }))
+  for (const g of MIGRATED_GROUPS) {
+    const group = VALUE_GROUPS[g]
+    for (const [key, column] of Object.entries({ ...group?.columns, ...group?.json }))
       ofMap[key] = column.values
+    Object.assign(ofMap, group?.values)
+  }
   expect(RENAMED_VALUES).toEqual(ofMap as typeof RENAMED_VALUES)
   expect(mapa.groups).toBe(VALUE_GROUPS as typeof mapa.groups)
+})
+
+test('the stored data paths of events in the runtime equal the ones the migration rewrites', () => {
+  const ofMap = (VALUE_GROUPS.data?.paths ?? []).filter((p) => p.table === 'events')
+  expect(JSON.stringify(EVENT_DATA_VALUES.map((r) => ({ table: 'events', ...r })))).toBe(
+    JSON.stringify(ofMap),
+  )
+  for (const p of VALUE_GROUPS.data?.paths ?? [])
+    expect(JSON.stringify(fieldValues(p.field)), p.field).toBe(
+      JSON.stringify((RENAMED_VALUES as Record<string, unknown>)[p.field]),
+    )
 })
 
 test('the up migration rewrites stored values and the defaults, and the down migration restores both', () => {
@@ -306,4 +317,91 @@ test('the access levels of uses, conversation scopes and the agent JSON go up an
   set('not json')
   sql.exec(valueMigration('access', 'ida'))
   expect(read().agent).toEqual({ access: 'not json' })
+})
+
+test('the data of events and changes go up and come back, and what is not an old value stays', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  const event = (id: string, type: string, data: string) =>
+    sql
+      .query(
+        "INSERT INTO events (id, workspace_id, type, actor_type, summary, data, created_at) VALUES (?, 'w1', ?, 'pessoa', 's', ?, 1)",
+      )
+      .run(id, type, data)
+  event('e1', 'aprovacao.aprovada', '{"metodo":"segurar","onde":"caixa","irreversivel":true}')
+  event('e2', 'aprovacao.ignorada', '{"estado":"aprovada","tentou":"recusada","metodo":"toque","onde":null}')
+  event('e3', 'conversa.escopo.reduzido', '{"grupo":"web","de":"escrever","para":"nenhum"}')
+  event('e4', 'comando.executado', '{"onde":"maquina","codigo":0}')
+  event(
+    'e5',
+    'agente.alterado',
+    '{"antes":{"esforco":"alto","acessos":{"web":"ler","cofre":"nenhum"}},"depois":{"esforco":"baixo"}}',
+  )
+  event('e6', 'maquina.criada', '{"tipo":"servidor"}')
+  event('e7', 'pessoa.entrou', '{"onde":"maquina"}')
+  event('e8', 'aprovacao.aprovada', 'not json')
+  const change = (id: string, target: string, before: string | null, after: string) =>
+    sql
+      .query(
+        "INSERT INTO changes (id, workspace_id, target_type, target_id, action, before_data, after_data, author_type, created_at) VALUES (?, 'w1', ?, 't', 'alterar', ?, ?, 'pessoa', 1)",
+      )
+      .run(id, target, before, after)
+  change(
+    'h1',
+    'agente',
+    '{"esforco":"medio","acessos":{"web":"escrever"}}',
+    '{"esforco":"alto","modelo":"padrão"}',
+  )
+  change('h2', 'pessoa', null, '{"cargo":"dono"}')
+  change('h3', 'rotina', '{"quando":"uma vez"}', '{"quando":"0 9 * * *"}')
+  const read = () => ({
+    events: sql.query('SELECT id, data FROM events ORDER BY id').all(),
+    changes: sql.query('SELECT id, before_data, after_data FROM changes ORDER BY id').all(),
+  })
+  const before = read()
+  for (const m of ida()) sql.exec(m)
+  const after = read()
+  expect(after.events).toEqual([
+    { id: 'e1', data: '{"metodo":"hold","onde":"inbox","irreversivel":true}' },
+    { id: 'e2', data: '{"estado":"approved","tentou":"declined","metodo":"tap","onde":null}' },
+    { id: 'e3', data: '{"grupo":"web","de":"write","para":"none"}' },
+    { id: 'e4', data: '{"onde":"machine","codigo":0}' },
+    {
+      id: 'e5',
+      data: '{"antes":{"esforco":"high","acessos":{"web":"read","cofre":"none"}},"depois":{"esforco":"low"}}',
+    },
+    { id: 'e6', data: '{"tipo":"server"}' },
+    { id: 'e7', data: '{"onde":"maquina"}' },
+    { id: 'e8', data: 'not json' },
+  ])
+  expect(after.changes).toEqual([
+    {
+      id: 'h1',
+      before_data: '{"esforco":"medium","acessos":{"web":"write"}}',
+      after_data: '{"esforco":"high","modelo":"default"}',
+    },
+    { id: 'h2', before_data: null, after_data: '{"cargo":"owner"}' },
+    { id: 'h3', before_data: '{"quando":"once"}', after_data: '{"quando":"0 9 * * *"}' },
+  ])
+  for (const m of rollback()) sql.exec(m)
+  expect(read()).toEqual(before)
+})
+
+test('an event written with the old words is read in English', () => {
+  const db = new Db()
+  const owner = db.createPerson('rita@a.com', 'Rita', 'x')
+  const w = db.createWorkspace('Time', owner.id)
+  const e = db.register({
+    workspaceId: w.id,
+    tipo: 'aprovacao.aprovada',
+    atorTipo: 'person',
+    atorId: owner.id,
+    resumo: 's',
+    dados: {},
+  })
+  db.sql
+    .query('UPDATE events SET data = ? WHERE id = ?')
+    .run('{"metodo":"segurar","onde":"celular","irreversivel":false}', e.id)
+  const read = db.events(w.id, 10, { tipo: 'aprovacao.' })[0]
+  expect(read?.dados).toEqual({ metodo: 'hold', onde: 'phone', irreversivel: false })
 })

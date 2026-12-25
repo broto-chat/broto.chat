@@ -80,6 +80,7 @@ export const errors: Record<string, string> = {
   'You already have {max} scheduled messages. Cancel one first.':
     'Você já tem {max} mensagens agendadas. Cancele alguma antes.',
   'Scheduled message not found.': 'Mensagem agendada não encontrada.',
+  'Only a canceled message can be restored.': 'Só dá para restaurar uma mensagem cancelada.',
   'That message has already been sent or canceled.': 'Essa mensagem já saiu ou já foi cancelada.',
   'Only a message that was not sent can be retried.': 'Só dá para tentar de novo a que não saiu.',
   'The channel was archived.': 'O canal foi arquivado.',

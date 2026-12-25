@@ -282,6 +282,18 @@ export function messagesRoutes({
     return c.json(withConversation(fresh))
   })
 
+  w.post('/scheduled/:id/restore', (c) => {
+    const ws = c.get('workspace')
+    const a = db.scheduled(c.req.param('id'))
+    if (!a || a.workspaceId !== ws.id || a.pessoaId !== c.get('pessoa').id)
+      throw new RequestError(404, 'Scheduled message not found.')
+    if (!db.changeScheduled(a.id, 'canceled', { estado: a.motivo ? 'failed' : 'scheduled' }))
+      throw new RequestError(409, 'Only a canceled message can be restored.')
+    const fresh = db.scheduled(a.id) as ScheduledMessage
+    avisa(ws.id, { tipo: 'agendada', agendada: fresh })
+    return c.json(withConversation(fresh))
+  })
+
   w.post('/scheduled/:id/retry', (c) => {
     const ws = c.get('workspace')
     const a = db.scheduled(c.req.param('id'))

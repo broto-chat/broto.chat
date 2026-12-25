@@ -115,6 +115,7 @@ export const apiConversations = {
     }),
   agendadas: (ws: string) => pede<Scheduled[]>('GET', w(ws, '/scheduled')),
   cancelaAgendada: (ws: string, id: string) => pede<Scheduled>('DELETE', w(ws, `/scheduled/${id}`)),
+  restauraAgendada: (ws: string, id: string) => pede<Scheduled>('POST', w(ws, `/scheduled/${id}/restore`)),
   tentaAgendadaDeNovo: (ws: string, id: string) => pede<Scheduled>('POST', w(ws, `/scheduled/${id}/retry`)),
   vota: (ws: string, messageId: string, options: number[]) =>
     pede<Message>('POST', w(ws, `/messages/${messageId}/vote`), { opcoes: options }),

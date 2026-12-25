@@ -1,10 +1,10 @@
 {
-  "sistema": 7405,
+  "sistema": 7404,
   "ferramentas": {
-    "arquivos": 3760,
     "cofre": 1839,
     "comandos": 9847,
     "conversas": 5908,
+    "files": 3721,
     "gestao": 11631,
     "memoria": 1607,
     "tarefas": 8522,
@@ -12,6 +12,6 @@
     "wiki": 1948,
     "zeladoria": 413
   },
-  "totalFerramentas": 47082,
+  "totalFerramentas": 47043,
   "quantasFerramentas": 77
 }

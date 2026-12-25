@@ -208,7 +208,7 @@ describe('engine: every outside result goes in the envelope', () => {
   test('tools that bring outside content declare the origin', () => {
     const ofOutside = TOOLS.filter((f) => f.deFora).map((f) => f.nome)
     for (const name of [
-      'ler_arquivo',
+      'read_file',
       'rodar_comando',
       'abrir_pagina',
       'chamar_api',
@@ -219,7 +219,7 @@ describe('engine: every outside result goes in the envelope', () => {
     ])
       expect(ofOutside).toContain(name)
     // o que é do próprio broto não vai embrulhado
-    for (const name of ['listar_arquivos', 'criar_tarefa', 'memorizar']) expect(ofOutside).not.toContain(name)
+    for (const name of ['list_files', 'criar_tarefa', 'memorizar']) expect(ofOutside).not.toContain(name)
   })
 
   test('a malicious file reaches the model clean and wrapped; the system says it is data', async () => {
@@ -238,7 +238,7 @@ describe('engine: every outside result goes in the envelope', () => {
         if (n === 1)
           return {
             texto: '',
-            chamadas: [{ id: 'c1', nome: 'ler_arquivo', argumentos: { caminho: 'nota.txt' } }],
+            chamadas: [{ id: 'c1', nome: 'read_file', argumentos: { caminho: 'nota.txt' } }],
             uso: { entrada: 0, saida: 0 },
           }
         const last = pd.turnos.at(-1)
@@ -262,7 +262,7 @@ describe('engine: every outside result goes in the envelope', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { arquivos: 'read' },
+      acessos: { files: 'read' },
       responsavelId: p.id,
     })
     const folder = agentFolder(dataDir, agent.id)

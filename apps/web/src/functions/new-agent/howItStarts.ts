@@ -2,7 +2,7 @@ import type { Access } from '@broto/types'
 import { type Key, t } from '../../common/i18n'
 
 const PHRASES: Record<string, { read?: Key; write: Key }> = {
-  arquivos: { read: 'newAgent.can.files.read', write: 'newAgent.can.files.write' },
+  files: { read: 'newAgent.can.files.read', write: 'newAgent.can.files.write' },
   comandos: { read: 'newAgent.can.commands.read', write: 'newAgent.can.commands.write' },
   web: { read: 'newAgent.can.web.read', write: 'newAgent.can.web.write' },
   tarefas: { read: 'newAgent.can.tasks.read', write: 'newAgent.can.tasks.write' },

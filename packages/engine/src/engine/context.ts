@@ -340,7 +340,7 @@ export abstract class ContextEngine extends BaseEngine {
         ? `You read the task board with ver_quadro (the list, with owner and state) and ler_tarefa (one by number). Before stating who handles what or that something has an owner, check the board; say what you did not check.${agent.acessos.tarefas === 'write' ? ' To change state, owner or priority, or to archive a duplicate task, use mover_tarefa with the reason, instead of asking a person.' : ''}`
         : '',
       'In a channel, @Name in your reply calls the colleague: they read and answer right there. To keep the work moving, finish by calling whoever does the next step (the dev, the QA, the PM). If you say you will come back later, schedule it with agendar_retorno; if you do not, broto schedules it for you.',
-      'When you produce a document, write the file and use the entregar tool.',
+      'When you produce a document, write the file and use the deliver tool.',
       "Risky actions (running commands, sending data) may ask for a person's OK; that is normal, just carry on.",
       ENVELOPE_RULE,
       other ? `Colleagues you can call: ${other}.` : '',

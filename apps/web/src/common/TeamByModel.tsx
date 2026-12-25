@@ -341,7 +341,7 @@ function Person({
   const roleName = papel ? t(papel) : x.funcao
   const access =
     x.acessos?.comandos === 'write'
-      ? x.acessos.arquivos === 'write'
+      ? x.acessos.files === 'write'
         ? t('team.template.access.commandsFiles')
         : t('team.template.access.commands')
       : null

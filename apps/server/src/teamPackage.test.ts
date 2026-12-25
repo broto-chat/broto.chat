@@ -324,7 +324,7 @@ describe('bringing a team from another manager', () => {
     })
     expect(r.status).toBe(200)
     const reviewer = database.agentByName(ws, 'Revisor')
-    expect(reviewer?.acessos).toMatchObject({ comandos: 'none', arquivos: 'read', web: 'none' })
+    expect(reviewer?.acessos).toMatchObject({ comandos: 'none', files: 'read', web: 'none' })
     expect(reviewer?.acessos.gestao).not.toBe('write')
     expect(reviewer?.modelo).toBe('opus')
   })

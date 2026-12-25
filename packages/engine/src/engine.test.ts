@@ -1096,7 +1096,7 @@ describe('resilience', () => {
         if (n === 1)
           return {
             texto: '',
-            chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }],
+            chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }],
             uso: { entrada: 0, saida: 0 },
           }
         const last = p.turnos.at(-1)
@@ -1119,7 +1119,7 @@ describe('resilience', () => {
       passos: [{ texto: 'Listar arquivos', estado: 'rodando', em: Date.now() }],
       historico: [
         { papel: 'usuario', texto: 'Pedido: x' },
-        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }] },
+        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }] },
       ],
     })
     n = 1

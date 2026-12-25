@@ -407,10 +407,7 @@ describe('apps (MCP)', () => {
 
   test('"always allow" for an app tool only holds with the same fingerprint', () => {
     const kit = [{ nome: 'issues__apagar', impressao: 'aaa' }] as never
-    expect(validAlways(['issues__apagar@aaa', 'listar_arquivos'], kit)).toEqual([
-      'issues__apagar',
-      'listar_arquivos',
-    ])
+    expect(validAlways(['issues__apagar@aaa', 'list_files'], kit)).toEqual(['issues__apagar', 'list_files'])
     expect(validAlways(['issues__apagar@bbb'], kit)).toEqual([])
     expect(validAlways(['issues__apagar'], kit)).toEqual([])
   })

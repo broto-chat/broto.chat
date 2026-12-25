@@ -14,7 +14,7 @@ import { Save, useSave } from './common'
 const CATEGORY: Record<string, ActionCategory> = {
   comandos: 'comandos',
   web: 'internet',
-  arquivos: 'arquivos',
+  files: 'arquivos',
   tarefas: 'tarefas',
   memoria: 'conhecimento',
   wiki: 'conhecimento',
@@ -25,7 +25,7 @@ const CATEGORY: Record<string, ActionCategory> = {
 }
 
 const ICON: Record<string, string> = {
-  arquivos: 'pasta',
+  files: 'pasta',
   comandos: 'terminal',
   web: 'globo',
   computador: 'computador',

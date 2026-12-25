@@ -135,8 +135,7 @@ function validAccesses(ctx: Context, item: ManagementItem, targetId: string | nu
   if (item.tipo !== 'criar_agente' && item.tipo !== 'alterar_agente') return ''
   const a = targetId ? ctx.db.agent(targetId) : null
   if (!a) return ''
-  const groups =
-    item.tipo === 'criar_agente' ? ['comandos', 'arquivos'] : Object.keys(item.dados.acessos ?? {})
+  const groups = item.tipo === 'criar_agente' ? ['comandos', 'files'] : Object.keys(item.dados.acessos ?? {})
   if (!groups.length) return ''
   return ` Access of ${a.nome} now: ${groups.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
 }

@@ -81,7 +81,7 @@ test('approve always resolves the equal pending requests; those of another tool 
   const a1 = request(agentEntry, 'rodar_comando', 'c1')
   const a2 = request(agentEntry, 'rodar_comando', 'c2')
   const a3 = request(agentEntry, 'rodar_comando', 'c3', { irreversivel: true })
-  const b1 = request(agentEntry, 'escrever_arquivo', 'c4')
+  const b1 = request(agentEntry, 'write_file', 'c4')
   const c1 = request(other.id, 'rodar_comando', 'c5')
   const r = await send('POST', `/api/w/${ws}/approvals/${a1.id}`, { decisao: 'approved', sempre: true })
   expect(r.status).toBe(200)

@@ -198,19 +198,19 @@ describe('snippet', () => {
   })
   test('a requested snippet says the lines and how to continue', () => {
     expect(snippet(text, 1000, 3, 2)).toBe(
-      '[lines 3 to 4 of 10]\nlinha 3\nlinha 4\n[continues: ler_arquivo with de_linha 5]',
+      '[lines 3 to 4 of 10]\nlinha 3\nlinha 4\n[continues: read_file with de_linha 5]',
     )
     expect(snippet(text, 1000, 9)).toBe('[lines 9 to 10 of 10]\nlinha 9\nlinha 10')
     expect(snippet(text, 1000, 20)).toBe('The file has 10 lines; there is no line 20.')
   })
   test('a large file cuts at a whole line', () => {
     expect(snippet(text, 30)).toBe(
-      '[lines 1 to 3 of 10]\nlinha 1\nlinha 2\nlinha 3\n[continues: ler_arquivo with de_linha 4]',
+      '[lines 1 to 3 of 10]\nlinha 1\nlinha 2\nlinha 3\n[continues: read_file with de_linha 4]',
     )
   })
   test('a single line over the limit comes out cut, and the snippet continues', () => {
     expect(snippet(`${'x'.repeat(50)}\nfim`, 10)).toBe(
-      `[lines 1 to 1 of 2]\n${'x'.repeat(10)}…\n[continues: ler_arquivo with de_linha 2]`,
+      `[lines 1 to 1 of 2]\n${'x'.repeat(10)}…\n[continues: read_file with de_linha 2]`,
     )
   })
 })

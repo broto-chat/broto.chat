@@ -257,7 +257,7 @@ export const aiAccounts: AiAccount[] = [
     estado: 'limit',
     limiteAte: Date.now() + 2 * 3_600_000,
   }),
-  demoAccount({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ordem: 2 }),
+  demoAccount({ id: 'ci-3', provedor: 'anthropic', apelido: 'Team API', ultimos4: '7f3a', ordem: 2 }),
 ]
 
 export const connections: Connection[] = []

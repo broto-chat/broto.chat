@@ -73,6 +73,8 @@ export const settingsAi: Record<keyof typeof en, string> = {
   'settings.ai.accounts.usage.near': 'Perto do limite',
   'settings.ai.accounts.usage.reached': 'Limite atingido',
   'settings.ai.accounts.usage.unavailable': 'Uso indisponível',
+  'settings.ai.accounts.usage.none': 'Sem uso',
+  'settings.ai.accounts.usage.noneInWeek': 'Sem uso nos últimos 7 dias',
   'settings.ai.accounts.usage.resets': 'renova {quando}',
   'settings.ai.accounts.usage.resetsAt': 'renova às {hora}',
   'settings.ai.accounts.usage.failed': 'Não deu para ler o uso.',

@@ -93,6 +93,8 @@ export const ptBR: Record<Key, string> = {
   'inbox.reject': 'Recusar',
   'inbox.holdApprove': 'Segure para aprovar',
   'inbox.approve': 'Aprovar',
+  'inbox.opensOnComputer': 'Abre só no computador.',
+  'inbox.answerOnComputer': 'Responda no computador.',
   'hold.hint': 'Segure até a barra encher',
   'login.failed': 'Não deu para entrar.',
   'login.step1': 'Abra o seu broto: no app do computador ou no navegador, pelo endereço da VPS.',

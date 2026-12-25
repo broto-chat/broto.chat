@@ -2,7 +2,7 @@ import { GITHUB_ROUTINE_EVENTS, validRepo } from '@broto/types'
 import { explain, validate } from '@broto/types/cron'
 import { type FormEvent, useState } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { Button, Field, Label, Segmented } from '../primitives/base'
 import { Choice, HourChoice, NumberChoice } from '../primitives/Choice'
 import { agentOptions } from '../primitives/options'
@@ -143,8 +143,8 @@ export function NewRoutine({
   fecha: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [agent, setAgent] = useState(agenteId ?? agents[0]?.id ?? '')
   const [nome, setName] = useState(inicial?.nome ?? '')
   const [when, setWhen] = useState(inicial?.quando ?? '0 9 * * 1-5')

@@ -1,4 +1,4 @@
-// Generates the app icon PNGs from the same geometry as apps/web/public/icones/broto.svg,
+// Generates the app icon PNGs from the same geometry as apps/web/public/icons/broto.svg,
 // with no dependencies. "any" comes out with a transparent background (just the Broto); "maskable" and apple-touch come out
 // with solid graphite, because the system crops the icon and paints transparent as black or white. Usage: bun scripts/gera-icones-pwa.mjs
 
@@ -79,12 +79,12 @@ function png(tam, cheio) {
   ])
 }
 
-const pasta = new URL('../apps/web/public/icones/', import.meta.url)
+const pasta = new URL('../apps/web/public/icons/', import.meta.url)
 for (const [nome, tam, cheio] of [
-  ['icone-192.png', 192, false],
-  ['icone-512.png', 512, false],
-  ['icone-maskable-192.png', 192, true],
-  ['icone-maskable-512.png', 512, true],
+  ['icon-192.png', 192, false],
+  ['icon-512.png', 512, false],
+  ['icon-maskable-192.png', 192, true],
+  ['icon-maskable-512.png', 512, true],
   ['apple-touch-icon.png', 180, true],
 ])
   writeFileSync(new URL(nome, pasta), png(tam, cheio))

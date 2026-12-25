@@ -2,7 +2,7 @@ import { forSkillMd, READY_SKILLS, type Skill } from '@broto/types'
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useFocus } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
@@ -21,8 +21,8 @@ import { ToReview } from './ToReview'
 
 export function Skills() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [editing, setEditing] = useState<Skill | 'nova' | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -284,10 +284,10 @@ type GithubPreview = Awaited<ReturnType<typeof api.previaSkillsGithub>>
 
 function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [url, setUrl] = useState('')
   const [preview, setPreview] = useState<GithubPreview | null>(null)
-  const [marcadas, setMarked] = useState<Set<string>>(new Set())
+  const [marked, setMarked] = useState<Set<string>>(new Set())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEvent('janela', 'keydown', (e) => {
@@ -313,15 +313,15 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
     setError('')
     setBusy(true)
     try {
-      const escolhidas = preview.skills
-        .filter((s) => marcadas.has(s.caminho))
+      const chosen = preview.skills
+        .filter((s) => marked.has(s.caminho))
         .map((s) => ({ caminho: s.caminho, anexos: s.arquivos.slice(1).map((a) => a.caminho) }))
-      const r = await api.importaSkillsGithub(ws, url, preview.sha, escolhidas)
-      const prontas = r.criadas.filter((h) => h.estado !== 'proposed')
-      const esperam = r.criadas.length - prontas.length
-      const partes = [
-        prontas.length === 1 && t('library.skills.imported', { name: prontas[0]?.nome ?? '' }),
-        prontas.length > 1 && t('library.github.importedMany', { n: prontas.length }),
+      const r = await api.importaSkillsGithub(ws, url, preview.sha, chosen)
+      const ready = r.criadas.filter((h) => h.estado !== 'proposed')
+      const esperam = r.criadas.length - ready.length
+      const parts = [
+        ready.length === 1 && t('library.skills.imported', { name: ready[0]?.nome ?? '' }),
+        ready.length > 1 && t('library.github.importedMany', { n: ready.length }),
         esperam === 1 && t('library.skills.waiting.one', { n: esperam }),
         esperam > 1 && t('library.skills.waiting.other', { n: esperam }),
         r.puladas.length > 0 &&
@@ -329,7 +329,7 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
             list: r.puladas.map((p) => `/${p.nome} (${p.motivo})`).join('; '),
           }),
       ].filter(Boolean)
-      fecha(partes.join(' ') || t('library.github.noneNew'))
+      fecha(parts.join(' ') || t('library.github.noneNew'))
     } catch (x) {
       setError((x as Error).message)
     } finally {
@@ -377,7 +377,7 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
                 <GithubItem
                   key={s.caminho}
                   skill={s}
-                  marked={marcadas.has(s.caminho)}
+                  marked={marked.has(s.caminho)}
                   toggle={() => toggle(s.caminho)}
                 />
               ))}
@@ -400,12 +400,12 @@ function GithubSkills({ fecha }: { fecha: (message: string) => void }) {
                 tipo="principal"
                 pequeno
                 icone="download"
-                disabled={busy || marcadas.size === 0}
+                disabled={busy || marked.size === 0}
                 onClick={importing}
               >
-                {marcadas.size === 0 && t('library.github.import.none')}
-                {marcadas.size === 1 && t('library.github.import.one')}
-                {marcadas.size > 1 && t('library.github.import.other', { n: marcadas.size })}
+                {marked.size === 0 && t('library.github.import.none')}
+                {marked.size === 1 && t('library.github.import.one')}
+                {marked.size > 1 && t('library.github.import.other', { n: marked.size })}
               </Button>
             </div>
           )}
@@ -423,8 +423,8 @@ export function SkillEditor({
   fecha: (message?: string) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [nome, setName] = useState(habilidade?.nome ?? '')
   const [title, setTitle] = useState(habilidade?.titulo ?? '')
   const [description, setDescription] = useState(habilidade?.descricao ?? '')

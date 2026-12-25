@@ -323,7 +323,7 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
         : translate('autonomy.reason.from.workspace')
   const because =
     m.modo === 'arriscado'
-      ? translate('autonomy.reason.why.risk', { risco: a.risco })
+      ? translate('autonomy.reason.why.risk', { risco: translate(`autonomy.reason.risk.${a.risco}`) })
       : m.modo === 'escrita'
         ? translate('autonomy.reason.why.changes')
         : ''

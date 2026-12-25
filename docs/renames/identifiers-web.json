@@ -1,0 +1,20 @@
+{
+  "total": 52,
+  "porTipo": {
+    "variable": 20,
+    "parameter": 25,
+    "interface": 1,
+    "function": 6
+  },
+  "simbolosDeModulo": {
+    "apps/web/vite.demo.config.ts#brotoPetDentroDaPagina": "brotoPetInsidePage",
+    "apps/web/src/shell/appErrors.ts#RelatoDoApp": "AppReport",
+    "apps/web/src/shell/appErrors.ts#relatoDe": "reportOf",
+    "apps/web/src/shell/appErrors.ts#criaRelator": "createReporter",
+    "apps/web/src/shell/appErrors.ts#ligaErrosAoServidor": "enableErrorsOnServer",
+    "apps/web/src/common/TextBlock.tsx#Texto": "TextBlock",
+    "apps/web/src/functions/library/SkillReading.tsx#SINAIS": "SIGNALS",
+    "apps/web/src/functions/library/SkillReading.tsx#Arquivo": "FileEntry",
+    "apps/web/src/client/store.ts#useEstado": "useAppState"
+  }
+}

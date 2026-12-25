@@ -12,6 +12,8 @@ import {
   englishRole,
   FIELD_NAME,
   ITEMS_WITHOUT_ROLLBACK,
+  inLanguage,
+  type ManagementChange,
   type ManagementItem,
   type Part,
   type Participant,
@@ -19,6 +21,7 @@ import {
   TARGET_NAME,
   type Workspace,
 } from '@broto/types'
+import { coreTranslator, type TCore } from '../catalogs/core'
 import { applyItem } from '../management/apply'
 import { checkItem } from '../management/check'
 import type { Context, Tool } from './common'
@@ -138,6 +141,33 @@ function validAccesses(ctx: Context, item: ManagementItem, targetId: string | nu
   return ` Access of ${a.nome} now: ${groups.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
 }
 
+function changePart(m: ManagementChange, reason: string, t: TCore): Part {
+  const keys = Object.keys(m.depois)
+  const line = (o: Record<string, unknown> | null) =>
+    !o
+      ? '—'
+      : keys.length === 1
+        ? readableValue(o[keys[0] as string])
+        : keys.map((k) => `${FIELD_NAME[k] ?? k}: ${readableValue(o[k])}`).join('\n')
+  const target =
+    `${TARGET_NAME[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
+  const fields = keys.map((k) => FIELD_NAME[k] ?? k).join(', ')
+  return {
+    tipo: 'change',
+    titulo:
+      m.acao === 'criar' || m.acao === 'apagar'
+        ? target
+        : m.alvoTipo === 'workspace'
+          ? t('mudanca.doWorkspace', { campos: fields })
+          : t('mudanca.de', { campos: fields, nome: m.alvoNome }),
+    antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : line(m.antes),
+    depois: m.acao === 'criar' ? target : m.acao === 'apagar' ? '—' : line(m.depois),
+    motivo: reason,
+    mudancaId: m.id,
+    acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
+  }
+}
+
 export function apply(ctx: Context, item: ManagementItem, reason: string): string {
   if (ITEMS_WITHOUT_ROLLBACK.includes(item.tipo))
     throw new Error(
@@ -154,29 +184,7 @@ export function apply(ctx: Context, item: ManagementItem, reason: string): strin
     ctx.avisa,
     ctx.ganchos ?? {},
   )
-  const keys = Object.keys(m.depois)
-  const line = (o: Record<string, unknown> | null) =>
-    !o
-      ? '—'
-      : keys.length === 1
-        ? readableValue(o[keys[0] as string])
-        : keys.map((k) => `${FIELD_NAME[k] ?? k}: ${readableValue(o[k])}`).join('\n')
-  const target =
-    `${TARGET_NAME[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
-  const part: Part = {
-    tipo: 'change',
-    titulo:
-      m.acao === 'criar'
-        ? target
-        : m.acao === 'apagar'
-          ? target
-          : `${keys.map((k) => FIELD_NAME[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'of the workspace' : `of ${m.alvoNome}`}`,
-    antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : line(m.antes),
-    depois: m.acao === 'criar' ? target : m.acao === 'apagar' ? '—' : line(m.depois),
-    motivo: reason,
-    mudancaId: m.id,
-    acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
-  }
+  const part = inLanguage(ctx.idioma ?? 'en', () => changePart(m, reason, coreTranslator(ctx.idioma).t))
   ctx.partes.push(part)
   return `Change applied: ${describeItem(item, (id) => ctx.db.agent(id)?.nome ?? '?')}.${validAccesses(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
 }
@@ -402,7 +410,7 @@ export function manage(
   description: string,
   props: Record<string, unknown>,
   build: (a: Record<string, unknown>) => Record<string, unknown>,
-  title: (a: Record<string, unknown>) => string,
+  title: Tool['titulo'],
 ): Tool {
   return {
     nome: name,

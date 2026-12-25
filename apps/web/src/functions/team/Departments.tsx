@@ -3,7 +3,7 @@ import { type Agent, type AutonomyPolicy, type Department, modeName, policySumma
 import { type DragEvent, useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { TeamByModel, useCanBuildTeam } from '../../common/TeamByModel'
 import { changeInBatch, manage, mergeNames } from '../../common/team'
@@ -25,8 +25,8 @@ const TYPE = 'application/x-broto-setor'
 
 export function Departments() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const map = useAgentChannels()
   const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [fresh, setNew] = useState(false)
@@ -97,8 +97,8 @@ export function Departments() {
 
 function useDropAgent(departmentId: string | null) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [about, setAbout] = useState(false)
   return {
     sobre: about,
@@ -128,7 +128,7 @@ function useDropAgent(departmentId: string | null) {
 
 function ChipAgent({ agente: a }: { agente: Agent }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const alive = a.estado === 'working' || a.estado === 'thinking'
   return (
     <button
@@ -162,9 +162,9 @@ function DepartmentCard({
   rotinas: RoutineDetail[]
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const drop = useDropAgent(s.id)
   const [edit, setEdit] = useState(false)
   const [remove, setDelete] = useState(false)
@@ -521,7 +521,7 @@ function WithoutDepartment({ agentes }: { agentes: Agent[] }) {
 
 function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(s.nome)
   const [color, setColor] = useState(s.cor)
   const [error, setError] = useState('')
@@ -572,8 +572,8 @@ function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => v
 
 function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [pol, setPol] = useState<AutonomyPolicy>(s.autonomia)
   const [saving, setSaving] = useState(false)
   if (!panel) return null

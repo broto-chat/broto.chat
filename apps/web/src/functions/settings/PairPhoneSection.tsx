@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { count } from '../../common/pair'
 import { useInterval } from '../../hooks/teamPackage'
@@ -46,7 +46,7 @@ export function PairPhoneSection({ semTitulo = false }: { semTitulo?: boolean } 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [withoutScope, setWithoutScope] = useState(false)
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
 
   useInterval(
     () => {

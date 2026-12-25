@@ -215,7 +215,9 @@ export abstract class QueueEngine extends EngineRun {
         .map((a) => (a as { chamadaId?: string }).chamadaId)
         .filter((x): x is string => !!x),
     )
-    return runSkill(e, this.db.history<Turn>(e.id), (name) => kit.find((f) => f.nome === name), approved)
+    const language = this.timeLanguage(e.pessoaId, this.db.agent(e.agenteId))
+    const find = (name: string) => kit.find((f) => f.nome === name)
+    return runSkill(e, this.db.history<Turn>(e.id), find, approved, language)
   }
 }
 

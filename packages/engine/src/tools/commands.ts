@@ -234,8 +234,13 @@ export const commandsTools: Tool[] = [
       ['comando'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Run \`${text(a.comando).slice(0, 80)}\`${Array.isArray(a.segredos) && a.segredos.length ? ` with ${a.segredos.join(', ')}` : ''}`,
+    titulo: (a, t) =>
+      Array.isArray(a.segredos) && a.segredos.length
+        ? t('titulo.comando.rodarCom', {
+            comando: text(a.comando).slice(0, 80),
+            segredos: a.segredos.join(', '),
+          })
+        : t('titulo.comando.rodar', { comando: text(a.comando).slice(0, 80) }),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const command = text(a.comando)
@@ -266,7 +271,7 @@ export const commandsTools: Tool[] = [
       ['assunto'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Reserve the ADR number: ${text(a.assunto).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.adr.reservar', { assunto: text(a.assunto).slice(0, 60) }),
     async executa(ctx, a) {
       const folder = text(a.pasta) || '.'
       const r = await runInAgent(
@@ -317,7 +322,10 @@ export const commandsTools: Tool[] = [
       [],
     ),
     risco: () => 'high',
-    titulo: (a) => `Check the contract${text(a.pasta) ? ` of ${text(a.pasta).slice(0, 60)}` : ''}`,
+    titulo: (a, t) =>
+      a.pasta
+        ? t('titulo.contrato.conferirDe', { pasta: text(a.pasta).slice(0, 60) })
+        : t('titulo.contrato.conferir'),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const { v, texto: t } = await verifyInAgent(ctx, text(a.pasta) || '.', a.portoes !== false)
@@ -343,8 +351,11 @@ export const commandsTools: Tool[] = [
       ['repositorio', 'ramo'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Prepare the copy of ${text(a.repositorio).slice(0, 60)} on branch ${text(a.ramo).slice(0, 40)}`,
+    titulo: (a, t) =>
+      t('titulo.copia.preparar', {
+        repositorio: text(a.repositorio).slice(0, 60),
+        ramo: text(a.ramo).slice(0, 40),
+      }),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const repo = text(a.repositorio).trim()
@@ -407,7 +418,7 @@ export const commandsTools: Tool[] = [
       ['pasta'],
     ),
     risco: () => 'high',
-    titulo: (a) => `Remove the copy ${text(a.pasta).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.copia.remover', { pasta: text(a.pasta).slice(0, 60) }),
     async executa(ctx, a) {
       const folder = text(a.pasta).trim().replace(/\/+$/, '')
       if (!/^trabalhos\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(folder) || folder.includes('..'))

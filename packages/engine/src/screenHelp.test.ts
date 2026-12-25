@@ -28,8 +28,8 @@ function prepare(calls: Call[], teamWithMachine = true) {
   const seen: RequestRecord[] = []
   let i = 0
   const provider: Provider = {
-    async responde(pedido: RequestRecord): Promise<ResponseRecord> {
-      seen.push(pedido)
+    async responde(ask: RequestRecord): Promise<ResponseRecord> {
+      seen.push(ask)
       const c = calls[i++]
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
@@ -37,10 +37,10 @@ function prepare(calls: Call[], teamWithMachine = true) {
   let assumed: Id | null = null
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => true,
-    assumidaPor: () => assumed,
+    enabled: () => true,
+    assumedBy: () => assumed,
     wait: async () => {},
-    async pede<T>(_m: Id, o: Order) {
+    async request<T>(_m: Id, o: Order) {
       orders.push(o)
       return { png: 'iVBORw0KGgo=', largura: 1280, altura: 800 } as T
     },
@@ -134,7 +134,7 @@ describe('pedir_ajuda_na_tela', () => {
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
     expect(app?.ferramenta).toBe('pedir_ajuda_na_tela')
-    expect(app?.titulo).toBe('I need you on the screen: Entrar na conta Google da empresa')
+    expect(app?.titulo).toBe('Preciso de você na tela: Entrar na conta Google da empresa')
     db.replyApproval(app?.id ?? '', 'Entrei com a conta suporte@')
     motor.decide(app?.id ?? '', 'approved', p.id)
     await motor.idle()
@@ -184,7 +184,7 @@ describe('decision after the agent stopped', () => {
     const first = vistos.at(-1)?.turnos?.[0]
     const request = first && 'texto' in first ? String(first.texto) : ''
     expect(request).toContain(
-      'Ana approved "I need you on the screen: Digitar a senha do homolog" after you stopped',
+      'Ana approved "Preciso de você na tela: Digitar a senha do homolog" after you stopped',
     )
     expect(request).not.toContain('Whoever woke you was a colleague')
   })

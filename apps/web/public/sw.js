@@ -1,13 +1,13 @@
 // Shell-only service worker (issue #475): keeps the app's static files (JS, CSS, local fonts,
 // icons) so it opens fast and offers "install". Data NEVER goes through here: /api, real time
 // and any request that is not a same-origin GET go straight to the network.
-const VERSAO = 'casca-v4'
-const CASCA = ['/', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/icone-512.png']
+const VERSAO = 'shell-v5'
+const CASCA = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
 // only static files enter the cache. Those under assets/ have a hash in the name (never change): cache first.
 // Those without a hash (Broto and its hats, icons, manifest) change on every version: network first, and the
 // cache only serves offline. They used to be cache first and the app kept the old Broto forever (#917).
 const COM_HASH = /^\/assets\//
-const SEM_HASH = /^\/(icones\/|chapeus\/|broto-pet\.js$|reacoes\.js$|chapeu3d\.js$|manifest\.webmanifest$)/
+const SEM_HASH = /^\/(icons\/|chapeus\/|broto-pet\.js$|reacoes\.js$|chapeu3d\.js$|manifest\.webmanifest$)/
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -78,12 +78,12 @@ self.addEventListener('push', (e) => {
   } catch {
     d = {}
   }
-  const titulo = typeof d.titulo === 'string' && d.titulo ? d.titulo : 'broto.chat'
+  const title = typeof d.titulo === 'string' && d.titulo ? d.titulo : 'broto.chat'
   e.waitUntil(
-    self.registration.showNotification(titulo, {
+    self.registration.showNotification(title, {
       body: typeof d.texto === 'string' ? d.texto : '',
-      icon: '/icones/icone-192.png',
-      badge: '/icones/icone-192.png',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
       tag: typeof d.etiqueta === 'string' ? d.etiqueta : undefined,
       data: { url: urlDoAviso(d.url) },
     }),

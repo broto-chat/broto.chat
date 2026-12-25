@@ -1,7 +1,7 @@
 import type { Agent, Effort, Provider } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useEvent } from '../hooks/event'
 import { Icon } from '../primitives/Icon'
 import { type Key, t, useT } from './i18n'
@@ -30,8 +30,8 @@ export function modelName(provider: Provider | string, model: string) {
 
 export function ModelAgent({ agente, cheio }: { agente: Agent; cheio?: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const providers = useEstado((e) => e.painel?.provedores) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const providers = useAppState((e) => e.painel?.provedores) ?? []
   const [open, setOpen] = useState(false)
   const inbox = useRef<HTMLDivElement>(null)
   useEvent(

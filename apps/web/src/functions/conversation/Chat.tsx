@@ -10,7 +10,7 @@ import {
 } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, decisionError } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { AccountError } from '../../common/AccountError'
 import {
   ChangeCard,
@@ -27,7 +27,7 @@ import { currentLanguage, t, useT } from '../../common/i18n'
 import { ProposalCard } from '../../common/Management'
 import { authorName } from '../../common/pieces'
 import { FormScreenHelp } from '../../common/ScreenHelp'
-import { Texto, type TextPiece, textPieces } from '../../common/TextBlock'
+import { TextBlock, type TextPiece, textPieces } from '../../common/TextBlock'
 import { approve, handledBy } from '../../common/team'
 import { useRememberPending } from '../../hooks/approvals'
 import { useEvent } from '../../hooks/event'
@@ -113,7 +113,7 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
                   tamanho={13}
                 />
               )}
-              <Texto texto={p.texto} />
+              <TextBlock texto={p.texto} />
             </li>
           ))}
         </ol>
@@ -124,7 +124,7 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
 
 export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
   const summary = brokenSummary(parte.resumo) ? '' : parte.resumo
   if (['webm', 'mp4', 'm4v', 'mov'].includes(parte.formato))
@@ -186,8 +186,10 @@ export function AvatarAuthor({
   id: string | null
   tamanho?: number
 }) {
-  const agent = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
-  const person = useEstado((e) =>
+  const agent = useAppState((e) =>
+    tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
+  )
+  const person = useAppState((e) =>
     tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agent)
@@ -239,13 +241,13 @@ export function ChatBubble({
   link?: string | undefined
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   const [copied, setCopied] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   useEvent(
     'documento',
     'keydown',
@@ -312,7 +314,7 @@ export function ChatBubble({
   if (system)
     return (
       <div className="msg-sistema">
-        <Texto texto={m.texto} />
+        <TextBlock texto={m.texto} />
       </div>
     )
 
@@ -378,7 +380,7 @@ export function ChatBubble({
           <>
             {pieces.map((p, i) => (
               <div key={i} className={p.kind === 'prose' ? 'bolha' : 'msg-bloco'}>
-                <Texto texto={p.text} nomes={bubbleNames} />
+                <TextBlock texto={p.text} nomes={bubbleNames} />
                 {i === lastProse && inside}
               </div>
             ))}
@@ -521,12 +523,12 @@ export function ChatBubble({
 
 export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   useRememberPending(aprovacoes, rememberPending)
   if (!aprovacoes.length) return null
   const decido = (approval: Approval) => {
@@ -632,7 +634,7 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
 
 function MessageAttachment({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
   if (anexo.mime.startsWith('audio/'))
     return (

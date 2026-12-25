@@ -60,12 +60,12 @@ describe('Google event into broto event', () => {
     const feriado = toEvent({ id: 'e4', start: { date: '2026-12-25' }, end: { date: '2026-12-26' } })
     expect(feriado?.diaInteiro).toBe(true)
     expect(feriado && isMeeting(feriado)).toBe(false)
-    const foco = toEvent({
+    const focus = toEvent({
       id: 'e5',
       start: { dateTime: '2026-12-17T17:00:00Z' },
       end: { dateTime: '2026-12-17T18:00:00Z' },
     })
-    expect(foco && isMeeting(foco)).toBe(false)
+    expect(focus && isMeeting(focus)).toBe(false)
     expect(toEvent({ id: 'e6', status: 'cancelled', start: { dateTime: 'x' } })).toBeNull()
   })
 })
@@ -247,7 +247,7 @@ describe('connect the calendar and follow the meetings', () => {
 
   test('at meeting time it warns only once, and does not warn about what is not a meeting', async () => {
     const notices: Notice[] = []
-    const target = app.central.ouve(ws, (a) => {
+    const target = app.central.listen(ws, (a) => {
       notices.push(a)
     })
     await app.avisaReunioesComecando()

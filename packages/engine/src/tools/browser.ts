@@ -14,10 +14,10 @@ async function waitFreeScreen(ctx: Context, ms = 15_000) {
   if (!m) return false
   const end = Date.now() + ms
   while (Date.now() < end) {
-    if (!m.central.assumidaPor(m.id, ctx.agente.id)) return true
+    if (!m.central.assumedBy(m.id, ctx.agente.id)) return true
     await Bun.sleep(500)
   }
-  return !m.central.assumidaPor(m.id, ctx.agente.id)
+  return !m.central.assumedBy(m.id, ctx.agente.id)
 }
 
 export const BROWSER_ORDER = 12
@@ -32,10 +32,10 @@ export const browserTools: Tool[] = [
       'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'Restart the browser',
+    titulo: (_, t) => t('titulo.navegador.reiniciar'),
     async executa(ctx) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
+      await m.central.request(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
       return 'Browser closed. Open it again with navegador_abrir; the logins are still there.'
     },
   },
@@ -48,11 +48,11 @@ export const browserTools: Tool[] = [
     parametros: obj({}),
     risco: () => 'low',
     deFora: () => 'browser downloads list',
-    titulo: () => 'View downloads',
+    titulo: (_, t) => t('titulo.navegador.baixados'),
     async executa(ctx) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<DownloadedFilesResponse>(
+      const r = await m.central.request<DownloadedFilesResponse>(
         m.id,
         { tipo: 'baixados', agente: ctx.agente.id },
         20_000,
@@ -79,11 +79,11 @@ export const browserTools: Tool[] = [
       ['nome'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Deliver ${text(a.titulo, text(a.nome))}`,
+    titulo: (a, t) => t('titulo.entregar', { nome: text(a.titulo, text(a.nome)) }),
     async executa(ctx, a) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<DownloadedFileResponse>(
+      const r = await m.central.request<DownloadedFileResponse>(
         m.id,
         { tipo: 'baixado', agente: ctx.agente.id, nome: text(a.nome) },
         60_000,
@@ -132,7 +132,7 @@ export const browserTools: Tool[] = [
       ['o_que'],
     ),
     risco: () => 'low',
-    titulo: (a) => `I need you on the screen: ${text(a.o_que).slice(0, 160)}`,
+    titulo: (a, t) => t('titulo.navegador.tela', { oQue: text(a.o_que).slice(0, 160) }),
     async executa(ctx) {
       const app = ctx.chamadaId ? ctx.db.callApproval(ctx.execucao.id, ctx.chamadaId) : null
       const who = app?.decididaPor ? (ctx.db.person(app.decididaPor)?.nome ?? 'The person') : 'The person'

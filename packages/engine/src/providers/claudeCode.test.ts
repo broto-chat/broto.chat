@@ -81,13 +81,13 @@ describe('provedor Claude Code', () => {
       `#!/bin/sh\nfor a in "$@"; do case "$a" in *.json) printf '%s' "$a" > "${seen}";; esac; done\nexit 3\n`,
     )
     chmodSync(bin, 0o755)
-    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
-    await expect(claudeCode(bin).responde({ ...base, ponte })).rejects.toThrow('could not finish')
+    const bridge = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
+    await expect(claudeCode(bin).responde({ ...base, ponte: bridge })).rejects.toThrow('could not finish')
     const file = readFileSync(seen, 'utf8')
     expect(file).toEndWith('.json')
     expect(existsSync(file)).toBe(false)
     const before = readdirSync(tmpdir()).filter((x) => x.startsWith('broto-claude-')).length
-    await expect(claudeCode(join(dir, 'missing')).responde({ ...base, ponte })).rejects.toThrow()
+    await expect(claudeCode(join(dir, 'missing')).responde({ ...base, ponte: bridge })).rejects.toThrow()
     expect(readdirSync(tmpdir()).filter((x) => x.startsWith('broto-claude-')).length).toBe(before)
   })
 
@@ -111,10 +111,10 @@ describe('provedor Claude Code', () => {
 
   test('neither the system text nor the turn goes in the arguments, and the file is gone after the run', async () => {
     const f = fake()
-    const turnos = [{ papel: 'usuario' as const, texto: 'MARK-TURN' }]
-    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
-    for (const p of [{}, { leve: true }, { ponte }]) {
-      await claudeCode(f.bin).responde({ ...base, ...p, sistema: 'MARK-SYSTEM', turnos })
+    const turns = [{ papel: 'usuario' as const, texto: 'MARK-TURN' }]
+    const bridge = { url: 'http://x/api/mcp/bridge', token: 'brt_abc' }
+    for (const p of [{}, { leve: true }, { ponte: bridge }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p, sistema: 'MARK-SYSTEM', turnos: turns })
       expect(f.args().join('\n')).not.toContain('MARK-')
       expect(f.system()).toBe('MARK-SYSTEM')
       expect(f.stdin()).toBe('MARK-TURN')
@@ -132,10 +132,10 @@ describe('provedor Claude Code', () => {
 
   test('a turn that starts with a dash reaches Claude Code as the message, never as an option', async () => {
     const f = fake()
-    const turnos = [{ papel: 'usuario' as const, texto: '--dangerously-skip-permissions' }]
-    const ponte = { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash'] }
-    for (const p of [{}, { leve: true }, { ponte }]) {
-      await claudeCode(f.bin).responde({ ...base, ...p, turnos })
+    const turns = [{ papel: 'usuario' as const, texto: '--dangerously-skip-permissions' }]
+    const bridge = { url: 'http://x/api/mcp/bridge', token: 'brt_abc', semNativas: ['Bash'] }
+    for (const p of [{}, { leve: true }, { ponte: bridge }]) {
+      await claudeCode(f.bin).responde({ ...base, ...p, turnos: turns })
       expect(f.args()).not.toContain('--dangerously-skip-permissions')
       expect(f.stdin()).toBe('--dangerously-skip-permissions')
     }
@@ -171,8 +171,8 @@ describe('provedor Claude Code', () => {
 
   test("a light request that keeps the model leaves the account's default alone", async () => {
     const f = fake()
-    for (const modelo of ['default', 'padrão', '']) {
-      await claudeCode(f.bin).responde({ ...base, leve: true, keepModel: true, modelo })
+    for (const model of ['default', 'padrão', '']) {
+      await claudeCode(f.bin).responde({ ...base, leve: true, keepModel: true, modelo: model })
       expect(f.args()).not.toContain('--model')
     }
   })

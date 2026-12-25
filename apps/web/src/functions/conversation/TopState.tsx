@@ -1,5 +1,5 @@
 import type { Agent } from '@broto/types'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { agentSituation, type Tom } from '../../common/agentSituation'
 import { useT } from '../../common/i18n'
 import { requestsByAgent } from '../../common/requests'
@@ -19,8 +19,8 @@ export function StateBody({ agente, tom }: { agente: Agent; tom: Tom }) {
 
 export function TopState({ agente }: { agente: Agent }) {
   const { t } = useT()
-  const items = useEstado((e) => e.caixa?.itens)
-  const approvals = useEstado((e) => e.painel?.aprovacoes)
+  const items = useAppState((e) => e.caixa?.itens)
+  const approvals = useAppState((e) => e.painel?.aprovacoes)
   const request = requestsByAgent(items, approvals ?? []).get(agente.id)
   if (agente.pausado) return <span className="conversa-topo-funcao">{t('chat.header.paused')}</span>
   return <StateBody agente={agente} tom={agentSituation(agente, request).tom} />

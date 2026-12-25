@@ -79,11 +79,11 @@ export abstract class PreparationEngine extends OutcomeEngine {
 
   protected async takesForAMachine(machineId: Id, agentId: Id, path: string, origin: string) {
     const central = this.o.maquinas
-    if (!central?.ligada(machineId)) return
+    if (!central?.enabled(machineId)) return
     try {
       const info = await stat(origin)
       if (info.size > 10 * 1024 * 1024) return
-      const { existe } = await central.pede<{ existe: boolean }>(machineId, {
+      const { existe } = await central.request<{ existe: boolean }>(machineId, {
         tipo: 'arquivo',
         agente: agentId,
         acao: 'existe',
@@ -91,7 +91,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
       })
       if (existe) return
       const base64 = (await readFile(origin)).toString('base64')
-      await central.pede(
+      await central.request(
         machineId,
         { tipo: 'arquivo', agente: agentId, acao: 'escrever', caminho: path, base64 },
         60_000,
@@ -207,7 +207,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
       return postpone(account.voltaEm + 60_000, tr('adia.esperaConta', { quando: when }))
     }
     const automatic = this.automatic(e)
-    if (automatic && agent.maquinaId && this.o.maquinas && !this.o.maquinas.ligada(agent.maquinaId))
+    if (automatic && agent.maquinaId && this.o.maquinas && !this.o.maquinas.enabled(agent.maquinaId))
       return postpone(t + 2 * 60_000, tr('adia.esperaMaquina'))
     if (automatic) {
       let background = 0
@@ -223,6 +223,10 @@ export abstract class PreparationEngine extends OutcomeEngine {
         return postpone(t + 30_000, tr('adia.vezSegundoPlano'))
       if (automaticItems >= (this.o.automaticasPorWorkspace ?? 4))
         return postpone(t + 30_000, tr('adia.vezAutomaticos'))
+    }
+    if (e.erro) {
+      const x = this.db.updateRun(e.id, { erro: null })
+      if (x) this.notify(ws.id, { tipo: 'execucao', execucao: x })
     }
     return false
   }

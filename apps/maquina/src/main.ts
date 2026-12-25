@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { describeError, redact, screenLanguage } from '@broto/types'
+import { describeError, REFUSED_TOKEN_EXIT, redact, screenLanguage } from '@broto/types'
 import { moveSecretsToStdin, readStdinSecrets } from '@broto/types/stdinSecrets'
 import { connectMachine } from './connect'
 import { writeError } from './errorLog'
@@ -72,6 +72,7 @@ const m = connectMachine({
   computador: Boolean(values.computador),
   usa: (agent, action) =>
     console.log(`@uso ${JSON.stringify({ agente: agent, acao: action, em: Date.now() })}`),
+  recusado: values.computador ? () => process.exit(REFUSED_TOKEN_EXIT) : undefined,
   atualiza: serverDownloadedProgram
     ? {
         arquivo: programFile,

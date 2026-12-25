@@ -1,5 +1,5 @@
 import { go } from '../../client/route'
-import { useCan, useEstado } from '../../client/store'
+import { useAppState, useCan } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { usePreference } from '../../hooks/preference'
 import { Icon } from '../../primitives/Icon'
@@ -35,8 +35,8 @@ export function Team({
   novoAgente: () => void
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const createAgent = useCan('agentes.criar')
   const [preferred, setPreferred] = usePreference<AgentsView>('equipe-vista', 'galeria')
   if (!panel) return null

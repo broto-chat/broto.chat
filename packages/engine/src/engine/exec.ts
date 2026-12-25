@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import type { Db } from '@broto/db'
 import {
   type Agent,
-  decide,
   effectiveAccess,
   type Id,
   isIrreversible,
@@ -46,7 +45,7 @@ import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
 import { bridgeCallId, bridgeRecorder, fromBridge, INTERRUPTED, unfinished } from './bridgeCalls'
-import { languageWhen, now, requestText, runFields, summaryOf } from './common'
+import { decideIn, languageWhen, now, requestText, runFields, summaryOf, titleOf } from './common'
 import { MAX_CUT_REPLIES, notRun } from './cutReply'
 import { denied, unapproved } from './refusals'
 import { RoutineEngine } from './routines'
@@ -110,6 +109,7 @@ export abstract class EngineRun extends RoutineEngine {
       agente: agent,
       execucao: e,
       pasta: folder,
+      idioma: language,
       avisa: (a) => this.notify(ws.id, a),
       partes: parts,
       enfileira: (x) => {
@@ -215,6 +215,10 @@ export abstract class EngineRun extends RoutineEngine {
       })
     }
     const find = (name: string) => kit.find((f) => f.nome === name)
+    const titleFor = (c?: Call) => {
+      const f = c && find(c.nome)
+      return f ? titleOf(f, c.argumentos, language) : ''
+    }
     const kitNames = new Set(kit.map((f) => f.nome))
 
     const execute = async (c: Call): Promise<Result & { aguarda?: Id }> => {
@@ -231,8 +235,8 @@ export abstract class EngineRun extends RoutineEngine {
         const block = await prGateBefore(ctx, c.nome, c.argumentos).catch(() => null)
         if (block) return { chamadaId: c.id, nome: c.nome, conteudo: block, erro: true }
       }
-      step(f.titulo(c.argumentos), 'rodando', f.nome)
-      this.state(ws.id, agent.id, 'working', f.titulo(c.argumentos))
+      step(titleOf(f, c.argumentos, language), 'rodando', f.nome)
+      this.state(ws.id, agent.id, 'working', titleOf(f, c.argumentos, language))
       const ef =
         f.nivel === 'escrever' && f.nome !== 'chamar_agente'
           ? db.startEffect({
@@ -247,7 +251,9 @@ export abstract class EngineRun extends RoutineEngine {
         ctx.chamadaId = c.id
         const blocked = f.actsOnScreen ? await blockReturnedScreen({ ...ctx, sinal: signal }) : null
         if (blocked) {
-          lastMark('falhou', { texto: tr.t('roda.telaUsada', { titulo: f.titulo(c.argumentos) }) })
+          lastMark('falhou', {
+            texto: tr.t('roda.telaUsada', { titulo: titleOf(f, c.argumentos, language) }),
+          })
           if (ef) db.closeEffect(ef.id, 'failed', blocked.notice)
           return { chamadaId: c.id, nome: c.nome, ...blocked.shown }
         }
@@ -326,7 +332,7 @@ export abstract class EngineRun extends RoutineEngine {
             steps = [
               ...steps,
               {
-                texto: tr.t('roda.recusado', { titulo: find(c.nome)?.titulo(c.argumentos) ?? c.nome }),
+                texto: tr.t('roda.recusado', { titulo: titleFor(c) || c.nome }),
                 estado: 'falhou',
                 em: now(),
               },
@@ -433,16 +439,16 @@ export abstract class EngineRun extends RoutineEngine {
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
             const { [REREAD]: reread, ...own } = args
             const c: Call = { id: bridgeCallId(randomBytes(6).toString('hex')), nome: name, argumentos: own }
-            const v = decide(actionOf(f, own), {
+            const v = decideIn(language, actionOf(f, own), {
               ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
               outsideOrigin: e.outsideOrigin,
             })
             if (v.decisao === 'negar') return denied(v.motivo)
-            const ver =
+            const see =
               v.decisao !== 'perguntar' && v.verificar
                 ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
                 : null
-            if (v.decisao === 'perguntar' || ver?.unanswered) {
+            if (v.decisao === 'perguntar' || see?.unanswered) {
               const app = db.createApproval({
                 workspaceId: ws.id,
                 execucaoId: e.id,
@@ -451,22 +457,22 @@ export abstract class EngineRun extends RoutineEngine {
                 ferramenta: name,
                 argumentos: own,
                 chamadaId: c.id,
-                titulo: f.titulo(own),
+                titulo: titleOf(f, own, language),
                 resumo: summaryOf(c, language),
                 risco: f.risco(own),
-                motivo: ver?.unanswered ? ver.motivo : v.motivo,
-                liberavel: !ver?.unanswered && v.liberavel,
+                motivo: see?.unanswered ? see.motivo : v.motivo,
+                liberavel: !see?.unanswered && v.liberavel,
                 irreversivel: isIrreversible(actionOf(f, own)),
               })
               if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
               this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
-              this.postRequest(e, agent, app.id, f.titulo(own))
-              this.state(ws.id, agent.id, 'waiting', f.titulo(own))
+              this.postRequest(e, agent, app.id, titleOf(f, own, language))
+              this.state(ws.id, agent.id, 'waiting', titleOf(f, own, language))
               const decision = await this.waitDecision(app.id, signal)
-              this.state(ws.id, agent.id, 'working', f.titulo(own))
+              this.state(ws.id, agent.id, 'working', titleOf(f, own, language))
               if (decision !== 'approved') return unapproved(decision, f.pedePessoa)
-            } else if (ver && !ver.permitir) {
-              return { texto: `The auto-mode verifier blocked this action: ${ver.motivo}.`, erro: true }
+            } else if (see && !see.permitir) {
+              return { texto: `The auto-mode verifier blocked this action: ${see.motivo}.`, erro: true }
             }
             if (f.actsOnScreen) acceptReread(ctx, reread)
             const startedAt = Date.now()
@@ -580,7 +586,7 @@ export abstract class EngineRun extends RoutineEngine {
         for (const c of r.chamadas) {
           const broken = Boolean(r.cut || c.invalid)
           const f = broken ? undefined : find(c.nome)
-          const v = f ? decide(actionOf(f, c.argumentos), layers) : null
+          const v = f ? decideIn(language, actionOf(f, c.argumentos), layers) : null
           const asks =
             f &&
             v?.decisao === 'perguntar' &&
@@ -590,7 +596,7 @@ export abstract class EngineRun extends RoutineEngine {
               !f.pedePessoa &&
               !isIrreversible(actionOf(f, c.argumentos))
             )
-          const ver =
+          const see =
             f && v?.verificar && v.decisao !== 'negar' && !asks
               ? await this.verify(agent, ws, e, f, c, (usage) => save({ tokens: usage }))
               : null
@@ -600,7 +606,7 @@ export abstract class EngineRun extends RoutineEngine {
             steps = [
               ...steps,
               {
-                texto: tr.t('roda.bloqueado', { titulo: f.titulo(c.argumentos) }),
+                texto: tr.t('roda.bloqueado', { titulo: titleOf(f, c.argumentos, language) }),
                 estado: 'falhou',
                 em: now(),
               },
@@ -612,9 +618,9 @@ export abstract class EngineRun extends RoutineEngine {
               erro: true,
             })
           } else if (asks && v) pending.push({ c, v })
-          else if (ver?.unanswered && v)
-            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: ver.motivo, liberavel: false } })
-          else if (f && v && ver && !ver.permitir) {
+          else if (see?.unanswered && v)
+            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: see.motivo, liberavel: false } })
+          else if (f && v && see && !see.permitir) {
             rejected++
             blockedConsecutive++
             if (blockedConsecutive >= MAX_CONSECUTIVE_BLOCKS || rejected >= MAX_BLOCKS) {
@@ -624,7 +630,7 @@ export abstract class EngineRun extends RoutineEngine {
                   decisao: 'perguntar',
                   motivo: tr.t('roda.verificadorBarrouVezes', {
                     n: blockedConsecutive,
-                    motivo: ver.motivo,
+                    motivo: see.motivo,
                   }),
                   origem: v.origem,
                   liberavel: false,
@@ -635,7 +641,7 @@ export abstract class EngineRun extends RoutineEngine {
               steps = [
                 ...steps,
                 {
-                  texto: tr.t('roda.barradoVerificador', { titulo: f.titulo(c.argumentos) }),
+                  texto: tr.t('roda.barradoVerificador', { titulo: titleOf(f, c.argumentos, language) }),
                   estado: 'falhou',
                   em: now(),
                 },
@@ -643,7 +649,7 @@ export abstract class EngineRun extends RoutineEngine {
               results.push({
                 chamadaId: c.id,
                 nome: c.nome,
-                conteudo: `The auto-mode verifier blocked this action: ${ver.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
+                conteudo: `The auto-mode verifier blocked this action: ${see.motivo}. Look for a safer way that fulfills the request; if there is none, tell the person what you need from them.`,
                 erro: true,
               })
             }
@@ -677,7 +683,7 @@ export abstract class EngineRun extends RoutineEngine {
               ferramenta: c.nome,
               argumentos: c.argumentos,
               chamadaId: c.id,
-              titulo: f.titulo(c.argumentos),
+              titulo: titleOf(f, c.argumentos, language),
               resumo: summaryOf(c, language),
               risco: f.risco(c.argumentos),
               motivo: v.motivo,
@@ -687,14 +693,9 @@ export abstract class EngineRun extends RoutineEngine {
             if (f.impressao) this.impressaoDoPedido.set(app.id, f.impressao)
             fresh.push({ tipo: 'approval', aprovacaoId: app.id })
             this.notify(ws.id, { tipo: 'aprovacao', aprovacao: app })
-            steps = [...steps, { texto: f.titulo(c.argumentos), estado: 'esperando', em: now() }]
+            steps = [...steps, { texto: titleOf(f, c.argumentos, language), estado: 'esperando', em: now() }]
           }
-          const text =
-            r.texto ||
-            requestText(
-              fresh.length,
-              find(pending.at(-1)?.c.nome ?? '')?.titulo(pending.at(-1)?.c.argumentos ?? {}) ?? '',
-            )
+          const text = r.texto || requestText(fresh.length, titleFor(pending.at(-1)?.c), language)
           this.post(e, agent, text, [...parts.splice(0), ...fresh])
           const waited = save({ estado: 'waiting' })
           if (waited) this.delegationMark(waited, 'needs_info')
@@ -703,7 +704,7 @@ export abstract class EngineRun extends RoutineEngine {
             agent.id,
             'waiting',
             pending.length === 1
-              ? (find(pending[0]?.c.nome ?? '')?.titulo(pending[0]?.c.argumentos ?? {}) ?? '')
+              ? titleFor(pending[0]?.c)
               : tr.t('roda.acoesParaAprovar', { n: pending.length }),
           )
           return

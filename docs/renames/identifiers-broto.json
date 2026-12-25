@@ -1,0 +1,28 @@
+{
+  "total": 42,
+  "porTipo": {
+    "type": 2,
+    "variable": 28,
+    "parameter": 6,
+    "function": 6
+  },
+  "simbolosDeModulo": {
+    "apps/broto/src/doctor.ts#Opcoes": "Options",
+    "apps/broto/src/main.ts#RAIZ": "ROOT",
+    "apps/broto/src/main.ts#idioma": "language",
+    "apps/broto/src/main.ts#falta": "miss",
+    "apps/broto/src/main.ts#abreNoNavegador": "openInBrowser",
+    "apps/broto/src/main.ts#segredo": "secret",
+    "apps/broto/src/main.ts#iniciar": "start",
+    "apps/broto/src/main.ts#verificar": "verify",
+    "apps/broto/src/main.ts#conectar": "connect",
+    "apps/broto/src/main.ts#servico": "service",
+    "apps/broto/src/i18n.ts#Chave": "Key",
+    "apps/broto/src/i18n.ts#monta": "build",
+    "apps/broto/src/i18n.ts#ativo": "active",
+    "apps/broto/src/i18n.ts#defineIdioma": "setLanguage",
+    "apps/broto/src/doctor.test.ts#pasta": "folder",
+    "apps/broto/src/doctor.test.ts#falso": "fake",
+    "apps/broto/src/doctor.test.ts#saude": "health"
+  }
+}

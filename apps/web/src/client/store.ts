@@ -37,7 +37,7 @@ export function change(f: (e: State) => Partial<State>) {
   for (const o of listeners) o()
 }
 
-export function useEstado<T>(sel: (e: State) => T): T {
+export function useAppState<T>(sel: (e: State) => T): T {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f)
@@ -345,5 +345,5 @@ export function closeWorkspace() {
 export const pendingOf = (approvals: Approval[], conversationId: string) =>
   approvals.filter((a) => a.conversaId === conversationId)
 
-export const useCan = (p: Permission) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
+export const useCan = (p: Permission) => useAppState((e) => e.painel?.permissoes.includes(p) ?? false)
 export const can = (p: Permission) => state.painel?.permissoes.includes(p) ?? false

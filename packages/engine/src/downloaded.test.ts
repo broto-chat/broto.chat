@@ -29,18 +29,18 @@ function prepare(calls: Call[], machineName = 'Relatório 07-12.xlsx') {
   const seen: RequestRecord[] = []
   let i = 0
   const provider: Provider = {
-    async responde(pedido: RequestRecord): Promise<ResponseRecord> {
-      seen.push(pedido)
+    async responde(ask: RequestRecord): Promise<ResponseRecord> {
+      seen.push(ask)
       const c = calls[i++]
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
   const orders: Order[] = []
   const central: EngineMachines = {
-    ligada: () => true,
-    assumidaPor: () => null,
+    enabled: () => true,
+    assumedBy: () => null,
     wait: async () => {},
-    async pede<T>(_m: Id, o: Order) {
+    async request<T>(_m: Id, o: Order) {
       orders.push(o)
       if (o.tipo === 'baixados')
         return { arquivos: [{ nome: machineName, tamanho: 9, em: Date.now() - 60_000 }] } as T

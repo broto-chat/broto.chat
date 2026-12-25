@@ -1,6 +1,6 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { toggleConversation, useEstado } from '../../client/store'
+import { toggleConversation, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useEvent } from '../../hooks/event'
 import { Icon } from '../../primitives/Icon'
@@ -24,7 +24,7 @@ export function ConversationMenu({
   busca: () => void
 }) {
   const { t } = useT()
-  const preferences = useEstado((e) => e.prefs)
+  const preferences = useAppState((e) => e.prefs)
   const [open, setOpen] = useState(false)
   const muted = preferences?.conversas.silenciadas.includes(chave)
   const arquivada = preferences?.conversas.arquivadas.includes(chave)

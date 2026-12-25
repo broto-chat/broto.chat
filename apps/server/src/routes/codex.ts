@@ -21,8 +21,8 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
     }
     return v
   }
-  let atualizando = false
-  let instalando = false
+  let updating = false
+  let installing = false
 
   const inputOf = (c: Context<{ Variables: Vars }>) => {
     const e = logins().input(c.req.param('entrada') ?? '')
@@ -120,20 +120,20 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
   })
 
   w.get('/codex/installation', (c) =>
-    c.json({ instalado: installedCodex(cfg), instalando, tamanhoMb: CODEX_MB_SIZE }),
+    c.json({ instalado: installedCodex(cfg), instalando: installing, tamanhoMb: CODEX_MB_SIZE }),
   )
 
   w.post('/codex/install', async (c) => {
     exige(c, 'chaves.ia')
     if (installedCodex(cfg)) return c.json({ instalado: true, instalando: false, tamanhoMb: CODEX_MB_SIZE })
-    if (instalando) throw new RequestError(409, 'Codex is already installing.')
-    instalando = true
+    if (installing) throw new RequestError(409, 'Codex is already installing.')
+    installing = true
     try {
       await installCodex(cfg.DATA_DIR)
     } catch (e) {
       throw RequestError.from(502, e)
     } finally {
-      instalando = false
+      installing = false
     }
     db.register({
       workspaceId: c.get('workspace').id,
@@ -150,14 +150,14 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
 
   w.post('/codex/update', async (c) => {
     exige(c, 'chaves.ia')
-    if (atualizando) throw new RequestError(409, 'Codex is already updating.')
-    atualizando = true
+    if (updating) throw new RequestError(409, 'Codex is already updating.')
+    updating = true
     try {
       return c.json(await versions().update())
     } catch (e) {
       throw RequestError.from(502, e)
     } finally {
-      atualizando = false
+      updating = false
     }
   })
 }

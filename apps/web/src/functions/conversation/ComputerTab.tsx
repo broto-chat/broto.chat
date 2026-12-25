@@ -1,7 +1,7 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
 import { api, type FileEntry } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button, Empty } from '../../primitives/base'
@@ -9,7 +9,7 @@ import { Icon } from '../../primitives/Icon'
 
 export function ComputerTab({ agente }: { agente: Ag }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [folder, setFolder] = useState('.')
   const [items, setItems] = useState<FileEntry[] | null>(null)
   useLoad(() => {

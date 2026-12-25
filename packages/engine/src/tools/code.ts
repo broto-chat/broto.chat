@@ -45,7 +45,7 @@ async function requestInMachine<T>(
   await onAir(m, { sinal: ctx.sinal })
   inside(ctx.pasta, order.caminho)
   return m.central
-    .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
+    .request<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
     .catch(oldMachineWithoutSearch)
 }
 
@@ -77,7 +77,7 @@ export const codeTools: Tool[] = [
       ['caminho'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Read ${text(a.caminho)}`,
+    titulo: (a, t) => t('titulo.codigo.ler', { caminho: text(a.caminho) }),
     deFora: (a) => `file ${text(a.caminho)}`,
     async executa(ctx, a) {
       const content = (await filesOf(ctx).ler(text(a.caminho))).toString('utf8')
@@ -103,7 +103,10 @@ export const codeTools: Tool[] = [
       ['padrao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.padrao)}"${a.pasta ? ` in ${text(a.pasta)}` : ''}`,
+    titulo: (a, t) =>
+      a.pasta
+        ? t('titulo.codigo.buscarEm', { padrao: text(a.padrao), pasta: text(a.pasta) })
+        : t('titulo.codigo.buscar', { padrao: text(a.padrao) }),
     deFora: (a) => `search for ${text(a.padrao)}`,
     async executa(ctx, a) {
       const defaultValue = text(a.padrao)
@@ -132,7 +135,7 @@ export const codeTools: Tool[] = [
       ['padrao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Find ${text(a.padrao)}`,
+    titulo: (a, t) => t('titulo.codigo.achar', { padrao: text(a.padrao) }),
     async executa(ctx, a) {
       return showFind(await findInFolder(ctx, text(a.pasta, '.'), text(a.padrao)))
     },
@@ -153,7 +156,7 @@ export const codeTools: Tool[] = [
       ['caminho', 'trocar', 'por'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Edit ${text(a.caminho)}`,
+    titulo: (a, t) => t('titulo.codigo.editar', { caminho: text(a.caminho) }),
     async executa(ctx, a) {
       const files = filesOf(ctx)
       const path = text(a.caminho)

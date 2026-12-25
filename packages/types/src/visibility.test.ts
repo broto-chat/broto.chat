@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Agent } from './agent'
 import type { Department, Permission } from './team'
-import { scopeOf, visibleAgents, visibleDepartments } from './visibilidade'
+import { scopeOf, visibleAgents, visibleDepartments } from './visibility'
 
 const department = (id: string, responsibleId: string | null = null) =>
   ({ id, responsavelId: responsibleId, substitutoId: null }) as Department

@@ -8,7 +8,7 @@ import {
 } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { t, useT } from '../../common/i18n'
 import { myContext } from '../../common/team'
 import { Choice } from '../../primitives/Choice'
@@ -18,8 +18,8 @@ import { noticesNotify, notifyError } from '../../primitives/Notices'
 import { AvatarPerson, DepartmentMark, ROLE_NAME } from '../../primitives/People'
 
 export function useCanInChannel(conversation: Conversation | null | undefined, action: ChannelAction) {
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   if (!panel || !conversation || conversation.tipo !== 'channel') return true
   return canInChannel(action, eu, myContext(panel, eu), conversation.permissoes ?? []).pode
 }
@@ -33,9 +33,9 @@ export function permissionSummary(c: Conversation) {
 
 export function ChannelPermissions({ conversa, fecha }: { conversa: Conversation; fecha: () => void }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [list, setList] = useState<ChannelException[]>(conversa.permissoes ?? [])
   const [saving, setSaving] = useState(false)
   if (!panel) return null

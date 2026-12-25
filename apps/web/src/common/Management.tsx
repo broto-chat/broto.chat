@@ -10,7 +10,7 @@ import {
 } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useLoad } from '../hooks/load'
 import { useNotices } from '../hooks/notices'
 import { Broto } from '../primitives/Broto'
@@ -21,8 +21,8 @@ import { currentLanguage, type Key, t, useT } from './i18n'
 const decided = new Map<string, Proposal>()
 
 function useProposal(id: string) {
-  const ws = useEstado((e) => e.ws) as string
-  const openItem = useEstado((e) => e.painel?.propostas?.find((p) => p.id === id))
+  const ws = useAppState((e) => e.ws) as string
+  const openItem = useAppState((e) => e.painel?.propostas?.find((p) => p.id === id))
   const [other, setOther] = useState<Proposal | undefined>(decided.get(id))
   useLoad(() => {
     if (openItem || other) return
@@ -68,7 +68,7 @@ function details(item: ManagementItem, nameOf: Name) {
 }
 
 function useName(): Name {
-  const p = useEstado((e) => e.painel)
+  const p = useAppState((e) => e.painel)
   return (id) =>
     [
       ...(p?.agentes ?? []),
@@ -89,8 +89,8 @@ const STATE: Record<Proposal['estado'], { texto: Key; papel: 'atencao' | 'pronto
 
 export function ProposalCard({ id }: { id: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const p = useProposal(id)
   const nomeia = useName()
   const [abertos, setOpen] = useState<Set<number>>(new Set())
@@ -190,7 +190,7 @@ export function UndoChange({
   aoDesfazer: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   if (!parte.mudancaId) return null

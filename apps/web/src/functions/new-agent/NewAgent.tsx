@@ -14,7 +14,7 @@ import {
 import { type FormEvent, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { MODELS } from '../../common/agentModels'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
@@ -51,8 +51,8 @@ const NOT_AN_AGENT = 'nao-e-agente'
 export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined }) {
   const { t } = useT()
   const textOf = (key: Key | null) => (key ? t(key) : '')
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const used = new Set(panel?.agentes.map((a) => a.nome.toLowerCase()))
   const [suggestions] = useState(() => suggestNames([...used], 4, Math.random))
   const ofTeam = () =>

@@ -224,13 +224,13 @@ export class Updater {
     if (r && !r.ok && g.nova && g.recusada !== g.nova.versao) this.save({ recusada: g.nova.versao })
     if (!g.procurouEm || this.agora() - g.procurouEm >= INTERVAL_SEARCH) await this.lookup()
     const e = this.state()
-    const recusada = this.saved().recusada
+    const declined = this.saved().recusada
     if (
       e.automatica &&
       e.podeAplicar &&
       e.nova &&
       !e.atualizandoDesde &&
-      e.nova.versao !== recusada &&
+      e.nova.versao !== declined &&
       this.hora() === 4 &&
       this.o.db.working() === 0 &&
       !(e.resultado && !e.resultado.ok && this.agora() - e.resultado.em < 20 * HOUR)

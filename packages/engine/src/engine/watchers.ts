@@ -1,7 +1,7 @@
-import { describeError, type Watcher } from '@broto/types'
+import { type Agent, type Conversation, describeError, type Id, type Watcher } from '@broto/types'
 import type { SeenProcess } from '@broto/types/processes'
 import { brake } from '../brake'
-import { leftTheTeam } from '../management/check'
+import { leftTheTeam, routineLimit } from '../management/check'
 import { agentFolder, agentNetwork } from '../tools/common'
 import { describeProcess, processMask, RETAINED_OUTPUT } from '../tools/processes'
 import {
@@ -16,6 +16,17 @@ import { now } from './common'
 import { PreparationEngine } from './preparation'
 
 export abstract class WatcherEngine extends PreparationEngine {
+  abstract direct(workspaceId: Id, personId: Id, agent: Agent): Conversation
+
+  private returnTarget(v: Watcher, agent: Agent) {
+    const stored = { conversaId: v.conversaId, threadId: v.threadId }
+    const ws = this.db.workspace(v.workspaceId)
+    if (!ws || !v.conversaId || !v.pessoaId) return stored
+    const limitedTo = routineLimit(this.db, ws, v.pessoaId, agent.id)
+    if (!limitedTo || this.db.participates(v.conversaId, limitedTo)) return stored
+    return { conversaId: this.direct(ws.id, limitedTo, agent).id, threadId: null }
+  }
+
   private stopIfOrphan(v: Watcher) {
     const person = v.pessoaId ?? this.db.agent(v.agenteId)?.responsavelId
     if (!leftTheTeam(this.db, v.workspaceId, person)) return false
@@ -33,8 +44,7 @@ export abstract class WatcherEngine extends PreparationEngine {
       agenteId: v.agenteId,
       tipo: 'message',
       chave: `vigia:${v.id}`,
-      conversaId: v.conversaId,
-      threadId: v.threadId,
+      ...this.returnTarget(v, agent),
       pessoaId: v.pessoaId,
       texto: text,
       titulo: title.slice(0, 80),
@@ -70,8 +80,8 @@ export abstract class WatcherEngine extends PreparationEngine {
       try {
         if (machineId) {
           const central = this.o.maquinas
-          if (!central?.ligada(machineId)) continue
-          await central.pede(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
+          if (!central?.enabled(machineId)) continue
+          await central.request(machineId, { tipo: 'processo', agente: v.agenteId, acao: 'parar', id })
         } else {
           await this.processos.target(v.agenteId, agentFolder(this.o.dataDir, v.agenteId), id)
         }
@@ -99,8 +109,7 @@ export abstract class WatcherEngine extends PreparationEngine {
       agenteId: v.agenteId,
       tipo: 'message',
       chave: `vigia:${v.id}:${delivery ?? calls}`,
-      conversaId: v.conversaId,
-      threadId: v.threadId,
+      ...this.returnTarget(v, agent),
       pessoaId: v.pessoaId,
       texto: text,
       titulo: `Callback: ${v.motivo}`.slice(0, 80),
@@ -160,9 +169,9 @@ export abstract class WatcherEngine extends PreparationEngine {
     try {
       if (machineId) {
         const central = this.o.maquinas
-        if (!central?.ligada(machineId))
+        if (!central?.enabled(machineId))
           return void this.db.updateWatcher(v.id, { proximaEm: now() + 60_000 })
-        p = await central.pede<SeenProcess>(machineId, {
+        p = await central.request<SeenProcess>(machineId, {
           tipo: 'processo',
           agente: v.agenteId,
           acao: 'ver',

@@ -209,11 +209,11 @@ describe('AI accounts', () => {
   test('another workspace neither sees nor touches the accounts', async () => {
     const [a] = (await owner('GET', base())).dados
     expect((await other('GET', base())).status).toBeGreaterThanOrEqual(403)
-    const dela = `/api/w/${otherWs}/ai-accounts`
-    expect((await other('GET', dela)).dados).toEqual([])
-    expect((await other('PATCH', `${dela}/${a.id}`, { apelido: 'invasion' })).status).toBe(404)
-    expect((await other('DELETE', `${dela}/${a.id}`)).status).toBe(404)
-    expect((await other('POST', `${dela}/${a.id}/restore`)).status).toBe(404)
+    const herOwn = `/api/w/${otherWs}/ai-accounts`
+    expect((await other('GET', herOwn)).dados).toEqual([])
+    expect((await other('PATCH', `${herOwn}/${a.id}`, { apelido: 'invasion' })).status).toBe(404)
+    expect((await other('DELETE', `${herOwn}/${a.id}`)).status).toBe(404)
+    expect((await other('POST', `${herOwn}/${a.id}/restore`)).status).toBe(404)
   })
 
   test('short key does not show the last 4', async () => {
@@ -585,18 +585,24 @@ describe('usage and failover by account', () => {
       written.push(String(chunk))
       return true
     })
-    const add = async (apelido: string, credencial: string) =>
-      (await owner('POST', `/api/w/${ws}/ai-accounts`, { provedor: 'anthropic', apelido, credencial })).dados
+    const add = async (nickname: string, credential: string) =>
+      (
+        await owner('POST', `/api/w/${ws}/ai-accounts`, {
+          provedor: 'anthropic',
+          apelido: nickname,
+          credencial: credential,
+        })
+      ).dados
     const first = await add('Primeira', KEY)
     const second = await add('Segunda', 'sk-ant-api03-OUTRA-DE-TESTE-wxyz9876')
-    const chaves = new Map([
+    const keys = new Map([
       [`${ws}:conta-ia:${first.id}`, KEY],
       [`${ws}:conta-ia:${second.id}`, 'sk-ant-api03-OUTRA-DE-TESTE-wxyz9876'],
     ])
     const accounts = createAiAccounts({
       db: database,
       cfg,
-      chaves,
+      chaves: keys,
       loginsClaude: {} as never,
       log: createLog('debug', 'json'),
       avisa: () => {},

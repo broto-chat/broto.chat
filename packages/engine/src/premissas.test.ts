@@ -66,7 +66,7 @@ function scene(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { commands: 'write', tasks: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write' },
     responsavelId: p.id,
   })
   if (localOnly) db.updateAgent(agent.id, { somenteLocal: true })
@@ -251,11 +251,11 @@ describe('memory', () => {
     expect(mostra.length + fora).toBe(80)
   })
 
-  test('memorizing the same thing does not duplicate; buscar_memoria finds the old ones', async () => {
+  test('memorizing the same thing does not duplicate; search_memory finds the old ones', async () => {
     const provider = script([
-      call('memorizar', { texto: 'The report goes out on Fridays.' }),
-      call('memorizar', { texto: 'the report goes out on Fridays' }),
-      call('buscar_memoria', { busca: 'report fridays' }),
+      call('memorize', { texto: 'The report goes out on Fridays.' }),
+      call('memorize', { texto: 'the report goes out on Fridays' }),
+      call('search_memory', { busca: 'report fridays' }),
       speech('ok'),
     ])
     const { db, motor, agente, pede } = scene(provider)
@@ -295,7 +295,7 @@ describe('memory', () => {
       extra: Partial<ConstructorParameters<typeof Engine>[0]>,
       options: { somenteLocal?: boolean } = {},
     ) => {
-      const provider = script([call('buscar_memoria', { busca: 'which drink' }), speech('ok')])
+      const provider = script([call('search_memory', { busca: 'which drink' }), speech('ok')])
       const x = scene(provider, extra, options.somenteLocal)
       x.db.createMemory({
         workspaceId: x.agente.workspaceId,

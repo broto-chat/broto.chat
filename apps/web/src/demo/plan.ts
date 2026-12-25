@@ -344,7 +344,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') === 'none') return without('memoria', 'memory')
+    if (access('memory') === 'none') return without('memory', 'memory')
     const fact = request
       .replace(
         /^.*?\b(lembre que|lembra que|guarde que|memorize( que)?|anote que|remember that|keep in mind( that)?|note that)\s*/i,
@@ -369,7 +369,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('memoria') !== 'write') return without('memoria', 'memory')
+    if (access('memory') !== 'write') return without('memory', 'memory')
     const name = skillName(request.match(/\/([a-z0-9-]+)/i)?.[1] ?? `way-of-${a.nome}`)
     return {
       passos: [`Save the skill /${name}`],

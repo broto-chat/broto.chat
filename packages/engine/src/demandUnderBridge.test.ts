@@ -75,7 +75,7 @@ function prepare(script: (call: Call, list: string[]) => Promise<string>) {
     instrucoes: '',
     provedor: 'claude-code',
     modelo: 'default',
-    acessos: { memoria: 'write' },
+    acessos: { memory: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

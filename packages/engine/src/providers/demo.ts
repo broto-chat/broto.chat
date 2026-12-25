@@ -38,7 +38,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (names.includes('create_task')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('schedule_return'))
           return r(t('demo.retorno', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('memorizar')) return r(t('demo.memorizou'))
+        if (names.includes('memorize')) return r(t('demo.memorizou'))
         if (names.includes('navegador_abrir')) return r(t('demo.abriuNavegador'))
         if (names.includes('cofre_pedir'))
           return r(
@@ -52,8 +52,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           return r(t('demo.cerebro', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
         if (names.includes('call_agent'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
-        if (names.includes('salvar_habilidade'))
-          return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('save_skill')) return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('list_files')) return r(t('demo.pasta', { conteudo: res[0]?.conteudo ?? '' }))
         return r(t('demo.feito', { conteudo: res[0]?.conteudo.slice(0, 300) ?? '' }))
       }
@@ -73,13 +72,13 @@ export function demo(language?: WorkspaceLanguage): Provider {
         /\b(lembre que|lembra que|guarde que|memorize|anote que|prefiro|remember that|note that|i prefer)\b/.test(
           low,
         ) &&
-        has('memorizar')
+        has('memorize')
       ) {
         const fact = request.replace(
           /^.*?\b(lembre que|lembra que|guarde que|memorize( que)?|anote que|remember that|note that)\s*/i,
           '',
         )
-        return r('', [call('memorizar', { texto: fact.charAt(0).toUpperCase() + fact.slice(1) })])
+        return r('', [call('memorize', { texto: fact.charAt(0).toUpperCase() + fact.slice(1) })])
       }
       const firstLine = request.split('\n')[0] ?? ''
       const mark = Math.max(firstLine.indexOf('asked: ') + 7, firstLine.indexOf('pediu: ') + 7)
@@ -165,13 +164,10 @@ export function demo(language?: WorkspaceLanguage): Provider {
         const search = request.match(/(?:sobre|about) ([^?.!]+)/i)?.[1]?.trim() ?? request
         return r('', [call('search_brain', { consulta: search })])
       }
-      if (
-        /\b(salve (isso )?como habilidade|save (this )?as a skill)\b/.test(low) &&
-        has('salvar_habilidade')
-      ) {
+      if (/\b(salve (isso )?como habilidade|save (this )?as a skill)\b/.test(low) && has('save_skill')) {
         const name = request.match(/\/([a-z0-9-]+)/i)?.[1] ?? 'minha-habilidade'
         return r('', [
-          call('salvar_habilidade', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
+          call('save_skill', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
         ])
       }
       if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('run_command')) {

@@ -913,7 +913,7 @@
       }
     },
     "tools-memory": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "memorizar": "memorize",
@@ -922,8 +922,7 @@
         "salvar_habilidade": "save_skill"
       },
       "groupIds": {
-        "memoria": "memory",
-        "habilidades": "skills"
+        "memoria": "memory"
       }
     },
     "tools-computer": {

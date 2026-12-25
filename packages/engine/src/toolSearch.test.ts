@@ -240,7 +240,7 @@ function prepare(
     instrucoes: '',
     provedor: provider,
     modelo: provider === 'anthropic' ? 'claude-sonnet-5-5' : 'demo',
-    acessos: { files: 'write', memoria: 'write' },
+    acessos: { files: 'write', memory: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)

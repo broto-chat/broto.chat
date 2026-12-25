@@ -24,7 +24,7 @@ const ICONS: Record<string, string> = {
   commands: 'terminal',
   web: 'globo',
   tasks: 'tarefas',
-  memoria: 'memoria',
+  memory: 'memoria',
   computador: 'computador',
   cofre: 'chave',
   wiki: 'wiki',

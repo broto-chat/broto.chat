@@ -243,4 +243,8 @@ export const notes: Record<string, string> = {
     'As ferramentas de web do agente e o navegador do computador dele agora só abrem um endereço da rede interna quando o dono do servidor libera em Configurações › Comportamento, mesmo que ele esteja na lista de sites do agente. Cada exceção vale para o host exato, com ou sem porta: para um servidor de desenvolvimento, libere localhost e a porta dele (liberar 127.0.0.1 não libera localhost).',
   "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.":
     'O login e as chaves de IA configurados no servidor agora valem só para os times do dono do servidor. Os outros times precisam conectar a própria conta de IA ou salvar a própria chave.',
+  "If you saved only an AI or voice address in the vault, or picked another voice service in the voice settings, save a key for it too: the keys set up on the server now work only with the server's own addresses.":
+    'Se você salvou só o endereço da IA ou da voz no cofre, ou escolheu outro serviço nos ajustes de voz, salve também a chave: as chaves configuradas no servidor agora valem só com os endereços do próprio servidor.',
+  'For an agent with management access, only people who can change the team settings can now change its skills, memories and routines, or ask it to remember something or come back later.':
+    'Num agente com acesso de gestão, só quem pode mudar os ajustes do time agora muda habilidades, memórias e rotinas, ou pede para ele lembrar de algo ou voltar depois.',
 }

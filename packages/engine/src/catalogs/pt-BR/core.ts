@@ -194,4 +194,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'housekeeping.brain.reason': 'o cérebro do time tem {lista}',
   'housekeeping.brain.notice':
     'O cérebro do time precisa de revisão: {lista}. Em Biblioteca › Cérebro do time, a visão de saúde mostra quais são; "ainda vale" renova uma nota sem reescrever.',
+  'menu.agentAccess': 'Equipe › {nome} › Acesso',
+  'menu.readAndWrite': 'Ler e escrever',
+  'menu.inboxProblems': 'Caixa › Problemas',
 }

@@ -373,18 +373,27 @@ describe('deliveries reach whoever reads the conversation', () => {
 })
 
 describe('the agent knows what it has and what is missing', () => {
-  test('without commands, says the missing access and who grants it, instead of "vanished"', async () => {
-    const provider = script([speech('ok')])
-    const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'nenhum' })
-    motor.enqueue(
-      db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
-    )
-    await motor.idle()
-    const system = provider.pedidos[0]?.sistema ?? ''
-    expect(system).toContain('You do not run terminal commands')
-    expect(system).toContain('Ana, in Team › Rui › Access')
-    expect(system).not.toContain('Your commands run on the broto server')
-  })
+  test.each([
+    ['pt-BR', 'Equipe › Rui › Acesso', '"Terminal" to "Ler e escrever"', 'Caixa › Problemas'],
+    ['en', 'Team › Rui › Access', '"Terminal" to "Read and write"', 'Inbox › Problems'],
+  ] as const)(
+    'without commands, names the menus of the %s screen and who grants the access',
+    async (idioma, menu, level, problems) => {
+      const provider = script([speech('ok')])
+      const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'nenhum' })
+      db.updatePerson(agente.responsavelId as string, { idioma })
+      motor.enqueue(
+        db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
+      )
+      await motor.idle()
+      const system = provider.pedidos[0]?.sistema ?? ''
+      expect(system).toContain('You do not run terminal commands')
+      expect(system).toContain(`Ana, in ${menu}`)
+      expect(system).toContain(level)
+      expect(system).toContain(problems)
+      expect(system).not.toContain('Your commands run on the broto server')
+    },
+  )
 
   test('with commands and no machine, hears what the server has and what it can install without asking', async () => {
     const provider = script([speech('ok')])

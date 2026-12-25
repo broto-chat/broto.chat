@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { nomeDeHabilidade } from '@broto/engine'
+import { nomeDeHabilidade, teachesManager } from '@broto/engine'
 import {
   ATTACHMENT_LIMITS,
   asksToRun,
@@ -32,9 +32,19 @@ const digestOf = (agentId: Id | null, files: SkillAttachment[]) =>
     .update(JSON.stringify([agentId, files.map((f) => [f.caminho, f.conteudo])]))
     .digest('hex')
 
-export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteContext) {
-  const create = (asked: SkillReview, d: Parameters<typeof db.proposeSkill>[0]) =>
-    asksToRun(asked.pede) ? db.proposeSkill(d) : db.createSkill(d)
+export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub, exige, permissoes }: RouteContext) {
+  type Ctx = Parameters<typeof exige>[0]
+  const guard = (c: Ctx, agentId: Id | null) => {
+    if (teachesManager(db, c.get('workspace'), agentId)) exige(c, 'workspace.ajustes')
+  }
+  const onlyProposes = (c: Ctx, agentId: Id | null) => {
+    if (permissoes(c).has('workspace.ajustes') || !teachesManager(db, c.get('workspace'), agentId))
+      return false
+    if (agentId) exige(c, 'workspace.ajustes')
+    return true
+  }
+  const create = (proposal: boolean, asked: SkillReview, d: Parameters<typeof db.proposeSkill>[0]) =>
+    proposal || asksToRun(asked.pede) ? db.proposeSkill(d) : db.createSkill(d)
 
   const toActivate = (h: Skill): SkillToActivate => {
     const review = reviewOf(h, forSkillMd(h), new AttachmentTable(db).list(h.id))
@@ -49,7 +59,8 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
     if (db.skillByName(ws.id, b.nome, true))
       throw new RequestError(409, 'The skill /{name} already exists.', { name: b.nome })
-    const h = db.createSkill({ workspaceId: ws.id, ...b })
+    const d = { workspaceId: ws.id, ...b }
+    const h = onlyProposes(c, b.agenteId ?? null) ? db.proposeSkill(d) : db.createSkill(d)
     avisa(ws.id, { tipo: 'habilidade', habilidade: h })
     return c.json(h, 201)
   })
@@ -62,6 +73,8 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
       throw new RequestError(409, 'The skill /{name} already exists.', { name: b.nome })
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     const changes = Object.fromEntries(Object.entries(b).filter(([k]) => k in sent))
+    if (h.estado !== 'proposed') guard(c, h.agenteId)
+    if (b.agenteId !== undefined && 'agenteId' in changes) guard(c, b.agenteId)
     const fresh = db.updateSkill(h.id, changes)
     if (fresh) avisa(ws.id, { tipo: 'habilidade', habilidade: fresh })
     return c.json(fresh)
@@ -95,7 +108,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const name = nomeDeHabilidade(read.nome)
     if (db.skillByName(ws.id, name, true))
       throw new RequestError(409, 'The skill /{name} already exists.', { name: name })
-    const h = create(reviewOf(read, b.texto, []), {
+    const h = create(onlyProposes(c, b.agenteId), reviewOf(read, b.texto, []), {
       workspaceId: ws.id,
       ...read,
       nome: name,
@@ -172,6 +185,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
       }),
     )
     if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
+    const proposal = onlyProposes(c, b.agenteId)
     const chosen: ChosenFiles = new Map(b.skills.map((s) => [s.caminho, new Set(s.anexos)]))
     const a = await findInGithub(b.url, ws.id, b.sha, chosen)
     const created: ReturnType<typeof db.createSkill>[] = []
@@ -187,7 +201,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
         puladas.push({ nome: name, motivo: tr(c, 'could not read every file the preview showed') })
         continue
       }
-      const h = create(reviewOf(lida, texto, anexos), {
+      const h = create(proposal, reviewOf(lida, texto, anexos), {
         workspaceId: ws.id,
         ...lida,
         nome: name,
@@ -213,6 +227,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
   w.delete('/skills/:id', (c) => {
     const ws = c.get('workspace')
     const h = ofWs(db.skill(c.req.param('id')), ws)
+    if (h.estado !== 'proposed') guard(c, h.agenteId)
     db.deleteSkill(h.id)
     avisa(ws.id, { tipo: 'habilidade', habilidade: h, removida: true })
     return c.json({ ok: true })
@@ -223,6 +238,7 @@ export function skillsRoutes({ w, db, avisa, buscaGithub, tokenGithub }: RouteCo
     const b = await body(c, z.object({ confirmo: z.boolean().default(false), lida: z.string().default('') }))
     const h = ofWs(db.skill(c.req.param('id')), ws)
     if (h.estado !== 'proposed') throw new RequestError(409, 'This skill is already active.')
+    guard(c, h.agenteId)
     if (!b.confirmo || !b.lida)
       throw new RequestError(400, 'Read the skill and confirm before turning it on.')
     if (b.lida !== toActivate(h).lida)

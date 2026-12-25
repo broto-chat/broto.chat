@@ -114,4 +114,5 @@ export const RECENT_MIGRATIONS = [
   'ALTER TABLE skills ADD COLUMN source_repo TEXT; ALTER TABLE skills ADD COLUMN source_path TEXT; ALTER TABLE skills ADD COLUMN source_commit TEXT;',
   BRAIN_FINDING_KEY_MIGRATION,
   SERVER_OWNER_MIGRATION,
+  'ALTER TABLE routines ADD COLUMN limited_to TEXT;',
 ]

@@ -1,4 +1,4 @@
-import type { Id } from '@broto/types'
+import { englishTool, type Id } from '@broto/types'
 import { definitionUse, SEARCH_TOOLS, USE_TOOL } from './toolSearch'
 
 interface BridgeDefinition {
@@ -33,7 +33,8 @@ export function demandUnderBridge(o: {
         .map(({ nome, descricao, parametros }) => ({ nome, descricao, parametros })),
       ...(o.adiados.size ? [definitionUse()] : []),
     ],
-    chama: async (name, args) => {
+    chama: async (given, args) => {
+      const name = englishTool(given)
       if (name !== USE_TOOL) return o.chama(name, args)
       const target = String(args.nome ?? '')
       if (!o.adiados.has(target))

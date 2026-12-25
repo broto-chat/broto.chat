@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite'
 import { expect, setDefaultTimeout, test } from 'bun:test'
-import { EVENT_DATA_VALUES, RENAMED_VALUES } from '@broto/types'
+import { EVENT_DATA_VALUES, RENAMED_GROUPS, RENAMED_TOOLS, RENAMED_VALUES } from '@broto/types'
 import mapa from '../english-values.json'
 import { Db } from './index'
 import { MIGRATIONS } from './migrations'
@@ -461,4 +461,140 @@ test('a watcher stored with the old target is read in English', () => {
   })
   db.sql.query('UPDATE watchers SET target = ? WHERE id = ?').run('{"repetir":true,"chamadas":1}', v.id)
   expect(db.watcher(v.id)?.alvo).toEqual({ repeat: true, chamadas: 1 })
+})
+
+const TOOL_GROUPS = Object.entries(VALUE_GROUPS)
+  .filter(([name]) => name.startsWith('tools-'))
+  .map(([name]) => name)
+
+const toolRows = (sql: Database) => ({
+  approvals: sql.query('SELECT id, tool FROM approvals ORDER BY id').all(),
+  effects: sql.query('SELECT id, tool FROM effects ORDER BY id').all(),
+  agents: sql.query('SELECT id, access, always_approved, autonomy FROM agents ORDER BY id').all(),
+  departments: sql.query('SELECT id, autonomy FROM departments ORDER BY id').all(),
+  workspaces: sql.query('SELECT id, settings FROM workspaces ORDER BY id').all(),
+  scope: sql.query('SELECT group_name FROM conversation_scope ORDER BY group_name').all(),
+})
+
+test('the tool groups of the map are a bijection and never reuse an old name as a new one', () => {
+  const seen = new Set<string>()
+  for (const name of TOOL_GROUPS) {
+    const group = VALUE_GROUPS[name]
+    for (const map of [group?.toolNames ?? {}, group?.groupIds ?? {}]) {
+      const fresh = Object.values(map)
+      expect(new Set(fresh).size, name).toBe(fresh.length)
+      for (const [old, now] of Object.entries(map)) {
+        expect(seen.has(old), `${name}: ${old}`).toBe(false)
+        expect(Object.keys(map), name).not.toContain(now)
+      }
+    }
+    for (const old of Object.keys(group?.toolNames ?? {})) seen.add(old)
+  }
+  expect(seen.size).toBeGreaterThan(90)
+})
+
+test('the tool names and group ids stored in approvals, effects, agents, policies and scopes go up and come back', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  const old = (name: string) => {
+    for (const g of TOOL_GROUPS) if (VALUE_GROUPS[g]?.toolNames?.[name]) return name
+    throw new Error(name)
+  }
+  const [read, move, run] = [old('ler_arquivo'), old('mover_tarefa'), old('rodar_comando')]
+  const rules = (...targets: string[]) =>
+    JSON.stringify({
+      modo: null,
+      regras: targets.map((alvo) => ({ alvo, decisao: 'negar' })),
+      temporario: null,
+    })
+  sql.exec(`
+    INSERT INTO conversations (id, workspace_id, type, name, created_at) VALUES ('c1', 'w1', 'canal', 'g', 1);
+    INSERT INTO runs (id, workspace_id, agent_id, request, state, created_at, updated_at) VALUES ('r1', 'w1', 'a1', 'x', 'pronta', 1, 1);
+    INSERT INTO approvals (id, workspace_id, run_id, agent_id, tool, call_id, title, risk, created_at) VALUES
+      ('p1', 'w1', 'r1', 'a1', '${run}', 'k1', 't', 'baixo', 1),
+      ('p2', 'w1', 'r1', 'a1', 'git__create_issue', 'k2', 't', 'baixo', 1);
+    INSERT INTO effects (id, workspace_id, run_id, call_id, tool, state, created_at, updated_at) VALUES
+      ('f1', 'w1', 'r1', 'k1', '${move}', 'feito', 1, 1);
+    INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, created_at) VALUES
+      ('c1', 'a1', 'arquivos', 'ler', 1), ('c1', 'a1', 'web', 'ler', 1);
+    INSERT INTO departments (id, workspace_id, name, created_at) VALUES ('d1', 'w1', 'D', 1);
+  `)
+  sql
+    .query("UPDATE agents SET access = ?, always_approved = ?, autonomy = ? WHERE id = 'a1'")
+    .run(
+      '{"arquivos":"escrever","web":"ler","app:k1":"escrever","tarefas":"nenhum"}',
+      JSON.stringify([read, move, 'git__create_issue@abc']),
+      rules(`ferramenta:${read}`, 'cat:dinheiro', 'ferramenta:git__create_issue'),
+    )
+  sql.query("UPDATE departments SET autonomy = ? WHERE id = 'd1'").run(rules(`ferramenta:${run}`))
+  sql
+    .query("UPDATE workspaces SET settings = ? WHERE id = 'w1'")
+    .run(JSON.stringify({ fuso: 'UTC', autonomia: JSON.parse(rules(`ferramenta:${move}`, 'cat:tarefas')) }))
+  const before = toolRows(sql)
+  for (const g of TOOL_GROUPS) sql.exec(valueMigration(g, 'ida'))
+  const after = toolRows(sql)
+  const fresh = (group: string, name: string) => VALUE_GROUPS[group]?.toolNames?.[name]
+  expect(after.approvals).toEqual([
+    { id: 'p1', tool: fresh('tools-commands', run) },
+    { id: 'p2', tool: 'git__create_issue' },
+  ])
+  expect(after.effects).toEqual([{ id: 'f1', tool: fresh('tools-tasks', move) }])
+  expect(after.scope).toEqual([{ group_name: 'files' }, { group_name: 'web' }])
+  const agent = after.agents[0] as { access: string; always_approved: string; autonomy: string }
+  expect(JSON.parse(agent.access)).toEqual({
+    files: 'escrever',
+    web: 'ler',
+    'app:k1': 'escrever',
+    tasks: 'nenhum',
+  })
+  expect(JSON.parse(agent.always_approved)).toEqual([
+    fresh('tools-files', read),
+    fresh('tools-tasks', move),
+    'git__create_issue@abc',
+  ])
+  expect(JSON.parse(agent.autonomy).regras.map((r: { alvo: string }) => r.alvo)).toEqual([
+    `ferramenta:${fresh('tools-files', read)}`,
+    'cat:dinheiro',
+    'ferramenta:git__create_issue',
+  ])
+  expect(JSON.parse((after.departments[0] as { autonomy: string }).autonomy).regras[0].alvo).toBe(
+    `ferramenta:${fresh('tools-commands', run)}`,
+  )
+  const settings = JSON.parse((after.workspaces[0] as { settings: string }).settings)
+  expect(settings.fuso).toBe('UTC')
+  expect(settings.autonomia.regras).toEqual([
+    { alvo: `ferramenta:${fresh('tools-tasks', move)}`, decisao: 'negar' },
+    { alvo: 'cat:tarefas', decisao: 'negar' },
+  ])
+  for (const g of [...TOOL_GROUPS].reverse()) sql.exec(valueMigration(g, 'volta'))
+  expect(toolRows(sql)).toEqual(before)
+})
+
+test('the tool migration leaves alone what it does not understand', () => {
+  const sql = UNTIL(INDEX)
+  seed(sql)
+  const rows = [
+    ['not json', 'not json', 'not json'],
+    ['[]', '{}', '{}'],
+    ['{"a":1}', '[1,"x"]', '{"regras":"x"}'],
+    ['{"arquivos":1}', '[1,"ler_arquivo"]', '{"regras":[{"alvo":5}]}'],
+  ]
+  for (const [access, always, autonomy] of rows) {
+    sql
+      .query("UPDATE agents SET access = ?, always_approved = ?, autonomy = ? WHERE id = 'a1'")
+      .run(access as string, always as string, autonomy as string)
+    const before = sql.query("SELECT access, always_approved, autonomy FROM agents WHERE id = 'a1'").get()
+    for (const g of TOOL_GROUPS) sql.exec(valueMigration(g, 'ida'))
+    expect(sql.query("SELECT access, always_approved, autonomy FROM agents WHERE id = 'a1'").get()).toEqual(
+      before,
+    )
+  }
+})
+
+test('the runtime tool and group names equal the migrated tool groups of the map', () => {
+  const migrated = TOOL_GROUPS.filter((g) => VALUE_GROUPS[g]?.status === 'migrated')
+  const union = (key: 'toolNames' | 'groupIds') =>
+    Object.assign({}, ...migrated.map((g) => VALUE_GROUPS[g]?.[key]))
+  expect(RENAMED_TOOLS).toEqual(union('toolNames'))
+  expect(RENAMED_GROUPS).toEqual(union('groupIds'))
 })

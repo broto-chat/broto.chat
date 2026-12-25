@@ -1,12 +1,13 @@
-import type {
-  Approval,
-  DecisionMethod,
-  DecisionPlace,
-  Id,
-  Routine,
-  Run,
-  Task,
-  TaskComment,
+import {
+  type Approval,
+  type DecisionMethod,
+  type DecisionPlace,
+  englishTool,
+  type Id,
+  type Routine,
+  type Run,
+  type Task,
+  type TaskComment,
 } from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
@@ -25,7 +26,7 @@ export class Approvals extends BaseDatabase {
       d.execucaoId,
       d.agenteId,
       d.conversaId,
-      d.ferramenta,
+      englishTool(d.ferramenta),
       JSON.stringify(d.argumentos),
       d.chamadaId,
       d.titulo,

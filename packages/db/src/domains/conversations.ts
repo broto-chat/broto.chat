@@ -4,6 +4,7 @@ import {
   type ChannelException,
   type Conversation,
   type ConversationReductions,
+  englishGroup,
   englishText,
   type Id,
   type Message,
@@ -220,8 +221,9 @@ export class Conversations extends BaseDatabase {
   conversationReduction(
     conversationId: Id,
     agentId: Id,
-    group: string,
+    groupId: string,
   ): { acesso: Access; anterior: Access | null; pessoaId: Id | null; criadoEm: number } | null {
+    const group = englishGroup(groupId)
     const l = this.um(
       'SELECT * FROM conversation_scope WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
       conversationId,
@@ -237,7 +239,8 @@ export class Conversations extends BaseDatabase {
     }
   }
 
-  reduceConversation(conversationId: Id, agentId: Id, group: string, access: Access, personId: Id) {
+  reduceConversation(conversationId: Id, agentId: Id, groupId: string, access: Access, personId: Id) {
+    const group = englishGroup(groupId)
     const before = this.conversationReduction(conversationId, agentId, group)
     this.exec(
       `INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, person_id, created_at)
@@ -255,7 +258,8 @@ export class Conversations extends BaseDatabase {
     )
   }
 
-  conversationReductionRollback(conversationId: Id, agentId: Id, group: string) {
+  conversationReductionRollback(conversationId: Id, agentId: Id, groupId: string) {
+    const group = englishGroup(groupId)
     const r = this.conversationReduction(conversationId, agentId, group)
     if (!r) return
     if (r.anterior)

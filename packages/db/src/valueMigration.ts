@@ -17,6 +17,8 @@ export type ValueGroup = {
   values?: Record<string, Record<string, string>>
   paths?: DataPath[]
   indexes?: ValueIndex[]
+  toolNames?: Record<string, string>
+  groupIds?: Record<string, string>
 }
 
 export const VALUE_GROUPS = mapa.groups as Record<string, ValueGroup>
@@ -84,6 +86,56 @@ function pathMigration(p: DataPath, direction: Direction): string[] {
   })
 }
 
+const inverted = (values: Record<string, string>, direction: Direction) =>
+  direction === 'ida' ? values : invert(values)
+
+const inList = (values: Record<string, string>) => Object.keys(values).map(quotes).join(', ')
+
+const POLICY_COLUMNS = [
+  { table: 'agents', column: 'autonomy', path: '$.regras' },
+  { table: 'departments', column: 'autonomy', path: '$.regras' },
+  { table: 'workspaces', column: 'settings', path: '$.autonomia.regras' },
+] as const
+
+function toolSql(toolNames: Record<string, string>, groupIds: Record<string, string>, direction: Direction) {
+  const tools = inverted(toolNames, direction)
+  const groups = inverted(groupIds, direction)
+  const sql: string[] = []
+  if (Object.keys(tools).length) {
+    for (const table of ['approvals', 'effects'])
+      sql.push(`UPDATE ${table} SET tool = ${cases('tool', tools)} WHERE tool IN (${inList(tools)});`)
+    sql.push(
+      `UPDATE agents SET always_approved = (SELECT json_group_array(${cases('value', tools)}) FROM (SELECT value FROM json_each(agents.always_approved) ORDER BY key))
+    WHERE json_valid(always_approved) AND json_type(always_approved) = 'array'
+      AND EXISTS (SELECT 1 FROM json_each(agents.always_approved) WHERE value IN (${inList(tools)}))
+      AND NOT EXISTS (SELECT 1 FROM json_each(agents.always_approved) WHERE type != 'text');`,
+    )
+    const targets = Object.fromEntries(
+      Object.entries(tools).map(([from, to]) => [`ferramenta:${from}`, `ferramenta:${to}`]),
+    )
+    for (const { table, column, path } of POLICY_COLUMNS) {
+      const rules = `json_each(${table}.${column}, '${path}')`
+      const root = path.slice(0, path.lastIndexOf('.'))
+      const target = "json_extract(r.value, '$.alvo')"
+      sql.push(
+        `UPDATE ${table} SET ${column} = json_set(${column}, '${path}', json((SELECT json_group_array(json(CASE WHEN ${target} IN (${inList(targets)}) THEN json_set(r.value, '$.alvo', ${cases(target, targets)}) ELSE r.value END)) FROM (SELECT r.value FROM ${rules} AS r ORDER BY r.key) AS r)))
+    WHERE json_valid(${column}) AND json_type(${column}, '${path}') = 'array' AND json_type(${column}, '${root}') = 'object'
+      AND EXISTS (SELECT 1 FROM ${rules} AS r WHERE ${target} IN (${inList(targets)}));`,
+      )
+    }
+  }
+  if (Object.keys(groups).length) {
+    sql.push(
+      `UPDATE conversation_scope SET group_name = ${cases('group_name', groups)} WHERE group_name IN (${inList(groups)});`,
+      `UPDATE agents SET access = (SELECT json_group_object(${cases('key', groups)}, value) FROM json_each(agents.access))
+    WHERE json_valid(access) AND json_type(access) = 'object'
+      AND EXISTS (SELECT 1 FROM json_each(agents.access) WHERE key IN (${inList(groups)}))
+      AND NOT EXISTS (SELECT 1 FROM json_each(agents.access) WHERE type != 'text');`,
+    )
+  }
+  return sql
+}
+
 export function valueMigration(group: string, direction: Direction): string {
   const g = VALUE_GROUPS[group] as ValueGroup
   const sql: string[] = []
@@ -117,6 +169,7 @@ export function valueMigration(group: string, direction: Direction): string {
     )
   }
   for (const p of g.paths ?? []) sql.push(...pathMigration(p, direction))
+  sql.push(...toolSql(g.toolNames ?? {}, g.groupIds ?? {}, direction))
   for (const i of g.indexes ?? []) sql.push(`${direction === 'ida' ? i.after : i.before};`)
   return `\n  ${sql.join('\n  ')}\n`
 }

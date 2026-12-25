@@ -44,6 +44,8 @@ SQLite cannot change a column default in place, so a column with a default is re
 
 A group may also have a `json` section: `table.column` holding a JSON object of text values (for example `agents.access`). It is rewritten with `json_each` and `json_group_object`; anything that is not such an object is left alone. See ADR 0237.
 
+A group may also name tools: `toolNames` and `groupIds` map the old name of an agent tool and of a tool group to the new one. The migration rewrites `approvals.tool`, `effects.tool`, the elements of `agents.always_approved`, the `ferramenta:` targets of the autonomy rules (`agents.autonomy`, `departments.autonomy`, `workspaces.settings`), `conversation_scope.group_name` and the keys of `agents.access`. See ADR 0239; the runtime map is `RENAMED_TOOLS` and `RENAMED_GROUPS` in `renamedTools.ts`.
+
 Input that may still carry the old values (request bodies, old clients, team packs, agent tool calls) goes through `englishValue` (`packages/types/src/renamedValues.ts`), which accepts both; the output is always English. `RENAMED_VALUES` there must equal the migrated groups of the map (a test checks it).
 
 ## Index by position

@@ -5,6 +5,7 @@ import type { Db } from '@broto/db'
 import {
   type Agent,
   effectiveAccess,
+  englishTool,
   type Id,
   isIrreversible,
   MAX_BLOCKS,
@@ -214,7 +215,7 @@ export abstract class EngineRun extends RoutineEngine {
         },
       })
     }
-    const find = (name: string) => kit.find((f) => f.nome === name)
+    const find = (name: string) => kit.find((f) => f.nome === englishTool(name))
     const titleFor = (c?: Call) => {
       const f = c && find(c.nome)
       return f ? titleOf(f, c.argumentos, language) : ''

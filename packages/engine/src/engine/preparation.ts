@@ -12,7 +12,7 @@ import {
   type Workspace,
 } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
-import type { Turn } from '../history'
+import { englishTurns, type Turn } from '../history'
 import { afterOf, format, window } from '../memory'
 import { agentFolder, attachmentPath } from '../tools/common'
 import { languageWhen, now, SILENCE } from './common'
@@ -100,7 +100,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
   }
 
   protected async openHistory(e: Run, agent: Agent, ws: Workspace): Promise<Turn[]> {
-    const history = this.db.history<Turn>(e.id)
+    const history = englishTurns(this.db.history<Turn>(e.id))
     const head = history[0]
     if (head && !(head.papel === 'usuario' && !head.texto)) return history
     const carried = head?.papel === 'usuario' ? head.carried : undefined

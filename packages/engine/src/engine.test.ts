@@ -379,7 +379,7 @@ describe('cron', () => {
     const exec = (name: string, a: Record<string, unknown>) =>
       (tool(name) as NonNullable<ReturnType<typeof tool>>).executa(ctx, a)
     // regra pede revisão: nasce sugerida
-    const r1 = await exec('escrever_nota', {
+    const r1 = await exec('write_note', {
       tipo: 'regra',
       titulo: 'Desconto máximo',
       resumo: 'Ninguém dá mais de 10% sem o financeiro',
@@ -391,7 +391,7 @@ describe('cron', () => {
     expect(suggested?.corpo).toContain('## Why it exists')
     // segredo não entra
     await expect(
-      exec('escrever_nota', {
+      exec('write_note', {
         tipo: 'licao',
         titulo: 'Chave',
         resumo: 'x',
@@ -400,7 +400,7 @@ describe('cron', () => {
     ).rejects.toThrow('password')
     // empresa não escreve: só pessoas
     await expect(
-      exec('escrever_nota', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),
+      exec('write_note', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),
     ).rejects.toThrow('only people')
     // lê só a seção pedida
     db.createPage({
@@ -413,14 +413,14 @@ describe('cron', () => {
       autorTipo: 'person',
       autorId: null,
     })
-    const sec = String(await exec('ler_nota', { nota: 'deploy', secao: 'passo' }))
+    const sec = String(await exec('read_note', { nota: 'deploy', secao: 'passo' }))
     expect(sec).toContain('Rodar testes')
     expect(sec).not.toContain('Sempre.')
     // nota de outro setor não aparece para o agente
     const s = db.createDepartment(w.id, { nome: 'Vendas', cor: 'ouro' })
     const other = db.pageBySlug(w.id, 'deploy')
     db.updatePage(other?.id ?? '', { setorId: s.id, editorTipo: 'person', editorId: null })
-    expect(String(await exec('buscar_cerebro', { consulta: 'deploy' }))).toContain('Nothing in the brain')
+    expect(String(await exec('search_brain', { consulta: 'deploy' }))).toContain('Nothing in the brain')
   })
 
   test('team rules enter whole even without the brain, and the agent only proposes changes to them', async () => {
@@ -457,7 +457,7 @@ describe('cron', () => {
       partes: [],
       enfileira: () => {},
     }
-    const r = await (tool('escrever_nota') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+    const r = await (tool('write_note') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
       tipo: 'licao',
       titulo: 'Commits',
       resumo: 'Pode citar IA',
@@ -1377,7 +1377,7 @@ describe('asTheComputer', () => {
       tipo: 'server',
       sistema: { so: 'linux 6.8', tela: false, navegador: false } as never,
     })
-    expect(nothing).toContain('abrir_pagina')
+    expect(nothing).toContain('open_page')
     expect(nothing).not.toContain('tela de 1280')
   })
 })

@@ -142,7 +142,7 @@ export const screenTools: Tool[] = [
     nivel: 'write',
     actsOnScreen: true,
     descricao:
-      'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, abrir_pagina is faster.',
+      'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, open_page is faster.',
     parametros: obj({ url: str('full address, with https://') }, ['url']),
     risco: () => 'low',
     titulo: (a, t) =>

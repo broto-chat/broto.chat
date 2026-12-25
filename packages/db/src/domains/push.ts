@@ -99,6 +99,19 @@ export class Push extends BaseDatabase {
       role,
       Date.now(),
     )
+    this.exec(
+      'DELETE FROM departed_members WHERE workspace_id = ? AND email = (SELECT lower(email) FROM people WHERE id = ?)',
+      workspaceId,
+      personId,
+    )
+  }
+
+  departed(workspaceId: Id, email: string): boolean {
+    return !!this.um(
+      'SELECT 1 FROM departed_members WHERE workspace_id = ? AND email = ?',
+      workspaceId,
+      email.trim().toLowerCase(),
+    )
   }
 
   changeRole(workspaceId: Id, personId: Id, role: Role) {
@@ -111,7 +124,23 @@ export class Push extends BaseDatabase {
   }
 
   removeMember(workspaceId: Id, personId: Id) {
-    this.exec('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, personId)
+    this.sql.transaction(() => {
+      this.exec(
+        `INSERT OR REPLACE INTO departed_members (workspace_id, email, departed_at)
+          SELECT m.workspace_id, lower(p.email), ? FROM members m JOIN people p ON p.id = m.person_id
+          WHERE m.workspace_id = ? AND m.person_id = ?`,
+        Date.now(),
+        workspaceId,
+        personId,
+      )
+      this.exec(
+        `DELETE FROM invites WHERE workspace_id = ? AND accepted_at IS NULL
+          AND lower(email) = (SELECT lower(email) FROM people WHERE id = ?)`,
+        workspaceId,
+        personId,
+      )
+      this.exec('DELETE FROM members WHERE workspace_id = ? AND person_id = ?', workspaceId, personId)
+    })()
   }
 
   setTokenScim(workspaceId: Id, hash: string | null) {

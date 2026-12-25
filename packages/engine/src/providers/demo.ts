@@ -25,15 +25,15 @@ export function demo(language?: WorkspaceLanguage): Provider {
         if (res.some((x) => x.erro))
           return r(t('demo.naoConsegui', { erro: res.find((x) => x.erro)?.conteudo ?? '' }))
         const names = res.map((x) => x.nome)
-        if (names.includes('escrever_arquivo') && has('entregar')) {
+        if (names.includes('write_file') && has('deliver')) {
           const path = String(
             (p.turnos.at(-2) as Extract<Turn, { papel: 'assistente' }>).chamadas[0]?.argumentos.caminho ??
               'nota.md',
           )
-          return r('', [call('entregar', { caminho: path, titulo: titleOf(path) })])
+          return r('', [call('deliver', { caminho: path, titulo: titleOf(path) })])
         }
-        if (names.includes('entregar')) return r(t('demo.entregue'))
-        if (names.includes('rodar_comando'))
+        if (names.includes('deliver')) return r(t('demo.entregue'))
+        if (names.includes('run_command'))
           return r(t('demo.rodou', { saida: res[0]?.conteudo.slice(0, 400) ?? '' }))
         if (names.includes('criar_tarefa')) return r(t('demo.tarefa', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('agendar_retorno'))
@@ -54,7 +54,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo.slice(0, 1200) ?? '' }))
         if (names.includes('salvar_habilidade'))
           return r(t('demo.pronto', { conteudo: res[0]?.conteudo ?? '' }))
-        if (names.includes('listar_arquivos')) return r(t('demo.pasta', { conteudo: res[0]?.conteudo ?? '' }))
+        if (names.includes('list_files')) return r(t('demo.pasta', { conteudo: res[0]?.conteudo ?? '' }))
         return r(t('demo.feito', { conteudo: res[0]?.conteudo.slice(0, 300) ?? '' }))
       }
 
@@ -174,18 +174,18 @@ export function demo(language?: WorkspaceLanguage): Provider {
           call('salvar_habilidade', { nome: name, titulo: name.replace(/-/g, ' '), instrucao: request }),
         ])
       }
-      if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('rodar_comando')) {
-        return r(t('demo.vouRodar'), [call('rodar_comando', { comando: backtick ?? 'ls -la' })])
+      if (/\b(rode|roda|rodar|execute|comando|run|command)\b/.test(low) && has('run_command')) {
+        return r(t('demo.vouRodar'), [call('run_command', { comando: backtick ?? 'ls -la' })])
       }
       if (
         /\b(escreva|escrever|crie um arquivo|arquivo|relatório|documento|write|file|report|document)\b/.test(
           low,
         ) &&
-        has('escrever_arquivo')
+        has('write_file')
       ) {
         const path = low.includes('relatório') || low.includes('report') ? 'relatorio.md' : 'nota.md'
         return r('', [
-          call('escrever_arquivo', {
+          call('write_file', {
             caminho: path,
             conteudo: `# ${titleOf(path)}\n\n${t('demo.arquivoPedido', { pedido: request })}\n\n${t('demo.arquivoEscritoEm', { quando: dateTimeInTimezone(Date.now(), 'America/Sao_Paulo') })}\n`,
           }),
@@ -220,8 +220,8 @@ export function demo(language?: WorkspaceLanguage): Provider {
       if (/\b(lembre|retorno|volte|depois|remind|follow up|later)\b/.test(low) && has('agendar_retorno')) {
         return r('', [call('agendar_retorno', { em_minutos: 60, motivo: request })])
       }
-      if (/\b(pasta|arquivos|folder|files)\b/.test(low) && has('listar_arquivos')) {
-        return r('', [call('listar_arquivos', {})])
+      if (/\b(pasta|arquivos|folder|files)\b/.test(low) && has('list_files')) {
+        return r('', [call('list_files', {})])
       }
       return r(t('demo.padrao'))
     },

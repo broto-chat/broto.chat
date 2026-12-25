@@ -52,7 +52,7 @@ describe('notch card from the request (#504)', () => {
     ['action that cannot be undone', { irreversivel: true }],
     ['vault', { ferramenta: 'cofre_digitar' }],
     ['ask for a secret', { ferramenta: 'cofre_pedir' }],
-    ['terminal command', { ferramenta: 'rodar_comando', risco: 'medium' as const }],
+    ['terminal command', { ferramenta: 'run_command', risco: 'medium' as const }],
     ['no version', { versao: undefined }],
   ])('%s: only opens the app', (_, x) => {
     expect(appOnly(approval(x))).toBe(true)

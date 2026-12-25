@@ -281,7 +281,7 @@ describe('ratchet', () => {
 describe('a fix becomes a rule', () => {
   test('the request cites the fix and says what to do', () => {
     const t = ruleRequest('do not use setTimeout with 0\nplease')
-    expect(t).toContain('adicionar_regra')
+    expect(t).toContain('add_rule')
     expect(t).toContain('> do not use setTimeout with 0\n> please')
   })
 

@@ -62,7 +62,7 @@ function scene(provider: Provider, extra: Partial<ConstructorParameters<typeof E
     instrucoes: '',
     provedor: 'claude-code',
     modelo: 'default',
-    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tarefas: 'write', memoria: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -204,8 +204,8 @@ describe('ADR number', () => {
 
   test('two agents reserving back to back get different numbers', async () => {
     const provider = script([
-      call('reservar_adr', { pasta: 'repo', assunto: 'gradual rollout' }),
-      call('reservar_adr', { pasta: 'repo', assunto: 'memory that learns' }),
+      call('reserve_adr', { pasta: 'repo', assunto: 'gradual rollout' }),
+      call('reserve_adr', { pasta: 'repo', assunto: 'memory that learns' }),
       speech('reservei'),
     ])
     const { db, w, motor, agente, conversa, dataDir } = scene(provider)
@@ -379,7 +379,7 @@ describe('team incident', () => {
     const system = provider.pedidos[0]?.sistema ?? ''
     expect(system).toContain('is a single incident')
     expect(system).toContain('tell @Lodi once')
-    expect(system).toContain('reservar_adr')
+    expect(system).toContain('reserve_adr')
     expect(system).toContain(
       'Before long work (a board task, background work or a request with several steps), start by restating the goal in your own words',
     )

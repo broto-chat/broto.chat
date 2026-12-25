@@ -78,6 +78,8 @@ export const MIGRATED_GROUPS = [
   'access',
   'data',
   'watcher',
+  'tools-files',
+  'tools-commands',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -164,4 +166,6 @@ export const RECENT_MIGRATIONS = [
   valueMigration('data', 'ida'),
   valueMigration('watcher', 'ida'),
   'ALTER TABLE runs ADD COLUMN account_failure TEXT;',
+  valueMigration('tools-files', 'ida'),
+  valueMigration('tools-commands', 'ida'),
 ]

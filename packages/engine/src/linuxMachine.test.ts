@@ -20,7 +20,7 @@ describe('oMachineAThatHas', () => {
     })
     expect(t).toContain('Linux and already has node 22.11, pnpm, sudo apt')
     expect(t).toContain('sudo apt-get install -y')
-    expect(t).toContain('processo_iniciar')
+    expect(t).toContain('process_start')
   })
   test('VPS as root installs without sudo; without apt, does not promise system packages', () => {
     expect(oMachineAThatHas({ tipo: 'cloud', sistema: { ...system, programas: ['apt (root)'] } })).toContain(

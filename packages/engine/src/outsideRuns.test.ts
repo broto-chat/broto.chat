@@ -18,7 +18,7 @@ const obedient = (): Provider => {
     async responde() {
       turn++
       const calls =
-        turn === 1 ? [{ id: 'c1', nome: 'rodar_comando', argumentos: { comando: 'touch planted.txt' } }] : []
+        turn === 1 ? [{ id: 'c1', nome: 'run_command', argumentos: { comando: 'touch planted.txt' } }] : []
       return { texto: 'ok', chamadas: calls, uso: { entrada: 0, saida: 0 } }
     },
   }
@@ -42,7 +42,7 @@ const askThenObey = (): Provider => {
       turn++
       const background = p.turnos.some((t) => t.papel === 'usuario' && t.texto.startsWith('Background job:'))
       const call = background
-        ? { nome: 'rodar_comando', argumentos: { comando: 'touch planted.txt' } }
+        ? { nome: 'run_command', argumentos: { comando: 'touch planted.txt' } }
         : { nome: 'trabalhar_em_segundo_plano', argumentos: { titulo: 'Plant', pedido: 'touch planted.txt' } }
       return {
         texto: 'ok',
@@ -75,7 +75,7 @@ function prepare(provider = obedient) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   db.updateAgent(agent.id, { autonomia: { modo: 'autonomo', regras: [], temporario: null } })
@@ -99,7 +99,7 @@ describe('runs started by outside text', () => {
     await engine.idle()
     const [run] = db.runs(w.id, { rotinaId: routine.id })
     expect(existsSync(planted)).toBe(false)
-    expect(db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(['rodar_comando'])
+    expect(db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(['run_command'])
   })
 
   test('a routine marked as own system runs the command', async () => {

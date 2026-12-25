@@ -45,7 +45,7 @@ describe('limites de comando', () => {
     expect(r.saida.length).toBeLessThanOrEqual(8 * 1024 + 20)
   })
 
-  test('rodar_comando leaves a trace (who, what, result) and warns of overflow, without leaking a secret', async () => {
+  test('run_command leaves a trace (who, what, result) and warns of overflow, without leaking a secret', async () => {
     const db = new Db()
     const p = db.createPerson('a@b.c', 'Ana', 'x')
     const w = db.createWorkspace('Time', p.id)
@@ -69,7 +69,7 @@ describe('limites de comando', () => {
       comandos: { segundos: 1, maxSaidaKb: 4 },
     }
     const exec = (c: string) =>
-      (tool('rodar_comando') as NonNullable<ReturnType<typeof tool>>).executa(ctx, { comando: c })
+      (tool('run_command') as NonNullable<ReturnType<typeof tool>>).executa(ctx, { comando: c })
     const ok = String(await exec('echo feito'))
     expect(ok).toContain('exit code 0')
     const long = String(await exec('yes'))
@@ -115,7 +115,7 @@ describe('limites de comando', () => {
       enfileira: () => {},
       maquina: { id: 'm1', central },
     }
-    const f = tool('rodar_comando') as NonNullable<ReturnType<typeof tool>>
+    const f = tool('run_command') as NonNullable<ReturnType<typeof tool>>
     await f.executa(ctx as never, { comando: 'echo a' })
     await f.executa(ctx as never, { comando: 'echo b' })
     const data = db

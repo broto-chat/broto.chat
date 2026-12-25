@@ -97,7 +97,7 @@ describe('api', () => {
     const w = await request('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
-      acessos: { ...seiva.acessos, comandos: 'write' },
+      acessos: { ...seiva.acessos, commands: 'write' },
     })
     const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     await request('POST', `/api/w/${ws}/conversations/${general.id}/messages`, {
@@ -105,7 +105,7 @@ describe('api', () => {
     })
     await app.motor.idle()
     const [approval] = (await request('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
-    expect(approval.ferramenta).toBe('rodar_comando')
+    expect(approval.ferramenta).toBe('run_command')
     const r = await request('POST', `/api/w/${ws}/approvals/${approval.id}`, {
       decisao: 'approved',
       sempre: true,
@@ -115,7 +115,7 @@ describe('api', () => {
     const ms = (await request('GET', `/api/w/${ws}/conversations/${general.id}/messages`)).dados
     expect(ms.at(-1).texto).toContain('oi-canal')
     const agent = (await request('GET', `/api/w/${ws}/agents/${seiva.id}`)).dados.agente
-    expect(agent.sempreAprovado).toContain('rodar_comando')
+    expect(agent.sempreAprovado).toContain('run_command')
   })
 
   test('the agent asks for a key, the person stores it on the card and it goes on without seeing the value', async () => {

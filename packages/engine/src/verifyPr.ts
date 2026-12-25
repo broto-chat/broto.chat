@@ -33,7 +33,7 @@ export function naoConferido(
 ): string | null {
   if (checks.passedInCommit(agentId, root, pr.sha)) return null
   if (pr.patchId && checks.passedInPatch(agentId, repository, pr.patchId)) return null
-  return `The PR was not merged: broto did not see verificar_projeto pass on what GitHub has in the PR. It did not pass on the commit GitHub has in the PR (${pr.sha.slice(0, 7)}) nor on a commit with the same content. Push, run verificar_projeto in the folder and try again.`
+  return `The PR was not merged: broto did not see check_project pass on what GitHub has in the PR. It did not pass on the commit GitHub has in the PR (${pr.sha.slice(0, 7)}) nor on a commit with the same content. Push, run check_project in the folder and try again.`
 }
 
 export interface MergeRequest {
@@ -66,7 +66,7 @@ export function faltaVeredito({
   pr,
 }: MergeRequest): MissingVerdict | null {
   if (nivel < LEVEL_WITH_VERIFIER) return null
-  const request = `Ask a colleague who did not write this code: they prepare a copy of the PR branch (preparar_copia with base origin/${pr.ramo || ramo || '<PR branch>'}) and run verificar_pr with number ${pr.numero}. The verdict is valid for this content: a clean rebase keeps it, a content change needs another.`
+  const request = `Ask a colleague who did not write this code: they prepare a copy of the PR branch (prepare_copy with base origin/${pr.ramo || ramo || '<PR branch>'}) and run verify_pr with number ${pr.numero}. The verdict is valid for this content: a clean rebase keeps it, a content change needs another.`
   if (!pr.patchId)
     return only(
       `The PR was not merged: broto could not read the PR diff on GitHub to check the verifier's verdict. ${chamar}`,
@@ -100,11 +100,11 @@ export function faltaVeredito({
 
 export function ferramentaVerificarPr(d: DepsVerifyPr): Tool {
   return {
-    nome: 'verificar_pr',
-    grupo: 'comandos',
+    nome: 'verify_pr',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
-      "Verifies another agent's PR as an independent verifier: runs the contract and the gates again on a copy of the PR branch (preparar_copia with base origin/<PR branch>) and records your verdict with the reason. " +
+      "Verifies another agent's PR as an independent verifier: runs the contract and the gates again on a copy of the PR branch (prepare_copy with base origin/<PR branch>) and records your verdict with the reason. " +
       'Read the whole diff (git diff origin/<main>...HEAD) before the PR description and distrust it: green CI and bot approval are not a verdict. ' +
       'Prove the behavior (run the test, open the screen) and say what you saw. Do not touch the code: whoever prepared the branch, opened the PR or checked as author cannot verify. ' +
       'The verdict is valid for that content: a clean rebase keeps it, a content change needs another verification. At levels 2 and 3, the PR only merges with an approving verdict.',

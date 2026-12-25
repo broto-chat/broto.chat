@@ -5,8 +5,8 @@ export const FILES_ORDER = 1
 
 export const filesTools: Tool[] = [
   {
-    nome: 'listar_arquivos',
-    grupo: 'arquivos',
+    nome: 'list_files',
+    grupo: 'files',
     nivel: 'read',
     descricao: 'Lists the files in a folder on your computer (your working folder).',
     parametros: obj({ pasta: str('subfolder, optional') }),
@@ -20,8 +20,8 @@ export const filesTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_imagem',
-    grupo: 'arquivos',
+    nome: 'view_image',
+    grupo: 'files',
     nivel: 'read',
     descricao:
       'Looks at an image in your folder (PNG, JPEG, WebP or GIF, up to 5 MB), for example a photo or a screenshot ' +
@@ -43,8 +43,8 @@ export const filesTools: Tool[] = [
     },
   },
   {
-    nome: 'escrever_arquivo',
-    grupo: 'arquivos',
+    nome: 'write_file',
+    grupo: 'files',
     nivel: 'write',
     descricao: 'Creates or replaces a text file on your computer.',
     parametros: obj({ caminho: str('path relative to your folder'), conteudo: str('full content') }, [
@@ -59,8 +59,8 @@ export const filesTools: Tool[] = [
     },
   },
   {
-    nome: 'entregar',
-    grupo: 'arquivos',
+    nome: 'deliver',
+    grupo: 'files',
     nivel: 'write',
     descricao:
       'Delivers a file you created: it shows up as a card in the conversation for the person to open. Use it when you finish a document, report or spreadsheet.',

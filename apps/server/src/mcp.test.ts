@@ -37,7 +37,7 @@ const fakeClaude: Provedor = {
     seenBridgeByThe.push(r.content[0].text)
     bridgeToken = p.ponte?.token ?? ''
     withoutNative = p.ponte?.semNativas ?? []
-    for (const name of ['ler_arquivo', 'escrever_arquivo', 'listar_arquivos']) {
+    for (const name of ['read_file', 'write_file', 'list_files', 'ler_arquivo']) {
       const x = await call('tools/call', { name: name, arguments: {} })
       reject[name] = JSON.stringify(x ?? 'erro')
     }
@@ -118,13 +118,12 @@ describe('MCP', () => {
     })
     expect(seenBridgeByThe).toContain('ver_time')
     expect(seenBridgeByThe).toContain('criar_agente')
-    for (const name of ['ler_arquivo', 'escrever_arquivo', 'listar_arquivos'])
-      expect(seenBridgeByThe).not.toContain(name)
-    // o terminal do Claude Code fica desligado: comandos vão pelo rodar_comando do broto (ADR 0085)
+    for (const name of ['read_file', 'write_file', 'list_files']) expect(seenBridgeByThe).not.toContain(name)
+    // o terminal do Claude Code fica desligado: comandos vão pelo run_command do broto (ADR 0085)
     expect(withoutNative).toContain('Bash')
     expect(withoutNative).not.toContain('Read')
     // chamar direto também é negado: a ponte não responde como se a ferramenta existisse
-    for (const name of ['ler_arquivo', 'escrever_arquivo', 'listar_arquivos'])
+    for (const name of ['read_file', 'write_file', 'list_files', 'ler_arquivo'])
       expect(reject[name]).toBe('"erro"')
     // token inventado ou de outro formato nunca abre a ponte
     for (const t of ['x', 'brt_falso', bridgeToken.slice(0, -1)]) {

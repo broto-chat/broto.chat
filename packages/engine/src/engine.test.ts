@@ -43,7 +43,7 @@ function prepare(provider?: Provider, extra: Partial<ConstructorParameters<typeo
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -98,7 +98,7 @@ describe('motor', () => {
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     expect(db.agent(agente.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.ferramenta).toBe('rodar_comando')
+    expect(app?.ferramenta).toBe('run_command')
     motor.decide(app?.id ?? '', 'approved', p.id)
     await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('ready')
@@ -177,7 +177,7 @@ describe('motor', () => {
 
   test('without command access, the tool does not even appear', async () => {
     const { db, motor, pede, agente, w } = prepare()
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, comandos: 'none' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, commands: 'none' } })
     pede('rode `ls`')
     await motor.idle()
     expect(db.approvals(w.id)).toHaveLength(0)
@@ -200,11 +200,11 @@ describe('motor', () => {
       const { db, motor, pede, agente, conversa, p } = prepare(provedor)
       pede('oi')
       await motor.idle()
-      expect(vistas.at(-1)).toContain('rodar_comando')
-      db.reduceConversation(conversa.id, agente.id, 'comandos', 'none', p.id)
+      expect(vistas.at(-1)).toContain('run_command')
+      db.reduceConversation(conversa.id, agente.id, 'commands', 'none', p.id)
       pede('rode `ls`')
       await motor.idle()
-      expect(vistas.at(-1)).not.toContain('rodar_comando')
+      expect(vistas.at(-1)).not.toContain('run_command')
     })
 
     test('without reading the reductions, nothing passes', async () => {
@@ -215,7 +215,7 @@ describe('motor', () => {
       }
       pede('rode `ls`')
       await motor.idle()
-      expect(vistas.at(-1)).not.toContain('rodar_comando')
+      expect(vistas.at(-1)).not.toContain('run_command')
     })
   })
 
@@ -733,7 +733,7 @@ describe('communication between agents', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { comandos: 'write' },
+      acessos: { commands: 'write' },
       responsavelId: x.p.id,
     })
 
@@ -1096,7 +1096,7 @@ describe('resilience', () => {
         if (n === 1)
           return {
             texto: '',
-            chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }],
+            chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }],
             uso: { entrada: 0, saida: 0 },
           }
         const last = p.turnos.at(-1)
@@ -1119,7 +1119,7 @@ describe('resilience', () => {
       passos: [{ texto: 'Listar arquivos', estado: 'rodando', em: Date.now() }],
       historico: [
         { papel: 'usuario', texto: 'Pedido: x' },
-        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }] },
+        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }] },
       ],
     })
     n = 1

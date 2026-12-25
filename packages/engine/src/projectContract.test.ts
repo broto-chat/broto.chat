@@ -309,7 +309,7 @@ describe('the PR only goes out with the contract passing', () => {
   test('gh pr create in a repository with a broken rule does not run gh', async () => {
     repo('pr', contract('true'), { 'src/a.ts': "'#abcdef'\n" })
     const r = String(
-      await (tool('rodar_comando') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+      await (tool('run_command') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
         comando: 'cd pr && gh pr create --fill',
       }),
     )
@@ -319,9 +319,7 @@ describe('the PR only goes out with the contract passing', () => {
 
   test('with the contract passing on the commit, the gate releases', async () => {
     const dir = repo('pr-ok', contract('true'), { 'src/a.ts': 'ok\n' })
-    expect(
-      await prGateBefore(ctx, 'rodar_comando', { comando: 'cd pr-ok && gh pr create --fill' }),
-    ).toBeNull()
+    expect(await prGateBefore(ctx, 'run_command', { comando: 'cd pr-ok && gh pr create --fill' })).toBeNull()
     const sha = sh('git rev-parse HEAD', dir).saida.trim()
     expect(checks.passedInCommit(agent.id, dir, sha)).toBe(true)
   })
@@ -339,9 +337,9 @@ describe('the PR only goes out with the contract passing', () => {
     ).toBeNull()
   })
 
-  test('verificar_projeto returns the report', async () => {
+  test('check_project returns the report', async () => {
     const r = String(
-      await (tool('verificar_projeto') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+      await (tool('check_project') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
         pasta: 'pr-ok',
       }),
     )
@@ -373,7 +371,7 @@ describe('a fix becomes a rule', () => {
     comandos: { segundos: 30, maxSaidaKb: 64 },
   }
   const add = (a: Record<string, unknown>) =>
-    (tool('adicionar_regra') as NonNullable<ReturnType<typeof tool>>).executa(ctx, a)
+    (tool('add_rule') as NonNullable<ReturnType<typeof tool>>).executa(ctx, a)
 
   test("without a contract, the project gets one; today's cases go into the ratchet and the new one blocks", async () => {
     const dir = repo('regra', null, {
@@ -596,12 +594,12 @@ describe('merge on its own only with what GitHub says', () => {
   const verify = (relFolder: string, times = 1) =>
     (async () => {
       for (let i = 0; i < times; i++)
-        await (tool('verificar_projeto') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+        await (tool('check_project') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
           pasta: relFolder,
         })
     })()
   const merge = (relFolder: string) =>
-    prGateBefore(ctx, 'rodar_comando', { comando: `cd ${relFolder} && gh pr merge 1 --squash` })
+    prGateBefore(ctx, 'run_command', { comando: `cd ${relFolder} && gh pr merge 1 --squash` })
   const mergeAppByThe = (repo: string) =>
     prGateBefore(ctx, 'github__merge_pull_request', { owner: 'o', repo, pullNumber: 1, head: 'main' })
   /** local com o contrato em dia no clone (o que o agente vê), para a verificação passar */
@@ -627,7 +625,7 @@ describe('merge on its own only with what GitHub says', () => {
     execucao: db.createRun({ workspaceId: w.id, agenteId: bia.id, pedido: 'verificar' }),
   }
   const verifyPr = (c: typeof ctx, relFolder: string, verdict = 'aprova') =>
-    (tool('verificar_pr') as NonNullable<ReturnType<typeof tool>>).executa(c, {
+    (tool('verify_pr') as NonNullable<ReturnType<typeof tool>>).executa(c, {
       pasta: relFolder,
       numero: 1,
       veredito: verdict,
@@ -703,7 +701,7 @@ describe('merge on its own only with what GitHub says', () => {
 
     writeFileSync(join(dir, 'src.txt'), 'um mudou\n')
     sh('git add -A && git commit -qm "feat: muda"', dir)
-    expect(await mergeAppByThe('rebase')).toContain('did not see verificar_projeto')
+    expect(await mergeAppByThe('rebase')).toContain('did not see check_project')
     expect(await merge('rebase')).toContain('another agent must verify')
   })
 
@@ -848,19 +846,19 @@ describe('merge on its own only with what GitHub says', () => {
     }
   })
 
-  test('the app does not merge without verificar_projeto on the same commit, at any level', async () => {
+  test('the app does not merge without check_project on the same commit, at any level', async () => {
     const dir = project('app-sem', 3, 12)
     cloneContract(dir, 3)
-    expect(await mergeAppByThe('app-sem')).toContain('did not see verificar_projeto')
+    expect(await mergeAppByThe('app-sem')).toContain('did not see check_project')
     await verify('app-sem')
     // outro commit depois da conferência: a conferência velha não vale
     sh('echo x > novo && git add -A && git commit -qm "feat: novo"', dir)
-    expect(await mergeAppByThe('app-sem')).toContain('did not see verificar_projeto')
+    expect(await mergeAppByThe('app-sem')).toContain('did not see check_project')
   })
 
   test('the app merges a repository without broto.json only after checking', async () => {
     project('sem-contrato', null, 0)
-    expect(await mergeAppByThe('sem-contrato')).toContain('did not see verificar_projeto')
+    expect(await mergeAppByThe('sem-contrato')).toContain('did not see check_project')
     await verify('sem-contrato')
     expect(await mergeAppByThe('sem-contrato')).toBeNull()
   })

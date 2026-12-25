@@ -514,7 +514,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('comandos') === 'none') return without('comandos', 'the terminal')
+    if (access('commands') === 'none') return without('commands', 'the terminal')
     const command =
       request.match(/`([^`]+)`/)?.[1] ??
       (/\b(testes?|tests?)\b/.test(low)
@@ -526,7 +526,7 @@ export function planeja(e: Run, a: Agent): Plan {
       passos: ['Opened the project folder', `Prepared the command ${command}`],
       textoAntes: `I will run \`${command}\` on my computer. Since it runs programs, I need your OK.`,
       aprova: {
-        ferramenta: 'rodar_comando',
+        ferramenta: 'run_command',
         titulo: `Run ${command}`,
         resumo: `${command}\n(in the agent folder)`,
         risco: 'high',
@@ -545,7 +545,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('arquivos') !== 'write') return without('arquivos', 'file writing')
+    if (access('files') !== 'write') return without('files', 'file writing')
     const subject =
       summaryOf(request)
         .replace(
@@ -566,7 +566,7 @@ export function planeja(e: Run, a: Agent): Plan {
     return {
       passos: ['Understood the request', 'Gathered context from the conversation and tasks', `Wrote ${path}`],
       aprova: {
-        ferramenta: 'escrever_arquivo',
+        ferramenta: 'write_file',
         titulo: `Write ${path}`,
         resumo: `${content.slice(0, 160)}…`,
         risco: 'low' as Risk,
@@ -721,7 +721,7 @@ function freeResponse(a: Agent, request: string) {
       request.trim(),
     )
   )
-    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.comandos !== 'none' ? ', run commands' : ''} and call teammates. What do you need?`
+    return `Hi! ${a.nome} here (${f || 'a bit of everything'}). I can write documents, create tasks, schedule follow-ups${a.acessos.commands !== 'none' ? ', run commands' : ''} and call teammates. What do you need?`
   return `Got it: "${summaryOf(request)}". ${
     f.includes('dev')
       ? 'I can open a task, write a technical plan or run the tests. Where do I start?'

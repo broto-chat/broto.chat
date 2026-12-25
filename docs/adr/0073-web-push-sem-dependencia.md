@@ -45,3 +45,8 @@ there is only email.
   `etiqueta` (the notification type) replace each other on the device.
 - The VAPID JWT is valid for 12 h. The body goes in a single record, ended by the last-record
   delimiter (0x02) from RFC 8188.
+- Ok requests and mentions also carry a `key` (`aprovacoes:<request id>`, `mencoes:<conversation id>`),
+  used as the browser notification `tag` with `renotify`: each request keeps its own notice and opens
+  its own item in the inbox, and a new mention in a conversation replaces the previous one and rings
+  again where the browser allows it. Failures and deliveries still replace each other by type. The
+  native app (ADR 0236) keeps grouping by type.

@@ -109,6 +109,14 @@ export function networkException(entry: string): string | null {
   return port ? `${host}:${Number(port)}` : host
 }
 
+export function pastedException(text: string): string | null {
+  const address = text
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/[/?#].*$/, '')
+  return /:\/\/|^[a-z][a-z0-9+.-]*:$/i.test(address) ? null : networkException(address)
+}
+
 export function privateAddress(ip: string): boolean {
   const clean = ip.replace(/^\[|\]$/g, '')
   const type = ipVersion(clean.split('%')[0] ?? '')

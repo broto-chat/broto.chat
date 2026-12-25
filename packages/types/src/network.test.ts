@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { checkDestination, ipVersion, metadataAddress, networkException, type Resolve } from './network'
+import {
+  checkDestination,
+  ipVersion,
+  metadataAddress,
+  networkException,
+  pastedException,
+  type Resolve,
+} from './network'
 
 const resolve: Resolve = async (host) =>
   ({
@@ -62,6 +69,30 @@ describe('networkException', () => {
     '[fe80::1]:80',
   ])('refuses "%s"', (entry) => {
     expect(networkException(entry)).toBeNull()
+  })
+})
+
+describe('pastedException', () => {
+  test.each([
+    ['http://localhost:11434/v1', 'localhost:11434'],
+    [' HTTPS://NAS.lan/path?x=1#y ', 'nas.lan'],
+    ['http://10.0.0.5:80/', '10.0.0.5:80'],
+    ['http://[::1]:8080/v1', '::1:8080'],
+    ['localhost:11434/v1', 'localhost:11434'],
+  ])('keeps host and port of %s', (text, expected) => {
+    expect(pastedException(text)).toBe(expected)
+  })
+
+  test.each([
+    '',
+    'http://',
+    'http://169.254.169.254/latest',
+    'http://user:secret@host/',
+    'ftp://host/file',
+    'http://a b/',
+    '*.lan',
+  ])('refuses "%s"', (text) => {
+    expect(pastedException(text)).toBeNull()
   })
 })
 

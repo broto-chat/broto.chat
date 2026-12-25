@@ -1,5 +1,5 @@
-import { modeName } from '@broto/types'
-import { useState } from 'react'
+import { modeName, pastedException } from '@broto/types'
+import { useId, useState } from 'react'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
@@ -109,24 +109,19 @@ export function AgentPatterns() {
               }
             />
           </Line>
-          <NetworkExceptions list={ws.ajustes.networkExceptions ?? []} disabled={!can} save={adjust} />
+          <NetworkExceptions list={ws.ajustes.networkExceptions ?? []} disabled={!can} />
         </div>
       </section>
     </>
   )
 }
 
-function NetworkExceptions({
-  list,
-  disabled,
-  save,
-}: {
-  list: string[]
-  disabled: boolean
-  save: ReturnType<typeof useAdjustWorkspace>
-}) {
+function NetworkExceptions({ list, disabled }: { list: string[]; disabled: boolean }) {
   const { t } = useT()
   const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const errorId = useId()
+  const save = useAdjustWorkspace(setError)
   const change = (next: string[], text: string) => save({ ajustes: { networkExceptions: next } }, text)
   return (
     <Line titulo={t('settings.agentDefaults.network.title')} texto={t('settings.agentDefaults.network.hint')}>
@@ -136,7 +131,7 @@ function NetworkExceptions({
             <code>{entry}</code>
             <button
               type="button"
-              className="link-botao"
+              className="botao-icone"
               disabled={disabled}
               aria-label={t('settings.agentDefaults.network.remove', { address: entry })}
               onClick={() =>
@@ -154,8 +149,9 @@ function NetworkExceptions({
           className="linha"
           onSubmit={async (e) => {
             e.preventDefault()
-            const entry = value.trim()
-            if (!entry) return
+            if (!value.trim()) return
+            const entry = pastedException(value)
+            if (!entry) return setError(t('settings.agentDefaults.network.invalid'))
             const saved = await change(
               [...list, entry],
               t('settings.agentDefaults.network.added', { address: entry }),
@@ -166,7 +162,12 @@ function NetworkExceptions({
           <input
             value={value}
             disabled={disabled}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value)
+              setError('')
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
             placeholder={t('settings.agentDefaults.network.placeholder')}
             aria-label={t('settings.agentDefaults.network.label')}
           />
@@ -174,6 +175,11 @@ function NetworkExceptions({
             {t('settings.agentDefaults.network.add')}
           </Button>
         </form>
+        {error && (
+          <p className="erro-texto" id={errorId} role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </Line>
   )

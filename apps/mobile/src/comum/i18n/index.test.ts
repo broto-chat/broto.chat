@@ -19,6 +19,15 @@ test("uses the person's language", () => {
   expect(tp('menu.working', 2)).toBe('2 agentes trabalhando')
 })
 
+test('chat steps plural follows the app language', () => {
+  comIdioma('pt-BR')
+  expect(tp('chat.steps', 1)).toBe('1 passo')
+  expect(tp('chat.steps', 2)).toBe('2 passos')
+  comIdioma('en')
+  expect(tp('chat.steps', 1)).toBe('1 step')
+  expect(tp('chat.steps', 2)).toBe('2 steps')
+})
+
 test('a language without a catalog falls back to English', () => {
   comIdioma('es')
   expect(t('common.back')).toBe('Back')

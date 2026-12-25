@@ -78,6 +78,8 @@ export const en = {
   'chat.messageTo': 'Message {name}',
   'chat.message': 'Message',
   'chat.send': 'Send',
+  'chat.steps.one': '{n} step',
+  'chat.steps.other': '{n} steps',
   'screen.title': "{name}'s screen",
   'screen.titleBare': 'Screen',
   'screen.label': "{name}'s computer screen",

@@ -347,6 +347,8 @@ export const MAX_BLOCKS = 20
 export interface Check {
   permitir: boolean
   motivo: string
+  /** The model check did not answer: only a person can let the action through. */
+  unanswered?: boolean
 }
 
 const DESTRUCTIVE_COMMANDS: [RegExp, string][] = [

@@ -337,7 +337,11 @@ function AiAccounts({
                       )}
                       <span className="item-sub">{names(t, who)}</span>
                       {canUsage && usage !== 'failed' && (
-                        <AccountUsage conta={c.apelido} uso={usage === 'loading' ? usage : used} />
+                        <AccountUsage
+                          conta={c.apelido}
+                          comChave={Boolean(c.ultimos4)}
+                          uso={usage === 'loading' ? usage : used}
+                        />
                       )}
                     </span>
                     <span className="pilha-brotos" aria-hidden="true">

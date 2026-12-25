@@ -322,6 +322,8 @@ export function proofAddressProblem(address: string): string | null {
 
 export const quotes = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
+export const RULE_LOCALE = 'C.UTF-8'
+
 export function ruleArgv(r: ContractRule): string[] {
   if (r.tipo === 'arquivo')
     return ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...r.arquivos]
@@ -329,7 +331,9 @@ export function ruleArgv(r: ContractRule): string[] {
   return ['git', 'grep', '--untracked', '-nIE', '-e', r.padrao, '--', ...r.arquivos]
 }
 
-export const ruleCommand = (r: ContractRule) => ruleArgv(r).map(quotes).join(' ')
+const inRuleLocale = (argv: string[]) => `LC_ALL=${RULE_LOCALE} ${argv.map(quotes).join(' ')}`
+
+export const ruleCommand = (r: ContractRule) => inRuleLocale(ruleArgv(r))
 
 export function outputFindings(r: ContractRule, output: string): ContractFinding[] {
   const lines = output.split('\n').filter((l) => l.length)
@@ -449,7 +453,7 @@ const base64 = (s: string) =>
 function proofEngineCommand(r: ContractRule, files: ProofFile[]): string {
   if (r.tipo === 'arquivo') return ruleCommand(r)
   const search = r.tipo === 'linhas' ? ['-cI', '-e', ''] : ['-nIE', '-e', r.padrao]
-  return ['git', 'grep', '--no-index', ...search, '--', ...files.map((a) => a.caminho)].map(quotes).join(' ')
+  return inRuleLocale(['git', 'grep', '--no-index', ...search, '--', ...files.map((a) => a.caminho)])
 }
 
 const writeInProof = (a: ProofFile) =>

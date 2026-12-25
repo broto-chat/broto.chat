@@ -3221,7 +3221,7 @@
     "horario.test.ts": "timezone.test.ts",
     "noHangs.test.ts": "noHangs.test.ts",
     "noRepeatInRun.test.ts": "noRepeatInRun.test.ts",
-    "fixo-context.json": "pinned-context.json",
+    "pinned-context.json": "pinned-context.json",
     "fixoContext.test.ts": "pinnedContext.test.ts",
     "icone-192.png": "icon-192.png",
     "icone-512.png": "icon-512.png",

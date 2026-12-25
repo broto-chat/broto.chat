@@ -9,6 +9,7 @@ import {
   requestDestination,
   timezoneHour,
   type Workspace,
+  type WorkspaceLanguage,
 } from '@broto/types'
 import type { Cipher } from '../cipher'
 import type { Sender } from '../email'
@@ -117,7 +118,8 @@ export function createNoticesOutsideApp({
       } catch {}
       if (!can) continue
       if (inSilence(pref, ws.ajustes.fuso)) continue
-      const t: Translate = (key, fields) => translateInLanguage(personLanguage(db.person(m.id)), key, fields)
+      const language = personLanguage(db.person(m.id))
+      const t: Translate = (key, fields) => translateInLanguage(language, key, fields)
       const subjectOf = subject(t)
       const textOf = text(t)
       if (byMail && enviador)
@@ -125,19 +127,18 @@ export function createNoticesOutsideApp({
           log.error('e-mail', { erro: describeError(e) }),
         )
       if (devices.length > 0)
-        void push(devices, {
-          titulo: subjectOf,
-          texto: textOf.split('\n')[0] ?? '',
-          url: path,
-          etiqueta: type,
-        }).catch((e) => log.error('push', { erro: describeError(e) }))
+        void push(
+          devices,
+          { titulo: subjectOf, texto: textOf.split('\n')[0] ?? '', url: path, etiqueta: type },
+          language,
+        ).catch((e) => log.error('push', { erro: describeError(e) }))
     }
   }
-  const push = async (devices: Inscricao[], notice: PushNotice) => {
+  const push = async (devices: Inscricao[], notice: PushNotice, language: WorkspaceLanguage) => {
     const fromApp = devices.filter((i) => isFromApp(i.endpoint)).map((i) => i.endpoint)
     let sent = 0
     if (fromApp.length) {
-      const deadSubscriptions = await sendPushApp(fromApp, notice, buscaPush)
+      const deadSubscriptions = await sendPushApp(fromApp, notice, language, buscaPush)
       for (const dead of deadSubscriptions) db.deletePush(dead)
       sent += fromApp.length - deadSubscriptions.length
     }

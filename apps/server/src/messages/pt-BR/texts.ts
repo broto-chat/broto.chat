@@ -34,6 +34,11 @@ export const texts: Record<string, string> = {
   '{format} ready in the Library:': '{format} pronto na Biblioteca:',
   '{agent} mentioned you': '{agent} mencionou você',
   'Test notice': 'Aviso de teste',
+  'Something is waiting for your ok.': 'Tem algo esperando seu ok.',
+  'A task could not finish.': 'Um trabalho não terminou.',
+  'Something is ready in the Library.': 'Tem coisa pronta na Biblioteca.',
+  'You were mentioned in a conversation.': 'Mencionaram você numa conversa.',
+  'There is news for you.': 'Tem novidade para você.',
   'If you read this, notifications on this device work.':
     'Se você leu isto, os avisos deste aparelho funcionam.',
   'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.':

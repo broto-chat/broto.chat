@@ -235,3 +235,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0232](0232-agent-commands-read-only-program-folders-in-the-home.md) | Agent commands on the computer the desktop app runs read, in the person's home, only the folders where programs live (accepted) |
 | [0233](0233-action-verifier-and-task-evaluation-keep-the-agent-model.md) | The action verifier and the task evaluation keep the agent's model |
 | [0235](0235-action-verifier-without-an-answer-asks-the-person.md) | An action verifier that does not answer asks the person |
+| [0236](0236-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |

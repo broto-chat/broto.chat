@@ -345,3 +345,45 @@ test('a one time routine that is already past is not turned back on', async () =
   expect((await t.ana('PATCH', `${t.base}/${t.own.id}`, { ativa: true })).status).toBe(409)
   expect(database.routine(t.own.id)?.ativa).toBe(false)
 })
+
+test('turning back on leaves a conversation the person is not part of', async () => {
+  const t = await team('outside')
+  const channel = database.createConversation(t.ws, 'channel', 'Fin', [
+    { tipo: 'person', id: t.biaId },
+    { tipo: 'agent', id: t.shared.id },
+  ])
+  const routine = (
+    await t.bia('POST', t.base, { ...t.fields, agenteId: t.shared.id, conversaId: channel.id })
+  ).dados
+  const watcher = database.createWatcher({
+    workspaceId: t.ws,
+    agenteId: t.shared.id,
+    conversaId: channel.id,
+    threadId: null,
+    pessoaId: t.biaId,
+    tipo: 'hook',
+    alvo: { repetir: true, chamadas: 0 },
+    motivo: 'avisar',
+    proximaEm: later() * 2,
+    expiraEm: later() * 2,
+    tokenHash: hashOfToken('hook-channel'),
+  })
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+
+  expect((await t.ana('PATCH', `${t.base}/${routine.id}`, { ativa: true })).status).toBe(200)
+  expect(database.routine(routine.id)?.conversaId).toBeNull()
+  expect((await t.ana('POST', `/api/w/${t.ws}/watchers/${watcher.id}/resume`)).status).toBe(200)
+  expect(database.watcher(watcher.id)?.conversaId).not.toBe(channel.id)
+})
+
+test('the direct conversation of who left and came back is not taken over', async () => {
+  const t = await team('back')
+  await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
+  const invite = await t.ana('POST', `/api/w/${t.ws}/invites`, { email: 'bia@back.com' })
+  const code = invite.dados.link.split('/convite/')[1]
+  expect((await t.bia('POST', `/api/invite/${code}/accept`)).status).toBeLessThan(300)
+  expect(database.members(t.ws).map((m) => m.id)).toContain(t.biaId)
+
+  expect((await t.ana('POST', `/api/w/${t.ws}/watchers/${t.watcher.id}/resume`)).status).toBe(200)
+  expect(database.watcher(t.watcher.id)?.conversaId).not.toBe(t.conversation.id)
+})

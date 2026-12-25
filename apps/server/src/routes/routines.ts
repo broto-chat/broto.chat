@@ -125,7 +125,14 @@ export function routinesRoutes({
       ...b,
       ...routineLimitAfterEdit(db, ws, c.get('pessoa').id, r, b),
       ...(r.stoppedAt && b.ativa
-        ? { limitedTo: c.get('pessoa').id, stoppedAt: null, trustedSource: false }
+        ? {
+            limitedTo: c.get('pessoa').id,
+            stoppedAt: null,
+            trustedSource: false,
+            ...(r.conversaId && !db.participates(r.conversaId, c.get('pessoa').id)
+              ? { conversaId: null }
+              : {}),
+          }
         : {}),
       ...(recalcula ? { proximaEm: proxima(when, Date.now(), ws.ajustes.fuso) } : {}),
     })

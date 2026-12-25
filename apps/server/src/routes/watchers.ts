@@ -42,7 +42,7 @@ export function watchersRoutes({ w, cfg, db, motor, visao, exige, exigeFalar }: 
     const person = c.get('pessoa').id
     const agent = ofWs(db.agent(v.agenteId), ws)
     exigeFalar(c, agent)
-    const moved = !v.conversaId || db.departedDirect(v.conversaId)
+    const moved = !v.conversaId || !db.participates(v.conversaId, person)
     const hook = v.tipo === 'hook' ? novoGancho() : null
     db.resumeWatcher(v.id, {
       pessoaId: person,

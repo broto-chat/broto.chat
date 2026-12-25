@@ -195,15 +195,6 @@ export class Push extends BaseDatabase {
     )
   }
 
-  departedDirect(conversationId: Id): boolean {
-    return !!this.um(
-      `SELECT 1 FROM conversations c JOIN participants p ON p.conversation_id = c.id
-       WHERE c.id = ? AND c.type = 'direct' AND p.type = 'person' AND NOT EXISTS
-         (SELECT 1 FROM members m WHERE m.workspace_id = c.workspace_id AND m.person_id = p.ref_id)`,
-      conversationId,
-    )
-  }
-
   departedWork(): { events: Id[]; runs: Id[] } {
     const gone = (table: string) =>
       `person_id IS NOT NULL AND NOT EXISTS

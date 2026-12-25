@@ -114,7 +114,9 @@ export function pastedException(text: string): string | null {
     .trim()
     .replace(/^https?:\/\//i, '')
     .split(/[/?#]/, 1)
-  return /:\/\/|^[a-z][a-z0-9+.-]*:$/i.test(address) ? null : networkException(address)
+  return /:\/\/|^[a-z][a-z0-9+.-]*:$/i.test(address) || !networkException(address)
+    ? null
+    : address.toLowerCase()
 }
 
 export function privateAddress(ip: string): boolean {

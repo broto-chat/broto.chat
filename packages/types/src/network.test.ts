@@ -77,10 +77,12 @@ describe('pastedException', () => {
     ['http://localhost:11434/v1', 'localhost:11434'],
     [' HTTPS://NAS.lan/path?x=1#y ', 'nas.lan'],
     ['http://10.0.0.5:80/', '10.0.0.5:80'],
-    ['http://[::1]:8080/v1', '::1:8080'],
+    ['http://[::1]:8080/v1', '[::1]:8080'],
+    ['[::1]:11434', '[::1]:11434'],
     ['localhost:11434/v1', 'localhost:11434'],
   ])('keeps host and port of %s', (text, expected) => {
     expect(pastedException(text)).toBe(expected)
+    expect(networkException(expected)).not.toBeNull()
   })
 
   test.each([

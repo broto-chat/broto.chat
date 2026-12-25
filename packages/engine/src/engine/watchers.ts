@@ -14,6 +14,8 @@ import {
 import { now } from './common'
 import { PreparationEngine } from './preparation'
 
+const broughtFromOutside = (v: Watcher) => v.tipo !== 'process' || v.alvo.outsideOrigin === true
+
 export abstract class WatcherEngine extends PreparationEngine {
   fireWatcher(v: Watcher, text: string, title: string) {
     if (v.estado !== 'active') return false
@@ -30,6 +32,7 @@ export abstract class WatcherEngine extends PreparationEngine {
       pessoaId: v.pessoaId,
       texto: text,
       titulo: title.slice(0, 80),
+      outsideOrigin: broughtFromOutside(v),
     })
     return true
   }
@@ -74,6 +77,7 @@ export abstract class WatcherEngine extends PreparationEngine {
       pessoaId: v.pessoaId,
       texto: text,
       titulo: `Callback: ${v.motivo}`.slice(0, 80),
+      outsideOrigin: broughtFromOutside(v),
     })
     return true
   }

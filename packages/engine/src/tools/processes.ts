@@ -330,6 +330,7 @@ export const processesTools: Tool[] = [
             nome: p.nome,
             ...marks,
             ...(ctx.maquina ? { maquina: ctx.maquina.id } : {}),
+            ...(ctx.execucao.outsideOrigin ? { outsideOrigin: true } : {}),
           },
           motivo: `the process ${p.nome} finishes`,
           proximaEm: Date.now() + 10_000,

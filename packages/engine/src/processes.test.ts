@@ -141,6 +141,19 @@ describe('processos em segundo plano', () => {
     expect(c.recebidos).toHaveLength(1)
   })
 
+  test('a process started by an outside run leaves the mark on the watch', async () => {
+    const c = scene()
+    const base = ctxOf(c)
+    for (const outsideOrigin of [false, true]) {
+      // biome-ignore lint/suspicious/noExplicitAny: idem
+      const ctx = { ...base, execucao: { ...base.execucao, outsideOrigin } } as any
+      await tool('processo_iniciar').executa(ctx, { comando: 'sleep 30' })
+      const [watcher] = c.db.agentWatchers(c.agente.id, true)
+      expect(watcher?.alvo.outsideOrigin === true).toBe(outsideOrigin)
+      await tool('processo_parar').executa(ctx, { id: String(watcher?.alvo.processo) })
+    }
+  })
+
   test('a process stopped on purpose cancels the watch and nobody is woken', async () => {
     const c = scene()
     // biome-ignore lint/suspicious/noExplicitAny: idem

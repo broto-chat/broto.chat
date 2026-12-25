@@ -66,6 +66,11 @@ export const settingsMachinesSub: Record<keyof typeof en, string> = {
   'settings.vault.variableName': 'Nome da variável',
   'settings.vault.namePlaceholder': 'GitHub da empresa',
   'settings.vault.site': 'Site',
+  'settings.vault.siteOptional': 'Site (opcional)',
+  'settings.vault.keySiteHint':
+    'Para preencher a chave numa página. Ela só entra nesse site e nos subdomínios. Sem site, vai só para o terminal.',
+  'settings.vault.siteOf': 'Site de {nome}',
+  'settings.vault.saveSite': 'Salvar site',
   'settings.vault.purpose': 'Para que serve',
   'settings.vault.purposePlaceholder': 'Publicar no npm',
   'settings.vault.user': 'Usuário',

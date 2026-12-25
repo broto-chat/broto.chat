@@ -233,3 +233,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |
 | [0231](0231-account-usage-windows-come-from-the-cli-stream.md) | The 5 h and week usage of each AI account comes from the Claude Code stream, and the rest of the stream never goes to a log (proposed) |
 | [0233](0233-action-verifier-and-task-evaluation-keep-the-agent-model.md) | The action verifier and the task evaluation keep the agent's model |
+| [0234](0234-a-vault-key-goes-into-a-page-only-on-its-site.md) | A vault key goes into a page only on its site: without a site it goes only to the terminal (accepted) |

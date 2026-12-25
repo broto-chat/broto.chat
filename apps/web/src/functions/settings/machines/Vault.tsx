@@ -133,7 +133,9 @@ export function VaultSection() {
                       <span className="item-sub">
                         {it.tipo === 'login'
                           ? `${it.usuario} · ${it.site}`
-                          : it.descricao || t('settings.vault.keyFallback')}{' '}
+                          : [it.descricao || t('settings.vault.keyFallback'), it.site]
+                              .filter(Boolean)
+                              .join(' · ')}{' '}
                         · {agentName(it.agentes)}
                         {it.usadoEm
                           ? ` · ${t('settings.vault.usedAt', { quando: when(it.usadoEm) })}`
@@ -200,6 +202,16 @@ export function VaultSection() {
                   />
                 </label>
               )}
+              {type === 'chave' && (
+                <label className="campo-painel">
+                  <span>{t('settings.vault.siteOptional')}</span>
+                  <input
+                    value={site}
+                    onChange={(e) => setSite(e.target.value)}
+                    placeholder={'https://github.com'}
+                  />
+                </label>
+              )}
               {type === 'login' && (
                 <label className="campo-painel">
                   <span>{t('settings.vault.user')}</span>
@@ -217,6 +229,7 @@ export function VaultSection() {
                 />
               </label>
             </div>
+            {type === 'chave' && <p className="discreto pequeno">{t('settings.vault.keySiteHint')}</p>}
             {type === 'chave' && /^postgres(ql)?:\/\//i.test(value.trim()) && (
               <p className="discreto pequeno">{t('settings.vault.hintPostgres')}</p>
             )}
@@ -287,6 +300,7 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
   const agents = useEstado((e) => e.painel?.agentes) ?? []
   const members = useEstado((e) => e.painel?.membros) ?? []
   const [fresh, setNew] = useState('')
+  const [address, setAddress] = useState(it.site)
   const [historico, setHistory] = useState<BrotoEvent[] | null>(null)
   const [remove, setDelete] = useState(false)
   const [error, setError] = useState('')
@@ -344,6 +358,28 @@ function VaultDetail({ item: it, pode }: { item: VaultItem; pode: boolean }) {
         })}
       </div>
       {it.agentes?.length === 0 && <p className="discreto pequeno">{t('settings.vault.nobodyNow')}</p>}
+      {pode && it.tipo === 'chave' && (
+        <>
+          <form
+            className="linha cofre-campos"
+            onSubmit={(e) => {
+              e.preventDefault()
+              change({ site: address.trim() })
+            }}
+          >
+            <input
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder={t('settings.vault.siteOptional')}
+              aria-label={t('settings.vault.siteOf', { nome: it.nome })}
+            />
+            <Button pequeno type="submit" disabled={address.trim() === it.site}>
+              {t('settings.vault.saveSite')}
+            </Button>
+          </form>
+          <p className="discreto pequeno">{t('settings.vault.keySiteHint')}</p>
+        </>
+      )}
       {pode && (
         <div className="linha cofre-campos">
           <form

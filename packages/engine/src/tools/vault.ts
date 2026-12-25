@@ -61,7 +61,7 @@ export const vaultTools: Tool[] = [
         .map((i) =>
           i.tipo === 'login'
             ? `- login "${i.nome}": ${i.site}, user ${i.usuario}`
-            : `- key ${i.nome}${i.descricao ? `: ${i.descricao}` : ''} (use it in rodar_comando with segredos: ["${i.nome}"])`,
+            : `- key ${i.nome}${i.site ? ` (site ${i.site})` : ''}${i.descricao ? `: ${i.descricao}` : ''} (use it in rodar_comando with segredos: ["${i.nome}"])`,
         )
         .join('\n')
     },
@@ -73,7 +73,7 @@ export const vaultTools: Tool[] = [
     actsOnScreen: true,
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
-      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the login site page. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
+      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the page of the item site; a key without a site only goes to rodar_comando. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
       'Always use this for passwords: navegador_preencher and tela_digitar never receive a password.',
     parametros: obj(
       {
@@ -91,18 +91,20 @@ export const vaultTools: Tool[] = [
       `Put ${a.campo === 'usuario' ? 'the user' : 'the password'} of "${text(a.nome)}"${text(a.campo_da_pagina) ? ` in "${text(a.campo_da_pagina).slice(0, 30)}"` : ''}${a.enviar ? ' and submit' : ''}`,
     async executa(ctx, a) {
       const it = vaultItem(ctx, text(a.nome))
-      const site = it.tipo === 'login' ? siteHost(it.site ?? '') : ''
+      const site = siteHost(it.site ?? '')
       const target = text(a.campo_da_pagina).trim()
       if (!target && (a.campo !== 'usuario' || it.tipo !== 'login'))
         throw new Error(
           'password and key only go in with campo_da_pagina (the label or selector of the password field); there is no blind typing',
         )
       if (!target) await freeMachine(ctx, { semEsperar: true })
-      if (it.tipo === 'login') {
-        if (!site)
-          throw new Error(`"${it.nome}" has no site in the vault; ask a person to add the login site`)
-        await checkItemSite(ctx, it.nome, site)
-      }
+      if (!site)
+        throw new Error(
+          it.tipo === 'login'
+            ? `"${it.nome}" has no site in the vault; ask a person to add the login site`
+            : `"${it.nome}" has no site in the vault, so it cannot go into a page; ask a person to add the site to this key in the vault, or use it in rodar_comando with segredos: ["${it.nome}"]`,
+        )
+      await checkItemSite(ctx, it.nome, site)
       const value = a.campo === 'usuario' && it.tipo === 'login' ? it.usuario : await vaultValue(ctx, it.id)
       const which = a.campo === 'usuario' ? 'the user' : 'the password'
       if (target) {
@@ -113,7 +115,7 @@ export const vaultTools: Tool[] = [
           texto: value,
           enviar: Boolean(a.enviar),
           campo: type,
-          ...(site ? { site } : {}),
+          site,
         })
         const hide = valueMask([value], 3)
         const response = `Put ${which} of "${it.nome}" in the field "${target}"${a.enviar ? ' and submitted' : ''}.\n\n${hide(describePage(r.pagina, 2000))}`
@@ -177,7 +179,7 @@ export const vaultTools: Tool[] = [
           description: 'login (user and password of a site) or key',
         },
         nome: str('for keys, in capitals like GITHUB_TOKEN; for logins, a name like "Stripe dashboard"'),
-        site: str('login: site address'),
+        site: str('site address: of the login, or of the page where the key is filled in'),
         motivo: str('why you need it, in one sentence, so the person can decide'),
       },
       ['tipo', 'nome', 'motivo'],

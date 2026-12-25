@@ -1,10 +1,11 @@
-import type { Run, StoppedWatcher } from '@broto/types'
+import { agentTabRights, type Run, type StoppedWatcher } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { currentLanguage, useT } from '../../common/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../common/NewRoutine'
+import { myContext, myPermissions } from '../../common/team'
 import { useLoad } from '../../hooks/load'
 import { Broto } from '../../primitives/Broto'
 import { Button, baseHour, Empty, Field, Interruptor, Label, Segmented, when } from '../../primitives/base'
@@ -32,6 +33,15 @@ export function Routines() {
   const [error, setError] = useState('')
   const timezone = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
   const manages = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
+  const panel = useEstado((e) => e.painel)
+  const me = useEstado((e) => e.conta?.pessoa?.id)
+  const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
+  const mayChange = (r: RoutineDetail) => {
+    const agent = agents.find((x) => x.id === r.agenteId)
+    if (!panel || !me || !agent) return false
+    const principal = panel.workspace.ajustes.principalId ?? null
+    return agentTabRights(me, agent, myContext(panel, me), myPermissions(panel), principal).routines
+  }
   const [watchers, setWatchers] = useState<StoppedWatcher[]>([])
   const loadWatchers = () =>
     api
@@ -65,6 +75,7 @@ export function Routines() {
   const detail = (r: RoutineDetail) => (
     <DetalheRotina
       rotina={r}
+      readOnly={!mayChange(r)}
       fecha={() => setOpenItem(null)}
       changed={(fresh) =>
         setRoutines((l) =>
@@ -78,7 +89,8 @@ export function Routines() {
     const a = agents.find((x) => x.id === r.agenteId)
     const failed = r.ultimoEstado === 'failed'
     const webhook = r.gatilho === 'webhook'
-    const enable = r.quando !== 'once' && !webhook
+    const may = mayChange(r)
+    const enable = may && r.quando !== 'once' && !webhook
     return (
       <li key={r.id} className={`rotina-linha ${r.ativa ? '' : 'parada'}`}>
         <span className="rotina-broto">
@@ -126,7 +138,7 @@ export function Routines() {
           )}
         </span>
         <span className="rotina-ultima">
-          {!r.ativa ? null : failed ? (
+          {!r.ativa ? null : failed && may ? (
             <button type="button" className="secoes-botao mini" onClick={() => api.rodaRotina(ws, r.id)}>
               {t('work.routines.retry')}
             </button>
@@ -145,16 +157,18 @@ export function Routines() {
             />
           )}
         </span>
-        <Menu
-          rotulo={t('work.routines.more', { name: r.nome })}
-          classeBase="secoes-icone"
-          itens={[
-            { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
-            { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
-            ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
-            { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
-          ]}
-        />
+        {may && (
+          <Menu
+            rotulo={t('work.routines.more', { name: r.nome })}
+            classeBase="secoes-icone"
+            itens={[
+              { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
+              { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
+              ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
+              { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
+            ]}
+          />
+        )}
         {url?.id === r.id && (
           <div className="rotina-extra">
             <OneTimeUrl url={url.url} aviso={t('work.routines.oldUrl')} fecha={() => setUrl(null)} />
@@ -195,10 +209,12 @@ export function Routines() {
             { valor: 'semana', texto: t('work.routines.week') },
           ]}
         />
-        <button type="button" className="secoes-botao principal" onClick={() => setNew(true)}>
-          <Icon nome="mais" tamanho={15} />
-          {t('work.routines.new')}
-        </button>
+        {mayCreate && (
+          <button type="button" className="secoes-botao principal" onClick={() => setNew(true)}>
+            <Icon nome="mais" tamanho={15} />
+            {t('work.routines.new')}
+          </button>
+        )}
       </PageActions>
       <div className={seen === 'semana' && !empty ? 'rotinas-semana-area' : 'secoes-coluna rotinas'}>
         {fresh && (
@@ -289,10 +305,12 @@ export function Routines() {
 
 function DetalheRotina({
   rotina: r,
+  readOnly,
   fecha,
   changed,
 }: {
   rotina: RoutineDetail
+  readOnly: boolean
   fecha: () => void
   changed: (fresh: RoutineDetail) => void
 }) {
@@ -312,6 +330,11 @@ function DetalheRotina({
   const mudou = nome !== r.nome || instruction !== r.instrucao || (rWhen && rWhen !== r.quando)
   return (
     <div className="rotina-detalhe">
+      {readOnly && (
+        <p className="discreto pequeno" role="status">
+          {t('work.routines.noAccess')}
+        </p>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault()
@@ -328,13 +351,20 @@ function DetalheRotina({
           }
         }}
       >
-        <Field rotulo={t('work.routines.name')}>
-          <input value={nome} onChange={(e) => setName(e.target.value)} required />
-        </Field>
-        {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
-        <Field rotulo={t('work.routines.whatToDo')}>
-          <textarea value={instruction} onChange={(e) => setInstruction(e.target.value)} rows={3} required />
-        </Field>
+        <fieldset className="tarefa-trava" disabled={readOnly}>
+          <Field rotulo={t('work.routines.name')}>
+            <input value={nome} onChange={(e) => setName(e.target.value)} required />
+          </Field>
+          {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
+          <Field rotulo={t('work.routines.whatToDo')}>
+            <textarea
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              rows={3}
+              required
+            />
+          </Field>
+        </fieldset>
         {r.trustedSource && instruction.trim() !== r.instrucao && (
           <p className="discreto pequeno" role="status">
             {t('work.routines.trust.willAsk')}
@@ -346,7 +376,7 @@ function DetalheRotina({
           <Button pequeno tipo="fantasma" onClick={fecha}>
             {t('work.routines.close')}
           </Button>
-          {mudou && (
+          {!readOnly && mudou && (
             <Button pequeno tipo="principal" type="submit">
               {t('work.routines.save')}
             </Button>

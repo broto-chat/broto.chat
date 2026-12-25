@@ -1,9 +1,48 @@
+import { teachesManager } from '@broto/engine'
+import { canWorkOnTask, type Id, type Task } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
 
-export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteContext) {
+type Request = Parameters<RouteContext['exige']>[0]
+
+export function tasksRoutes({
+  w,
+  db,
+  avisa,
+  motor,
+  visao,
+  doEscopo,
+  exige,
+  exigeFalar,
+  exigeNoCanal,
+  contexto,
+}: RouteContext) {
+  const usableAgent = (c: Request, agentId: Id | null) => {
+    exige(c, 'rotinas.criar')
+    if (!agentId) return
+    const agent = ofWs(db.agent(agentId), c.get('workspace'))
+    if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
+    exigeFalar(c, agent)
+  }
+  const workableTask = (c: Request, taskId: Id) => {
+    const task = ofWs(db.task(taskId), c.get('workspace'))
+    usableAgent(c, task.agenteId)
+    return task
+  }
+  const speakingForAnother = (c: Request, task: Task, agentId: Id | null) => {
+    const author = task.criadaPor
+    if (!author || author === c.get('pessoa').id || !agentId) return
+    if (teachesManager(db, c.get('workspace'), agentId)) exige(c, 'workspace.ajustes')
+  }
+  const startConversation = (c: Request, task: Task) => {
+    const conversation = task.conversaId ? db.conversation(task.conversaId) : null
+    if (!conversation || !db.participates(conversation.id, c.get('pessoa').id)) return null
+    exigeNoCanal(c, conversation, 'chamar')
+    return conversation
+  }
+
   w.get('/tasks', (c) => c.json(doEscopo(c, db.tasks(c.get('workspace').id), (t) => t.agenteId)))
 
   w.post('/tasks', async (c) => {
@@ -19,7 +58,7 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
         prioridade: listAcceptingOld('tasks.priority', ['low', 'normal', 'high']).default('normal'),
       }),
     )
-    if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
+    usableAgent(c, b.agenteId)
     const t = db.createTask({ workspaceId: ws.id, ...b, criadaPor: c.get('pessoa').id })
     avisa(ws.id, { tipo: 'tarefa', tarefa: t })
     return c.json(t, 201)
@@ -27,7 +66,7 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
 
   w.patch('/tasks/:id', async (c) => {
     const ws = c.get('workspace')
-    const t = ofWs(db.task(c.req.param('id')), ws)
+    const t = workableTask(c, c.req.param('id'))
     const b = await body(
       c,
       z.object({
@@ -41,7 +80,9 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
         continuar: z.boolean().optional(),
       }),
     )
-    if (b.agenteId) ofWs(db.agent(b.agenteId), ws)
+    if (b.agenteId) usableAgent(c, b.agenteId)
+    if (b.titulo !== undefined || b.descricao !== undefined || b.agenteId)
+      speakingForAnother(c, t, b.agenteId ?? t.agenteId)
     const fresh = db.updateTask(t.id, b)
     if (fresh) avisa(ws.id, { tipo: 'tarefa', tarefa: fresh })
     return c.json(fresh)
@@ -49,7 +90,8 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
 
   w.post('/tasks/:id/comments', async (c) => {
     const ws = c.get('workspace')
-    const t = ofWs(db.task(c.req.param('id')), ws)
+    const t = workableTask(c, c.req.param('id'))
+    speakingForAnother(c, t, t.agenteId)
     const b = await body(c, z.object({ texto: z.string().trim().min(1).max(5000) }))
     const fresh = db.commentTask(t.id, { autorTipo: 'person', autorId: c.get('pessoa').id, texto: b.texto })
     if (fresh) avisa(ws.id, { tipo: 'tarefa', tarefa: fresh })
@@ -57,9 +99,13 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
   })
 
   w.post('/tasks/archive-done', (c) => {
+    exige(c, 'rotinas.criar')
     const ws = c.get('workspace')
     const done = db.tasks(ws.id).filter((x) => x.estado === 'done' && !x.arquivada)
-    for (const t of doEscopo(c, done, (x) => x.agenteId)) {
+    const mine = doEscopo(c, done, (x) => x.agenteId).filter((x) =>
+      canWorkOnTask(c.get('pessoa').id, x.agenteId ? db.agent(x.agenteId) : null, contexto(c)),
+    )
+    for (const t of mine) {
       const x = db.updateTask(t.id, { arquivada: true })
       if (x) avisa(ws.id, { tipo: 'tarefa', tarefa: x })
     }
@@ -67,23 +113,21 @@ export function tasksRoutes({ w, db, avisa, motor, doEscopo, exige }: RouteConte
   })
 
   w.delete('/tasks/:id', (c) => {
-    const t = ofWs(db.task(c.req.param('id')), c.get('workspace'))
+    const t = workableTask(c, c.req.param('id'))
     db.deleteTask(t.id)
     return c.json({ ok: true })
   })
 
   w.post('/tasks/:id/start', (c) => {
     const ws = c.get('workspace')
-    const t = ofWs(db.task(c.req.param('id')), ws)
+    const t = workableTask(c, c.req.param('id'))
     if (!t.agenteId) throw new RequestError(400, 'Pick an agent for the task.')
     const a = ofWs(db.agent(t.agenteId), ws)
-    const conversation = t.conversaId
-      ? db.conversation(t.conversaId)
-      : motor.direct(ws.id, c.get('pessoa').id, a)
+    const conversation = startConversation(c, t) ?? motor.direct(ws.id, c.get('pessoa').id, a)
     const e = db.createRun({
       workspaceId: ws.id,
       agenteId: a.id,
-      conversaId: conversation?.id ?? null,
+      conversaId: conversation.id,
       tarefaId: t.id,
       pessoaId: c.get('pessoa').id,
       pedido: `Tarefa #${t.numero}: ${t.titulo}${t.descricao ? `\n\n${t.descricao}` : ''}`,

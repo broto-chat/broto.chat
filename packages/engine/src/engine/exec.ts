@@ -613,10 +613,7 @@ export abstract class EngineRun extends RoutineEngine {
             })
           } else if (asks && v) pending.push({ c, v })
           else if (ver?.unanswered && v)
-            pending.push({
-              c,
-              v: { decisao: 'perguntar', motivo: ver.motivo, origem: v.origem, liberavel: false },
-            })
+            pending.push({ c, v: { ...v, decisao: 'perguntar', motivo: ver.motivo, liberavel: false } })
           else if (f && v && ver && !ver.permitir) {
             rejected++
             blockedConsecutive++

@@ -47,7 +47,7 @@ test('going back to the previous version brings the database back as it was', ()
     old.exec(`
       INSERT INTO workspaces (id, name, created_at) VALUES ('w1', 'Estudio', 1);
       INSERT INTO agents (id, workspace_id, name, provider, model, state_since, created_at, access)
-        VALUES ('a1', 'w1', 'Lia', 'demo', 'demo', 1, 1, '{"cofre":"nenhum","web":"ler"}');
+        VALUES ('a1', 'w1', 'Lia', 'demo', 'demo', 1, 1, '{"wiki":"nenhum","web":"ler"}');
       INSERT INTO conversations (id, workspace_id, type, name, created_at) VALUES ('c1', 'w1', 'channel', 'geral', 1);
       INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, created_at) VALUES
         ('c1', 'a1', 'arquivos', 'ler', 'escrever', 1),
@@ -62,7 +62,7 @@ test('going back to the previous version brings the database back as it was', ()
     const fresh = new Database(file)
     migrate(fresh, PREVIOUS, MIGRATIONS.length)
     fresh.close()
-    expect(read(file).agent).toEqual({ access: '{"cofre":"none","web":"read"}' })
+    expect(read(file).agent).toEqual({ access: '{"wiki":"none","web":"read"}' })
 
     expect(canRollBack(data, snapshot)).toBe(true)
     const kept = join(root, 'copies', 'kept.db')

@@ -43,6 +43,7 @@ import {
 import { actionOf, available, layersOf } from '../tools'
 import { prGateBefore } from '../tools/commands'
 import { agentFolder, type Context, hideSecrets, OF_MACHINE, type Tool } from '../tools/common'
+import { bridgeCallId, bridgeRecorder, fromBridge, INTERRUPTED, unfinished } from './bridgeCalls'
 import { languageWhen, now, requestText, runFields, summaryOf } from './common'
 import { MAX_CUT_REPLIES, notRun } from './cutReply'
 import { RoutineEngine } from './routines'
@@ -61,6 +62,9 @@ export const responseTime = (e: Pick<Run, 'segundoPlano'>, base: number) =>
   e.segundoPlano ? Math.max(3 * 60 * 60_000, base) : base
 
 const MAX_ATTEMPTS = 3
+
+const INTERRUPTED_BY_RESTART =
+  'This action was interrupted by a restart midway. It may have taken effect: check before repeating.'
 
 const ACCOUNT_WAITS = 15
 
@@ -158,6 +162,7 @@ export abstract class EngineRun extends RoutineEngine {
       const apps = this.o.apps
       ctx.credencialGit = () => apps.gitCredential(timeAccess)
     }
+    const recorder = bridgeRecorder(db, e.id, history, () => save({}))
     const kit = [
       ...available(timeAccess.acessos).filter((f) => timeAccess.maquinaId || !OF_MACHINE.has(f.nome)),
       ...(this.o.apps?.toolsFor(timeAccess) ?? []),
@@ -267,7 +272,8 @@ export abstract class EngineRun extends RoutineEngine {
             }
       } catch (error) {
         lastMark('falhou')
-        const message = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const raw = redact(hideSecrets(agent.id, error instanceof Error ? error.message : String(error)))
+        const message = f.deFora ? envelope(f.deFora(c.argumentos), raw) : raw
         if (ef) db.closeEffect(ef.id, 'failed', message)
         return { chamadaId: c.id, nome: c.nome, conteudo: `Error: ${message}`, erro: true }
       }
@@ -299,7 +305,9 @@ export abstract class EngineRun extends RoutineEngine {
         for (const c of previous.chamadas.filter((x) => !done.has(x.id))) {
           const app = apps.find((a) => a.chamadaId === c.id)
           const d = dels.find((x) => x.chamadaId === c.id && x.espera)
-          if (d) {
+          if (fromBridge(c)) {
+            last.resultados.push(unfinished(db, e.id, c, INTERRUPTED))
+          } else if (d) {
             if (OPEN_DELEGATION.includes(d.estado)) waiting.push(d.id)
             else last.resultados.push(this.responseOf(d, c))
           } else if (app?.estado === 'approved') {
@@ -321,30 +329,12 @@ export abstract class EngineRun extends RoutineEngine {
               conteudo: 'The person declined this action. Do not try again; say what was left missing.',
               erro: true,
             })
+          } else if (db.effect(e.id, c.id)) {
+            last.resultados.push(unfinished(db, e.id, c, INTERRUPTED_BY_RESTART))
           } else {
-            const ef = db.effect(e.id, c.id)
-            if (ef?.estado === 'done')
-              last.resultados.push({ chamadaId: c.id, nome: c.nome, conteudo: ef.resultado })
-            else if (ef?.estado === 'failed')
-              last.resultados.push({
-                chamadaId: c.id,
-                nome: c.nome,
-                conteudo: `Error: ${ef.resultado}`,
-                erro: true,
-              })
-            else if (ef)
-              last.resultados.push({
-                chamadaId: c.id,
-                nome: c.nome,
-                conteudo:
-                  'This action was interrupted by a restart midway. It may have taken effect: check before repeating.',
-                erro: true,
-              })
-            else {
-              const r = await execute(c)
-              if (r.aguarda) waiting.push(r.aguarda)
-              else last.resultados.push(r)
-            }
+            const r = await execute(c)
+            if (r.aguarda) waiting.push(r.aguarda)
+            else last.resultados.push(r)
           }
         }
         if (waiting.length) {
@@ -404,13 +394,18 @@ export abstract class EngineRun extends RoutineEngine {
       const rollbackTools = () => {
         const native = brain.provedor === 'anthropic'
         const released = native ? null : releasedOf(history)
+        const bridged = new Set(
+          history.flatMap((t) =>
+            t.papel === 'assistente' ? t.chamadas.filter(fromBridge).map((c) => c.nome) : [],
+          ),
+        )
         return kit
-          .filter((f) => native || !postponed.has(f.nome) || released?.has(f.nome))
+          .filter((f) => native || !postponed.has(f.nome) || released?.has(f.nome) || bridged.has(f.nome))
           .map(({ nome, descricao, parametros }) => ({
             nome,
             descricao,
             parametros,
-            ...(native && postponed.has(nome) ? { adiada: true } : {}),
+            ...(native && postponed.has(nome) && !bridged.has(nome) ? { adiada: true } : {}),
           }))
       }
       this.state(ws.id, agent.id, 'thinking', e.titulo)
@@ -428,7 +423,7 @@ export abstract class EngineRun extends RoutineEngine {
           chama: async (name, args) => {
             const f = find(name)
             if (!f || cliNative(f)) return { texto: `You do not have the tool ${name}.`, erro: true }
-            const c: Call = { id: `ponte-${randomBytes(6).toString('hex')}`, nome: name, argumentos: args }
+            const c: Call = { id: bridgeCallId(randomBytes(6).toString('hex')), nome: name, argumentos: args }
             const v = decide(actionOf(f, args), {
               ...layersOf(agent, ws, agent.setorId ? db.department(agent.setorId) : null, kit),
               outsideOrigin: e.outsideOrigin,
@@ -478,8 +473,11 @@ export abstract class EngineRun extends RoutineEngine {
                   erro: true,
                 }
             }
-            const r = await execute(c)
-            if (r.aguarda) return { texto: 'Request sent. The reply arrives later, in this conversation.' }
+            const finish = recorder.start(c)
+            const { aguarda, ...r } = await execute(c)
+            const sent = 'Request sent. The reply arrives later, in this conversation.'
+            finish(aguarda ? { ...r, conteudo: sent } : r)
+            if (aguarda) return { texto: sent }
             return {
               texto: r.conteudo,
               ...(r.imagem ? { imagem: r.imagem } : {}),
@@ -507,8 +505,9 @@ export abstract class EngineRun extends RoutineEngine {
       let cutConsecutive = 0
       for (let rollback = 0; rollback < roundsOf(e, this.o.maxVoltas ?? 12); rollback++) {
         if (signal?.aborted) return
-        const request = () =>
-          withLimit(
+        const request = () => {
+          recorder.seal()
+          return withLimit(
             'The provider response',
             responseTime(e, this.o.tempoProvedorMs ?? 30 * 60_000),
             signal,
@@ -524,6 +523,7 @@ export abstract class EngineRun extends RoutineEngine {
                 sinal: s,
               }),
           )
+        }
         const requestWithRepetition = () =>
           withRepetition(request, this.o.repeticao ?? DEFAULT_POLICY, {
             sinal: signal,
@@ -548,6 +548,7 @@ export abstract class EngineRun extends RoutineEngine {
           r = await requestWithRepetition()
         }
         if (signal?.aborted) return
+        recorder.seal()
         history.push({ papel: 'assistente', texto: r.texto, chamadas: r.chamadas, replay: r.replay })
         save({ tokens: r.uso })
 
@@ -791,6 +792,7 @@ export abstract class EngineRun extends RoutineEngine {
           : { tipo: 'error', texto: msg }
       fail(msg, errorPart)
     } finally {
+      recorder.drop()
       if (tokenBridge) this.pontes.delete(tokenBridge)
     }
   }

@@ -11,7 +11,9 @@ const closed = { responsavelId: null, quemFala: { todos: false, pessoas: [], car
 
 test('a task needs the permission and, with an agent, the right to talk to it', () => {
   expect(canWorkOnTask('p', null, member)).toBe(true)
-  expect(canWorkOnTask('p', { ...closed, quemFala: { todos: true, pessoas: [], cargos: [] } }, member)).toBe(true)
+  expect(canWorkOnTask('p', { ...closed, quemFala: { todos: true, pessoas: [], cargos: [] } }, member)).toBe(
+    true,
+  )
   expect(canWorkOnTask('p', closed, member)).toBe(false)
   expect(canWorkOnTask('p', closed, { ...member, cargo: 'owner' })).toBe(true)
   expect(canWorkOnTask('p', null, { ...member, todos: ['agentes.conversar'] })).toBe(false)

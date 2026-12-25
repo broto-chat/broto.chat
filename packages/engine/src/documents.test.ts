@@ -3,6 +3,8 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
 import { strToU8, zipSync, zlibSync } from 'fflate'
+import { documentText } from './documentProcess'
+import { parseDocument } from './documents'
 import { TOOLS } from './tools'
 import type { Context } from './tools/common'
 
@@ -133,7 +135,7 @@ describe('ler_arquivo with documents', () => {
       expect(out).toStartWith(`Cannot read ${name}`)
       expect(out.length).toBeLessThan(400)
     }
-  })
+  }, 30_000)
 
   test('a long document comes in chunks and text files stay as they are', async () => {
     const paragraphs = Array.from({ length: 30 }, (_, i) => `<w:p><w:t>p${i + 1}</w:t></w:p>`).join('')
@@ -143,4 +145,82 @@ describe('ler_arquivo with documents', () => {
     expect(await read('a.md', Buffer.from('# Title'))).toBe('# Title')
     expect(await read('u.txt', Buffer.from('\ufeffolá', 'utf16le'))).toBe('olá')
   })
+})
+
+const word = (body: string) => zip({ 'word/document.xml': body })
+
+async function timed(name: string, data: Uint8Array) {
+  const started = performance.now()
+  const out = await parseDocument(name, Buffer.from(data))
+  return { out, milliseconds: performance.now() - started }
+}
+
+function repeatedEntry(times: number, size: number) {
+  const one = Buffer.from(zipSync({ 'word/document.xml': new Uint8Array(size) }, { level: 0 }))
+  const end = one.length - 22
+  const start = one.readUInt32LE(end + 16)
+  const record = Buffer.from(one.subarray(start, end))
+  record.writeUInt32LE(0, 24)
+  const tail = Buffer.from(one.subarray(end))
+  tail.writeUInt16LE(times, 8)
+  tail.writeUInt16LE(times, 10)
+  tail.writeUInt32LE(record.length * times, 12)
+  return Buffer.concat([one.subarray(0, start), ...Array<Buffer>(times).fill(record), tail])
+}
+
+describe('limits of the document reader', () => {
+  test('a tag that never closes is read in linear time', async () => {
+    const { milliseconds } = await timed('a.docx', word(`<${'a'.repeat(200_000)}`))
+    expect(milliseconds).toBeLessThan(15_000)
+  }, 30_000)
+
+  test('many table cells are read in linear time', async () => {
+    const cells = '<w:tc><w:p><w:t>x</w:t></w:p></w:tc>'.repeat(300_000)
+    const { out, milliseconds } = await timed('a.docx', word(`<w:tbl><w:tr>${cells}</w:tr></w:tbl>`))
+    expect(out).toStartWith('[Word document]\nx\tx')
+    expect(milliseconds).toBeLessThan(15_000)
+  }, 30_000)
+
+  test('PPTX: a slide listed many times is read once', async () => {
+    const out = await read(
+      'a.pptx',
+      zip({
+        'ppt/presentation.xml': '<p:sldId r:id="r1"/>'.repeat(300),
+        'ppt/_rels/presentation.xml.rels': '<Relationship Id="r1" Target="slides/slide1.xml"/>',
+        'ppt/slides/slide1.xml': '<a:p><a:t>once</a:t></a:p>',
+      }),
+    )
+    expect(out).toBe('[Presentation, 1 slide]\n## Slide 1\nonce')
+  })
+
+  test('XLSX: a shared text repeated in many cells stops at the text limit', async () => {
+    const out = await documentText(
+      'a.xlsx',
+      Buffer.from(
+        zip({
+          'xl/workbook.xml': '<sheet name="S" r:id="r1"/><sheet name="Again" r:id="r1"/>',
+          'xl/_rels/workbook.xml.rels': '<Relationship Id="r1" Target="s.xml"/>',
+          'xl/sharedStrings.xml': `<si><t>${'y'.repeat(100_000)}</t></si>`,
+          'xl/s.xml': `<row>${'<c t="s"><v>0</v></c>'.repeat(200)}</row>`.repeat(200),
+        }),
+      ),
+    )
+    expect(out).toStartWith('[Spreadsheet, 1 sheet.')
+    expect(out).toEndWith('[cut here: the document has more text than can be read at once]')
+    expect(out.length).toBeLessThan(2_001_000)
+  })
+
+  test('stored entries that declare no size count by what they copy', async () => {
+    const out = await read('a.docx', repeatedEntry(4, 15 * 1024 * 1024))
+    expect(out).toStartWith('Cannot read a.docx')
+  })
+
+  test('the reader is stopped when it goes over the time or memory limit', async () => {
+    const data = Buffer.from(word('<w:p><w:t>hello</w:t></w:p>'))
+    const slow = await documentText('a.docx', data, { milliseconds: 1, bytes: Number.MAX_SAFE_INTEGER })
+    expect(slow).toContain('it takes too long to read.')
+    const long = Buffer.from(word('<w:p><w:t>x</w:t></w:p>'.repeat(300_000)))
+    const big = await documentText('a.docx', long, { milliseconds: 30_000, bytes: 1 })
+    expect(big).toContain('it needs too much memory to read.')
+  }, 60_000)
 })

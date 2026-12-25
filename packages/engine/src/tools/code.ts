@@ -10,7 +10,7 @@ import {
   snippet,
   swapInText,
 } from '@broto/types/code'
-import { documentText } from '../documents'
+import { documentText } from '../documentProcess'
 import { type Context, filesOf, inside, onAir, type Tool } from './common'
 
 const READING_LIMIT = 20_000

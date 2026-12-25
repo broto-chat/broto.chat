@@ -69,6 +69,7 @@ const ofWorkspace: RoutePair[] = [
   ['/ai-accounts/local', '/contas-ia/locais'],
   ['/ai-accounts/local/test', '/contas-ia/locais/testar'],
   ['/ai-accounts/reorder', '/contas-ia/reordenar'],
+  ['/ai-accounts/usage', '/contas-ia/uso'],
   ['/quick-conversation', '/conversa-rapida'],
   ['/conversations', '/conversas'],
   ['/conversations/:id', '/conversas/:id'],

@@ -25,6 +25,9 @@ export function UsageBar({
   carregando = false,
   erro = false,
   aoTentar,
+  texto,
+  detalhe,
+  nome,
 }: {
   rotulo: string
   usado?: number
@@ -34,6 +37,9 @@ export function UsageBar({
   carregando?: boolean
   erro?: boolean
   aoTentar?: () => void
+  texto?: string
+  detalhe?: string
+  nome?: string
 }) {
   if (carregando)
     return <Skeleton rotulo={translate('ui.usage.loading', { label: rotulo.toLowerCase() })} linhas={2} />
@@ -64,8 +70,11 @@ export function UsageBar({
   const fraction = limit === null ? 0 : limit <= 0 ? 1 : Math.min(1, usado / limit)
   const percent = Math.round(fraction * 100)
   const values =
-    limit === null ? formata(usado) : translate('ui.usage.of', { used: formata(usado), cap: formata(limit) })
-  const notice = NOTICE[level]()
+    texto ??
+    (limit === null
+      ? formata(usado)
+      : translate('ui.usage.of', { used: formata(usado), cap: formata(limit) }))
+  const notice = texto ? '' : NOTICE[level]()
   return (
     <div className={`barra-uso-caixa nivel-${level}`}>
       <span className="barra-uso-rotulo">{rotulo}</span>
@@ -73,15 +82,16 @@ export function UsageBar({
         <strong>{values}</strong>
         {notice && <span className="barra-uso-aviso"> · {notice}</span>}
       </span>
+      {detalhe && <span className="uso-medido">{detalhe}</span>}
       {limit !== null && (
         <span
           className="barra-uso-trilho"
           role="progressbar"
-          aria-label={rotulo}
+          aria-label={nome ?? rotulo}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          aria-valuetext={`${values}, ${percent}%${notice ? `. ${notice}` : ''}`}
+          aria-valuetext={[texto ?? `${values}, ${percent}%`, notice].filter(Boolean).join('. ')}
         >
           <span className="barra-uso-preenche" style={{ width: `${Math.max(2, fraction * 100)}%` }} />
         </span>

@@ -412,6 +412,7 @@ export function connectionsRoutes({
   })
 
   w.post('/connections/:id/test', async (c) => {
+    exige(c, 'apps.conectar')
     const connection = ofWs(db.connection(c.req.param('id')), c.get('workspace'))
     return c.json(await liga(connection))
   })

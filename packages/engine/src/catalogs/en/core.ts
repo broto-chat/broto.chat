@@ -91,6 +91,8 @@ export const en = {
   'roda.voltaQuando': 'Back {quando}',
   'roda.tentandoDeNovo': 'Trying again shortly',
   'roda.falhaTemporariaTento': 'Temporary failure ({motivo}); I will try again in {seg} s',
+  'roda.respostaCortada': 'The model reply was cut at the length limit and is incomplete.',
+  'roda.respostaInterrompida': 'The model provider stopped the reply before the end and it is incomplete.',
   'roda.semAgente': 'agent or workspace no longer exists',
   'demo.naoConsegui': 'I could not: {erro}',
   'demo.entregue': 'Done. I left the file as a delivery right below.',

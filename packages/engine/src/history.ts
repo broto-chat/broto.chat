@@ -2,6 +2,7 @@ export interface Call {
   id: string
   nome: string
   argumentos: Record<string, unknown>
+  invalid?: true
 }
 
 export interface Result {
@@ -53,6 +54,8 @@ export interface ResponseRecord {
   texto: string
   chamadas: Call[]
   replay?: Replay
+  cut?: true
+  stopped?: true
   uso: { entrada: number; saida: number }
 }
 

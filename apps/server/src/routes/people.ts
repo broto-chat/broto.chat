@@ -11,6 +11,7 @@ export function peopleRoutes({
   permissoes,
   registraMudancaDaTela,
   exige,
+  motor,
 }: RouteContext) {
   w.get('/people', (c) => {
     const ws = c.get('workspace')
@@ -137,6 +138,7 @@ export function peopleRoutes({
       throw new RequestError(409, 'The team needs at least one owner. Transfer ownership before leaving.')
     const left = db.member(ws.id, target)
     db.removeMember(ws.id, target)
+    motor.stopDeparted()
     if (left)
       registraMudancaDaTela(c, {
         alvoTipo: 'pessoa',

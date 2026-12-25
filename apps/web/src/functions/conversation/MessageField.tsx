@@ -6,6 +6,7 @@ import { listen, useFieldDictation } from '../../common/DictateButton'
 import { t, useT } from '../../common/i18n'
 import { withoutSound } from '../../common/liveDictation'
 import { useTextHeight } from '../../hooks/dom'
+import { useEvent } from '../../hooks/event'
 import { useTyping, useTypingNotice } from '../../hooks/typing'
 import { useWhenChange } from '../../hooks/whenChange'
 import { Broto, react, wake } from '../../primitives/Broto'
@@ -48,6 +49,12 @@ export function readyTimes(now = new Date()) {
 
 function ChooseTime({ escolhe, fecha }: { escolhe: (when: number) => void; fecha: () => void }) {
   const { t } = useT()
+  useEvent('documento', 'keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.fundo-modal, .balao')) return
+    e.preventDefault()
+    e.stopPropagation()
+    fecha()
+  })
   const [day, setDay] = useState(isoDay(new Date(Date.now() + 86_400_000)))
   const [hour, setHour] = useState('09:00')
   const [h, m] = hour.split(':').map(Number)
@@ -583,7 +590,10 @@ export function MessageField({
       </div>
       {agenda && scheduling && text.trim() && (
         <ChooseTime
-          fecha={() => setScheduling(false)}
+          fecha={() => {
+            setScheduling(false)
+            ref.current?.focus()
+          }}
           escolhe={async (when) => {
             setError('')
             setSending(true)

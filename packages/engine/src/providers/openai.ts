@@ -7,7 +7,7 @@ import {
   hasReplay,
   isFromOpenAi,
   type ResponsesReply,
-  readJson,
+  readArguments,
   readResponses,
   responsesBody,
 } from './openaiResponses'
@@ -83,6 +83,7 @@ function chatBody(p: RequestRecord) {
 
 type ChatReply = {
   choices: {
+    finish_reason?: string | null
     message: {
       content?: string | null
       tool_calls?: { id: string; function: { name: string; arguments: string } }[]
@@ -96,11 +97,13 @@ function readChat(d: ChatReply): ResponseRecord {
   const calls: Call[] = (m?.tool_calls ?? []).map((c) => ({
     id: c.id,
     nome: c.function.name,
-    argumentos: readJson(c.function.arguments),
+    ...readArguments(c.function.arguments),
   }))
   return {
     texto: (m?.content ?? '').trim(),
     chamadas: calls,
+    ...(d.choices[0]?.finish_reason === 'length' ? { cut: true as const } : {}),
+    ...(d.choices[0]?.finish_reason === 'content_filter' ? { stopped: true as const } : {}),
     uso: { entrada: d.usage?.prompt_tokens ?? 0, saida: d.usage?.completion_tokens ?? 0 },
   }
 }

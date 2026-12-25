@@ -154,6 +154,37 @@ versao_menor() {
   [ "$(printf '%s\n%s\n' "$A" "$B" | sort -V | head -1)" = "$A" ]
 }
 
+# Size notice. The numbers come from docs/limites-do-servidor.md. It only warns, never stops the install.
+# $1: 1 when the agents' screen is installed.
+avisa_tamanho() {
+  MEM="$(awk '/^MemTotal:/ { print int($2 / 1024) }' "${MEMINFO:-/proc/meminfo}" 2>/dev/null || true)"
+  CPUS="$(nproc 2>/dev/null || true)"
+  case "$MEM" in '' | *[!0-9]*) return 0 ;; esac
+  case "$CPUS" in '' | *[!0-9]*) CPUS=1 ;; esac
+  if [ "$1" = 1 ]; then
+    diz "recommended size: 1 agent with screen 2 GB and 2 vCPU, 3 agents 4 GB and 2 vCPU, 10 agents 8 GB and 4 vCPU"
+    MINIMO=1800
+  else
+    diz "recommended size without the agents' screen: 1 GB and 1 vCPU"
+    MINIMO=900
+  fi
+  if [ "$MEM" -lt "$MINIMO" ]; then
+    printf '\033[1;31m!\033[0m this machine is small (%s MB of memory, %s vCPU). It may run out of memory: use a bigger one%s.\n' \
+      "$MEM" "$CPUS" "$([ "$1" = 1 ] && printf ' or run again with --sem-tela')" >&2
+    return 0
+  fi
+  [ "$1" = 1 ] || return 0
+  if [ "$CPUS" -lt 2 ]; then
+    printf '\033[1;31m!\033[0m this machine has %s vCPU: the agents\047 screen needs at least 2. It may be slow: use a bigger one or run again with --sem-tela.\n' \
+      "$CPUS" >&2
+    return 0
+  fi
+  CABEM=1
+  [ "$MEM" -lt 3500 ] || CABEM=3
+  if [ "$MEM" -ge 7400 ] && [ "$CPUS" -ge 4 ]; then CABEM=10; fi
+  diz "this machine has $MEM MB and $CPUS vCPU: comfortable for up to $CABEM agent(s) with screen at the same time"
+}
+
 # The channel is what the person asked for now; else the stored one; else stable.
 CANAL_PEDIDO="$CANAL"
 [ -n "$CANAL" ] || CANAL="$($SUDO sed -n 's/^CANAL=//p' "$AMBIENTE" 2>/dev/null | tail -1 || true)"
@@ -181,6 +212,8 @@ if [ -n "$VERSAO" ]; then
 else
   URL="https://github.com/$REPO/releases/latest/download/broto-servidor-linux-$ARQ.tar.gz"
 fi
+
+[ "$SO_ATUALIZA" = 1 ] || avisa_tamanho "$TELA"
 
 diz "downloading broto.chat ($ARQ)"
 TMP="$(mktemp -d)"

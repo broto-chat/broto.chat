@@ -197,6 +197,8 @@ export const settingsAppsSub = {
   'settings.apps.integrations.modal.namePlaceholder': 'Support bot',
   'settings.apps.integrations.modal.channelsLabel': 'Channels it can write to',
   'settings.apps.integrations.modal.createChannel': 'Create a channel first.',
+  'settings.apps.connected.none': 'No apps connected yet.',
+  'settings.apps.askManager': 'Your role does not allow connecting apps. Ask whoever manages the team.',
   'settings.apps.connectOne': 'Connect an app',
   'settings.apps.suggestions': 'To connect',
   'settings.apps.seeAll': 'See all {n} apps',

@@ -90,6 +90,9 @@ export const ptBR: Record<keyof typeof en, string> = {
   'roda.voltaQuando': 'Volta {quando}',
   'roda.tentandoDeNovo': 'Tentando de novo em instantes',
   'roda.falhaTemporariaTento': 'Falha temporária ({motivo}); tento de novo em {seg} s',
+  'roda.respostaCortada': 'A resposta do modelo foi cortada no limite de tamanho e ficou incompleta.',
+  'roda.respostaInterrompida':
+    'O provedor do modelo interrompeu a resposta antes do fim e ela ficou incompleta.',
   'roda.semAgente': 'agente ou workspace não existe mais',
   'demo.naoConsegui': 'Não consegui: {erro}',
   'demo.entregue': 'Pronto. Deixei o arquivo como entrega aqui embaixo.',

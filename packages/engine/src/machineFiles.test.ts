@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
-import { enableShared } from './engine/exec'
+import { enableShared } from './engine/shared'
 import { TOOLS } from './tools'
 
 const folders: string[] = []

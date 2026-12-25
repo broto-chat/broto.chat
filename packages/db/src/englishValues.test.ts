@@ -229,3 +229,26 @@ test('message parts stored with the old Portuguese type are read in English, and
   expect(read?.partes.map((x) => x.tipo)).toEqual(['choices', 'steps', 'steps'])
   b.close()
 })
+
+test('an agent saved with the effort in Portuguese after the migration is read in English', () => {
+  const db = new Db()
+  const owner = db.createPerson('rita@a.com', 'Rita', 'x')
+  const w = db.createWorkspace('Time', owner.id)
+  const a = db.createAgent(w.id, {
+    nome: 'Teo',
+    funcao: '',
+    cor: 'ouro',
+    instrucoes: '',
+    provedor: 'demo',
+    modelo: 'demo',
+  })
+  for (const [saved, read] of [
+    ['baixo', 'low'],
+    ['medio', 'medium'],
+    ['alto', 'high'],
+  ]) {
+    db.sql.query('UPDATE agents SET effort = ? WHERE id = ?').run(saved as string, a.id)
+    expect(db.agent(a.id)?.esforco).toBe(read as 'low')
+    expect(db.agents(w.id)[0]?.esforco).toBe(read as 'low')
+  }
+})

@@ -1,4 +1,4 @@
-import type { AiAccount, InboxHealthServer } from '@broto/types'
+import type { AiAccount, InboxHealthServer, Permission } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
@@ -16,6 +16,7 @@ interface Step {
   texto: string
   feito: boolean
   onde: string
+  precisa: Permission
 }
 
 const ACCOUNT_PROBLEM: Record<AiAccount['estado'], Key | null> = {
@@ -53,6 +54,7 @@ export function GeneralView() {
       texto: t('settings.overview.step.ai.hint'),
       feito: panel.agentes.some((x) => x.provedor !== 'demo'),
       onde: 'ia',
+      precisa: 'chaves.ia',
     },
     {
       id: 'pessoas',
@@ -60,6 +62,7 @@ export function GeneralView() {
       texto: t('settings.overview.step.people.hint'),
       feito: panel.membros.length > 1,
       onde: 'pessoas',
+      precisa: 'pessoas.convidar',
     },
     {
       id: 'apps',
@@ -67,6 +70,7 @@ export function GeneralView() {
       texto: t('settings.overview.step.apps.hint'),
       feito: panel.conexoes.some((c) => c.estado === 'connected'),
       onde: 'apps/loja',
+      precisa: 'apps.conectar',
     },
     {
       id: 'maquina',
@@ -74,6 +78,7 @@ export function GeneralView() {
       texto: t('settings.overview.step.machine.hint'),
       feito: panel.maquinas.length > 0,
       onde: 'maquinas',
+      precisa: 'maquinas.gerenciar',
     },
     {
       id: 'marca',
@@ -81,6 +86,7 @@ export function GeneralView() {
       texto: t('settings.overview.step.brand.hint'),
       feito: Boolean(a.logo || a.simbolo),
       onde: 'workspace',
+      precisa: 'workspace.ajustes',
     },
   ]
   const done = steps.filter((p) => p.feito).length
@@ -112,10 +118,12 @@ export function GeneralView() {
                   <strong>{p.titulo}</strong>
                   <span className="discreto">{p.texto}</span>
                 </span>
-                {!p.feito && (
+                {p.feito ? null : panel.permissoes.includes(p.precisa) ? (
                   <Button pequeno onClick={() => ir(p.onde)}>
                     {t('settings.overview.do')}
                   </Button>
+                ) : (
+                  <span className="discreto pequeno">{t('settings.overview.askManager')}</span>
                 )}
               </li>
             ))}

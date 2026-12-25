@@ -395,7 +395,7 @@ function dataOf(v: string): number {
 }
 
 export const TEXT_FIELDS =
-  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (baixo, medio, alto), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: nenhum|ler|escrever}; whoever programs or tests needs comandos: escrever to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
+  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (low, medium, high), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: nenhum|ler|escrever}; whoever programs or tests needs comandos: escrever to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
 
 export function manage(
   name: string,

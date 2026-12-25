@@ -22,6 +22,7 @@ test('an existing server records the owner of its oldest team, once', () => {
   old.sql.exec('ALTER TABLE routines DROP COLUMN limited_to')
   old.sql.exec('ALTER TABLE routines DROP COLUMN stopped_at')
   old.sql.exec('ALTER TABLE watchers DROP COLUMN stopped_at')
+  old.sql.exec('ALTER TABLE routines DROP COLUMN token_by')
   old.sql.exec('DROP TABLE ai_account_windows')
   old.sql.exec('DROP TABLE departed_members')
   old.sql.exec(`PRAGMA user_version = ${MIGRATIONS.indexOf(SERVER_OWNER_MIGRATION)}`)

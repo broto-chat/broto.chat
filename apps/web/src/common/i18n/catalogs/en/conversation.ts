@@ -308,6 +308,8 @@ export const conversation = {
   'chat.scheduled.tomorrow': 'tomorrow, {hora}',
   'chat.scheduled.retry': 'Try again',
   'chat.scheduled.cancel': 'Cancel',
+  'chat.scheduled.canceled': 'Scheduled message canceled.',
+  'chat.scheduled.returned': 'Scheduled message canceled. The text is back in the field.',
   'chat.arrived.one': '1 new message',
   'chat.arrived.other': '{n} new messages',
   'chat.arrived.mentionedBy': '{quem} mentioned you',

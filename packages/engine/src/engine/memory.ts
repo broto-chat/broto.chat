@@ -5,6 +5,7 @@ import { agentFolder, type Context } from '../tools/common'
 import { DEFAULT_EMBEDDING_MODEL, EmbeddingsOllama, localAddress, VectorMemory } from '../vectorMemory'
 import { now } from './common'
 import { ContextEngine } from './context'
+import { wholeReply } from './cutReply'
 
 export abstract class MemoryEngine extends ContextEngine {
   protected similarSearch(agent: Agent, wsId: Id): Context['buscaSimilar'] {
@@ -64,7 +65,7 @@ export abstract class MemoryEngine extends ContextEngine {
           esforco: 'low',
           pasta: agentFolder(this.o.dataDir, agent.id),
         })
-        const c = readCuration(r.texto, ofAgent.length)
+        const c = readCuration(wholeReply(r).texto, ofAgent.length)
         for (const j of c.juntar) {
           const [first, ...rest] = j.de.map((n) => ofAgent[n - 1]).filter((m): m is Memory => Boolean(m))
           if (!first) continue

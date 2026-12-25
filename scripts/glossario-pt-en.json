@@ -1642,6 +1642,7 @@
     "variacao": "variation",
     "variacoes": "variations",
     "variavel": "variable",
+    "varrer": "v:scan",
     "vazia": "a:empty",
     "vazio": "a:empty",
     "vazios": "a:empty",
@@ -1731,7 +1732,7 @@
     "classe": "class",
     "curto": "a:short",
     "simultaneas": "a:simultaneous",
-    "traz": "v:bring",
+    "traz": "v:fetch",
     "uma": "",
     "numa": "",
     "reator": "reactor",
@@ -3226,7 +3227,12 @@
     "icone-192.png": "icon-192.png",
     "icone-512.png": "icon-512.png",
     "icone-maskable-192.png": "icon-maskable-192.png",
-    "icone-maskable-512.png": "icon-maskable-512.png"
+    "icone-maskable-512.png": "icon-maskable-512.png",
+    "copia-noturna.sh": "copia-noturna.sh",
+    "copia-noturna.test.ts": "copia-noturna.test.ts",
+    "instalar-vps.sh": "instalar-vps.sh",
+    "logsSemSegredo.test.ts": "logsWithoutSecrets.test.ts",
+    "traz-mascote.ts": "fetch-mascot.ts"
   },
   "pastasFixas": ["pt-BR", "en", "es", "node_modules"],
   "contextuais": {

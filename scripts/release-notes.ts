@@ -9,7 +9,7 @@ export const textoDasNotas = (versao: string): string => {
 if (import.meta.main) {
   const versao = process.argv[2]
   if (!versao) {
-    console.error('usage: bun scripts/notas-lancamento.ts <version>')
+    console.error('usage: bun scripts/release-notes.ts <version>')
     process.exit(2)
   }
   const texto = textoDasNotas(versao)

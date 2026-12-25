@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BROTO_COLORS, BROTO_EXPRESSIONS, BROTO_HATS } from '../packages/types/src/appearance'
 import { NOTCH_AGENT_COLORS } from '../packages/types/src/notch'
-import { difMotor } from './traz-mascote'
+import { difMotor } from './fetch-mascot'
 
 export interface IdsMascote {
   cores: string[]
@@ -74,7 +74,7 @@ if (import.meta.main) {
   const semBuild = process.argv.includes('--sem-build')
   const pasta = pastaDoMascote(args[0])
   const erros = comparaIds(lerIdsMascote(pasta))
-  for (const d of difMotor(pasta)) erros.push(`phone engine: ${d} (run bun scripts/traz-mascote.ts ${pasta})`)
+  for (const d of difMotor(pasta)) erros.push(`phone engine: ${d} (run bun scripts/fetch-mascot.ts ${pasta})`)
   if (!semBuild) {
     const sh = (cmd: string[]) =>
       Bun.spawnSync(cmd, { cwd: pasta, stdout: 'inherit', stderr: 'inherit' }).exitCode

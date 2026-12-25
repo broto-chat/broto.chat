@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { esperaOServidor } from './prova-servidor'
+import { esperaOServidor } from './server-proof'
 
 test('waits for the proofs server to answer, without a fixed sleep', async () => {
   const s = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('ok') })

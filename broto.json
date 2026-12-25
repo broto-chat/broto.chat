@@ -23,7 +23,7 @@
     },
     {
       "nome": "segredos",
-      "comando": "bun scripts/varrer-segredos.ts",
+      "comando": "bun scripts/scan-secrets.ts",
       "segundos": 120
     },
     {

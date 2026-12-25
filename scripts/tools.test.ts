@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { gruposDaPasta, indiceDasFerramentas, indiceEsperado, indiceGravado } from './gera-ferramentas'
+import { gruposDaPasta, indiceDasFerramentas, indiceEsperado, indiceGravado } from './generate-tools'
 
 test('the list of tool groups is up to date: run bun run ferramentas', () => {
   expect(indiceGravado()).toBe(indiceEsperado())

@@ -31,7 +31,7 @@ The `broto.json` at the root is the contract: gates that define "done" and rules
 - **Our own components on every screen** (rule `controle-nativo`).
 - **Text the way broto writes:** short, direct, no em dash (rule `sem-travessao`), at most one question at a time. An agent has a person's name (Lia, Tutu, Max); the job title goes in "role". See `docs/marca-e-escrita.md`.
 - **Our own code.** Competitors are an experience reference, never a source of code or files. Commits and PRs do not name competitors.
-- **Authorship:** everything the team sends to GitHub (commits and PRs) carries Claude's co-author, and only that (`Co-Authored-By: Claude ...`). No agent name as author or co-author. Do not rewrite old history. A PR from a fork does not need the co-author line; if a commit has one, it can only be Claude. CI checks this and the format of the PR title and of each commit (`bun scripts/regras-do-pr.ts`, step "regras do PR").
+- **Authorship:** everything the team sends to GitHub (commits and PRs) carries Claude's co-author, and only that (`Co-Authored-By: Claude ...`). No agent name as author or co-author. Do not rewrite old history. A PR from a fork does not need the co-author line; if a commit has one, it can only be Claude. CI checks this and the format of the PR title and of each commit (`bun scripts/pr-rules.ts`, step "regras do PR").
 - **Test the flow, not just the tests:** paths in `docs/como-testar.md`. Never type someone's password.
 
 ## Boundaries between packages

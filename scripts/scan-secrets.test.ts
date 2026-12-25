@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { varrerTexto } from './varrer-segredos'
+import { varrerTexto } from './scan-secrets'
 
 test('finds a private key and a GitHub token without returning the value', () => {
   const t = `a\n-----BEGIN ${'RSA PRIVATE KEY'}-----\nghp${'_'}${'x'.repeat(36)}`
@@ -22,6 +22,6 @@ test('a fake AI key is only tolerated in a test file', () => {
 })
 
 test('the scanner itself does not match the patterns it looks for', () => {
-  const fonte = readFileSync(join(import.meta.dir, 'varrer-segredos.ts'), 'utf8')
-  expect(varrerTexto('scripts/varrer-segredos.ts', fonte)).toEqual([])
+  const fonte = readFileSync(join(import.meta.dir, 'scan-secrets.ts'), 'utf8')
+  expect(varrerTexto('scripts/scan-secrets.ts', fonte)).toEqual([])
 })

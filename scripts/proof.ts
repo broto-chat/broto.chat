@@ -3,10 +3,10 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { explore } from '../packages/engine/src/explorer'
 import { type MapFunction, validateMap } from '../packages/types/src/contract'
-import { provaDeDesempenho, provaDoBundle } from './prova-desempenho'
-import { provaDePilotagem } from './prova-pilotagem'
-import { esperaOServidor } from './prova-servidor'
-import { leContrato } from './verificar'
+import { provaDeDesempenho, provaDoBundle } from './performance-proof'
+import { provaDePilotagem } from './piloting-proof'
+import { esperaOServidor } from './server-proof'
+import { leContrato } from './verify'
 
 export async function tiraProvas(
   raiz: string,

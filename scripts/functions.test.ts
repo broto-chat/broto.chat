@@ -9,8 +9,8 @@ import {
   PASTA_DAS_FUNCOES,
   pastasComRota,
   pastasDasFuncoes,
-} from './gera-funcoes'
-import { leContrato } from './verificar'
+} from './generate-functions'
+import { leContrato } from './verify'
 
 const RAIZ = join(import.meta.dir, '..')
 const contrato = leContrato(RAIZ)

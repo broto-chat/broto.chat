@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { temporaryFolder } from '../packages/types/src/temporary'
-import { abreRodada, PREFIXO_DA_RODADA, rodadasMortas } from './rodada-de-testes'
+import { abreRodada, PREFIXO_DA_RODADA, rodadasMortas } from './test-round'
 
 test('a test temporary folder is born inside the run folder', () => {
   const pasta = temporaryFolder('broto-rodada-')

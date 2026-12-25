@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type CommitDoPr, coautores, confere, confereCommit, noFormato, veioDeFork } from './regras-do-pr'
+import { type CommitDoPr, coautores, confere, confereCommit, noFormato, veioDeFork } from './pr-rules'
 
 const CLAUDE = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 const commit = (mensagem: string, extra: Partial<CommitDoPr> = {}): CommitDoPr => ({

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { config } from '../packages/config/src/index'
-import { provedorDe, resumo, separaModelo } from './avaliacao'
+import { provedorDe, resumo, separaModelo } from './evaluation'
 
 describe('blind evaluation script', () => {
   test('reads provider and model', () => {

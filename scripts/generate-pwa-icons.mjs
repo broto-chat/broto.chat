@@ -1,6 +1,6 @@
 // Generates the app icon PNGs from the same geometry as apps/web/public/icons/broto.svg,
 // with no dependencies. "any" comes out with a transparent background (just the Broto); "maskable" and apple-touch come out
-// with solid graphite, because the system crops the icon and paints transparent as black or white. Usage: bun scripts/gera-icones-pwa.mjs
+// with solid graphite, because the system crops the icon and paints transparent as black or white. Usage: bun scripts/generate-pwa-icons.mjs
 
 import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'

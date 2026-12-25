@@ -16,14 +16,14 @@ import { temporaryFolder } from '../packages/types/src/temporary'
 
 const AJUDA = `Blind evaluation of two versions of a prompt or skill.
 
-bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
+bun scripts/evaluation.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
   --candidato anthropic:<model> --juiz openai:<model> [--rodadas 2] [--saida prova/avaliacao.json]
 
 Providers: anthropic, openai and claude-code (the Claude plan login, no key).
 Keys: ANTHROPIC_API_KEY and OPENAI_API_KEY (OPENAI_BASE_URL for another compatible address).
 
 With the Claude plan only (a judge from the same provider must be another model):
-bun scripts/avaliacao.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
+bun scripts/evaluation.ts --caso <caso.json> --a <versao-a.md> --b <versao-b.md>
   --candidato claude-code:<model> --juiz claude-code:<other-model>
 Usage counts against the plan credit. CLAUDE_BIN points to the binary if claude is not on PATH.`
 

@@ -6,7 +6,7 @@ import {
   indiceEsperadoDaDemo,
   indiceGravado,
   indiceGravadoDaDemo,
-} from './gera-rotas'
+} from './generate-routes'
 
 test('the list of route areas is up to date: run bun run rotas', () => {
   expect(indiceGravado()).toBe(indiceEsperado())

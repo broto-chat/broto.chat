@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { validateMap } from '../packages/types/src/contract'
 import { temporaryFolder } from '../packages/types/src/temporary'
-import { leCatracaDesempenho, medeBundle, provaDoBundle, resumeRodadas } from './prova-desempenho'
-import { leContrato } from './verificar'
+import { leCatracaDesempenho, medeBundle, provaDoBundle, resumeRodadas } from './performance-proof'
+import { leContrato } from './verify'
 
 const RAIZ = join(import.meta.dir, '..')
 const contrato = leContrato(RAIZ)

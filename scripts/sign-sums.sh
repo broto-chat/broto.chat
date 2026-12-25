@@ -1,9 +1,9 @@
 #!/bin/sh
-# Signs SHA256SUMS with minisign (ADR 0072). Usage: sh scripts/assina-somas.sh <folder with SHA256SUMS>
+# Signs SHA256SUMS with minisign (ADR 0072). Usage: sh scripts/sign-sums.sh <folder with SHA256SUMS>
 # The secret key comes in MINISIGN_CHAVE_SECRETA (GitHub secret, key generated without a password).
 # Without the key, it warns and exits without error: the release goes on with SHA256SUMS only, as today.
 set -eu
-PASTA="${1:?usage: assina-somas.sh <folder>}"
+PASTA="${1:?usage: sign-sums.sh <folder>}"
 if [ -z "${MINISIGN_CHAVE_SECRETA:-}" ]; then
   echo "no MINISIGN_CHAVE_SECRETA: SHA256SUMS stays unsigned"
   exit 0

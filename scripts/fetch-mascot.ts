@@ -30,7 +30,7 @@ export function difMotor(pasta: string, destino = DESTINO): string[] {
 if (import.meta.main) {
   const pasta = process.argv[2] ?? process.env.MASCOT_DIR
   if (!pasta || !existsSync(join(pasta, 'src/motor'))) {
-    process.stderr.write('Give the mascot folder: bun scripts/traz-mascote.ts ../broto-chat-mascot\n')
+    process.stderr.write('Give the mascot folder: bun scripts/fetch-mascot.ts ../broto-chat-mascot\n')
     process.exit(1)
   }
   rmSync(DESTINO, { recursive: true, force: true })

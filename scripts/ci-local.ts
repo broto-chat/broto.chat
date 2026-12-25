@@ -6,9 +6,9 @@ const passos: { nome: string; cmd: string[]; rede?: boolean }[] = [
   { nome: 'lint', cmd: ['bun', 'run', 'lint'] },
   { nome: 'migrações ida e volta', cmd: ['bun', 'test', 'packages/db/src/migrations.test.ts'] },
   { nome: 'fronteiras entre pacotes', cmd: ['bun', 'scripts/fronteiras.ts'] },
-  { nome: 'contrato do projeto', cmd: ['bun', 'scripts/verificar.ts'] },
+  { nome: 'contrato do projeto', cmd: ['bun', 'scripts/verify.ts'] },
   { nome: 'licenças', cmd: ['bun', 'scripts/licencas.ts'] },
-  { nome: 'varredura de segredos', cmd: ['bun', 'scripts/varrer-segredos.ts'] },
+  { nome: 'varredura de segredos', cmd: ['bun', 'scripts/scan-secrets.ts'] },
   { nome: 'auditoria de dependências', cmd: ['bun', 'audit', '--audit-level=high'], rede: true },
 ]
 

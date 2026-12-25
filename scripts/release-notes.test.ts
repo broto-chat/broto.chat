@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { textoDasNotas } from './notas-lancamento'
+import { textoDasNotas } from './release-notes'
 
 test('becomes a list, with or without the tag v', () => {
   const texto = textoDasNotas('v0.2.36')

@@ -11,7 +11,9 @@ const FILTRO = process.env.SO_ARQUIVOS ? new RegExp(process.env.SO_ARQUIVOS) : u
 const noFiltro = (rel: string): boolean => FILTRO === undefined || FILTRO.test(rel)
 
 const raizDe = (nome: string): string =>
-  existsSync(join(RAIZ, 'packages', nome, 'tsconfig.json')) ? `packages/${nome}` : `apps/${nome}`
+  nome === 'scripts'
+    ? 'scripts'
+    : existsSync(join(RAIZ, 'packages', nome, 'tsconfig.json')) ? `packages/${nome}` : `apps/${nome}`
 
 interface Glossario {
   palavras: Record<string, string>
@@ -1343,8 +1345,9 @@ const planejaMovimentos = (pacote: string, g: Glossario) => {
   const mapaDirs = new Map<string, string>()
   for (const rel of arquivos) {
     const partes = rel.split('/')
-    const base = partes.slice(0, 2)
-    const resto = partes.slice(2)
+    const profundidade = pacote === 'scripts' ? 1 : 2
+    const base = partes.slice(0, profundidade)
+    const resto = partes.slice(profundidade)
     if (resto.length === 0) continue
     if (!noFiltro(rel)) continue
     const novas: string[] = []
@@ -1485,6 +1488,7 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
 
 const atualizaExports = (pacote: string, g: Glossario, mapa: Map<string, string>): [string, string][] => {
   const caminho = join(RAIZ, `${raizDe(pacote)}/package.json`)
+  if (!existsSync(caminho)) return []
   const pkg = JSON.parse(readFileSync(caminho, 'utf8')) as { exports?: Record<string, string> }
   const trocas: [string, string][] = []
   if (!pkg.exports) return trocas

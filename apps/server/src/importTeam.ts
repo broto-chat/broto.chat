@@ -16,6 +16,7 @@ import {
   automaticExpression,
   type Conversation,
   editsManagerPrompt,
+  englishAccesses,
   filterAttachments,
   fits,
   type Id,
@@ -453,7 +454,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
           a = db.updateAgent(item.alvoId, {
             funcao: d.funcao,
             instrucoes: d.instrucoes,
-            ...(d.acessos ? { acessos: { ...current.acessos, ...d.acessos } } : {}),
+            ...(d.acessos ? { acessos: { ...current.acessos, ...englishAccesses(d.acessos) } } : {}),
           }) as Agent
         } else {
           const other = db.agents(ws.id)

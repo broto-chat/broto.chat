@@ -116,6 +116,24 @@ describe('right hand', () => {
     }
   })
 
+  test('an update with former group names applies to the renamed groups', async () => {
+    const provider = script([
+      call('alterar_agente', {
+        agente: 'Teo',
+        mudancas: { acessos: { arquivos: 'none', comandos: 'none' } },
+        motivo: 'x',
+      }),
+      speech('pronto'),
+    ])
+    const { db, w, dona, teo, pede, motor } = scene(provider)
+    db.updateAgent(teo.id, { acessos: { ...teo.acessos, files: 'write', commands: 'write' } })
+    pede('tire os arquivos e o terminal do Teo')
+    await motor.idle()
+    motor.decide(db.approvals(w.id, 'pending')[0]?.id as string, 'approved', dona.id)
+    await motor.idle()
+    expect(db.agent(teo.id)?.acessos).toMatchObject({ files: 'none', commands: 'none' })
+  })
+
   test('by default, changing another agent asks for ok; approved, it applies and enters the history', async () => {
     const provider = script([
       call('alterar_agente', {

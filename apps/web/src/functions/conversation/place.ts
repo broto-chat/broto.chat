@@ -79,3 +79,7 @@ export function decideScroll(p: {
   if (p.deAgente && !p.jaAbriu && p.alturaUltima > p.visivel - 24) return 'inicio'
   return 'fim'
 }
+
+export function keepAtEnd(el: { scrollTop: number; scrollHeight: number } | null, atEnd: boolean) {
+  if (el && atEnd) el.scrollTop = el.scrollHeight
+}

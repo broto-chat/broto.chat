@@ -23,7 +23,7 @@ import { authorName } from '../../common/pieces'
 import { TeamChips } from '../../common/TeamByModel'
 import { manage, myContext } from '../../common/team'
 import { useConversationScroll, useOnOpenConversation } from '../../hooks/conversation'
-import { useScrollUntil } from '../../hooks/dom'
+import { useOnResize, useScrollUntil } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -38,7 +38,16 @@ import { DownloadConversation } from './DownloadConversation'
 import { DraftField } from './DraftField'
 import { linkMessage, messageLink, withoutMessage } from './linkMessage'
 import { NewLine } from './NewLine'
-import { arrivalsSummary, buttonLabel, decideScroll, firstNew, marked, my, placeAnnouncement } from './place'
+import {
+  arrivalsSummary,
+  buttonLabel,
+  decideScroll,
+  firstNew,
+  keepAtEnd,
+  marked,
+  my,
+  placeAnnouncement,
+} from './place'
 import { ResumoDeVolta } from './RollbackSummary'
 import { redoableReply } from './redoable'
 import { ScopeRow } from './ScopeRow'
@@ -275,6 +284,9 @@ export function Conversation({
       setReadingResponse(true)
     }
   }, [messages, active.length, pending.length, typing, readingResponse])
+
+  const ready = Boolean(conversation && messages && panel)
+  useOnResize(scroll, () => keepAtEnd(scroll.current, opened.current && pasted.current), [id, ready])
 
   const goToEnd = () => {
     const r = scroll.current

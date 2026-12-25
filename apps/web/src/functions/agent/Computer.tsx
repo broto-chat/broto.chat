@@ -1,16 +1,17 @@
 import type { Agent as Ag } from '@broto/types'
 import { useState } from 'react'
-import { api, type FileEntry } from '../../client/api'
+import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { AgentScreen } from '../../common/AgentScreen'
 import { useT } from '../../common/i18n'
 import { LiveScreen } from '../../common/LiveScreen'
 import { agentMachine } from '../../common/machines'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
+import { Failure } from '../../primitives/States'
 import { computerView } from './computerView'
 import { ViewSkeleton } from './View'
 
@@ -121,14 +122,8 @@ function Folder({ agente }: { agente: Ag }) {
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [folder, setFolder] = useState('.')
-  const [items, setItems] = useState<FileEntry[] | null>(null)
-  useLoad(() => {
-    setItems(null)
-    api
-      .arquivos(ws, agente.id, folder)
-      .then(setItems)
-      .catch(() => setItems([]))
-  }, [ws, agente.id, folder])
+  const files = useFetched(() => api.arquivos(ws, agente.id, folder), [ws, agente.id, folder])
+  const items = files.data
   const path = (n: string) => (folder === '.' ? n : `${folder}/${n}`)
   return (
     <div className="pf-lado estreito">
@@ -152,8 +147,12 @@ function Folder({ agente }: { agente: Ag }) {
             </button>
           )}
         </div>
-        {items === null ? (
-          <p className="pf-fraco">{t('common.computer.opening')}</p>
+        {!items ? (
+          files.failed ? (
+            <Failure nivel="h3" aoTentar={files.retry} />
+          ) : (
+            <p className="pf-fraco">{t('common.computer.opening')}</p>
+          )
         ) : items.length === 0 ? (
           <p className="pf-fraco">{t('common.computer.emptyText', { name: agente.nome })}</p>
         ) : (

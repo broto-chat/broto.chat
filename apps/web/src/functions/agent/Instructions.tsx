@@ -96,6 +96,7 @@ function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) |
   const { t } = useT()
   const ws = useEstado((e) => e.ws) as string
   const [list, setList] = useState<{ em: number; por: string; instrucoes: string }[] | null>(null)
+  const [open, setOpen] = useState<number | null>(null)
   useLoad(() => {
     api
       .versoes(ws, agente.id)
@@ -108,20 +109,28 @@ function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) |
       <h2>{t('agent.instructions.versions')}</h2>
       <div className="pf-lista">
         {list.slice(0, 8).map((v) => (
-          <div key={v.em} className="pf-item">
-            <span className="pf-item-textos">
-              <span>{when(v.em)}</span>
-              <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
-            </span>
-            {usa && (
-              <button
-                type="button"
-                className="tm-btn quieto mini"
-                title={v.instrucoes || t('agent.instructions.empty')}
-                onClick={() => usa(v.instrucoes)}
-              >
-                {t('agent.instructions.bring')}
-              </button>
+          <div key={v.em} className="pf-versao">
+            <button
+              type="button"
+              className="pf-item"
+              aria-expanded={open === v.em}
+              onClick={() => setOpen(open === v.em ? null : v.em)}
+            >
+              <span className="pf-item-textos">
+                <span>{when(v.em)}</span>
+                <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
+              </span>
+              <Icon nome={open === v.em ? 'baixo' : 'direita'} tamanho={14} />
+            </button>
+            {open === v.em && (
+              <>
+                <p className="pf-versao-texto">{v.instrucoes || t('agent.instructions.empty')}</p>
+                {usa && (
+                  <button type="button" className="tm-btn mini" onClick={() => usa(v.instrucoes)}>
+                    {t('agent.instructions.bring')}
+                  </button>
+                )}
+              </>
             )}
           </div>
         ))}

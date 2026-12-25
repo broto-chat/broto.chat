@@ -1,11 +1,11 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
-import { api, type Member, type TeamUsage } from '../../client/api'
+import { api, type Member } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { mergeNames } from '../../common/team'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { Choice } from '../../primitives/Choice'
 import { ChooseColor } from '../../primitives/ChooseColor'
@@ -13,6 +13,7 @@ import { Menu } from '../../primitives/Menu'
 import { Modal } from '../../primitives/Modal'
 import { noticesNotify, notifyError } from '../../primitives/Notices'
 import { AvatarPerson, DepartmentMark, dinheiro, ROLE_NAME } from '../../primitives/People'
+import { Failure } from '../../primitives/States'
 
 export function NewDepartment({ agentes: initial = [], fecha }: { agentes?: Agent[]; fecha: () => void }) {
   const { t } = useT()
@@ -154,14 +155,9 @@ export function PeopleList() {
   const panel = useEstado((e) => e.painel)
   const ws = useEstado((e) => e.ws) as string
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const [usage, setUsage] = useState<TeamUsage | null>(null)
   const [editing, setEditing] = useState<Member | null>(null)
-  useLoad(() => {
-    api
-      .usoEquipe(ws)
-      .then(setUsage)
-      .catch(() => {})
-  }, [ws])
+  const spending = useFetched(() => api.usoEquipe(ws), [ws])
+  const usage = spending.data
   if (!panel) return null
   const manage = panel.permissoes.includes('pessoas.gerenciar')
   return (
@@ -179,6 +175,7 @@ export function PeopleList() {
             {t('team.people.settings')}
           </button>
         </div>
+        {spending.failed && <Failure aoTentar={spending.retry} />}
         <div className="tm-pessoas">
           <div className="tm-pessoa tm-cabeca">
             <span>{t('team.people.col.person')}</span>
@@ -264,7 +261,7 @@ export function PeopleList() {
                                 name: m.nome.split(' ')[0] ?? m.nome,
                               }),
                               icone: 'grade',
-                              faz: () => go(`/w/${ws}/equipe/organograma`),
+                              faz: () => go(`/w/${ws}/equipe/organograma/${m.id}`),
                             },
                           ]
                         : []),

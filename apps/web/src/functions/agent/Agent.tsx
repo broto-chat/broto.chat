@@ -1,19 +1,19 @@
 import { agentColor } from '@broto/tokens'
-import type { Run } from '@broto/types'
 import { agentTabRights } from '@broto/types'
 import { useState } from 'react'
-import { api, type RoutineDetail } from '../../client/api'
+import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useEstado } from '../../client/store'
 import { agentSituation } from '../../common/agentSituation'
 import { type Key, useT } from '../../common/i18n'
 import { requestsByAgent } from '../../common/requests'
 import { manage, myContext, myPermissions } from '../../common/team'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { useAfter } from '../../hooks/teamPackage'
 import { Broto, react } from '../../primitives/Broto'
 import { duration, Empty } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
+import { Failure, Skeleton } from '../../primitives/States'
 import { AccessTab } from './Access'
 import { Appearance } from './Appearance'
 import { BrainTab } from './BrainTab'
@@ -40,33 +40,19 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
   const ws = useEstado((e) => e.ws) as string
   const panel = useEstado((e) => e.painel)
   const agent = panel?.agentes.find((a) => a.id === id)
-  const [runs, setRuns] = useState<Run[]>([])
   useAfter(() => react(id, 'varre-sala', { prioridade: 'ocioso' }), 600, [id])
-  const [routines, setRoutines] = useState<RoutineDetail[]>([])
-  const [usage, setUsage] = useState({ execucoes: 0, entrada: 0, saida: 0 })
   const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
   const inbox = useEstado((e) => e.caixa)
   const alive = useEstado((e) => e.execucoes)
   const [menu, setMenu] = useState(false)
   const [confirmFile, setConfirmFile] = useState(false)
 
-  useLoad(
-    () =>
-      api
-        .agente(ws, id)
-        .then((d) => {
-          setRuns(d.execucoes)
-          setRoutines(d.rotinas)
-          setUsage(d.uso)
-        })
-        .catch(() => {}),
-    [ws, id],
-    {
-      aviso: (a) =>
-        (a.tipo === 'execucao' && a.execucao.agenteId === id) ||
-        (a.tipo === 'rotina' && a.rotina.agenteId === id),
-    },
-  )
+  const work = useFetched(() => api.agente(ws, id), [ws, id], {
+    aviso: (a) =>
+      (a.tipo === 'execucao' && a.execucao.agenteId === id) ||
+      (a.tipo === 'rotina' && a.rotina.agenteId === id),
+  })
+  const routines = work.data?.rotinas
 
   if (!panel) return null
   if (!agent)
@@ -105,7 +91,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
         <span className="pf-broto">
           <Broto
             cor={agent.cor}
-            estado={agent.estado}
+            estado={agent.pausado ? 'sleeping' : agent.estado}
             expressao={agent.expressao}
             agenteId={agent.id}
             tamanho={124}
@@ -243,7 +229,16 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
               )}
             </p>
           )}
-          {aba === 'visao' && <View agente={agent} execucoes={runs} rotinas={routines.length} uso={usage} />}
+          {aba === 'visao' && (
+            <View
+              agente={agent}
+              execucoes={work.data?.execucoes}
+              rotinas={routines?.length}
+              uso={work.data?.uso}
+              falhou={work.failed}
+              tentar={work.retry}
+            />
+          )}
           {aba === 'instrucoes' && <Instructions agente={agent} readOnly={!canEdit} />}
           {aba === 'aparencia' && <Appearance agente={agent} readOnly={!canEdit} />}
           {aba === 'memoria' && (
@@ -252,9 +247,14 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
           {aba === 'acesso' && <AccessTab agente={agent} readOnly={!canEdit} />}
           {aba === 'cerebro' && <BrainTab agente={agent} readOnly={!canEdit} />}
           {aba === 'computador' && <Computer agente={agent} readOnly={!canEdit} />}
-          {aba === 'rotinas' && (
-            <AgentRoutines agente={agent} rotinas={routines} readOnly={!rights.routines} />
-          )}
+          {aba === 'rotinas' &&
+            (routines ? (
+              <AgentRoutines agente={agent} rotinas={routines} readOnly={!rights.routines} />
+            ) : work.failed ? (
+              <Failure aoTentar={work.retry} />
+            ) : (
+              <Skeleton />
+            ))}
         </div>
       </div>
     </div>

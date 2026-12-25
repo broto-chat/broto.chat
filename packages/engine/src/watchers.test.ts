@@ -59,9 +59,10 @@ function scene() {
   })
   db.updateWorkspace(w.id, { ajustes: { networkExceptions: [`127.0.0.1:${server.port}`] } })
   const conversation = engine.direct(w.id, p.id, agent)
-  const received: { chave: string; texto: string }[] = []
-  engine.receive = ((e: { chave: string; texto: string }) => {
-    received.push({ chave: e.chave, texto: e.texto })
+  type Received = { chave: string; texto: string; conversaId: string | null; threadId: string | null }
+  const received: Received[] = []
+  engine.receive = ((e: Received) => {
+    received.push({ chave: e.chave, texto: e.texto, conversaId: e.conversaId, threadId: e.threadId })
   }) as unknown as Engine['receive']
   const agentEntry = db.agent(agent.id)
   if (!agentEntry) throw new Error('sem agente')
@@ -227,5 +228,49 @@ describe('voltar_quando: link', () => {
     const without = { ...c.ctx, execucao: { ...c.ctx.execucao, conversaId: null } }
     expect(result).toBeTruthy()
     await expect(call('voltar_quando', without, { tipo: 'link', motivo: 'x' })).rejects.toThrow('conversa')
+  })
+})
+
+describe('where a watch returns', () => {
+  function watchIn(c: ReturnType<typeof scene>, personId: string, conversationId: string) {
+    return c.db.createWatcher({
+      workspaceId: c.w.id,
+      agenteId: c.agente.id,
+      tipo: 'hook',
+      alvo: { repetir: true, chamadas: 0 },
+      motivo: 'x',
+      conversaId: conversationId,
+      threadId: 'thread-1',
+      pessoaId: personId,
+      proximaEm: Date.now() + 60_000,
+      expiraEm: Date.now() + 60_000,
+    })
+  }
+
+  function member(c: ReturnType<typeof scene>) {
+    const m = c.db.createPerson('m@b.c', 'Bia', 'x')
+    c.db.addMember(c.w.id, m.id, 'member')
+    return m
+  }
+
+  test('a member outside the stored conversation gets it in their own direct one', () => {
+    for (const repeat of [true, false]) {
+      const c = scene()
+      const m = member(c)
+      const v = watchIn(c, m.id, c.conversa.id)
+      c.motor.callHook({ ...v, alvo: { repetir: repeat, chamadas: 0 } }, 'ok', null)
+      const [got] = c.recebidos
+      expect(got?.conversaId).toBe(c.motor.direct(c.w.id, m.id, c.agente).id)
+      expect(got?.conversaId).not.toBe(c.conversa.id)
+      expect(got?.threadId).toBeNull()
+    }
+  })
+
+  test('a member still in the conversation keeps the conversation and thread', () => {
+    const c = scene()
+    const m = member(c)
+    const own = c.motor.direct(c.w.id, m.id, c.agente)
+    c.motor.callHook(watchIn(c, m.id, own.id), 'ok', null)
+    expect(c.recebidos[0]).toMatchObject({ conversaId: own.id, threadId: 'thread-1' })
   })
 })

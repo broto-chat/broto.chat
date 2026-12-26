@@ -1435,12 +1435,18 @@ span.mapa-canal {
 }
 .aviso-limite > form {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: 10px;
 }
 .aviso-limite > form > * {
   width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+}
+.aviso-limite > form > button {
   flex: none;
 }
 .aviso-limite.no {

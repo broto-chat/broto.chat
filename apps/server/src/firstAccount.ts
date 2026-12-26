@@ -40,6 +40,12 @@ const demoAgents = (db: Db, account: AiAccount) =>
     .agents(account.workspaceId)
     .filter((a) => a.provedor === 'demo' && (!a.somenteLocal || account.provedor === 'ollama'))
 
+function mustPin(db: Db, account: AiAccount): boolean {
+  if (account.provedor === 'ollama' || account.enderecoBase) return true
+  const same = db.aiAccounts(account.workspaceId).filter((x) => x.provedor === account.provedor)
+  return same[0]?.id !== account.id
+}
+
 type Plan = { brain: Brain; models: string[] } | { missing: DemoMissing; models: string[] }
 
 const signsInByLogin = (a: AiAccount) =>
@@ -106,9 +112,9 @@ export async function leaveDemo(
   const { brain } = found
 
   const ws = account.workspaceId
+  const contaIaId = mustPin(db, account) ? account.id : null
   const moved: MovedAgent[] = []
   for (const agent of demoAgents(db, account)) {
-    const contaIaId = brain.provedor === 'ollama' ? account.id : null
     const fresh = db.updateAgent(agent.id, { ...brain, contaIaId })
     if (!fresh) continue
     moved.push({ id: fresh.id, nome: fresh.nome })

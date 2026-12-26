@@ -6,6 +6,8 @@ import { brainOfAccount } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
 import { createCipher } from './cipher'
+import { createAiAccounts } from './composition/aiAccounts'
+import { createLog } from './observability'
 
 setDefaultTimeout(30_000)
 
@@ -161,6 +163,50 @@ describe('account that cannot be used yet', () => {
     const used = await call('POST', `/api/w/${ws}/ai-accounts/${created.data.id}/use`, { modelo: 'big-one' })
     expect(used.data.moved.length).toBe(1)
     expect(database.agentByName(ws, 'Seiva')).toMatchObject({ provedor: 'openai', modelo: 'big-one' })
+  })
+
+  const chosenFor = (nome: string) => {
+    const agent = database.agentByName(ws, nome)
+    if (!agent) throw new Error('missing agent')
+    const accounts = createAiAccounts({
+      db: database,
+      cfg,
+      chaves: { get: () => fake } as never,
+      loginsClaude: {} as never,
+      log: createLog('error', 'json'),
+      avisa: () => {},
+    })
+    return accounts.contaPara(agent, new Set())
+  }
+  const addCompatible = () =>
+    add({
+      provedor: 'openai',
+      apelido: 'Gateway',
+      credencial: fake,
+      enderecoBase: 'https://models.example.com/v1',
+    })
+
+  test('official account after a compatible one is the one the moved agents use', async () => {
+    await newWorkspace('pinned@first.test')
+    await addCompatible()
+    const official = await add({ provedor: 'openai', apelido: 'Official', credencial: fake })
+    expect(official.data.agentesMovidos.map((a: { nome: string }) => a.nome)).toEqual(['Seiva'])
+    expect(database.agentByName(ws, 'Seiva')?.contaIaId).toBe(official.data.id)
+    expect(chosenFor('Seiva')).toMatchObject({ tipo: 'conta', id: official.data.id })
+  })
+
+  test('compatible account chosen after an official one is the one the moved agents use', async () => {
+    await newWorkspace('pinned-compatible@first.test')
+    const official = await add({ provedor: 'openai', apelido: 'Official', credencial: fake })
+    const gateway = await addCompatible()
+    database.updateAgent(database.agentByName(ws, 'Seiva')?.id ?? '', {
+      provedor: 'demo',
+      modelo: 'demo',
+      contaIaId: null,
+    })
+    await call('POST', `/api/w/${ws}/ai-accounts/${gateway.data.id}/use`, { modelo: 'big-one' })
+    expect(official.data.id).not.toBe(gateway.data.id)
+    expect(chosenFor('Seiva')).toMatchObject({ tipo: 'conta', id: gateway.data.id })
   })
 
   test('a second account moves the agents when the first one could not', async () => {

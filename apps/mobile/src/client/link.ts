@@ -13,10 +13,10 @@ export function readPairingLink(text: string): Pairing | null {
     return null
   }
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && localAddress(u.hostname))) return null
-  if (!/\/parear\/?$/.test(u.pathname)) return null
+  if (!/\/(?:pair|parear)\/?$/.test(u.pathname)) return null
   const ticket = new URLSearchParams(u.hash.replace(/^#/, '')).get('bilhete') ?? ''
   if (!/^pc_[\w-]{20,}$/.test(ticket)) return null
-  const base = `${u.origin}${u.pathname.replace(/\/parear\/?$/, '')}`
+  const base = `${u.origin}${u.pathname.replace(/\/(?:pair|parear)\/?$/, '')}`
   return { base, bilhete: ticket }
 }
 
@@ -40,6 +40,6 @@ export function linkReason(text: string): string {
   }
   if (u.protocol === 'http:' && !localAddress(u.hostname)) return translate('link.https')
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return translate('link.notBroto')
-  if (!/\/parear\/?$/.test(u.pathname)) return translate('link.address')
+  if (!/\/(?:pair|parear)\/?$/.test(u.pathname)) return translate('link.address')
   return translate('link.expired')
 }

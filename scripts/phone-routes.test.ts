@@ -10,30 +10,31 @@ const routes = (folder: string): string[] =>
   )
 
 const ROUTE_FOLDER: Record<string, string> = {
-  agente: 'agent',
-  agentes: 'agents',
-  ajustes: 'settings',
-  caixa: 'inbox',
-  conversa: 'conversation',
-  entrar: 'signIn',
+  agent: 'agent',
+  agents: 'agents',
+  settings: 'settings',
+  inbox: 'inbox',
+  conversation: 'conversation',
+  'sign-in': 'signIn',
   index: 'start',
   menu: 'menu',
-  tarefa: 'task',
-  tarefas: 'tasks',
-  tela: 'screen',
+  task: 'task',
+  tasks: 'tasks',
+  screen: 'screen',
 }
 
 function routeOwner(path: string) {
   const first = path.split('/')[0]?.replace(/\.tsx?$/, '') ?? ''
   if (first === '_layout') return 'shell/'
+  if (first === '+native-intent') return 'client/'
   return `functions/${ROUTE_FOLDER[first] ?? first}/`
 }
 
 const importsOf = (text: string) => [...text.matchAll(/from\s+'([^']+)'/g)].map((m) => m[1] as string)
 
 test('the route owner comes from the first part of the path', () => {
-  expect(routeOwner('caixa.tsx')).toBe('functions/inbox/')
-  expect(routeOwner('conversa/[id].tsx')).toBe('functions/conversation/')
+  expect(routeOwner('inbox.tsx')).toBe('functions/inbox/')
+  expect(routeOwner('conversation/[id].tsx')).toBe('functions/conversation/')
   expect(routeOwner('index.tsx')).toBe('functions/start/')
   expect(routeOwner('_layout.tsx')).toBe('shell/')
 })

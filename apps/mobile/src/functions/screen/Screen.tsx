@@ -8,7 +8,7 @@ import { useInterval } from '@/hooks/time'
 import { useColors } from '@/primitives/theme'
 
 export default function AgentScreen() {
-  const { agente: id } = useLocalSearchParams<{ agente: string }>()
+  const { agent: id } = useLocalSearchParams<{ agent: string }>()
   const colors = useColors()
   const agent = useAppState((e) => e.agentes.find((a) => a.id === id))
   const client = useAppState((e) => e.cliente)

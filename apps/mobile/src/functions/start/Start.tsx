@@ -68,12 +68,12 @@ export default function Start() {
         .slice(0, 12),
     [agents],
   )
-  if (!entered) return <Redirect href="/entrar" />
+  if (!entered) return <Redirect href="/sign-in" />
 
   const openAgent = (a: Agent) => {
     const c = conversations.find((x) => x.tipo === 'direct' && x.agenteId === a.id)
-    if (c) router.push({ pathname: '/conversa/[id]', params: { id: c.id } })
-    else router.push({ pathname: '/agente/[id]', params: { id: a.id } })
+    if (c) router.push({ pathname: '/conversation/[id]', params: { id: c.id } })
+    else router.push({ pathname: '/agent/[id]', params: { id: a.id } })
   }
 
   return (
@@ -90,7 +90,7 @@ export default function Start() {
             icone="file-tray-outline"
             rotulo={t('home.inbox')}
             ponto={requests}
-            aoTocar={() => router.push('/caixa')}
+            aoTocar={() => router.push('/inbox')}
           />
         }
       />
@@ -188,7 +188,7 @@ export default function Start() {
               hora={when(c.ultimaEm ?? c.criadoEm)}
               naoLidas={c.naoLidas ?? 0}
               rotulo={`${nameOf(c)}${c.naoLidas ? `, ${t('home.unread', { n: c.naoLidas })}` : ''}`}
-              aoTocar={() => router.push({ pathname: '/conversa/[id]', params: { id: c.id } })}
+              aoTocar={() => router.push({ pathname: '/conversation/[id]', params: { id: c.id } })}
               previa={
                 working && state ? (
                   <TextBlock estilo="detalheConversa" tom={state.papel} numberOfLines={1}>

@@ -122,3 +122,28 @@ export function currentPagePath(address: string): string {
   if (!path.startsWith('/') || path.startsWith('//')) return address
   return `${origin}${rewritePath(path)}${tail}`
 }
+
+const PHONE: Tree = {
+  agente: leaf('agent'),
+  agentes: leaf('agents'),
+  ajustes: leaf('settings'),
+  caixa: leaf('inbox'),
+  conversa: leaf('conversation'),
+  entrar: leaf('sign-in'),
+  tarefa: leaf('task'),
+  tarefas: leaf('tasks'),
+  tela: leaf('screen'),
+}
+
+export function currentPhonePath(address: string): string {
+  const cut = address.search(/[?#]/)
+  const tail = cut === -1 ? '' : address.slice(cut)
+  const head = cut === -1 ? address : address.slice(0, cut)
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(head)?.[0] ?? ''
+  if (/^https?:/i.test(scheme)) return address
+  const rest = head.slice(scheme.length)
+  const path = scheme && !rest.startsWith('/') ? `/${rest}` : rest
+  if (!path.startsWith('/') || path.startsWith('//')) return address
+  const rewritten = ['', ...rewrite(path.split('/').slice(1), PHONE)].join('/')
+  return `${scheme}${scheme && !rest.startsWith('/') ? rewritten.slice(1) : rewritten}${tail}`
+}

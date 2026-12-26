@@ -117,7 +117,7 @@ export default function SignIn() {
               autoCapitalize="none"
               autoCorrect={false}
               inputMode="url"
-              placeholder="https://seu-broto/parear#bilhete=…"
+              placeholder="https://your-broto/pair#bilhete=…"
               placeholderTextColor={colors.textoFraco}
               accessibilityLabel={t('login.linkLabel')}
               onSubmitEditing={() => void attempt(link)}

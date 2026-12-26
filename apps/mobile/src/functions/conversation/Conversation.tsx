@@ -145,7 +145,7 @@ export default function ConversationScreen() {
     opacity: withTiming(0.35 + envio.value * 0.65, { duration: 120 }),
   }))
 
-  const profile = () => agent && router.push({ pathname: '/agente/[id]', params: { id: agent.id } })
+  const profile = () => agent && router.push({ pathname: '/agent/[id]', params: { id: agent.id } })
 
   return (
     <KeyboardAvoidingView

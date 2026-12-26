@@ -61,7 +61,7 @@ export default function Agents() {
               detalhe={a.funcao}
               naoLidas={conversations.find((c) => c.tipo === 'direct' && c.agenteId === a.id)?.naoLidas ?? 0}
               rotulo={`${a.nome}, ${e.texto}`}
-              aoTocar={() => router.push({ pathname: '/agente/[id]', params: { id: a.id } })}
+              aoTocar={() => router.push({ pathname: '/agent/[id]', params: { id: a.id } })}
               previa={
                 <TextBlock estilo="detalheConversa" tom={e.papel} numberOfLines={1}>
                   {a.atividade && a.estado !== 'idle' ? a.atividade : e.texto}

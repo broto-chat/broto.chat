@@ -25,10 +25,9 @@ Ruleset **protected main** (Settings › Rules › Rulesets):
 | Required checks | The PR only goes in with the checks below green, coming from GitHub Actions. |
 | CodeQL | A high or critical CodeQL security alert blocks the PR. |
 
-Required checks: `lint`, `typecheck`, `test`, `auditoria de dependências`,
-`migrações ida e volta`, `fronteiras entre pacotes`, `contrato do projeto`,
-`licenças das dependências`, `varredura de segredos`, `revisão de dependências` and
-`workflows seguros`. They are pinned to GitHub Actions: a status with the same name coming from
+Required checks: `lint`, `typecheck`, `test`, `dependency audit`,
+`migration round trip`, `package boundaries`, `project contract`,
+`dependency licenses`, `secret scan`, `PR rules` and `bundle size`. They are pinned to GitHub Actions: a status with the same name coming from
 elsewhere does not count.
 
 "Prints das telas" and "notch" are not required because they only run when certain files change.
@@ -101,7 +100,7 @@ Settings › Actions › General:
 - **Secret scanning with push blocking** (Settings › Code security): a push with a known token or
   key is refused before reaching GitHub. What is already in the history becomes an alert in
   Security › Secret scanning.
-- CI's **varredura de segredos** job covers our own patterns (AI key, private key).
+- CI's **secret scan** job covers our own patterns (AI key, private key).
   It runs `bun scripts/scan-secrets.ts` (no network) over the versioned files, except
   images, fonts, zips and lockfiles, and exits with 1 if it finds something. It prints only the file, the line and the
   rule, never the snippet found. A fake AI key is only accepted in `*.test.ts`; the other patterns
@@ -117,12 +116,12 @@ Deleting the commit is not enough: the repository is public and has already been
 
 | Layer | When | What it blocks |
 |---|---|---|
-| `revisão de dependências` | On every PR | A new or updated dependency with a moderate or worse vulnerability. |
-| `auditoria de dependências` | On every PR, on `main` and every Monday | A high or critical vulnerability in any `bun.lock` dependency. |
-| `licenças das dependências` | On every PR | A license incompatible with AGPL-3.0. |
+| `dependency review` | On every PR | A new or updated dependency with a moderate or worse vulnerability. |
+| `dependency audit` | On every PR, on `main` and every Monday | A high or critical vulnerability in any `bun.lock` dependency. |
+| `dependency licenses` | On every PR | A license incompatible with AGPL-3.0. |
 | Dependabot | Alert on the spot, version PR every Monday | Opens a fix PR for a known vulnerability. |
 
-The `licenças das dependências` job runs `bun install && bun scripts/licenses.ts`, with no network: it reads each package's
+The `dependency licenses` job runs `bun install && bun scripts/licenses.ts`, with no network: it reads each package's
 `package.json` in `node_modules/.bun` and exits with 1 if any license is not in the
 script's list (permissive ones and copyleft ones that AGPL-3.0 accepts in the same program). An undeclared
 license is refused. In an SPDX expression, `A OR B` passes if one passes and `A AND B` only if all

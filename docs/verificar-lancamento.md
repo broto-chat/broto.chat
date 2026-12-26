@@ -146,7 +146,7 @@ To generate the same SBOM from the code, with no network: `bun scripts/sbom.ts [
 
 ## Vulnerabilities in CI
 
-The CI `auditoria de dependências` job runs `bun audit --audit-level=high` on every PR, on main and every Monday. A high or critical vulnerability breaks CI.
+The CI `dependency audit` job runs `bun audit --audit-level=high` on every PR, on main and every Monday. A high or critical vulnerability breaks CI.
 
 An exception only with a record: open an issue explaining why the advisory does not apply (or until when it stays), and add `--ignore <advisory ID>` to the command in `.github/workflows/ci.yml`, with a comment pointing to the issue. No issue, no exception.
 

@@ -111,6 +111,17 @@ export interface PermissionContext {
 export const mayGiveBaseRole = (giver: Role | null, role: Role): boolean =>
   role === 'member' || giver === 'owner' || (role === 'admin' && giver === 'admin')
 
+type GroupMapping = { grupo: string; cargoTimeId: Id | null; setorId: Id | null }
+
+export function newGroupAssignments(before: GroupMapping[], after: GroupMapping[]) {
+  const added = (key: 'cargoTimeId' | 'setorId') =>
+    after.flatMap((g) => {
+      const id = g[key]
+      return id && !before.some((b) => b.grupo === g.grupo && b[key] === id) ? [id] : []
+    })
+  return { roles: added('cargoTimeId'), departments: added('setorId') }
+}
+
 export function permissionsOf(c: PermissionContext): Set<Permission> {
   if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(ALL_PERMISSIONS)
   const s = new Set<Permission>(c.todos)

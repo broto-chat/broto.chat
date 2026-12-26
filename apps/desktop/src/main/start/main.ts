@@ -353,7 +353,7 @@ function updateTray() {
         : []),
       { type: 'separator' },
       { label: tr('tray.open'), click: () => openWindow() },
-      { label: tr('tray.pc'), enabled: c.modo !== null, click: () => go('ajustes/computador') },
+      { label: tr('tray.pc'), enabled: c.modo !== null, click: () => go('settings/computer') },
       { label: tr('tray.web'), enabled: Boolean(origin()), click: () => shell.openExternal(origin()) },
       { type: 'separator' },
       {
@@ -414,8 +414,8 @@ function buildMenu() {
               submenu: [
                 { role: 'about' as const, label: tr('menu.about') },
                 { type: 'separator' as const },
-                { label: tr('menu.settings'), accelerator: 'Command+,', click: () => go('ajustes') },
-                { label: tr('tray.pc'), click: () => go('ajustes/computador') },
+                { label: tr('menu.settings'), accelerator: 'Command+,', click: () => go('settings') },
+                { label: tr('tray.pc'), click: () => go('settings/computer') },
                 { type: 'separator' as const },
                 { role: 'hide' as const, label: tr('menu.hide') },
                 { role: 'hideOthers' as const, label: tr('menu.hideOthers') },
@@ -429,8 +429,8 @@ function buildMenu() {
             {
               label: tr('menu.file'),
               submenu: [
-                { label: tr('menu.settings'), accelerator: 'Ctrl+,', click: () => go('ajustes') },
-                { label: tr('tray.pc'), click: () => go('ajustes/computador') },
+                { label: tr('menu.settings'), accelerator: 'Ctrl+,', click: () => go('settings') },
+                { label: tr('tray.pc'), click: () => go('settings/computer') },
                 { type: 'separator' as const },
                 { role: 'quit' as const, label: tr('menu.quitShort') },
               ],

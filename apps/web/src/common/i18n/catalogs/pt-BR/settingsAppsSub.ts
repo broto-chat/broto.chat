@@ -8,6 +8,7 @@ export const settingsAppsSub: Record<keyof typeof en, string> = {
   'settings.apps.onYourComputer': 'no seu computador',
   'settings.apps.connectedOk': 'Conta conectada. As ferramentas já estão com os agentes.',
   'settings.apps.signinFailed': 'A entrada não deu certo: {erro}',
+  'settings.apps.signinFailedUnknown': 'A entrada não deu certo.',
   'settings.apps.backWorking': '{nome} voltou a funcionar.',
   'settings.apps.stillDown': '{nome} ainda não responde.',
   'settings.apps.setup.title': 'Para configurar',

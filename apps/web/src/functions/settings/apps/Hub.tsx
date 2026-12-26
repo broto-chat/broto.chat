@@ -13,6 +13,7 @@ import { api, type GithubAppState } from '../../../client/api'
 import { go } from '../../../client/route'
 import { useAppState } from '../../../client/store'
 import { type Key, t as tg, useT } from '../../../common/i18n'
+import { forgetServerReason } from '../../../common/serverReason'
 import { useAddressRollback } from '../../../hooks/address'
 import { useLoad } from '../../../hooks/load'
 import { AppIcon } from '../../../primitives/AppIcon'
@@ -25,6 +26,7 @@ import { ConnectApp, STATE } from '../Apps'
 import { GithubAppDetail } from '../GithubSection'
 import { githubRow } from '../githubRow'
 import { SettingsTabs, SettingsTop } from '../SettingsTop'
+import { appsReturn } from './appsReturn'
 import { ConnectionDetail } from './ConnectionDetail'
 import { Integrations } from './Integrations'
 import { SuggestedRoutine } from './SuggestedRoutine'
@@ -141,17 +143,24 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
   )
   const [rollback] = useState(() => {
     try {
-      const q = new URLSearchParams(location.search)
-      return { conectado: q.get('conectado'), erro: q.get('erro') }
+      return appsReturn(location.search, document.cookie)
     } catch {
-      return { conectado: null, erro: null }
+      return { conectado: null, failed: false, reason: '' }
     }
   })
-  useAddressRollback(() => Boolean(rollback.conectado || rollback.erro))
+  useAddressRollback(() => {
+    document.cookie = forgetServerReason
+    return Boolean(rollback.conectado || rollback.failed)
+  })
   const notice = rollback.conectado
     ? { papel: 'pronto', texto: t('settings.apps.connectedOk') }
-    : rollback.erro
-      ? { papel: 'erro', texto: t('settings.apps.signinFailed', { erro: rollback.erro }) }
+    : rollback.failed
+      ? {
+          papel: 'erro',
+          texto: rollback.reason
+            ? t('settings.apps.signinFailed', { erro: rollback.reason })
+            : t('settings.apps.signinFailedUnknown'),
+        }
       : null
   const recentlyConnected = rollback.conectado
     ? (connections.find((c) => c.id === rollback.conectado) ?? null)

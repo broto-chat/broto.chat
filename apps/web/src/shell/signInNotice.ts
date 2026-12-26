@@ -1,4 +1,4 @@
-import { loginReason } from '../common/loginReason'
+import { serverReason } from '../common/serverReason'
 
 export function signInNotice(search: string, cookies: string) {
   const query = new URLSearchParams(search)
@@ -6,5 +6,5 @@ export function signInNotice(search: string, cookies: string) {
   if (code === null) return null
   query.delete('erro')
   const rest = query.size ? `?${query}` : ''
-  return { reason: code === 'failed' ? loginReason(cookies) : '', rest }
+  return { reason: code === 'failed' ? serverReason(cookies) : '', rest }
 }

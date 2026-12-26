@@ -42,6 +42,7 @@ import {
   continueMeeting,
   finishMeeting,
   type MeetingRecording,
+  notifyRecordFailure,
   savedLeftover,
   useMeetingRecording,
 } from './recordMeeting'
@@ -490,9 +491,7 @@ export function MeetingPage({ id }: { id: string }) {
                   pequeno
                   icone="mic"
                   disabled={Boolean(gravacao)}
-                  onClick={() =>
-                    continueMeeting(ws, r).catch((e) => noticesNotify((e as Error).message, { erro: true }))
-                  }
+                  onClick={() => continueMeeting(ws, r).catch(notifyRecordFailure)}
                 >
                   {t('meetings.page.resume')}
                 </Button>

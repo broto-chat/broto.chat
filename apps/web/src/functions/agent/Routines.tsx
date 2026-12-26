@@ -4,6 +4,7 @@ import { api, type RoutineDetail } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { NewRoutine } from '../../common/NewRoutine'
+import { maintains } from '../../common/team'
 import { Broto } from '../../primitives/Broto'
 import { Label, when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
@@ -19,6 +20,9 @@ export function AgentRoutines({
 }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const mayChange = (r: RoutineDetail) => !readOnly && !!panel && maintains(panel, me, r, agente)
   const [fresh, setNew] = useState<{ nome?: string; quando?: string; instrucao?: string } | null>(null)
   const suggestions: { nome: Key; quando: Key; cron: string; texto: Key }[] = [
     {
@@ -112,7 +116,7 @@ export function AgentRoutines({
                 {r.stoppedAt && !r.ativa ? (
                   <Label papel="neutro">{t('agent.routines.stopped')}</Label>
                 ) : (
-                  !readOnly && (
+                  mayChange(r) && (
                     <button type="button" className="tm-btn mini" onClick={() => api.rodaRotina(ws, r.id)}>
                       {t('agent.routines.run')}
                     </button>

@@ -126,6 +126,7 @@ export const agent: Record<keyof typeof en, string> = {
   'agent.memory.editLabel': 'Editar memória',
   'agent.memory.learned': '{name} aprendeu',
   'agent.memory.taught': 'você ensinou',
+  'agent.memory.taughtInTeam': 'ensinado no time',
   'agent.memory.keep': 'Manter',
   'agent.memory.edit': 'Editar',
   'agent.memory.forgetLabel': 'Esquecer: {text}',

@@ -5,7 +5,7 @@ import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
 import { currentLanguage, useT } from '../../common/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../common/NewRoutine'
-import { myContext, myPermissions } from '../../common/team'
+import { maintains, myContext, myPermissions } from '../../common/team'
 import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { Button, baseHour, Empty, Field, Interruptor, Label, Segmented, when } from '../../primitives/base'
@@ -39,7 +39,7 @@ export function Routines() {
   const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
   const mayChange = (r: RoutineDetail) => {
     const agent = agents.find((x) => x.id === r.agenteId)
-    if (!panel || !me || !agent) return false
+    if (!panel || !me || !agent || !maintains(panel, me, r, agent)) return false
     const principal = panel.workspace.ajustes.principalId ?? null
     return agentTabRights(me, agent, myContext(panel, me), myPermissions(panel), principal).routines
   }

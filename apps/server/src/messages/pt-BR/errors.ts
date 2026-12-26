@@ -16,6 +16,8 @@ export const errors: Record<string, string> = {
     'Seu cargo não deixa {action}. Peça a quem cuida do time.',
   'Only whoever manages {agent} (or can edit any agent) can change this.':
     'Só quem cuida de {agent} (ou pode editar qualquer agente) muda isso.',
+  'Only whoever created this or looks after {agent} can change it.':
+    'Só quem criou ou quem cuida de {agent} muda isso.',
   'You cannot {action} in #{channel}.': 'Você não pode {action} em #{channel}.',
   'You are not among the people who can talk to {agent}. Ask whoever manages it.':
     'Você não está entre quem pode falar com {agent}. Peça a quem cuida dele.',

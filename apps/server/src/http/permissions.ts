@@ -1,4 +1,5 @@
 import type { Db } from '@broto/db'
+import { teachesManager } from '@broto/engine'
 import {
   type Agent,
   type Approval,
@@ -11,6 +12,7 @@ import {
   type Delivery,
   type Id,
   type ManagementChange,
+  maintainsItem,
   manageAgent,
   type Notice,
   type Permission,
@@ -171,6 +173,26 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
         agent: a.nome,
       })
   }
+  const requireMaintain = (c: Context<{ Variables: Vars }>, item: { createdBy?: Id }, a: Agent) => {
+    if (!maintainsItem(c.get('pessoa').id, item, a, permissions(c)))
+      throw new RequestError(403, 'Only whoever created this or looks after {agent} can change it.', {
+        agent: a.nome,
+      })
+  }
+  const requireUsableAgent = (c: Context<{ Variables: Vars }>, agentId: Id) => {
+    demand(c, 'rotinas.criar')
+    const agent = ofWs(db.agent(agentId), c.get('workspace'))
+    if (!view(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
+    requireSpeak(c, agent)
+    if (teachesManager(db, c.get('workspace'), agent.id)) demand(c, 'workspace.ajustes')
+    return agent
+  }
+  const requireChangeableRoutine = (c: Context<{ Variables: Vars }>, routineId: Id) => {
+    const routine = ofWs(db.routine(routineId), c.get('workspace'))
+    requireMaintain(c, routine, requireUsableAgent(c, routine.agenteId))
+    if (routine.stoppedAt) demand(c, 'workspace.ajustes')
+    return routine
+  }
   const requireInChannel = (c: WithWho, conversation: Conversation, action: ChannelAction) => {
     if (conversation.tipo !== 'channel') return
     if (!canInChannel(action, c.get('pessoa').id, context(c), conversation.permissoes ?? []).pode) {
@@ -221,6 +243,9 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
     registraMudancaDaTela: registerScreenChange,
     exige: demand,
     exigeGerencia: requireManage,
+    requireMaintain,
+    requireUsableAgent,
+    requireChangeableRoutine,
     exigeNoCanal: requireInChannel,
     exigeFalar: requireSpeak,
     podeAcordar: mayWake,

@@ -218,6 +218,13 @@ export function requestDestination(
 export const manageAgent = (personId: Id, a: Pick<Agent, 'responsavelId'>, permissions: Set<Permission>) =>
   a.responsavelId === personId || permissions.has('agentes.editar') || permissions.has('equipe.organizar')
 
+export const maintainsItem = (
+  personId: Id,
+  item: { createdBy?: Id },
+  a: Pick<Agent, 'responsavelId'>,
+  permissions: Set<Permission>,
+) => item.createdBy === personId || manageAgent(personId, a, permissions)
+
 export function createCycle(agentId: Id, replyA: Id | null, agents: Pick<Agent, 'id' | 'respondeA'>[]) {
   let current = replyA
   const seen = new Set<Id>()

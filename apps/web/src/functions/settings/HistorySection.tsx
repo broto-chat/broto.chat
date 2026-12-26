@@ -4,6 +4,7 @@ import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { changeSummary } from '../../common/Management'
+import { useUndoableRoutine } from '../../common/undoableRoutine'
 import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { Button, Empty, initial, Label } from '../../primitives/base'
@@ -46,6 +47,7 @@ export function HistorySection() {
     [ws, filter],
     { aviso: (a) => a.tipo === 'mudanca' },
   )
+  const mayUndoRoutine = useUndoableRoutine(Boolean(changes.data?.some((m) => m.alvoTipo === 'rotina')))
   if (!panel) return null
   const agent = (id: string | null) => panel.agentes.find((a) => a.id === id)
   const person = (id: string | null) => panel.membros.find((m) => m.id === id)
@@ -141,11 +143,14 @@ export function HistorySection() {
                               {m.motivo ? ` · ${m.motivo}` : ''}
                             </span>
                           </button>
-                          {!m.desfeitaEm && m.acao !== 'desfazer' && !withoutRollback && (
-                            <Button pequeno tipo="fantasma" icone="desfazer" onClick={() => undo(m)}>
-                              {t('settings.history.undo')}
-                            </Button>
-                          )}
+                          {!m.desfeitaEm &&
+                            m.acao !== 'desfazer' &&
+                            !withoutRollback &&
+                            (m.alvoTipo !== 'rotina' || mayUndoRoutine(m.alvoId)) && (
+                              <Button pequeno tipo="fantasma" icone="desfazer" onClick={() => undo(m)}>
+                                {t('settings.history.undo')}
+                              </Button>
+                            )}
                         </div>
                         {error?.id === m.id && <p className="erro-texto pequeno">{error.texto}</p>}
                         {doOpen && (

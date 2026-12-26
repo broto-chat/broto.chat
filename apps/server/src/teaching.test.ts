@@ -110,6 +110,16 @@ test('skills, memories and routines of a managing agent only change with the tea
   expect(run?.pessoaId).toBe(database.agent(managing)?.responsavelId ?? null)
 })
 
+const mayEditAgents = (ws: string, personId: string) => {
+  const role = database.createTeamRole(ws, {
+    nome: 'Editor',
+    cor: 'verde',
+    descricao: '',
+    permissoes: ['agentes.editar'],
+  })
+  database.changeMemberRoles(ws, personId, [role.id])
+}
+
 // biome-ignore lint/suspicious/noExplicitAny: test responses, checked with expect
 const pair = async (tag: string): Promise<any> => {
   const ana = browser()
@@ -133,6 +143,7 @@ const pair = async (tag: string): Promise<any> => {
 
 test('a routine written by a member runs in their name, not in the owner name', async () => {
   const { ana, bia, ws, base, member } = await pair('limit')
+  mayEditAgents(ws, member)
   await ana('POST', `${base}/agents`, {
     nome: 'Gil',
     funcao: 'Apoio',
@@ -218,6 +229,7 @@ test('importing again does not move a skill into an agent that became managing',
 
 test('importing again with only another schedule keeps the routine in the member name', async () => {
   const { ana, bia, ws, base, member } = await pair('when')
+  mayEditAgents(ws, member)
   const file = (when: string, instruction: string) => ({
     arquivo: {
       formato: 'broto.time',

@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Db } from '@broto/db'
-import type { Id, Person, Workspace } from '@broto/types'
+import { type Id, mayChangeCompanyLogin, type Person, type Workspace } from '@broto/types'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -435,6 +435,12 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
     })
   })
 
+  const requireLoginManager: typeof exige = (c, action) => {
+    exige(c, action)
+    if (!mayChangeCompanyLogin(c.get('cargo')))
+      throw new RequestError(403, 'Only an owner or an admin can change the company login connection.')
+  }
+
   const domainRecord = (domain: string) => `_broto-chat.${domain}`
   const domainValue = (token: string) => `broto-chat-verificacao=${token}`
   const txtQuery = txt ?? ((name: string) => resolveTxt(name))
@@ -490,7 +496,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
   })
 
   w.post('/sso/domains/verify', async (c) => {
-    exige(c, 'workspace.ajustes')
+    requireLoginManager(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await body(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
     const x = ssoDomains(ws).find((y) => y.dominio === b.dominio)
@@ -520,7 +526,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
   })
 
   w.put('/sso/secret', async (c) => {
-    exige(c, 'workspace.ajustes')
+    requireLoginManager(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await body(c, z.object({ valor: z.string().max(2000) }))
     if (b.valor) db.saveSecret(ws.id, SSO_SECRET, await cifra.cifra(b.valor))

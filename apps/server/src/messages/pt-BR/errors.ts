@@ -190,6 +190,8 @@ export const errors: Record<string, string> = {
   'The team needs at least one owner.': 'O time precisa de pelo menos um dono.',
   'Only an owner can remove another owner.': 'Só um dono tira outro dono.',
   'Only an owner or an admin can invite an admin.': 'Só um dono ou um admin convida um admin.',
+  'Only an owner or an admin can change the company login connection.':
+    'Só um dono ou um admin muda a conexão do login da empresa.',
   'Only an owner or an admin can make admin the default role.':
     'Só um dono ou um admin define admin como papel padrão.',
   'The team needs at least one owner. Transfer ownership before leaving.':

@@ -1,6 +1,8 @@
 import {
   ALL_PERMISSIONS,
+  changesCompanyLogin,
   inLanguage,
+  mayChangeCompanyLogin,
   mayGiveBaseRole,
   networkException,
   type Permission,
@@ -196,6 +198,13 @@ export function workspaceRoutes({
       !mayGiveBaseRole(c.get('cargo'), defaultRole)
     )
       throw new RequestError(403, 'Only an owner or an admin can make admin the default role.')
+    const login = b.ajustes?.sso
+    if (
+      login &&
+      !mayChangeCompanyLogin(c.get('cargo')) &&
+      changesCompanyLogin(c.get('workspace').ajustes.sso, login)
+    )
+      throw new RequestError(403, 'Only an owner or an admin can change the company login connection.')
     const before = c.get('workspace')
     const exceptionsBefore = before.ajustes.networkExceptions ?? []
     const exceptionsAfter = b.ajustes?.networkExceptions

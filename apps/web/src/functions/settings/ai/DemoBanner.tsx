@@ -69,7 +69,6 @@ export function DemoMissingBanner({
       </span>
       {missing === 'model' && (
         <form
-          className="linha"
           onSubmit={(e) => {
             e.preventDefault()
             if (model && !busy) use(model)

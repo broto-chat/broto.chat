@@ -189,6 +189,9 @@ export const errors: Record<string, string> = {
   "Only an owner can change people's roles.": 'Só quem é dono muda o papel das pessoas.',
   'The team needs at least one owner.': 'O time precisa de pelo menos um dono.',
   'Only an owner can remove another owner.': 'Só um dono tira outro dono.',
+  'Only an owner or an admin can invite an admin.': 'Só um dono ou um admin convida um admin.',
+  'Only an owner or an admin can make admin the default role.':
+    'Só um dono ou um admin define admin como papel padrão.',
   'The team needs at least one owner. Transfer ownership before leaving.':
     'O time precisa de pelo menos um dono. Passe a posse antes de sair.',
   'SSO is not turned on.': 'SSO não está ligado.',

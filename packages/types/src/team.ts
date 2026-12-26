@@ -108,6 +108,9 @@ export interface PermissionContext {
   cargosTime: TeamRole[]
 }
 
+export const mayGiveBaseRole = (giver: Role | null, role: Role): boolean =>
+  role === 'member' || giver === 'owner' || (role === 'admin' && giver === 'admin')
+
 export function permissionsOf(c: PermissionContext): Set<Permission> {
   if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(ALL_PERMISSIONS)
   const s = new Set<Permission>(c.todos)

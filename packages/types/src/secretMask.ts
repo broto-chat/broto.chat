@@ -36,18 +36,29 @@ export function basicCredential(encoded: string): string | null {
 
 export const BASIC = /\b(Basic\s+)([A-Za-z0-9+/]+={0,2})/gi
 
-export function valueShapes(value: string): string[] {
-  const shapes = new Set<string>([value])
-  shapes.add(JSON.stringify(value).slice(1, -1))
+const lineBreakShapes = (value: string) => [
+  value,
+  value.replace(/[\r\n]+/g, ''),
+  value.replace(/\r\n?/g, '\n'),
+  value.replace(/\r\n?|\n/g, '\r\n'),
+  value.replace(/\s+/g, ' ').trim(),
+]
+
+function addressShapes(value: string): string[] {
   const url = encodeURIComponent(value)
   const strict = url.replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
   const form = new URLSearchParams([['v', value]]).toString().slice(2)
-  for (const u of [url, strict, form]) {
-    for (const inbox of [u, u.replace(/%[0-9A-F]{2}/g, (c) => c.toLowerCase())]) {
-      shapes.add(inbox)
-      shapes.add(inbox.replace(/%20/g, '+'))
-      shapes.add(inbox.replace(/\+/g, '%20'))
-    }
+  return [url, strict, form]
+    .flatMap((u) => [u, u.replace(/%[0-9A-F]{2}/g, (c) => c.toLowerCase())])
+    .flatMap((u) => [u, u.replace(/%20/g, '+'), u.replace(/\+/g, '%20')])
+}
+
+export function valueShapes(value: string): string[] {
+  const shapes = new Set<string>()
+  for (const v of /[\r\n]/.test(value) ? lineBreakShapes(value) : [value]) {
+    shapes.add(v)
+    shapes.add(JSON.stringify(v).slice(1, -1))
+    for (const address of addressShapes(v)) shapes.add(address)
   }
   const bytes = new TextEncoder().encode(value)
   const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -75,5 +86,24 @@ export function valueMask(values: readonly string[], minimum = MINIMUM): (text: 
     let r = text.replace(BASIC, basicWithValue)
     for (const f of shapes) if (r.includes(f)) r = r.split(f).join(SWAP)
     return r
+  }
+}
+
+export function labelValueMask(values: readonly string[], limit: number): (text: string) => string {
+  const shapes = values.filter((v) => v.length >= MINIMUM).flatMap((v) => valueShapes(v))
+  return (text) => {
+    if (text.length < limit) return text
+    let start = text.length
+    for (const f of shapes) {
+      if (f.length < MINIMUM) continue
+      const head = f.slice(0, MINIMUM)
+      for (
+        let i = text.indexOf(head, Math.max(0, text.length - f.length));
+        i >= 0 && i < start;
+        i = text.indexOf(head, i + 1)
+      )
+        if (f.startsWith(text.slice(i))) start = i
+    }
+    return start < text.length ? `${text.slice(0, start)}${SWAP}` : text
   }
 }

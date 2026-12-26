@@ -102,6 +102,8 @@ export interface RegisteredOrder {
   ms: number
 }
 
+export const PAGE_LABEL_CHARS = 80
+
 export interface PageResponse {
   feito: string
   pagina: {

@@ -3,13 +3,13 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../client/api'
 import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { agentMachine, Command, MachineState, TYPE_NAME, TYPES } from '../../common/machines'
-import { Broto } from '../../primitives/Broto'
+import { agentMachine, Command, TYPES } from '../../common/machines'
+import { approve } from '../../common/team'
 import { Button } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { Menu } from '../../primitives/Menu'
-import { MachineDetail } from './machines/MachineDetail'
+import { MachineCard } from './machines/MachineCard'
 import { NewInCloud } from './machines/NewInCloud'
 import { SettingsTop } from './SettingsTop'
 
@@ -22,7 +22,7 @@ export function MachinesSection() {
   const [defaultError, setDefaultError] = useState('')
   const [command, setCommand] = useState<{ maquinaId: string; comando: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [openItem, setOpenItem] = useState<string | null>(null)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   if (!panel) return null
   const ws = panel.workspace.id
   const can = panel.permissoes.includes('maquinas.gerenciar')
@@ -103,8 +103,7 @@ export function MachinesSection() {
       )}
 
       {panel.maquinas.length > 0 && (
-        <section className="grupo-ajustes">
-          <h3>{t('settings.machines.agents.title')}</h3>
+        <section className="grupo-ajustes" aria-label={t('settings.machines.agents.title')}>
           <div className="lista-ajustes">
             <div className="linha-ajuste">
               <div className="item-textos">
@@ -152,96 +151,19 @@ export function MachinesSection() {
         {panel.maquinas.length === 0 ? (
           <p className="discreto margem-baixo">{t('settings.machines.empty')}</p>
         ) : (
-          <div className="lista-ajustes">
-            {panel.maquinas.map((m) => {
-              const use = panel.agentes.filter((a) => agentMachine(a, panel.workspace) === m.id)
-              return (
-                <div key={m.id} className={`linha-ajuste maquina-linha ${openItem === m.id ? 'aberta' : ''}`}>
-                  <span className="maquina-icone">
-                    <Icon
-                      nome={
-                        m.tipo === 'docker'
-                          ? 'pilha'
-                          : m.tipo === 'connected'
-                            ? 'tomada'
-                            : m.tipo === 'cloud'
-                              ? 'ia'
-                              : 'computador'
-                      }
-                      tamanho={18}
-                    />
-                  </span>
-                  <div className="item-textos">
-                    <span className="item-nome">
-                      {m.nome} <span className="discreto pequeno">· {TYPE_NAME[m.tipo]}</span>
-                    </span>
-                    <span className="item-sub">
-                      <MachineState m={m} />
-                      {m.nuvem && (
-                        <>
-                          {' '}
-                          · {m.nuvem.provedor === 'digitalocean' ? 'DigitalOcean' : 'Hetzner'} ·{' '}
-                          {m.nuvem.regiao}
-                          {m.nuvem.ip ? ` · ${m.nuvem.ip}` : ''}
-                        </>
-                      )}
-                      {m.sistema && (
-                        <>
-                          {' '}
-                          · {m.sistema.host} · {m.sistema.cpus} CPUs ·{' '}
-                          {Math.round(m.sistema.memoriaMb / 1024)} GB
-                          {m.sistema.tela ? t('settings.machines.screen') : t('settings.machines.noScreen')}
-                          {m.sistema.navegador ? t('settings.machines.browser') : ''}
-                        </>
-                      )}
-                    </span>
-                    {use.length > 0 && (
-                      <span className="maquina-agentes">
-                        {use.map((a) => (
-                          <span key={a.id} title={a.nome}>
-                            <Broto
-                              cor={a.cor}
-                              agenteId={a.id}
-                              estado={a.estado}
-                              expressao={a.expressao}
-                              tamanho={20}
-                            />
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </div>
-                  {can && (
-                    <span className="linha">
-                      {m.tipo === 'connected' && m.estado !== 'connected' && (
-                        <Button
-                          pequeno
-                          tipo="fantasma"
-                          onClick={async () => {
-                            const r = await api.novoTokenMaquina(ws, m.id)
-                            setCommand({ maquinaId: m.id, comando: r.comando })
-                          }}
-                        >
-                          {t('settings.machines.newCommand')}
-                        </Button>
-                      )}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="botao-icone"
-                    aria-label={t('settings.machines.detailsOf', { nome: m.nome })}
-                    aria-expanded={openItem === m.id}
-                    title={t('settings.machines.detailsHint')}
-                    onClick={() => setOpenItem(openItem === m.id ? null : m.id)}
-                  >
-                    <Icon nome={openItem === m.id ? 'cima' : 'baixo'} tamanho={15} />
-                  </button>
-                  {openItem === m.id && <MachineDetail maquina={m} pode={can} />}
-                </div>
-              )
-            })}
-          </div>
+          panel.maquinas.map((m) => (
+            <MachineCard
+              key={m.id}
+              maquina={m}
+              agentes={panel.agentes.filter((a) => agentMachine(a, panel.workspace) === m.id)}
+              pode={can}
+              assume={(a) => can || approve(panel, eu, a)}
+              novoComando={async () => {
+                const r = await api.novoTokenMaquina(ws, m.id)
+                setCommand({ maquinaId: m.id, comando: r.comando })
+              }}
+            />
+          ))
         )}
       </section>
 

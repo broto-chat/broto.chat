@@ -6,14 +6,15 @@ import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useComputerChanges } from '../../../hooks/bridge'
 import { useInterval } from '../../../hooks/teamPackage'
-import { Button, Interruptor, when } from '../../../primitives/base'
+import { Button, Interruptor, Label, when } from '../../../primitives/base'
 import { Icon } from '../../../primitives/Icon'
 import { Line } from '../../../primitives/Line'
+import { Recolhivel } from '../../../primitives/Recolhivel'
 import { appBridge } from '../Computer'
 import { SettingsTop } from '../SettingsTop'
 import { GuidedInstallation } from './GuidedInstallation'
 import { ServerHealth } from './ServerHealth'
-import { rangeOf, shortNotes, situation } from './textUpdate'
+import { changeItems, rangeOf, shortNotes, situation } from './textUpdate'
 
 let cache: UpdateState | null = null
 let loaded = false
@@ -81,7 +82,7 @@ export function useServerUpdate() {
 }
 
 export function ServerSection() {
-  const { t } = useT()
+  const { t, plural } = useT()
   const { estado: e, carregou, procura, aplica, mudaAutomatica } = useServerUpdate()
   const [busy, setBusy] = useState<'' | 'procura' | 'aplica'>('')
   const [error, setError] = useState('')
@@ -106,26 +107,46 @@ export function ServerSection() {
         <p className="discreto">{t('settings.server.ownerOnly')}</p>
       </>
     )
-  const notes = e.nova ? shortNotes(e.nova.notas) : []
+  const ready = Boolean(e.nova && !e.atualizandoDesde && (!e.resultado || e.resultado.ok))
+  const changes = changeItems(e.nova?.notas ?? '')
+  const notes = changes.length ? changes.slice(0, 8) : shortNotes(e.nova?.notas ?? '')
   return (
     <>
       {top}
-      <ServerHealth />
       <section className="grupo-ajustes" id="versao-do-servidor">
         <h3>{t('settings.server.version.title')}</h3>
         <div className="lista-ajustes">
           <Line
-            titulo={`broto.chat ${e.atual}`}
+            titulo={
+              <span className="versao-nome">
+                <Icon nome="servidor" tamanho={18} />
+                {`broto.chat ${e.atual}`}
+                {ready && e.nova && (
+                  <Label papel="ao-vivo">
+                    {t('settings.server.version.readyBadge', { versao: e.nova.versao })}
+                  </Label>
+                )}
+              </span>
+            }
             texto={
-              e.procurouEm
-                ? t('settings.server.version.checked', {
-                    situacao: situation(e),
-                    quando: when(e.procurouEm),
-                  })
-                : situation(e)
+              ready && e.procurouEm
+                ? t('settings.server.version.checkedOnly', { quando: when(e.procurouEm) })
+                : e.procurouEm
+                  ? t('settings.server.version.checked', {
+                      situacao: situation(e),
+                      quando: when(e.procurouEm),
+                    })
+                  : situation(e)
             }
           >
             <span className="linha">
+              {!e.atualizandoDesde && e.modo !== 'nenhum' && (
+                <Button pequeno tipo="fantasma" onClick={does('procura', procura)} disabled={!!busy}>
+                  {busy === 'procura'
+                    ? t('settings.server.version.checking')
+                    : t('settings.server.version.checkNow')}
+                </Button>
+              )}
               {e.nova && e.podeAplicar && !e.atualizandoDesde && (
                 <Button pequeno tipo="principal" onClick={does('aplica', aplica)} disabled={!!busy}>
                   {busy === 'aplica'
@@ -135,20 +156,15 @@ export function ServerSection() {
                       : t('settings.server.version.updateNow')}
                 </Button>
               )}
-              {!e.atualizandoDesde && e.modo !== 'nenhum' && (
-                <Button pequeno onClick={does('procura', procura)} disabled={!!busy}>
-                  {busy === 'procura'
-                    ? t('settings.server.version.checking')
-                    : t('settings.server.version.checkNow')}
-                </Button>
-              )}
             </span>
           </Line>
           {error && <p className="erro-texto">{error}</p>}
           {e.modo === 'nenhum' && <p className="discreto">{t('settings.server.version.unknownInstall')}</p>}
           {e.nova && notes.length > 0 && (
-            <details className="notas-versao">
-              <summary>{t('settings.server.version.whatChanges', { versao: e.nova.versao })}</summary>
+            <Recolhivel
+              titulo={t('settings.server.version.whatChanges', { versao: e.nova.versao })}
+              resumo={changes.length > 0 ? plural('settings.server.version.news', changes.length) : undefined}
+            >
               <ul>
                 {notes.map((n) => (
                   <li key={n}>{n}</li>
@@ -157,7 +173,7 @@ export function ServerSection() {
               <a href={e.nova.endereco} target="_blank" rel="noreferrer noopener">
                 {t('settings.server.version.seeAll')}
               </a>
-            </details>
+            </Recolhivel>
           )}
           {e.comando && (
             <Line
@@ -192,7 +208,15 @@ export function ServerSection() {
           )}
         </div>
       </section>
-      <GuidedInstallation />
+      <ServerHealth />
+      <div className="recolhivel-grupo">
+        <Recolhivel
+          titulo={t('settings.server.install.another')}
+          resumo={t('settings.server.install.anotherHint')}
+        >
+          <GuidedInstallation semTitulo />
+        </Recolhivel>
+      </div>
     </>
   )
 }

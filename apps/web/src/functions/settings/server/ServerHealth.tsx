@@ -24,8 +24,11 @@ const PARTS = {
   outros: 'settings.server.health.part.others',
 } as const
 
-const scrollFor = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+const scrollFor = (id: string) => {
+  const target = document.getElementById(id)
+  target?.closest('details')?.setAttribute('open', '')
+  target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 export function ServerHealth() {
   const { t, plural } = useT()
@@ -90,6 +93,7 @@ export function ServerHealth() {
             titulo={l.titulo}
             detalhe={l.detalhe}
             estado={l.estado}
+            uso={l.uso}
             acao={l.acao ? actionOf(l.acao.id, l.acao.rotulo) : undefined}
           />
         ))}

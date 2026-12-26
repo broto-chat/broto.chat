@@ -3,7 +3,7 @@ import { type KeyboardEvent, useCallback, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useT } from '../../common/i18n'
-import { useFocus } from '../../hooks/dom'
+import { useFocus, useMedia } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
 import { useAfter } from '../../hooks/teamPackage'
 import { Label, Segmented } from '../../primitives/base'
@@ -14,9 +14,9 @@ import {
   chipsOf,
   lowerLevels,
   reasonText,
+  removedHere,
   rowState,
   SHOWN_CAN,
-  SHOWN_CANNOT,
 } from './scopeChips'
 
 const ICONS: Record<string, string> = {
@@ -51,6 +51,7 @@ export function ScopeRow({
   apps: boolean
 }) {
   const { t } = useT()
+  const narrow = useMedia('(max-width: 63.99rem)')
   const of = `${ws}/${conversationId}/${agentId}`
   const [state, setState] = useState<State | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -155,8 +156,8 @@ export function ScopeRow({
     }
   }
 
-  const can = chipsOf(scope.pode, SHOWN_CAN)
-  const cannot = chipsOf(scope.naoPode, SHOWN_CANNOT)
+  const can = chipsOf(scope.pode, narrow ? 1 : SHOWN_CAN)
+  const cannot = chipsOf(scope.naoPode, Math.min(1, removedHere(scope.naoPode)))
   const first = can.shown[0]?.grupo ?? cannot.shown[0]?.grupo
   const level = (access: Access) => t(`chat.scope.level.${access}`)
   const chip = (item: ScopeItem, allowed: boolean) => (
@@ -178,7 +179,7 @@ export function ScopeRow({
       {allowed && <span className="escopo-nivel">· {level(item.acesso).toLowerCase()}</span>}
     </button>
   )
-  const more = (n: number) =>
+  const more = (n: number, text: string) =>
     n > 0 && (
       <button
         type="button"
@@ -187,7 +188,7 @@ export function ScopeRow({
         aria-haspopup="dialog"
         onClick={(e) => show(e.currentTarget)}
       >
-        +{n}
+        {text}
       </button>
     )
 
@@ -198,17 +199,16 @@ export function ScopeRow({
           <span className="escopo-grupo">
             <span className="escopo-rotulo">{t('chat.scope.can')}</span>
             {can.shown.map((x) => chip(x, true))}
-            {more(can.hidden)}
+            {more(can.hidden, `+${can.hidden}`)}
           </span>
         )}
-        {cannot.shown.length > 0 && (
+        {scope.naoPode.length > 0 && (
           <span className="escopo-grupo">
             <span className="escopo-rotulo">{t('chat.scope.cannot')}</span>
             {cannot.shown.map((x) => chip(x, false))}
-            {more(cannot.hidden)}
+            {more(cannot.hidden, cannot.shown.length ? `+${cannot.hidden}` : `${cannot.hidden}`)}
           </span>
         )}
-        {apps && <span className="escopo-rotulo">{t('chat.scope.appsOutside')}</span>}
         <button
           type="button"
           className="link-botao escopo-abrir"

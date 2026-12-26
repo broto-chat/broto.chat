@@ -36,12 +36,14 @@ export function HealthLine({
   titulo,
   detalhe,
   estado,
+  uso,
   acao,
 }: {
   titulo: string
   detalhe?: ReactNode
   estado: HealthState
-  acao?: HealthAction
+  uso?: number | undefined
+  acao?: HealthAction | undefined
 }) {
   const info = HEALTH_STATE[estado]
   return (
@@ -53,6 +55,11 @@ export function HealthLine({
         <span className="saude-titulo">{titulo}</span>
         {detalhe && <span className="saude-detalhe">{detalhe}</span>}
       </span>
+      {uso !== undefined && (
+        <span className="saude-uso" aria-hidden="true">
+          <span style={{ width: `${Math.max(0, Math.min(1, uso)) * 100}%` }} />
+        </span>
+      )}
       {acao && (
         <Button pequeno disabled={acao.ocupado} aria-busy={acao.ocupado || undefined} onClick={acao.aoClicar}>
           {acao.rotulo}

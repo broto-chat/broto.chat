@@ -87,4 +87,5 @@ export const settingsSso: Record<keyof typeof en, string> = {
   'settings.scim.token.copyNow': 'Copie agora: este token não aparece de novo.',
   'settings.scim.copied': 'Copiado',
   'settings.scim.copy': 'Copiar',
+  'settings.sso.locked': 'Só um dono ou um admin muda a conexão do login da empresa.',
 }

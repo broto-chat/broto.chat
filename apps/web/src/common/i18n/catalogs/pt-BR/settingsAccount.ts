@@ -114,4 +114,17 @@ export const settingsAccount: Record<keyof typeof en, string> = {
   'settings.account.done': 'Pronto',
   'settings.account.signOutHere': 'Sair deste navegador',
   'settings.account.pairHint': 'O QR vale 2 minutos e só uma vez.',
+  'settings.companyLogin.group': 'Login da empresa',
+  'settings.companyLogin.title': 'Login de {team}',
+  'settings.companyLogin.never': 'Conecte para entrar pelo login da empresa.',
+  'settings.companyLogin.again': 'O login da empresa mudou. Conecte de novo para voltar a entrar por ele.',
+  'settings.companyLogin.againRequired':
+    'O login da empresa mudou. Até conectar de novo, você entra com sua senha.',
+  'settings.companyLogin.ready': 'Você pode entrar pelo login da empresa.',
+  'settings.companyLogin.connect': 'Conectar login da empresa',
+  'settings.companyLogin.connected': 'Conectado',
+  'settings.companyLogin.opening': 'Abrindo…',
+  'settings.companyLogin.loadFailed': 'Não carregou.',
+  'settings.companyLogin.done': 'Login da empresa conectado.',
+  'settings.companyLogin.connectFailed': 'Não deu para conectar.',
 }

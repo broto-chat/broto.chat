@@ -5,7 +5,7 @@ export function Line({
   texto,
   children,
 }: {
-  titulo: string
+  titulo: ReactNode
   texto?: ReactNode
   children?: ReactNode
 }) {

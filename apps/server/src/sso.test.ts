@@ -441,7 +441,10 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     }
     const enabled = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida.searchParams.get('state')}`)
     expect(enabled.onde).toBe(
-      `http://localhost:3000/w/${ws}?sso=ligado`.replace('http://localhost:3000', cfg.PUBLIC_URL),
+      `http://localhost:3000/w/${ws}/ajustes/conta?login=connected`.replace(
+        'http://localhost:3000',
+        cfg.PUBLIC_URL,
+      ),
     )
 
     // agora o SSO entra na conta da Rita

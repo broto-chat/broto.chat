@@ -387,7 +387,7 @@ describe('SSO by SAML 2.0', () => {
         RelayState: relay,
       }).toString(),
     })
-    expect(enabled.headers.get('location')).toBe(`http://broto.test/w/${ws}?sso=ligado`)
+    expect(enabled.headers.get('location')).toBe(`http://broto.test/w/${ws}/ajustes/conta?login=connected`)
     const a = await start()
     const v = await post(response(a.id, 'caio@acme.com'), a)
     expect(v.headers.get('location')).toBe(`http://broto.test/w/${ws}`)

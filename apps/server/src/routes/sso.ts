@@ -1,7 +1,13 @@
 import { timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Db } from '@broto/db'
-import { type Id, mayChangeCompanyLogin, type Person, type Workspace } from '@broto/types'
+import {
+  type Id,
+  mayChangeCompanyLogin,
+  type OwnCompanyLogin,
+  type Person,
+  type Workspace,
+} from '@broto/types'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -12,7 +18,7 @@ import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
-import { mustConnectAgain, oidcOrigin, samlOrigin } from '../loginProvider'
+import { companyLoginState, mustConnectAgain, oidcOrigin, providerHost, samlOrigin } from '../loginProvider'
 import { createNewPerson } from '../newPerson'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
 import { domainWorkspaces, SSO_SECRET, workspacesRequiringCompanyLogin } from '../ssoRoutes'
@@ -22,6 +28,9 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   const turningOnSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
   const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
+
+  const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
+  const linkError = (ws: Id, text: string) => accountPage(ws, `failed&reason=${encodeURIComponent(text)}`)
 
   const accountOwner = (ws: Workspace, email: string) => {
     const d = domainOf(email.trim().toLowerCase())
@@ -135,7 +144,6 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     if (!accountOwner(ws, p.email)) throw new ErrorEnable(403, DOMAIN_ONLY)
     return p
   }
-  const screenEnabled = (ws: Id) => `${publico}/w/${ws}?sso=ligado`
 
   const acs = (ws: Id) => `${publico}/api/sso/${ws}/saml/acs`
   const spId = (ws: Id) => `${publico}/api/sso/${ws}/saml/metadata`
@@ -208,6 +216,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   app.post('/api/sso/:ws/saml/acs', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (!ws || !readySaml(ws)) return c.redirect(screenError(tr(c, 'SSO through SAML is not turned on.')))
+    let linking = false
     try {
       const form = await c.req.parseBody()
       const response = typeof form.SAMLResponse === 'string' ? form.SAMLResponse : ''
@@ -231,6 +240,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       const subject = profile.nameID ?? ''
       const relay = typeof form.RelayState === 'string' ? form.RelayState : ''
       const [type = '', t = ''] = relay.split(':')
+      linking = type === 'ligar'
       const stuck = t ? (getCookie(c, cookieSaml(t)) ?? '') : ''
       if (t) deleteCookie(c, cookieSaml(t), { path: `/api/sso/${ws.id}/saml` })
       if (!stuck || !equal(stuck, t) || (type !== 'entrar' && type !== 'ligar'))
@@ -241,7 +251,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         if (!l || l.ate < Date.now() || l.workspaceId !== ws.id)
           throw new Failure('the request to connect expired')
         enable(ws, l.pessoaId, { email, origem: origin, sujeito: subject })
-        return c.redirect(screenEnabled(ws.id))
+        return c.redirect(accountPage(ws.id, 'connected'))
       }
       const person = await enter(ws, {
         email,
@@ -254,7 +264,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
+      const text = tr(c, 'Could not sign in: {reason}', { reason: e as Error })
+      return c.redirect(linking ? linkError(ws.id, text) : screenError(text))
     }
   })
 
@@ -312,6 +323,22 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     }
   })
 
+  app.get('/api/sso/:ws/link', (c) => {
+    const ws = db.workspace(c.req.param('ws'))
+    const person = ws && requestPerson(c, db)
+    if (!ws || !person || !db.role(ws.id, person.id))
+      return c.json({ erro: tr(c, 'Sign in with your password before turning on SSO.') }, 401)
+    const sso = ws.ajustes.sso
+    const ready = sso.protocolo === 'saml' ? readySaml(ws) : readyOidc(ws)
+    if (!ready || !accountOwner(ws, person.email)) return c.json<OwnCompanyLogin>({ available: false })
+    return c.json<OwnCompanyLogin>({
+      available: true,
+      state: companyLoginState(sso, db.ssoAccount(ws.id, person.id)),
+      required: sso.exigir,
+      provider: providerHost(sso),
+    })
+  })
+
   app.post('/api/sso/:ws/link', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (!ws) return c.json({ erro: tr(c, 'Workspace not found.') }, 404)
@@ -335,11 +362,13 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const p = pending.get(state)
     if (!p || p.workspaceId !== c.req.param('ws'))
       return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
+    const failed = (text: string) =>
+      c.redirect(p.pessoaId ? linkError(p.workspaceId, text) : screenError(text))
     if (c.req.query('error'))
-      return c.redirect(screenError(c.req.query('error_description') ?? 'O provedor recusou o login.'))
+      return failed(c.req.query('error_description') ?? tr(c, 'The provider refused the sign-in.'))
     const ws = db.workspace(p.workspaceId)
     const sso = ws?.ajustes.sso
-    if (!ws || !sso?.ativo) return c.redirect(screenError(tr(c, 'SSO is not turned on.')))
+    if (!ws || !sso?.ativo) return failed(tr(c, 'SSO is not turned on.'))
     try {
       const d = await discover(sso.emissor)
       const encrypted = db.secret(ws.id, SSO_SECRET)
@@ -369,7 +398,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       const origin = oidcOrigin(sso.emissor, sso.clienteId, who.iss)
       if (p.pessoaId) {
         enable(ws, p.pessoaId, { email: who.email ?? '', origem: origin, sujeito: who.sub ?? '' })
-        return c.redirect(screenEnabled(ws.id))
+        return c.redirect(accountPage(ws.id, 'connected'))
       }
       const person = await enter(ws, {
         email: who.email ?? '',
@@ -382,7 +411,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
+      return failed(tr(c, 'Could not sign in: {reason}', { reason: e as Error }))
     }
   })
 }

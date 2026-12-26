@@ -8,6 +8,7 @@ import { createApp } from './app'
 import { createCipher, masterSecret } from './cipher'
 import { readDisk } from './health'
 import { ErrorLog } from './observability'
+import { PasswordResetError, resetPassword } from './passwordReset'
 import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
 
 loadStdinSecrets()
@@ -33,6 +34,22 @@ if (process.argv[2] === 'copia') {
     )
   }
   console.log(`backup ready at ${destination}`)
+  process.exit(0)
+}
+
+if (process.argv[2] === 'password-reset') {
+  const email = process.argv[3]
+  if (!email) {
+    console.error('usage: broto-servidor password-reset <email>')
+    process.exit(2)
+  }
+  try {
+    const file = await resetPassword(new Db(join(c.DATA_DIR, 'broto.db')), c.DATA_DIR, email)
+    console.log(`New password saved in ${file}. Hand it to the person and delete the file.`)
+  } catch (e) {
+    console.error(e instanceof PasswordResetError ? e.message : 'The reset failed.')
+    process.exit(1)
+  }
   process.exit(0)
 }
 

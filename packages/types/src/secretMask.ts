@@ -89,7 +89,7 @@ export function valueMask(values: readonly string[], minimum = MINIMUM): (text: 
   }
 }
 
-export function labelValueMask(values: readonly string[], limit: number): (text: string) => string {
+export function cutValueMask(values: readonly string[], limit: number): (text: string) => string {
   const shapes = values.filter((v) => v.length >= MINIMUM).flatMap((v) => valueShapes(v))
   return (text) => {
     if (text.length < limit) return text

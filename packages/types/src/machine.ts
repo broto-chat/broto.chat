@@ -103,6 +103,8 @@ export interface RegisteredOrder {
 }
 
 export const PAGE_LABEL_CHARS = 80
+export const PAGE_VALUE_CHARS = 200
+export const PAGE_TEXT_CHARS = 15_000
 
 export interface PageResponse {
   feito: string

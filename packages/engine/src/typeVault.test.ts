@@ -12,6 +12,7 @@ import { AccountError, ProviderError } from './accountError'
 import { Engine } from './engine'
 import type { EngineMachines, EngineOptions } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
+import { type Context, inPage } from './tools/common'
 
 const PASSWORD = 'S3nh4-do-homolog'
 const folders: string[] = []
@@ -468,6 +469,58 @@ describe('cofre_digitar', () => {
       await aprovaTudo()
       expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret.slice(0, 40))
     })
+
+  const earlier = `${longSecret} `.repeat(12)
+  const shown = 14_900
+  const cutPageText = `${earlier}${'x'.repeat(shown - earlier.length)}${longSecret}`.slice(0, 15_000)
+
+  test('long value at the end of the page text', async () => {
+    const { pede, vistos, aprovaTudo } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+        { id: 'c2', nome: 'browser_read', argumentos: {} },
+      ],
+      'read',
+      { url: 'https://homolog.x', texto: cutPageText, naTela: ['ok'] },
+      undefined,
+      longSecret,
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    const end = JSON.stringify(vistos.at(-1)?.turnos)
+    expect(end).toContain('xxxx')
+    expect(end).not.toContain(longSecret.slice(0, 40))
+  })
+
+  test('long value cut in a field value', async () => {
+    const { pede, aprovaTudo, central, db, lia } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      { url: 'https://homolog.x', texto: 'ok', valor: longSecret.slice(0, 200) },
+      undefined,
+      longSecret,
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    const ctx = {
+      db,
+      agente: lia,
+      execucao: { conversaId: null },
+      maquina: { id: 'm', central },
+    } as unknown as Context
+    const read = await inPage(ctx, { acao: 'ler' })
+    expect(read.pagina.campos[0]?.valor).toBe('••••')
+  })
 
   for (const [name, state] of [
     ['a failed reading does not produce a photo', { readFailsAfterTyping: true }],

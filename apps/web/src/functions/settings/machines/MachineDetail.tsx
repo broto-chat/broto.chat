@@ -1,25 +1,12 @@
-import type { BrotoEvent, HealthResponse, Machine, RegisteredOrder } from '@broto/types'
+import type { HealthResponse, Machine } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../client/api'
 import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
-import { useLoad } from '../../../hooks/load'
 import { Broto } from '../../../primitives/Broto'
 import { Button, when } from '../../../primitives/base'
 import { Icon } from '../../../primitives/Icon'
-
-function Meter({ rotulo, parte, texto }: { rotulo: string; parte: number; texto: string }) {
-  const p = Math.max(0, Math.min(100, parte * 100))
-  return (
-    <div className="medidor">
-      <span className="medidor-rotulo">{rotulo}</span>
-      <span className={`barra-uso ${p >= 85 ? 'quase' : ''}`} aria-hidden="true">
-        <span style={{ width: `${p}%` }} />
-      </span>
-      <span className="discreto pequeno medidor-texto">{texto}</span>
-    </div>
-  )
-}
+import type { MachineRecord } from './MachineCard'
 
 const longDuration = (s: number) =>
   s >= 86_400
@@ -28,70 +15,33 @@ const longDuration = (s: number) =>
       ? `${Math.floor(s / 3600)} h`
       : `${Math.floor(s / 60)} min`
 
-export function MachineDetail({ maquina: m, pode }: { maquina: Machine; pode: boolean }) {
+export function MachineDetail({
+  maquina: m,
+  pode,
+  saude: health,
+  registro: record,
+}: {
+  maquina: Machine
+  pode: boolean
+  saude: HealthResponse | null
+  registro: MachineRecord | null
+}) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
-  const [health, setHealth] = useState<HealthResponse | null>(null)
-  const [record, setRecord] = useState<{ eventos: BrotoEvent[]; ordens: RegisteredOrder[] } | null>(null)
   const [msg, setMsg] = useState('')
   const [remove, setRemove] = useState(false)
   const enabled = m.estado === 'connected'
-  useLoad(
-    (alive) => {
-      if (enabled)
-        api
-          .saudeMaquina(ws, m.id)
-          .then((x) => alive() && setHealth(x))
-          .catch(() => {})
-      api
-        .registroMaquina(ws, m.id)
-        .then((x) => alive() && setRecord(x))
-        .catch(() => {})
-    },
-    [ws, m.id, enabled],
-    { aCada: 5000 },
-  )
   const agentName = (id: string | null) => agents.find((a) => a.id === id)
   return (
     <div className="maquina-detalhe">
-      {enabled ? (
-        health ? (
-          <div className="medidores">
-            <Meter
-              rotulo={t('settings.machines.health.cpu')}
-              parte={health.carga}
-              texto={`${Math.round(health.carga * 100)}%`}
-            />
-            <Meter
-              rotulo={t('settings.machines.health.memory')}
-              parte={health.memoriaUsadaMb / health.memoriaMb}
-              texto={t('settings.machines.health.ofGb', {
-                usado: (health.memoriaUsadaMb / 1024).toFixed(1),
-                total: (health.memoriaMb / 1024).toFixed(0),
-              })}
-            />
-            {health.disco && (
-              <Meter
-                rotulo={t('settings.machines.health.disk')}
-                parte={health.disco.usadoGb / health.disco.totalGb}
-                texto={t('settings.machines.health.ofGb', {
-                  usado: health.disco.usadoGb.toFixed(0),
-                  total: health.disco.totalGb.toFixed(0),
-                })}
-              />
-            )}
-            <p className="discreto pequeno">
-              {t('settings.machines.health.upFor', { tempo: longDuration(health.ligadaHa) })} ·{' '}
-              {plural('settings.machines.health.screens', health.telas)}
-            </p>
-          </div>
-        ) : (
-          <p className="discreto pequeno">{t('settings.machines.health.reading')}</p>
-        )
-      ) : (
-        <p className="discreto pequeno">{t('settings.machines.health.off')}</p>
-      )}
+      <p className="discreto pequeno">
+        {!enabled
+          ? t('settings.machines.health.off')
+          : health
+            ? `${t('settings.machines.health.upFor', { tempo: longDuration(health.ligadaHa) })} · ${plural('settings.machines.health.screens', health.telas)}`
+            : t('settings.machines.health.reading')}
+      </p>
       <p className="campo-rotulo">{t('settings.machines.log.title')}</p>
       {!record ? (
         <p className="discreto pequeno">{t('settings.machines.log.loading')}</p>

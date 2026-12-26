@@ -173,6 +173,7 @@ export function buildHealth(e: HealthInput, language: WorkspaceLanguage = 'en'):
         total: gb(e.disco.total, language),
       }),
       estado: state,
+      uso: 1 - fraction,
       acao: state === 'ok' ? null : { id: 'liberar-disco', rotulo: t('Free up space') },
     })
   } else {

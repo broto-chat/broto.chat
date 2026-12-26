@@ -4,7 +4,7 @@ import { Button, Field } from '../../../primitives/base'
 import { Line } from '../../../primitives/Line'
 import { clearDomain, type InstallationMode, installationCommand, validDomain } from './installation'
 
-export function GuidedInstallation() {
+export function GuidedInstallation({ semTitulo = false }: { semTitulo?: boolean }) {
   const { t } = useT()
   const [mode, setMode] = useState<InstallationMode>('dominio')
   const [domain, setDomain] = useState('')
@@ -13,7 +13,7 @@ export function GuidedInstallation() {
   const wrong = mode === 'dominio' && domain.trim() !== '' && !validDomain(clearDomain(domain))
   return (
     <section className="grupo-ajustes" id="instalar-servidor">
-      <h3>{t('settings.server.install.title')}</h3>
+      {!semTitulo && <h3>{t('settings.server.install.title')}</h3>}
       <div className="lista-ajustes">
         <Line titulo={t('settings.server.install.how')} texto={t('settings.server.install.howHint')}>
           <span className="linha" role="radiogroup" aria-label={t('settings.server.install.how')}>

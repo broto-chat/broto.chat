@@ -692,14 +692,6 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .ajustes-conteudo .maquina-linha.linha-ajuste {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-  .ajustes-conteudo .maquina-linha > .item-textos {
-    flex: 1;
-    min-width: 0;
-  }
   .ajustes-conteudo .segmentado {
     flex-wrap: wrap;
     max-width: 100%;
@@ -832,4 +824,207 @@
 .tm-org .org-responde {
   color: var(--texto-suave);
   font-size: 11.5px;
+}
+
+.recolhivel-grupo {
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.recolhivel-grupo .recolhivel + .recolhivel {
+  border-top: 1px solid var(--linha);
+}
+.recolhivel-grupo .recolhivel > summary,
+.lista-ajustes > .recolhivel > summary {
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+}
+.recolhivel-grupo .recolhivel-titulo {
+  flex: none;
+}
+.recolhivel-grupo .recolhivel-titulo,
+.lista-ajustes > .recolhivel .recolhivel-titulo {
+  font-weight: 500;
+}
+.recolhivel-grupo .recolhivel-corpo,
+.lista-ajustes > .recolhivel .recolhivel-corpo {
+  padding: 0 16px 16px;
+}
+.ajustes-conteudo .lista-ajustes > .recolhivel {
+  padding: 0;
+  border-bottom: 1px solid var(--linha);
+  font-size: 13px;
+}
+.recolhivel-corpo ul:not([class]) {
+  margin: 0 0 8px;
+  padding-left: 16px;
+  color: var(--texto-suave);
+  line-height: 26px;
+}
+.ajustes-conteudo .recolhivel-grupo .lista-ajustes {
+  background: transparent;
+}
+.ajustes-conteudo .recolhivel-grupo .lista-ajustes > * {
+  padding-inline: 0;
+}
+.versao-nome {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ajustes-conteudo .saude-cartao {
+  border: 0;
+  background: transparent;
+}
+.ajustes-conteudo .saude-cabeca {
+  padding: 0 0 8px;
+  border: 0;
+}
+.ajustes-conteudo .saude-cartao-titulo,
+.ajustes-conteudo .saude-titulo {
+  font-size: 13px;
+}
+.ajustes-conteudo .saude-titulo {
+  font-weight: 500;
+}
+.ajustes-conteudo .saude-detalhe {
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.ajustes-conteudo .saude-lista {
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.saude-uso {
+  flex: none;
+  width: min(160px, 30%);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--elevada);
+  overflow: hidden;
+}
+.saude-uso > span {
+  display: block;
+  height: 100%;
+  background: var(--texto-suave);
+}
+.saude-atencao .saude-uso > span {
+  background: var(--risco);
+}
+.saude-problema .saude-uso > span {
+  background: var(--erro);
+}
+.sso-provedor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px 12px;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.sso-protocolo,
+.sso-campo.inteiro {
+  grid-column: 1 / -1;
+}
+.sso-protocolo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.sso-protocolo > .item-textos {
+  flex: 1 1 200px;
+}
+.sso-protocolo .item-nome {
+  font-size: 13px;
+  font-weight: 500;
+}
+.sso-campo {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.sso-campo-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--texto-suave);
+  font-size: 12px;
+  line-height: 16px;
+}
+.sso-campo-topo > span {
+  flex: none;
+}
+.sso-campo-topo > small {
+  min-width: 0;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.sso-campo-corpo {
+  display: flex;
+  gap: 8px;
+}
+.ajustes-conteudo .sso-campo-corpo > :is(input, textarea, .sso-dominios) {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.ajustes-conteudo .sso-campo-corpo > :is(input, .botao) {
+  height: 40px;
+}
+.ajustes-conteudo .sso-campo-corpo > .sso-dominios {
+  min-height: 40px;
+}
+.ajustes-conteudo .sso-campo-corpo > input:not([type="password"]) {
+  font-family: var(--fonte-codigo);
+  font-size: 13px;
+}
+.ajustes-conteudo .sso-campo-corpo > .sso-dominios {
+  padding: 4px 6px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--fundo);
+}
+.sso-dominios:focus-within {
+  border-color: var(--acento);
+}
+.sso-campo-corpo .sso-dominios > input {
+  flex: 1 1 110px;
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sso-dominio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 8px;
+  border-radius: 6px;
+  background: var(--elevada);
+  font-size: 13px;
+}
+.sso-copiar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--elevada);
+}
+.bloco-onde .saude-linha {
+  padding-inline: 0;
+}
+.recolhivel-corpo > .sso-grupos {
+  margin-top: 8px;
 }

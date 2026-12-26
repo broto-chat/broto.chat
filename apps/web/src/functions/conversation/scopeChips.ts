@@ -1,7 +1,9 @@
 import { type Access, type Agent, type ConversationScope, REASON_TEXT, type ScopeItem } from '@broto/types'
 
-export const SHOWN_CAN = 3
-export const SHOWN_CANNOT = 2
+export const SHOWN_CAN = 2
+
+export const removedHere = (items: ScopeItem[]) =>
+  items.filter((x) => x.motivo === 'tirado-na-conversa').length
 
 export const lowerLevels = (current: Access): Access[] =>
   current === 'write' ? ['write', 'read', 'none'] : current === 'read' ? ['read', 'none'] : []

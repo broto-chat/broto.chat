@@ -7,6 +7,7 @@ import { changesRoutes as changes } from './changes'
 import { connectionsRoutes as connections } from './connections'
 import { conversationsRoutes as conversations } from './conversations'
 import { deliveriesRoutes as deliveries } from './deliveries'
+import { healthRoutes as health } from './health'
 import { housekeepingRoutes as housekeeping } from './housekeeping'
 import { inboxRoutes as inbox } from './inbox'
 import { integrationsRoutes as integrations } from './integrations'
@@ -43,6 +44,7 @@ export const AREAS = [
   connections,
   conversations,
   deliveries,
+  health,
   housekeeping,
   inbox,
   integrations,

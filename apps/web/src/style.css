@@ -3224,10 +3224,6 @@ kbd {
     max-width: 140px;
   }
 }
-.sso-campo input {
-  flex: 1;
-  min-width: 0;
-}
 .sso-url {
   display: block;
   max-width: 100%;
@@ -3240,14 +3236,6 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.sso-dominios .pilula {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.sso-dominios input {
-  width: 170px;
 }
 .sso-grupos {
   list-style: none;

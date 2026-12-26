@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { rmSync } from 'node:fs'
 import { config } from '@broto/config'
 import { Db } from '@broto/db'
+import { AttachmentTable } from '@broto/db/skillAttachments'
 import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
 import { createApp } from './app'
@@ -25,7 +26,11 @@ type Json = any
 
 const browser = () => {
   let cookie = ''
-  return async (method: string, path: string, body?: unknown): Promise<{ status: number; dados: Json }> => {
+  return async (
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; dados: Json; hidden: string | null }> => {
     const r = await app.app.request(path, {
       method: method,
       headers: { 'content-type': 'application/json', cookie },
@@ -34,7 +39,11 @@ const browser = () => {
     const sc = r.headers.get('set-cookie')
     if (sc) cookie = sc.split(';')[0] ?? ''
     const type = r.headers.get('content-type') ?? ''
-    return { status: r.status, dados: type.includes('json') ? await r.json() : await r.text() }
+    return {
+      status: r.status,
+      dados: type.includes('json') ? await r.json() : await r.text(),
+      hidden: r.headers.get('x-broto-hidden'),
+    }
   }
 }
 
@@ -302,5 +311,63 @@ describe('team and governance', () => {
       para: general.id,
     })
     expect(r.status).toBe(403)
+  })
+})
+
+describe('taking the team out', () => {
+  test('keys written in agents, skills, channels, routines and memories leave as [oculto]', async () => {
+    const lia = browser()
+    const signup = await lia('POST', '/api/account/signup', {
+      nome: 'Lia',
+      email: 'lia@eq.com',
+      senha: '12345678',
+    })
+    const team = signup.dados.workspaces[0].id
+    const before = await lia('GET', `/api/w/${team}/team/export`)
+    const leader = before.dados.agentes[0].chave
+    const key = (n: number) => `token=example${n}value`
+    database.updateAgent(leader, { instrucoes: `Use ${key(1)}` })
+    const skill = database.createSkill({
+      workspaceId: team,
+      agenteId: leader,
+      nome: 'deploy',
+      titulo: 'Deploy',
+      descricao: `Ship with ${key(2)}`,
+      instrucao: `Run with ${key(3)}`,
+    })
+    new AttachmentTable(database).swap(skill.id, [{ caminho: 'scripts/up.sh', conteudo: `echo ${key(4)}` }])
+    database.createConversation(team, 'channel', 'ops', [], { descricao: `Ops ${key(5)}` })
+    database.createRoutine({
+      workspaceId: team,
+      agenteId: leader,
+      nome: 'Daily',
+      instrucao: `Call with ${key(6)}`,
+      quando: '0 9 * * *',
+      conversaId: null,
+    })
+    database.createMemory({
+      workspaceId: team,
+      agenteId: leader,
+      texto: `The key is ${key(7)}`,
+      origem: 'person',
+    })
+
+    const r = await lia('GET', `/api/w/${team}/team/export`)
+    const file = JSON.stringify(r.dados)
+    expect(file).not.toMatch(/example\d+value/)
+    expect(file.match(/token=\[oculto\]/g)).toHaveLength(7)
+    expect(r.hidden).toBe('5')
+  })
+
+  test('nothing hidden is reported as zero', async () => {
+    const nina = browser()
+    const signup = await nina('POST', '/api/account/signup', {
+      nome: 'Nina',
+      email: 'nina@eq.com',
+      senha: '12345678',
+    })
+    const out = await nina('GET', `/api/w/${signup.dados.workspaces[0].id}/team/export`)
+    expect(out.status).toBe(200)
+    expect(out.hidden).toBe('0')
   })
 })

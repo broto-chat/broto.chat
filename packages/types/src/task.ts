@@ -127,6 +127,7 @@ export interface Routine {
   trustedSource?: boolean
   limitedTo?: Id
   stoppedAt?: number
+  createdBy?: Id
   criadoEm: number
 }
 

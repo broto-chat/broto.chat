@@ -5,7 +5,16 @@ import type { RouteContext } from '../http/context'
 import { body, ofWs, RequestError } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
 
-export function memoriesRoutes({ w, db, avisa, motor, visao, exige, exigeFalar }: RouteContext) {
+export function memoriesRoutes({
+  w,
+  db,
+  avisa,
+  motor,
+  visao,
+  exige,
+  exigeFalar,
+  requireMaintain,
+}: RouteContext) {
   const writableAgent = (c: Parameters<typeof exige>[0], agentId: Id) => {
     const agent = ofWs(db.agent(agentId), c.get('workspace'))
     if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
@@ -33,7 +42,13 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige, exigeFalar }
     exige(c, 'memoria.revisar')
     const a = writableAgent(c, c.req.param('id'))
     const b = await body(c, z.object({ texto: z.string().trim().min(1).max(500) }))
-    const m = db.createMemory({ workspaceId: ws.id, agenteId: a.id, texto: b.texto, origem: 'person' })
+    const m = db.createMemory({
+      workspaceId: ws.id,
+      agenteId: a.id,
+      texto: b.texto,
+      origem: 'person',
+      createdBy: c.get('pessoa').id,
+    })
     avisa(ws.id, { tipo: 'memoria', memoria: m })
     return c.json(m, 201)
   })
@@ -42,7 +57,7 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige, exigeFalar }
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = ofWs(db.memory(c.req.param('id')), ws)
-    writableAgent(c, m.agenteId)
+    requireMaintain(c, m, writableAgent(c, m.agenteId))
     const b = await body(
       c,
       z.object({
@@ -59,7 +74,7 @@ export function memoriesRoutes({ w, db, avisa, motor, visao, exige, exigeFalar }
     exige(c, 'memoria.revisar')
     const ws = c.get('workspace')
     const m = ofWs(db.memory(c.req.param('id')), ws)
-    writableAgent(c, m.agenteId)
+    requireMaintain(c, m, writableAgent(c, m.agenteId))
     db.deleteMemory(m.id)
     db.register({
       workspaceId: ws.id,

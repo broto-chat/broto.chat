@@ -540,6 +540,7 @@ export const toRoutine = (l: Line): Routine => ({
   ...(l.trusted_source ? { trustedSource: true } : {}),
   ...(l.limited_to ? { limitedTo: s(l.limited_to) } : {}),
   ...(l.stopped_at ? { stoppedAt: n(l.stopped_at) } : {}),
+  ...(l.created_by ? { createdBy: s(l.created_by) } : {}),
   criadoEm: n(l.created_at),
 })
 
@@ -581,6 +582,7 @@ export const toMemory = (l: Line): Memory => ({
   texto: s(l.text),
   origem: s(l.source) as Memory['origem'],
   estado: s(l.state) as Memory['estado'],
+  ...(l.created_by ? { createdBy: s(l.created_by) } : {}),
   criadoEm: n(l.created_at),
 })
 

@@ -444,6 +444,7 @@ export type ItemReason =
   | 'agenda_invalida'
   | 'repetido'
   | 'sem_ajustes'
+  | 'sem_acesso'
   | 'falhou'
 
 export interface TeamPlanItem {
@@ -468,6 +469,7 @@ export const REASON_LABEL: Record<ItemReason, string> = withTexts({}, {
   agenda_invalida: 'teamExport.reason.invalidSchedule',
   repetido: 'teamExport.reason.duplicate',
   sem_ajustes: 'teamExport.reason.needsSettings',
+  sem_acesso: 'teamExport.reason.noAccess',
   falhou: 'teamExport.reason.failed',
 } satisfies Record<ItemReason, string>)
 

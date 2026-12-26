@@ -11,6 +11,7 @@ import {
   type Delivery,
   type Id,
   type ManagementChange,
+  maintainsItem,
   manageAgent,
   type Notice,
   type Permission,
@@ -171,6 +172,12 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
         agent: a.nome,
       })
   }
+  const requireMaintain = (c: Context<{ Variables: Vars }>, item: { createdBy?: Id }, a: Agent) => {
+    if (!maintainsItem(c.get('pessoa').id, item, a, permissions(c)))
+      throw new RequestError(403, 'Only whoever created this or looks after {agent} can change it.', {
+        agent: a.nome,
+      })
+  }
   const requireInChannel = (c: WithWho, conversation: Conversation, action: ChannelAction) => {
     if (conversation.tipo !== 'channel') return
     if (!canInChannel(action, c.get('pessoa').id, context(c), conversation.permissoes ?? []).pode) {
@@ -221,6 +228,7 @@ export function createPermissions({ db, avisa }: { db: Db; avisa: (ws: Id, a: No
     registraMudancaDaTela: registerScreenChange,
     exige: demand,
     exigeGerencia: requireManage,
+    requireMaintain,
     exigeNoCanal: requireInChannel,
     exigeFalar: requireSpeak,
     podeAcordar: mayWake,

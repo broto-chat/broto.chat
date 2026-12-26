@@ -1,6 +1,7 @@
 import {
   type Agent,
   canApprove,
+  maintainsItem,
   manageAgent,
   type Permission,
   type PermissionContext,
@@ -27,6 +28,9 @@ export function myContext(p: Panel, eu: string): PermissionContext {
 export const myPermissions = (p: Panel): Set<Permission> => new Set(p.permissoes)
 
 export const manage = (p: Panel, eu: string, a: Agent) => manageAgent(eu, a, myPermissions(p))
+
+export const maintains = (p: Panel, eu: string, item: { createdBy?: string }, a: Agent) =>
+  maintainsItem(eu, item, a, myPermissions(p))
 
 export const approve = (p: Panel, eu: string, a: Agent) => canApprove(eu, a, p.setores, myPermissions(p))
 

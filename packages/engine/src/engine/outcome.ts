@@ -28,7 +28,7 @@ import { type Call, englishTurns, type ResponseRecord, type Turn } from '../hist
 import { mayTeach, routineLimit } from '../management/check'
 import { afterOf, extractiveSummary, FOLD_FROM, SUMMARY_SYSTEM, summaryRequest, WINDOW } from '../memory'
 import { actionLines } from '../providers/cliRequest'
-import { isStatusWithoutNews } from '../status'
+import { isStatusWithoutNews, routineAsksForFullStatus } from '../status'
 import { actionOf } from '../tools'
 import { agentFolder, type Tool } from '../tools/common'
 import { ofTask } from '../tools/result'
@@ -372,6 +372,10 @@ export abstract class OutcomeEngine extends ControlEngine {
     })
   }
 
+  protected fullStatusRun(e: Run) {
+    return Boolean(e.rotinaId) && routineAsksForFullStatus(this.db.routine(e.rotinaId as Id))
+  }
+
   protected conclude(e: Run, agent: Agent, text: string, steps: Step[], parts: Part[]) {
     const withSteps: Part[] = steps.length ? [{ tipo: 'steps', itens: steps }, ...parts] : parts
     const withoutPerson = this.withoutPerson(e)
@@ -379,11 +383,13 @@ export abstract class OutcomeEngine extends ControlEngine {
     const empty = !clean && !parts.length
     const reacted =
       e.conversaId && empty ? this.db.agentReactedSince(agent.id, e.conversaId as Id, e.criadoEm) : false
+    const fullStatus = Boolean(clean) && this.fullStatusRun(e)
+    const mayStayQuiet = (Boolean(e.rotinaId) || withoutPerson) && !fullStatus
     const quiet =
       reacted ||
-      ((Boolean(e.rotinaId) || withoutPerson) && hasSilence(text) && !parts.length) ||
-      (withoutPerson && !parts.length && this.repeat(e, agent, clean)) ||
-      ((Boolean(e.rotinaId) || withoutPerson) && !parts.length && this.newStatus(e, agent, clean))
+      (mayStayQuiet && hasSilence(text) && !parts.length) ||
+      (withoutPerson && !fullStatus && !parts.length && this.repeat(e, agent, clean)) ||
+      (mayStayQuiet && !parts.length && this.newStatus(e, agent, clean))
     if (empty && !quiet && this.awaitsReply(e)) {
       const notice = coreTranslator(this.timeLanguage(e.pessoaId, agent)).t('desfecho.semResposta', {
         nome: agent.nome,

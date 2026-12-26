@@ -1,5 +1,6 @@
 import { screenLocale, translate } from './i18n'
 import { withTexts } from './lazyTexts'
+import { withoutTrailingSlashes } from './trailingSlashes'
 export const GITHUB_ROUTINE_EVENTS = [
   withTexts({ id: 'pr.aberto' } as const, { nome: 'github.event.prOpened' }),
   withTexts({ id: 'pr.pronto' } as const, { nome: 'github.event.prReady' }),
@@ -21,12 +22,6 @@ export const validRepo = (r: string) => REPO.test(r) && !r.endsWith('.git')
 export interface GithubFilter {
   evento: GithubRoutineEvent
   repo: string
-}
-
-const withoutTrailingSlashes = (text: string) => {
-  let end = text.length
-  while (end > 0 && text[end - 1] === '/') end--
-  return text.slice(0, end)
 }
 
 export function githubWhen(event: string, repo = ''): string {

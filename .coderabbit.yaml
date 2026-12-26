@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: Short, direct and welcoming. No em dash. Report only real problems with a concrete scenario. Do not repeat what CI already checks. Many contributors are new to the project.
+
+reviews:
+  profile: quiet
+  auto_approvals:
+    enabled: false
+  high_level_summary: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_usernames:
+      - dependabot[bot]
+  path_filters:
+    - '!bun.lock'
+    - '!broto.catraca.json'
+    - '!broto.fronteiras.json'
+    - '!docs/renames/**'
+    - '!packages/mascot/src/engine/**'
+  path_instructions:
+    - path: '**/*.{ts,tsx}'
+      instructions: >-
+        Do not ask for code comments or docstrings: the project does not use them (rule sem-comentario).
+        Do not ask to translate Portuguese identifiers that already exist: that migration goes in
+        separate pull requests. New code is in English.
+    - path: '**/pt-BR{.ts,/**}'
+      instructions: >-
+        Portuguese is expected here: these files are the pt-BR translation of the interface.
+    - path: '**/*{auth,Auth,vault,Vault,sso,Sso,scim,permission,Permission,login,Login}*.{ts,tsx}'
+      instructions: >-
+        Look closely at access checks, secrets that could reach logs, messages or the model, and
+        actions that could run without the person's ok.
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  pre_merge_checks:
+    title:
+      mode: 'off'
+    description:
+      mode: 'off'
+    issue_assessment:
+      mode: warning
+
+chat:
+  art: false
+
+issue_enrichment:
+  auto_enrich:
+    enabled: false
+  planning:
+    auto_planning:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - AGENTS.md
+      - docs/marca-e-escrita.md

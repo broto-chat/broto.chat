@@ -26,7 +26,7 @@ export const HOUSEKEEPING_ORDER = 15
 
 export const housekeepingTools: Tool[] = [
   {
-    nome: 'decidir_zeladoria',
+    nome: 'decide_housekeeping',
     grupo: HOUSEKEEPING_GROUP,
     nivel: 'write',
     categoria: 'agentes',

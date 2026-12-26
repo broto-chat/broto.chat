@@ -245,7 +245,7 @@ function demoVerdict(a: Agent, x: NonNullable<Plan['aprova']>) {
       categoria: categoryOf({ nome: x.ferramenta, grupo: DEMO_GROUP[x.ferramenta] ?? '' }),
       risco: x.risco,
       nivel: x.nivel ?? 'write',
-      ...(x.ferramenta === 'cofre_pedir' || x.ferramenta === 'ask_help_on_screen'
+      ...(x.ferramenta === 'vault_request' || x.ferramenta === 'ask_help_on_screen'
         ? { pedePessoa: true }
         : {}),
     },
@@ -261,7 +261,7 @@ const DEMO_GROUP: Record<string, string> = {
   run_command: 'commands',
   write_file: 'files',
   call_api: 'web',
-  cofre_pedir: 'cofre',
+  vault_request: 'vault',
   browser_fill: 'computer',
   ask_help_on_screen: 'computer',
 }

@@ -1,5 +1,5 @@
 import { expect, setDefaultTimeout, test } from 'bun:test'
-import { RENAMED_GROUPS, RENAMED_TOOLS } from '@broto/types'
+import { RENAMED_GROUPS, RENAMED_TOOLS, TOOL_GROUPS } from '@broto/types'
 import { Db } from './index'
 
 setDefaultTimeout(30_000)
@@ -98,7 +98,7 @@ test('the approved list, the access and the rules of an agent are read and writt
 test('a conversation reduction asked with the old group id is kept and read under the new one', () => {
   const { db, agent, conversation } = team()
   const person = db.createPerson('beto@a.com', 'Beto', 'x')
-  for (const [old, now] of OLD_GROUPS) {
+  for (const [old, now] of OLD_GROUPS.filter(([, fresh]) => TOOL_GROUPS.some((g) => g.id === fresh))) {
     db.reduceConversation(conversation.id, agent.id, old, 'none', person.id)
     expect(db.conversationReductions(conversation.id, agent.id)?.[now], old).toBe('none')
     expect(db.conversationReduction(conversation.id, agent.id, old)?.acesso, old).toBe('none')

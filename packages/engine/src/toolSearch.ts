@@ -1,12 +1,12 @@
 import type { ToolDefinition, Turn } from './history'
 
-export const SEARCH_TOOLS = 'buscar_ferramentas'
+export const SEARCH_TOOLS = 'search_tools'
 
 export const DEFAULT_LIMIT = 60
 
 export const DEFAULT_CHARACTERS_LIMIT = 100_000
 
-export const USE_TOOL = 'usar_ferramenta'
+export const USE_TOOL = 'use_tool'
 
 const MAX_SCHEMA = 1500
 

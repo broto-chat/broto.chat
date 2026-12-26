@@ -180,7 +180,7 @@ describe('approvals: denial cases', () => {
     const cases: Array<{ ferramenta: string; risco: 'low' | 'medium' | 'high'; irreversivel?: boolean }> = [
       { ferramenta: 'web_buscar', risco: 'high' },
       { ferramenta: 'email_enviar', risco: 'low', irreversivel: true },
-      { ferramenta: 'cofre_usar', risco: 'low' },
+      { ferramenta: 'vault_use', risco: 'low' },
       { ferramenta: 'run_command', risco: 'low' },
     ]
     for (const c of cases) {
@@ -277,7 +277,7 @@ describe('approvals: denial cases', () => {
     await owner('POST', `/api/w/${ws}/conversations/${dm.id}/messages`, { texto: 'peça a chave CHAVE_NEG' })
     await app.motor.idle()
     const approval = (await owner('GET', `/api/w/${ws}/approvals?estado=pending`)).dados.find(
-      (a: { ferramenta: string }) => a.ferramenta === 'cofre_pedir',
+      (a: { ferramenta: string }) => a.ferramenta === 'vault_request',
     )
     expect(approval).toBeTruthy()
     const without = await owner('POST', `/api/w/${ws}/approvals/${approval.id}`, { decisao: 'approved' })

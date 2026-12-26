@@ -33,7 +33,7 @@ const fakeClaude: Provedor = {
     }
     const list = await call('tools/list', {})
     seenBridgeByThe.push(...list.tools.map((t: { name: string }) => t.name))
-    const r = await call('tools/call', { name: 'ver_time', arguments: {} })
+    const r = await call('tools/call', { name: 'view_team', arguments: {} })
     seenBridgeByThe.push(r.content[0].text)
     bridgeToken = p.ponte?.token ?? ''
     withoutNative = p.ponte?.semNativas ?? []
@@ -98,11 +98,11 @@ describe('MCP', () => {
     const names = (await mcp(`/api/mcp/person/${token}`, 'tools/list')).dados.result.tools.map(
       (t: { name: string }) => t.name,
     )
-    expect(names).toContain('conversar')
-    const time = await mcp(`/api/mcp/person/${token}`, 'tools/call', { name: 'ver_time', arguments: {} })
+    expect(names).toContain('converse')
+    const time = await mcp(`/api/mcp/person/${token}`, 'tools/call', { name: 'view_team', arguments: {} })
     expect(time.dados.result.content[0].text).toContain('Seiva')
     const conversation = await mcp(`/api/mcp/person/${token}`, 'tools/call', {
-      name: 'conversar',
+      name: 'converse',
       arguments: { agente: 'Seiva', mensagem: 'oi', esperar_segundos: 20 },
     })
     expect(conversation.dados.result.isError).toBe(false)
@@ -113,11 +113,11 @@ describe('MCP', () => {
     const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'default' })
     await mcp(`/api/mcp/person/${token}`, 'tools/call', {
-      name: 'conversar',
+      name: 'converse',
       arguments: { agente: 'Seiva', mensagem: 'como está o time?', esperar_segundos: 20 },
     })
-    expect(seenBridgeByThe).toContain('ver_time')
-    expect(seenBridgeByThe).toContain('criar_agente')
+    expect(seenBridgeByThe).toContain('view_team')
+    expect(seenBridgeByThe).toContain('create_agent')
     for (const name of ['read_file', 'write_file', 'list_files']) expect(seenBridgeByThe).not.toContain(name)
     // o terminal do Claude Code fica desligado: comandos vão pelo run_command do broto (ADR 0085)
     expect(withoutNative).toContain('Bash')
@@ -147,7 +147,7 @@ describe('MCP', () => {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
-        params: { name: 'ver_time', arguments: {} },
+        params: { name: 'view_team', arguments: {} },
       }),
     })
     expect(old.status).toBe(401)

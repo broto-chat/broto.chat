@@ -31,7 +31,7 @@ describe('CartaoAprovacao', () => {
   test('vault request never shows the summary or the arguments', () => {
     const approval = {
       ...(base as object),
-      ferramenta: 'cofre_pedir',
+      ferramenta: 'vault_request',
       argumentos: { nome: 'X', valor: 'SEGREDO-9' },
     }
     const h = renderToStaticMarkup(<ApprovalView ap={approval as never} />)

@@ -579,7 +579,7 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
             <p className="discreto pequeno pedido-de-outro">
               <Icon nome="cadeado" tamanho={12} /> {t('chat.needs.decidedBy', { quem: decideWho(approval) })}
             </p>
-          ) : approval.ferramenta === 'cofre_pedir' ? (
+          ) : approval.ferramenta === 'vault_request' ? (
             <FormSecret aprovacao={approval} />
           ) : approval.ferramenta === 'ask' ? (
             <FormQuestion aprovacao={approval} />

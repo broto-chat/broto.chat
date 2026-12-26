@@ -213,15 +213,15 @@ export const access: Record<keyof typeof en, string> = {
   'access.tools.memory.desc': 'Lembrar preferências e fatos entre conversas',
   'access.tools.computer.name': 'Computador e navegador',
   'access.tools.computer.desc': 'Ver a tela da máquina do agente, usar mouse, teclado e o navegador dela',
-  'access.tools.cofre.name': 'Cofre',
-  'access.tools.cofre.desc':
+  'access.tools.vault.name': 'Cofre',
+  'access.tools.vault.desc':
     'Ler: ver os nomes, pedir um login ou chave a você e digitar os que recebeu, sem ver os valores. Escrever: também usar as chaves nos comandos',
   'access.tools.wiki.name': 'Wiki do time',
   'access.tools.wiki.desc': 'Ler e escrever as páginas que todo o time consulta',
   'access.tools.conversations.name': 'Conversas',
   'access.tools.conversations.desc': 'Escrever em canais e chamar outros agentes',
-  'access.tools.gestao.name': 'Gestão do time',
-  'access.tools.gestao.desc':
+  'access.tools.management.name': 'Gestão do time',
+  'access.tools.management.desc':
     'Ler: ver todos os agentes, ajustes e o histórico. Escrever: criar e mudar agentes, ajustes e rotinas, sempre com o limite de quem pediu',
   'voice.local.parakeet-tdt-v3.desc':
     '25 línguas europeias, português incluído. O mais rápido e o mais preciso daqui.',

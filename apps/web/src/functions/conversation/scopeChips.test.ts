@@ -20,12 +20,12 @@ test('what was removed in the conversation is never hidden behind the counter', 
   const { shown, hidden } = chipsOf(
     [
       item('commands', 'desligado-no-agente'),
-      item('gestao', 'desligado-no-agente'),
-      item('cofre', 'tirado-na-conversa'),
+      item('management', 'desligado-no-agente'),
+      item('vault', 'tirado-na-conversa'),
     ],
     2,
   )
-  expect(shown.map((x) => x.grupo)).toEqual(['cofre', 'commands'])
+  expect(shown.map((x) => x.grupo)).toEqual(['vault', 'commands'])
   expect(hidden).toBe(1)
 })
 

@@ -272,7 +272,7 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
       setBusy(false)
     }
   }
-  const vault = approval?.ferramenta === 'cofre_pedir'
+  const vault = approval?.ferramenta === 'vault_request'
   const [shortcut] = useState(() => createShortcut())
   const target = teclado && approval && !vault ? `${approval.id}:${approval.versao}` : null
   useWhenChange([target], () => shortcut.aim(target))

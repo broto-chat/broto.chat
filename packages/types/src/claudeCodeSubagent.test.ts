@@ -44,7 +44,7 @@ describe('Claude Code subagent', () => {
   })
 
   test('a single bundle brings terminal, files and internet', () => {
-    expect(packageAccesses({ commands: 'write', gestao: 'write', cofre: 'write', web: 'tudo' })).toEqual({
+    expect(packageAccesses({ commands: 'write', management: 'write', vault: 'write', web: 'tudo' })).toEqual({
       commands: 'write',
     })
     expect(accessSummary({ commands: 'none', files: 'read', web: 'read' })).toBe(

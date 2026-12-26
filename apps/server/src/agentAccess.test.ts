@@ -59,11 +59,11 @@ test('only who changes the team settings grants management access to an agent', 
   })
   const base = `/api/w/${ws}/agents`
   const fields = { funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
-  const managing = { acessos: { gestao: 'write' } }
+  const managing = { acessos: { management: 'write' } }
 
   expect((await bia('POST', base, { ...fields, ...managing, nome: 'Duda' })).status).toBe(403)
 
-  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'none' } })
+  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { management: 'none' } })
   expect(own.status).toBe(201)
   const mine = `${base}/${own.dados.agente.id}`
   expect((await bia('PATCH', mine, managing)).status).toBe(403)
@@ -78,13 +78,81 @@ test('only who changes the team settings grants management access to an agent', 
 
   const changesOfMine = async (): Promise<Json[]> =>
     (await ana('GET', `/api/w/${ws}/changes?alvo=${own.dados.agente.id}`)).dados
-  await ana('PATCH', mine, { acessos: { gestao: 'none' } })
-  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'none')
+  await ana('PATCH', mine, { acessos: { management: 'none' } })
+  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.management === 'none')
   expect((await bia('POST', `/api/w/${ws}/changes/${removal.id}/undo`)).status).toBe(403)
 
   await ana('PATCH', `/api/w/${ws}`, { ajustes: { principalId: own.dados.agente.id } })
   expect((await bia('PATCH', mine, { acessos: {} })).status).toBe(403)
   expect((await ana('PATCH', mine, { acessos: {} })).status).toBe(200)
+})
+
+test('management access asked with the old group id still needs the team settings permission', async () => {
+  const ana = browser()
+  const bia = browser()
+  const ws: string = (
+    await ana('POST', '/api/account/signup', { nome: 'Ana', email: 'ana@oldname.com', senha: '12345678' })
+  ).dados.workspaces[0].id
+  const invite = await ana('POST', `/api/w/${ws}/invites`, { email: 'bia@oldname.com' })
+  await bia('POST', '/api/account/signup', {
+    nome: 'Bia',
+    email: 'bia@oldname.com',
+    senha: '12345678',
+    convite: invite.dados.link.split('/convite/')[1],
+  })
+  const base = `/api/w/${ws}/agents`
+  const fields = { funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
+  expect((await bia('POST', base, { ...fields, nome: 'Duda', acessos: { gestao: 'escrever' } })).status).toBe(
+    403,
+  )
+  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'nenhum' } })
+  expect(own.status).toBe(201)
+  const mine = `${base}/${own.dados.agente.id}`
+  expect((await bia('PATCH', mine, { acessos: { gestao: 'write' } })).status).toBe(403)
+  const granted = await ana('PATCH', mine, { acessos: { gestao: 'escrever' } })
+  expect(granted.status).toBe(200)
+  expect(database.agent(own.dados.agente.id)?.acessos.management).toBe('write')
+  expect(database.agent(own.dados.agente.id)?.acessos).not.toHaveProperty('gestao')
+})
+
+test('the approved tools and the rules of an agent sent with the old tool names are kept with the new ones', async () => {
+  const lia = browser()
+  const ws: string = (
+    await lia('POST', '/api/account/signup', { nome: 'Lia', email: 'lia@oldname.com', senha: '12345678' })
+  ).dados.workspaces[0].id
+  const base = `/api/w/${ws}/agents`
+  const created = await lia('POST', base, {
+    nome: 'Rex',
+    funcao: 'Apoio',
+    instrucoes: '',
+    provedor: 'ollama',
+    modelo: 'x',
+  })
+  const id = created.dados.agente.id
+  const changed = await lia('PATCH', `${base}/${id}`, {
+    sempreAprovado: ['rodar_comando', 'ler_arquivo', 'git__create_issue@abc'],
+    autonomia: {
+      modo: null,
+      regras: [
+        { alvo: 'ferramenta:mover_tarefa', decisao: 'negar' },
+        { alvo: 'cat:dinheiro', decisao: 'perguntar' },
+      ],
+      temporario: null,
+    },
+  })
+  expect(changed.status).toBe(200)
+  const saved = database.agent(id)
+  expect(saved?.sempreAprovado).toEqual(['run_command', 'read_file', 'git__create_issue@abc'])
+  expect(saved?.autonomia.regras.map((r) => r.alvo as string)).toEqual([
+    'ferramenta:move_task',
+    'cat:dinheiro',
+  ])
+  const raw = database.sql.query('SELECT always_approved, autonomy FROM agents WHERE id = ?').get(id) as {
+    always_approved: string
+    autonomy: string
+  }
+  expect(raw.always_approved).not.toContain('rodar_comando')
+  expect(raw.autonomy).not.toContain('mover_tarefa')
 })
 
 test('a change through the API with the old group names restricts the agent', async () => {
@@ -134,7 +202,7 @@ test('the prompt of an agent with management access only changes with the team s
   const change = (await eva('GET', `/api/w/${ws}/changes?alvo=${rex.id}`)).dados.find(
     (m: Json) => m.depois.instrucoes === 'b',
   )
-  await eva('PATCH', path, { acessos: { gestao: 'write' } })
+  await eva('PATCH', path, { acessos: { management: 'write' } })
 
   expect((await leo('PATCH', path, { instrucoes: 'c' })).status).toBe(403)
   expect((await leo('PATCH', path, { funcao: 'Outra' })).status).toBe(403)

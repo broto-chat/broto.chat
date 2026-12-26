@@ -146,4 +146,7 @@ export const inbox = {
   'inbox.limit.goOn': 'Agents keep going, and whoever looks after costs already knows.',
   'inbox.limit.left': '{valor} left.',
   'inbox.limit.view': 'See usage',
+  'inbox.companyLogin.title': 'Connect your company login',
+  'inbox.companyLogin.text': '{team}’s sign-in changed.',
+  'inbox.companyLogin.open': 'Open Your account',
 } as const

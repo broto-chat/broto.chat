@@ -87,4 +87,5 @@ export const settingsSso = {
   'settings.scim.token.copyNow': 'Copy now: this token does not show again.',
   'settings.scim.copied': 'Copied',
   'settings.scim.copy': 'Copy',
+  'settings.sso.locked': 'Only an owner or an admin can change the company login connection.',
 } as const

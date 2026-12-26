@@ -4167,6 +4167,14 @@ details[open]::details-content {
   flex: 1;
   word-break: break-all;
 }
+.sso-conexao {
+  display: contents;
+}
+.login-empresa-provedor {
+  display: block;
+  font-family: var(--fonte-mono, monospace);
+  overflow-wrap: anywhere;
+}
 .sso-urls {
   display: grid;
   gap: 2px;

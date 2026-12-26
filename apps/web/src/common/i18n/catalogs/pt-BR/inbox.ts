@@ -147,4 +147,7 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.limit.goOn': 'Os agentes continuam, e quem cuida dos custos já sabe.',
   'inbox.limit.left': 'Faltam {valor}.',
   'inbox.limit.view': 'Ver uso',
+  'inbox.companyLogin.title': 'Conecte o login da empresa',
+  'inbox.companyLogin.text': 'O login de {team} mudou.',
+  'inbox.companyLogin.open': 'Abrir Sua conta',
 }

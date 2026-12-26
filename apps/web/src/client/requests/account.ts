@@ -2,6 +2,7 @@ import type {
   GithubClaudeCode,
   InboxHealthServer,
   Invite,
+  OwnCompanyLogin,
   Person,
   Preferences,
   Provider,
@@ -108,6 +109,8 @@ export const apiAccount = {
     pede<Member[]>('PATCH', w(ws, `/members/${person}`), { cargos: roles }),
   mudaVisao: (ws: string, person: string, d: { setores?: string[]; escopo?: Scope | null }) =>
     pede<Member[]>('PATCH', w(ws, `/members/${person}`), d),
+  companyLogin: (ws: string) => pede<OwnCompanyLogin>('GET', `/sso/${ws}/link`),
+  connectCompanyLogin: (ws: string) => pede<{ url: string }>('POST', `/sso/${ws}/link`),
   sso: (ws: string) =>
     pede<{ segredoGuardado: boolean; volta: string; entrar: string }>('GET', w(ws, '/sso')),
   ssoSegredo: (ws: string, value: string) =>

@@ -1,5 +1,5 @@
 import type { SsoSettings } from '@broto/types'
-import { screenLocale } from '@broto/types'
+import { mayChangeCompanyLogin, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { reload, useAppState } from '../../client/store'
@@ -53,6 +53,7 @@ export function SsoSection() {
       </>
     )
   const s = draft
+  const locked = !mayChangeCompanyLogin(panel.cargo)
   const put = (d: Partial<SsoSettings>) => {
     setSaved(false)
     setDraft({ ...s, ...d })
@@ -65,7 +66,7 @@ export function SsoSection() {
   const save = async () => {
     setError('')
     try {
-      if (secret) {
+      if (secret && !locked) {
         const r = await api.ssoSegredo(ws, secret)
         setInfo((i) => (i ? { ...i, segredoGuardado: r.segredoGuardado } : i))
         setSecret('')
@@ -100,18 +101,20 @@ export function SsoSection() {
   return (
     <>
       <SettingsTop titulo={t('settings.sso.title')} texto={t('settings.sso.hint')}>
-        <span className="sso-ligado">
-          {t('settings.sso.toggle')}
-          <Interruptor
-            rotulo={t('settings.sso.toggle')}
-            ligado={s.ativo}
-            muda={(v) =>
-              v && !ready
-                ? setError(saml ? t('settings.sso.missing.saml') : t('settings.sso.missing.oidc'))
-                : put({ ativo: v })
-            }
-          />
-        </span>
+        <fieldset className="sso-conexao" disabled={locked}>
+          <span className="sso-ligado">
+            {t('settings.sso.toggle')}
+            <Interruptor
+              rotulo={t('settings.sso.toggle')}
+              ligado={s.ativo}
+              muda={(v) =>
+                v && !ready
+                  ? setError(saml ? t('settings.sso.missing.saml') : t('settings.sso.missing.oidc'))
+                  : put({ ativo: v })
+              }
+            />
+          </span>
+        </fieldset>
         <Button tipo="principal" onClick={save} disabled={s.grupos.some((g) => !g.grupo.trim())}>
           {t('settings.sso.save')}
         </Button>
@@ -124,152 +127,160 @@ export function SsoSection() {
       {saved && <p className="papel-texto-pronto pequeno">{t('settings.sso.saved')}</p>}
       <section className="grupo-ajustes">
         <h3>{t('settings.sso.domains.title')}</h3>
-        <div className="lista-ajustes">
-          <Line titulo={t('settings.sso.protocol')} texto={t('settings.sso.protocol.hint')}>
-            <Choice<'oidc' | 'saml'>
-              rotulo={t('settings.sso.protocol')}
-              valor={s.protocolo}
-              muda={(v) => put({ protocolo: v })}
-              opcoes={[
-                { valor: 'oidc', rotulo: 'OIDC', sub: t('settings.sso.protocol.oidcHint') },
-                { valor: 'saml', rotulo: 'SAML 2.0', sub: t('settings.sso.protocol.samlHint') },
-              ]}
-            />
-          </Line>
-          {saml ? (
-            <>
-              <Line titulo={t('settings.sso.saml.entry.title')} texto={t('settings.sso.saml.entry.hint')}>
-                <input
-                  value={s.saml.entrada}
-                  onChange={(e) => put({ saml: { ...s.saml, entrada: e.target.value.trim() } })}
-                  placeholder={t('settings.sso.saml.entry.placeholder')}
-                  aria-label={t('settings.sso.saml.entry.label')}
-                />
-              </Line>
-              <Line titulo={t('settings.sso.saml.issuer.title')} texto={t('settings.sso.saml.issuer.hint')}>
-                <input
-                  value={s.saml.emissor}
-                  onChange={(e) => put({ saml: { ...s.saml, emissor: e.target.value.trim() } })}
-                  placeholder={t('settings.example.samlIssuer')}
-                  aria-label={t('settings.sso.saml.issuer.label')}
-                />
-              </Line>
-              <Line titulo={t('settings.sso.saml.cert.title')} texto={t('settings.sso.saml.cert.hint')}>
-                <textarea
-                  className="sso-certificado"
-                  rows={4}
-                  value={s.saml.certificado}
-                  onChange={(e) => put({ saml: { ...s.saml, certificado: e.target.value.trim() } })}
-                  placeholder={t('settings.example.pem')}
-                  aria-label={t('settings.sso.saml.cert.title')}
-                />
-              </Line>
-              {base && (
-                <Line
-                  titulo={t('settings.sso.saml.register.title')}
-                  texto={t('settings.sso.saml.register.hint')}
-                >
-                  <dl className="sso-urls">
-                    <dt>{t('settings.sso.saml.entity')}</dt>
-                    <dd>
-                      <code className="sso-url">{`${base}/saml/metadata`}</code>
-                    </dd>
-                    <dt>{t('settings.sso.saml.acs')}</dt>
-                    <dd>
-                      <code className="sso-url">{`${base}/saml/acs`}</code>
-                    </dd>
-                  </dl>
-                </Line>
-              )}
-            </>
-          ) : (
-            <>
-              <Line titulo={t('settings.sso.oidc.issuer.title')} texto={t('settings.sso.oidc.issuer.hint')}>
-                <div className="linha sso-campo">
-                  <input
-                    value={s.emissor}
-                    onChange={(e) => put({ emissor: e.target.value.trim() })}
-                    placeholder={t('settings.example.oidcIssuer')}
-                    aria-label={t('settings.sso.oidc.issuer.label')}
-                  />
-                  <Button pequeno tipo="secundario" disabled={!s.emissor} onClick={testa}>
-                    {t('settings.sso.test')}
-                  </Button>
-                </div>
-                {teste && (
-                  <p className={`pequeno ${teste.ok ? 'papel-texto-pronto' : 'erro-texto'}`}>
-                    <Icon nome={teste.ok ? 'ok' : 'aviso'} tamanho={12} /> {teste.texto}
-                  </p>
-                )}
-              </Line>
-              <Line titulo={t('settings.sso.oidc.client.title')} texto={t('settings.sso.oidc.client.hint')}>
-                <input
-                  value={s.clienteId}
-                  onChange={(e) => put({ clienteId: e.target.value.trim() })}
-                  aria-label={t('settings.sso.oidc.client.title')}
-                />
-              </Line>
-              <Line
-                titulo={t('settings.sso.oidc.secret.title')}
-                texto={
-                  info?.segredoGuardado
-                    ? t('settings.sso.oidc.secret.stored')
-                    : t('settings.sso.oidc.secret.hint')
-                }
-              >
-                <input
-                  type="password"
-                  autoComplete="off"
-                  value={secret}
-                  onChange={(e) => {
-                    setSaved(false)
-                    setSecret(e.target.value)
-                  }}
-                  placeholder={info?.segredoGuardado ? '••••••••' : t('settings.sso.oidc.secret.placeholder')}
-                  aria-label={t('settings.sso.oidc.secret.title')}
-                />
-              </Line>
-              {info && (
-                <Line titulo={t('settings.sso.oidc.return.title')} texto={t('settings.sso.oidc.return.hint')}>
-                  <code className="sso-url">{info.volta}</code>
-                </Line>
-              )}
-            </>
-          )}
-          <Line
-            titulo={t('settings.sso.domains.company.title')}
-            texto={t('settings.sso.domains.company.hint')}
-          >
-            <div className="sso-dominios">
-              {s.dominios.map((d) => (
-                <span key={d} className="pilula">
-                  @{d}
-                  <button
-                    type="button"
-                    className="botao-icone"
-                    aria-label={t('settings.sso.domains.remove', { dominio: d })}
-                    onClick={() => put({ dominios: s.dominios.filter((x) => x !== d) })}
-                  >
-                    <Icon nome="x" tamanho={11} />
-                  </button>
-                </span>
-              ))}
-              <input
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    putDomain()
-                  }
-                }}
-                onBlur={putDomain}
-                placeholder={t('settings.sso.domains.placeholder')}
-                aria-label={t('settings.sso.domains.new')}
+        {locked && <p className="discreto pequeno">{t('settings.sso.locked')}</p>}
+        <fieldset className="sso-conexao" disabled={locked}>
+          <div className="lista-ajustes">
+            <Line titulo={t('settings.sso.protocol')} texto={t('settings.sso.protocol.hint')}>
+              <Choice<'oidc' | 'saml'>
+                rotulo={t('settings.sso.protocol')}
+                valor={s.protocolo}
+                muda={(v) => put({ protocolo: v })}
+                opcoes={[
+                  { valor: 'oidc', rotulo: 'OIDC', sub: t('settings.sso.protocol.oidcHint') },
+                  { valor: 'saml', rotulo: 'SAML 2.0', sub: t('settings.sso.protocol.samlHint') },
+                ]}
               />
-            </div>
-          </Line>
-        </div>
+            </Line>
+            {saml ? (
+              <>
+                <Line titulo={t('settings.sso.saml.entry.title')} texto={t('settings.sso.saml.entry.hint')}>
+                  <input
+                    value={s.saml.entrada}
+                    onChange={(e) => put({ saml: { ...s.saml, entrada: e.target.value.trim() } })}
+                    placeholder={t('settings.sso.saml.entry.placeholder')}
+                    aria-label={t('settings.sso.saml.entry.label')}
+                  />
+                </Line>
+                <Line titulo={t('settings.sso.saml.issuer.title')} texto={t('settings.sso.saml.issuer.hint')}>
+                  <input
+                    value={s.saml.emissor}
+                    onChange={(e) => put({ saml: { ...s.saml, emissor: e.target.value.trim() } })}
+                    placeholder={t('settings.example.samlIssuer')}
+                    aria-label={t('settings.sso.saml.issuer.label')}
+                  />
+                </Line>
+                <Line titulo={t('settings.sso.saml.cert.title')} texto={t('settings.sso.saml.cert.hint')}>
+                  <textarea
+                    className="sso-certificado"
+                    rows={4}
+                    value={s.saml.certificado}
+                    onChange={(e) => put({ saml: { ...s.saml, certificado: e.target.value.trim() } })}
+                    placeholder={t('settings.example.pem')}
+                    aria-label={t('settings.sso.saml.cert.title')}
+                  />
+                </Line>
+                {base && (
+                  <Line
+                    titulo={t('settings.sso.saml.register.title')}
+                    texto={t('settings.sso.saml.register.hint')}
+                  >
+                    <dl className="sso-urls">
+                      <dt>{t('settings.sso.saml.entity')}</dt>
+                      <dd>
+                        <code className="sso-url">{`${base}/saml/metadata`}</code>
+                      </dd>
+                      <dt>{t('settings.sso.saml.acs')}</dt>
+                      <dd>
+                        <code className="sso-url">{`${base}/saml/acs`}</code>
+                      </dd>
+                    </dl>
+                  </Line>
+                )}
+              </>
+            ) : (
+              <>
+                <Line titulo={t('settings.sso.oidc.issuer.title')} texto={t('settings.sso.oidc.issuer.hint')}>
+                  <div className="linha sso-campo">
+                    <input
+                      value={s.emissor}
+                      onChange={(e) => put({ emissor: e.target.value.trim() })}
+                      placeholder={t('settings.example.oidcIssuer')}
+                      aria-label={t('settings.sso.oidc.issuer.label')}
+                    />
+                    <Button pequeno tipo="secundario" disabled={!s.emissor} onClick={testa}>
+                      {t('settings.sso.test')}
+                    </Button>
+                  </div>
+                  {teste && (
+                    <p className={`pequeno ${teste.ok ? 'papel-texto-pronto' : 'erro-texto'}`}>
+                      <Icon nome={teste.ok ? 'ok' : 'aviso'} tamanho={12} /> {teste.texto}
+                    </p>
+                  )}
+                </Line>
+                <Line titulo={t('settings.sso.oidc.client.title')} texto={t('settings.sso.oidc.client.hint')}>
+                  <input
+                    value={s.clienteId}
+                    onChange={(e) => put({ clienteId: e.target.value.trim() })}
+                    aria-label={t('settings.sso.oidc.client.title')}
+                  />
+                </Line>
+                <Line
+                  titulo={t('settings.sso.oidc.secret.title')}
+                  texto={
+                    info?.segredoGuardado
+                      ? t('settings.sso.oidc.secret.stored')
+                      : t('settings.sso.oidc.secret.hint')
+                  }
+                >
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={secret}
+                    onChange={(e) => {
+                      setSaved(false)
+                      setSecret(e.target.value)
+                    }}
+                    placeholder={
+                      info?.segredoGuardado ? '••••••••' : t('settings.sso.oidc.secret.placeholder')
+                    }
+                    aria-label={t('settings.sso.oidc.secret.title')}
+                  />
+                </Line>
+                {info && (
+                  <Line
+                    titulo={t('settings.sso.oidc.return.title')}
+                    texto={t('settings.sso.oidc.return.hint')}
+                  >
+                    <code className="sso-url">{info.volta}</code>
+                  </Line>
+                )}
+              </>
+            )}
+            <Line
+              titulo={t('settings.sso.domains.company.title')}
+              texto={t('settings.sso.domains.company.hint')}
+            >
+              <div className="sso-dominios">
+                {s.dominios.map((d) => (
+                  <span key={d} className="pilula">
+                    @{d}
+                    <button
+                      type="button"
+                      className="botao-icone"
+                      aria-label={t('settings.sso.domains.remove', { dominio: d })}
+                      onClick={() => put({ dominios: s.dominios.filter((x) => x !== d) })}
+                    >
+                      <Icon nome="x" tamanho={11} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  value={domain}
+                  onChange={(e) => setDomain(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      putDomain()
+                    }
+                  }}
+                  onBlur={putDomain}
+                  placeholder={t('settings.sso.domains.placeholder')}
+                  aria-label={t('settings.sso.domains.new')}
+                />
+              </div>
+            </Line>
+          </div>
+        </fieldset>
       </section>
 
       <section className="grupo-ajustes">

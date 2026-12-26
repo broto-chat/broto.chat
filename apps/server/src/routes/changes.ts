@@ -28,6 +28,7 @@ export function changesRoutes({
   visao,
   doEscopo,
   exige,
+  requireChangeableRoutine,
 }: RouteContext) {
   const applyItems = (
     ws: Workspace,
@@ -143,6 +144,7 @@ export function changesRoutes({
     const handles = m.alvoTipo === 'agente' && db.agent(m.alvoId)?.responsavelId === c.get('pessoa').id
     if (!permissoes(c).has(needs) && !handles) exige(c, needs)
     if (m.antes && 'autonomia' in m.antes) exige(c, 'autonomia.gerenciar')
+    if (m.alvoTipo === 'rotina' && db.routine(m.alvoId)) requireChangeableRoutine(c, m.alvoId)
     try {
       confereDesfazer(db, ws, m, c.get('pessoa').id)
     } catch (error) {

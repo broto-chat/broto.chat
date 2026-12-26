@@ -15,6 +15,7 @@ what it does for all of them, so changing one needs a rule about whose it is.
 - Editing or deleting a memory, and editing, deleting, running, pausing or giving a new address to a
   routine, is for its author or for who looks after the agent (responsible for it, or allowed to edit
   agents or organize the team). This adds to the permissions each action already asks for.
+- Undoing a change that created a routine deletes it, so it follows the rule of deleting.
 - An item with no author counts as someone else's.
 - Creating stays as it was: who sees the agent, talks to it and has the permission.
 - Importing a team again only writes memories and routines of agents the person sees and can talk to,

@@ -59,7 +59,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           <small>
             {m.origem === 'agent'
               ? t('agent.memory.learned', { name: agente.nome })
-              : t('agent.memory.taught')}{' '}
+              : t(m.createdBy === me ? 'agent.memory.taught' : 'agent.memory.taughtInTeam')}{' '}
             · {when(m.criadoEm)}
           </small>
         </span>

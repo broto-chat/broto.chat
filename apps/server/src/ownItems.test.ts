@@ -211,3 +211,47 @@ test('importing again only touches what the person may change', async () => {
   expect(await load('cinco')).toMatchObject([{ acao: 'atualizar' }, { acao: 'atualizar' }])
   expect(state()).toEqual([['cinco'], ['cinco']])
 })
+
+test('undoing the creation of a routine follows the rule of deleting it', async () => {
+  const t = await team('undo')
+  const managed = () => {
+    const routine = database.createRoutine({
+      workspaceId: t.ws,
+      agenteId: t.agent.id,
+      nome: 'Fechamento',
+      quando: '0 9 * * *',
+      instrucao: 'Feche o caixa',
+      limitedTo: null,
+      proximaEm: null,
+    })
+    const change = database.registerChange({
+      workspaceId: t.ws,
+      alvoTipo: 'rotina',
+      alvoId: routine.id,
+      alvoNome: routine.nome,
+      acao: 'criar',
+      autorTipo: 'agent',
+      autorId: t.agent.id,
+      emNomeDe: t.biaId,
+      execucaoId: null,
+      propostaId: null,
+      motivo: '',
+      antes: null,
+      depois: {},
+    })
+    return { routine, undo: `${t.base}/changes/${change.id}/undo` }
+  }
+  const first = managed()
+  expect((await t.bia('POST', first.undo)).status).toBe(403)
+  expect(database.routine(first.routine.id)).toBeTruthy()
+  expect((await t.ana('POST', first.undo)).status).toBe(200)
+  expect(database.routine(first.routine.id)).toBeNull()
+
+  const second = managed()
+  database.sql.exec('UPDATE routines SET created_by = ? WHERE id = ?', [t.biaId, second.routine.id])
+  database.updateAgent(t.agent.id, { quemFala: { todos: false, pessoas: [], cargos: [] } })
+  expect((await t.bia('POST', second.undo)).status).toBe(403)
+  expect(database.routine(second.routine.id)).toBeTruthy()
+  database.updateAgent(t.agent.id, { quemFala: { todos: true, pessoas: [], cargos: [] } })
+  expect((await t.bia('POST', second.undo)).status).toBe(200)
+})

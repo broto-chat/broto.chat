@@ -163,6 +163,7 @@ function changePart(m: ManagementChange, reason: string, t: TCore): Part {
     depois: m.acao === 'criar' ? target : m.acao === 'apagar' ? '—' : line(m.depois),
     motivo: reason,
     mudancaId: m.id,
+    ...(m.alvoTipo === 'rotina' ? { rotinaId: m.alvoId } : {}),
     acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
   }
 }

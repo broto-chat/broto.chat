@@ -196,6 +196,10 @@ const NOTES: Record<string, string[]> = {
     'An update no longer leaves the app unable to open: databases from version 0.2.38 or from development builds open again and keep their data.',
     'New look across the app: one sidebar with names, and redesigned Home, Inbox, conversations, Work, Library, Team and Settings.',
     "The agent's computer opens in full screen, showing what it is doing.",
+    'Settings show processor, memory and disk of each machine, who is working on it and the health of the server.',
+    'Each AI account shows how much of its 5-hour and weekly limits is used, and when they renew.',
+    'Agents read the text of attached PDF, Word, Excel and PowerPoint files.',
+    'Work, Routines lists what stopped, for whoever manages the team to turn back on or discard.',
     'With Claude Code, a message that starts with two hyphens is no longer read as a setting.',
     'Routines triggered by a link or by GitHub now ask for your ok before commands, sending, deleting, money, writing to apps and opening addresses, even with an Autonomous agent. Whoever approves for the agent can mark the source as their own in the routine.',
     'With an official OpenAI account, the models are now gpt-6.2-sol, gpt-6.1-terra and gpt-6-luna. An agent saved with gpt-5 or gpt-5-mini gets an error saying which one to pick.',
@@ -203,6 +207,9 @@ const NOTES: Record<string, string[]> = {
     "The AI login and AI keys set up on the server now work only for the server owner's teams. Other teams need to connect their own AI account or save their own key.",
     "If you saved only an AI or voice address in the vault, or picked another voice service in the voice settings, save a key for it too: the keys set up on the server now work only with the server's own addresses.",
     'For an agent with management access, only people who can change the team settings can now change its skills, memories and routines, or ask it to remember something or come back later.',
+    'On a Mac, commands that agents run in the desktop app can write only to the agent folders and the shared folder.',
+    'A vault key is filled in only on the site saved with it. A key with no site works only in the terminal: add the site in the vault if an agent uses it on a page.',
+    'An invitation can be accepted only by the account with the invited email.',
   ],
 }
 

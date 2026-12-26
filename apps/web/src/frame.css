@@ -1950,9 +1950,6 @@ button.painel-linha {
   background: #ff5f5f;
   animation: pulso-vivo 1.6s ease-in-out infinite;
 }
-.maquina-linha {
-  align-items: flex-start;
-}
 .maquina-icone {
   flex: none;
   width: 36px;
@@ -1964,10 +1961,70 @@ button.painel-linha {
   background: var(--elevada);
   color: var(--texto-suave);
 }
-.maquina-agentes {
+.maquina-cartao {
   display: flex;
-  gap: 2px;
-  margin-top: 4px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--raio-cartao);
+  background: var(--superficie);
+}
+.maquina-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.maquina-topo > .item-textos {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.maquina-topo h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.maquina-topo > .botao-icone {
+  margin-left: auto;
+}
+.maquina-topo .item-sub {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.maquina-agentes {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-fraco);
+  font-size: 12px;
+}
+.maquina-rostos {
+  display: flex;
+}
+.maquina-rostos > * + * {
+  margin-left: -5px;
+}
+.maquina-em-uso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--acento) 16%, transparent);
+}
+.maquina-em-uso > .item-textos {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.maquina-em-uso strong {
+  font-size: 13px;
+  font-weight: 600;
 }
 .tipos-maquina {
   display: grid;
@@ -3086,23 +3143,6 @@ button.painel-linha {
     filter: blur(2px);
   }
 }
-.notas-versao {
-  margin: 4px 0 8px;
-  padding: 0 18px;
-  font-size: 13px;
-}
-.notas-versao summary {
-  cursor: pointer;
-  color: var(--texto-suave);
-}
-.notas-versao ul {
-  margin: 8px 0;
-  padding-left: 18px;
-  color: var(--texto-suave);
-}
-.notas-versao li + li {
-  margin-top: 4px;
-}
 .aviso-faixa {
   display: flex;
   align-items: center;
@@ -3475,7 +3515,6 @@ img.avatar-pessoa.foto {
 .historico-rotina li:last-child {
   border-bottom: 0;
 }
-.maquina-linha,
 .linha-cofre {
   flex-wrap: wrap;
 }
@@ -3490,22 +3529,32 @@ img.avatar-pessoa.foto {
   border-top: 1px dashed var(--linha);
 }
 .medidores {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px 20px;
 }
 .medidor {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 120px;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.medidor .barra-uso {
-  margin: 0;
+.medidor-rotulo {
+  color: var(--texto-fraco);
 }
 .medidor-texto {
-  text-align: right;
+  color: var(--texto-suave);
+}
+.medidor .barra-uso {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+}
+.medidor .barra-uso:not(.quase) span {
+  background: var(--texto-suave);
 }
 .linha-cofre-abre {
   flex: 1;
@@ -4174,19 +4223,6 @@ details[open]::details-content {
   display: block;
   font-family: var(--fonte-mono, monospace);
   overflow-wrap: anywhere;
-}
-.sso-urls {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  text-align: right;
-}
-.sso-urls dt {
-  font-size: 12px;
-  color: var(--texto-suave);
-}
-.sso-urls dd {
-  margin: 0 0 6px;
 }
 .tarefa-plano > .linha {
   flex-wrap: wrap;
@@ -5132,17 +5168,30 @@ details[open]::details-content {
   border: 0;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 10px;
   min-height: 28px;
   margin-bottom: 6px;
   font-size: 12px;
 }
 .escopo-grupo {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+}
+.escopo-grupo .escopo-rotulo,
+.escopo-chip {
+  flex: none;
+  white-space: nowrap;
+}
+.escopo-grupo:first-child .escopo-chip:first-of-type {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+.escopo-grupo:not(:first-child),
+.escopo-fileira .escopo-abrir {
+  flex: none;
 }
 .escopo-rotulo {
   color: var(--texto-fraco);

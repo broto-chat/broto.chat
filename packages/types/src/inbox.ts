@@ -377,6 +377,7 @@ export interface HealthLine {
   titulo: string
   detalhe: string
   estado: HealthState
+  uso?: number
   acao: { id: 'copiar' | 'atualizar' | 'https' | 'liberar-disco' | 'ver-maquina'; rotulo: string } | null
 }
 

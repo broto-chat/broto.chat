@@ -30,6 +30,9 @@ function prepare(
     naTelaCortada?: boolean
     naTelaIlegivel?: boolean
     readFailsAfterTyping?: boolean
+    feito?: string
+    links?: readonly { texto: string; href: string }[]
+    rotulo?: string
   } = {
     url: 'https://homolog.x',
   },
@@ -67,14 +70,17 @@ function prepare(
         throw new Error('page took too long')
       if (o.tipo === 'pagina')
         return {
-          feito: 'Preenchi "Senha".',
+          feito: page.feito ?? 'Preenchi "Senha".',
           // uma página mal feita que mostra o que foi digitado não pode vazar o valor
           pagina: {
             url: page.url,
             titulo: 'Entrar',
             texto: page.texto ?? `Senha: ${PASSWORD}`,
-            links: [],
-            campos: page.valor ? [{ tipo: 'text', nome: 'senha', rotulo: 'Senha', valor: page.valor }] : [],
+            links: page.links ?? [],
+            campos:
+              page.valor || page.rotulo
+                ? [{ tipo: 'text', nome: 'senha', rotulo: page.rotulo ?? 'Senha', valor: page.valor }]
+                : [],
             ...(page.naTela ? { naTela: page.naTela } : {}),
             ...(page.naTelaCortada ? { naTelaCortada: true } : {}),
             ...(page.naTelaIlegivel ? { naTelaIlegivel: true } : {}),
@@ -436,6 +442,31 @@ describe('cofre_digitar', () => {
       await aprovaTudo()
       expect(ordens.some((o) => o.tipo === 'tela')).toBe(taken)
       expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret)
+    })
+
+  for (const [name, state] of [
+    ['a link label', { links: [{ texto: longSecret.slice(0, 80), href: 'https://homolog.x/a' }] }],
+    ['a field label after other text', { rotulo: `key: ${longSecret}`.slice(0, 80) }],
+    ['the action report', { feito: `Preenchi "${longSecret.slice(0, 80)}".` }],
+  ] as const)
+    test(`long value in ${name}`, async () => {
+      const { pede, vistos, aprovaTudo } = prepare(
+        [
+          {
+            id: 'c1',
+            nome: 'cofre_digitar',
+            argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+          },
+          { id: 'c2', nome: 'browser_click', argumentos: { alvo: 'Entrar' } },
+        ],
+        'read',
+        { url: 'https://homolog.x', texto: 'ok', naTela: ['ok'], ...state },
+        undefined,
+        longSecret,
+      )
+      pede('entre no homolog')
+      await aprovaTudo()
+      expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret.slice(0, 40))
     })
 
   for (const [name, state] of [

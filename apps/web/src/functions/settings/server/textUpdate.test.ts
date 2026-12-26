@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { UpdateState } from '@broto/types'
-import { percentOf, rangeOf, shortNotes, situation } from './textUpdate'
+import { changeItems, percentOf, rangeOf, shortNotes, situation } from './textUpdate'
 
 const base: UpdateState = {
   modo: 'vps',
@@ -68,6 +68,14 @@ describe('status', () => {
     ])
     expect(shortNotes('Full Changelog: x\nok')).toEqual(['ok'])
   })
+})
+
+test('the changes are the items, not the headings or the changelog link', () => {
+  expect(changeItems('## Highlights\n\n- Version banner\n* Button\n\n**Full Changelog**: x')).toEqual([
+    'Version banner',
+    'Button',
+  ])
+  expect(changeItems('Only prose')).toEqual([])
 })
 
 test('the download percentage only appears when the size is known', () => {

@@ -7,8 +7,10 @@ import {
   type ExecResponse,
   fileSummary,
   type Id,
+  labelValueMask,
   type Notice,
   type Order,
+  PAGE_LABEL_CHARS,
   type PageResponse,
   type Part,
   type Risk,
@@ -581,19 +583,21 @@ function hidePage(agentId: Id, r: PageResponse): PageResponse {
   e.vistoNaPagina = seen
   e.leituraCortada = naTelaCortada
   e.quadroIlegivel = naTelaIlegivel
+  const cut = labelValueMask([...e.valores], PAGE_LABEL_CHARS)
+  const label = (t: string) => es(cut(t))
   return {
     ...r,
-    feito: es(r.feito ?? ''),
+    feito: es((r.feito ?? '').replace(/"(.*)"/s, (_, quoted: string) => `"${cut(quoted)}"`)),
     pagina: {
       ...p,
       url: es(p.url),
       titulo: es(p.titulo),
       texto: es(p.texto),
-      links: p.links.map((l) => ({ texto: es(l.texto), href: es(l.href) })),
+      links: p.links.map((l) => ({ texto: label(l.texto), href: es(l.href) })),
       campos: p.campos.map((c) => ({
         ...c,
         nome: es(c.nome),
-        rotulo: es(c.rotulo),
+        rotulo: label(c.rotulo),
         ...(c.valor === undefined ? {} : { valor: es(c.valor) }),
       })),
     },

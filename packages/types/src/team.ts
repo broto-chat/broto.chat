@@ -108,6 +108,20 @@ export interface PermissionContext {
   cargosTime: TeamRole[]
 }
 
+export const mayGiveBaseRole = (giver: Role | null, role: Role): boolean =>
+  role === 'member' || giver === 'owner' || (role === 'admin' && giver === 'admin')
+
+type GroupMapping = { grupo: string; cargoTimeId: Id | null; setorId: Id | null }
+
+export function newGroupAssignments(before: GroupMapping[], after: GroupMapping[]) {
+  const added = (key: 'cargoTimeId' | 'setorId') =>
+    after.flatMap((g) => {
+      const id = g[key]
+      return id && !before.some((b) => b.grupo === g.grupo && b[key] === id) ? [id] : []
+    })
+  return { roles: added('cargoTimeId'), departments: added('setorId') }
+}
+
 export function permissionsOf(c: PermissionContext): Set<Permission> {
   if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(ALL_PERMISSIONS)
   const s = new Set<Permission>(c.todos)
@@ -203,6 +217,13 @@ export function requestDestination(
 
 export const manageAgent = (personId: Id, a: Pick<Agent, 'responsavelId'>, permissions: Set<Permission>) =>
   a.responsavelId === personId || permissions.has('agentes.editar') || permissions.has('equipe.organizar')
+
+export const maintainsItem = (
+  personId: Id,
+  item: { createdBy?: Id },
+  a: Pick<Agent, 'responsavelId'>,
+  permissions: Set<Permission>,
+) => item.createdBy === personId || manageAgent(personId, a, permissions)
 
 export function createCycle(agentId: Id, replyA: Id | null, agents: Pick<Agent, 'id' | 'respondeA'>[]) {
   let current = replyA

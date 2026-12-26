@@ -113,6 +113,14 @@ export const apiWork = {
       base,
       modelo: model,
     }).then((r) => r.capacidade),
+  demoStatus: (ws: string) =>
+    pede<{ pending: import('@broto/types').DemoPending | null }>('GET', w(ws, '/ai-accounts/demo')),
+  demoModel: (ws: string, id: string, model?: string) =>
+    pede<import('@broto/types').LeaveDemoResult>(
+      'POST',
+      w(ws, `/ai-accounts/${id}/use`),
+      model ? { modelo: model } : {},
+    ),
   contasIa: (ws: string) => pede<AiAccount[]>('GET', w(ws, '/ai-accounts')),
   usoContasIa: (ws: string) =>
     pede<import('@broto/types').AiAccountUsage[]>('GET', w(ws, '/ai-accounts/usage')),

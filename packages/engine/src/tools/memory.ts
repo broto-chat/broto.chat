@@ -1,7 +1,7 @@
-import { sameMemory } from '@broto/types'
+import { maintainsItem, sameMemory } from '@broto/types'
 import { searchTerms, thatMemoriesMatch } from '../combinaThatMemory'
 import { folderAttachments } from '../folderAttachments'
-import { mayTeach } from '../management/check'
+import { mayTeach, personPermissions } from '../management/check'
 import { type Context, filesOf, obj, str, type Tool, text } from './common'
 import { inNameOf, wsOf } from './commonManagement'
 
@@ -39,6 +39,12 @@ export const memoryTools: Tool[] = [
       if (!teaches(ctx, ctx.agente.id)) throw new Error(NEEDS_SETTINGS)
       const already = ctx.db.memories(ctx.agente.id).find((m) => sameMemory(m.texto, t))
       if (already) {
+        const personId = inNameOf(ctx)
+        const own =
+          !!personId &&
+          maintainsItem(personId, already, ctx.agente, personPermissions(ctx.db, wsOf(ctx), personId))
+        if (!own)
+          return 'Already saved. Only whoever created it or looks after this agent can change that memory.'
         if (t.length > already.texto.length) {
           const m = ctx.db.updateMemory(already.id, { texto: t })
           if (m) ctx.avisa({ tipo: 'memoria', memoria: m })
@@ -53,7 +59,12 @@ export const memoryTools: Tool[] = [
         origem: 'agent',
       })
       ctx.avisa({ tipo: 'memoria', memoria: m })
-      ctx.partes.push({ tipo: 'memory', memoriaId: m.id, texto: m.texto })
+      ctx.partes.push({
+        tipo: 'memory',
+        memoriaId: m.id,
+        texto: m.texto,
+        ...(m.createdBy ? { createdBy: m.createdBy } : {}),
+      })
       return 'Saved.'
     },
   },

@@ -1,4 +1,4 @@
-import type { Approval, Delivery, Id, Notice, Run } from '@broto/types'
+import type { Approval, Delivery, Id, ManagementChange, Notice, Run } from '@broto/types'
 
 export interface NoticeView {
   pessoaId: Id
@@ -7,6 +7,19 @@ export interface NoticeView {
   setores: ReadonlySet<Id>
   auditoria: boolean
   decide: (agentId: Id) => boolean
+  routineAgent: (routineId: Id) => Id | null
+}
+
+export function visibleChange(
+  m: ManagementChange,
+  v: Pick<NoticeView, 'pessoaId' | 'auditoria' | 've' | 'routineAgent'>,
+): boolean {
+  if (v.auditoria) return true
+  if (m.alvoTipo === 'agente') return v.ve(m.alvoId)
+  if (m.alvoTipo === 'pessoa') return m.alvoId === v.pessoaId
+  if (m.alvoTipo !== 'rotina') return false
+  const agent = v.routineAgent(m.alvoId)
+  return agent ? v.ve(agent) : m.emNomeDe === v.pessoaId
 }
 
 type DeletedConversation = null
@@ -158,15 +171,8 @@ export function visibleNotice(
       return or(v.tudo || v.setores.has(a.setor.id))
     case 'proposta':
       return or(v.ve(a.proposta.agenteId))
-    case 'mudanca': {
-      const m = a.mudanca
-      return or(
-        v.auditoria ||
-          (m.alvoTipo === 'agente' && v.ve(m.alvoId)) ||
-          m.alvoTipo === 'rotina' ||
-          (m.alvoTipo === 'pessoa' && m.alvoId === v.pessoaId),
-      )
-    }
+    case 'mudanca':
+      return or(visibleChange(a.mudanca, v))
     case 'cofre':
     case 'conexao':
     case 'maquina':

@@ -16,6 +16,8 @@ export const errors: Record<string, string> = {
     'Seu cargo não deixa {action}. Peça a quem cuida do time.',
   'Only whoever manages {agent} (or can edit any agent) can change this.':
     'Só quem cuida de {agent} (ou pode editar qualquer agente) muda isso.',
+  'Only whoever created this or looks after {agent} can change it.':
+    'Só quem criou ou quem cuida de {agent} muda isso.',
   'You cannot {action} in #{channel}.': 'Você não pode {action} em #{channel}.',
   'You are not among the people who can talk to {agent}. Ask whoever manages it.':
     'Você não está entre quem pode falar com {agent}. Peça a quem cuida dele.',
@@ -189,9 +191,20 @@ export const errors: Record<string, string> = {
   "Only an owner can change people's roles.": 'Só quem é dono muda o papel das pessoas.',
   'The team needs at least one owner.': 'O time precisa de pelo menos um dono.',
   'Only an owner can remove another owner.': 'Só um dono tira outro dono.',
+  'Only an owner or an admin can invite an admin.': 'Só um dono ou um admin convida um admin.',
+  'The company login provider changed. Sign in with your password, or create one with “Forgot my password”, and connect the company login again.':
+    'O provedor do login da empresa mudou. Entre com sua senha, ou crie uma em “Esqueci a senha”, e conecte o login da empresa de novo.',
+  'Only an owner or an admin can change the company login connection.':
+    'Só um dono ou um admin muda a conexão do login da empresa.',
+  'Only an owner or an admin can make admin the default role.':
+    'Só um dono ou um admin define admin como papel padrão.',
   'The team needs at least one owner. Transfer ownership before leaving.':
     'O time precisa de pelo menos um dono. Passe a posse antes de sair.',
   'SSO is not turned on.': 'SSO não está ligado.',
+  'The provider refused the sign-in.': 'O provedor recusou o login.',
+  'The sign-in was canceled.': 'A entrada foi cancelada.',
+  'Could not sign in: the provider’s answer was not accepted.':
+    'Não deu para entrar: a resposta do provedor não foi aceita.',
   'Could not reach the provider: {reason}': 'Não deu para falar com o provedor: {reason}',
   "That domain is not in this workspace's SSO.": 'Esse domínio não está no SSO deste workspace.',
   'Could not find the TXT record {record} with {value}. DNS can take a few minutes.':

@@ -68,6 +68,7 @@ export const work = {
   'work.routines.stopped.noResume': "This can't be turned back on. Ask the agent again if you still need it.",
   'work.routines.stopped.timePassed': 'Its time has passed.',
   'work.routines.stopped.failed': "Couldn't turn it back on. Try again.",
+  'work.routines.stopped.notYours': 'Only who created it or looks after {agent} can change it.',
   'work.routines.stopped.cannotSpeak': "You can't talk to {agent}. Ask someone who can.",
   'work.routines.stopped.dismiss': 'Dismiss',
   'work.routines.privateRepo': '{reason} for this routine to run.',

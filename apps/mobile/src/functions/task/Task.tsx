@@ -21,6 +21,7 @@ import { SIDE, SPACE } from '@/primitives/rhythm'
 import { TextBlock } from '@/primitives/TextBlock'
 import { useColors, useGrouped } from '@/primitives/theme'
 import { when } from '@/primitives/when'
+import { sendComment } from './comment'
 
 export default function TaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -57,8 +58,7 @@ export default function TaskScreen() {
     const text = comentario.trim()
     const c = client()
     if (!text || !c) return
-    setComment('')
-    void does((ws) => c.comentaTarefa(ws, t.id, text))
+    void does((ws) => sendComment(text, setComment, (body) => c.comentaTarefa(ws, t.id, body)))
   }
   const review = t.estado === 'review'
 

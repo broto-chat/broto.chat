@@ -5,10 +5,10 @@ import { useSendToApp, useWindowActions } from '../../hooks/bridge'
 import { useNotices } from '../../hooks/notices'
 import { useAfter } from '../../hooks/teamPackage'
 import { usageMicrophoneOpenMicrophone, useOpenMicrophone } from '../../primitives/microphoneInUse'
-import { noticesNotify } from '../../primitives/Notices'
 import {
   finishMeeting,
   type MeetingRecording,
+  notifyRecordFailure,
   nowTitle,
   startMeeting,
   useMeetingRecording,
@@ -86,7 +86,7 @@ export function useAppMeeting() {
               const r = await startMeeting(ws, o?.titulo || nowTitle(), o?.eventoId)
               go(`/w/${ws}/reunioes/${r.id}`)
             } catch (e) {
-              noticesNotify((e as Error).message, { erro: true })
+              notifyRecordFailure(e)
             }
           },
           terminar: () => finishMeeting(),

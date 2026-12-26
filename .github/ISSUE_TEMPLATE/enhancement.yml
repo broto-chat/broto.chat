@@ -1,6 +1,6 @@
 name: Improvement
 description: An idea for the product, the experience or development
-labels: [melhoria]
+labels: [enhancement]
 body:
   - type: textarea
     id: problema

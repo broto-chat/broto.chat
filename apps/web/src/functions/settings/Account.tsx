@@ -20,6 +20,7 @@ import {
 } from '../../primitives/ProfileIcon'
 import { savedTheme, saveTheme, type Theme } from '../../primitives/theme'
 import { BrowserNotices } from './BrowserNotices'
+import { CompanyLogin } from './CompanyLogin'
 import { ROLES } from './PeopleSection'
 import { Password, Sessions, TwoFactors } from './SecuritySection'
 import { SettingsTop } from './SettingsTop'
@@ -277,6 +278,7 @@ export function AccountSection() {
           )}
         </div>
       </section>
+      <CompanyLogin />
       <Password aoTrocar={() => setSessionVersion((v) => v + 1)}>
         <TwoFactors />
       </Password>

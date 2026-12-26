@@ -6,6 +6,7 @@ export const settingsAppsSub = {
   'settings.apps.onYourComputer': 'on your computer',
   'settings.apps.connectedOk': 'Account connected. Your agents already have its tools.',
   'settings.apps.signinFailed': "Sign-in didn't work: {erro}",
+  'settings.apps.signinFailedUnknown': "Sign-in didn't work.",
   'settings.apps.backWorking': '{nome} is working again.',
   'settings.apps.stillDown': "{nome} still isn't responding.",
   'settings.apps.setup.title': 'To set up',

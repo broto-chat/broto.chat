@@ -45,6 +45,8 @@ export const texts: Record<string, string> = {
     'O disco do servidor está quase cheio ({free} livres). Os agentes pararam para nada ser gravado pela metade, e nada que muda dados é aceito até liberar espaço. Com {restore} livres, tudo volta sozinho de onde parou.',
   'Sign-in expired. Go back to broto.chat and try to connect again.':
     'Entrada expirada. Volte ao broto.chat e tente conectar de novo.',
+  'To finish connecting, sign in to broto.chat in this browser with the account that started it, then reload this page.':
+    'Para terminar de conectar, entre no broto.chat neste navegador com a conta que começou e recarregue esta página.',
   'connect the team GitHub to see this project deliveries':
     'ligue o GitHub do time para ver as entregas deste projeto',
   "Only this server's owner can connect GitHub.": 'Só quem é dono do servidor conecta o GitHub.',

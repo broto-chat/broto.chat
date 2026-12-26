@@ -12,23 +12,51 @@ export type AccountErrorCode =
   | 'pedido_grande_demais'
   | 'contexto_estourado'
 
+type RawText = (mask: (text: string) => string) => string
+
+const PROVIDER_DETAIL_LIMIT = 300
+const PROVIDER_HEAD_LIMIT = 2000
+
+export class ProviderError extends Error {
+  readonly #origin: string
+  readonly #body: string
+
+  constructor(origin: string, body: string, mask: (text: string) => string = (text) => text) {
+    super(`${origin}: ${redact(mask(body)).slice(0, PROVIDER_DETAIL_LIMIT)}`)
+    this.#origin = origin
+    this.#body = body
+  }
+
+  masked(mask: (text: string) => string): ProviderError {
+    return new ProviderError(this.#origin, this.#body, mask)
+  }
+}
+
 export class AccountError extends Error {
   readonly codigo: AccountErrorCode
   readonly provedor: string
   readonly voltaEm?: number
   readonly bruto!: string
+  private readonly compose!: RawText
 
-  constructor(code: AccountErrorCode, provider: string, raw: string, rollbackIn?: number) {
+  constructor(code: AccountErrorCode, provider: string, raw: string | RawText, rollbackIn?: number) {
     super(errorMessage(code, provider, rollbackIn))
     this.name = 'ErroDeConta'
     this.codigo = code
     this.provedor = provider
     if (rollbackIn !== undefined) this.voltaEm = rollbackIn
-    Object.defineProperty(this, 'bruto', { value: raw, enumerable: false })
+    const compose: RawText = typeof raw === 'string' ? (mask) => mask(raw) : raw
+    Object.defineProperty(this, 'compose', { value: compose, enumerable: false })
+    Object.defineProperty(this, 'bruto', { value: compose((text) => text), enumerable: false })
   }
 
   masked(mask: (text: string) => string): AccountError {
-    return new AccountError(this.codigo, this.provedor, mask(this.bruto), this.voltaEm)
+    const text = this.compose(mask)
+    return new AccountError(this.codigo, this.provedor, () => text, this.voltaEm)
+  }
+
+  returningAt(rollbackIn: number | undefined): AccountError {
+    return new AccountError(this.codigo, this.provedor, this.compose, rollbackIn)
   }
 }
 
@@ -184,7 +212,12 @@ function cliOutputUsefulText(output: string, error: string): { texto: string; st
   return { texto: parts.join('\n'), ...(status !== undefined ? { status } : {}) }
 }
 
-export function classifyText(provider: string, text: string, status?: number, raw = text): AccountError {
+export function classifyText(
+  provider: string,
+  text: string,
+  status?: number,
+  raw: string | RawText = text,
+): AccountError {
   const rollback = rollbackOf(text)
   let code: AccountErrorCode = 'falha_do_provedor'
   if (LARGE_DEMAIS.test(text)) code = 'pedido_grande_demais'
@@ -207,12 +240,18 @@ export function classifyCliOutput(
     provider,
     texto,
     status,
-    `${provider} exited with ${code}: ${texto.trim().slice(0, 1000)}\n${output.slice(0, 2000)} ${error.slice(0, 2000)}`,
+    (mask) =>
+      `${provider} exited with ${code}: ${mask(texto).trim().slice(0, 1000)}\n${mask(output).slice(0, 2000)} ${mask(error).slice(0, 2000)}`,
   )
 }
 
 export function classifyHttp(provider: string, status: number, body: string): AccountError | null {
-  const e = classifyText(provider, body, status, `${provider} respondeu ${status}: ${body.slice(0, 2000)}`)
+  const e = classifyText(
+    provider,
+    body.slice(0, PROVIDER_HEAD_LIMIT),
+    status,
+    (mask) => `${provider} respondeu ${status}: ${mask(body).slice(0, PROVIDER_HEAD_LIMIT)}`,
+  )
   return e.codigo === 'falha_do_provedor' || e.codigo === 'limite_esgotado' ? null : e
 }
 

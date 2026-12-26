@@ -255,6 +255,13 @@ test('an address made by who left stops working, whoever the routine runs as', a
 
 test('who makes a new address without managing the team becomes who the routine runs as', async () => {
   const t = await team('narrow')
+  const role = database.createTeamRole(t.ws, {
+    nome: 'Editor',
+    cor: 'verde',
+    descricao: '',
+    permissoes: ['agentes.editar'],
+  })
+  database.changeMemberRoles(t.ws, t.biaId, [role.id])
   database.updateRoutine(t.kept.id, { trustedSource: true })
   const theirs = (await t.bia('POST', `${t.base}/${t.kept.id}/new-url`)).dados
   expect(database.routine(t.kept.id)?.limitedTo).toBe(t.biaId)

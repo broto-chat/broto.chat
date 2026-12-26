@@ -73,12 +73,17 @@ export interface EngineMachines {
   wait(machineId: Id, signal?: AbortSignal): Promise<void>
 }
 
+const LOG_FIELD_LIMIT = 8000
+
 function withoutVaultValues(log: EngineLog): EngineLog {
   const clean = (fields?: Record<string, unknown>) => {
     const agent = fields?.agente
     if (!fields || typeof agent !== 'string') return fields
     return Object.fromEntries(
-      Object.entries(fields).map(([k, v]) => [k, typeof v === 'string' ? hideSecrets(agent, v) : v]),
+      Object.entries(fields).map(([k, v]) => [
+        k,
+        typeof v === 'string' ? hideSecrets(agent, v).slice(0, LOG_FIELD_LIMIT) : v,
+      ]),
     )
   }
   return {

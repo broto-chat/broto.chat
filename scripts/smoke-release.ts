@@ -31,6 +31,13 @@ const check = (ok: boolean, msg: string) => {
   if (!ok) failures.push(msg)
 }
 
+const reader = Bun.spawnSync([binary, 'ler-documento', 'a.zip'], {
+  stdin: Buffer.from('x'),
+  env: {},
+  timeout: 30_000,
+})
+check(reader.stdout.toString().startsWith('Cannot read a.zip'), 'the binary runs the document reader')
+
 try {
   let health: Record<string, unknown> | null = null
   for (let i = 0; i < 60 && !health; i++) {

@@ -175,7 +175,7 @@ export function claudeCode(
       if (code !== 0) {
         const failure = classifyCliOutput('Claude Code', code, result, error)
         if (failure.codigo !== 'limite_esgotado' || failure.voltaEm || !blockedUntil) throw failure
-        throw new AccountError(failure.codigo, failure.provedor, failure.bruto, blockedUntil)
+        throw failure.returningAt(blockedUntil)
       }
       try {
         const d = JSON.parse(result) as {

@@ -176,6 +176,13 @@ export const meetings: Record<keyof typeof en, string> = {
     'Ainda há trechos guardados neste aparelho. A reunião fica aberta: termine de novo quando o servidor voltar, para as notas saírem completas.',
   'meetings.record.alreadyRecording': 'Já tem uma reunião gravando. Termine aquela antes.',
   'meetings.record.noBrowserAudio': 'Este navegador não grava áudio.',
+  'meetings.record.slow': 'O servidor demorou a responder. Nada foi gravado.',
+  'meetings.stalled.title': 'A gravação não começou',
+  'meetings.stalled.retry': 'Tentar de novo',
+  'meetings.microphoneWait.title': 'Esperando o microfone',
+  'meetings.microphoneWait.text':
+    'Responda ao pedido de permissão. Se ele não aparecer, libere o microfone nos ajustes.',
+  'meetings.microphoneWait.cancel': 'Cancelar',
   'meetings.record.noAccess': 'Sem acesso ao microfone nem ao som da chamada. Libere nas permissões.',
   'meetings.fixName.fromExample': 'Lodi',
   'meetings.fixName.toExample': 'Rodi',

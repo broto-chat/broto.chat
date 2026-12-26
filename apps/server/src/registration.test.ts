@@ -65,7 +65,7 @@ describe('closed signup (public address)', () => {
       { email: 'amigo@exemplo.com', cargo: 'membro' },
       cookie,
     )
-    const token = ((await cv.json()) as { link: string }).link.split('/convite/')[1]
+    const token = ((await cv.json()) as { link: string }).link.split('/invite/')[1]
     expect((await s.cadastra('amigo@exemplo.com', token)).status).toBe(201)
   })
 })

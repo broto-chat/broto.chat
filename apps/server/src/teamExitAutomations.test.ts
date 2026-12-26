@@ -62,7 +62,7 @@ async function team(tag: string) {
       nome: 'Bia',
       email: `bia@${tag}.com`,
       senha: '12345678',
-      convite: invite.dados.link.split('/convite/')[1],
+      convite: invite.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
   const agentOf = (responsibleId: string) =>
@@ -209,7 +209,7 @@ test('who manages turns a stopped routine back on, under their own name and with
     nome: 'Caio',
     email: 'caio@resume.com',
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
   database.updateRoutine(t.onHers.id, { trustedSource: true })
@@ -331,7 +331,7 @@ test('a member sees only their own stopped watches and cannot act; discarding re
     nome: 'Caio',
     email: 'caio@discard.com',
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   const base = `/api/w/${t.ws}/watchers`
   await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
@@ -409,7 +409,7 @@ test('a routine turned back on by who is not responsible writes in their own con
       nome: 'Caio',
       email: 'caio@other.com',
       senha: '12345678',
-      convite: invite.dados.link.split('/convite/')[1],
+      convite: invite.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
   const routine = (await caio('POST', t.base, { ...t.fields, agenteId: t.hers.id, gatilho: 'webhook' })).dados
@@ -429,7 +429,7 @@ test('the direct conversation of who left and came back is not taken over', asyn
   const t = await team('back')
   await t.ana('DELETE', `/api/w/${t.ws}/members/${t.biaId}`)
   const invite = await t.ana('POST', `/api/w/${t.ws}/invites`, { email: 'bia@back.com' })
-  const code = invite.dados.link.split('/convite/')[1]
+  const code = invite.dados.link.split('/invite/')[1]
   expect((await t.bia('POST', `/api/invite/${code}/accept`)).status).toBeLessThan(300)
   expect(database.members(t.ws).map((m) => m.id)).toContain(t.biaId)
 

@@ -105,7 +105,7 @@ const request = async (path: string, body: unknown, cookie = '', ip = '10.0.0.1'
   return { status: r.status, dados: (await r.json()) as Json, cookie: r.headers.get('set-cookie') ?? '' }
 }
 
-const tokenOf = (e: Email | undefined) => e?.texto.match(/redefinir-senha#t=([\w-]+)/)?.[1] ?? ''
+const tokenOf = (e: Email | undefined) => e?.texto.match(/reset-password#t=([\w-]+)/)?.[1] ?? ''
 
 describe('forgot password, for who only signed in through SSO (#710)', () => {
   test('SSO account (random password) creates a password through the link and gets in', async () => {
@@ -117,7 +117,7 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]?.para).toBe('sso@empresa.test')
     // o token vai depois do #: não chega ao servidor nem ao Referer
-    expect(sent[0]?.texto).toContain('http://broto.test/redefinir-senha#t=')
+    expect(sent[0]?.texto).toContain('http://broto.test/reset-password#t=')
     const token = tokenOf(sent[0])
     expect(token.length).toBeGreaterThanOrEqual(43)
 

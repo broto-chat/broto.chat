@@ -70,7 +70,7 @@ export function invitesRoutes({
       antes: null,
       depois: { email: cv.email, cargo: cv.cargo },
     })
-    const link = `${cfg.PUBLIC_URL}/convite/${cv.token}`
+    const link = `${cfg.PUBLIC_URL}/invite/${cv.token}`
     let sent = false
     if (enviador) {
       await enviador({

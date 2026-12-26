@@ -224,9 +224,9 @@ test('only the server owner gets the configuration; another workspace owner gets
 test('the screen of an error does not keep the invite token', async () => {
   const { app, encerra, erros } = await boot()
   const { cookie, ws } = await enter(app)
-  await countError(app, ws, cookie, { mensagem: 'x', onde: '/convite/tokencurto' })
+  await countError(app, ws, cookie, { mensagem: 'x', onde: '/invite/tokencurto' })
   encerra()
-  expect(erros.list(ws)[0]?.onde).toBe('/convite/[oculto]')
+  expect(erros.list(ws)[0]?.onde).toBe('/invite/[oculto]')
 })
 
 test('health lines in the report carry no personal folder', async () => {

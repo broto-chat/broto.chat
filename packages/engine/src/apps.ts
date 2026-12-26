@@ -189,7 +189,12 @@ class OAuthProvider implements OAuthClientProvider {
   }
 
   get redirectUrl() {
-    return `${this.o.publicUrl.replace(/\/$/, '')}/api/oauth/retorno`
+    const base = this.o.publicUrl.replace(/\/$/, '')
+    const client = this.dados.cliente
+    const registered = client && 'redirect_uris' in client ? client.redirect_uris : []
+    return registered.some((u) => String(u) === `${base}/api/oauth/retorno`)
+      ? `${base}/api/oauth/retorno`
+      : `${base}/api/oauth/callback`
   }
   get clientMetadata(): OAuthClientMetadata {
     return {

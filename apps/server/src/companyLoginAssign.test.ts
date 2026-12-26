@@ -73,7 +73,7 @@ describe('what company login settings may assign', () => {
   const member = async (name: string, permissoes: string[]) => {
     const email = `${name}@acme.com`
     const r = await owner.session('POST', `/api/w/${ws}/invites`, { email, cargo: 'member' })
-    const who = await signUp(name, email, (r.data.link as string).split('/convite/')[1])
+    const who = await signUp(name, email, (r.data.link as string).split('/invite/')[1])
     const id = await role(`role-${name}`, permissoes)
     await owner.session('PATCH', `/api/w/${ws}/members/${who.id}`, { cargos: [id] })
     return who

@@ -39,5 +39,5 @@ export class PairingTickets {
 
 export function pairingAddress(publicUrl: string, ticket: string): string {
   const base = publicUrl.replace(/\/+$/, '')
-  return `${base}/parear#bilhete=${encodeURIComponent(ticket)}`
+  return `${base}/pair#bilhete=${encodeURIComponent(ticket)}`
 }

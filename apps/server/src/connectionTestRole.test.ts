@@ -45,8 +45,7 @@ beforeAll(async () => {
   })
   ws = r.dados.workspaces[0].id
   const invite = await owner('POST', `/api/w/${ws}/invites`, { email: 'beto@testar.test' })
-  const token =
-    String(invite.dados.link ?? invite.dados.url ?? '').split('/convite/')[1] ?? invite.dados.token
+  const token = String(invite.dados.link ?? invite.dados.url ?? '').split('/invite/')[1] ?? invite.dados.token
   await member('POST', '/api/account/signup', {
     nome: 'Beto',
     email: 'beto@testar.test',

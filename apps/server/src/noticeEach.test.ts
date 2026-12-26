@@ -74,8 +74,8 @@ test('browser notices are told apart by ok request and by conversation', async (
   } as Notice)
   for (let i = 0; i < 100 && sent.length < 3; i++) await Bun.sleep(10)
   expect(sent.map((n) => [n.key, n.url]).sort()).toEqual([
-    ['aprovacoes:r1', '/w/w1/caixa?request=r1'],
-    ['aprovacoes:r2', '/w/w1/caixa?request=r2'],
+    ['aprovacoes:r1', '/w/w1/inbox?request=r1'],
+    ['aprovacoes:r2', '/w/w1/inbox?request=r2'],
     ['mencoes:c1', '/w/w1/c/c1'],
   ])
 })

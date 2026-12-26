@@ -65,7 +65,7 @@ describe('view scope', () => {
         nome: 'Caio',
         email: 'caio@acme.com',
         senha: '12345678',
-        convite: cv.dados.link.split('/convite/')[1],
+        convite: cv.dados.link.split('/invite/')[1],
       })
     ).dados.pessoa.id
     sales = (await owner('POST', `/api/w/${ws}/departments`, { nome: 'Vendas' })).dados.id
@@ -385,7 +385,7 @@ describe('SSO by SAML 2.0', () => {
         RelayState: relay,
       }).toString(),
     })
-    expect(enabled.headers.get('location')).toBe(`http://broto.test/w/${ws}/ajustes/conta?login=connected`)
+    expect(enabled.headers.get('location')).toBe(`http://broto.test/w/${ws}/settings/account?login=connected`)
     const a = await start()
     const v = await post(response(a.id, 'caio@acme.com'), a)
     expect(v.headers.get('location')).toBe(`http://broto.test/w/${ws}`)
@@ -403,27 +403,27 @@ describe('SSO by SAML 2.0', () => {
   test('a refusal from the provider shows our own message', async () => {
     const a = await start()
     const v = await post(refusal(a.id), a)
-    expect(v.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
+    expect(v.headers.get('location')).toBe('http://broto.test/sign-in?erro=failed')
     expect(shown(v)).toBe('Could not sign in: the provider’s answer was not accepted.')
   })
 
   test('a refused connection comes back to the account page', async () => {
     const v = await post(refusal('_unknown'), { relay: 'ligar:abc', cookie: '' })
-    expect(v.headers.get('location')).toBe(`http://broto.test/w/${ws}/ajustes/conta?login=failed`)
+    expect(v.headers.get('location')).toBe(`http://broto.test/w/${ws}/settings/account?login=failed`)
     expect(shown(v)).not.toContain('4821')
   })
 
   test('without a signature, from another domain or repeated, does not get in', async () => {
     const a = await start()
     const withoutSignature = await post(response(a.id, 'leo@acme.com', false), a)
-    expect(withoutSignature.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
+    expect(withoutSignature.headers.get('location')).toBe('http://broto.test/sign-in?erro=failed')
     const b = await start()
     const outside = await post(response(b.id, 'leo@outra.com'), b)
     expect(shown(outside)).toContain('is not from a domain')
     // um pedido que o broto não fez (ou que já foi usado) não serve
     const c = await start()
     const repetida = await post(response('_pedido_inventado', 'leo@acme.com'), c)
-    expect(repetida.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
+    expect(repetida.headers.get('location')).toBe('http://broto.test/sign-in?erro=failed')
   })
 
   test('valid response pushed to another browser does not get in (login CSRF, #708)', async () => {

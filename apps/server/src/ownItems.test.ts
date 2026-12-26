@@ -57,7 +57,7 @@ async function team(tag: string) {
       nome: 'Bia',
       email: `bia@${tag}.com`,
       senha: '12345678',
-      convite: invite.dados.link.split('/convite/')[1],
+      convite: invite.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
   const agent = database.createAgent(ws, {

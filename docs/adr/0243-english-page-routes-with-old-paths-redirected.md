@@ -40,6 +40,17 @@ the screens.
    after the web app understands both, in separate changes. The registered return addresses of ADR 0202
    point 5 keep their old API path as an alias.
 
+7. **Emitted addresses.** The server now writes the English paths in emails, push payloads, OAuth
+   and SSO returns, and notices: `/invite/:token`, `/reset-password`, `/pair`, `/w/:ws/inbox`,
+   `/w/:ws/library`, `/w/:ws/meetings`, `/w/:ws/settings/apps`, `/w/:ws/settings/account`. This
+   replaces point 5 of ADR 0202: the return addresses sent to Google, to the company login provider
+   and to the apps connected by OAuth are now `/api/calendar/google/callback`,
+   `/api/sso/:ws/callback` and `/api/oauth/callback`. The old paths still answer, so a flow that
+   started before the update ends normally. An app connected by OAuth keeps the address it was
+   registered with (`/api/oauth/retorno`) while its stored registration lists it. A Google client
+   or a company login provider that only lists the old address must add the new one before the next
+   sign-in; the Settings screens already show the new address.
+
 ## Consequences
 
 - A link or notification written by any older version still opens the right screen.

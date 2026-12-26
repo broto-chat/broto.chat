@@ -334,7 +334,7 @@ describe('routes', () => {
     await Bun.sleep(50)
     const notice = JSON.parse(String(requests[0]?.init.body))[0] as Record<string, unknown>
     // abre o cartão na Caixa e não carrega nenhuma ação de aprovar
-    expect(notice.data).toEqual({ url: `/w/${ws}/caixa` })
+    expect(notice.data).toEqual({ url: `/w/${ws}/inbox` })
     expect(notice.body).toBe('Tem algo esperando seu ok.')
     for (const key of ['categoryId', 'actions', 'buttons', 'aprovar'])
       expect(Object.keys(notice)).not.toContain(key)

@@ -48,7 +48,7 @@ function addPasswordRoutes<E extends Env>(o: PasswordOptions<E>) {
           t('Someone asked for a new password for the account {email}.', { email: p.email }),
           '',
           t('Create the password with this link. It is valid for 30 minutes and works only once:'),
-          `${o.publico}/redefinir-senha#t=${token}`,
+          `${o.publico}/reset-password#t=${token}`,
           '',
           t('Was this not you? Ignore this email. Your password stays the same.'),
         ].join('\n'),

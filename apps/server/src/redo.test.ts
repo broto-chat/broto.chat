@@ -55,7 +55,7 @@ beforeAll(async () => {
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
-      convite: invite.dados.link.split('/convite/')[1],
+      convite: invite.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
   agentId = database.agents(ws)[0]?.id ?? ''

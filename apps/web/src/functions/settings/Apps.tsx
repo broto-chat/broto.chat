@@ -371,7 +371,7 @@ export function ConnectApp({
                       {model?.precisaCliente && <p className="discreto pequeno">{model.precisaCliente}</p>}
                       <p className="discreto pequeno">
                         {t('settings.apps.client.return')}
-                        <code>{`${location.origin}/api/oauth/retorno`}</code>
+                        <code>{`${location.origin}/api/oauth/callback`}</code>
                       </p>
                       <div className="grade-2">
                         <Field rotulo={t('settings.apps.client.id')}>

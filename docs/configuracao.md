@@ -61,7 +61,7 @@ per variable, without repeating the value (which may be a password).
 | `PROVEDOR_RECUO_MS` | `1000` | Wait before the first retry, in ms; doubles on each one. |
 | `PROVEDOR_RECUO_MAX_MS` | `30000` | Ceiling of the wait between retries, in ms. |
 | `VOZ_URL`, `VOZ_API_KEY`, `VOZ_MODELO` | empty | Voice message transcription (ADR 0077), in OpenAI's `/audio/transcriptions` format. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth app (web application) for Meetings to follow each person's calendar, read-only. Authorized return address: `PUBLIC_URL` + `/api/agenda/google/volta`. Without them, the calendar does not show. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth app (web application) for Meetings to follow each person's calendar, read-only. Authorized return address: `PUBLIC_URL` + `/api/calendar/google/callback` (the old `/api/agenda/google/volta` still answers). Without them, the calendar does not show. |
 | `MEMORIA_EMBEDDINGS` | `desligado` | Similarity search in the agents' memory, with Ollama embeddings (ADR 0033). |
 | `MEMORIA_EMBEDDING_MODELO` | `nomic-embed-text` | Ollama embedding model for that search. |
 

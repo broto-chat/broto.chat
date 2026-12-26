@@ -70,7 +70,7 @@ const comeBack = async (query: string, language = 'en') => {
 describe('sign-in failure of an app', () => {
   test('the address carries only a fixed code and the text is ours', async () => {
     const back = await comeBack('error=server_error&error_description=call%200800')
-    expect(back.to).toBe(`/w/${ws}/ajustes/apps?erro=failed`)
+    expect(back.to).toBe(`/w/${ws}/settings/apps?erro=failed`)
     expect(back.reason).toBe('The provider refused the sign-in.')
     expect(back.stored).toBe('The provider refused the sign-in.')
   })

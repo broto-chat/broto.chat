@@ -87,7 +87,7 @@ export function meetingsRoutes({
     const error = (ws: string | null, m: string) => {
       if (!ws) return c.redirect('/')
       keepReason(c, m, seguro)
-      return c.redirect(`/w/${ws}/reunioes?agenda=erro`)
+      return c.redirect(`/w/${ws}/meetings?agenda=erro`)
     }
     if (!state || stuck !== state) return error(null, tr(c, 'The connection expired.'))
     const code = c.req.query('code')
@@ -109,7 +109,7 @@ export function meetingsRoutes({
         resumo: 'Connected Google Calendar to Meetings',
         dados: {},
       })
-      return c.redirect(`/w/${workspaceId}/reunioes?agenda=ligada`)
+      return c.redirect(`/w/${workspaceId}/meetings?agenda=ligada`)
     } catch (e) {
       log.warn('Google calendar did not connect', { erro: String(e) })
       return error(returnTo, trError(c, e))

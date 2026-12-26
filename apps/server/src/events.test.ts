@@ -81,7 +81,7 @@ describe('/events only delivers what the person sees (#593)', () => {
         nome: 'Bia',
         email: 'bia@acme.com',
         senha: '12345678',
-        convite: cv.dados.link.split('/convite/')[1],
+        convite: cv.dados.link.split('/invite/')[1],
       })
     ).dados.pessoa.id
     const state = (await ana('GET', `/api/w/${ws}`)).dados

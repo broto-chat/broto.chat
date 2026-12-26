@@ -65,7 +65,7 @@ export function SsoSection() {
   const ready = Boolean(
     s.dominios.length && (saml ? s.saml.entrada && s.saml.certificado : s.emissor && s.clienteId),
   )
-  const base = info?.volta.replace(/\/volta$/, '') ?? ''
+  const base = info?.volta.replace(/\/(?:volta|callback)$/, '') ?? ''
   const save = async () => {
     setError('')
     try {

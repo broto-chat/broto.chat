@@ -32,7 +32,7 @@ type Json = any
 /** Um navegador de teste: guarda os cookies pelo nome, como um de verdade. */
 const shown = (r: Response) => {
   const to = r.headers.get('location') ?? ''
-  if (!to.includes('/entrar?')) return decodeURIComponent(to)
+  if (!to.includes('/sign-in?')) return decodeURIComponent(to)
   return decodeURIComponent((r.headers.get('set-cookie') ?? '').match(/broto_link_error=([^;]*)/)?.[1] ?? '')
 }
 
@@ -211,7 +211,7 @@ describe('SSO (OIDC)', () => {
     expect(pd.workspace.ajustes.sso.clienteId).toBe('')
     // o mesmo state não serve duas vezes
     const again = await rollback(ida.searchParams.get('state') ?? '', preso)
-    expect(again.headers.get('location')).toContain('/entrar?erro=failed')
+    expect(again.headers.get('location')).toContain('/sign-in?erro=failed')
     const password = await ze('POST', '/api/account/sign-in', { email: 'ze@acme.com', senha: 'qualquer' })
     expect(password.status).toBe(403)
   })
@@ -226,7 +226,7 @@ describe('SSO (OIDC)', () => {
         nonce: ida.searchParams.get('nonce'),
       }
       const v = await rollback(ida.searchParams.get('state') ?? '', preso)
-      expect(v.headers.get('location')).toContain('/entrar?erro=failed')
+      expect(v.headers.get('location')).toContain('/sign-in?erro=failed')
       expect(shown(v)).toContain('email not verified')
     }
   })
@@ -432,7 +432,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
       nonce: ida1.searchParams.get('nonce'),
     }
     const wrong = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida1.searchParams.get('state')}`)
-    expect(wrong.onde).toEndWith('/ajustes/conta?login=failed')
+    expect(wrong.onde).toEndWith('/settings/account?login=failed')
     expect(decodeURIComponent(wrong.cookies)).toContain('mas a sua conta é rita@acme.com')
 
     const enable = await eu('POST', `/api/sso/${ws}/link`)
@@ -446,7 +446,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     }
     const enabled = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida.searchParams.get('state')}`)
     expect(enabled.onde).toBe(
-      `http://localhost:3000/w/${ws}/ajustes/conta?login=connected`.replace(
+      `http://localhost:3000/w/${ws}/settings/account?login=connected`.replace(
         'http://localhost:3000',
         cfg.PUBLIC_URL,
       ),
@@ -531,7 +531,7 @@ describe('SSO: adjustments from the #689 review (#712)', () => {
     // o cookie de uma aba não serve ao state da outra
     const c = await start()
     const d = await start()
-    expect((await rollback(c.state, d.preso)).headers.get('location')).toContain('/entrar?erro=failed')
+    expect((await rollback(c.state, d.preso)).headers.get('location')).toContain('/sign-in?erro=failed')
   })
 
   test('the TXT record that vanished frees the domain on the second check; network error does not free it', async () => {

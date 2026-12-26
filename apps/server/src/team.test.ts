@@ -64,7 +64,7 @@ describe('team and governance', () => {
     })
     ws = r.dados.workspaces[0].id
     const cv = await owner('POST', `/api/w/${ws}/invites`, { email: 'caio@eq.com' })
-    const token = cv.dados.link.split('/convite/')[1]
+    const token = cv.dados.link.split('/invite/')[1]
     const c = await caio('POST', '/api/account/signup', {
       nome: 'Caio',
       email: 'caio@eq.com',

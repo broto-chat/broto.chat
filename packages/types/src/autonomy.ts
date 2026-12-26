@@ -166,14 +166,14 @@ const BY_GROUP: Record<string, ActionCategory> = {
   memory: 'conhecimento',
   wiki: 'conhecimento',
   computer: 'computador',
-  cofre: 'segredos',
+  vault: 'segredos',
   conversations: 'agentes',
   habilidades: 'conhecimento',
-  gestao: 'gestao',
+  management: 'gestao',
 }
 
 export function categoryOf(f: { nome: string; grupo?: string; doApp?: boolean }): ActionCategory {
-  if (f.grupo === 'cofre') return 'segredos'
+  if (f.grupo === 'vault') return 'segredos'
   for (const [re, c] of PATTERNS) if (re.test(f.nome)) return c
   if (f.doApp) return 'apps'
   return BY_GROUP[f.grupo ?? ''] ?? 'apps'

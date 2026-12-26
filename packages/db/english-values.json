@@ -948,7 +948,7 @@
       }
     },
     "tools-vault": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "cofre_listar": "vault_list",
@@ -961,7 +961,7 @@
       }
     },
     "tools-management": {
-      "status": "planned",
+      "status": "migrated",
       "columns": {},
       "toolNames": {
         "ver_time": "view_team",

@@ -14,7 +14,7 @@ import {
 type EngineAgent = Pick<Agent, 'id' | 'acessos' | 'maquinaId'>
 
 function tickedAccess(agent: EngineAgent, group: string, mainId: Id | null): Access {
-  if (group === 'gestao') return effectiveAccess(agent, group, mainId)
+  if (group === 'management') return effectiveAccess(agent, group, mainId)
   return agent.acessos[group] ?? 'none'
 }
 

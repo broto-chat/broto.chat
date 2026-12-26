@@ -111,7 +111,7 @@ function prepare(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversations: 'write', computer: 'write', cofre: vaultAccess },
+    acessos: { conversations: 'write', computer: 'write', vault: vaultAccess },
     responsavelId: p.id,
   })
   db.createVaultItem(
@@ -177,26 +177,26 @@ function prepare(
 
 const names = (p?: RequestRecord) => (p?.ferramentas ?? []).map((f) => f.nome)
 
-describe('cofre_digitar', () => {
+describe('vault_type', () => {
   test('with the vault on read, the agent can type the login it received', async () => {
     const { motor, pede, vistos } = prepare([])
     pede('teste o login')
     await motor.idle()
-    expect(names(vistos[0])).toEqual(expect.arrayContaining(['cofre_listar', 'cofre_pedir', 'cofre_digitar']))
+    expect(names(vistos[0])).toEqual(expect.arrayContaining(['vault_list', 'vault_request', 'vault_type']))
   })
 
   test('without vault access, no typing', async () => {
     const { motor, pede, vistos } = prepare([], 'none')
     pede('teste o login')
     await motor.idle()
-    expect(names(vistos[0])).not.toContain('cofre_digitar')
+    expect(names(vistos[0])).not.toContain('vault_type')
   })
 
   test('in the page field: the password goes to the browser and never returns to the agent', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepare([
       {
         id: 'c1',
-        nome: 'cofre_digitar',
+        nome: 'vault_type',
         argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha', enviar: true },
       },
     ])
@@ -226,7 +226,7 @@ describe('cofre_digitar', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
       ],
@@ -308,7 +308,7 @@ describe('cofre_digitar', () => {
 
   test('without a page field, types where the cursor is', async () => {
     const { pede, ordens, aprovaTudo } = prepare([
-      { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } },
+      { id: 'c1', nome: 'vault_type', argumentos: { nome: 'homolog', campo: 'usuario' } },
     ])
     pede('entre no homolog')
     await aprovaTudo()
@@ -317,7 +317,7 @@ describe('cofre_digitar', () => {
 
   test('without a page field and with the machine offline, fails right away instead of waiting for it', async () => {
     const { pede, vistos, ordens, aprovaTudo, central } = prepare([
-      { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } },
+      { id: 'c1', nome: 'vault_type', argumentos: { nome: 'homolog', campo: 'usuario' } },
     ])
     const waits: Id[] = []
     Object.assign(central, {
@@ -335,7 +335,7 @@ describe('cofre_digitar', () => {
 
   test('a password and key without a page field do not generate blind typing', async () => {
     const { pede, vistos, ordens, aprovaTudo } = prepare([
-      { id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'senha' } },
+      { id: 'c1', nome: 'vault_type', argumentos: { nome: 'homolog', campo: 'senha' } },
     ])
     pede('entre no homolog')
     await aprovaTudo()
@@ -349,7 +349,7 @@ describe('cofre_digitar', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
       ],
@@ -367,7 +367,7 @@ describe('cofre_digitar', () => {
     const { pede, ordens, aprovaTudo } = prepare([
       {
         id: 'c1',
-        nome: 'cofre_digitar',
+        nome: 'vault_type',
         argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
       },
     ])
@@ -379,7 +379,7 @@ describe('cofre_digitar', () => {
 
   test("without a page field, a user typed only on the item's site", async () => {
     const { pede, ordens, aprovaTudo } = prepare(
-      [{ id: 'c1', nome: 'cofre_digitar', argumentos: { nome: 'homolog', campo: 'usuario' } }],
+      [{ id: 'c1', nome: 'vault_type', argumentos: { nome: 'homolog', campo: 'usuario' } }],
       'read',
       { url: 'https://outro.site' },
     )
@@ -393,7 +393,7 @@ describe('cofre_digitar', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
         { id: 'c2', nome: 'browser_read', argumentos: {} },
@@ -423,7 +423,7 @@ describe('cofre_digitar', () => {
         [
           {
             id: 'c1',
-            nome: 'cofre_digitar',
+            nome: 'vault_type',
             argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
           },
           { id: 'c2', nome: 'screen_view', argumentos: {} },
@@ -531,7 +531,7 @@ describe('cofre_digitar', () => {
         [
           {
             id: 'c1',
-            nome: 'cofre_digitar',
+            nome: 'vault_type',
             argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
           },
           { id: 'c2', nome: 'screen_view', argumentos: {} },
@@ -550,7 +550,7 @@ describe('cofre_digitar', () => {
       [
         {
           id: 'c1',
-          nome: 'cofre_digitar',
+          nome: 'vault_type',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
         { id: 'c2', nome: 'screen_click', argumentos: { x: 10, y: 10 } },
@@ -568,7 +568,7 @@ describe('cofre_digitar', () => {
 
   const keyCall = (nome: string, campo = 'senha'): Call => ({
     id: 'c1',
-    nome: 'cofre_digitar',
+    nome: 'vault_type',
     argumentos: { nome, campo, campo_da_pagina: 'Token' },
   })
 

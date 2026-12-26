@@ -106,7 +106,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('cofre') === 'none') return without('cofre', 'the vault')
+    if (access('vault') === 'none') return without('vault', 'the vault')
     const login = /\b(senha|login|password)\b/.test(low)
     const address = request.match(/https?:\/\/[^\s)]+/)?.[0]
     const name = login
@@ -118,7 +118,7 @@ export function planeja(e: Run, a: Agent): Plan {
       passos: ['Checked the vault', `Could not find ${name}`],
       textoAntes: `I do not have ${login ? 'that login' : 'that key'} in the vault. Can you store it for me? It goes straight to the vault; I do not see the value.`,
       aprova: {
-        ferramenta: 'cofre_pedir',
+        ferramenta: 'vault_request',
         titulo: `Request ${login ? 'the login' : 'the key'} "${name}"`,
         resumo: '',
         risco: 'medium',
@@ -139,7 +139,7 @@ export function planeja(e: Run, a: Agent): Plan {
     const email = request.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0] ?? 'marina@broto.chat'
     const julia = people.find((x) => x.id === 'p-julia')
     return {
-      passos: ['Checked who can do what (ver_acessos)', 'Put the proposal together'],
+      passos: ['Checked who can do what (view_access)', 'Put the proposal together'],
       conclui: () => {
         const pr: Proposal = {
           id: newId('pr'),
@@ -198,7 +198,7 @@ export function planeja(e: Run, a: Agent): Plan {
       'Nina'
     const role = request.match(/\b(?:de|para|for|as)\s+([\wÀ-ú ]{3,30})$/i)?.[1]?.trim() ?? 'Support'
     return {
-      passos: ['Checked how the team is doing (ver_time)', 'Put the proposal together'],
+      passos: ['Checked how the team is doing (view_team)', 'Put the proposal together'],
       conclui: () => {
         const pr: Proposal = {
           id: newId('pr'),

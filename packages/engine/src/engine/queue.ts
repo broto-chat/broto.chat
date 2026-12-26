@@ -210,7 +210,7 @@ export abstract class QueueEngine extends EngineRun {
     if (!agent || !ws) throw new SkillError('Run not found.')
     const access = {
       ...agent,
-      acessos: { ...agent.acessos, gestao: effectiveAccess(agent, 'gestao', ws.ajustes.principalId) },
+      acessos: { ...agent.acessos, management: effectiveAccess(agent, 'management', ws.ajustes.principalId) },
     }
     const kit = [
       ...available(access.acessos).filter((f) => access.maquinaId || !OF_MACHINE.has(f.nome)),

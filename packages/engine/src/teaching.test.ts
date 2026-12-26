@@ -21,8 +21,8 @@ const agent = (name: string, accesses: Record<string, 'write' | 'none'>) =>
     acessos: accesses,
     responsavelId: owner.id,
   })
-const managing = agent('Gil', { gestao: 'write' })
-const plain = agent('Nina', { gestao: 'none' })
+const managing = agent('Gil', { management: 'write' })
+const plain = agent('Nina', { management: 'none' })
 afterAll(() => db.close())
 
 const run = (tools: typeof memoryTools, name: string, who: typeof managing, personId: string, args: object) =>

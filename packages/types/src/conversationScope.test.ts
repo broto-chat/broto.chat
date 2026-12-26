@@ -19,7 +19,7 @@ test('without reductions, the agent access holds and the disabled one shows with
   expect(item(e, 'files')).toMatchObject({ acesso: 'write', motivo: null })
   expect(e.naoPode.find((i) => i.grupo === 'commands')?.motivo).toBe('desligado-no-agente')
   // gestão só por escolha: fora do principal, não pode
-  expect(e.naoPode.find((i) => i.grupo === 'gestao')?.motivo).toBe('desligado-no-agente')
+  expect(e.naoPode.find((i) => i.grupo === 'management')?.motivo).toBe('desligado-no-agente')
 })
 
 test('the conversation only reduces: asking for more than the agent has does not widen', () => {

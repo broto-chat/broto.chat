@@ -50,7 +50,7 @@ function exec(
   return { r, campo: field }
 }
 
-describe('jsPreencher with type (cofre_digitar)', () => {
+describe('jsPreencher with type (vault_type)', () => {
   test('the password only goes into a password field', () => {
     expect(() => exec(jsPreencher('q', 'segredo', false, 'senha'), 'text')).toThrow(
       'the password only goes in a password field',

@@ -158,7 +158,7 @@ export abstract class EngineRun extends RoutineEngine {
           ...agent,
           acessos: {
             ...agent.acessos,
-            gestao: effectiveAccess(agent, 'gestao', ws.ajustes.principalId),
+            management: effectiveAccess(agent, 'management', ws.ajustes.principalId),
           },
         }
     if (!timeAccess.maquinaId) delete ctx.maquina
@@ -265,7 +265,7 @@ export abstract class EngineRun extends RoutineEngine {
           signal,
           (s) => f.executa({ ...ctx, sinal: s }, c.argumentos),
         )
-        if (['schedule_return', 'return_when', 'agendar_rotina_para'].includes(c.nome))
+        if (['schedule_return', 'return_when', 'schedule_routine_for'].includes(c.nome))
           this.comVolta.add(e.id)
         if (typeof r !== 'string' && r.aguarda) {
           lastMark('esperando')

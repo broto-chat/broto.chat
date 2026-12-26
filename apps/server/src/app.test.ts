@@ -126,7 +126,7 @@ describe('api', () => {
     })
     await app.motor.idle()
     const [approval] = (await request('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
-    expect(approval.ferramenta).toBe('cofre_pedir')
+    expect(approval.ferramenta).toBe('vault_request')
     const without = await request('POST', `/api/w/${ws}/approvals/${approval.id}`, { decisao: 'approved' })
     expect(without.status).toBe(400)
     const r = await request('POST', `/api/w/${ws}/approvals/${approval.id}`, {

@@ -495,7 +495,7 @@ describe('team created through the conversation', () => {
 
   test('changing access returns what ended up in force, read from the database', async () => {
     const provider = script([
-      call('alterar_agente', {
+      call('update_agent', {
         agente: 'Rui',
         mudancas: { acessos: { commands: 'write' } },
         motivo: 'para testar',
@@ -503,7 +503,7 @@ describe('team created through the conversation', () => {
       speech('pronto'),
     ])
     const { db, p, w, motor, agente, conversa } = scene(provider)
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, gestao: 'write', commands: 'none' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, management: 'write', commands: 'none' } })
     motor.enqueue(
       db.createRun({
         workspaceId: w.id,

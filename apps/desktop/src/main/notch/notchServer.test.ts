@@ -50,8 +50,8 @@ describe('notch card from the request (#504)', () => {
   test.each([
     ['high risk', { risco: 'high' as const }],
     ['action that cannot be undone', { irreversivel: true }],
-    ['vault', { ferramenta: 'cofre_digitar' }],
-    ['ask for a secret', { ferramenta: 'cofre_pedir' }],
+    ['vault', { ferramenta: 'vault_type' }],
+    ['ask for a secret', { ferramenta: 'vault_request' }],
     ['terminal command', { ferramenta: 'run_command', risco: 'medium' as const }],
     ['no version', { versao: undefined }],
   ])('%s: only opens the app', (_, x) => {

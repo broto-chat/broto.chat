@@ -80,7 +80,7 @@ function prepare(brain: 'demo' | 'claude-code' = 'demo') {
       instrucoes: '',
       provedor: brain,
       modelo: 'demo',
-      acessos: { conversations: 'write', computer: 'write', cofre: 'read' },
+      acessos: { conversations: 'write', computer: 'write', vault: 'read' },
       responsavelId: p.id,
     })
   const teo = agent('Teo')
@@ -188,7 +188,7 @@ describe('screen handed back', () => {
     call('screen_key', { teclas: 'Return' }),
     call('screen_scroll', { direcao: 'baixo' }),
     call('browser_fill', { alvo: 'Name', texto: 'Ana', enviar: true }),
-    call('cofre_digitar', { nome: 'shop', campo: 'senha', campo_da_pagina: 'Password' }),
+    call('vault_type', { nome: 'shop', campo: 'senha', campo_da_pagina: 'Password' }),
   ])('$nome does not run on top of what was seen before', async (action) => {
     const { run, handBack, done, orders } = prepare()
     await run(

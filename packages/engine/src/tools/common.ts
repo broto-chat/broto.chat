@@ -495,7 +495,7 @@ export const OF_MACHINE = new Set([
   'screen_key',
   'screen_scroll',
   'browser_open',
-  'cofre_digitar',
+  'vault_type',
   'browser_read',
   'browser_click',
   'browser_fill',

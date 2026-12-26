@@ -43,7 +43,7 @@ async function run(calls: Call[]) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversations: 'write', tasks: 'write', gestao: 'write' },
+      acessos: { conversations: 'write', tasks: 'write', management: 'write' },
       responsavelId: person.id,
     })
   const teo = fresh('Teo')
@@ -93,9 +93,9 @@ describe('the same write twice in one run', () => {
   test('a different request under the same title is sent, an identical one is not', async () => {
     const order = { agentes: ['Bia'], titulo: 'Revisar', pedido: 'Revise o PR 1' }
     const { db, ws, bia, seen } = await run([
-      call('1', 'mandar_fazer', order),
-      call('2', 'mandar_fazer', { ...order, pedido: 'Revise o PR 2' }),
-      call('3', 'mandar_fazer', order),
+      call('1', 'delegate_work', order),
+      call('2', 'delegate_work', { ...order, pedido: 'Revise o PR 2' }),
+      call('3', 'delegate_work', order),
     ])
     expect(db.tasks(ws.id)).toHaveLength(2)
     expect(db.runs(ws.id).filter((r) => r.agenteId === bia.id)).toHaveLength(2)

@@ -253,7 +253,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
       },
     },
     {
-      nome: 'ver_time',
+      nome: 'view_team',
       descricao:
         "Shows a workspace's team: agents (role, state, brain), people, approvals and proposals waiting.",
       parametros: obj(WS),
@@ -360,7 +360,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
     {
       nome: 'decidir_aprovacao',
       descricao:
-        "Approves or declines an agent's request for ok (the id shows in the conversation or in ver_time).",
+        "Approves or declines an agent's request for ok (the id shows in the conversation or in view_team).",
       parametros: obj(
         {
           aprovacao: str('approval id'),
@@ -380,7 +380,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
     {
       nome: 'decidir_proposta',
       descricao:
-        'Applies or declines a change proposal from the main agent (the id shows in the conversation or in ver_time).',
+        'Applies or declines a change proposal from the main agent (the id shows in the conversation or in view_team).',
       parametros: obj(
         { proposta: str('proposal id'), decisao: { type: 'string', enum: ['aplicar', 'recusar'] }, ...WS },
         ['proposta', 'decisao'],
@@ -395,7 +395,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
       },
     },
     {
-      nome: 'historico_de_mudancas',
+      nome: 'change_history',
       descricao: 'The latest configuration changes in the workspace (by people and agents).',
       parametros: obj(WS),
       faz: async (a) => {
@@ -416,7 +416,7 @@ export function personCatalog(api: Api, personName: string): McpCatalog {
   ]
   return {
     nome: 'broto.chat',
-    instrucoes: `You enter broto.chat as ${personName}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with ver_time.`,
+    instrucoes: `You enter broto.chat as ${personName}: talk to their agents (conversar), read the conversations and decide approvals and proposals. Everything you do shows up as done by them. Start with view_team.`,
     ferramentas: tools,
     chama: async (name, args) => {
       const f = tools.find((x) => x.nome === name)

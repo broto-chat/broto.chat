@@ -26,10 +26,10 @@ const ICONS: Record<string, string> = {
   tasks: 'tarefas',
   memory: 'memoria',
   computer: 'computador',
-  cofre: 'chave',
+  vault: 'chave',
   wiki: 'wiki',
   conversations: 'conversa',
-  gestao: 'ajustes',
+  management: 'ajustes',
 }
 
 const groupName = (item: ScopeItem) => TOOL_GROUPS.find((g) => g.id === item.grupo)?.nome ?? item.nome

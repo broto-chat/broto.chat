@@ -110,8 +110,9 @@ test('someone who cannot talk to the agent cannot touch its memory', async () =>
   t.untouched()
 })
 
-test('a member with access and permission still manages memory', async () => {
+test('a member who looks after the agent still manages memory', async () => {
   const t = await team('allowed')
+  editorRole(t)
   expect((await t.bia('POST', t.memories, { texto: 'Nota' })).status).toBe(201)
   expect((await t.bia('PATCH', `${t.base}/memories/${t.memory.id}`, { texto: 'Nova' })).status).toBe(200)
   expect((await t.bia('DELETE', `${t.base}/memories/${t.memory.id}`)).status).toBe(200)

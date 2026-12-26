@@ -38,6 +38,12 @@ export interface DepsImport {
   db: Db
   direta: (wsId: Id, personId: Id, agent: Agent) => Conversation
   avisa: (wsId: Id, notice: never) => void
+  agentAccess: (ws: Workspace, personId: Id, agent: Agent) => AgentAccess
+}
+
+export interface AgentAccess {
+  usable: boolean
+  maintains: (item: { createdBy?: Id }) => boolean
 }
 
 export interface ImportRequest {
@@ -116,6 +122,12 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
   const skillOwners = new Map<string, string[]>()
   const existingAgents = new Map<string, Id>()
   const locked = (agentId: Id | null) => !setsUp && teachesManager(db, ws, agentId)
+  const refused = (agentId: Id, item: { createdBy?: Id } | null) => {
+    const agent = db.agent(agentId)
+    if (!agent) return false
+    const access = deps.agentAccess(ws, personId, agent)
+    return !access.usable || (item !== null && !access.maintains(item))
+  }
   for (const a of p.agentes)
     if (chosen('agente', a.chave))
       for (const h of a.habilidades) skillOwners.set(h, [...(skillOwners.get(h) ?? []), a.chave])
@@ -310,9 +322,13 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
       ...(clean.oculto ? { segredoOculto: true } : {}),
     }
     const before = exist('rotina', r.chave, (id) => Boolean(db.routine(id)))
-    const target = existingAgents.get(r.agente)
-    if (before?.impressao !== imp && target && locked(target)) {
+    const current = before ? db.routine(before.alvoId) : null
+    const target = current?.agenteId ?? existingAgents.get(r.agente)
+    const changes = before?.impressao !== imp
+    if (changes && target && locked(target)) {
       output.push({ item: { ...base, rotulo: name, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    } else if (changes && target && refused(target, current)) {
+      output.push({ item: { ...base, rotulo: name, acao: 'pular', motivo: 'sem_acesso' }, dados: {} })
     } else if (before) {
       const equal = before.impressao === imp
       output.push({
@@ -358,9 +374,13 @@ function build(deps: DepsImport, ws: Workspace, personId: Id, request: ImportReq
     const before = exist('memoria', m.chave, (id) =>
       m.agente ? Boolean(db.memory(id)) : Boolean(db.page(id)),
     )
-    const target = m.agente ? existingAgents.get(m.agente) : undefined
-    if (before?.impressao !== imp && target && locked(target))
+    const current = before && m.agente ? db.memory(before.alvoId) : null
+    const target = m.agente ? (current?.agenteId ?? existingAgents.get(m.agente)) : undefined
+    const changes = before?.impressao !== imp
+    if (changes && target && locked(target))
       output.push({ item: { ...base, acao: 'pular', motivo: 'sem_ajustes' }, dados: {} })
+    else if (changes && target && refused(target, current))
+      output.push({ item: { ...base, acao: 'pular', motivo: 'sem_acesso' }, dados: {} })
     else if (before)
       output.push({
         item: {
@@ -534,6 +554,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
             quando: when,
             instrucao: t(d.instrucao),
             conversaId: conversationId,
+            createdBy: personId,
             limitedTo: routineLimit(db, ws, personId, agentId),
             gatilho: webhook ? 'webhook' : 'schedule',
             token: webhook ? crypto.randomUUID().replace(/-/g, '') : null,
@@ -559,6 +580,7 @@ export function apply(deps: DepsImport, ws: Workspace, personId: Id, request: Im
               agenteId: agentOf.get(agent) as Id,
               texto: text,
               origem: 'person',
+              createdBy: personId,
             }).id
         } else {
           const n = ofMarkdown(

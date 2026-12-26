@@ -19,6 +19,7 @@ export function routinesRoutes({
   exige,
   conversaVisivel,
   exigeFalar,
+  requireMaintain,
 }: RouteContext) {
   const usableAgent = (c: Parameters<typeof exige>[0], agentId: string) => {
     exige(c, 'rotinas.criar')
@@ -26,14 +27,11 @@ export function routinesRoutes({
     if (!visao(c).ve(agent.id)) throw new RequestError(404, 'Not found.')
     exigeFalar(c, agent)
     if (teachesManager(db, c.get('workspace'), agent.id)) exige(c, 'workspace.ajustes')
-  }
-  const editableRoutine = (c: Parameters<typeof exige>[0], routineId: string) => {
-    const routine = ofWs(db.routine(routineId), c.get('workspace'))
-    usableAgent(c, routine.agenteId)
-    return routine
+    return agent
   }
   const changeableRoutine = (c: Parameters<typeof exige>[0], routineId: string) => {
-    const routine = editableRoutine(c, routineId)
+    const routine = ofWs(db.routine(routineId), c.get('workspace'))
+    requireMaintain(c, routine, usableAgent(c, routine.agenteId))
     if (routine.stoppedAt) exige(c, 'workspace.ajustes')
     return routine
   }
@@ -83,6 +81,7 @@ export function routinesRoutes({
     const r = db.createRoutine({
       workspaceId: ws.id,
       ...dados,
+      createdBy: c.get('pessoa').id,
       limitedTo: routineLimit(db, ws, c.get('pessoa').id, b.agenteId),
       quando: webhook ? 'webhook' : githubFilter || b.quando,
       token: webhook ? triggerToken() : null,

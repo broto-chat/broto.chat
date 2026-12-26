@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { maintains } from '../../common/team'
 import { useFetched } from '../../hooks/fetched'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
@@ -11,6 +12,9 @@ import { Loaded } from '../../primitives/Loaded'
 export function MemoryTab({ agente, review, organize }: { agente: Ag; review: boolean; organize: boolean }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const mayChange = (m: Memory) => review && !!panel && maintains(panel, me, m, agente)
   const [fresh, setNew] = useState('')
   const [editing, setEditing] = useState<{ id: string; texto: string } | null>(null)
   const [error, setError] = useState('')
@@ -61,7 +65,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
         </span>
       )}
       {m.estado === 'suggested' && <span className="pf-selo quieto">{t('agent.memory.suggested')}</span>}
-      {review && m.estado === 'suggested' && (
+      {mayChange(m) && m.estado === 'suggested' && (
         <button
           type="button"
           className="tm-btn mini"
@@ -70,7 +74,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           {t('agent.memory.keep')}
         </button>
       )}
-      {review && (
+      {mayChange(m) && (
         <span className="pf-item-acoes">
           <button
             type="button"

@@ -287,7 +287,7 @@ export function ChatBubble({
   const text = (unanswered && !unanswered.cut) || isWaiting(m) ? '' : m.texto
   m.partes.forEach((p, i) => {
     if (p.tipo === 'delivery') attached.push(<FileCard key={i} parte={p} />)
-    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} />)
+    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} agenteId={m.autorId ?? ''} />)
     else if (p.tipo === 'page') inside.push(<PageCard key={i} parte={p} />)
     else if (p.tipo === 'delegation') inside.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
     else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} parte={p} />)

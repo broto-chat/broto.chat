@@ -148,7 +148,7 @@ export function Message({
           }
           if (p.tipo === 'change') return <ChangeCard key={i} parte={p} />
           if (p.tipo === 'proposal') return <ProposalCard key={i} id={p.propostaId} />
-          if (p.tipo === 'memory') return <MemoryCard key={i} parte={p} />
+          if (p.tipo === 'memory') return <MemoryCard key={i} parte={p} agenteId={m.autorId ?? ''} />
           if (p.tipo === 'page') return <PageCard key={i} parte={p} />
           if (p.tipo === 'delegation') return <DelegationCard key={i} delegacaoId={p.delegacaoId} />
           if (p.tipo === 'speech') return <SpeechCard key={i} parte={p} />

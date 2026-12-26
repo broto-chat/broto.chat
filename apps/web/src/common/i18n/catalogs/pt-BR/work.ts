@@ -70,6 +70,7 @@ export const work: Record<keyof typeof en, string> = {
   'work.routines.stopped.noResume': 'Não dá para religar. Peça de novo ao agente, se ainda precisar.',
   'work.routines.stopped.timePassed': 'O horário já passou.',
   'work.routines.stopped.failed': 'Não deu para religar. Tente de novo.',
+  'work.routines.stopped.notYours': 'Só quem criou ou quem cuida de {agent} muda isso.',
   'work.routines.stopped.cannotSpeak': 'Você não fala com {agent}. Peça a quem tem acesso.',
   'work.routines.stopped.dismiss': 'Descartar',
   'work.routines.privateRepo': '{reason} para esta rotina rodar.',

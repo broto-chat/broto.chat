@@ -9,6 +9,7 @@ export interface Memory {
   texto: string
   origem: 'agent' | 'person'
   estado: 'active' | 'suggested'
+  createdBy?: Id
   criadoEm: number
 }
 

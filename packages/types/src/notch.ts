@@ -456,7 +456,7 @@ export function writeNotch(m: NotchInput | NotchOutput): string {
   return `${JSON.stringify({ v, tipo, ...resto })}\n`
 }
 
-const APP_NOTCH_ONLY = /^(cofre_|run_command$)/
+const APP_NOTCH_ONLY = /^(vault_|run_command$)/
 
 export function approveOnlyInApp(app: {
   risco: string

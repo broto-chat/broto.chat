@@ -106,7 +106,7 @@ export function planeja(e: Run, a: Agent): Plan {
       low,
     )
   ) {
-    if (access('cofre') === 'none') return without('cofre', 'the vault')
+    if (access('vault') === 'none') return without('vault', 'the vault')
     const login = /\b(senha|login|password)\b/.test(low)
     const address = request.match(/https?:\/\/[^\s)]+/)?.[0]
     const name = login
@@ -118,7 +118,7 @@ export function planeja(e: Run, a: Agent): Plan {
       passos: ['Checked the vault', `Could not find ${name}`],
       textoAntes: `I do not have ${login ? 'that login' : 'that key'} in the vault. Can you store it for me? It goes straight to the vault; I do not see the value.`,
       aprova: {
-        ferramenta: 'cofre_pedir',
+        ferramenta: 'vault_request',
         titulo: `Request ${login ? 'the login' : 'the key'} "${name}"`,
         resumo: '',
         risco: 'medium',

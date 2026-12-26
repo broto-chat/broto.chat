@@ -38,7 +38,7 @@ export const enterInBatch = (i: InboxItem, approval?: Approval) =>
     ? Boolean(
         approval &&
           !approval.irreversivel &&
-          !['cofre_pedir', 'ask', 'ask_help_on_screen'].includes(approval.ferramenta),
+          !['vault_request', 'ask', 'ask_help_on_screen'].includes(approval.ferramenta),
       )
     : true
 

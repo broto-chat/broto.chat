@@ -30,6 +30,12 @@ afterAll(() => {
 type Json = any
 
 /** Um navegador de teste: guarda os cookies pelo nome, como um de verdade. */
+const shown = (r: Response) => {
+  const to = r.headers.get('location') ?? ''
+  if (!to.includes('/entrar?')) return decodeURIComponent(to)
+  return decodeURIComponent((r.headers.get('set-cookie') ?? '').match(/broto_link_error=([^;]*)/)?.[1] ?? '')
+}
+
 const browser = () => {
   const potes = new Map<string, string>()
   const get = (r: Response) => {
@@ -56,7 +62,7 @@ const browser = () => {
     return {
       status: r.status,
       dados: type.includes('json') ? await r.json() : await r.text(),
-      onde: decodeURIComponent(r.headers.get('location') ?? ''),
+      onde: shown(r),
       cookies: r.headers.getSetCookie().join('\n'),
     }
   }
@@ -205,7 +211,7 @@ describe('SSO (OIDC)', () => {
     expect(pd.workspace.ajustes.sso.clienteId).toBe('')
     // o mesmo state não serve duas vezes
     const again = await rollback(ida.searchParams.get('state') ?? '', preso)
-    expect(again.headers.get('location')).toContain('/entrar?erro=')
+    expect(again.headers.get('location')).toContain('/entrar?erro=failed')
     const password = await ze('POST', '/api/account/sign-in', { email: 'ze@acme.com', senha: 'qualquer' })
     expect(password.status).toBe(403)
   })
@@ -220,8 +226,8 @@ describe('SSO (OIDC)', () => {
         nonce: ida.searchParams.get('nonce'),
       }
       const v = await rollback(ida.searchParams.get('state') ?? '', preso)
-      expect(v.headers.get('location')).toContain('/entrar?erro=')
-      expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('email not verified')
+      expect(v.headers.get('location')).toContain('/entrar?erro=failed')
+      expect(shown(v)).toContain('email not verified')
     }
   })
 
@@ -241,12 +247,12 @@ describe('SSO (OIDC)', () => {
     const { ida, preso } = await start()
     next = { sub: 'u-x', email: 'x@acme.com', nonce: 'outro' }
     const v = await rollback(ida.searchParams.get('state') ?? '', preso)
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('nonce')
+    expect(shown(v)).toContain('nonce')
 
     const { ida: ida2, preso: stuck2 } = await start()
     next = { sub: 'u-y', email: 'y@fora.com', email_verified: true, nonce: ida2.searchParams.get('nonce') }
     const v2 = await rollback(ida2.searchParams.get('state') ?? '', stuck2)
-    expect(decodeURIComponent(v2.headers.get('location') ?? '')).toContain('is not from a domain')
+    expect(shown(v2)).toContain('is not from a domain')
   })
 })
 
@@ -257,7 +263,7 @@ describe('team membership after leaving', () => {
     next = { sub, email, email_verified: true, name: 'Duda Reis', nonce: a.nonce }
     const v = await rollback(a.state, a.preso)
     return {
-      onde: decodeURIComponent(v.headers.get('location') ?? ''),
+      onde: shown(v),
       sessao: (v.headers.get('set-cookie') ?? '').includes('broto_sessao='),
     }
   }
@@ -364,7 +370,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
       409,
     )
     const v = await badLogin('rita@acme.com')
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('has not been proven')
+    expect(shown(v)).toContain('has not been proven')
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
   })
 
@@ -375,9 +381,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     expect((await enableBadSso('lia.dev')).status).toBe(200)
     expect((await proof(bad, wsBad, 'lia.dev')).dados.provado).toBe(true)
     const v = await badLogin('lia@lia.dev')
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain(
-      'Sign in with your password and turn on SSO',
-    )
+    expect(shown(v)).toContain('Sign in with your password and turn on SSO')
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // conta nova do domínio provado é criada e é do SSO do Mal
     const fresh = await badLogin('novo@lia.dev')
@@ -389,7 +393,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     const a = await start()
     next = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
     const reject = await rollback(a.state, a.preso)
-    expect(decodeURIComponent(reject.headers.get('location') ?? '')).toContain('turn on SSO')
+    expect(shown(reject)).toContain('turn on SSO')
 
     // sem sessão não liga
     const withoutSession = await app.app.request(`/api/sso/${ws}/link`, { method: 'POST' })
@@ -477,10 +481,10 @@ describe('SSO only gets into an account linked to it (#688)', () => {
     next = { sub: 'u-rita', email: 'rita@acme.com', email_verified: true, nonce: a.nonce }
     // o link de volta mandado a outra pessoa: sem cookie, ou com o cookie de outro login
     const withoutCookie = await rollback(a.state, '')
-    expect(decodeURIComponent(withoutCookie.headers.get('location') ?? '')).toContain('The sign-in expired')
+    expect(shown(withoutCookie)).toContain('The sign-in expired')
     const other = await start()
     const swapped = await rollback(a.state, other.preso)
-    expect(decodeURIComponent(swapped.headers.get('location') ?? '')).toContain('The sign-in expired')
+    expect(shown(swapped)).toContain('The sign-in expired')
     // quem começou ainda termina
     challenge = new URL(a.ida).searchParams.get('code_challenge') ?? ''
     const certo = await rollback(a.state, a.preso)
@@ -498,9 +502,7 @@ describe('SSO only gets into an account linked to it (#688)', () => {
       (await eu('PATCH', `/api/w/${ws}`, { ajustes: { sso: { ...sso, dominios: ['outro.com'] } } })).status,
     ).toBe(200)
     const fell = await enterRita()
-    expect(decodeURIComponent(fell.headers.get('location') ?? '')).toContain(
-      'no longer belongs to this workspace',
-    )
+    expect(shown(fell)).toContain('no longer belongs to this workspace')
     expect(fell.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // o Zé, criado por este SSO (dona), também não entra
     const a = await start()
@@ -529,7 +531,7 @@ describe('SSO: adjustments from the #689 review (#712)', () => {
     // o cookie de uma aba não serve ao state da outra
     const c = await start()
     const d = await start()
-    expect((await rollback(c.state, d.preso)).headers.get('location')).toContain('/entrar?erro=')
+    expect((await rollback(c.state, d.preso)).headers.get('location')).toContain('/entrar?erro=failed')
   })
 
   test('the TXT record that vanished frees the domain on the second check; network error does not free it', async () => {

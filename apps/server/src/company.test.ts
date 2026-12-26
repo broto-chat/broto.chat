@@ -342,9 +342,7 @@ describe('SSO by SAML 2.0', () => {
   test('account that already existed (with password) is not taken by SAML unless the person links it (#688)', async () => {
     const a = await start()
     const r = await post(response(a.id, 'caio@acme.com'), a)
-    expect(decodeURIComponent(r.headers.get('location') ?? '')).toContain(
-      'Sign in with your password and turn on SSO',
-    )
+    expect(shown(r)).toContain('Sign in with your password and turn on SSO')
     expect(r.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     // a Bia, criada por este SSO, entra de novo
     const b = await start()
@@ -394,17 +392,38 @@ describe('SSO by SAML 2.0', () => {
     expect(v.headers.get('set-cookie') ?? '').toContain('broto_sessao=')
   })
 
+  const shown = (r: Response) =>
+    decodeURIComponent((r.headers.get('set-cookie') ?? '').match(/broto_link_error=([^;]*)/)?.[1] ?? '')
+
+  const refusal = (requestId: string) =>
+    Buffer.from(
+      `<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_r2" Version="2.0" IssueInstant="${new Date().toISOString()}" InResponseTo="${requestId}"><saml:Issuer>https://idp.acme.test</saml:Issuer><samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Responder"><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:AuthnFailed"/></samlp:StatusCode><samlp:StatusMessage>Provider detail 4821</samlp:StatusMessage></samlp:Status></samlp:Response>`,
+    ).toString('base64')
+
+  test('a refusal from the provider shows our own message', async () => {
+    const a = await start()
+    const v = await post(refusal(a.id), a)
+    expect(v.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
+    expect(shown(v)).toBe('Could not sign in: the provider’s answer was not accepted.')
+  })
+
+  test('a refused connection comes back to the account page', async () => {
+    const v = await post(refusal('_unknown'), { relay: 'ligar:abc', cookie: '' })
+    expect(v.headers.get('location')).toBe(`http://broto.test/w/${ws}/ajustes/conta?login=failed`)
+    expect(shown(v)).not.toContain('4821')
+  })
+
   test('without a signature, from another domain or repeated, does not get in', async () => {
     const a = await start()
     const withoutSignature = await post(response(a.id, 'leo@acme.com', false), a)
-    expect(withoutSignature.headers.get('location')).toContain('/entrar?erro=')
+    expect(withoutSignature.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
     const b = await start()
     const outside = await post(response(b.id, 'leo@outra.com'), b)
-    expect(decodeURIComponent(outside.headers.get('location') ?? '')).toContain('is not from a domain')
+    expect(shown(outside)).toContain('is not from a domain')
     // um pedido que o broto não fez (ou que já foi usado) não serve
     const c = await start()
     const repetida = await post(response('_pedido_inventado', 'leo@acme.com'), c)
-    expect(repetida.headers.get('location')).toContain('/entrar?erro=')
+    expect(repetida.headers.get('location')).toBe('http://broto.test/entrar?erro=failed')
   })
 
   test('valid response pushed to another browser does not get in (login CSRF, #708)', async () => {
@@ -413,9 +432,7 @@ describe('SSO by SAML 2.0', () => {
     const reply = response(atacante.id, 'bia@acme.com')
     // a vítima recebe o POST sem o cookie do atacante: sem cookie, cookie de outro login ou relay forjado
     const withoutCookie = await post(reply, { relay: atacante.relay, cookie: '' })
-    expect(decodeURIComponent(withoutCookie.headers.get('location') ?? '')).toContain(
-      'did not start in this browser',
-    )
+    expect(shown(withoutCookie)).toContain('did not start in this browser')
     expect(withoutCookie.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     const other = await start()
     const swapped = await post(reply, { relay: atacante.relay, cookie: other.cookie })
@@ -432,7 +449,7 @@ describe('SSO by SAML 2.0', () => {
     expect((await owner('DELETE', `/api/w/${ws}/members/${bia}`)).status).toBe(200)
     const a = await start()
     const v = await post(response(a.id, 'bia@acme.com'), a)
-    expect(decodeURIComponent(v.headers.get('location') ?? '')).toContain('no longer on this team')
+    expect(shown(v)).toContain('no longer on this team')
     expect(v.headers.get('set-cookie') ?? '').not.toContain('broto_sessao=')
     expect(database.role(ws, bia)).toBeNull()
   })

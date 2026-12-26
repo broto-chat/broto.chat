@@ -211,7 +211,7 @@ describe('accounts after the company login provider changes', () => {
     for (const email of ['rita@acme.com', 'ana@acme.com', 'sol@acme.com']) {
       const attempt = await companyLogin(second, email)
       expect(attempt.inside).toBe(false)
-      expect(attempt.to).toContain('/entrar?erro=')
+      expect(attempt.to).toEndWith('/entrar?erro=failed')
       expect((await attempt.session('GET', `/api/w/${elsewhere}`)).status).toBe(401)
     }
   })
@@ -235,8 +235,8 @@ describe('accounts after the company login provider changes', () => {
   const linkOf = async (session: Browser) => (await session('GET', `/api/sso/${ws}/link`)).data
 
   test('the warning after the provider changed names the button of the sign-in screen', async () => {
-    const { to } = await companyLogin(second, 'rita@acme.com')
-    expect(to).toContain('“Forgot my password”')
+    const { session } = await companyLogin(second, 'rita@acme.com')
+    expect((await session('GET', '/api/account')).reason).toContain('“Forgot my password”')
   })
 
   test('the person reads the state of their own company login', async () => {

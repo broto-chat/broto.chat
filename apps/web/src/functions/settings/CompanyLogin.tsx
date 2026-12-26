@@ -3,12 +3,13 @@ import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useCompanyLogin } from '../../common/companyLogin'
 import { useT } from '../../common/i18n'
+import { forgetLoginReason } from '../../common/loginReason'
 import { useEvent } from '../../hooks/event'
 import { useWhenChange } from '../../hooks/whenChange'
 import { Button, Label } from '../../primitives/base'
 import { Line } from '../../primitives/Line'
 import { Skeleton } from '../../primitives/States'
-import { forgetLoginReason, loginReturn } from './companyLoginReturn'
+import { loginReturn } from './companyLoginReturn'
 
 export function CompanyLogin() {
   const { t } = useT()

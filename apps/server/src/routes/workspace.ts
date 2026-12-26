@@ -5,6 +5,7 @@ import {
   mayChangeCompanyLogin,
   mayGiveBaseRole,
   networkException,
+  newGroupAssignments,
   type Permission,
   PROVIDER_IDS,
   PROVIDERS,
@@ -205,6 +206,20 @@ export function workspaceRoutes({
       changesCompanyLogin(c.get('workspace').ajustes.sso, login)
     )
       throw new RequestError(403, 'Only an owner or an admin can change the company login connection.')
+    if (b.ajustes?.sso) {
+      const ws = c.get('workspace')
+      const { roles, departments } = newGroupAssignments(ws.ajustes.sso.grupos, b.ajustes.sso.grupos)
+      if (roles.length || departments.length) exige(c, 'pessoas.gerenciar')
+      const fromHere = db.teamRoles(ws.id)
+      for (const id of roles) {
+        const role = fromHere.find((x) => x.id === id)
+        if (!role) throw new RequestError(404, 'Role not found.')
+        if (role.permissoes.some((x) => !permissoes(c).has(x)))
+          throw new RequestError(403, 'The role {role} grants things you cannot grant.', { role: role.nome })
+      }
+      const here = new Set(db.departments(ws.id).map((x) => x.id))
+      if (departments.some((id) => !here.has(id))) throw new RequestError(404, 'Department not found.')
+    }
     const before = c.get('workspace')
     const exceptionsBefore = before.ajustes.networkExceptions ?? []
     const exceptionsAfter = b.ajustes?.networkExceptions

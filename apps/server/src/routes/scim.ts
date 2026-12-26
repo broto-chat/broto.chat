@@ -463,6 +463,7 @@ export function scimRoutes({ app, w, cfg, db, exige, avisa, motor }: RouteContex
 
   w.post('/scim/token', (c) => {
     exige(c, 'workspace.ajustes')
+    exige(c, 'pessoas.gerenciar')
     const ws = c.get('workspace')
     const token = newTokenScim()
     db.setTokenScim(ws.id, hashTokenScim(token))

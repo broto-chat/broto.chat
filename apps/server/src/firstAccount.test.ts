@@ -183,3 +183,59 @@ describe('account that cannot be used yet', () => {
     expect(await pending()).toMatchObject({ missing: 'limit', until })
   })
 })
+
+describe('someone who sees only part of the team', () => {
+  test('gets back only the names they can see', async () => {
+    cookie = ''
+    localServer = ['qwen2.5', 'mistral']
+    const owner = await call('POST', '/api/account/signup', {
+      nome: 'Ana',
+      email: 'ana@scope.test',
+      senha: 'senha-bem-longa-1',
+    })
+    ws = owner.data.workspaces[0].id
+    const invite = await call('POST', `/api/w/${ws}/invites`, { email: 'bia@scope.test' })
+    database.createAgent(ws, {
+      nome: 'Otto',
+      funcao: 'Finance',
+      cor: 'verde',
+      instrucoes: '',
+      provedor: 'demo',
+      modelo: 'demo',
+      setorId: database.createDepartment(ws, { nome: 'Finance', cor: 'verde' }).id,
+    })
+    cookie = ''
+    const member = await call('POST', '/api/account/signup', {
+      nome: 'Bia',
+      email: 'bia@scope.test',
+      senha: 'senha-bem-longa-1',
+      convite: invite.data.link.split('/convite/')[1],
+    })
+    const role = database.createTeamRole(ws, {
+      nome: 'Accounts',
+      cor: 'verde',
+      descricao: '',
+      permissoes: ['chaves.ia'],
+    })
+    database.changeMemberRoles(ws, member.data.pessoa.id, [role.id])
+    database.changeMemberView(ws, member.data.pessoa.id, { escopo: 'proprio' })
+
+    const local = await call('POST', `/api/w/${ws}/ai-accounts`, {
+      provedor: 'ollama',
+      apelido: 'Ollama',
+      enderecoBase: 'http://localhost:11434/v1',
+    })
+    const used = await call('POST', `/api/w/${ws}/ai-accounts/${local.data.id}/use`, { modelo: 'mistral' })
+    expect(used.data.moved.map((a: { nome: string }) => a.nome)).toEqual(['Seiva'])
+    expect(database.agentByName(ws, 'Otto')?.provedor).toBe('ollama')
+
+    for (const nome of ['Seiva', 'Otto']) {
+      const agent = database.agentByName(ws, nome)
+      database.updateAgent(agent?.id ?? '', { provedor: 'demo', modelo: 'demo' })
+    }
+    database.updateAiAccount(local.data.id, { estado: 'disabled' })
+    const added = await add('Principal', 'anthropic')
+    expect(added.data.agentesMovidos.map((a: { nome: string }) => a.nome)).toEqual(['Seiva'])
+    expect(database.agentByName(ws, 'Otto')?.provedor).toBe('anthropic')
+  })
+})

@@ -101,13 +101,13 @@ test("ticket is single use and cancelling drops the person's ones", () => {
 
 test('the QR uses the public address: the tailnet one with HTTPS when Tailscale is active', async () => {
   expect(pairingAddress('https://mac.tail1234.ts.net/', 'pc_x')).toBe(
-    'https://mac.tail1234.ts.net/parear#bilhete=pc_x',
+    'https://mac.tail1234.ts.net/pair#bilhete=pc_x',
   )
   const { emite } = await build({ PUBLIC_URL: 'https://mac.tail1234.ts.net' })
   const b = await emite()
-  expect(b.url).toBe(`https://mac.tail1234.ts.net/parear#bilhete=${b.bilhete}`)
+  expect(b.url).toBe(`https://mac.tail1234.ts.net/pair#bilhete=${b.bilhete}`)
   const { emite: issue2 } = await build()
-  expect((await issue2()).url.startsWith('http://localhost:3000/parear#')).toBe(true)
+  expect((await issue2()).url.startsWith('http://localhost:3000/pair#')).toBe(true)
 })
 
 test('login only with JSON: text/plain body from another site does not spend the ticket (CSRF)', async () => {
@@ -247,7 +247,7 @@ test('the ticket is stored only by hash, never by value', () => {
 
 test('the ticket goes in the address fragment, which does not reach server or proxy logs', () => {
   const u = new URL(pairingAddress('https://broto.test', 'pc_segredo'))
-  expect(u.pathname).toBe('/parear')
+  expect(u.pathname).toBe('/pair')
   expect(u.search).toBe('')
   expect(u.hash).toBe('#bilhete=pc_segredo')
 })

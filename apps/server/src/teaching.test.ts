@@ -58,7 +58,7 @@ test('skills, memories and routines of a managing agent only change with the tea
     nome: 'Bia',
     email: 'bia@teach.com',
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   const base = `/api/w/${ws}`
   const created = await ana('POST', `${base}/agents`, {
@@ -136,7 +136,7 @@ const pair = async (tag: string): Promise<any> => {
     nome: 'Bia',
     email: `bia@${tag}.com`,
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   return { ana, bia, ws, base, member: joined.dados.pessoa.id as string }
 }

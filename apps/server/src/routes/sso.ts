@@ -27,16 +27,16 @@ import { domainWorkspaces, SSO_SECRET, workspacesRequiringCompanyLogin } from '.
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
   const pending = new PendingStore()
   const turningOnSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
-  const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
+  const rollback = (ws: Id) => `${publico}/api/sso/${ws}/callback`
 
-  const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
+  const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/settings/account?login=${result}`
   const linkError = (c: Context, ws: Id, text: string) => {
     keepReason(c, text, seguro)
     return accountPage(ws, 'failed')
   }
   const screenError = (c: Context, text: string) => {
     keepReason(c, text, seguro)
-    return `${publico}/entrar?erro=failed`
+    return `${publico}/sign-in?erro=failed`
   }
 
   const accountOwner = (ws: Workspace, email: string) => {
@@ -474,7 +474,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
     const ws = c.get('workspace')
     return c.json({
       segredoGuardado: Boolean(db.secret(ws.id, SSO_SECRET)),
-      volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/volta`,
+      volta: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/callback`,
       entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
   })

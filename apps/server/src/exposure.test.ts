@@ -289,7 +289,7 @@ describe('"server without HTTPS" banner (#460)', () => {
       const cOwner = biscoito(owner)
       const ws = (await account(cOwner)).workspaces[0]?.id
       const cv = await post(`/api/w/${ws}/invites`, { email: 'beto@exemplo.com', cargo: 'membro' }, cOwner)
-      const token = ((await cv.json()) as { link: string }).link.split('/convite/')[1]
+      const token = ((await cv.json()) as { link: string }).link.split('/invite/')[1]
       const beto = await post('/api/account/signup', {
         nome: 'Beto Teste',
         email: 'beto@exemplo.com',

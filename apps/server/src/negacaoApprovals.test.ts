@@ -67,7 +67,7 @@ describe('approvals: denial cases', () => {
       acessos: { ...seiva.acessos, commands: 'write' },
     })
     const cv = await owner('POST', `/api/w/${ws}/invites`, { email: 'beto@ap.com' })
-    const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/convite/')[1] ?? cv.dados.token
+    const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/invite/')[1] ?? cv.dados.token
     await member('POST', '/api/account/signup', { nome: 'Beto', email: 'beto@ap.com', senha: '12345678' })
     await member('POST', `/api/invite/${token}/accept`)
     const o = await outside('POST', '/api/account/signup', {

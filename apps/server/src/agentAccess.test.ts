@@ -55,7 +55,7 @@ test('only who changes the team settings grants management access to an agent', 
     nome: 'Bia',
     email: 'bia@access.com',
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   const base = `/api/w/${ws}/agents`
   const fields = { funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
@@ -112,7 +112,7 @@ test('the prompt of an agent with management access only changes with the team s
     nome: 'Leo',
     email: 'leo@access.com',
     senha: '12345678',
-    convite: invite.dados.link.split('/convite/')[1],
+    convite: invite.dados.link.split('/invite/')[1],
   })
   const file = (instructions: string) => ({
     arquivo: {

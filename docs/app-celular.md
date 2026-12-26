@@ -15,7 +15,7 @@ To sign in: on the computer, Settings › Your account › Pair phone shows a QR
 
 ## Sign-in and the session
 
-- The QR carries the broto address and a single-use ticket in the fragment (`https://broto.exemplo.com/parear#bilhete=pc_...`). The app splits the two and exchanges the ticket for the app session, which goes in the header of every request.
+- The QR carries the broto address and a single-use ticket in the fragment (`https://broto.exemplo.com/pair#bilhete=pc_...`). The app splits the two and exchanges the ticket for the app session, which goes in the header of every request.
 - http is only valid at home: `localhost`, `127.0.0.1`, `.local` names and the 10, 192.168 and 172.16 to 172.31 networks (to test the Mac's server). A rejected link says why: an address without HTTPS outside home (VPS without a domain), the broto address pasted in place of the link, or an expired QR.
 - The session lives in the device's vault (Keychain on iPhone, Keystore on Android); only in the browser does it go to `localStorage`.
 - On opening, the app restores the saved session. Without network, the session stays and the screen shows what it can; live notices try again. If the server rejects the session (401) or the account no longer has a person, the app signs out and deletes the session.

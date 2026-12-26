@@ -165,7 +165,7 @@ describe('rota /servidor/saude', () => {
       cookie: owner.cookie,
       corpo: { email: 'm@x.com', cargo: 'membro' },
     })
-    const token = ((await cv.json()) as { link: string }).link.split('/convite/')[1]
+    const token = ((await cv.json()) as { link: string }).link.split('/invite/')[1]
     const member = await s.cadastra('m@x.com', token)
     expect((await s.pede(`/api/w/${owner.ws}/server/health`, { cookie: member.cookie })).status).toBe(403)
     s.encerra()

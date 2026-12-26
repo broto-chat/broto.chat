@@ -52,7 +52,7 @@ const signUp = async (name: string, email: string, invite?: string) => {
   return { session, id: r.data.pessoa.id as string, ws: r.data.workspaces[0].id as string }
 }
 
-const tokenOf = (link: string) => link.split('/convite/')[1] as string
+const tokenOf = (link: string) => link.split('/invite/')[1] as string
 
 describe('the role an invitation gives', () => {
   let owner: Awaited<ReturnType<typeof signUp>>

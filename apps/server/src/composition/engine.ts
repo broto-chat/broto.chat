@@ -124,7 +124,7 @@ export function fillManagementHooks({ ganchos, db, cfg, enviador, log, apps, maq
     const fields = {
       inviter: convidante?.nome || t('Someone'),
       workspace: ws.nome,
-      link: `${cfg.PUBLIC_URL}/convite/${cv.token}`,
+      link: `${cfg.PUBLIC_URL}/invite/${cv.token}`,
     }
     enviador({
       para: cv.email,

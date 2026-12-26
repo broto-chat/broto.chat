@@ -93,7 +93,7 @@ export class GoogleCalendar {
   }
 
   get volta() {
-    return `${this.o.publicUrl.replace(/\/$/, '')}/api/agenda/google/volta`
+    return `${this.o.publicUrl.replace(/\/$/, '')}/api/calendar/google/callback`
   }
 
   private get busca() {

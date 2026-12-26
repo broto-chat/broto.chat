@@ -14,7 +14,7 @@ export function ssoRoutes(p: RequestRecord): ResponseRecord | undefined {
           200,
           {
             segredoGuardado: ssoSecret,
-            volta: `https://broto.exemplo.com/api/sso/${ws.id}/volta`,
+            volta: `https://broto.exemplo.com/api/sso/${ws.id}/callback`,
             entrar: '',
           },
         ]

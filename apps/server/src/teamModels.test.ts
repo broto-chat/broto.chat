@@ -49,7 +49,7 @@ beforeAll(async () => {
     nome: 'Bia',
     email: 'bia@m.com',
     senha: '12345678',
-    convite: cv.dados.link.split('/convite/')[1],
+    convite: cv.dados.link.split('/invite/')[1],
   })
 })
 

@@ -69,7 +69,7 @@ describe('who changes the company login connection', () => {
   const invited = async (name: string, cargo: 'admin' | 'member') => {
     const email = `${name}@acme.com`
     const r = await owner.session('POST', `/api/w/${ws}/invites`, { email, cargo })
-    return signUp(name, email, (r.data.link as string).split('/convite/')[1])
+    return signUp(name, email, (r.data.link as string).split('/invite/')[1])
   }
 
   beforeAll(async () => {

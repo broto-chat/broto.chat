@@ -33,7 +33,7 @@ are tested without a server.
 server. With `?app=1` in the address the demo fakes the desktop app bridge and shows
 Settings › This computer; with `?saiu`, it opens already signed out, on the sign-in screen. The demo
 badge sits at the top and has an x, so it never covers a button. To check screens by
-automation, `window.__vai('/w/broto/agentes')` navigates without clicking.
+automation, `window.__vai('/w/broto/agents')` navigates without clicking.
 
 On top of the same demo, in a headless Chrome:
 

@@ -55,7 +55,7 @@ async function team(tag: string) {
       nome: 'Bia',
       email: `bia@${tag}.com`,
       senha: '12345678',
-      convite: invite.link.split('/convite/')[1],
+      convite: invite.link.split('/invite/')[1],
     })
   ).pessoa.id
   const agentOf = (responsibleId: string) =>

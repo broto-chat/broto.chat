@@ -75,7 +75,7 @@ test('failure and delivery email only for whoever sees the agent and the convers
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
-      convite: cv.dados.link.split('/convite/')[1],
+      convite: cv.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
   database.setPreferences(ws, anaId, wantsEverything)

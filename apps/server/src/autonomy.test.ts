@@ -92,7 +92,7 @@ describe('autonomy', () => {
 
     // um membro sem a permissão não muda a autonomia de um agente nem de um setor
     const cv = await eu('POST', `/api/w/${ws}/invites`, { email: 'beto@au.com' })
-    const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/convite/')[1] ?? cv.dados.token
+    const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/invite/')[1] ?? cv.dados.token
     const beto = browser()
     await beto('POST', '/api/account/signup', { nome: 'Beto', email: 'beto@au.com', senha: '12345678' })
     await beto('POST', `/api/invite/${token}/accept`)

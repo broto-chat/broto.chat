@@ -53,7 +53,7 @@ describe('an invitation is only for the invited email', () => {
   beforeAll(async () => {
     ws = (await owner('POST', '/api/account/signup', account('Rita', 'rita@acme.com'))).data.workspaces[0].id
     const invite = await owner('POST', `/api/w/${ws}/invites`, { email: 'Caio@Acme.com' })
-    token = invite.data.link.split('/convite/')[1]
+    token = invite.data.link.split('/invite/')[1]
   })
 
   test('an account with another email does not join', async () => {

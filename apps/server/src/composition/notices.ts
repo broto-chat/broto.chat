@@ -65,7 +65,7 @@ export function createNoticesOutsideApp({
       const agentEntry = db.agent(a.aprovacao.agenteId)
       if (agentEntry) target = requestDestination(agentEntry, db.departments(wsId))
       type = 'aprovacoes'
-      path = `/w/${wsId}/caixa`
+      path = `/w/${wsId}/inbox`
       browserUrl = `${path}?request=${a.aprovacao.id}`
       subject = (t) => t('{agent} is asking for your ok', { agent: agentEntry?.nome ?? t('An agent') })
       text = (t) =>
@@ -90,9 +90,9 @@ export function createNoticesOutsideApp({
           .map((x) => x.id)
       type = 'entregas'
       subject = (t) => t('Ready: {title}', { title: a.entrega.titulo })
-      path = `/w/${wsId}/biblioteca`
+      path = `/w/${wsId}/library`
       text = (t) =>
-        `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
+        `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/library`
     } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent') {
       const agentEntry = db.agent(a.mensagem.autorId ?? '')
       const cited = db

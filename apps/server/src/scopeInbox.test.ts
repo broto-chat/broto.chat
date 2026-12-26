@@ -51,7 +51,7 @@ test('B inbox does not show delivery, review or wiki of an agent and department 
       nome: 'Bia',
       email: 'bia@acme.com',
       senha: '12345678',
-      convite: cv.dados.link.split('/convite/')[1],
+      convite: cv.dados.link.split('/invite/')[1],
     })
   ).dados.pessoa.id
 
@@ -122,7 +122,7 @@ test('server health problem only lands in the inbox of whoever looks after setti
     nome: 'Carla',
     email: 'carla@acme.com',
     senha: '12345678',
-    convite: cv.dados.link.split('/convite/')[1],
+    convite: cv.dados.link.split('/invite/')[1],
   })
 
   const server = (items: Json[]) => items.filter((i) => i.tipo === 'servidor').map((i) => i.chave)

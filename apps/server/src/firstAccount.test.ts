@@ -255,7 +255,7 @@ describe('someone who sees only part of the team', () => {
       nome: 'Bia',
       email: 'bia@scope.test',
       senha: 'senha-bem-longa-1',
-      convite: invite.data.link.split('/convite/')[1],
+      convite: invite.data.link.split('/invite/')[1],
     })
     const role = database.createTeamRole(ws, {
       nome: 'Accounts',

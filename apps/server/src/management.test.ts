@@ -53,7 +53,7 @@ describe('history of changes and proposals', () => {
       nome: 'Caio',
       email: 'caio@g.com',
       senha: '12345678',
-      convite: cv.dados.link.split('/convite/')[1],
+      convite: cv.dados.link.split('/invite/')[1],
     })
     seiva = (await owner('GET', `/api/w/${ws}`)).dados.agentes[0]
     teo = (await owner('POST', `/api/w/${ws}/agents`, { nome: 'Teo', funcao: 'Dev' })).dados.agente

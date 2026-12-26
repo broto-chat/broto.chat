@@ -226,9 +226,9 @@ describe('connect the calendar and follow the meetings', () => {
     expect(u.searchParams.get('scope')).toContain('calendar.events.readonly')
     expect(u.searchParams.get('code_challenge_method')).toBe('S256')
     expect(u.searchParams.get('access_type')).toBe('offline')
-    expect(u.searchParams.get('redirect_uri')).toBe('http://localhost/api/agenda/google/volta')
+    expect(u.searchParams.get('redirect_uri')).toBe('http://localhost/api/calendar/google/callback')
     expect(volta.status).toBe(302)
-    expect(volta.headers.get('location')).toBe(`/w/${ws}/reunioes?agenda=ligada`)
+    expect(volta.headers.get('location')).toBe(`/w/${ws}/meetings?agenda=ligada`)
     // a troca do código levou o verificador do PKCE
     expect(requests.find((p) => p.url.includes('/token'))?.corpo).toContain('code_verifier=')
     // a chave de renovar não fica em texto puro no banco
@@ -253,7 +253,7 @@ describe('connect the calendar and follow the meetings', () => {
       `http://localhost/api/calendar/google/callback?state=${state}&error=access_denied`,
       { headers: { cookie: `${cookie}; ${stuck}` } },
     )
-    expect(back.headers.get('location')).toBe(`/w/${ws}/reunioes?agenda=erro`)
+    expect(back.headers.get('location')).toBe(`/w/${ws}/meetings?agenda=erro`)
     expect(back.headers.get('set-cookie')).toContain(
       `broto_link_error=${encodeURIComponent('Você não autorizou a agenda.')}`,
     )

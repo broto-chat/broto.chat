@@ -21,7 +21,7 @@ test('delivers through Expo and returns the device that no longer exists', async
   }
   const deadSubscriptions = await sendPushApp(
     [`expo:${T1}`, `expo:${T2}`, 'expo:lixo'],
-    { url: '/w/w1/caixa', etiqueta: 'aprovacoes' },
+    { url: '/w/w1/inbox', etiqueta: 'aprovacoes' },
     'pt-BR',
     search,
   )
@@ -33,7 +33,7 @@ test('delivers through Expo and returns the device that no longer exists', async
       to: T1,
       title: 'broto.chat',
       body: 'Tem algo esperando seu ok.',
-      data: { url: '/w/w1/caixa' },
+      data: { url: '/w/w1/inbox' },
     }),
     expect.objectContaining({ to: T2 }),
   ])
@@ -58,7 +58,7 @@ for (const [kind, expected] of [
     const notice = {
       titulo: `Sol: ${PRIVATE}`,
       texto: `rodar relatorio ${PRIVATE}`,
-      url: '/w/w1/caixa',
+      url: '/w/w1/inbox',
       etiqueta: kind,
     }
     await sendPushApp([`expo:${T1}`], notice, 'pt-BR', async (_url, init) => {
@@ -68,7 +68,7 @@ for (const [kind, expected] of [
     expect(sent).not.toContain(PRIVATE)
     expect(sent).not.toContain('Sol')
     expect(JSON.parse(sent)).toEqual([
-      expect.objectContaining({ title: 'broto.chat', body: expected, data: { url: '/w/w1/caixa' } }),
+      expect.objectContaining({ title: 'broto.chat', body: expected, data: { url: '/w/w1/inbox' } }),
     ])
   })
 }

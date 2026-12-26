@@ -216,7 +216,7 @@ describe('account, invites and preferences', () => {
     const cv = await owner('POST', `/api/w/${ws}/invites`, { email: 'caio@ex.com', cargo: 'membro' })
     expect(cv.status).toBe(201)
     expect(cv.dados.enviado).toBe(false)
-    const token = cv.dados.link.split('/convite/')[1]
+    const token = cv.dados.link.split('/invite/')[1]
     const info = await caio('GET', `/api/invite/${token}`)
     expect(info.dados.email).toBe('caio@ex.com')
     const r = await caio('POST', '/api/account/signup', {

@@ -151,7 +151,7 @@ function appGithubRoutes(o: AppGithubOptions) {
   }
 
   const rollback = (ws: Id, ok: boolean, text: string) =>
-    `${base}/w/${ws}/ajustes/apps/github?github=${ok ? 'ok' : 'erro'}&mensagem=${encodeURIComponent(text)}`
+    `${base}/w/${ws}/settings/apps/github?github=${ok ? 'ok' : 'erro'}&mensagem=${encodeURIComponent(text)}`
 
   w.get('/github-app', async (c) => c.json(await stateOf(c.get('workspace').id, (x) => tr(c, x))))
 

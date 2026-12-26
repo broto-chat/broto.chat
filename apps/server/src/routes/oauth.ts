@@ -9,7 +9,7 @@ export function oauthRoutes({ app, db, apps, seguro }: RouteContext) {
     const state = c.req.query('state') ?? ''
     const code = c.req.query('code')
     const before = db.connectionByOAuthState(state)
-    const destination = (ws: string, q: string) => c.redirect(`/w/${ws}/ajustes/apps?${q}`)
+    const destination = (ws: string, q: string) => c.redirect(`/w/${ws}/settings/apps?${q}`)
     const failure = (ws: string, text: string) => {
       keepReason(c, text, seguro)
       return destination(ws, 'erro=failed')

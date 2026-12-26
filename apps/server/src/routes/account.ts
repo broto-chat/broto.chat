@@ -31,6 +31,7 @@ import {
   TICKET_VALIDITY_MS,
   Tickets,
 } from '../localInput'
+import { createNewPerson } from '../newPerson'
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
 import { insecureUrl } from '../safeUrl'
 import { domainWorkspaces } from '../ssoRoutes'
@@ -113,7 +114,7 @@ export function accountRoutes({
     if (!invite && db.countPeople() > 0 && !openRegistration(cfg))
       throw new RequestError(403, 'This server only accepts new accounts by invitation.')
     if (db.personByEmail(b.email)) throw new RequestError(409, 'An account with that email already exists.')
-    const p = db.createPerson(b.email, b.nome, await hashPassword(b.senha))
+    const p = createNewPerson(db, b.email, b.nome, await hashPassword(b.senha))
     if (invite) {
       db.acceptInvite(invite.token, p.id)
       db.register({

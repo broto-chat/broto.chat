@@ -12,6 +12,7 @@ import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
+import { createNewPerson } from '../newPerson'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
 import { domainWorkspaces, SSO_SECRET } from '../ssoRoutes'
 
@@ -60,7 +61,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         if (!departed && !sso.provisionar)
           throw new Failure('Ask whoever manages the workspace for an invitation.')
         firstTime = !departed
-        person = db.createPerson(
+        person = createNewPerson(
+          db,
           email,
           who.nome || email.split('@')[0] || email,
           await hashPassword(random(32)),

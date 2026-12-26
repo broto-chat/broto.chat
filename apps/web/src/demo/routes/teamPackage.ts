@@ -22,6 +22,27 @@ export function teamPackageRoutes(p: RequestRecord): ResponseRecord | undefined 
   switch (r2) {
     case 'time': {
       if (r3 === 'importados') return [200, { pacotes: [] }]
+      if (r3 === 'exportar')
+        return [
+          200,
+          {
+            formato: 'broto.time',
+            versao: 1,
+            origem: { app: 'broto', ref: ws.id, nome: ws.nome },
+            agentes: agents.map((a) => ({
+              chave: a.id,
+              nome: a.nome,
+              funcao: a.funcao,
+              instrucoes: a.instrucoes,
+              habilidades: [],
+            })),
+            habilidades: [],
+            canais: [],
+            rotinas: [],
+            memorias: [],
+            deFora: [],
+          },
+        ]
       if (r3 === 'claude-code' && r4 === 'github')
         return [
           200,

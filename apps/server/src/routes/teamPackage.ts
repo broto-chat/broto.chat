@@ -120,8 +120,10 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
       resumo: 'Exported the team',
       dados: {},
     })
-    return c.json(exportTeam(db, ws), 200, {
+    const { team, hidden } = exportTeam(db, ws)
+    return c.json(team, 200, {
       'content-disposition': `attachment; filename="time-${day}.broto.json"`,
+      'x-broto-hidden': String(hidden),
     })
   })
 }

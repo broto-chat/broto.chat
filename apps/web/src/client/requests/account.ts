@@ -27,6 +27,19 @@ import {
   w,
 } from '../api'
 
+async function saveDownload(address: string, fallback: string) {
+  const r = await fetch(address, { credentials: 'same-origin' })
+  if (!r.ok) throw new ApiError(r.status, translate('client.downloadFailed'))
+  const name = /filename\*=UTF-8''([^;]+)|filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')
+  const url = URL.createObjectURL(await r.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = decodeURIComponent(name?.[1] ?? name?.[2] ?? fallback)
+  a.click()
+  URL.revokeObjectURL(url)
+  return r
+}
+
 export const apiAccount = {
   infoServidor: () =>
     pede<{ ok: boolean; app: string; versao: string; publico: string | null }>('GET', '/health'),
@@ -133,17 +146,7 @@ export const apiAccount = {
   urlExportaConversa: (ws: string, conversationId: string, threadId?: string) =>
     `/api${w(ws, `/conversations/${conversationId}/export`)}${threadId ? `?thread=${encodeURIComponent(threadId)}` : ''}`,
   baixaConversa: async (ws: string, conversationId: string, threadId?: string) => {
-    const r = await fetch(api.urlExportaConversa(ws, conversationId, threadId), {
-      credentials: 'same-origin',
-    })
-    if (!r.ok) throw new ApiError(r.status, translate('client.downloadFailed'))
-    const name = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get('content-disposition') ?? '')?.[1]
-    const url = URL.createObjectURL(await r.blob())
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name ? decodeURIComponent(name) : 'conversa.md'
-    a.click()
-    URL.revokeObjectURL(url)
+    await saveDownload(api.urlExportaConversa(ws, conversationId, threadId), 'conversa.md')
   },
   urlRelatorioErros: (ws: string) => `/api${w(ws, '/errors/report')}`,
   previaTime: (ws: string, file: unknown, choice?: string[]) =>
@@ -169,6 +172,9 @@ export const apiAccount = {
       'GET',
       w(ws, '/team/imported'),
     ),
-  urlExportarTime: (ws: string) => `/api${w(ws, '/team/export')}`,
+  baixaTime: async (ws: string) => {
+    const r = await saveDownload(`/api${w(ws, '/team/export')}`, 'time.broto.json')
+    return Number(r.headers.get('x-broto-hidden')) || 0
+  },
   apagaWorkspace: (ws: string, confirma: string) => pede('DELETE', w(ws), { confirma }),
 }

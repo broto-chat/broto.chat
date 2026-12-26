@@ -161,10 +161,10 @@ export function createBindings({
   apps: Apps
   avisa: (ws: Id, a: Notice) => void
 }) {
-  return async (connection: Connection) => {
+  return async (connection: Connection, personId: Id) => {
     if (connection.autenticacao === 'oauth') {
       try {
-        const url = await apps.startInput(connection)
+        const url = await apps.startInput(connection, personId)
         return { conexao: db.connection(connection.id) ?? connection, entrar: url }
       } catch (error) {
         const fresh = db.updateConnection(connection.id, {

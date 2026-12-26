@@ -101,4 +101,14 @@ describe('valueMask', () => {
     test(`value with line breaks in ${name}`, () => {
       expect(valueMask([value])(`key: ${shown}`)).toBe('key: ••••')
     })
+
+  for (const [name, value, sent] of [
+    ['removed', 'first part\nsecond part', 'first partsecond part'],
+    ['sent as CRLF', 'first part\nsecond part', 'first part\r\nsecond part'],
+  ] as const)
+    test(`value with line breaks ${name} in an address`, () => {
+      const hide = valueMask([value])
+      expect(hide(`/a?key=${encodeURIComponent(sent)}`)).toBe('/a?key=••••')
+      expect(hide(`/a?${new URLSearchParams({ key: sent })}`)).toBe('/a?key=••••')
+    })
 })

@@ -190,7 +190,7 @@ export const errors: Record<string, string> = {
   'The team needs at least one owner.': 'O time precisa de pelo menos um dono.',
   'Only an owner can remove another owner.': 'Só um dono tira outro dono.',
   'Only an owner or an admin can invite an admin.': 'Só um dono ou um admin convida um admin.',
-  'The company login provider changed. Sign in with your password, or create one with “Forgot password”, and connect the company login again.':
+  'The company login provider changed. Sign in with your password, or create one with “Forgot my password”, and connect the company login again.':
     'O provedor do login da empresa mudou. Entre com sua senha, ou crie uma em “Esqueci a senha”, e conecte o login da empresa de novo.',
   'Only an owner or an admin can change the company login connection.':
     'Só um dono ou um admin muda a conexão do login da empresa.',

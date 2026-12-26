@@ -105,6 +105,7 @@ const browser = () => {
       status: r.status,
       data: (json ? await r.json() : {}) as Record<string, any>,
       to: decodeURIComponent(r.headers.get('location') ?? ''),
+      reason: decodeURIComponent(jar.get('broto_link_error') ?? ''),
     }
   }
 }
@@ -233,6 +234,11 @@ describe('accounts after the company login provider changes', () => {
 
   const linkOf = async (session: Browser) => (await session('GET', `/api/sso/${ws}/link`)).data
 
+  test('the warning after the provider changed names the button of the sign-in screen', async () => {
+    const { to } = await companyLogin(second, 'rita@acme.com')
+    expect(to).toContain('“Forgot my password”')
+  })
+
   test('the person reads the state of their own company login', async () => {
     const session = browser()
     await session('POST', '/api/account/sign-in', { email: 'rita@acme.com', senha: '12345678' })
@@ -254,12 +260,12 @@ describe('accounts after the company login provider changes', () => {
     const start = await session('POST', `/api/sso/${ws}/link`)
     const state = new URL(start.data.url).searchParams.get('state')
     const refused = await session('GET', `/api/sso/${ws}/callback?error=access_denied&state=${state}`)
-    expect(refused.to).toContain(
-      `/w/${ws}/ajustes/conta?login=failed&reason=The provider refused the sign-in.`,
-    )
+    expect(refused.to).toEndWith(`/w/${ws}/ajustes/conta?login=failed`)
+    expect(refused.reason).toContain('The provider refused the sign-in.')
     const again = await session('POST', `/api/sso/${ws}/link`)
     const wrong = await sendToProvider(second, session, again.data.url, 'someone@acme.com')
-    expect(wrong.to).toContain(`/w/${ws}/ajustes/conta?login=failed&reason=`)
+    expect(wrong.to).toEndWith(`/w/${ws}/ajustes/conta?login=failed`)
+    expect(wrong.reason).not.toBe('')
     expect(await linkOf(session)).toMatchObject({ state: 'again' })
   })
 

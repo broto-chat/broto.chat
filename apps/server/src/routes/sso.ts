@@ -30,7 +30,15 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
 
   const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
-  const linkError = (ws: Id, text: string) => accountPage(ws, `failed&reason=${encodeURIComponent(text)}`)
+  const linkError = (c: Context, ws: Id, text: string) => {
+    setCookie(c, LINK_ERROR_COOKIE, text.slice(0, 300), {
+      secure: seguro,
+      sameSite: 'Lax',
+      path: '/',
+      maxAge: 60,
+    })
+    return accountPage(ws, 'failed')
+  }
 
   const accountOwner = (ws: Workspace, email: string) => {
     const d = domainOf(email.trim().toLowerCase())
@@ -265,7 +273,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
       const text = tr(c, 'Could not sign in: {reason}', { reason: e as Error })
-      return c.redirect(linking ? linkError(ws.id, text) : screenError(text))
+      return c.redirect(linking ? linkError(c, ws.id, text) : screenError(text))
     }
   })
 
@@ -363,7 +371,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     if (!p || p.workspaceId !== c.req.param('ws'))
       return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
     const failed = (text: string) =>
-      c.redirect(p.pessoaId ? linkError(p.workspaceId, text) : screenError(text))
+      c.redirect(p.pessoaId ? linkError(c, p.workspaceId, text) : screenError(text))
     if (c.req.query('error'))
       return failed(c.req.query('error_description') ?? tr(c, 'The provider refused the sign-in.'))
     const ws = db.workspace(p.workspaceId)
@@ -428,11 +436,13 @@ interface SsoOptions<E extends Env> {
 const cookieSso = (state: string) => `broto_sso_${state.slice(0, 10)}`
 const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 
+const LINK_ERROR_COOKIE = 'broto_link_error'
+
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'
 
 const CONNECT_AGAIN =
-  'The company login provider changed. Sign in with your password, or create one with “Forgot password”, and connect the company login again.'
+  'The company login provider changed. Sign in with your password, or create one with “Forgot my password”, and connect the company login again.'
 
 const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
 

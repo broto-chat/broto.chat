@@ -359,6 +359,33 @@ describe('taking the team out', () => {
     expect(r.hidden).toBe('5')
   })
 
+  test('a skill script that reads its key from the environment leaves as written', async () => {
+    const rui = browser()
+    const signup = await rui('POST', '/api/account/signup', {
+      nome: 'Rui',
+      email: 'rui@eq.com',
+      senha: '12345678',
+    })
+    const team = signup.dados.workspaces[0].id
+    const script = [
+      'const token = process.env.API_TOKEN',
+      'password = os.environ["DB_PASSWORD"]',
+      'api_key = os.getenv("API_KEY")',
+      'SECRET="$APP_SECRET"',
+      'token: ${TOKEN}',
+    ].join('\n')
+    const skill = database.createSkill({
+      workspaceId: team,
+      nome: 'env',
+      titulo: 'Env',
+      instrucao: 'Run the script',
+    })
+    new AttachmentTable(database).swap(skill.id, [{ caminho: 'scripts/env.sh', conteudo: script }])
+    const r = await rui('GET', `/api/w/${team}/team/export`)
+    expect(r.dados.habilidades[0].anexos[0].conteudo).toBe(script)
+    expect(r.hidden).toBe('0')
+  })
+
   test('nothing hidden is reported as zero', async () => {
     const nina = browser()
     const signup = await nina('POST', '/api/account/signup', {

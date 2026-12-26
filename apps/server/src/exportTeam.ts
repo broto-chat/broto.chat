@@ -1,11 +1,18 @@
 import type { Db } from '@broto/db'
 import { AttachmentTable } from '@broto/db/skillAttachments'
-import { forSkillMd, TEAM_FORMAT, type TeamPackage, type Workspace, withoutSecret } from '@broto/types'
+import {
+  fileWithoutSecret,
+  forSkillMd,
+  TEAM_FORMAT,
+  type TeamPackage,
+  type Workspace,
+  withoutSecret,
+} from '@broto/types'
 
 export function exportTeam(db: Db, ws: Workspace): { team: TeamPackage; hidden: number } {
   const hidden = new Set<string>()
-  const safe = (item: string, text: string) => {
-    const clean = withoutSecret(text)
+  const safe = (item: string, text: string, hide = withoutSecret) => {
+    const clean = hide(text)
     if (clean.oculto) hidden.add(item)
     return clean.texto
   }
@@ -33,7 +40,7 @@ export function exportTeam(db: Db, ws: Workspace): { team: TeamPackage; hidden: 
     habilidades: skills.map((h) => {
       const attachments = table
         .list(h.id)
-        .map((f) => ({ caminho: f.caminho, conteudo: safe(h.id, f.conteudo) }))
+        .map((f) => ({ caminho: f.caminho, conteudo: safe(h.id, f.conteudo, fileWithoutSecret) }))
       const markdown = forSkillMd({
         nome: h.nome,
         titulo: safe(h.id, h.titulo),

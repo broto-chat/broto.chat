@@ -476,6 +476,19 @@ export function withoutSecret(text: string): { texto: string; oculto: boolean } 
   return { texto: clean, oculto: clean !== text }
 }
 
+const READS_ENVIRONMENT =
+  /([:=]\s*)(["']?\$\{?[A-Z_][A-Z0-9_]*\}?["']?(?![\w$])|(?:process\.env|import\.meta\.env)\b[\w.]*|os\.(?:environ|getenv)\b)/g
+
+export function fileWithoutSecret(text: string): { texto: string; oculto: boolean } {
+  const kept: string[] = []
+  const masked = text.replace(
+    READS_ENVIRONMENT,
+    (_, separator: string, reference: string) => `${separator}""§${kept.push(reference) - 1}§`,
+  )
+  const texto = redact(masked).replace(/""§(\d+)§/g, (_, i: string) => kept[Number(i)] ?? '')
+  return { texto, oculto: texto !== text }
+}
+
 export function print(v: unknown): string {
   const s = JSON.stringify(v)
   let h = 2166136261

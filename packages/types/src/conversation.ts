@@ -43,6 +43,7 @@ export type Part =
       desfeita?: boolean
       mudancaId?: Id
       rotinaId?: Id
+      createdAgentId?: Id
       acao?: 'criar' | 'alterar' | 'apagar'
     }
   | { tipo: 'proposal'; propostaId: Id }

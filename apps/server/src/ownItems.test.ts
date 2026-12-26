@@ -255,3 +255,85 @@ test('undoing the creation of a routine follows the rule of deleting it', async 
   database.updateAgent(t.agent.id, { quemFala: { todos: true, pessoas: [], cargos: [] } })
   expect((await t.bia('POST', second.undo)).status).toBe(200)
 })
+
+const newAgent = {
+  nome: 'Nina',
+  funcao: 'Vendas',
+  cor: 'vert',
+  instrucoes: '',
+  provedor: 'ollama',
+  modelo: 'x',
+}
+
+const active = (ws: string, id: string) => database.agents(ws).some((a) => a.id === id)
+
+const creationOf = (ws: string, agentId: string) =>
+  database.changes(ws, { alvoId: agentId }).find((c) => c.acao === 'criar')?.id ?? ''
+
+test('a member cannot undo the creation of an agent someone else looks after', async () => {
+  const t = await team('agent-other')
+  const created = (await t.ana('POST', `${t.base}/agents`, newAgent)).dados.agente
+  const undo = `${t.base}/changes/${creationOf(t.ws, created.id)}/undo`
+  expect((await t.bia('POST', undo)).status).toBe(403)
+  expect(active(t.ws, created.id)).toBe(true)
+  expect((await t.ana('POST', undo)).status).toBe(200)
+  expect(active(t.ws, created.id)).toBe(false)
+})
+
+test('whoever looks after an agent undoes its creation', async () => {
+  const t = await team('agent-own')
+  const created = (await t.bia('POST', `${t.base}/agents`, newAgent)).dados.agente
+  const undo = `${t.base}/changes/${creationOf(t.ws, created.id)}/undo`
+  expect((await t.bia('POST', undo)).status).toBe(200)
+  expect(active(t.ws, created.id)).toBe(false)
+})
+
+test('history lists routine changes only of agents the person sees', async () => {
+  const t = await team('history')
+  database.changeMemberView(t.ws, t.biaId, { escopo: 'proprio' })
+  const mine = database.createAgent(t.ws, {
+    ...newAgent,
+    cor: 'verde',
+    provedor: 'ollama',
+    responsavelId: t.biaId,
+  })
+  const change = (alvoId: string, emNomeDe: string) =>
+    database.registerChange({
+      workspaceId: t.ws,
+      alvoTipo: 'rotina',
+      alvoId,
+      alvoNome: 'Fechamento',
+      acao: 'criar',
+      autorTipo: 'person',
+      autorId: emNomeDe,
+      emNomeDe,
+      execucaoId: null,
+      propostaId: null,
+      motivo: '',
+      antes: null,
+      depois: {},
+    }).id
+  const routineOf = (agenteId: string) =>
+    database.createRoutine({
+      workspaceId: t.ws,
+      agenteId,
+      nome: 'Fechamento',
+      quando: '0 9 * * *',
+      instrucao: 'Feche o caixa',
+      limitedTo: null,
+      proximaEm: null,
+    }).id
+  const anaId = database.members(t.ws).find((m) => m.id !== t.biaId)?.id ?? ''
+  const hidden = change(routineOf(t.agent.id), anaId)
+  const seen = change(routineOf(mine.id), anaId)
+  const gone = change('gone', anaId)
+  const goneOwn = change('gone-too', t.biaId)
+  const ids = async (who: typeof t.ana) =>
+    ((await who('GET', `${t.base}/changes`)).dados as { id: string }[]).map((c) => c.id)
+  const forBia = await ids(t.bia)
+  expect(forBia).toContain(seen)
+  expect(forBia).toContain(goneOwn)
+  expect(forBia).not.toContain(hidden)
+  expect(forBia).not.toContain(gone)
+  expect(await ids(t.ana)).toEqual(expect.arrayContaining([hidden, seen, gone, goneOwn]))
+})

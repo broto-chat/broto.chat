@@ -28,6 +28,7 @@ export function eventsRoutes({
             setores: new Set(v.setores.map((x) => x.id)),
             auditoria: permissoes(c).has('auditoria.ver'),
             decide: leitor(c).decide,
+            routineAgent: (id) => db.routine(id)?.agenteId ?? null,
           },
         }
       }

@@ -4,7 +4,7 @@ import type { OpenInvite } from '../client/responses'
 import { go } from '../client/route'
 import { change } from '../client/store'
 import { useT } from '../common/i18n'
-import { forgetLoginReason } from '../common/loginReason'
+import { forgetServerReason } from '../common/serverReason'
 import { useLoad } from '../hooks/load'
 import { react } from '../primitives/Broto'
 import { Button, Field } from '../primitives/base'
@@ -41,7 +41,7 @@ export function SignIn({
   useLoad(() => {
     if (!back) return
     history.replaceState(null, '', location.pathname + back.rest)
-    document.cookie = forgetLoginReason
+    document.cookie = forgetServerReason
   }, [back])
   const [busy, setBusy] = useState(false)
   const [sso, setSso] = useState<{ id: string; nome: string; exigir: boolean }[]>([])

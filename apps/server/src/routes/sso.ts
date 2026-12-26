@@ -18,6 +18,7 @@ import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
+import { keepReason } from '../http/screenNotice'
 import { companyLoginState, mustConnectAgain, oidcOrigin, providerHost, samlOrigin } from '../loginProvider'
 import { createNewPerson } from '../newPerson'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
@@ -29,19 +30,12 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
 
   const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
-  const keepReason = (c: Context, text: string) =>
-    setCookie(c, LOGIN_ERROR_COOKIE, text.slice(0, 300), {
-      secure: seguro,
-      sameSite: 'Lax',
-      path: '/',
-      maxAge: 60,
-    })
   const linkError = (c: Context, ws: Id, text: string) => {
-    keepReason(c, text)
+    keepReason(c, text, seguro)
     return accountPage(ws, 'failed')
   }
   const screenError = (c: Context, text: string) => {
-    keepReason(c, text)
+    keepReason(c, text, seguro)
     return `${publico}/entrar?erro=failed`
   }
 
@@ -446,8 +440,6 @@ interface SsoOptions<E extends Env> {
 
 const cookieSso = (state: string) => `broto_sso_${state.slice(0, 10)}`
 const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
-
-const LOGIN_ERROR_COOKIE = 'broto_link_error'
 
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'

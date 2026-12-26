@@ -1,17 +1,25 @@
 import type { RouteContext } from '../http/context'
-import { tr } from '../http/language'
+import { tr, trError } from '../http/language'
+import { keepReason } from '../http/screenNotice'
 
-export function oauthRoutes({ app, db, apps }: RouteContext) {
+export function oauthRoutes({ app, db, apps, seguro }: RouteContext) {
   app.get('/api/oauth/callback', async (c) => {
     const state = c.req.query('state') ?? ''
     const code = c.req.query('code')
     const before = db.connectionByOAuthState(state)
     const destination = (ws: string, q: string) => c.redirect(`/w/${ws}/ajustes/apps?${q}`)
+    const failure = (ws: string, text: string) => {
+      keepReason(c, text, seguro)
+      return destination(ws, 'erro=failed')
+    }
     if (!before) return c.text(tr(c, 'Sign-in expired. Go back to broto.chat and try to connect again.'), 400)
     if (!code) {
-      const msg = c.req.query('error_description') ?? c.req.query('error') ?? 'sign-in canceled'
-      db.updateConnection(before.id, { estado: 'needs-login', erro: msg.slice(0, 300), oauthEstado: null })
-      return destination(before.workspaceId, `erro=${encodeURIComponent(msg)}`)
+      const msg =
+        c.req.query('error') === 'access_denied'
+          ? 'The sign-in was canceled.'
+          : 'The provider refused the sign-in.'
+      db.updateConnection(before.id, { estado: 'needs-login', erro: msg, oauthEstado: null })
+      return failure(before.workspaceId, tr(c, msg))
     }
     try {
       const enabled = await apps.finishInput(state, code)
@@ -27,7 +35,7 @@ export function oauthRoutes({ app, db, apps }: RouteContext) {
     } catch (error) {
       const msg = (error as Error).message.slice(0, 300)
       db.updateConnection(before.id, { estado: 'error', erro: msg })
-      return destination(before.workspaceId, `erro=${encodeURIComponent(msg)}`)
+      return failure(before.workspaceId, trError(c, error))
     }
   })
 }

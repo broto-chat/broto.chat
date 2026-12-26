@@ -4,6 +4,7 @@ import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
 import { currentLanguage, type Key, t, useT } from '../../common/i18n'
+import { forgetServerReason } from '../../common/serverReason'
 import { TextBlock } from '../../common/TextBlock'
 import { useAddressRollback } from '../../hooks/address'
 import { useScrollUntil } from '../../hooks/dom'
@@ -15,6 +16,7 @@ import { Icon } from '../../primitives/Icon'
 import { noticesNotify } from '../../primitives/Notices'
 import { clock } from '../../primitives/recorder'
 import { Failure, Skeleton } from '../../primitives/States'
+import { agendaFailure } from './agendaFailure'
 import { MeetingBefore, OpenActions } from './ExtraNotes'
 import { MeetingPage } from './MeetingPage'
 import { NoMeetings } from './NoMeetings'
@@ -403,8 +405,11 @@ function Schedule({
   )
   useAddressRollback(({ busca }) => {
     if (busca.get('agenda') === 'ligada') noticesNotify(t('meetings.agenda.connected'))
-    if (busca.get('agenda') === 'erro')
-      noticesNotify(busca.get('motivo') ?? t('meetings.agenda.failed'), { erro: true })
+    const failure = agendaFailure(busca, document.cookie)
+    if (failure !== null) {
+      noticesNotify(failure || t('meetings.agenda.failed'), { erro: true })
+      document.cookie = forgetServerReason
+    }
     return busca.has('agenda')
   })
   if (!a?.disponivel) return null

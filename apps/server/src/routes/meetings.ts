@@ -23,6 +23,7 @@ import type { RouteContext } from '../http/context'
 import { personLanguage, tr, translateInLanguage, trError } from '../http/language'
 import { body, RequestError, type Vars } from '../http/request'
 import { listAcceptingOld } from '../http/schemas'
+import { keepReason } from '../http/screenNotice'
 import { deleteAudios, readAudio, saveAudio } from '../meetingAudios'
 import {
   cruzam,
@@ -83,8 +84,11 @@ export function meetingsRoutes({
     const state = c.req.query('state') ?? ''
     const stuck = state ? (getCookie(c, calendarCookie(state)) ?? '') : ''
     if (state) deleteCookie(c, calendarCookie(state), { path: '/api/calendar' })
-    const error = (ws: string | null, m: string) =>
-      c.redirect(ws ? `/w/${ws}/reunioes?agenda=erro&motivo=${encodeURIComponent(m)}` : '/')
+    const error = (ws: string | null, m: string) => {
+      if (!ws) return c.redirect('/')
+      keepReason(c, m, seguro)
+      return c.redirect(`/w/${ws}/reunioes?agenda=erro`)
+    }
     if (!state || stuck !== state) return error(null, tr(c, 'The connection expired.'))
     const code = c.req.query('code')
     const returnTo = schedule.returnTo(state)

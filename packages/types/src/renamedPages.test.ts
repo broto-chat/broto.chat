@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { currentPagePath } from './renamedPages'
+import { currentPagePath, currentPhonePath } from './renamedPages'
 
 test('old page paths become the English ones, with and without the workspace', () => {
   expect(currentPagePath('/caixa')).toBe('/inbox')
@@ -57,4 +57,21 @@ test('a new path, an unknown path and something that is not a path stay as they 
 test('running it twice changes nothing more', () => {
   for (const p of ['/w/w/ajustes/ia/agentes', '/trabalho/agentes', '/w/ws/equipe/mapa', '/ajustes/uso'])
     expect(currentPagePath(currentPagePath(p))).toBe(currentPagePath(p))
+})
+
+test('old phone routes and deep links become the English ones', () => {
+  expect(currentPhonePath('/caixa')).toBe('/inbox')
+  expect(currentPhonePath('/conversa/c1')).toBe('/conversation/c1')
+  expect(currentPhonePath('/agente/a1')).toBe('/agent/a1')
+  expect(currentPhonePath('/tela/a1')).toBe('/screen/a1')
+  expect(currentPhonePath('/tarefa/t1?x=1')).toBe('/task/t1?x=1')
+  expect(currentPhonePath('/entrar')).toBe('/sign-in')
+  expect(currentPhonePath('broto://conversa/c1')).toBe('broto://conversation/c1')
+  expect(currentPhonePath('broto://caixa')).toBe('broto://inbox')
+  expect(currentPhonePath('broto:///tarefas')).toBe('broto:///tasks')
+  expect(currentPhonePath('/menu')).toBe('/menu')
+  expect(currentPhonePath('/')).toBe('/')
+  expect(currentPhonePath('https://x.test/caixa')).toBe('https://x.test/caixa')
+  expect(currentPhonePath('/inbox')).toBe('/inbox')
+  expect(currentPhonePath('//caixa')).toBe('//caixa')
 })

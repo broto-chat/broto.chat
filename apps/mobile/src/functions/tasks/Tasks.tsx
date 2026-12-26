@@ -56,7 +56,7 @@ export default function Tasks() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t.titulo}
-        onPress={() => router.push({ pathname: '/tarefa/[id]', params: { id: t.id } })}
+        onPress={() => router.push({ pathname: '/task/[id]', params: { id: t.id } })}
         style={({ pressed }) => [
           styles.cartao,
           {

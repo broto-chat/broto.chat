@@ -48,7 +48,7 @@ export default function Root() {
           <Stack screenOptions={options}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen
-              name="entrar"
+              name="sign-in"
               options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }}
             />
             <Stack.Screen
@@ -60,14 +60,14 @@ export default function Root() {
                 contentStyle: { backgroundColor: 'transparent' },
               }}
             />
-            <Stack.Screen name="caixa" options={{ headerShown: false }} />
-            <Stack.Screen name="agentes" options={{ headerShown: false }} />
-            <Stack.Screen name="tarefas" options={{ headerShown: false }} />
-            <Stack.Screen name="conversa/[id]" options={{ headerShown: false }} />
-            <Stack.Screen name="ajustes" options={{ ...folha, title: t('settings.title') }} />
-            <Stack.Screen name="agente/[id]" options={{ ...folha, title: '' }} />
-            <Stack.Screen name="tarefa/[id]" options={{ ...folha, title: '' }} />
-            <Stack.Screen name="tela/[agente]" options={{ title: '' }} />
+            <Stack.Screen name="inbox" options={{ headerShown: false }} />
+            <Stack.Screen name="agents" options={{ headerShown: false }} />
+            <Stack.Screen name="tasks" options={{ headerShown: false }} />
+            <Stack.Screen name="conversation/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="settings" options={{ ...folha, title: t('settings.title') }} />
+            <Stack.Screen name="agent/[id]" options={{ ...folha, title: '' }} />
+            <Stack.Screen name="task/[id]" options={{ ...folha, title: '' }} />
+            <Stack.Screen name="screen/[agent]" options={{ title: '' }} />
           </Stack>
         </HatPhotos>
       </SafeAreaProvider>

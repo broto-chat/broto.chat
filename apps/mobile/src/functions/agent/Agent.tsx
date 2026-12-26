@@ -58,7 +58,9 @@ export default function AgentDetailScreen() {
             flex
             rotulo={t('agent.chat')}
             icone={<Ionicons name="chatbubble" size={18} color={colors.sobrePrincipal} />}
-            aoTocar={() => router.replace({ pathname: '/conversa/[id]', params: { id: conversation.id } })}
+            aoTocar={() =>
+              router.replace({ pathname: '/conversation/[id]', params: { id: conversation.id } })
+            }
           />
         ) : null}
         {agent.maquinaId ? (
@@ -67,7 +69,7 @@ export default function AgentDetailScreen() {
             tipo="tonal"
             rotulo={t('agent.viewScreen')}
             icone={<Ionicons name="desktop-outline" size={18} color={colors.texto} />}
-            aoTocar={() => router.replace({ pathname: '/tela/[agente]', params: { agente: agent.id } })}
+            aoTocar={() => router.replace({ pathname: '/screen/[agent]', params: { agent: agent.id } })}
           />
         ) : null}
       </View>

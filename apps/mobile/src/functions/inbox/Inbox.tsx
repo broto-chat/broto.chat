@@ -86,8 +86,8 @@ export default function Inbox() {
   }
 
   const doOpen = (to: Destination) => {
-    if (to.kind === 'conversation') router.push({ pathname: '/conversa/[id]', params: { id: to.id } })
-    else if (to.kind === 'task') router.push({ pathname: '/tarefa/[id]', params: { id: to.id } })
+    if (to.kind === 'conversation') router.push({ pathname: '/conversation/[id]', params: { id: to.id } })
+    else if (to.kind === 'task') router.push({ pathname: '/task/[id]', params: { id: to.id } })
   }
 
   const pending = (items ?? []).filter((i) => i.pendente)

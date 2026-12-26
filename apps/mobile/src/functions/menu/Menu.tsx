@@ -81,7 +81,7 @@ export default function Menu() {
       ) : null}
     </PressableView>
   )
-  const go = (route: '/caixa' | '/agentes' | '/tarefas' | '/ajustes') => fecha(() => router.push(route))
+  const go = (route: '/inbox' | '/agents' | '/tasks' | '/settings') => fecha(() => router.push(route))
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -118,15 +118,15 @@ export default function Menu() {
         </View>
         <View style={styles.lista}>
           {item('chatbubbles-outline', t('menu.conversations'), () => fecha(), unread)}
-          {item('file-tray-outline', t('menu.inbox'), () => go('/caixa'), requests, true)}
-          {item('people-outline', t('menu.agents'), () => go('/agentes'))}
-          {item('checkbox-outline', t('menu.tasks'), () => go('/tarefas'), review, true)}
+          {item('file-tray-outline', t('menu.inbox'), () => go('/inbox'), requests, true)}
+          {item('people-outline', t('menu.agents'), () => go('/agents'))}
+          {item('checkbox-outline', t('menu.tasks'), () => go('/tasks'), review, true)}
         </View>
         <View style={{ flex: 1 }} />
         <PressableView
           accessibilityRole="button"
           accessibilityLabel={t('menu.settings')}
-          onPress={() => go('/ajustes')}
+          onPress={() => go('/settings')}
           style={styles.eu}
         >
           <View style={[styles.foto, { backgroundColor: colors.acento }]}>

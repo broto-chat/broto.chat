@@ -1,6 +1,7 @@
 import {
   ALL_PERMISSIONS,
   inLanguage,
+  mayGiveBaseRole,
   networkException,
   type Permission,
   PROVIDER_IDS,
@@ -188,6 +189,13 @@ export function workspaceRoutes({
       ofWs(db.machine(b.ajustes.maquinaPadraoId), c.get('workspace'))
     }
     if (b.ajustes?.permissoesTodos) exige(c, 'cargos.gerenciar')
+    const defaultRole = b.ajustes?.sso?.cargoPadrao
+    if (
+      defaultRole &&
+      defaultRole !== c.get('workspace').ajustes.sso.cargoPadrao &&
+      !mayGiveBaseRole(c.get('cargo'), defaultRole)
+    )
+      throw new RequestError(403, 'Only an owner or an admin can make admin the default role.')
     const before = c.get('workspace')
     const exceptionsBefore = before.ajustes.networkExceptions ?? []
     const exceptionsAfter = b.ajustes?.networkExceptions

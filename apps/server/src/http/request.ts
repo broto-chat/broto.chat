@@ -1,9 +1,9 @@
-import type { Id, Person, Workspace } from '@broto/types'
+import type { Id, Person, Role, Workspace } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { Failure, type Fields } from '../failure'
 
-export type Vars = { pessoa: Person; workspace: Workspace; cargo: string }
+export type Vars = { pessoa: Person; workspace: Workspace; cargo: Role }
 
 export type WithWho = Pick<Context<{ Variables: Vars }>, 'get'>
 

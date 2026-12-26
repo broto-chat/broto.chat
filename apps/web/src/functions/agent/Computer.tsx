@@ -63,7 +63,7 @@ export function Computer({ agente, readOnly }: { agente: Ag; readOnly: boolean }
                 <button
                   type="button"
                   className="botao botao-principal botao-p"
-                  onClick={() => go(`/w/${ws}/ajustes/maquinas`)}
+                  onClick={() => go(`/w/${ws}/settings/machines`)}
                 >
                   {t('settings.machines.addOne')}
                 </button>

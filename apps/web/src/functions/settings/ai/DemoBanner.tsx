@@ -29,7 +29,7 @@ export function DemoMoved({ ws, moved, account }: { ws: string; moved: MovedAgen
               account,
             })}
       </span>
-      <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia/agentes`)}>
+      <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/ai/agents`)}>
         {t('settings.ai.demo.viewAgents')}
       </button>
     </output>

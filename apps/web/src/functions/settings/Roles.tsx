@@ -62,7 +62,7 @@ export function RolesSection() {
           </Button>
         )}
       </SettingsTop>
-      <PeopleTabs atual="cargos" />
+      <PeopleTabs atual="roles" />
       <p className="nota-cargos discreto pequeno">
         <Icon nome="bot" tamanho={13} /> {t('settings.roles.peopleNote')}
       </p>

@@ -65,7 +65,7 @@ export function WhereItRuns() {
   }, [pc])
   if (!panel) return null
   const ws = panel.workspace.id
-  const ir = (c: string) => go(`/w/${ws}/ajustes/${c}`)
+  const ir = (c: string) => go(`/w/${ws}/settings/${c}`)
   const owner = !!server && server.modo !== 'nenhum'
   const local = computer?.modo === 'local'
   const machines: Machine[] = panel.maquinas
@@ -92,9 +92,7 @@ export function WhereItRuns() {
                 ? t('settings.where.server.local')
                 : t('settings.where.server.remote', { host: location.host })
           }
-          detalhe={
-            owner ? { rotulo: t('settings.where.server.detail'), vai: () => ir('servidor') } : undefined
-          }
+          detalhe={owner ? { rotulo: t('settings.where.server.detail'), vai: () => ir('server') } : undefined}
         >
           {owner && <ServerHealth />}
         </Block>
@@ -113,7 +111,7 @@ export function WhereItRuns() {
                   })
                 : t('settings.where.computer.remote')
             }
-            detalhe={{ rotulo: t('settings.where.computer.detail'), vai: () => ir('computador') }}
+            detalhe={{ rotulo: t('settings.where.computer.detail'), vai: () => ir('computer') }}
           />
         )}
 
@@ -136,7 +134,7 @@ export function WhereItRuns() {
                   rotulo: machines.length
                     ? t('settings.where.machines.see')
                     : t('settings.where.machines.add'),
-                  vai: () => ir('maquinas'),
+                  vai: () => ir('machines'),
                 }
               : undefined
           }

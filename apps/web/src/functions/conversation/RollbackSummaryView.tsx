@@ -174,9 +174,9 @@ export const destinationOf = (ws: string, target: InboxItem['alvo'] | undefined)
   if (!target || target.tela === 'aprovar') return `/w/${ws}`
   if (target.tela === 'conversa')
     return `/w/${ws}/c/${target.conversaId}${target.threadId ? `/t/${target.threadId}` : ''}`
-  if (target.tela === 'tarefa') return `/w/${ws}/trabalho`
-  if (target.tela === 'entrega') return `/w/${ws}/biblioteca/arquivos`
-  if (target.tela === 'servidor') return `/w/${ws}/ajustes/servidor`
-  if (target.tela === 'operacao') return `/w/${ws}/trabalho/operacao`
-  return `/w/${ws}/biblioteca/wiki/${target.paginaId}`
+  if (target.tela === 'tarefa') return `/w/${ws}/work`
+  if (target.tela === 'entrega') return `/w/${ws}/library/files`
+  if (target.tela === 'servidor') return `/w/${ws}/settings/server`
+  if (target.tela === 'operacao') return `/w/${ws}/work/operation`
+  return `/w/${ws}/library/wiki/${target.paginaId}`
 }

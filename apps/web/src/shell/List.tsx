@@ -450,7 +450,7 @@ export function LateralList({
           className="lat-botao-mini"
           aria-label={t('shell.rail.settings')}
           title={t('shell.rail.settingsTitle')}
-          onClick={() => ir('/ajustes')}
+          onClick={() => ir('/settings')}
         >
           <Icon nome="ajustes" tamanho={17} />
         </button>

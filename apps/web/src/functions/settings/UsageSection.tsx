@@ -71,7 +71,7 @@ export function MonthSummary() {
       ) : (
         <span className="espaco" />
       )}
-      <button type="button" className="tm-link" onClick={() => go(`/w/${ws.id}/ajustes/ia/uso`)}>
+      <button type="button" className="tm-link" onClick={() => go(`/w/${ws.id}/settings/ai/usage`)}>
         {t('settings.cap.seeUsage')}
       </button>
     </div>
@@ -317,7 +317,7 @@ export function Audit() {
           CSV
         </Button>
       </SettingsTop>
-      <HistoryTabs atual="auditoria" />
+      <HistoryTabs atual="audit" />
       <div className="linha filtros-linha margem-baixo">
         <Choice
           rotulo={t('settings.audit.period')}

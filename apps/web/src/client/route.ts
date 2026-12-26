@@ -1,3 +1,4 @@
+import { currentPagePath } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 
 const memory = import.meta.env.VITE_ROTA === 'memoria'
@@ -8,11 +9,25 @@ const listeners = new Set<() => void>()
 const notify = () => {
   for (const o of listeners) o()
 }
-if (!memory) window.addEventListener('popstate', notify)
+
+function normalizeLocation() {
+  const here = location.pathname + location.search + location.hash
+  const fixed = currentPagePath(here)
+  if (fixed !== here) history.replaceState(null, '', fixed)
+}
+
+if (!memory && typeof window !== 'undefined') {
+  normalizeLocation()
+  window.addEventListener('popstate', () => {
+    normalizeLocation()
+    notify()
+  })
+}
 
 const currentPath = () => (memory ? current.split('?')[0] || '/' : location.pathname)
 
-export function go(path: string, replace = false) {
+export function go(address: string, replace = false) {
+  const path = currentPagePath(address)
   if (memory) {
     if (path === current) return
     current = path

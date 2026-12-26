@@ -52,7 +52,7 @@ function TurnTask({ ws, a, aoMudar }: { ws: string; a: MeetingAction; aoMudar: (
   const { t } = useT()
   const [becoming, setBecoming] = useState(false)
   return a.tarefaId ? (
-    <button type="button" className="link-botao virar-tarefa" onClick={() => go(`/w/${ws}/trabalho`)}>
+    <button type="button" className="link-botao virar-tarefa" onClick={() => go(`/w/${ws}/work`)}>
       {t('meetings.actions.seeTask')}
     </button>
   ) : (

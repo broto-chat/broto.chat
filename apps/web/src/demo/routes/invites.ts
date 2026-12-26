@@ -32,7 +32,7 @@ export function invitesRoutes(p: RequestRecord): ResponseRecord | undefined {
       }
       invites.unshift(cv)
       register('pessoa.convidada', `Invited ${email}`, { tipo: 'person', id: eu.id })
-      return [201, { convite: cv, link: `${location.origin}/convite/${cv.token}`, enviado: false }]
+      return [201, { convite: cv, link: `${location.origin}/invite/${cv.token}`, enviado: false }]
     }
   }
   return undefined

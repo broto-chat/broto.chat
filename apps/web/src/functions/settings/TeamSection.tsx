@@ -516,7 +516,7 @@ export function TeamSection() {
                 </span>
               )}
             </div>
-            <Button tipo="secundario" pequeno onClick={() => go(`/w/${ws}/equipe`)}>
+            <Button tipo="secundario" pequeno onClick={() => go(`/w/${ws}/team`)}>
               {t('settings.team.seeTeam')}
             </Button>
           </div>

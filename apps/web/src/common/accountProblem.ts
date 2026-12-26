@@ -1,7 +1,7 @@
 import { screenLocale } from '@broto/types'
 import { type Key, t } from './i18n'
 
-export type ProblemButton = { label: string; page: 'ia' | 'apps' }
+export type ProblemButton = { label: string; page: 'ai' | 'apps' }
 
 export interface Failure {
   codigo?: string | undefined
@@ -38,11 +38,11 @@ const CODES = {
 type Code = keyof typeof CODES
 
 const BUTTONS: Partial<Record<Code, [label: Key, page: ProblemButton['page']]>> = {
-  sem_conta: ['ui.error.connectAi', 'ia'],
-  conta_desconectada: ['ui.error.reconnect', 'ia'],
-  login_expirado: ['ui.error.reconnect', 'ia'],
-  credito_esgotado: ['ui.error.seeAi', 'ia'],
-  limite_esgotado: ['ui.error.seeAi', 'ia'],
+  sem_conta: ['ui.error.connectAi', 'ai'],
+  conta_desconectada: ['ui.error.reconnect', 'ai'],
+  login_expirado: ['ui.error.reconnect', 'ai'],
+  credito_esgotado: ['ui.error.seeAi', 'ai'],
+  limite_esgotado: ['ui.error.seeAi', 'ai'],
   pedido_grande_demais: ['ui.error.seeApps', 'apps'],
 }
 
@@ -95,8 +95,8 @@ export function accountProblem(failure: Failure, viewer: Viewer): AccountProblem
   const button = BUTTONS[code]
   if (!button) return { title, support, button: null }
   const [label, page] = button
-  if (page === 'ia' ? viewer.accounts : viewer.apps)
+  if (page === 'ai' ? viewer.accounts : viewer.apps)
     return { title, support, button: { label: t(label), page } }
-  const ask = t(page === 'ia' ? 'ui.error.askAccounts' : 'ui.error.askApps')
+  const ask = t(page === 'ai' ? 'ui.error.askAccounts' : 'ui.error.askApps')
   return { title, support: failure.waiting ? `${support} ${ask}` : ask, button: null }
 }

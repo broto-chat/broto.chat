@@ -345,11 +345,7 @@ export function InboxPanel() {
             <Broto cor="ouro" estado="idle" tamanho={132} seguir interativo />
             <h2>{t('inbox.allCaughtUp')}</h2>
             <p>{filter === 'tudo' ? t('inbox.empty.all') : t('inbox.empty.filtered')}</p>
-            <button
-              type="button"
-              className="cxa-botao neutro"
-              onClick={() => go(`/w/${ws}/trabalho/operacao`)}
-            >
+            <button type="button" className="cxa-botao neutro" onClick={() => go(`/w/${ws}/work/operation`)}>
               {t('inbox.empty.see')}
             </button>
           </div>

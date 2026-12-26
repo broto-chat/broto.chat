@@ -48,7 +48,7 @@ export function MenuAccount({
           </span>
         </p>
         <hr />
-        {item('pessoas', t('shell.account.yours'), () => ir('/ajustes/conta'))}
+        {item('pessoas', t('shell.account.yours'), () => ir('/settings/account'))}
         {item('ajuda', t('shell.account.help'), atalhos)}
         {item('sair', t('shell.account.signOut'), () => exitFromAccount(account.pessoa?.id), 'perigo')}
       </div>

@@ -64,7 +64,7 @@ export function Brain({ id }: { id: string | undefined }) {
   const openItem = seen ? null : ((id ? notes.find((p) => p.id === id || p.slug === id) : visible[0]) ?? null)
   const doOpen = (p: WikiPage | Seen | null) => {
     setEditing(null)
-    go(`/w/${ws}/biblioteca/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
+    go(`/w/${ws}/library/wiki${p ? `/${typeof p === 'string' ? p : p.id}` : ''}`)
   }
   const author = (type: string, who: string | null) =>
     type === 'agent' ? panel.agentes.find((a) => a.id === who) : panel.membros.find((m) => m.id === who)

@@ -7,7 +7,7 @@ export function PeopleTabs({
   atual,
   convites,
 }: {
-  atual: 'pessoas' | 'cargos' | 'convites'
+  atual: 'people' | 'roles' | 'invites'
   convites?: number | undefined
 }) {
   const { t } = useT()
@@ -22,32 +22,32 @@ export function PeopleTabs({
       rotulo={t('settings.nav.people')}
       atual={atual}
       abas={[
-        ...(can('pessoas')
+        ...(can('people')
           ? [
               {
-                chave: 'pessoas',
+                chave: 'people',
                 nome: t('settings.people.title'),
-                rota: 'pessoas',
+                rota: 'people',
                 contador: panel?.membros.length,
               },
             ]
           : []),
-        ...(can('cargos')
+        ...(can('roles')
           ? [
               {
-                chave: 'cargos',
+                chave: 'roles',
                 nome: t('settings.roles.title'),
-                rota: 'cargos',
+                rota: 'roles',
                 contador: panel?.cargosTime.length,
               },
             ]
           : []),
-        ...(can('pessoas') && panel?.cargo !== 'member'
+        ...(can('people') && panel?.cargo !== 'member'
           ? [
               {
-                chave: 'convites',
+                chave: 'invites',
                 nome: t('settings.people.tab.invites'),
-                rota: 'pessoas/convites',
+                rota: 'people/invites',
                 contador: convites,
               },
             ]

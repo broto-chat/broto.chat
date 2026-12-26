@@ -85,7 +85,7 @@ export function HistorySection() {
           ]}
         />
       </SettingsTop>
-      <HistoryTabs atual="historico" />
+      <HistoryTabs atual="history" />
       <Loaded work={changes} level="h2" loading={<p className="discreto">{t('settings.history.loading')}</p>}>
         {(list) =>
           list.length === 0 ? (

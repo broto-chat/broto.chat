@@ -79,11 +79,11 @@ export function useInbox() {
     else if (a.tela === 'aprovar') {
       const approval = approvalOf(i, approvals)
       go(`/w/${ws}${approval?.conversaId ? `/c/${approval.conversaId}` : ''}`)
-    } else if (a.tela === 'tarefa') go(`/w/${ws}/trabalho`)
-    else if (a.tela === 'entrega') go(`/w/${ws}/biblioteca/arquivos`)
-    else if (a.tela === 'servidor') go(`/w/${ws}/ajustes/servidor`)
-    else if (a.tela === 'operacao') go(`/w/${ws}/trabalho/operacao`)
-    else go(`/w/${ws}/biblioteca/wiki/${a.paginaId}`)
+    } else if (a.tela === 'tarefa') go(`/w/${ws}/work`)
+    else if (a.tela === 'entrega') go(`/w/${ws}/library/files`)
+    else if (a.tela === 'servidor') go(`/w/${ws}/settings/server`)
+    else if (a.tela === 'operacao') go(`/w/${ws}/work/operation`)
+    else go(`/w/${ws}/library/wiki/${a.paginaId}`)
   }
 
   return {

@@ -145,7 +145,7 @@ export function AgentPanel({
                     className="conversa-topo-botao"
                     aria-label={t('chat.panel.edit')}
                     title={t('chat.panel.edit')}
-                    onClick={() => profile('aparencia')}
+                    onClick={() => profile('appearance')}
                   >
                     <Icon nome="lapis" tamanho={16} />
                   </button>
@@ -200,19 +200,19 @@ export function AgentPanel({
                       icone="chip"
                       rotulo={t('chat.panel.brain')}
                       valor={modelName(agent.provedor, agent.modelo)}
-                      onClick={() => profile('cerebro')}
+                      onClick={() => profile('brain')}
                     />
                     <Line
                       icone="escudo"
                       rotulo={t('chat.panel.access')}
                       valor={t('chat.panel.accessValue', { n: released, total: panel.grupos.length })}
-                      onClick={() => profile('acesso')}
+                      onClick={() => profile('access')}
                     />
                     <Line
                       icone="computador"
                       rotulo={t('chat.panel.computer')}
                       valor={machine ? machine.nome : t('chat.panel.folderOnly')}
-                      onClick={() => profile('computador')}
+                      onClick={() => profile('computer')}
                     />
                     <Line
                       icone="memoria"
@@ -222,7 +222,7 @@ export function AgentPanel({
                           ? pending(memoryList.failed)
                           : memories || t('chat.panel.memoryEmpty')
                       }
-                      onClick={() => profile('memoria')}
+                      onClick={() => profile('memory')}
                     />
                     <Line
                       icone="relogio"
@@ -232,7 +232,7 @@ export function AgentPanel({
                           ? routines.length || t('chat.panel.routinesNone')
                           : pending(profileData.failed)
                       }
-                      onClick={() => profile('rotinas')}
+                      onClick={() => profile('routines')}
                     />
                   </div>
                 </section>

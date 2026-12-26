@@ -25,21 +25,21 @@ describe('screen search', () => {
 
   test('old names still find the new screen', () => {
     const route = (typed: string) => matchPages(SEARCH_PAGES, typed, languages['pt-BR']).pages[0]?.route
-    expect(['Agentes', 'Tarefas', 'Arquivos'].map(route)).toEqual(['/equipe', '/trabalho', '/biblioteca'])
+    expect(['Agentes', 'Tarefas', 'Arquivos'].map(route)).toEqual(['/team', '/work', '/library'])
   })
 
   test('the previous name of Ajustes still finds it', () => {
     const t = languages['pt-BR']
     for (const typed of ['Configurações', 'configuracoes']) {
       const found = matchPages(SEARCH_PAGES, typed, t)
-      expect([typed, found.pages[0]?.route, found.direct]).toEqual([typed, '/ajustes', true])
+      expect([typed, found.pages[0]?.route, found.direct]).toEqual([typed, '/settings', true])
     }
-    expect(matchPages(SEARCH_PAGES, 'Settings', languages.en).pages[0]?.route).toBe('/ajustes')
+    expect(matchPages(SEARCH_PAGES, 'Settings', languages.en).pages[0]?.route).toBe('/settings')
   })
 
   test('accents are optional and part of a word does not jump ahead', () => {
     const t = languages['pt-BR']
-    expect(matchPages(SEARCH_PAGES, 'reunioes', t).pages[0]?.route).toBe('/reunioes')
+    expect(matchPages(SEARCH_PAGES, 'reunioes', t).pages[0]?.route).toBe('/meetings')
     expect(matchPages(SEARCH_PAGES, 'reu', t).direct).toBe(false)
   })
 })

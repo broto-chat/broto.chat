@@ -35,7 +35,7 @@ export function AccountError({
         {error && !part.asked && <span className="erro-conta-apoio">{t('chat.empty.failed')}</span>}
       </span>
       {button && (
-        <Button pequeno onClick={() => go(`/w/${ws}/ajustes/${button.page}`)}>
+        <Button pequeno onClick={() => go(`/w/${ws}/settings/${button.page}`)}>
           {button.label}
         </Button>
       )}

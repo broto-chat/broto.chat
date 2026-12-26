@@ -3,10 +3,10 @@ import { InboxStart } from './Inbox'
 import { InboxPanel } from './InboxPanel'
 
 export const appFunction: AppFunction = {
-  ids: ['inicio', 'caixa'],
-  paginas: [{ nome: 'caixa', exatas: ['/caixa'] }],
+  ids: ['home', 'inbox'],
+  paginas: [{ nome: 'caixa', exatas: ['/inbox'] }],
   rotas: [
     { padrao: '/', tela: () => <InboxStart /> },
-    { padrao: '/caixa', tela: () => <InboxPanel /> },
+    { padrao: '/inbox', tela: () => <InboxPanel /> },
   ],
 }

@@ -96,7 +96,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
                 role="menuitem"
                 onClick={() => {
                   setOpen(false)
-                  go(`/w/${current.id}/ajustes/workspace`)
+                  go(`/w/${current.id}/settings/workspace`)
                 }}
               >
                 <Icon nome="mais" tamanho={15} /> {t('shell.workspaces.addLogo')}
@@ -117,7 +117,7 @@ export function WorkspaceSelector({ compacto = false }: { compacto?: boolean }) 
               role="menuitem"
               onClick={() => {
                 setOpen(false)
-                go(`/w/${current.id}/ajustes/workspace`)
+                go(`/w/${current.id}/settings/workspace`)
               }}
             >
               <Icon nome="ajustes" tamanho={15} /> {t('shell.workspaces.settings')}

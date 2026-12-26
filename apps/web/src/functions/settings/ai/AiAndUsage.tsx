@@ -108,7 +108,7 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
   const canAccounts = useAppState((e) => e.painel?.permissoes.includes('chaves.ia'))
   const [adding, setAdding] = useState<{ reentra?: AiAccount } | null>(null)
   const tab =
-    sub === 'uso' || sub === 'voz' || sub === 'claude' || sub === 'agentes' ? sub : ('contas' as const)
+    sub === 'usage' || sub === 'voice' || sub === 'claude' || sub === 'agents' ? sub : ('accounts' as const)
   if (tab === 'claude')
     return (
       <>
@@ -123,7 +123,7 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
           <Button
             tipo="principal"
             onClick={() => {
-              if (tab !== 'contas') go(`/w/${ws}/ajustes/ia`)
+              if (tab !== 'accounts') go(`/w/${ws}/settings/ai`)
               setAdding({})
             }}
           >
@@ -135,18 +135,18 @@ export function AiSection({ sub }: { sub?: string | undefined }) {
         rotulo={t('settings.ai.title')}
         atual={tab}
         abas={[
-          { chave: 'contas', nome: t('settings.ai.tab.accounts'), rota: 'ia' },
-          { chave: 'agentes', nome: t('settings.ai.tab.agents'), rota: 'ia/agentes' },
-          { chave: 'voz', nome: t('settings.ai.tab.voice'), rota: 'ia/voz' },
-          ...(canUsage ? [{ chave: 'uso', nome: t('settings.ai.tab.usage'), rota: 'ia/uso' }] : []),
+          { chave: 'accounts', nome: t('settings.ai.tab.accounts'), rota: 'ai' },
+          { chave: 'agents', nome: t('settings.ai.tab.agents'), rota: 'ai/agents' },
+          { chave: 'voice', nome: t('settings.ai.tab.voice'), rota: 'ai/voice' },
+          ...(canUsage ? [{ chave: 'usage', nome: t('settings.ai.tab.usage'), rota: 'ai/usage' }] : []),
         ]}
       />
-      {tab === 'uso' ? (
+      {tab === 'usage' ? (
         <>
           <PlanMeter />
           <Usage semTopo />
         </>
-      ) : tab === 'voz' ? (
+      ) : tab === 'voice' ? (
         <>
           <VoiceSection />
           <SpokenVoice />
@@ -164,7 +164,7 @@ function AiAccounts({
   adicionando,
   setAdicionando,
 }: {
-  aba: 'contas' | 'agentes'
+  aba: 'accounts' | 'agents'
   adicionando: { reentra?: AiAccount } | null
   setAdicionando: (v: { reentra?: AiAccount } | null) => void
 }) {
@@ -251,7 +251,7 @@ function AiAccounts({
     return arrows?.[arrowForFocar(m.posicao, group.length, m.passo) === -1 ? 0 : 1]
   }, [accounts])
 
-  if (aba === 'agentes') {
+  if (aba === 'agents') {
     const state = loadState(accounts, failed)
     if (state === 'failed')
       return <Failure nivel="h3" titulo={t('settings.ai.accounts.loadFailed')} aoTentar={load} />

@@ -9,7 +9,7 @@ export function FooterVersion() {
   const { estado } = useServerUpdate()
   if (!estado) return null
   return (
-    <button type="button" className="ajustes-versao" onClick={() => go(`/w/${ws}/ajustes/servidor`)}>
+    <button type="button" className="ajustes-versao" onClick={() => go(`/w/${ws}/settings/server`)}>
       {estado.nova && <span className="ajustes-versao-ponto" aria-hidden="true" />}
       {estado.nova
         ? t('settings.page.versionReady', { atual: estado.atual, nova: estado.nova.versao })

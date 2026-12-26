@@ -3,7 +3,7 @@ import { useT } from '../../common/i18n'
 import { SECTION_PERMISSION } from '../../common/sectionPermissions'
 import { SettingsTabs } from './SettingsTop'
 
-export function HistoryTabs({ atual }: { atual: 'historico' | 'auditoria' }) {
+export function HistoryTabs({ atual }: { atual: 'history' | 'audit' }) {
   const { t } = useT()
   const permissions = useAppState((e) => e.painel?.permissoes) ?? []
   const can = (k: string) => {
@@ -15,8 +15,8 @@ export function HistoryTabs({ atual }: { atual: 'historico' | 'auditoria' }) {
       rotulo={t('settings.nav.history')}
       atual={atual}
       abas={[
-        { chave: 'historico', nome: t('settings.history.tab.changes'), rota: 'historico' },
-        { chave: 'auditoria', nome: t('settings.nav.audit'), rota: 'auditoria' },
+        { chave: 'history', nome: t('settings.history.tab.changes'), rota: 'history' },
+        { chave: 'audit', nome: t('settings.nav.audit'), rota: 'audit' },
       ].filter((a) => can(a.chave))}
     />
   )

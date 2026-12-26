@@ -139,7 +139,7 @@ export function Operation() {
                       {a.trabalho && ` · ${when(a.trabalho.desde)}`}
                     </span>
                   </div>
-                  <button type="button" className="secoes-botao mini" onClick={() => go(`/w/${ws}/caixa`)}>
+                  <button type="button" className="secoes-botao mini" onClick={() => go(`/w/${ws}/inbox`)}>
                     {t('work.operation.answer')}
                   </button>
                 </li>
@@ -181,7 +181,7 @@ export function Operation() {
                 key={a.id}
                 type="button"
                 className={a.estado === 'sleeping' ? 'dorme' : ''}
-                onClick={() => go(`/w/${ws}/a/${a.id}/visao`)}
+                onClick={() => go(`/w/${ws}/a/${a.id}/overview`)}
               >
                 {broto(a.id, 22)}
                 <span>{a.nome}</span>

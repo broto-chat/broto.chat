@@ -12,7 +12,7 @@ describe('caminhoDaHash', () => {
   test('a hash with a path becomes a workspace route', () => {
     expect(hashPath('#/c/abc', 'w1')).toBe('/w/w1/c/abc')
     expect(hashPath('#/', 'w1')).toBe('/w/w1')
-    expect(hashPath('#%2Fajustes', 'w1')).toBe('/w/w1/ajustes')
+    expect(hashPath('#%2Fsettings', 'w1')).toBe('/w/w1/settings')
   })
 
   test('a hash without a slash is not a route', () => {

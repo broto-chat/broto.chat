@@ -13,7 +13,7 @@ import { Menu } from '../../primitives/Menu'
 import { Galeria } from './Galeria'
 import { type Agrupa, List } from './List'
 
-export type AgentsView = 'galeria' | 'lista'
+export type AgentsView = 'gallery' | 'list'
 type Filter = 'todos' | 'trabalhando' | 'esperando'
 
 export function useSituations() {
@@ -102,15 +102,15 @@ export function Agents({
           return (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
               {label}
-              <span className={f === 'esperando' && n > 0 && vista === 'lista' ? 'tm-pede' : ''}>{n}</span>
+              <span className={f === 'esperando' && n > 0 && vista === 'list' ? 'tm-pede' : ''}>{n}</span>
             </button>
           )
         })}
       </fieldset>
       <fieldset className="tm-seg" aria-label={t('team.view.label')}>
-        {(['galeria', 'lista'] as const).map((v) => (
+        {(['gallery', 'list'] as const).map((v) => (
           <button key={v} type="button" aria-pressed={vista === v} onClick={() => muda(v)}>
-            {v === 'galeria' ? t('team.view.gallery') : t('team.view.list')}
+            {v === 'gallery' ? t('team.view.gallery') : t('team.view.list')}
           </button>
         ))}
       </fieldset>
@@ -135,7 +135,7 @@ export function Agents({
           ),
       )}
       <span className="tm-folga" />
-      {vista === 'lista' && (
+      {vista === 'list' && (
         <Menu
           rotulo={t('team.table.options')}
           icone="filtro"
@@ -179,7 +179,7 @@ export function Agents({
     </div>
   )
 
-  if (vista === 'lista')
+  if (vista === 'list')
     return (
       <>
         {bar}
@@ -217,7 +217,7 @@ function WithoutAgents({ novoAgente, podeCriar }: { novoAgente: () => void; pode
                   key={m.id}
                   type="button"
                   className="tm-ficha"
-                  onClick={() => go(`/w/${ws}/novo/${m.id}`)}
+                  onClick={() => go(`/w/${ws}/new/${m.id}`)}
                 >
                   <Broto cor={m.cor} tamanho={28} />
                   {m.funcao ? t(m.funcao) : ''}

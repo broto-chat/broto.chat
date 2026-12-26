@@ -67,7 +67,7 @@ export function ServerHealth() {
   const actionOf = (id: string | undefined, label: string) => {
     switch (id) {
       case 'ver-maquina':
-        return { rotulo: label, aoClicar: () => go(`/w/${ws}/ajustes/maquinas`) }
+        return { rotulo: label, aoClicar: () => go(`/w/${ws}/settings/machines`) }
       case 'copiar':
         return {
           rotulo: copying ? t('settings.server.health.backingUp') : label,

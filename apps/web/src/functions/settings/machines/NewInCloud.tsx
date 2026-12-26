@@ -110,7 +110,7 @@ export function NewInCloud({ ws, pronto }: { ws: string; pronto: () => void }) {
           {'brotoApp' in window ? (
             <>
               {t('settings.machines.cloud.inAppBefore')}{' '}
-              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/computador`)}>
+              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/computer`)}>
                 {t('settings.machines.cloud.inAppLink')}
               </button>{' '}
               {t('settings.machines.cloud.inAppAfter')}

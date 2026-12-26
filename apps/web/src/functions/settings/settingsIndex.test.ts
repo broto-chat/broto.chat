@@ -21,38 +21,38 @@ test('title matches come before matches only in the other words', () => {
 })
 
 test('only the sections the person can open', () => {
-  expect(settingsSearch('auditoria', (s) => s !== 'auditoria')).toEqual([])
-  expect(settingsSearch('cap', (s) => s !== 'ia/uso')).toEqual([])
+  expect(settingsSearch('auditoria', (s) => s !== 'audit')).toEqual([])
+  expect(settingsSearch('cap', (s) => s !== 'ai/usage')).toEqual([])
 })
 
 test('every setting points to a section that exists', () => {
   const sections = new Set([
-    'conta',
-    'aparencia',
-    'notificacoes',
-    'inicio',
-    'comportamento',
-    'comportamento/autonomia',
-    'ia',
-    'ia/claude',
-    'ia/voz',
-    'ia/uso',
+    'account',
+    'appearance',
+    'notifications',
+    'overview',
+    'behavior',
+    'behavior/autonomy',
+    'ai',
+    'ai/claude',
+    'ai/voice',
+    'ai/usage',
     'apps',
-    'apps/loja',
-    'apps/acesso',
+    'apps/store',
+    'apps/access',
     'apps/github',
-    'maquinas',
-    'cofre',
-    'time',
-    'pessoas',
-    'cargos',
+    'machines',
+    'vault',
+    'team',
+    'people',
+    'roles',
     'sso',
-    'historico',
-    'auditoria',
+    'history',
+    'audit',
     'workspace',
-    'servidor',
-    'computador',
-    'onde',
+    'server',
+    'computer',
+    'where',
   ])
   for (const a of SETTINGS_INDEX) expect(sections.has(a.caminho)).toBe(true)
 })

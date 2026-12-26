@@ -159,7 +159,7 @@ export function Search({ fecha }: { fecha: () => void }) {
           .filter(Boolean)
           .join(' · '),
         icone: <Icon nome="arquivo" tamanho={17} />,
-        faz: () => go(`/w/${ws}/biblioteca`),
+        faz: () => go(`/w/${ws}/library`),
       })
     }
     for (const h of panel.habilidades) {
@@ -170,7 +170,7 @@ export function Search({ fecha }: { fecha: () => void }) {
         rotulo: `/${h.nome}`,
         sub: t('shell.search.skillSub', { title: h.titulo }),
         icone: <Icon nome="raio" tamanho={18} />,
-        faz: () => go(`/w/${ws}/biblioteca/habilidades`),
+        faz: () => go(`/w/${ws}/library/skills`),
       })
     }
     for (const p of wiki) {
@@ -181,11 +181,11 @@ export function Search({ fecha }: { fecha: () => void }) {
         rotulo: p.titulo,
         sub: p.resumo || t('shell.search.brain'),
         icone: <Icon nome="biblioteca" tamanho={18} />,
-        faz: () => go(`/w/${ws}/biblioteca/wiki/${p.id}`),
+        faz: () => go(`/w/${ws}/library/wiki/${p.id}`),
       })
     }
     const allowed = SEARCH_PAGES.filter(({ route }) => {
-      const perm = SECTION_PERMISSION[route.replace(/^\/ajustes\//, '')]
+      const perm = SECTION_PERMISSION[route.replace(/^\/settings\//, '')]
       return !perm || panel.permissoes.includes(perm)
     })
     const goTo = matchPages(allowed, term, t)

@@ -77,10 +77,10 @@ export function Shell({ caminho }: { caminho: string }) {
       setShortcuts((v) => !v)
     } else if (mod && e.shiftKey && k === 'a') {
       e.preventDefault()
-      if (ws0) go(`/w/${ws0}/equipe`)
+      if (ws0) go(`/w/${ws0}/team`)
     } else if (mod && e.shiftKey && k === 'n') {
       e.preventDefault()
-      if (ws0) go(`/w/${ws0}/novo`)
+      if (ws0) go(`/w/${ws0}/new`)
     } else if (mod && k === 'b') {
       e.preventDefault()
       setCompact((v) => !v)
@@ -97,13 +97,13 @@ export function Shell({ caminho }: { caminho: string }) {
     setPhoneList(false)
     go(base + c)
   }
-  const newAgent = (model?: string) => ir(model ? `/novo/${model}` : '/novo')
+  const newAgent = (model?: string) => ir(model ? `/new/${model}` : '/new')
 
   const screen = (() => {
-    const p = matches('/loja', route) ?? matches('/loja/:aba', route)
+    const p = matches('/store', route) ?? matches('/store/:aba', route)
     if (p) {
       const destination =
-        p.aba === 'habilidades' ? '/biblioteca/habilidades' : p.aba === 'apps' ? '/ajustes/apps' : '/novo'
+        p.aba === 'skills' ? '/library/skills' : p.aba === 'apps' ? '/settings/apps' : '/new'
       setTimeout(() => go(base + destination, true))
       return null
     }
@@ -153,7 +153,7 @@ export function Shell({ caminho }: { caminho: string }) {
           ativo={page === 'caixa' && !phoneList}
           contador={request}
           vivo={newInbox}
-          onClick={() => ir('/caixa')}
+          onClick={() => ir('/inbox')}
         />
         <RailItem
           icone="tarefas"
@@ -161,7 +161,7 @@ export function Shell({ caminho }: { caminho: string }) {
           titulo={t('shell.rail.workTitle')}
           ativo={page === 'trabalho' && !phoneList}
           vivo={running}
-          onClick={() => ir('/trabalho')}
+          onClick={() => ir('/work')}
         />
         <button
           type="button"
@@ -186,11 +186,11 @@ export function Shell({ caminho }: { caminho: string }) {
             {(
               [
                 ['inicio', t('shell.rail.home'), ''],
-                ['pessoas', t('shell.rail.team'), '/equipe'],
-                ['mic', t('meetings.title'), '/reunioes'],
-                ['biblioteca', t('shell.rail.library'), '/biblioteca'],
-                ['ajustes', t('shell.rail.settings'), '/ajustes'],
-                ['pessoas', t('shell.account.yours'), '/ajustes/conta'],
+                ['pessoas', t('shell.rail.team'), '/team'],
+                ['mic', t('meetings.title'), '/meetings'],
+                ['biblioteca', t('shell.rail.library'), '/library'],
+                ['ajustes', t('shell.rail.settings'), '/settings'],
+                ['pessoas', t('shell.account.yours'), '/settings/account'],
               ] as const
             ).map(([icon, label, route]) => (
               <button
@@ -201,7 +201,7 @@ export function Shell({ caminho }: { caminho: string }) {
                   ir(route)
                 }}
               >
-                {route === '/ajustes/conta' ? (
+                {route === '/settings/account' ? (
                   <span className="avatar-pessoa pequeno">{initial(account.pessoa?.nome ?? '')}</span>
                 ) : (
                   <Icon nome={icon} tamanho={20} />

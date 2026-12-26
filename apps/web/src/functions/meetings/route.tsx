@@ -7,11 +7,11 @@ import { resendSaved } from './recordMeeting'
 const screen: FunctionRoute['tela'] = (p) => <Meetings id={p.id} />
 
 export const appFunction: AppFunction = {
-  ids: ['reunioes', 'reuniao'],
-  paginas: [{ nome: 'reunioes', prefixos: ['/reunioes'] }],
+  ids: ['meetings', 'meeting'],
+  paginas: [{ nome: 'reunioes', prefixos: ['/meetings'] }],
   rotas: [
-    { padrao: '/reunioes', tela: screen },
-    { padrao: '/reunioes/:id', tela: screen },
+    { padrao: '/meetings', tela: screen },
+    { padrao: '/meetings/:id', tela: screen },
   ],
   faixas: [StalledRecordingNotice, StartingMeetingNotice, MeetingReminder],
   useNaCasca: () => {

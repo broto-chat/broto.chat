@@ -117,7 +117,7 @@ export function UpdatePill() {
         <button
           type="button"
           className="pilula-atualizacao-botao"
-          onClick={() => ws && go(`/w/${ws}/ajustes/servidor`)}
+          onClick={() => ws && go(`/w/${ws}/settings/server`)}
         >
           {t('settings.server.pill.seeHow')}
         </button>

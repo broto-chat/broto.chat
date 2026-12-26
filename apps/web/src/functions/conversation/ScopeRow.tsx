@@ -280,7 +280,7 @@ export function ScopeRow({
           <button
             type="button"
             className="link-botao escopo-rodape"
-            onClick={() => go(`/w/${ws}/a/${agentId}/acesso`)}
+            onClick={() => go(`/w/${ws}/a/${agentId}/access`)}
           >
             {t('chat.scope.agentAccess')}
           </button>

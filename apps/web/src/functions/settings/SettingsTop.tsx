@@ -39,7 +39,7 @@ export function SettingsTabs({
           type="button"
           className={atual === a.chave ? 'sel' : ''}
           aria-current={atual === a.chave ? 'page' : undefined}
-          onClick={() => go(`/w/${ws}/ajustes/${a.rota}`)}
+          onClick={() => go(`/w/${ws}/settings/${a.rota}`)}
         >
           {a.nome}
           {a.contador ? <span>{a.contador}</span> : null}

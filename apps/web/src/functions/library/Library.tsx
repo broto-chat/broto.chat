@@ -7,8 +7,8 @@ import { Files } from './Files'
 import { Skills } from './Skills'
 
 const TABS: [string, Key][] = [
-  ['arquivos', 'library.tab.files'],
-  ['habilidades', 'library.tab.skills'],
+  ['files', 'library.tab.files'],
+  ['skills', 'library.tab.skills'],
   ['wiki', 'library.tab.brain'],
 ]
 
@@ -19,10 +19,10 @@ export function Library({ aba, id }: { aba: string; id?: string | undefined }) {
     <SectionPage
       titulo={t('library.title')}
       atual={aba}
-      ir={(k) => go(`/w/${ws}/biblioteca/${k}`)}
+      ir={(k) => go(`/w/${ws}/library/${k}`)}
       abas={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
     >
-      {aba === 'habilidades' ? <Skills /> : aba === 'wiki' ? <Brain id={id} /> : <Files />}
+      {aba === 'skills' ? <Skills /> : aba === 'wiki' ? <Brain id={id} /> : <Files />}
     </SectionPage>
   )
 }

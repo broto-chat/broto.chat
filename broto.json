@@ -521,14 +521,14 @@
     "endereco": "apps/web/dist-demo/demo.html#{rota}",
     "antesDeAbrir": "try { localStorage.setItem('broto-tema', 'sistema') } catch {}",
     "funcoes": [
-      "inicio",
-      "caixa",
-      "conversa-direta",
-      "canal",
-      "equipe-lista",
-      "agente-visao",
-      "trabalho-tarefas",
-      "ajustes-workspace"
+      "home",
+      "inbox",
+      "direct-conversation",
+      "channel",
+      "team-list",
+      "agent-overview",
+      "work-tasks",
+      "settings-workspace"
     ]
   },
   "confianca": {

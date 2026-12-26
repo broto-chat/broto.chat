@@ -217,7 +217,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
       style={{ '--cor-agente': brotoColor[color as keyof typeof brotoColor] } as never}
     >
       <header className="tm-topo">
-        <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/equipe`)}>
+        <button type="button" className="na-volta" onClick={() => go(`/w/${ws}/team`)}>
           <Icon nome="esquerda" tamanho={14} />
           {t('newAgent.back')}
         </button>
@@ -229,7 +229,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
             <div className="na-prontos-topo">
               <span>{t('newAgent.from')}</span>
               <span className="tm-folga" />
-              <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/time`)}>
+              <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/settings/team`)}>
                 {t('newAgent.bringTeam')}
               </button>
               <label className="tm-btn mini na-importar">
@@ -458,7 +458,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                 </p>
               )}
               <div className="na-acoes">
-                <button type="button" className="tm-btn quieto" onClick={() => go(`/w/${ws}/equipe`)}>
+                <button type="button" className="tm-btn quieto" onClick={() => go(`/w/${ws}/team`)}>
                   {t('newAgent.cancel')}
                 </button>
                 <button type="submit" className="tm-btn claro" disabled={busy}>

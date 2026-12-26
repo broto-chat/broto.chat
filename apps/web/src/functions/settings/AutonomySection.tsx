@@ -101,14 +101,14 @@ export function AutonomySection() {
         ) : (
           <div className="aj-fora">
             {outsideDepartments.map((s) => (
-              <button key={s.id} type="button" onClick={() => go(`/w/${ws.id}/equipe/setores`)}>
+              <button key={s.id} type="button" onClick={() => go(`/w/${ws.id}/team/departments`)}>
                 <strong>{s.nome}</strong>
                 <small>{t('settings.autonomy.strays.department')}</small>
                 <span className="pilula">{summaryOf(s.autonomia)}</span>
               </button>
             ))}
             {outsideAgents.map((a) => (
-              <button key={a.id} type="button" onClick={() => go(`/w/${ws.id}/a/${a.id}/acesso`)}>
+              <button key={a.id} type="button" onClick={() => go(`/w/${ws.id}/a/${a.id}/access`)}>
                 <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
                 <strong>{a.nome}</strong>
                 <small>{a.funcao}</small>
@@ -225,7 +225,7 @@ export function AutonomySection() {
                       <button
                         type="button"
                         className="link-agente"
-                        onClick={() => go(`/w/${ws.id}/a/${a.id}/acesso`)}
+                        onClick={() => go(`/w/${ws.id}/a/${a.id}/access`)}
                       >
                         <Broto cor={a.cor} agenteId={a.id} expressao={a.expressao} tamanho={20} />
                         {a.nome}

@@ -17,14 +17,14 @@ permissions:
 
 # lint, typecheck and test run in parallel; each fails on its own and shows up separately in the PR.
 jobs:
-  verifica:
-    name: ${{ matrix.passo }}
+  verify:
+    name: ${{ matrix.step }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        passo: [lint, typecheck, test]
+        step: [lint, typecheck, test]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +38,12 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - run: bun run ${{ matrix.passo }}
+      - run: bun run ${{ matrix.step }}
 
   # Dependencies with high or critical vulnerabilities fail the PR.
   # Also runs every Monday, to catch new advisories in idle dependencies.
-  auditoria:
-    name: auditoria de dependências
+  audit:
+    name: dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -62,8 +62,8 @@ jobs:
       - run: bun audit --audit-level=high
 
   # Migrations go from version 1 to the latest with sample data, come back through the copy and go up again.
-  migracoes:
-    name: migrações ida e volta
+  migrations:
+    name: migration round trip
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -82,8 +82,8 @@ jobs:
       - run: bun test packages/db/src/migrations.test.ts
 
   # Who may import whom between apps and packages (rule in AGENTS.md).
-  fronteiras:
-    name: fronteiras entre pacotes
+  boundaries:
+    name: package boundaries
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -96,8 +96,8 @@ jobs:
       - run: bun scripts/boundaries.ts
 
   # Project contract (broto.json): rules with a ratchet. A correction given to an agent becomes a rule here.
-  contrato:
-    name: contrato do projeto
+  contract:
+    name: project contract
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -111,8 +111,8 @@ jobs:
 
   # PR rules: title and commits in the type(scope) format, Claude as the only co-author. They used to be
   # checked by hand by agents, with failures.
-  regras-do-pr:
-    name: regras do PR
+  pr-rules:
+    name: PR rules
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -130,7 +130,7 @@ jobs:
   # Web bundle size against broto.desempenho.json. It has no noise, so it fails the PR that
   # goes over the margin without raising the reference.
   bundle:
-    name: tamanho do bundle
+    name: bundle size
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -149,8 +149,8 @@ jobs:
       - run: bun run prova --bundle
 
   # The license of every installed dependency must be compatible with AGPL-3.0.
-  licencas:
-    name: licenças das dependências
+  licenses:
+    name: dependency licenses
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -169,8 +169,8 @@ jobs:
       - run: bun scripts/licenses.ts
 
   # Secret scan over versioned files (private key, token, AI key).
-  segredos:
-    name: varredura de segredos
+  secrets:
+    name: secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -210,3 +210,92 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: pipx run zizmor==1.33.1 --format=github --min-severity=low .github/workflows
+
+  # Temporary aliases under the old Portuguese check names, so the branch ruleset can be switched without a gap.
+  alias-audit:
+    name: auditoria de dependências
+    needs: audit
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.audit.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-migrations:
+    name: migrações ida e volta
+    needs: migrations
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.migrations.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-boundaries:
+    name: fronteiras entre pacotes
+    needs: boundaries
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.boundaries.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-contract:
+    name: contrato do projeto
+    needs: contract
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.contract.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-pr-rules:
+    name: regras do PR
+    needs: pr-rules
+    if: github.event_name == 'pull_request' && always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.pr-rules.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-bundle:
+    name: tamanho do bundle
+    needs: bundle
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.bundle.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-licenses:
+    name: licenças das dependências
+    needs: licenses
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.licenses.result }}
+    steps:
+      - run: test "$RESULT" = success
+
+  alias-secrets:
+    name: varredura de segredos
+    needs: secrets
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    env:
+      RESULT: ${{ needs.secrets.result }}
+    steps:
+      - run: test "$RESULT" = success

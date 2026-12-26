@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '../packages/types/src/temporary'
 
@@ -8,7 +8,7 @@ interface Job {
   if?: string
   needs?: string[]
   'continue-on-error'?: boolean
-  steps: { run?: string; env?: Record<string, string> }[]
+  steps: { run?: string; env?: Record<string, string>; 'working-directory'?: string }[]
 }
 const workflow = Bun.YAML.parse(
   readFileSync(join(import.meta.dir, '..', '.github', 'workflows', 'lancamento.yml'), 'utf8'),
@@ -70,4 +70,18 @@ test('with the Mac files in, the draft is published', () => {
   const r = finish('success', 'success')
   expect(r.code).toBe(0)
   expect(r.gh).toBe('release edit v9.9.9 --repo owner/repo --draft=false')
+})
+
+test('every script the release calls exists where the step runs it', () => {
+  const root = join(import.meta.dir, '..')
+  const calls = Object.entries(workflow.jobs).flatMap(([job, { steps }]) =>
+    steps.flatMap((s) =>
+      [...(s.run ?? '').matchAll(/\b(?:bun(?: run)?|sh) ([\w./-]+\.(?:ts|sh))\b/g)].map((m) => ({
+        job,
+        path: join(s['working-directory'] ?? '', m[1] as string),
+      })),
+    ),
+  )
+  expect(calls.map((c) => c.path)).toContain('apps/desktop/scripts/installers.ts')
+  expect(calls.filter((c) => !existsSync(join(root, c.path)))).toEqual([])
 })

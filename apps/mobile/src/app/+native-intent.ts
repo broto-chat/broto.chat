@@ -1,1 +1,1 @@
-export { redirectSystemPath } from '@/client/nativeIntent'
+export { redirectSystemPath } from '@/shell/nativeIntent'

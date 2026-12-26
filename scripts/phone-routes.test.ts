@@ -26,7 +26,7 @@ const ROUTE_FOLDER: Record<string, string> = {
 function routeOwner(path: string) {
   const first = path.split('/')[0]?.replace(/\.tsx?$/, '') ?? ''
   if (first === '_layout') return 'shell/'
-  if (first === '+native-intent') return 'client/'
+  if (first === '+native-intent') return 'shell/'
   return `functions/${ROUTE_FOLDER[first] ?? first}/`
 }
 

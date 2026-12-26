@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import type { EventEmitter } from 'node:events'
+import { PAGE_LABEL_CHARS } from '@broto/types'
 import { t } from './i18n'
 import type { Allows } from './networkFilter'
 
@@ -305,10 +306,10 @@ ${JS_FIND}
     titulo: document.title,
     texto: (document.body ? document.body.innerText : '').slice(0, 15000),
     links: [...document.links].filter(visivel).slice(0, 80)
-      .map((a) => ({ texto: rotulo(a).slice(0, 80), href: a.href })),
+      .map((a) => ({ texto: rotulo(a).slice(0, ${PAGE_LABEL_CHARS}), href: a.href })),
     campos: [...document.querySelectorAll('input:not([type=hidden]), textarea, select, button, [role=button]')]
       .filter(visivel).slice(0, 60)
-      .map((el) => ({ tipo: el.type || el.tagName.toLowerCase(), nome: el.name || el.id || '', rotulo: rotulo(el).slice(0, 80), valor: ['text', 'search', 'email', 'tel', 'url', 'number'].includes(el.type) ? String(el.value || '').slice(0, 200) : '' })),
+      .map((el) => ({ tipo: el.type || el.tagName.toLowerCase(), nome: el.name || el.id || '', rotulo: rotulo(el).slice(0, ${PAGE_LABEL_CHARS}), valor: ['text', 'search', 'email', 'tel', 'url', 'number'].includes(el.type) ? String(el.value || '').slice(0, 200) : '' })),
     naTela,
     naTelaCortada,
     naTelaIlegivel,
@@ -321,7 +322,7 @@ ${JS_FIND}
   if (!el) throw new Error(${JSON.stringify(t('page.clickableNotFound'))} + ${JSON.stringify(JSON.stringify(target))})
   el.scrollIntoView({ block: 'center' })
   el.click()
-  return rotulo(el).slice(0, 80) || el.tagName.toLowerCase()
+  return rotulo(el).slice(0, ${PAGE_LABEL_CHARS}) || el.tagName.toLowerCase()
 })()`
 
 export const jsPreencher = (
@@ -356,7 +357,7 @@ ${JS_FIND}
     if (el.form && el.form.requestSubmit) el.form.requestSubmit()
     else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
   }
-  return rotulo(el).slice(0, 80) || el.name || el.tagName.toLowerCase()
+  return rotulo(el).slice(0, ${PAGE_LABEL_CHARS}) || el.name || el.tagName.toLowerCase()
 })()`
 
 export async function inPage(nav: Browser, a: PageAction): Promise<{ feito: string; pagina: Page }> {

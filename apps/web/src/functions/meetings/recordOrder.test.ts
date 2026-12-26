@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { api } from '../../client/api'
-import { currentRecording, finishMeeting, SlowStartError, startMeeting, voiceWait } from './recordMeeting'
+import {
+  cancelMicrophoneWait,
+  currentRecording,
+  DroppedStartError,
+  finishMeeting,
+  microphoneWait,
+  SlowStartError,
+  startMeeting,
+  voiceWait,
+  waitingForMicrophone,
+} from './recordMeeting'
 
 const scope = globalThis as { AudioContext?: unknown }
 const originalContext = scope.AudioContext
@@ -144,6 +154,89 @@ describe('recording a meeting on a slow server', () => {
       voice.mockRestore()
       create.mockRestore()
       end.mockRestore()
+    }
+  })
+})
+
+describe('recording a meeting while the microphone does not answer', () => {
+  const waits = { ...microphoneWait }
+  const media = globalThis as { MediaStream?: unknown }
+  const originalStream = media.MediaStream
+  beforeEach(() => {
+    microphoneWait.noticeMs = 5
+    media.MediaStream = class {
+      constructor(private tracks: unknown[]) {}
+      getTracks = () => this.tracks
+      getAudioTracks = () => this.tracks
+    }
+  })
+  afterEach(() => {
+    Object.assign(microphoneWait, waits)
+    media.MediaStream = originalStream
+  })
+
+  function unanswered() {
+    const stopped: string[] = []
+    const source = (name: string) => {
+      const track = { readyState: 'live', addEventListener() {}, stop: () => stopped.push(name) }
+      return { getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => [] }
+    }
+    let answer = () => {}
+    const microphone = new Promise((ok) => {
+      answer = () => ok(source('microphone'))
+    })
+    if (!hadWindow) (globalThis as { window?: unknown }).window = {}
+    scope.AudioContext = FakeAudio
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getDisplayMedia: async () => source('screen'), getUserMedia: () => microphone },
+    })
+    return { stopped, answer: () => answer() }
+  }
+
+  const shown = async () => {
+    while (!waitingForMicrophone()) await new Promise((ok) => setTimeout(ok, 2))
+  }
+
+  test('says it is waiting, and records once the person answers', async () => {
+    const mic = unanswered()
+    const voice = spyOn(api, 'voz').mockResolvedValue(engine)
+    const create = spyOn(api, 'criaReuniao').mockResolvedValue({ id: 'm3', titulo: 'Weekly' } as never)
+    const end = spyOn(api, 'terminaReuniao').mockResolvedValue({} as never)
+    try {
+      const started = startMeeting('waiting', 'Weekly')
+      await shown()
+      expect(create).not.toHaveBeenCalled()
+      mic.answer()
+      await started
+      expect(waitingForMicrophone()).toBe(false)
+      expect(currentRecording()?.fontes.eu).toBe('ouvindo')
+      await finishMeeting()
+    } finally {
+      voice.mockRestore()
+      create.mockRestore()
+      end.mockRestore()
+    }
+  })
+
+  test('cancelling creates nothing and releases the sound, also a late microphone', async () => {
+    const mic = unanswered()
+    const voice = spyOn(api, 'voz').mockResolvedValue(engine)
+    const create = spyOn(api, 'criaReuniao')
+    try {
+      const started = startMeeting('cancelled', 'Weekly')
+      await shown()
+      cancelMicrophoneWait()
+      await expect(started).rejects.toBeInstanceOf(DroppedStartError)
+      expect(waitingForMicrophone()).toBe(false)
+      expect(mic.stopped).toEqual(['screen'])
+      mic.answer()
+      while (mic.stopped.length < 2) await new Promise((ok) => setTimeout(ok, 2))
+      expect(mic.stopped).toEqual(['screen', 'microphone'])
+      expect(create).not.toHaveBeenCalled()
+    } finally {
+      voice.mockRestore()
+      create.mockRestore()
     }
   })
 })

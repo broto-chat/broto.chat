@@ -179,6 +179,10 @@ export const meetings: Record<keyof typeof en, string> = {
   'meetings.record.slow': 'O servidor demorou a responder. Nada foi gravado.',
   'meetings.stalled.title': 'A gravação não começou',
   'meetings.stalled.retry': 'Tentar de novo',
+  'meetings.microphoneWait.title': 'Esperando o microfone',
+  'meetings.microphoneWait.text':
+    'Responda ao pedido de permissão. Se ele não aparecer, libere o microfone nos ajustes.',
+  'meetings.microphoneWait.cancel': 'Cancelar',
   'meetings.record.noAccess': 'Sem acesso ao microfone nem ao som da chamada. Libere nas permissões.',
   'meetings.fixName.fromExample': 'Lodi',
   'meetings.fixName.toExample': 'Rodi',

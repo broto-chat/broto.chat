@@ -991,7 +991,7 @@
   border-radius: 8px;
   background: var(--fundo);
 }
-.sso-dominios:focus-within {
+.ajustes-conteudo .sso-campo-corpo > .sso-dominios:focus-within {
   border-color: var(--acento);
 }
 .sso-campo-corpo .sso-dominios > input {

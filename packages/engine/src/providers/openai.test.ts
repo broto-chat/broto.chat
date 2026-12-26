@@ -94,7 +94,7 @@ test('a long refusal from a compatible provider comes out short and masked befor
   const secret = 'S3nh4-do-homolog-bem-comprida'
   const long = Bun.serve({
     port: 0,
-    fetch: () => new Response(`${'x'.repeat(292)}${secret} ${'y'.repeat(5000)} 503`, { status: 400 }),
+    fetch: () => new Response(`${'x'.repeat(292)}${secret} ${'y'.repeat(5000)} END_OF_BODY`, { status: 400 }),
   })
   const error = await openai(`http://localhost:${long.port}`, undefined, { local: true })
     .responde(request)
@@ -103,5 +103,5 @@ test('a long refusal from a compatible provider comes out short and masked befor
   const safe = error.masked((t: string) => t.replaceAll(secret, '••••'))
   expect(safe.message.length).toBeLessThan(360)
   expect(safe.message).not.toContain(secret.slice(0, 6))
-  expect(safe.message).not.toContain('503')
+  expect(safe.message).not.toContain('END_OF_BODY')
 })

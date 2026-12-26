@@ -147,6 +147,7 @@ export function visibleNotice(
     case 'tela':
       return or(v.ve(a.tela.agenteId))
     case 'tela_uso':
+    case 'permissao_maquina':
       return or(v.ve(a.agenteId))
     case 'setor':
       if (a.removido) {

@@ -6,6 +6,7 @@ import { spawnSync } from 'bun'
 import { proxyArgs, proxyPort } from './egressProxy'
 import type { Guard } from './guard'
 import { t } from './i18n'
+import { isAccessibilityRefusal, MissingPermission } from './missingPermission'
 import { destinationsFor, networkFilter } from './networkFilter'
 import { type Browser, inPage, launchBrowser, type PageAction } from './page'
 
@@ -68,8 +69,6 @@ const exec = (cmd: string[], input?: string) => {
 }
 
 const jxa = (script: string) => exec(['/usr/bin/osascript', '-l', 'JavaScript', '-e', script])
-
-const macPermission = () => t('mac.accessibility')
 
 const MAC_KEY: Record<string, number> = {
   return: 36,
@@ -170,7 +169,7 @@ const mac = {
     const file = join(tmpdir(), `broto-tela-${process.pid}.png`)
     rmSync(file, { force: true })
     exec(['/usr/sbin/screencapture', '-x', '-C', '-t', 'png', file])
-    if (!existsSync(file)) throw new Error(t('mac.screenRecording'))
+    if (!existsSync(file)) throw new MissingPermission('tela')
     const tam = mac.tamanho()
     spawnSync(['/usr/bin/sips', '-z', String(tam.altura), String(tam.largura), file])
     const png = readFileSync(file).toString('base64')
@@ -186,9 +185,9 @@ const mac = {
           if (f) $.CGEventSetFlags(e, f); $.CGEventPost(0, e); $.usleep(8000) }
         ${lines.join(';\n')}`)
     } catch (e) {
-      throw new Error(
-        /not allowed|-1719|assistive/i.test((e as Error).message) ? macPermission() : (e as Error).message,
-      )
+      throw isAccessibilityRefusal((e as Error).message)
+        ? new MissingPermission('acessibilidade')
+        : new Error((e as Error).message)
     }
   },
   mouse(o: Mouse) {

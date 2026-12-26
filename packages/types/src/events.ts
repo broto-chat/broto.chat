@@ -2,7 +2,7 @@ import type { Agent } from './agent'
 import type { Connection } from './apps'
 import type { Conversation, Message, ScheduledMessage } from './conversation'
 import type { Id } from './id'
-import type { Machine, ScreenState } from './machine'
+import type { Machine, MacPermission, ScreenState } from './machine'
 import type { ManagementChange, Proposal } from './management'
 import type { EventSchedule, Meeting, MeetingSnippet } from './meeting'
 import type { Memory, Skill, WikiPage } from './memory'
@@ -31,6 +31,14 @@ export interface BrotoEvent {
 }
 
 export type Notice =
+  | {
+      tipo: 'permissao_maquina'
+      maquinaId: Id
+      agenteId: Id
+      permissao: MacPermission
+      comando: string
+      em: number
+    }
   | { tipo: 'mensagem'; conversaId: Id; mensagem: Message }
   | { tipo: 'mensagem-alterada'; conversaId: Id; mensagem: Message }
   | { tipo: 'agendada'; agendada: ScheduledMessage }

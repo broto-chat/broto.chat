@@ -5,6 +5,7 @@ import type {
   ExecResponse,
   Id,
   Machine,
+  MacPermission,
   Notice,
   OfMachine,
   OfServer,
@@ -26,6 +27,7 @@ import { moveSecretsToStdin } from '@broto/types/stdinSecrets'
 import type { Server, ServerWebSocket, Subprocess } from 'bun'
 import { COOKIE } from './auth'
 import { Failure } from './failure'
+import { PermissionNotices } from './machinePermission'
 
 function summaryWithoutTyped(o: Order): string {
   switch (o.tipo) {
@@ -77,7 +79,10 @@ interface Session {
 
 interface Enabled {
   ws: ServerWebSocket<Data>
-  pendentes: Map<string, { ok: (v: unknown) => void; falha: (e: Error) => void; relogio: Timer }>
+  pendentes: Map<
+    string,
+    { ok: (v: unknown) => void; falha: (e: Error) => void; relogio: Timer; ordem: Order }
+  >
 }
 
 export interface MachineOptions {
@@ -217,6 +222,7 @@ export class CentralMachines implements MaquinasDoMotor {
           failure(e)
         },
         relogio: clock,
+        ordem: order,
       })
       const agentName = 'agente' in order ? this.o.db.agent(order.agente)?.nome : undefined
       const m: OfServer = { t: 'pede', id, ordem: order, ...(agentName ? { nomeAgente: agentName } : {}) }
@@ -229,6 +235,14 @@ export class CentralMachines implements MaquinasDoMotor {
   }
 
   private ultimoUsoAvisadoPorTela = new Map<string, { conversa: string | null; em: number }>()
+
+  private permissionNotices = new PermissionNotices()
+
+  private noticePermission(machineId: Id, o: Order, permissao: MacPermission) {
+    const m = this.o.db.machine(machineId)
+    const n = m ? this.permissionNotices.notice(machineId, o, permissao) : null
+    if (m && n) this.o.avisa(m.workspaceId, n)
+  }
 
   private notifyUsage(machineId: Id, o: Order) {
     if (!('agente' in o) || !['tela', 'mouse', 'teclado', 'navegador', 'pagina'].includes(o.tipo)) return
@@ -506,7 +520,10 @@ export class CentralMachines implements MaquinasDoMotor {
       l.pendentes.delete(m.id)
       clearTimeout(p.relogio)
       if (m.ok) p.ok(m.dados)
-      else p.falha(new Error(m.erro ?? 'the machine could not do it'))
+      else {
+        if (m.permissao) this.noticePermission(machineId, p.ordem, m.permissao)
+        p.falha(new Error(m.erro ?? 'the machine could not do it'))
+      }
     } else if (m.t === 'tela-fechou') this.endSession(m.sessao)
     else if (m.t === 'ping') {
       const pong: OfServer = { t: 'pong', n: m.n }

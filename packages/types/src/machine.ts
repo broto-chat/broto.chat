@@ -134,6 +134,9 @@ export interface ScreenResponse {
 
 export type ThumbnailResponse = { jpg: string; largura: number; altura: number } | null
 
+export const MAC_PERMISSIONS = ['acessibilidade', 'tela'] as const
+export type MacPermission = (typeof MAC_PERMISSIONS)[number]
+
 export type OfServer =
   | { t: 'pede'; id: string; ordem: Order; nomeAgente?: string }
   | { t: 'abre-tela'; sessao: string; agente: Id; somenteVer: boolean }
@@ -143,7 +146,7 @@ export type OfServer =
 
 export type OfMachine =
   | { t: 'ola'; versao: number; sistema: NonNullable<Machine['sistema']> }
-  | { t: 'resposta'; id: string; ok: boolean; dados?: unknown; erro?: string }
+  | { t: 'resposta'; id: string; ok: boolean; dados?: unknown; erro?: string; permissao?: MacPermission }
   | { t: 'tela-fechou'; sessao: string }
   | { t: 'ping'; n: number }
 

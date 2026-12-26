@@ -11,6 +11,7 @@ import { file } from './files'
 import { type Guard, guardFor, isolatedEnvironment } from './guard'
 import type { Job } from './guardedJob'
 import { t } from './i18n'
+import { permissionOf } from './missingPermission'
 import { setNetwork } from './networkFilter'
 import { type Changes, type Portrait, type PortraitResult, Portraits, type RollbackResult } from './portraits'
 import { resources, Screens, viewOnlyFilter } from './screen'
@@ -356,7 +357,14 @@ export function connectMachine(op: MachineOptions) {
         try {
           response = { t: 'resposta', id: m.id, ok: true, dados: await obedece(m.ordem) }
         } catch (error) {
-          response = { t: 'resposta', id: m.id, ok: false, erro: (error as Error).message }
+          const permissao = permissionOf(error)
+          response = {
+            t: 'resposta',
+            id: m.id,
+            ok: false,
+            erro: (error as Error).message,
+            ...(permissao ? { permissao } : {}),
+          }
         }
         if (andamento.finish(connection, m.id) && socket === s) send(response)
       } else if (m.t === 'abre-tela') openScreen(m.sessao, m.agente, m.somenteVer)

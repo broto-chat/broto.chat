@@ -33,6 +33,20 @@ export const shell: Record<keyof typeof en, string> = {
   'shell.disk.free': '{free} livres de {total} neste servidor.',
   'shell.disk.seeWhat': 'Ver o que ocupa',
   'shell.disk.hide': 'Esconder até o disco apertar de novo',
+  'shell.machinePermission.title': 'O broto.chat precisa de {permission}',
+  'shell.machinePermission.accessibility': 'Acessibilidade',
+  'shell.machinePermission.screen': 'Gravação de tela',
+  'shell.machinePermission.whyAccessibility':
+    'Os agentes precisam disso para clicar e digitar em apps neste Mac.',
+  'shell.machinePermission.whyScreen': 'Os agentes precisam disso para ver a tela deste Mac.',
+  'shell.machinePermission.requestedBy': 'Pedido por {agent}',
+  'shell.machinePermission.anAgent': 'um agente',
+  'shell.machinePermission.howTo': 'Como liberar',
+  'shell.machinePermission.notNow': 'Agora não',
+  'shell.machinePermission.allowed': 'Já permiti',
+  'shell.machinePermission.stillMissing':
+    'O macOS ainda não liberou {permission}. Ligue o broto.chat em Ajustes do Sistema › Privacidade e Segurança e tente de novo.',
+  'shell.machinePermission.done': '{permission} liberada. O agente já pode tentar de novo.',
   'shell.disk.full.title': 'O disco do servidor está cheio',
   'shell.disk.full.left': 'Restam {free} livres.',
   'shell.disk.full.text':

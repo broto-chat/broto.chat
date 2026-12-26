@@ -14,6 +14,7 @@ import { Icon } from '../primitives/Icon'
 import { useWorkspaceAccent } from '../primitives/workspaceAccent'
 import { FullDisk } from './FullDisk'
 import { LateralList } from './List'
+import { MachinePermission } from './MachinePermission'
 import { RangeWithoutConnection } from './RangeWithoutConnection'
 import { RangeWithoutHttps } from './RangeWithoutHttps'
 import { findRoute, orderRoutes, pageOf } from './routes'
@@ -238,6 +239,7 @@ export function Shell({ caminho }: { caminho: string }) {
         <Fundo key={chave} />
       ))}
       <FullDisk />
+      <MachinePermission />
       {search && <Search fecha={() => setSearch(false)} />}
       {shortcuts && <Shortcuts fecha={() => setShortcuts(false)} />}
     </div>

@@ -450,6 +450,44 @@ async function requireEngine(ws: string) {
   if (!v && !withEngine.has(ws)) throw new SlowStartError()
 }
 
+export const microphoneWait = { noticeMs: 3000 }
+
+export class DroppedStartError extends Error {}
+
+let dropMicrophoneWait: (() => void) | null = null
+const setMicrophoneWait = (next: typeof dropMicrophoneWait) => {
+  dropMicrophoneWait = next
+  for (const f of listeners) f()
+}
+
+export const waitingForMicrophone = () => dropMicrophoneWait !== null
+
+export function useWaitingForMicrophone() {
+  return useSyncExternalStore((f) => {
+    listeners.add(f)
+    return () => listeners.delete(f)
+  }, waitingForMicrophone)
+}
+
+export const cancelMicrophoneWait = () => dropMicrophoneWait?.()
+
+async function askMicrophone(audio: MediaTrackConstraints): Promise<MediaStream | null> {
+  const asked = navigator.mediaDevices.getUserMedia({ audio }).catch(() => null)
+  let drop = () => {}
+  const dropped = new Promise<'dropped'>((ok) => {
+    drop = () => ok('dropped')
+  })
+  const timer = setTimeout(() => setMicrophoneWait(drop), microphoneWait.noticeMs)
+  const mic = await Promise.race([asked, dropped])
+  clearTimeout(timer)
+  if (dropMicrophoneWait === drop) setMicrophoneWait(null)
+  if (mic !== 'dropped') return mic
+  void asked.then((late) => {
+    for (const t of late?.getTracks() ?? []) t.stop()
+  })
+  throw new DroppedStartError()
+}
+
 let stalled: { ws: string; order: RecordOrder } | null = null
 const stall = (next: typeof stalled) => {
   stalled = next
@@ -471,7 +509,8 @@ export const dismissStalled = () => stall(null)
 export const retryStalled = (s: NonNullable<typeof stalled>) => record(s.ws, s.order)
 
 export function notifyRecordFailure(e: unknown) {
-  if (!(e instanceof SlowStartError)) noticesNotify((e as Error).message, { erro: true })
+  if (!(e instanceof SlowStartError || e instanceof DroppedStartError))
+    noticesNotify((e as Error).message, { erro: true })
 }
 
 export function startMeeting(ws: string, title: string, eventId?: string): Promise<Meeting> {
@@ -484,6 +523,7 @@ export function continueMeeting(ws: string, meeting: Meeting): Promise<Meeting> 
 
 async function record(ws: string, o: RecordOrder): Promise<Meeting> {
   stall(null)
+  cancelMicrophoneWait()
   try {
     return await capture(ws, o)
   } catch (e) {
@@ -500,11 +540,15 @@ async function capture(ws: string, o: RecordOrder): Promise<Meeting> {
   const native = await openNativeSound()
   const call = native ? { stream: null, situacao: native.situacao } : await openCallSound()
   if ('expired' in call && call.expired) throw new SlowStartError()
-  const mic = await navigator.mediaDevices
-    .getUserMedia({
-      audio: { echoCancellation: !native?.fone, noiseSuppression: true, autoGainControl: true },
-    })
-    .catch(() => null)
+  const mic = await askMicrophone({
+    echoCancellation: !native?.fone,
+    noiseSuppression: true,
+    autoGainControl: true,
+  }).catch((e) => {
+    for (const t of call.stream?.getTracks() ?? []) t.stop()
+    if (native) void soundBridge()?.para()
+    throw e
+  })
   if (!mic && !call.stream && !native) throw new Error(t('meetings.record.noAccess'))
   let r: Meeting
   try {

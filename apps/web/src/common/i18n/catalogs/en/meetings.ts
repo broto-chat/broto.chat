@@ -177,6 +177,10 @@ export const meetings = {
   'meetings.record.slow': 'The server took too long to answer. Nothing was recorded.',
   'meetings.stalled.title': "Recording didn't start",
   'meetings.stalled.retry': 'Try again',
+  'meetings.microphoneWait.title': 'Waiting for the microphone',
+  'meetings.microphoneWait.text':
+    'Answer the permission request. If none shows up, allow the microphone in your settings.',
+  'meetings.microphoneWait.cancel': 'Cancel',
   'meetings.record.noAccess': 'No access to the microphone or the call audio. Allow it in the permissions.',
   'meetings.fixName.fromExample': 'Lodi',
   'meetings.fixName.toExample': 'Rodi',

@@ -19,6 +19,7 @@ import { MeetingBefore, OpenActions } from './ExtraNotes'
 import { MeetingPage } from './MeetingPage'
 import { NoMeetings } from './NoMeetings'
 import {
+  cancelMicrophoneWait,
   checkVoice,
   dismissStalled,
   inComputerApp,
@@ -30,6 +31,7 @@ import {
   startMeeting,
   useMeetingRecording,
   useStalledRecording,
+  useWaitingForMicrophone,
 } from './recordMeeting'
 
 export function Meetings({ id }: { id?: string | undefined }) {
@@ -562,7 +564,8 @@ export function StalledRecordingNotice() {
   const { t } = useT()
   const stalled = useStalledRecording()
   const [retrying, setRetrying] = useState(false)
-  if (!stalled && !retrying) return null
+  const waiting = useWaitingForMicrophone()
+  if (!stalled && !retrying && !waiting) return null
   const retry = async () => {
     if (!stalled) return
     setRetrying(true)
@@ -575,6 +578,22 @@ export function StalledRecordingNotice() {
       setRetrying(false)
     }
   }
+  if (waiting)
+    return (
+      <div className="aviso-reuniao" role="alert">
+        <span className="aviso-reuniao-icone" aria-hidden="true">
+          <Icon nome="mic" tamanho={16} />
+        </span>
+        <span className="aviso-reuniao-texto">
+          <strong>{t('meetings.microphoneWait.title')}</strong>
+          <span>{t('meetings.microphoneWait.text')}</span>
+        </span>
+        <span className="espaco" />
+        <Button pequeno tipo="secundario" onClick={cancelMicrophoneWait}>
+          {t('meetings.microphoneWait.cancel')}
+        </Button>
+      </div>
+    )
   return (
     <div className="aviso-reuniao" role="alert">
       <span className="aviso-reuniao-icone" aria-hidden="true">

@@ -300,6 +300,7 @@ describe('visibleDelivery and the delivery notice in /events (#675)', () => {
     setores: new Set(),
     auditoria: false,
     decide: () => false,
+    routineAgent: () => null,
   }
   const participa = (id: string) => id === 'conv-minha'
   const runs: Record<string, string | null> = {

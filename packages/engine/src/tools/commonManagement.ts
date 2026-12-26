@@ -164,6 +164,7 @@ function changePart(m: ManagementChange, reason: string, t: TCore): Part {
     motivo: reason,
     mudancaId: m.id,
     ...(m.alvoTipo === 'rotina' ? { rotinaId: m.alvoId } : {}),
+    ...(m.alvoTipo === 'agente' && m.acao === 'criar' ? { createdAgentId: m.alvoId } : {}),
     acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
   }
 }

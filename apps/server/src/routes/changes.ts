@@ -7,6 +7,7 @@ import {
   permissaoParaDesfazer,
 } from '@broto/engine'
 import {
+  type Id,
   type ManagementItem,
   type Notice,
   type Proposal,
@@ -18,6 +19,7 @@ import { z } from 'zod'
 import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
+import { visibleChange } from '../visibleNotice'
 
 export function changesRoutes({
   w,
@@ -28,6 +30,7 @@ export function changesRoutes({
   visao,
   doEscopo,
   exige,
+  exigeGerencia,
   requireChangeableRoutine,
 }: RouteContext) {
   const applyItems = (
@@ -123,26 +126,25 @@ export function changesRoutes({
       ...(target ? { alvoId: target } : {}),
       limite: Number(c.req.query('limite')) || 150,
     })
-    if (permissoes(c).has('auditoria.ver')) return c.json(list)
-    const v = visao(c)
-    const eu = c.get('pessoa').id
-    return c.json(
-      list.filter(
-        (m) =>
-          (m.alvoTipo === 'agente' && v.ve(m.alvoId)) ||
-          m.alvoTipo === 'rotina' ||
-          (m.alvoTipo === 'pessoa' && m.alvoId === eu),
-      ),
-    )
+    const viewer = {
+      pessoaId: c.get('pessoa').id,
+      auditoria: permissoes(c).has('auditoria.ver'),
+      ve: visao(c).ve,
+      routineAgent: (id: Id) => db.routine(id)?.agenteId ?? null,
+    }
+    return c.json(list.filter((m) => visibleChange(m, viewer)))
   })
 
   w.post('/changes/:id/undo', (c) => {
     const ws = c.get('workspace')
     const m = db.change(c.req.param('id'))
     if (!m || m.workspaceId !== ws.id) throw new RequestError(404, 'Change not found.')
-    const needs = permissaoParaDesfazer(m)
-    const handles = m.alvoTipo === 'agente' && db.agent(m.alvoId)?.responsavelId === c.get('pessoa').id
-    if (!permissoes(c).has(needs) && !handles) exige(c, needs)
+    if (m.alvoTipo === 'agente' && m.acao === 'criar') exigeGerencia(c, db.agent(m.alvoId))
+    else {
+      const needs = permissaoParaDesfazer(m)
+      const handles = m.alvoTipo === 'agente' && db.agent(m.alvoId)?.responsavelId === c.get('pessoa').id
+      if (!permissoes(c).has(needs) && !handles) exige(c, needs)
+    }
     if (m.antes && 'autonomia' in m.antes) exige(c, 'autonomia.gerenciar')
     if (m.alvoTipo === 'rotina' && db.routine(m.alvoId)) requireChangeableRoutine(c, m.alvoId)
     try {

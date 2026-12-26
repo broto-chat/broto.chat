@@ -229,10 +229,10 @@ export function connectionsRoutes({
       },
     })
     avisa(ws.id, { tipo: 'conexao', conexao: connection })
-    let call = await liga(connection)
+    let call = await liga(connection, c.get('pessoa').id)
     if (automatico && call.conexao.estado !== 'connected' && requestAccount(call.conexao.erro)) {
       const oauth = db.updateConnection(connection.id, { autenticacao: 'oauth', estado: 'new', erro: null })
-      if (oauth) call = await liga(oauth)
+      if (oauth) call = await liga(oauth, c.get('pessoa').id)
     }
     if (withoutName && call.conexao.estado === 'connected') {
       const fromServer = await apps.serverName(call.conexao)
@@ -296,7 +296,7 @@ export function connectionsRoutes({
       },
     })
     avisa(ws.id, { tipo: 'conexao', conexao: connection })
-    return c.json(await liga(connection))
+    return c.json(await liga(connection, c.get('pessoa').id))
   })
 
   w.patch('/connections/:id', async (c) => {
@@ -414,7 +414,7 @@ export function connectionsRoutes({
   w.post('/connections/:id/test', async (c) => {
     exige(c, 'apps.conectar')
     const connection = ofWs(db.connection(c.req.param('id')), c.get('workspace'))
-    return c.json(await liga(connection))
+    return c.json(await liga(connection, c.get('pessoa').id))
   })
 
   w.delete('/connections/:id', async (c) => {

@@ -76,7 +76,7 @@ export interface RouteContext extends Permissions {
   maquinas: CentralMachines
   nuvens: CloudProvider[]
   apps: Apps
-  liga: (connection: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
+  liga: (connection: Connection, personId: Id) => Promise<{ conexao: Connection; entrar: string | null }>
   githubApp: GithubApp
   relogios: Clocks
   loginsClaude: LoginsClaude

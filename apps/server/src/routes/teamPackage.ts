@@ -1,11 +1,15 @@
+import { permissoesDaPessoa } from '@broto/engine'
 import {
   type Agent,
+  canSpeak,
   claudeCodePackage,
   claudeCodePath,
+  maintainsItem,
   PACKAGE_LIMITS,
   PROVIDER_IDS,
   readPackage,
   snippetPackage,
+  type Workspace,
 } from '@broto/types'
 import { z } from 'zod'
 import { exportTeam } from '../exportTeam'
@@ -14,7 +18,17 @@ import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
 import { apply, count, importedBrain, plan } from '../importTeam'
 
-export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tokenGithub }: RouteContext) {
+export function teamPackageRoutes({
+  w,
+  db,
+  avisa,
+  motor,
+  exige,
+  buscaGithub,
+  tokenGithub,
+  visaoDe,
+  contextoDe,
+}: RouteContext) {
   const teamSchema = z.object({
     arquivo: z.unknown(),
     escolha: z.array(z.string().max(500)).max(20_000).optional(),
@@ -43,6 +57,11 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
     db,
     direta: (wsId: string, personId: string, a: Agent) => motor.direct(wsId, personId, a),
     avisa: avisa as never,
+    agentAccess: (ws: Workspace, personId: string, a: Agent) => ({
+      usable: visaoDe(ws, personId).ve(a.id) && canSpeak(personId, a, contextoDe(ws, personId)),
+      maintains: (item: { createdBy?: string }) =>
+        maintainsItem(personId, item, a, permissoesDaPessoa(db, ws, personId)),
+    }),
   }
 
   w.post('/team/preview', async (c) => {
@@ -120,8 +139,10 @@ export function teamPackageRoutes({ w, db, avisa, motor, exige, buscaGithub, tok
       resumo: 'Exported the team',
       dados: {},
     })
-    return c.json(exportTeam(db, ws), 200, {
+    const { team, hidden } = exportTeam(db, ws)
+    return c.json(team, 200, {
       'content-disposition': `attachment; filename="time-${day}.broto.json"`,
+      'x-broto-hidden': String(hidden),
     })
   })
 }

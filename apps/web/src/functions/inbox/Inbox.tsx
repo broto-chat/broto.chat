@@ -6,6 +6,7 @@ import { api, type Start as DadosDoInicio, decisionError, type RoutineDetail } f
 import { go } from '../../client/route'
 import { reload, useAppState } from '../../client/store'
 import { FormSecret } from '../../common/Cards'
+import { useCompanyLogin } from '../../common/companyLogin'
 import { DictateButton } from '../../common/DictateButton'
 import { currentLanguage, useT } from '../../common/i18n'
 import { IN_INBOX } from '../../common/inboxCount'
@@ -25,10 +26,12 @@ import { askPlaceholderKey } from './askPlaceholder'
 import { FirstUsage } from './FirstUsage'
 import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
+import { NeedsTitle } from './NeedsTitle'
 import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
 import { createShortcut } from './shortcut'
 import { has, timeShort } from './teamPackage'
+import { usePendingAccount } from './usePendingAccount'
 import { useProblemPermissions } from './usePermissions'
 
 const DAY = 86_400_000
@@ -69,8 +72,11 @@ export function InboxStart() {
     `primeiro-uso:${ws}`,
     'novo',
   )
+  const ai = Boolean(panel?.agentes.some((a) => a.provedor !== 'demo'))
+  const pendingAccount = usePendingAccount(ws, !ai && Boolean(panel?.permissoes.includes('chaves.ia')))
   const pronto = {
-    ia: Boolean(panel?.agentes.some((a) => a.provedor !== 'demo')),
+    ia: ai,
+    pendente: pendingAccount,
     agente: (panel?.agentes.length ?? 0) > 1,
   }
   const withoutTeam = Boolean(panel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente
@@ -79,6 +85,8 @@ export function InboxStart() {
   }, [firstUsage, withoutTeam])
 
   const { accounts, apps } = useProblemPermissions()
+  const { data: companyLogin } = useCompanyLogin(ws)
+  const reconnect = companyLogin?.available === true && companyLogin.state === 'again'
 
   const items = useMemo(
     () => groupFailures((caixa?.itens ?? []).filter(IN_INBOX), { accounts, apps }),
@@ -87,6 +95,7 @@ export function InboxStart() {
   if (!caixa) return <div className="pagina carregando" />
 
   const request = items.filter((i) => i.pendente)
+  const waiting = request.length + (reconnect ? 1 : 0)
   const withoutAccount = items.find((i) => i.erro?.codigo === 'sem_conta')
   const today = new Date().setHours(0, 0, 0, 0)
   const since = outside >= 3_600_000 ? Date.now() - outside : today
@@ -95,7 +104,7 @@ export function InboxStart() {
   ).length
   const prontas = (data?.entregas ?? []).filter((e) => e.criadoEm >= since).length
   const parts = [
-    request.length ? plural('inbox.home.waiting', request.length) : '',
+    waiting ? plural('inbox.home.waiting', waiting) : '',
     failureRoutines ? plural('inbox.home.routinesFailed', failureRoutines) : '',
     prontas ? plural('inbox.home.ready', prontas) : '',
   ].filter(Boolean)
@@ -176,7 +185,9 @@ export function InboxStart() {
             )}
           </output>
         )}
-        {request.length > 0 && <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} />}
+        {waiting > 0 && (
+          <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} reconnect={reconnect} />
+        )}
         <div className="ini-dupla">
           <WorkingNow ativas={active} />
           <Today rotinas={data?.rotinas ?? []} />
@@ -191,7 +202,9 @@ function NeedsFromYou({
   itens,
   aprovacoes,
   abre,
+  reconnect,
 }: {
+  reconnect: boolean
   itens: GroupedItem[]
   aprovacoes: ReturnType<typeof useInbox>['aprovacoes']
   abre: (i: InboxItem) => void
@@ -200,15 +213,33 @@ function NeedsFromYou({
   const ws = useAppState((e) => e.ws) as string
   const agents = useAppState((e) => e.painel?.agentes) ?? []
   const first = itens.find((i) => approvalOf(i, aprovacoes))
+  const team = useAppState((e) => e.painel?.workspace.nome) ?? ''
   return (
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
-      <div className="ini-titulo pede">
-        <h2>{t('inbox.home.needs', { n: itens.length })}</h2>
-        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/caixa`)}>
-          {t('inbox.home.openInbox')}
-        </button>
-      </div>
+      <NeedsTitle
+        total={itens.length + (reconnect ? 1 : 0)}
+        inInbox={itens.length}
+        openInbox={() => go(`/w/${ws}/caixa`)}
+      />
       <ul className="ini-pede">
+        {reconnect && (
+          <li>
+            <span className="ini-quem">
+              <span className="avatar-pessoa">
+                <Icon nome="cadeado" tamanho={16} />
+              </span>
+            </span>
+            <span className="ini-textos">
+              <span className="ini-item-titulo">{t('inbox.companyLogin.title')}</span>
+              <span className="ini-item-sub">{t('inbox.companyLogin.text', { team })}</span>
+            </span>
+            <span className="ini-acoes">
+              <button type="button" className="cxa-botao neutro" onClick={() => go(`/w/${ws}/ajustes/conta`)}>
+                {t('inbox.companyLogin.open')}
+              </button>
+            </span>
+          </li>
+        )}
         {itens.map((i) => {
           const agentEntry = agents.find((a) => a.id === i.agenteId)
           const approval = approvalOf(i, aprovacoes)

@@ -12,6 +12,7 @@ import { AccountError, ProviderError } from './accountError'
 import { Engine } from './engine'
 import type { EngineMachines, EngineOptions } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
+import { type Context, inPage } from './tools/common'
 
 const PASSWORD = 'S3nh4-do-homolog'
 const folders: string[] = []
@@ -30,6 +31,9 @@ function prepare(
     naTelaCortada?: boolean
     naTelaIlegivel?: boolean
     readFailsAfterTyping?: boolean
+    feito?: string
+    links?: readonly { texto: string; href: string }[]
+    rotulo?: string
   } = {
     url: 'https://homolog.x',
   },
@@ -67,14 +71,17 @@ function prepare(
         throw new Error('page took too long')
       if (o.tipo === 'pagina')
         return {
-          feito: 'Preenchi "Senha".',
+          feito: page.feito ?? 'Preenchi "Senha".',
           // uma página mal feita que mostra o que foi digitado não pode vazar o valor
           pagina: {
             url: page.url,
             titulo: 'Entrar',
             texto: page.texto ?? `Senha: ${PASSWORD}`,
-            links: [],
-            campos: page.valor ? [{ tipo: 'text', nome: 'senha', rotulo: 'Senha', valor: page.valor }] : [],
+            links: page.links ?? [],
+            campos:
+              page.valor || page.rotulo
+                ? [{ tipo: 'text', nome: 'senha', rotulo: page.rotulo ?? 'Senha', valor: page.valor }]
+                : [],
             ...(page.naTela ? { naTela: page.naTela } : {}),
             ...(page.naTelaCortada ? { naTelaCortada: true } : {}),
             ...(page.naTelaIlegivel ? { naTelaIlegivel: true } : {}),
@@ -437,6 +444,83 @@ describe('vault_type', () => {
       expect(ordens.some((o) => o.tipo === 'tela')).toBe(taken)
       expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret)
     })
+
+  for (const [name, state] of [
+    ['a link label', { links: [{ texto: longSecret.slice(0, 80), href: 'https://homolog.x/a' }] }],
+    ['a field label after other text', { rotulo: `key: ${longSecret}`.slice(0, 80) }],
+    ['the action report', { feito: `Preenchi "${longSecret.slice(0, 80)}".` }],
+  ] as const)
+    test(`long value in ${name}`, async () => {
+      const { pede, vistos, aprovaTudo } = prepare(
+        [
+          {
+            id: 'c1',
+            nome: 'cofre_digitar',
+            argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+          },
+          { id: 'c2', nome: 'browser_click', argumentos: { alvo: 'Entrar' } },
+        ],
+        'read',
+        { url: 'https://homolog.x', texto: 'ok', naTela: ['ok'], ...state },
+        undefined,
+        longSecret,
+      )
+      pede('entre no homolog')
+      await aprovaTudo()
+      expect(JSON.stringify(vistos.at(-1)?.turnos)).not.toContain(longSecret.slice(0, 40))
+    })
+
+  const earlier = `${longSecret} `.repeat(12)
+  const shown = 14_900
+  const cutPageText = `${earlier}${'x'.repeat(shown - earlier.length)}${longSecret}`.slice(0, 15_000)
+
+  test('long value at the end of the page text', async () => {
+    const { pede, vistos, aprovaTudo } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+        { id: 'c2', nome: 'browser_read', argumentos: {} },
+      ],
+      'read',
+      { url: 'https://homolog.x', texto: cutPageText, naTela: ['ok'] },
+      undefined,
+      longSecret,
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    const end = JSON.stringify(vistos.at(-1)?.turnos)
+    expect(end).toContain('xxxx')
+    expect(end).not.toContain(longSecret.slice(0, 40))
+  })
+
+  test('long value cut in a field value', async () => {
+    const { pede, aprovaTudo, central, db, lia } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      { url: 'https://homolog.x', texto: 'ok', valor: longSecret.slice(0, 200) },
+      undefined,
+      longSecret,
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    const ctx = {
+      db,
+      agente: lia,
+      execucao: { conversaId: null },
+      maquina: { id: 'm', central },
+    } as unknown as Context
+    const read = await inPage(ctx, { acao: 'ler' })
+    expect(read.pagina.campos[0]?.valor).toBe('••••')
+  })
 
   for (const [name, state] of [
     ['a failed reading does not produce a photo', { readFailsAfterTyping: true }],

@@ -112,4 +112,17 @@ export const settingsAccount = {
   'settings.account.done': 'Done',
   'settings.account.signOutHere': 'Sign out of this browser',
   'settings.account.pairHint': 'The QR lasts 2 minutes and works once.',
+  'settings.companyLogin.group': 'Company login',
+  'settings.companyLogin.title': '{team} sign-in',
+  'settings.companyLogin.never': 'Connect to sign in with your company login.',
+  'settings.companyLogin.again': 'The company login changed. Connect again to keep using it.',
+  'settings.companyLogin.againRequired':
+    'The company login changed. Until you connect again, sign in with your password.',
+  'settings.companyLogin.ready': 'You can sign in with your company login.',
+  'settings.companyLogin.connect': 'Connect company login',
+  'settings.companyLogin.connected': 'Connected',
+  'settings.companyLogin.opening': 'Opening…',
+  'settings.companyLogin.loadFailed': 'Didn’t load.',
+  'settings.companyLogin.done': 'Company login connected.',
+  'settings.companyLogin.connectFailed': 'Could not connect.',
 } as const

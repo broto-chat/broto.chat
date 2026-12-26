@@ -17,6 +17,8 @@ import { Broto } from '../primitives/Broto'
 import { Button, Label, when } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
 import { currentLanguage, type Key, t, useT } from './i18n'
+import { useUndoableAgent } from './undoableAgent'
+import { useUndoableRoutine } from './undoableRoutine'
 
 const decided = new Map<string, Proposal>()
 
@@ -193,7 +195,11 @@ export function UndoChange({
   const ws = useAppState((e) => e.ws) as string
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const mayUndoRoutine = useUndoableRoutine(Boolean(parte.rotinaId))
+  const mayUndoAgent = useUndoableAgent()
   if (!parte.mudancaId) return null
+  if (parte.rotinaId && !mayUndoRoutine(parte.rotinaId)) return null
+  if (parte.createdAgentId && !mayUndoAgent(parte.createdAgentId)) return null
   return (
     <span className="mudanca-acoes">
       <button

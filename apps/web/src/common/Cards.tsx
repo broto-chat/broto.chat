@@ -12,6 +12,7 @@ import { UndoChange } from './Management'
 import { RISK, update } from './pieces'
 import { FormScreenHelp } from './ScreenHelp'
 import { TextBlock } from './TextBlock'
+import { maintains } from './team'
 
 export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compacto?: boolean }) {
   const { t } = useT()
@@ -483,9 +484,19 @@ export function DeliveryCard({ parte }: { parte: Extract<Part, { tipo: 'delivery
   )
 }
 
-export function MemoryCard({ parte }: { parte: Extract<Part, { tipo: 'memory' }> }) {
+export function MemoryCard({
+  parte,
+  agenteId,
+}: {
+  parte: Extract<Part, { tipo: 'memory' }>
+  agenteId: string
+}) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const agent = panel?.agentes.find((a) => a.id === agenteId)
+  const mayForget = !!panel && !!agent && maintains(panel, me, parte, agent)
   const [forgotten, setForgotten] = useState(false)
   return (
     <div className={`cartao-memoria ${forgotten ? 'esquecida' : ''}`}>
@@ -496,7 +507,7 @@ export function MemoryCard({ parte }: { parte: Extract<Part, { tipo: 'memory' }>
         </span>
         <span>{parte.texto}</span>
       </span>
-      {!forgotten && (
+      {!forgotten && mayForget && (
         <button
           type="button"
           className="link-botao pequeno"

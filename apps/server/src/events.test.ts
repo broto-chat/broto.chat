@@ -347,6 +347,7 @@ describe('avisoVisivel', () => {
     setores: new Set(['s1']),
     auditoria: false,
     decide: () => false,
+    routineAgent: () => null,
   }
   const participa = (id: string) => (id === 'c-minha' ? true : id === 'c-apagada' ? null : false)
   const withoutRun = () => null
@@ -420,6 +421,7 @@ describe('avisoVisivel', () => {
       [using('pagina', 'pagina', { setorId: 's1' }), true],
       [using('mudanca', 'mudanca', { alvoTipo: 'agente', alvoId: 'ag-outro' }), false],
       [using('mudanca', 'mudanca', { alvoTipo: 'pessoa', alvoId: 'p1' }), true],
+      [using('mudanca', 'mudanca', { alvoTipo: 'rotina', alvoId: 'r1', emNomeDe: 'other' }), false],
       [using('cofre', 'item', { id: 'k' }), true],
       [{ tipo: 'membros' }, true],
     ]

@@ -4,12 +4,13 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { ClaudeCodeVersions, npmRegistry } from '../claudeCodeVersion'
 import { CODEX_MB_SIZE, installCodex } from '../codexTool'
+import { connectFirstAccount, reconnectAccount } from '../firstAccount'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
 import { loginsCodexOf } from '../loginCodex'
 
-export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
+export function codexRoutes({ w, cfg, db, avisa, doEscopo, exige }: RouteContext) {
   const logins = () => loginsCodexOf({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
   const versionsByBin = new Map<string, ClaudeCodeVersions>()
   const versions = () => {
@@ -115,8 +116,11 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
       register(c, 'conta_ia.criada', `Connected the Codex account ${account.apelido}`, account.id)
     }
     logins().close(e.id)
+    const connect = e.contaId ? reconnectAccount : connectFirstAccount
+    const agentesMovidos = await connect({ db, notify: avisa }, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(account, e.contaId ? 200 : 201)
+    const seen = doEscopo(c, agentesMovidos, (a) => a.id)
+    return c.json({ ...account, agentesMovidos: seen }, e.contaId ? 200 : 201)
   })
 
   w.get('/codex/installation', (c) =>

@@ -54,6 +54,10 @@ describe('buildHealth', () => {
       'problema',
     )
     expect(line(buildHealth({ ...base, disco: null }), 'disco')?.estado).toBe('atencao')
+    expect(line(buildHealth({ ...base, disco: { livre: 25 * gb, total: 100 * gb } }), 'disco')?.uso).toBe(
+      0.75,
+    )
+    expect(line(buildHealth({ ...base, disco: null }), 'disco')?.uso).toBeUndefined()
   })
 
   test('an update that rolled back is a problem', () => {

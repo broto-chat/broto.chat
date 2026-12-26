@@ -4,11 +4,15 @@ import type { Db } from '@broto/db'
 import {
   type ActionCategory,
   type Agent,
+  cutValueMask,
   type ExecResponse,
   fileSummary,
   type Id,
   type Notice,
   type Order,
+  PAGE_LABEL_CHARS,
+  PAGE_TEXT_CHARS,
+  PAGE_VALUE_CHARS,
   type PageResponse,
   type Part,
   type Risk,
@@ -581,20 +585,25 @@ function hidePage(agentId: Id, r: PageResponse): PageResponse {
   e.vistoNaPagina = seen
   e.leituraCortada = naTelaCortada
   e.quadroIlegivel = naTelaIlegivel
+  const values = [...e.valores]
+  const cutLabel = cutValueMask(values, PAGE_LABEL_CHARS)
+  const cutValue = cutValueMask(values, PAGE_VALUE_CHARS)
+  const cutText = cutValueMask(values, PAGE_TEXT_CHARS)
+  const label = (t: string) => es(cutLabel(t))
   return {
     ...r,
-    feito: es(r.feito ?? ''),
+    feito: es((r.feito ?? '').replace(/"(.*)"/s, (_, quoted: string) => `"${cutLabel(quoted)}"`)),
     pagina: {
       ...p,
       url: es(p.url),
       titulo: es(p.titulo),
-      texto: es(p.texto),
-      links: p.links.map((l) => ({ texto: es(l.texto), href: es(l.href) })),
+      texto: es(cutText(p.texto)),
+      links: p.links.map((l) => ({ texto: label(l.texto), href: es(l.href) })),
       campos: p.campos.map((c) => ({
         ...c,
         nome: es(c.nome),
-        rotulo: es(c.rotulo),
-        ...(c.valor === undefined ? {} : { valor: es(c.valor) }),
+        rotulo: label(c.rotulo),
+        ...(c.valor === undefined ? {} : { valor: es(cutValue(c.valor)) }),
       })),
     },
   }

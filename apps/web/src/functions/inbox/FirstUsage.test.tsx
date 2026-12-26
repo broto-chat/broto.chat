@@ -33,4 +33,29 @@ describe('first use', () => {
     expect(h).toContain('Create agent')
     expect(h).not.toContain('Claude account')
   })
+
+  it('asks for the model while the connected account has none chosen', () => {
+    const h = renderToStaticMarkup(
+      <FirstUsage
+        workspace="Broto Team"
+        mascote={{ nome: 'Seiva', cor: 'ouro', agenteId: 'ag-seiva' }}
+        pronto={{
+          ia: false,
+          agente: false,
+          pendente: {
+            missing: 'model',
+            accountId: 'ci-1',
+            apelido: 'Ollama',
+            models: ['mistral', 'qwen2.5'],
+            until: null,
+          },
+        }}
+        segue={() => {}}
+        depois={() => {}}
+      />,
+    )
+    expect(h).toContain('Choose model')
+    expect(h).toContain('Choose a model for Ollama')
+    expect(h).not.toContain('Claude account')
+  })
 })

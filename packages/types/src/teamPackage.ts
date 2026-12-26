@@ -477,7 +477,7 @@ export function withoutSecret(text: string): { texto: string; oculto: boolean } 
 }
 
 const READS_ENVIRONMENT =
-  /([:=]\s*)(["']?\$\{?[A-Z_][A-Z0-9_]*\}?["']?(?![\w$])|(?:process\.env|import\.meta\.env)\b[\w.]*|os\.(?:environ|getenv)\b)/g
+  /([:=]\s*)((["']?)\$(?:\{[A-Z_][A-Z0-9_]*\}|[A-Z_][A-Z0-9_]*)\3(?=$|[\s;,)&|])|(?:process\.env|import\.meta\.env)\b[\w.]*|os\.(?:environ|getenv)\b)/g
 
 export function fileWithoutSecret(text: string): { texto: string; oculto: boolean } {
   const kept: string[] = []

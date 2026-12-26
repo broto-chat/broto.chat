@@ -386,6 +386,36 @@ describe('taking the team out', () => {
     expect(r.hidden).toBe('0')
   })
 
+  test('a value written next to an environment variable in a skill file is hidden', async () => {
+    const eva = browser()
+    const signup = await eva('POST', '/api/account/signup', {
+      nome: 'Eva',
+      email: 'eva@eq.com',
+      senha: '12345678',
+    })
+    const team = signup.dados.workspaces[0].id
+    const lines = [
+      'password=${DB_PASSWORD:-example1value}',
+      'password: $VAR-example2value',
+      'password=$A/example3value',
+      'password=$PASS.example4value',
+      'password=$X:example5value',
+      'password="$VAR-example6value"',
+    ]
+    const skill = database.createSkill({
+      workspaceId: team,
+      nome: 'fallback',
+      titulo: 'Fallback',
+      instrucao: 'Run the script',
+    })
+    new AttachmentTable(database).swap(skill.id, [
+      { caminho: 'scripts/fallback.sh', conteudo: lines.join('\n') },
+    ])
+    const r = await eva('GET', `/api/w/${team}/team/export`)
+    expect(r.dados.habilidades[0].anexos[0].conteudo).not.toMatch(/example\d+value/)
+    expect(r.hidden).toBe('1')
+  })
+
   test('nothing hidden is reported as zero', async () => {
     const nina = browser()
     const signup = await nina('POST', '/api/account/signup', {

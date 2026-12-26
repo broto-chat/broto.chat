@@ -126,11 +126,13 @@ export abstract class PreparationEngine extends OutcomeEngine {
       if (parts.length) context += `${parts.join('\n\n')}\n\n`
     }
     const origin = e.rotinaId ? 'Scheduled routine' : e.tarefaId ? 'Task' : 'Request'
-    const silence = e.rotinaId
-      ? `\n\n(If there is nothing new or useful to report, answer only ${SILENCE} and nothing will be posted.)`
-      : this.withoutPerson(e)
-        ? `\n\n(Whoever woke you was a colleague or the system, not a person. If nothing has changed since your last message, answer only ${SILENCE}: repeating the same status helps nobody.)`
-        : ''
+    const silence = this.fullStatusRun(e)
+      ? '\n\n(This routine asks for the current picture: send it in full every time, including what has not changed and what is still broken. Do not stay silent because it looks like the last one.)'
+      : e.rotinaId
+        ? `\n\n(If there is nothing new or useful to report, answer only ${SILENCE} and nothing will be posted.)`
+        : this.withoutPerson(e)
+          ? `\n\n(Whoever woke you was a colleague or the system, not a person. If nothing has changed since your last message, answer only ${SILENCE}: repeating the same status helps nobody.)`
+          : ''
     return {
       papel: 'usuario',
       texto: `${context}${origin}: ${e.pedido}${this.timeMemory(agent, e.pedido)}${silence}${this.taskRoutine(e)}${carried ?? ''}`,

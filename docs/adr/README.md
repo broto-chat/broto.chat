@@ -243,3 +243,4 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0240](0240-agents-read-attached-documents-as-text.md) | Agents read the text of attached PDF, Word, spreadsheet and presentation files; other binaries get a warning, never bytes (accepted) |
 | [0241](0241-connect-again-after-the-company-login-changes.md) | Replacing the company login provider stops it from opening accounts that existed; they connect again with a password session, and the server owner can reset a password without email (proposed) |
 | [0242](0242-changing-memories-and-routines-of-others.md) | A memory or routine is changed by who created it or by who looks after the agent; items the agent created count as someone else's (proposed) |
+| [0243](0243-routine-that-asks-for-status-always-posts.md) | A routine that asks for the current picture posts it in every run; watch routines stay quiet (proposed) |

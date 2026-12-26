@@ -1,3 +1,4 @@
+import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { keepReason } from '../http/screenNotice'
@@ -33,9 +34,9 @@ export function oauthRoutes({ app, db, apps, seguro }: RouteContext) {
       })
       return destination(enabled.workspaceId, `conectado=${enabled.id}`)
     } catch (error) {
-      const msg = (error as Error).message.slice(0, 300)
+      const msg = error instanceof Failure ? error.message.slice(0, 300) : 'The provider refused the sign-in.'
       db.updateConnection(before.id, { estado: 'error', erro: msg })
-      return failure(before.workspaceId, trError(c, error))
+      return failure(before.workspaceId, error instanceof Failure ? trError(c, error) : tr(c, msg))
     }
   })
 }

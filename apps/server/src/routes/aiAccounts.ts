@@ -4,6 +4,7 @@ import type { AiAccount, Id } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { aiAccountUsage } from '../aiAccountUsage'
+import { leaveDemo } from '../firstAccount'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
@@ -237,8 +238,9 @@ export function aiAccountsRoutes({
     }
     loginsClaude.close(e.id)
     checkedAt.set(account.id, Date.now())
+    const agentesMovidos = done.contaId ? [] : leaveDemo(db, avisa, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(account, done.contaId ? 200 : 201)
+    return c.json({ ...account, agentesMovidos }, done.contaId ? 200 : 201)
   })
 
   w.get('/ai-accounts/local', async (c) => {
@@ -296,8 +298,9 @@ export function aiAccountsRoutes({
     if (credencial) db.saveSecret(ws.id, accountSecretName(account.id), await cifra.cifra(credencial))
     await carregaChaves(ws.id)
     accountEvent(c, 'conta_ia.criada', `Added the AI account ${account.apelido}`, account.id)
+    const agentesMovidos = leaveDemo(db, avisa, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(account, 201)
+    return c.json({ ...account, agentesMovidos }, 201)
   })
 
   w.patch('/ai-accounts/reorder', async (c) => {

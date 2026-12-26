@@ -4,6 +4,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { ClaudeCodeVersions, npmRegistry } from '../claudeCodeVersion'
 import { CODEX_MB_SIZE, installCodex } from '../codexTool'
+import { leaveDemo } from '../firstAccount'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
@@ -115,8 +116,9 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
       register(c, 'conta_ia.criada', `Connected the Codex account ${account.apelido}`, account.id)
     }
     logins().close(e.id)
+    const agentesMovidos = e.contaId ? [] : leaveDemo(db, avisa, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(account, e.contaId ? 200 : 201)
+    return c.json({ ...account, agentesMovidos }, e.contaId ? 200 : 201)
   })
 
   w.get('/codex/installation', (c) =>

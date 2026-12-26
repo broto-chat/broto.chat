@@ -325,6 +325,7 @@ function handle(p: RequestRecord): [number, unknown] {
     if (r2 === 'procurar') demoUpdate.procurouEm = now()
     return [200, demoUpdate]
   }
+  if (r0 === 'sso' && r2 === 'link' && m === 'GET') return [200, { available: false }]
   if (r0 === 'sso' && r1 === 'descobrir') {
     const d = (p.busca.get('email') ?? '').split('@')[1]?.toLowerCase() ?? ''
     return [

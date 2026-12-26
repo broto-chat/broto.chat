@@ -42,6 +42,8 @@ export type Part =
       motivo: string
       desfeita?: boolean
       mudancaId?: Id
+      rotinaId?: Id
+      createdAgentId?: Id
       acao?: 'criar' | 'alterar' | 'apagar'
     }
   | { tipo: 'proposal'; propostaId: Id }
@@ -58,7 +60,7 @@ export type Part =
       askerId?: Id
       asked?: boolean
     }
-  | { tipo: 'memory'; memoriaId: Id; texto: string }
+  | { tipo: 'memory'; memoriaId: Id; texto: string; createdBy?: Id }
   | { tipo: 'page'; paginaId: Id; titulo: string; nova: boolean }
   | { tipo: 'delegation'; delegacaoId: Id }
   | { tipo: 'speech'; conversaId: Id; mensagemId: Id; onde: string }

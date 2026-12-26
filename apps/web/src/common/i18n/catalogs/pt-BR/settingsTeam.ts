@@ -78,6 +78,10 @@ export const settingsTeam: Record<keyof typeof en, string> = {
   'settings.team.download.title': 'Baixar o time num arquivo aberto',
   'settings.team.download.hint':
     'Agentes, habilidades, canais com seus agentes, rotinas e memórias, num .json que outro workspace importa aqui mesmo. Não leva senhas, chaves, contas, máquinas nem conversas.',
+  'settings.team.download.hidden.one':
+    'Algo com cara de senha ou chave foi ocultado em {n} item. No arquivo aparece como [oculto].',
+  'settings.team.download.hidden.other':
+    'Algo com cara de senha ou chave foi ocultado em {n} itens. No arquivo aparece como [oculto].',
   'settings.team.download.askManager': 'Seu cargo não deixa baixar o time. Peça a quem cuida do time.',
   'settings.team.download': 'Baixar',
 }

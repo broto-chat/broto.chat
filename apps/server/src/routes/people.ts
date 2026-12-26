@@ -1,3 +1,4 @@
+import { mayGiveBaseRole } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { body, RequestError } from '../http/request'
@@ -17,7 +18,9 @@ export function peopleRoutes({
     const ws = c.get('workspace')
     return c.json({
       membros: db.members(ws.id),
-      convites: permissoes(c).has('pessoas.convidar') ? db.invites(ws.id) : [],
+      convites: permissoes(c).has('pessoas.convidar')
+        ? db.invites(ws.id).filter((i) => mayGiveBaseRole(c.get('cargo'), i.cargo))
+        : [],
       email: Boolean(enviador),
     })
   })

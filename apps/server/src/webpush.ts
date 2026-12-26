@@ -25,6 +25,8 @@ export interface PushNotice {
   texto: string
   url: string
   etiqueta?: string
+  key?: string
+  browserUrl?: string
 }
 
 const b64 = (b: Buffer | Uint8Array) => Buffer.from(b).toString('base64url')

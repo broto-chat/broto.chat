@@ -96,6 +96,8 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.first.keyHint': 'Paga por uso',
   'inbox.first.local': 'Modelo local',
   'inbox.first.localHint': 'Ollama, sem nuvem',
+  'inbox.first.chooseModel': 'Escolher modelo',
+  'inbox.first.seeAccount': 'Ver a conta',
   'inbox.first.connect': 'Conectar',
   'inbox.first.agent': 'Criar o primeiro agente',
   'inbox.first.agentHint': 'Dê um nome e um papel. Ele trabalha sozinho.',
@@ -147,4 +149,7 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.limit.goOn': 'Os agentes continuam, e quem cuida dos custos já sabe.',
   'inbox.limit.left': 'Faltam {valor}.',
   'inbox.limit.view': 'Ver uso',
+  'inbox.companyLogin.title': 'Conecte o login da empresa',
+  'inbox.companyLogin.text': 'O login de {team} mudou.',
+  'inbox.companyLogin.open': 'Abrir Sua conta',
 }

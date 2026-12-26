@@ -1,6 +1,7 @@
 import type { AccountWindow, Agent, Id } from '@broto/types'
 import { AccountError, type AccountErrorCode } from './accountError'
 import type { Provider, RequestRecord, ResponseRecord } from './history'
+import { hideSecrets } from './tools/common'
 
 export type AccountChoice =
   | {
@@ -81,7 +82,8 @@ export function providerWithAccounts(
           return r
         } catch (error) {
           if (!(error instanceof AccountError) || !ACCOUNT_THAT_ERRORS_SWAP.has(error.codigo)) throw error
-          o.marcaConta?.(e.id, error.codigo, error.voltaEm, error)
+          const safe = error.masked((t) => hideSecrets(agent.id, t))
+          o.marcaConta?.(e.id, error.codigo, error.voltaEm, safe)
           skip.add(e.id)
           from = e.apelido
           last = error

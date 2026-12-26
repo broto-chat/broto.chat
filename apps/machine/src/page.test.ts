@@ -136,10 +136,25 @@ describe('screen check reading', () => {
   test('reads inside an open shadow root', () => {
     const shadowRoot = {
       ...fakeDocument('', [fakeElement('input', { value: 'shadow field' })]),
-      children: [{ localName: 'p', innerText: 'shadow text' }],
+      childNodes: [{ nodeType: 1, localName: 'p', innerText: 'shadow text' }],
     }
     const r = read(fakeDocument('top', [fakeElement('div', { shadowRoot })]))
     expect(r.naTela).toEqual(expect.arrayContaining(['shadow text', 'shadow field']))
+  })
+
+  test('reads text placed directly in a shadow root, not comments or styles', () => {
+    const shadowRoot = {
+      ...fakeDocument('', []),
+      childNodes: [
+        { nodeType: 3, textContent: 'loose text' },
+        { nodeType: 8, textContent: 'a comment' },
+        { nodeType: 1, localName: 'style', textContent: 'p {}' },
+      ],
+    }
+    const r = read(fakeDocument('top', [fakeElement('div', { shadowRoot })]))
+    expect(r.naTela).toContain('loose text')
+    expect(r.naTela).not.toContain('a comment')
+    expect(r.naTela).not.toContain('p {}')
   })
 
   for (const tag of ['iframe', 'frame', 'object', 'embed'])

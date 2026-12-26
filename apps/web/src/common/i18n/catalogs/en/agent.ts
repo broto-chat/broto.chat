@@ -124,6 +124,7 @@ export const agent = {
   'agent.memory.editLabel': 'Edit memory',
   'agent.memory.learned': '{name} learned',
   'agent.memory.taught': 'you taught',
+  'agent.memory.taughtInTeam': 'taught by the team',
   'agent.memory.keep': 'Keep',
   'agent.memory.edit': 'Edit',
   'agent.memory.forgetLabel': 'Forget: {text}',

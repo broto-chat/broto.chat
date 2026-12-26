@@ -429,7 +429,7 @@ export abstract class EngineRun extends RoutineEngine {
 
       const inMachine = Boolean(agent.maquinaId && this.o.maquinas)
       const withoutCliFiles = inMachine || Boolean(e.outsideOrigin)
-      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'files'
+      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'files' && f.nome !== 'read_file'
       if ((brain.provedor === 'claude-code' || brain.provedor === 'codex') && this.o.enderecoPonte) {
         tokenBridge = randomBytes(24).toString('base64url')
         bridgeByThe = true
@@ -719,12 +719,13 @@ export abstract class EngineRun extends RoutineEngine {
       const rawMsg = (error as Error).message
       const msg = hideSecrets(agent.id, readableError(rawMsg))
       if (error instanceof AccountError) {
-        logRaw(this.log, error, runFields(e))
+        const safe = error.masked((t) => hideSecrets(agent.id, t))
+        logRaw(this.log, safe, runFields(e))
         this.o.registraErro?.(
           ws.id,
           {
             tipo: `provedor.${error.codigo}`,
-            mensagem: redact(error.bruto).replace(/\s+/g, ' ').slice(0, 500),
+            mensagem: redact(safe.bruto).replace(/\s+/g, ' ').slice(0, 500),
           },
           `${error.provedor} de ${agent.nome}`,
         )

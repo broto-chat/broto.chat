@@ -23,7 +23,7 @@ export interface DepsGithub {
   relogios: Clocks
   travaDeDisco: DiskLock
   avisa: (ws: Id, a: Notice) => void
-  liga: (connection: Connection) => Promise<unknown>
+  liga: (connection: Connection, personId: Id) => Promise<unknown>
   busca: typeof fetch
 }
 
@@ -95,7 +95,7 @@ export function createGithub({ db, apps, motor, relogios, travaDeDisco, avisa, l
       dados: { conexaoId: connection.id, app: 'github', autenticacao: 'github-app' },
     })
     avisa(ws, { tipo: 'conexao', conexao: connection })
-    void liga(connection).catch(() => {})
+    void liga(connection, who).catch(() => {})
   }
   return {
     entregaGithub: githubDelivery,

@@ -1,4 +1,4 @@
-import { describeError, type Invite } from '@broto/types'
+import { describeError, type Invite, mayGiveBaseRole } from '@broto/types'
 import { z } from 'zod'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
@@ -56,6 +56,8 @@ export function invitesRoutes({
         cargo: listAcceptingOld('invites.role', ['admin', 'member']).default('member'),
       }),
     )
+    if (!mayGiveBaseRole(c.get('cargo'), b.cargo))
+      throw new RequestError(403, 'Only an owner or an admin can invite an admin.')
     const already = db.personByEmail(b.email)
     if (already && db.role(ws.id, already.id))
       throw new RequestError(409, '{name} is already on the team.', { name: already.nome })

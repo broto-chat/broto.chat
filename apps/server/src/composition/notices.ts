@@ -4,6 +4,7 @@ import {
   describeError,
   type Id,
   type Notice,
+  noticeKey,
   type Preferences,
   permissionsOf,
   requestDestination,
@@ -59,11 +60,13 @@ export function createNoticesOutsideApp({
     let only: Id | null = null
     let target: Id[] | null = null
     let path = `/w/${wsId}`
+    let browserUrl: string | undefined
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
       const agentEntry = db.agent(a.aprovacao.agenteId)
       if (agentEntry) target = requestDestination(agentEntry, db.departments(wsId))
       type = 'aprovacoes'
       path = `/w/${wsId}/caixa`
+      browserUrl = `${path}?request=${a.aprovacao.id}`
       subject = (t) => t('{agent} is asking for your ok', { agent: agentEntry?.nome ?? t('An agent') })
       text = (t) =>
         `${a.aprovacao.titulo}\n\n${t('Open broto.chat to approve or decline:')}\n${cfg.PUBLIC_URL}/w/${wsId}`
@@ -129,7 +132,14 @@ export function createNoticesOutsideApp({
       if (devices.length > 0)
         void push(
           devices,
-          { titulo: subjectOf, texto: textOf.split('\n')[0] ?? '', url: path, etiqueta: type },
+          {
+            titulo: subjectOf,
+            texto: textOf.split('\n')[0] ?? '',
+            url: path,
+            etiqueta: type,
+            key: noticeKey(a),
+            browserUrl,
+          },
           language,
         ).catch((e) => log.error('push', { erro: describeError(e) }))
     }
@@ -144,10 +154,12 @@ export function createNoticesOutsideApp({
     }
     const browsers = devices.filter((i) => !isFromApp(i.endpoint))
     if (!browsers.length) return sent
+    const { browserUrl, ...rest } = notice
+    const forBrowser = { ...rest, url: browserUrl ?? notice.url }
     const k = await vapidKeys(db, cifra)
     const contact = cfg.PUBLIC_URL.startsWith('https://') ? cfg.PUBLIC_URL : 'https://broto.chat'
     for (const i of browsers) {
-      const r = await sendPush(i, notice, k, contact, buscaPush)
+      const r = await sendPush(i, forBrowser, k, contact, buscaPush)
       if (r === 'expirada') db.deletePush(i.endpoint)
       if (r === 'enviado') sent++
     }

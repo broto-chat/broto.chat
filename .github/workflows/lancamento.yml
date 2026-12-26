@@ -46,8 +46,8 @@ jobs:
         working-directory: apps/desktop
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends nsis
-          bun run scripts/instaladores.ts windows
-          bun run scripts/instaladores.ts linux
+          bun run scripts/installers.ts windows
+          bun run scripts/installers.ts linux
           dpkg-deb --info build/*.deb
           test -s build/*-windows-x64-setup.exe
       # post-upload checklist (#765): starts the x64 server from the tar.gz itself and checks /api/health
@@ -235,7 +235,7 @@ jobs:
           else
             unset ASC_KEY_ID ASC_ISSUER_ID
           fi
-          bun run scripts/instaladores.ts mac --identidade "${MAC_IDENTIDADE:--}"
+          bun run scripts/installers.ts mac --identidade "${MAC_IDENTIDADE:--}"
           for d in build/*.dmg; do hdiutil verify "$d"; done
       # here we check what goes in the zip, in both apps
       - name: check the notch helper and the signature

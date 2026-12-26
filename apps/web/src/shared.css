@@ -1433,6 +1433,22 @@ span.mapa-canal {
 .aviso-limite > span {
   flex: 1;
 }
+.aviso-limite > form {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+.aviso-limite > form > * {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+}
+.aviso-limite > form > button {
+  flex: none;
+}
 .aviso-limite.no {
   border-color: color-mix(in srgb, var(--erro) 40%, var(--linha));
   background: color-mix(in srgb, var(--erro) 8%, transparent);

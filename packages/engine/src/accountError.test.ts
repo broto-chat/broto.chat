@@ -209,3 +209,26 @@ describe('pedido grande demais', () => {
     expect(e.bruto.slice(0, 200)).toContain('Invalid API key')
   })
 })
+
+describe('vault value at the cut', () => {
+  const secret = 'S3nh4-do-homolog-bem-comprida'
+  const mask = (text: string) => text.replaceAll(secret, '••••')
+  const straddling = (limit: number) => `${'x'.repeat(limit - 8)}${secret} fim`
+
+  test('an HTTP refusal is masked before it is cut', () => {
+    const e = classifyHttp('Acme', 401, straddling(2000))
+    expect(e?.masked(mask).bruto).not.toContain(secret.slice(0, 6))
+  })
+
+  test('the CLI output is masked before it is cut, in every part', () => {
+    for (const [output, error] of [
+      [straddling(2000), ''],
+      ['', straddling(2000)],
+      [JSON.stringify({ result: straddling(1000) }), ''],
+    ] as const) {
+      const e = classifyCliOutput('Claude Code', 1, output, error)
+      expect(e.masked(mask).bruto).not.toContain(secret.slice(0, 6))
+      expect(e.returningAt(1).masked(mask).bruto).not.toContain(secret.slice(0, 6))
+    }
+  })
+})

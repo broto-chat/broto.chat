@@ -444,6 +444,7 @@ export type ItemReason =
   | 'agenda_invalida'
   | 'repetido'
   | 'sem_ajustes'
+  | 'sem_acesso'
   | 'falhou'
 
 export interface TeamPlanItem {
@@ -468,12 +469,26 @@ export const REASON_LABEL: Record<ItemReason, string> = withTexts({}, {
   agenda_invalida: 'teamExport.reason.invalidSchedule',
   repetido: 'teamExport.reason.duplicate',
   sem_ajustes: 'teamExport.reason.needsSettings',
+  sem_acesso: 'teamExport.reason.noAccess',
   falhou: 'teamExport.reason.failed',
 } satisfies Record<ItemReason, string>)
 
 export function withoutSecret(text: string): { texto: string; oculto: boolean } {
   const clean = redact(text)
   return { texto: clean, oculto: clean !== text }
+}
+
+const READS_ENVIRONMENT =
+  /([:=]\s*)((["']?)\$(?:\{[A-Z_][A-Z0-9_]*\}|[A-Z_][A-Z0-9_]*)\3(?=$|[\s;,)&|])|(?:process\.env|import\.meta\.env)\b[\w.]*|os\.(?:environ|getenv)\b)/g
+
+export function fileWithoutSecret(text: string): { texto: string; oculto: boolean } {
+  const kept: string[] = []
+  const masked = text.replace(
+    READS_ENVIRONMENT,
+    (_, separator: string, reference: string) => `${separator}""§${kept.push(reference) - 1}§`,
+  )
+  const texto = redact(masked).replace(/""§(\d+)§/g, (_, i: string) => kept[Number(i)] ?? '')
+  return { texto, oculto: texto !== text }
 }
 
 export function print(v: unknown): string {

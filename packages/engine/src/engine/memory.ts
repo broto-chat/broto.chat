@@ -81,7 +81,7 @@ export abstract class MemoryEngine extends ContextEngine {
           }
         }
       } catch (error) {
-        this.log.error('memory curation failed', { erro: describeError(error) })
+        this.log.error('memory curation failed', { agente: agent.id, erro: describeError(error) })
       }
     }
     if (merged || removed)

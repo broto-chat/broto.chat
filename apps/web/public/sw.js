@@ -58,7 +58,7 @@ self.addEventListener('fetch', (e) => {
   }
 })
 
-// Avisos (issue #1053): o servidor manda { titulo, texto, url, etiqueta }. O clique só abre
+// Avisos (issue #1053): o servidor manda { titulo, texto, url, etiqueta, key }. O clique só abre
 // endereço do mesmo domínio; qualquer outro vai para a raiz.
 const urlDoAviso = (url) => {
   try {
@@ -79,12 +79,14 @@ self.addEventListener('push', (e) => {
     d = {}
   }
   const title = typeof d.titulo === 'string' && d.titulo ? d.titulo : 'broto.chat'
+  const key = typeof d.key === 'string' ? d.key : ''
   e.waitUntil(
     self.registration.showNotification(title, {
       body: typeof d.texto === 'string' ? d.texto : '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: typeof d.etiqueta === 'string' ? d.etiqueta : undefined,
+      tag: key || (typeof d.etiqueta === 'string' ? d.etiqueta : undefined),
+      renotify: key !== '',
       data: { url: urlDoAviso(d.url) },
     }),
   )

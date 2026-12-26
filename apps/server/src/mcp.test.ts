@@ -109,7 +109,7 @@ describe('MCP', () => {
     expect(conversation.dados.result.content[0].text).toContain('Seiva:')
   }, 30_000)
 
-  test('the bridge: an agent Claude Code uses the broto tools; files are its own, commands are broto', async () => {
+  test('the bridge: an agent Claude Code uses the broto tools; files are its own plus reading documents, commands are broto', async () => {
     const seiva = (await request('GET', `/api/w/${ws}`)).dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, { provedor: 'claude-code', modelo: 'default' })
     await mcp(`/api/mcp/person/${token}`, 'tools/call', {
@@ -118,13 +118,13 @@ describe('MCP', () => {
     })
     expect(seenBridgeByThe).toContain('ver_time')
     expect(seenBridgeByThe).toContain('criar_agente')
-    for (const name of ['read_file', 'write_file', 'list_files']) expect(seenBridgeByThe).not.toContain(name)
+    expect(seenBridgeByThe).toContain('read_file')
+    for (const name of ['write_file', 'list_files']) expect(seenBridgeByThe).not.toContain(name)
     // o terminal do Claude Code fica desligado: comandos vão pelo run_command do broto (ADR 0085)
     expect(withoutNative).toContain('Bash')
     expect(withoutNative).not.toContain('Read')
     // chamar direto também é negado: a ponte não responde como se a ferramenta existisse
-    for (const name of ['read_file', 'write_file', 'list_files', 'ler_arquivo'])
-      expect(reject[name]).toBe('"erro"')
+    for (const name of ['write_file', 'list_files']) expect(reject[name]).toBe('"erro"')
     // token inventado ou de outro formato nunca abre a ponte
     for (const t of ['x', 'brt_falso', bridgeToken.slice(0, -1)]) {
       const r = await app.app.request('/api/mcp/bridge', {

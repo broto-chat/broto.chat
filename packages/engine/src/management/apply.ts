@@ -10,6 +10,7 @@ import {
   type Department,
   describeItem,
   drawBroto,
+  englishAccesses,
   type Id,
   type Machine,
   type ManagementChange,
@@ -141,7 +142,7 @@ function applyInDatabase(
         d.provedor !== 'demo'
       )
         throw new Error(`${a.nome} is local-only: it cannot switch to the cloud (${d.provedor}).`)
-      if (item.dados.acessos) d.acessos = { ...a.acessos, ...item.dados.acessos }
+      if (item.dados.acessos) d.acessos = { ...a.acessos, ...englishAccesses(item.dados.acessos) }
       if (item.dados.autonomia) d.autonomia = { ...a.autonomia, ...item.dados.autonomia }
       const before = only(a, Object.keys(d))
       const fresh = db.updateAgent(a.id, d as Partial<Agent>) as Agent

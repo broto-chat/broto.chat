@@ -17,7 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { openConversation } from '@/client/session'
 import { change, readState, useAppState } from '@/client/state'
-import { t } from '@/common/i18n'
+import { t, tp } from '@/common/i18n'
 import { useSpringUntil } from '@/hooks/animation'
 import { useOnOpenConversation, useTyping } from '@/hooks/conversation'
 import { AgentBroto, acorda, reage } from '@/primitives/Broto'
@@ -290,7 +290,7 @@ export default function ConversationScreen() {
                         <View style={[styles.chip, { backgroundColor: colors.elevada }]}>
                           <Ionicons name="sparkles-outline" size={13} color={colors.textoSuave} />
                           <TextBlock estilo="legenda" tom="textoSuave">
-                            {passos} {passos === 1 ? 'passo' : 'passos'}
+                            {tp('chat.steps', passos)}
                           </TextBlock>
                         </View>
                       ) : null}

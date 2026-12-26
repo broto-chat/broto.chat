@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
+import { Loaded } from '../../primitives/Loaded'
 import { Save, useSave } from './common'
 
 export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
@@ -95,46 +96,45 @@ export function Instructions({ agente, readOnly }: { agente: Ag; readOnly: boole
 function Versions({ agente, usa }: { agente: Ag; usa: ((text: string) => void) | undefined }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const [list, setList] = useState<{ em: number; por: string; instrucoes: string }[] | null>(null)
   const [open, setOpen] = useState<number | null>(null)
-  useLoad(() => {
-    api
-      .versoes(ws, agente.id)
-      .then(setList)
-      .catch(() => setList([]))
-  }, [ws, agente.id, agente.instrucoes])
-  if (!list?.length) return null
+  const versions = useFetched(() => api.versoes(ws, agente.id), [ws, agente.id, agente.instrucoes])
+  const list = versions.data
+  if (list?.length === 0) return null
   return (
     <section className="pf-secao">
       <h2>{t('agent.instructions.versions')}</h2>
-      <div className="pf-lista">
-        {list.slice(0, 8).map((v) => (
-          <div key={v.em} className="pf-versao">
-            <button
-              type="button"
-              className="pf-item"
-              aria-expanded={open === v.em}
-              onClick={() => setOpen(open === v.em ? null : v.em)}
-            >
-              <span className="pf-item-textos">
-                <span>{when(v.em)}</span>
-                <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
-              </span>
-              <Icon nome={open === v.em ? 'baixo' : 'direita'} tamanho={14} />
-            </button>
-            {open === v.em && (
-              <>
-                <p className="pf-versao-texto">{v.instrucoes || t('agent.instructions.empty')}</p>
-                {usa && (
-                  <button type="button" className="tm-btn mini" onClick={() => usa(v.instrucoes)}>
-                    {t('agent.instructions.bring')}
-                  </button>
+      <Loaded work={versions}>
+        {(items) => (
+          <div className="pf-lista">
+            {items.slice(0, 8).map((v) => (
+              <div key={v.em} className="pf-versao">
+                <button
+                  type="button"
+                  className="pf-item"
+                  aria-expanded={open === v.em}
+                  onClick={() => setOpen(open === v.em ? null : v.em)}
+                >
+                  <span className="pf-item-textos">
+                    <span>{when(v.em)}</span>
+                    <small className="tm-corta">{t('agent.instructions.before', { who: v.por })}</small>
+                  </span>
+                  <Icon nome={open === v.em ? 'baixo' : 'direita'} tamanho={14} />
+                </button>
+                {open === v.em && (
+                  <>
+                    <p className="pf-versao-texto">{v.instrucoes || t('agent.instructions.empty')}</p>
+                    {usa && (
+                      <button type="button" className="tm-btn mini" onClick={() => usa(v.instrucoes)}>
+                        {t('agent.instructions.bring')}
+                      </button>
+                    )}
+                  </>
                 )}
-              </>
-            )}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </Loaded>
     </section>
   )
 }

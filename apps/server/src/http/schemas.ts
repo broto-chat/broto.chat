@@ -5,7 +5,7 @@ import {
   BROTO_EXPRESSIONS,
   BROTO_HATS,
   DEFAULT_SSO,
-  englishGroupKeys,
+  englishAccesses,
   englishRuleTarget,
   englishValue,
   inLanguage,
@@ -118,7 +118,7 @@ export const agentSchema = z.object({
   esforco: listAcceptingOld('agents.effort', ['low', 'medium', 'high']).default('medium'),
   acessos: z
     .record(z.string(), listAcceptingOld('agents.access', ['none', 'read', 'write']))
-    .transform(englishGroupKeys)
+    .transform(englishAccesses)
     .optional(),
   reserva: z
     .object({

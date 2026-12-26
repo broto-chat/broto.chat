@@ -95,6 +95,8 @@ export const inbox = {
   'inbox.first.keyHint': 'Pay per use',
   'inbox.first.local': 'Local model',
   'inbox.first.localHint': 'Ollama, no cloud',
+  'inbox.first.chooseModel': 'Choose model',
+  'inbox.first.seeAccount': 'See account',
   'inbox.first.connect': 'Connect',
   'inbox.first.agent': 'Create the first agent',
   'inbox.first.agentHint': 'Give it a name and a role. It can work on its own.',
@@ -146,4 +148,7 @@ export const inbox = {
   'inbox.limit.goOn': 'Agents keep going, and whoever looks after costs already knows.',
   'inbox.limit.left': '{valor} left.',
   'inbox.limit.view': 'See usage',
+  'inbox.companyLogin.title': 'Connect your company login',
+  'inbox.companyLogin.text': '{team}’s sign-in changed.',
+  'inbox.companyLogin.open': 'Open Your account',
 } as const

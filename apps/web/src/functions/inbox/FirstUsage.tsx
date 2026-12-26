@@ -1,5 +1,6 @@
-import type { Agent } from '@broto/types'
+import type { Agent, DemoPending } from '@broto/types'
 import { useState } from 'react'
+import { demoMissingText } from '../../common/demoMissing'
 import { type Key, useT } from '../../common/i18n'
 import { Broto } from '../../primitives/Broto'
 import { Icon } from '../../primitives/Icon'
@@ -8,6 +9,7 @@ import { Petals } from './Petals'
 export interface TeamReady {
   ia: boolean
   agente: boolean
+  pendente?: DemoPending | null
 }
 
 export const currentStep = (p: TeamReady) => (!p.ia ? 2 : !p.agente ? 3 : 4)
@@ -66,11 +68,15 @@ export function FirstUsage({
                   </span>
                   <span className="primeiro-textos">
                     <strong>{t(p.titulo)}</strong>
-                    {open && <span>{t(p.texto)}</span>}
+                    {open && (
+                      <span>
+                        {p.n === 2 && pronto.pendente ? demoMissingText(t, pronto.pendente) : t(p.texto)}
+                      </span>
+                    )}
                   </span>
                   {p.n === 1 && <span className="primeiro-ws">{workspace}</span>}
                 </div>
-                {open && p.n === 2 && (
+                {open && p.n === 2 && !pronto.pendente && (
                   <fieldset className="primeiro-contas" aria-label={t('inbox.first.kind')}>
                     {ACCOUNTS.map(([id, nome, text]) => (
                       <button
@@ -87,7 +93,13 @@ export function FirstUsage({
                 )}
                 {open && (
                   <button type="button" className="primeiro-segue" onClick={() => segue(p.n)}>
-                    {t(p.botao)}
+                    {t(
+                      p.n === 2 && pronto.pendente
+                        ? pronto.pendente.missing === 'model'
+                          ? 'inbox.first.chooseModel'
+                          : 'inbox.first.seeAccount'
+                        : p.botao,
+                    )}
                   </button>
                 )}
               </li>

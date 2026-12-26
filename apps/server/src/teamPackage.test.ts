@@ -329,6 +329,27 @@ describe('bringing a team from another manager', () => {
     expect(reviewer?.modelo).toBe('opus')
   })
 
+  test('importing again with the old group names restricts the agent', async () => {
+    const { pede, ws } = await cadastra('antigo@ex.com')
+    const file = (acessos: Record<string, 'none' | 'write'>) => ({
+      arquivo: {
+        formato: 'broto.time',
+        versao: 1,
+        origem: { app: 'broto', ref: 'old-names', nome: 'old-names' },
+        agentes: [{ chave: 'ivo', nome: 'Ivo', funcao: 'Apoio', instrucoes: 'a', habilidades: [], acessos }],
+        habilidades: [],
+        canais: [],
+        rotinas: [],
+        memorias: [],
+      },
+    })
+    await pede('POST', `/api/w/${ws}/team/import`, file({ commands: 'write', files: 'write' }))
+    expect(database.agentByName(ws, 'Ivo')?.acessos).toMatchObject({ commands: 'write', files: 'write' })
+    const r = await pede('POST', `/api/w/${ws}/team/import`, file({ comandos: 'none', arquivos: 'none' }))
+    expect(r.status).toBe(200)
+    expect(database.agentByName(ws, 'Ivo')?.acessos).toMatchObject({ commands: 'none', files: 'none' })
+  })
+
   test('file that is not a team returns 400', async () => {
     const { pede, ws } = await cadastra('ruim@ex.com')
     expect((await pede('POST', `/api/w/${ws}/team/preview`, { arquivo: { qualquer: 1 } })).status).toBe(400)

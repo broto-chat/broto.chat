@@ -20,6 +20,7 @@ import type { ManagementHooks } from '../management/check'
 import type { Embeddings } from '../memoryIndex'
 import type { PolicyRepeat } from '../repeat'
 import type { NetworkOptions } from '../safeDestination'
+import { hideSecrets } from '../tools/common'
 import type { VectorMemory } from '../vectorMemory'
 import { consoleLog, type EngineLog, now } from './common'
 
@@ -72,6 +73,26 @@ export interface EngineMachines {
   wait(machineId: Id, signal?: AbortSignal): Promise<void>
 }
 
+const LOG_FIELD_LIMIT = 8000
+
+function withoutVaultValues(log: EngineLog): EngineLog {
+  const clean = (fields?: Record<string, unknown>) => {
+    const agent = fields?.agente
+    if (!fields || typeof agent !== 'string') return fields
+    return Object.fromEntries(
+      Object.entries(fields).map(([k, v]) => [
+        k,
+        typeof v === 'string' ? hideSecrets(agent, v).slice(0, LOG_FIELD_LIMIT) : v,
+      ]),
+    )
+  }
+  return {
+    info: (m, f) => log.info(m, clean(f)),
+    warn: (m, f) => log.warn(m, clean(f)),
+    error: (m, f) => log.error(m, clean(f)),
+  }
+}
+
 export abstract class BaseEngine {
   protected impressaoDoPedido = new Map<string, string>()
 
@@ -110,7 +131,7 @@ export abstract class BaseEngine {
   protected readonly pontes = new Map<string, RunBridge>()
 
   protected get log(): EngineLog {
-    return this.o.log ?? consoleLog
+    return withoutVaultValues(this.o.log ?? consoleLog)
   }
 
   constructor(o: EngineOptions) {

@@ -3,28 +3,27 @@ import { useState } from 'react'
 import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { maintains } from '../../common/team'
+import { useFetched } from '../../hooks/fetched'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
+import { Loaded } from '../../primitives/Loaded'
 
 export function MemoryTab({ agente, review, organize }: { agente: Ag; review: boolean; organize: boolean }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
-  const [list, setList] = useState<Memory[] | null>(null)
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const mayChange = (m: Memory) => review && !!panel && maintains(panel, me, m, agente)
   const [fresh, setNew] = useState('')
   const [editing, setEditing] = useState<{ id: string; texto: string } | null>(null)
   const [error, setError] = useState('')
   const [organizing, setOrganizing] = useState(false)
   const [notice, setNotice] = useState('')
-  useLoad(
-    () =>
-      api
-        .memorias(ws, agente.id)
-        .then(setList)
-        .catch(() => setList([])),
-    [ws, agente.id],
-    { aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agente.id },
-  )
+  const memories = useFetched(() => api.memorias(ws, agente.id), [ws, agente.id], {
+    aviso: (a) => a.tipo === 'memoria' && a.memoria.agenteId === agente.id,
+  })
+  const list = memories.data
   const withoutAccess = (agente.acessos.memory ?? 'none') === 'none'
   const add = async () => {
     const content = fresh.trim()
@@ -60,13 +59,13 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           <small>
             {m.origem === 'agent'
               ? t('agent.memory.learned', { name: agente.nome })
-              : t('agent.memory.taught')}{' '}
+              : t(m.createdBy === me ? 'agent.memory.taught' : 'agent.memory.taughtInTeam')}{' '}
             · {when(m.criadoEm)}
           </small>
         </span>
       )}
       {m.estado === 'suggested' && <span className="pf-selo quieto">{t('agent.memory.suggested')}</span>}
-      {review && m.estado === 'suggested' && (
+      {mayChange(m) && m.estado === 'suggested' && (
         <button
           type="button"
           className="tm-btn mini"
@@ -75,7 +74,7 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           {t('agent.memory.keep')}
         </button>
       )}
-      {review && (
+      {mayChange(m) && (
         <span className="pf-item-acoes">
           <button
             type="button"
@@ -147,7 +146,8 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
                       ? t('agent.memory.nothingToOrganize')
                       : plural('agent.memory.organized', r.depois, { before: r.antes }),
                   )
-                  setList(await api.memorias(ws, agente.id))
+                  const next = await api.memorias(ws, agente.id)
+                  memories.change(() => next)
                 } catch (x) {
                   setError((x as Error).message)
                 } finally {
@@ -160,10 +160,15 @@ export function MemoryTab({ agente, review, organize }: { agente: Ag; review: bo
           )}
         </div>
         {notice && <p className="papel-texto-pronto pequeno">{notice}</p>}
-        {list && list.length === 0 && (
-          <p className="pf-fraco">{t('agent.memory.empty', { name: agente.nome })}</p>
-        )}
-        {list && list.length > 0 && <ul className="pf-lista">{list.map(line)}</ul>}
+        <Loaded work={memories}>
+          {(items) =>
+            items.length === 0 ? (
+              <p className="pf-fraco">{t('agent.memory.empty', { name: agente.nome })}</p>
+            ) : (
+              <ul className="pf-lista">{items.map(line)}</ul>
+            )
+          }
+        </Loaded>
       </section>
     </div>
   )

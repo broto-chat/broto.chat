@@ -1138,6 +1138,9 @@ button.ini-textos {
     border: 1px solid var(--pede-linha);
     background: var(--pede-fundo);
   }
+  .cxa-pedido.sel {
+    outline: 2px solid var(--acento);
+  }
   .cxa-pedido-quem {
     display: flex;
     align-items: center;

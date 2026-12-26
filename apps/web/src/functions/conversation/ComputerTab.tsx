@@ -3,22 +3,17 @@ import { useState } from 'react'
 import { api, type FileEntry } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Button, Empty } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
+import { Failure } from '../../primitives/States'
 
 export function ComputerTab({ agente }: { agente: Ag }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const [folder, setFolder] = useState('.')
-  const [items, setItems] = useState<FileEntry[] | null>(null)
-  useLoad(() => {
-    setItems(null)
-    api
-      .arquivos(ws, agente.id, folder)
-      .then(setItems)
-      .catch(() => setItems([]))
-  }, [ws, agente.id, folder])
+  const files = useFetched<FileEntry[]>(() => api.arquivos(ws, agente.id, folder), [ws, agente.id, folder])
+  const items = files.data
   const path = (n: string) => (folder === '.' ? n : `${folder}/${n}`)
   return (
     <section className="cartao">
@@ -39,8 +34,12 @@ export function ComputerTab({ agente }: { agente: Ag }) {
         )}
       </div>
       <p className="discreto">{t('common.computer.note', { name: agente.nome })}</p>
-      {items === null ? (
-        <p className="discreto">{t('common.computer.opening')}</p>
+      {!items ? (
+        files.failed ? (
+          <Failure nivel="h3" aoTentar={files.retry} />
+        ) : (
+          <p className="discreto">{t('common.computer.opening')}</p>
+        )
       ) : items.length === 0 ? (
         <Empty
           titulo={t('common.computer.emptyTitle')}

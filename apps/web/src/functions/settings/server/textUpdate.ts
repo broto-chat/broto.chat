@@ -48,5 +48,8 @@ export function shortNotes(notes: string, max = 8): string[] {
     .slice(0, max)
 }
 
+export const changeItems = (notes: string) =>
+  notes.split('\n').flatMap((l) => l.match(/^\s*[-*]\s+(\S.*?)\s*$/)?.[1] ?? [])
+
 export const percentOf = (b: { feitos: number; total: number } | null) =>
   b?.total ? Math.min(100, Math.floor((b.feitos * 100) / b.total)) : null

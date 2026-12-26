@@ -33,7 +33,7 @@ test('a request with a conversation opens it', () => {
 
 test('a request without a conversation is answered on the card or says where', () => {
   expect(open(request, [approval({})])).toEqual({ kind: 'here' })
-  expect(open(request, [approval({ ferramenta: 'perguntar' })])).toEqual(answerOnComputer)
+  expect(open(request, [approval({ ferramenta: 'ask' })])).toEqual(answerOnComputer)
   expect(open(request, [approval({ reservada: true })])).toEqual(answerOnComputer)
   expect(open(request)).toEqual(answerOnComputer)
 })

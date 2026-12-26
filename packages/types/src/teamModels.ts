@@ -38,7 +38,7 @@ export const TEAM_MODELS: TeamModel[] = [
         cor: 'turquoise',
         instrucoes:
           'You program and investigate bugs. Write tests before fixing and explain what changed in a few lines.',
-        acessos: { comandos: 'write', arquivos: 'write' },
+        acessos: { commands: 'write', files: 'write' },
       },
       {
         nome: 'Bia',
@@ -46,7 +46,7 @@ export const TEAM_MODELS: TeamModel[] = [
         cor: 'rose',
         instrucoes:
           "You test deliveries and review your colleagues' work. Look for what breaks; do not praise for nothing.",
-        acessos: { comandos: 'write' },
+        acessos: { commands: 'write' },
       },
     ],
   },

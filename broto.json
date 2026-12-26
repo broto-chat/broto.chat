@@ -484,6 +484,16 @@
       }
     },
     {
+      "id": "erro-vira-lista-vazia",
+      "padrao": "catch\\(\\(\\) => set[A-Za-z]*\\(\\[\\]\\)",
+      "arquivos": ["apps/web/src/*.ts", "apps/web/src/*.tsx", ":!*.test.ts", ":!*.test.tsx"],
+      "mensagem": "A failed load turned into an empty list shows the empty text and a zero count. Read with useFetched and render with Loaded from primitives, which shows loading, then the failure with a retry.",
+      "exemplos": {
+        "casa": [".catch(() => setList([]))", ".catch(() => setItems([]))"],
+        "naoCasa": [".catch(() => setFailed(true))", "setList([])"]
+      }
+    },
+    {
       "id": "texto-solto",
       "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
       "arquivos": [

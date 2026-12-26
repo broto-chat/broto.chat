@@ -434,7 +434,7 @@ export function snippet(text: string, maxChars: number, ofLine?: number, howMany
     lastOne = n
   }
   const head = `[lines ${ofOf} to ${lastOne} of ${total}]`
-  const proceed = lastOne < total ? `\n[continues: ler_arquivo with de_linha ${lastOne + 1}]` : ''
+  const proceed = lastOne < total ? `\n[continues: read_file with de_linha ${lastOne + 1}]` : ''
   return `${head}\n${output.join('\n')}${proceed}`
 }
 
@@ -460,7 +460,7 @@ export function swapInText(text: string, swap: string, by: string, all = false) 
   const where = linesOf(text, old)
   if (!where.length)
     throw new Error(
-      'the snippet is not in the file: copy it exactly as it is (spaces and line breaks), reading the file with ler_arquivo or finding it with buscar_no_codigo',
+      'the snippet is not in the file: copy it exactly as it is (spaces and line breaks), reading the file with read_file or finding it with search_code',
     )
   if (where.length > 1 && !all)
     throw new Error(

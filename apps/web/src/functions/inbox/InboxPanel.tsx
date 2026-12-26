@@ -1,11 +1,12 @@
 import type { InboxItem } from '@broto/types'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { api, decisionError } from '../../client/api'
 import { go } from '../../client/route'
 import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { IN_INBOX } from '../../common/inboxCount'
 import { InboxAction } from '../../common/OtherPlaceQuestions'
+import { useAddressRollback } from '../../hooks/address'
 import { useMedia } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
 import { Broto } from '../../primitives/Broto'
@@ -66,6 +67,15 @@ export function InboxPanel() {
   const [marked, setMarked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [asked, setAsked] = useState<string | null>(null)
+  const reveal = useCallback((el: HTMLLIElement | null) => el?.scrollIntoView({ block: 'center' }), [])
+  useAddressRollback(({ busca }) => {
+    const id = busca.get('request')
+    if (!id) return false
+    setAsked(`ap:${id}`)
+    setSel(`ap:${id}`)
+    return true
+  })
   const wide = useMedia('(min-width: 64rem)')
 
   const { accounts, apps } = useProblemPermissions()
@@ -175,6 +185,7 @@ export function InboxPanel() {
     return (
       <li
         key={i.chave}
+        ref={asked === i.chave ? reveal : undefined}
         className={`cxa-linha ${open?.chave === i.chave ? 'sel' : ''} ${i.pendente ? 'pede' : ''} ${fresh ? 'novo' : ''}`}
       >
         {selecionando && (
@@ -222,7 +233,11 @@ export function InboxPanel() {
   const card = (i: GroupedItem) => {
     const approval = approvalOf(i, aprovacoes)
     return (
-      <li key={i.chave} className={`cxa-pedido ${approval ? 'aprovar' : ''}`}>
+      <li
+        key={i.chave}
+        ref={asked === i.chave ? reveal : undefined}
+        className={`cxa-pedido ${approval ? 'aprovar' : ''} ${asked === i.chave ? 'sel' : ''}`}
+      >
         <div className="cxa-pedido-quem">
           {avatar(i, 24)}
           <strong>{i.autor}</strong>
@@ -231,12 +246,10 @@ export function InboxPanel() {
         </div>
         <button type="button" className="cxa-pedido-texto" onClick={() => abre(i)}>
           <span className="cxa-pedido-titulo">{i.titulo}</span>
-          {approval && approval.ferramenta !== 'perguntar' && (
-            <span className="cxa-pedido-sub">{i.texto}</span>
-          )}
+          {approval && approval.ferramenta !== 'ask' && <span className="cxa-pedido-sub">{i.texto}</span>}
         </button>
         {i.acao && <InboxAction acao={i.acao} />}
-        {approval && approval.ferramenta !== 'perguntar' && approval.ferramenta !== 'pedir_ajuda_na_tela' ? (
+        {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
           <Approve id={approval.id} sempre />
         ) : i.acao ? null : (
           <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>

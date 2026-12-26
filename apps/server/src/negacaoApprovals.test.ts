@@ -64,7 +64,7 @@ describe('approvals: denial cases', () => {
     const w = await owner('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await owner('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
-      acessos: { ...seiva.acessos, comandos: 'write' },
+      acessos: { ...seiva.acessos, commands: 'write' },
     })
     const cv = await owner('POST', `/api/w/${ws}/invites`, { email: 'beto@ap.com' })
     const token = String(cv.dados.link ?? cv.dados.url ?? '').split('/convite/')[1] ?? cv.dados.token
@@ -176,12 +176,12 @@ describe('approvals: denial cases', () => {
 
   test('notch does not approve high risk, an action that does not return, vault or command: 403 (#655)', async () => {
     const base = await generateRequest('@Seiva rode `echo base-notch`')
-    // o pedido real é rodar_comando: aprovar pelo notch é 403
+    // o pedido real é run_command: aprovar pelo notch é 403
     const cases: Array<{ ferramenta: string; risco: 'low' | 'medium' | 'high'; irreversivel?: boolean }> = [
       { ferramenta: 'web_buscar', risco: 'high' },
       { ferramenta: 'email_enviar', risco: 'low', irreversivel: true },
       { ferramenta: 'cofre_usar', risco: 'low' },
-      { ferramenta: 'rodar_comando', risco: 'low' },
+      { ferramenta: 'run_command', risco: 'low' },
     ]
     for (const c of cases) {
       const approval = database.createApproval({
@@ -315,7 +315,7 @@ describe('approvals: denial cases', () => {
     database.updateConnection(cx.id, {
       ferramentas: [
         {
-          nome: 'ler_nota',
+          nome: 'read_note',
           titulo: 'Ler nota',
           descricao: '',
           parametros: {},
@@ -326,7 +326,7 @@ describe('approvals: denial cases', () => {
         },
       ],
     } as never)
-    const url = `/api/w/${ws}/connections/${cx.id}/tools/ler_nota/read`
+    const url = `/api/w/${ws}/connections/${cx.id}/tools/read_note/read`
     const old = await owner('PUT', url, { soLeitura: false, impressao: 'velha' })
     expect(old.status).toBe(409)
     const without = await owner('PUT', url, { soLeitura: true })

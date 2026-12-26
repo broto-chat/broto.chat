@@ -11,7 +11,7 @@ const shown = new Map<string, number>()
 export function emptyPageHint(text: string, hasMachine: boolean) {
   if (text.replace(/\s+/g, ' ').trim().length >= 400) return ''
   return hasMachine
-    ? '\n\n[This page builds its content in the browser and arrived almost empty. Open it with navegador_abrir and read it with navegador_ler.]'
+    ? '\n\n[This page builds its content in the browser and arrived almost empty. Open it with browser_open and read it with browser_read.]'
     : '\n\n[This page builds its content in the browser and arrived almost empty. To really read it, you need a computer with a browser: tell the person that.]'
 }
 
@@ -19,7 +19,7 @@ export const WEB_ORDER = 4
 
 export const webTools: Tool[] = [
   {
-    nome: 'abrir_pagina',
+    nome: 'open_page',
     grupo: 'web',
     nivel: 'read',
     descricao: 'Opens a public page or API (GET) and returns the text.',
@@ -53,12 +53,12 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'buscar_na_web',
+    nome: 'search_web',
     grupo: 'web',
     nivel: 'read',
     descricao:
       'Searches the web and returns the results (title, address and snippet). Use it for current facts, news, prices, ' +
-      'documentation and anything that may have changed; then open the pages that matter with abrir_pagina ' +
+      'documentation and anything that may have changed; then open the pages that matter with open_page ' +
       'and cite the sources with the links.',
     parametros: obj(
       {
@@ -88,7 +88,7 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'mostrar_imagens',
+    nome: 'show_images',
     grupo: 'web',
     nivel: 'read',
     descricao:
@@ -153,7 +153,7 @@ export const webTools: Tool[] = [
     },
   },
   {
-    nome: 'chamar_api',
+    nome: 'call_api',
     grupo: 'web',
     nivel: 'write',
     descricao: 'Sends data to an API (POST, PUT, PATCH or DELETE).',

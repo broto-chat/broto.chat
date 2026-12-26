@@ -33,7 +33,7 @@ export const WIKI_ORDER = 9
 
 export const wikiTools: Tool[] = [
   {
-    nome: 'buscar_cerebro',
+    nome: 'search_brain',
     grupo: 'wiki',
     nivel: 'read',
     descricao:
@@ -56,7 +56,7 @@ export const wikiTools: Tool[] = [
         .filter((x) => visible(x.nota, ctx.agente))
         .slice(0, 6)
       if (!findings.length)
-        return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with escrever_nota.'
+        return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with write_note.'
       const lines = findings.map(({ nota: n, trecho }) => {
         const t = typeOf(ws.ajustes.cerebro, n.tipo)
         return `- ${n.slug} [${t.id}] ${n.titulo}${n.resumo ? ` — ${n.resumo}` : ''}${trecho ? `\n  ${trecho}` : ''}`
@@ -65,11 +65,11 @@ export const wikiTools: Tool[] = [
         lines.join('\n'),
         Math.min(2400, ws.ajustes.cerebro.orcamento),
       )
-      return `${output}${cortou ? '\n(more results cut off; refine the search)' : ''}\nRead one with ler_nota (preferably only the section you need).`
+      return `${output}${cortou ? '\n(more results cut off; refine the search)' : ''}\nRead one with read_note (preferably only the section you need).`
     },
   },
   {
-    nome: 'ler_nota',
+    nome: 'read_note',
     grupo: 'wiki',
     nivel: 'read',
     descricao:
@@ -114,7 +114,7 @@ export const wikiTools: Tool[] = [
     },
   },
   {
-    nome: 'escrever_nota',
+    nome: 'write_note',
     grupo: 'wiki',
     nivel: 'write',
     descricao:

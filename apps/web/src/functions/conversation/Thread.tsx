@@ -3,9 +3,10 @@ import { useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { useNotices } from '../../hooks/notices'
 import { Icon } from '../../primitives/Icon'
+import { Failure, Skeleton } from '../../primitives/States'
 import { ChatBubble } from './Chat'
 import { ConversationScheduled } from './ConversationScheduled'
 import { DownloadConversation } from './DownloadConversation'
@@ -32,12 +33,15 @@ export function Thread({
   const ws = useAppState((e) => e.ws) as string
   const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const howIDidIt = useAppState((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
-  const [ms, setMs] = useState<Msg[]>([])
   const field = useRef<FieldHandle>(null)
-  useLoad(() => api.mensagens(ws, conversaId, threadId).then(setMs), [ws, conversaId, threadId])
+  const messages = useFetched<Msg[]>(
+    () => api.mensagens(ws, conversaId, threadId),
+    [ws, conversaId, threadId],
+  )
+  const ms = messages.data ?? []
   useNotices((a) => {
     if (a.tipo === 'mensagem' && a.mensagem.threadId === threadId)
-      setMs((l) => (l.some((m) => m.id === a.mensagem.id) ? l : [...l, a.mensagem]))
+      messages.change((l) => (l.some((m) => m.id === a.mensagem.id) ? l : [...l, a.mensagem]))
   })
   return (
     <SidePanel
@@ -51,9 +55,11 @@ export function Thread({
         <>
           <header className="painel-topo">
             <span className="painel-titulo">{t('chat.thread.title')}</span>
-            <span className="discreto pequeno">
-              {plural('chat.thread.replies', Math.max(0, ms.length - 1))}
-            </span>
+            {messages.data && (
+              <span className="discreto pequeno">
+                {plural('chat.thread.replies', Math.max(0, ms.length - 1))}
+              </span>
+            )}
             <span className="espaco" />
             <DownloadConversation
               ws={ws}
@@ -69,6 +75,8 @@ export function Thread({
             </button>
           </header>
           <div className="linha-tempo estreita">
+            {!messages.data &&
+              (messages.failed ? <Failure nivel="h3" aoTentar={messages.retry} /> : <Skeleton />)}
             {ms.map((m, i) => (
               <ChatBubble
                 key={m.id}

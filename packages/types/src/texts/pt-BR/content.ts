@@ -199,5 +199,5 @@ export const content: Record<keyof typeof en, string> = {
   'meetingTemplates.planning.sections':
     '"### Objetivo"; "### Opções discutidas"; "### Decisões"; "### Riscos", só se apareceram; "### Próximos passos", com responsável e prazo',
   'chatPrompt.ruleFromFix':
-    'Transforme esta minha correção numa regra do contrato do projeto, para eu não precisar repetir: use adicionar_regra (padrão, arquivos e a mensagem de como corrigir), corrija os casos que der e mande no PR. Se não der para conferir com um padrão, me diga e proponha uma mudança no código que torne o erro impossível.\n\n> {fix}',
+    'Transforme esta minha correção numa regra do contrato do projeto, para eu não precisar repetir: use add_rule (padrão, arquivos e a mensagem de como corrigir), corrija os casos que der e mande no PR. Se não der para conferir com um padrão, me diga e proponha uma mudança no código que torne o erro impossível.\n\n> {fix}',
 }

@@ -11,6 +11,21 @@ export interface ReaderLimits {
 
 const LIMITS: ReaderLimits = { milliseconds: 30_000, bytes: 1024 * 1024 * 1024 }
 const WATCH_EVERY_MS = 100
+const MAX_READERS = 2
+
+let readers = 0
+const waiting: (() => void)[] = []
+
+async function takeSlot() {
+  if (readers < MAX_READERS) readers++
+  else await new Promise<void>((resolve) => waiting.push(resolve))
+}
+
+function freeSlot() {
+  const next = waiting.shift()
+  if (next) next()
+  else readers--
+}
 
 function command(path: string) {
   const script = join(import.meta.dir, 'documentChild.ts')
@@ -33,6 +48,15 @@ async function memoryOf(pid: number) {
 
 export async function documentText(path: string, data: Buffer, limits = LIMITS): Promise<string> {
   if (!isDocument(path, data)) return parseDocument(path, data)
+  await takeSlot()
+  try {
+    return await readApart(path, data, limits)
+  } finally {
+    freeSlot()
+  }
+}
+
+async function readApart(path: string, data: Buffer, limits: ReaderLimits) {
   const child = Bun.spawn(command(path), { stdin: data, stdout: 'pipe', stderr: 'ignore', env: {} })
   let stopped = ''
   const stop = (why: string) => {

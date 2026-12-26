@@ -197,5 +197,5 @@ export const conteudo = {
   'meetingTemplates.planning.sections':
     '"### Goal"; "### Options discussed"; "### Decisions"; "### Risks", only if any came up; "### Next steps", with owner and deadline',
   'chatPrompt.ruleFromFix':
-    'Turn this correction of mine into a rule in the project contract, so I do not have to repeat it: use adicionar_regra (pattern, files and the message on how to fix it), fix the cases you can and send it in the PR. If it cannot be checked with a pattern, tell me and propose a code change that makes the mistake impossible.\n\n> {fix}',
+    'Turn this correction of mine into a rule in the project contract, so I do not have to repeat it: use add_rule (pattern, files and the message on how to fix it), fix the cases you can and send it in the PR. If it cannot be checked with a pattern, tell me and propose a code change that makes the mistake impossible.\n\n> {fix}',
 } as const

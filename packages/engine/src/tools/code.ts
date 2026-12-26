@@ -32,7 +32,7 @@ function oldMachineWithoutSearch(error: unknown): never {
   const msg = (error as Error).message
   if (/desconhecida|base64|first argument/i.test(msg))
     throw new Error(
-      'the program on your computer does not have this search yet (it updates when it restarts); for now, use rodar_comando with grep or find',
+      'the program on your computer does not have this search yet (it updates when it restarts); for now, use run_command with grep or find',
     )
   throw error
 }
@@ -64,11 +64,11 @@ export const CODE_ORDER = 13
 
 export const codeTools: Tool[] = [
   {
-    nome: 'ler_arquivo',
-    grupo: 'arquivos',
+    nome: 'read_file',
+    grupo: 'files',
     nivel: 'read',
     descricao:
-      'Reads a file on your computer: text, or the text of a PDF, DOCX, XLSX or PPTX, and the list of what is in a ZIP. A large one comes in chunks: give de_linha and linhas (in text files, buscar_no_codigo finds the spot first).',
+      'Reads a file on your computer: text, or the text of a PDF, DOCX, XLSX or PPTX, and the list of what is in a ZIP. A large one comes in chunks: give de_linha and linhas (in text files, search_code finds the spot first).',
     parametros: object(
       {
         caminho: str('path relative to your folder'),
@@ -87,8 +87,8 @@ export const codeTools: Tool[] = [
     },
   },
   {
-    nome: 'buscar_no_codigo',
-    grupo: 'arquivos',
+    nome: 'search_code',
+    grupo: 'files',
     nivel: 'read',
     descricao:
       'Searches for text inside the files in your folder, like grep, and returns file, line and snippet. Use it before reading whole files. Skips hidden files, node_modules, build, binaries and files that look like keys or passwords.',
@@ -124,8 +124,8 @@ export const codeTools: Tool[] = [
     },
   },
   {
-    nome: 'achar_arquivos',
-    grupo: 'arquivos',
+    nome: 'find_files',
+    grupo: 'files',
     nivel: 'read',
     descricao:
       'Finds files by name in all subfolders, like **/*.test.ts or src/**/Botao*. Cheaper than listing folder by folder.',
@@ -143,11 +143,11 @@ export const codeTools: Tool[] = [
     },
   },
   {
-    nome: 'editar_arquivo',
-    grupo: 'arquivos',
+    nome: 'edit_file',
+    grupo: 'files',
     nivel: 'write',
     descricao:
-      'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; escrever_arquivo is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
+      'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; write_file is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
     parametros: object(
       {
         caminho: str('path relative to your folder'),

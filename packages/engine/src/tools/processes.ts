@@ -111,13 +111,13 @@ export const PROCESSES_ORDER = 3
 
 export const processesTools: Tool[] = [
   {
-    nome: 'explorar_app',
-    grupo: 'comandos',
+    nome: 'explore_app',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       'Uses the app the way a person would and reports what breaks: opens each function in the function map in a headless Chrome, takes screenshots (light and dark, desktop and mobile), ' +
       'clicks whatever can be clicked (never what deletes, pays, sends or signs out) and collects the console errors. Reads from broto.json the address of the proofs, how to build and how to start the app. ' +
-      'Only point it at a test or demo environment, never production. When you find an error: one task per problem, preparar_copia, fix the cause, verificar_projeto and anexar_prova.',
+      'Only point it at a test or demo environment, never production. When you find an error: one task per problem, prepare_copy, fix the cause, check_project and attach_proof.',
     parametros: obj(
       {
         pasta: str('the repository folder inside yours; default: your folder'),
@@ -154,7 +154,7 @@ export const processesTools: Tool[] = [
       const checked = Object.entries(thatRun).every(([k, expected]) => text(a[k]) === expected)
       if (!checked)
         throw new Error(
-          `These broto.json commands will run on your machine. Call explorar_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(thatRun)} (address: ${provas.endereco})`,
+          `These broto.json commands will run on your machine. Call explore_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(thatRun)} (address: ${provas.endereco})`,
         )
       const readMap = await runInAgent(ctx, `cd ${quotes(root)} && cat ${quotes(mapa)}`)
       const m = validateMap(JSON.parse(readMap.codigo === 0 && readMap.saida.trim() ? readMap.saida : 'null'))
@@ -221,20 +221,20 @@ export const processesTools: Tool[] = [
               })
               .join(
                 '\n',
-              )}\nFor each problem: one task, preparar_copia, fix the cause, verificar_projeto and anexar_prova with the before and after screenshot.`
+              )}\nFor each problem: one task, prepare_copy, fix the cause, check_project and attach_proof with the before and after screenshot.`
           : 'No errors in the console or in the clicks.',
       ].join('\n')
     },
   },
   {
-    nome: 'processo_iniciar',
-    grupo: 'comandos',
+    nome: 'process_start',
+    grupo: 'commands',
     nivel: 'write',
     descricao:
       'Starts a command that keeps running in the background on your computer: development server ' +
       '(npm run dev), long build or tests, a big download. Returns right away with the id; read the output with ' +
-      'processo_ver and stop it with processo_parar. By default you are woken in this conversation when it finishes, with the ' +
-      'exit code and the last lines: do not check in a loop. For quick commands, use rodar_comando.',
+      'process_view and stop it with process_stop. By default you are woken in this conversation when it finishes, with the ' +
+      'exit code and the last lines: do not check in a loop. For quick commands, use run_command.',
     parametros: obj(
       {
         comando: str('the command'),
@@ -338,12 +338,12 @@ export const processesTools: Tool[] = [
         })
       return `Process ${p.id} (${p.nome}) running in the background, pid ${p.pid}.${
         notify ? ' You will be woken here when it finishes.' : ''
-      } See the output with processo_ver.`
+      } See the output with process_view.`
     },
   },
   {
-    nome: 'processo_ver',
-    grupo: 'comandos',
+    nome: 'process_view',
+    grupo: 'commands',
     nivel: 'read',
     descricao:
       'Shows the state of a background process (running, finished, stopped), the exit code, the ports ' +
@@ -390,8 +390,8 @@ export const processesTools: Tool[] = [
     },
   },
   {
-    nome: 'processo_parar',
-    grupo: 'comandos',
+    nome: 'process_stop',
+    grupo: 'commands',
     nivel: 'write',
     descricao: 'Stops one of your background processes, with everything it opened.',
     parametros: obj({ id: str('the process id') }, ['id']),

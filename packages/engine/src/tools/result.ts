@@ -38,8 +38,8 @@ export const RESULT_ORDER = 6
 
 export const resultTools: Tool[] = [
   {
-    nome: 'registrar_progresso',
-    grupo: 'tarefas',
+    nome: 'log_progress',
+    grupo: 'tasks',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:
@@ -63,8 +63,8 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'agendar_retorno',
-    grupo: 'tarefas',
+    nome: 'schedule_return',
+    grupo: 'tasks',
     nivel: 'write',
     descricao:
       'Schedules a return: you go back to work on this subject in a few minutes, in this same conversation.',
@@ -97,15 +97,15 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'voltar_quando',
-    grupo: 'tarefas',
+    nome: 'return_when',
+    grupo: 'tasks',
     nivel: 'write',
     descricao:
       'Schedules you to return to this conversation when something happens, without checking in a loop. ' +
       '"page": checks a page from time to time and returns when a text appears, disappears or when it ' +
       'changes (a deploy going live, a status, a price). "link": creates a unique address that, when someone or a ' +
       'system calls it (CI, payment or form webhook), wakes you here with what arrived. To return ' +
-      'at a given time, use agendar_retorno; for the end of a process of yours, processo_iniciar already notifies you.',
+      'at a given time, use schedule_return; for the end of a process of yours, process_start already notifies you.',
     parametros: obj(
       {
         tipo: { type: 'string', enum: ['page', 'link'], description: 'what to watch' },
@@ -148,7 +148,7 @@ export const resultTools: Tool[] = [
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
       const active = ctx.db.agentWatchers(ctx.agente.id, true).filter((v) => v.tipo !== 'process')
       if (active.length >= MAX_WATCHERS)
-        throw new Error(`you already have ${MAX_WATCHERS} active watches; cancel one with cancelar_vigia`)
+        throw new Error(`you already have ${MAX_WATCHERS} active watches; cancel one with cancel_watcher`)
       const hours = Math.max(1, Math.min(720, Number(a.prazo_horas) || 72))
       const base = {
         workspaceId: ctx.agente.workspaceId,
@@ -205,8 +205,8 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_vigias',
-    grupo: 'tarefas',
+    nome: 'view_watchers',
+    grupo: 'tasks',
     nivel: 'read',
     descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
@@ -230,10 +230,11 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'cancelar_vigia',
-    grupo: 'tarefas',
+    nome: 'cancel_watcher',
+    grupo: 'tasks',
     nivel: 'write',
-    descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
+    descricao:
+      'Cancels one of your watches by id (from view_watchers). A cancelled return link stops working.',
     parametros: obj({ id: str('the watch id') }, ['id']),
     risco: () => 'low',
     titulo: (a, t) => t('titulo.vigia.cancelar', { id: text(a.id) }),
@@ -246,8 +247,8 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'trabalhar_em_segundo_plano',
-    grupo: 'tarefas',
+    nome: 'work_in_background',
+    grupo: 'tasks',
     nivel: 'write',
     descricao:
       'Hands a long job to yourself, in the background: investigating logs, building or fixing a project, ' +
@@ -276,7 +277,7 @@ export const resultTools: Tool[] = [
         .filter((x) => ['queued', 'running', 'waiting'].includes(x.estado))
       if (active.length >= MAX_JOBS)
         throw new Error(
-          `you already have ${active.length} background jobs running; wait for one to finish or stop one with parar_trabalho`,
+          `you already have ${active.length} background jobs running; wait for one to finish or stop one with stop_job`,
         )
       const x = ctx.db.createRun({
         workspaceId: ctx.agente.workspaceId,
@@ -306,8 +307,8 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_trabalhos',
-    grupo: 'tarefas',
+    nome: 'view_jobs',
+    grupo: 'tasks',
     nivel: 'read',
     descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
@@ -325,10 +326,10 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'parar_trabalho',
-    grupo: 'tarefas',
+    nome: 'stop_job',
+    grupo: 'tasks',
     nivel: 'write',
-    descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
+    descricao: 'Stops one of your background jobs by id (from view_jobs).',
     parametros: obj({ id: str('the job id') }, ['id']),
     risco: () => 'low',
     titulo: (a, t) => t('titulo.trabalho.parar', { id: text(a.id) }),

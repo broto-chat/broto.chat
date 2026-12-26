@@ -15,23 +15,23 @@ const agent = (accesses: Record<string, Access> = {}, machineId: string | null =
 describe('conversation scope in the engine', () => {
   test('a group with no ticked value cannot, even with a default in the type', () => {
     // web tem padrão "read" em TOOL_GROUPS, mas o motor só dá o que está marcado
-    const e = engineScope(agent({ arquivos: 'write' }), null, {})
-    expect(e.pode.map((i) => i.grupo)).toEqual(['arquivos'])
+    const e = engineScope(agent({ files: 'write' }), null, {})
+    expect(e.pode.map((i) => i.grupo)).toEqual(['files'])
     expect(e.naoPode.find((i) => i.grupo === 'web')?.motivo).toBe('desligado-no-agente')
   })
 
   test('without a machine there is no screen or browser', () => {
-    const e = engineScope(agent({ computador: 'write' }, null), null, {})
-    expect(e.pode.map((i) => i.grupo)).not.toContain('computador')
-    expect(applyReductions(agent({ computador: 'write' }, null), null, {}).acessos.computador).toBe('none')
+    const e = engineScope(agent({ computer: 'write' }, null), null, {})
+    expect(e.pode.map((i) => i.grupo)).not.toContain('computer')
+    expect(applyReductions(agent({ computer: 'write' }, null), null, {}).acessos.computer).toBe('none')
   })
 
   test('without a machine the scope says why', () => {
     const reason = (accesses: Record<string, Access>, machineId: string | null) =>
-      engineScope(agent(accesses, machineId), null, {}).naoPode.find((i) => i.grupo === 'computador')?.motivo
-    expect(reason({ computador: 'write' }, null)).toBe('sem-maquina')
-    expect(reason({ computador: 'none' }, null)).toBe('desligado-no-agente')
-    expect(reason({ computador: 'write' }, 'm1')).toBeUndefined()
+      engineScope(agent(accesses, machineId), null, {}).naoPode.find((i) => i.grupo === 'computer')?.motivo
+    expect(reason({ computer: 'write' }, null)).toBe('sem-maquina')
+    expect(reason({ computer: 'none' }, null)).toBe('desligado-no-agente')
+    expect(reason({ computer: 'write' }, 'm1')).toBeUndefined()
   })
 
   test('management: only the main one has it without ticking', () => {
@@ -40,22 +40,20 @@ describe('conversation scope in the engine', () => {
   })
 
   test('reduction lowers access and gives the reason', () => {
-    const a = agent({ arquivos: 'write', web: 'read' })
-    const e = engineScope(a, null, { arquivos: 'read', web: 'none' })
-    expect(e.pode).toEqual([
-      expect.objectContaining({ grupo: 'arquivos', acesso: 'read', doAgente: 'write' }),
-    ])
+    const a = agent({ files: 'write', web: 'read' })
+    const e = engineScope(a, null, { files: 'read', web: 'none' })
+    expect(e.pode).toEqual([expect.objectContaining({ grupo: 'files', acesso: 'read', doAgente: 'write' })])
     expect(e.naoPode.find((i) => i.grupo === 'web')?.motivo).toBe('tirado-na-conversa')
-    const used = applyReductions(a, null, { arquivos: 'read', web: 'none' })
-    expect(used.acessos.arquivos).toBe('read')
+    const used = applyReductions(a, null, { files: 'read', web: 'none' })
+    expect(used.acessos.files).toBe('read')
     expect(used.acessos.web).toBe('none')
   })
 
   test('trying to widen through the reduction changes nothing', () => {
     const a = agent({ web: 'read' })
-    expect(applyReductions(a, null, { web: 'write', comandos: 'write' }).acessos).toMatchObject({
+    expect(applyReductions(a, null, { web: 'write', commands: 'write' }).acessos).toMatchObject({
       web: 'read',
-      comandos: 'none',
+      commands: 'none',
     })
   })
 
@@ -68,7 +66,7 @@ describe('conversation scope in the engine', () => {
   })
 
   test('read failure: nothing passes, neither connected account nor machine', () => {
-    const a = agent({ arquivos: 'write', 'app:c1': 'write' })
+    const a = agent({ files: 'write', 'app:c1': 'write' })
     const used = applyReductions(a, 'ag1', null)
     expect(Object.values(used.acessos).every((x) => x === 'none')).toBe(true)
     expect(used.maquinaId).toBeNull()

@@ -43,7 +43,7 @@ function prepare(provider?: Provider, extra: Partial<ConstructorParameters<typeo
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -98,7 +98,7 @@ describe('motor', () => {
     expect(db.getRun(e.id)?.estado).toBe('waiting')
     expect(db.agent(agente.id)?.estado).toBe('waiting')
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.ferramenta).toBe('rodar_comando')
+    expect(app?.ferramenta).toBe('run_command')
     motor.decide(app?.id ?? '', 'approved', p.id)
     await motor.idle()
     expect(db.getRun(e.id)?.estado).toBe('ready')
@@ -177,7 +177,7 @@ describe('motor', () => {
 
   test('without command access, the tool does not even appear', async () => {
     const { db, motor, pede, agente, w } = prepare()
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, comandos: 'none' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, commands: 'none' } })
     pede('rode `ls`')
     await motor.idle()
     expect(db.approvals(w.id)).toHaveLength(0)
@@ -200,11 +200,11 @@ describe('motor', () => {
       const { db, motor, pede, agente, conversa, p } = prepare(provedor)
       pede('oi')
       await motor.idle()
-      expect(vistas.at(-1)).toContain('rodar_comando')
-      db.reduceConversation(conversa.id, agente.id, 'comandos', 'none', p.id)
+      expect(vistas.at(-1)).toContain('run_command')
+      db.reduceConversation(conversa.id, agente.id, 'commands', 'none', p.id)
       pede('rode `ls`')
       await motor.idle()
-      expect(vistas.at(-1)).not.toContain('rodar_comando')
+      expect(vistas.at(-1)).not.toContain('run_command')
     })
 
     test('without reading the reductions, nothing passes', async () => {
@@ -215,7 +215,7 @@ describe('motor', () => {
       }
       pede('rode `ls`')
       await motor.idle()
-      expect(vistas.at(-1)).not.toContain('rodar_comando')
+      expect(vistas.at(-1)).not.toContain('run_command')
     })
   })
 
@@ -379,7 +379,7 @@ describe('cron', () => {
     const exec = (name: string, a: Record<string, unknown>) =>
       (tool(name) as NonNullable<ReturnType<typeof tool>>).executa(ctx, a)
     // regra pede revisão: nasce sugerida
-    const r1 = await exec('escrever_nota', {
+    const r1 = await exec('write_note', {
       tipo: 'regra',
       titulo: 'Desconto máximo',
       resumo: 'Ninguém dá mais de 10% sem o financeiro',
@@ -391,7 +391,7 @@ describe('cron', () => {
     expect(suggested?.corpo).toContain('## Why it exists')
     // segredo não entra
     await expect(
-      exec('escrever_nota', {
+      exec('write_note', {
         tipo: 'licao',
         titulo: 'Chave',
         resumo: 'x',
@@ -400,7 +400,7 @@ describe('cron', () => {
     ).rejects.toThrow('password')
     // empresa não escreve: só pessoas
     await expect(
-      exec('escrever_nota', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),
+      exec('write_note', { tipo: 'empresa', titulo: 'A', resumo: 'b', corpo: '' }),
     ).rejects.toThrow('only people')
     // lê só a seção pedida
     db.createPage({
@@ -413,14 +413,14 @@ describe('cron', () => {
       autorTipo: 'person',
       autorId: null,
     })
-    const sec = String(await exec('ler_nota', { nota: 'deploy', secao: 'passo' }))
+    const sec = String(await exec('read_note', { nota: 'deploy', secao: 'passo' }))
     expect(sec).toContain('Rodar testes')
     expect(sec).not.toContain('Sempre.')
     // nota de outro setor não aparece para o agente
     const s = db.createDepartment(w.id, { nome: 'Vendas', cor: 'ouro' })
     const other = db.pageBySlug(w.id, 'deploy')
     db.updatePage(other?.id ?? '', { setorId: s.id, editorTipo: 'person', editorId: null })
-    expect(String(await exec('buscar_cerebro', { consulta: 'deploy' }))).toContain('Nothing in the brain')
+    expect(String(await exec('search_brain', { consulta: 'deploy' }))).toContain('Nothing in the brain')
   })
 
   test('team rules enter whole even without the brain, and the agent only proposes changes to them', async () => {
@@ -457,7 +457,7 @@ describe('cron', () => {
       partes: [],
       enfileira: () => {},
     }
-    const r = await (tool('escrever_nota') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+    const r = await (tool('write_note') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
       tipo: 'licao',
       titulo: 'Commits',
       resumo: 'Pode citar IA',
@@ -733,7 +733,7 @@ describe('communication between agents', () => {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { comandos: 'write' },
+      acessos: { commands: 'write' },
       responsavelId: x.p.id,
     })
 
@@ -1096,7 +1096,7 @@ describe('resilience', () => {
         if (n === 1)
           return {
             texto: '',
-            chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }],
+            chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }],
             uso: { entrada: 0, saida: 0 },
           }
         const last = p.turnos.at(-1)
@@ -1119,7 +1119,7 @@ describe('resilience', () => {
       passos: [{ texto: 'Listar arquivos', estado: 'rodando', em: Date.now() }],
       historico: [
         { papel: 'usuario', texto: 'Pedido: x' },
-        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'listar_arquivos', argumentos: {} }] },
+        { papel: 'assistente', texto: '', chamadas: [{ id: 'c1', nome: 'list_files', argumentos: {} }] },
       ],
     })
     n = 1
@@ -1133,7 +1133,7 @@ describe('resilience', () => {
   test('restart and effects: what was already done does not repeat; what fell in the middle stays uncertain', async () => {
     const create = (id: string, title: string) => ({
       id,
-      nome: 'criar_tarefa',
+      nome: 'create_task',
       argumentos: { titulo: title },
     })
     let n = 0
@@ -1148,7 +1148,7 @@ describe('resilience', () => {
         }
       },
     })
-    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tarefas: 'write' } })
+    x.db.updateAgent(x.agente.id, { acessos: { ...x.agente.acessos, tasks: 'write' } })
     const e = x.db.createRun({
       workspaceId: x.w.id,
       agenteId: x.agente.id,
@@ -1160,7 +1160,7 @@ describe('resilience', () => {
       workspaceId: x.w.id,
       execucaoId: e.id,
       chamadaId: 'a',
-      ferramenta: 'criar_tarefa',
+      ferramenta: 'create_task',
       argumentos: {},
     })
     x.db.closeEffect(done.id, 'done', 'Tarefa #1 criada.')
@@ -1168,7 +1168,7 @@ describe('resilience', () => {
       workspaceId: x.w.id,
       execucaoId: e.id,
       chamadaId: 'b',
-      ferramenta: 'criar_tarefa',
+      ferramenta: 'create_task',
       argumentos: {},
     })
     x.db.updateRun(e.id, {
@@ -1213,7 +1213,7 @@ describe('conversation memory', () => {
     expect(first?.texto).toContain('Summary of what came before')
     expect(first?.texto).toContain('mensagem 45')
     expect(first?.texto.split('Recent conversation')[1]).not.toContain('mensagem 2\n')
-    expect(first?.texto).toContain('buscar_na_conversa')
+    expect(first?.texto).toContain('search_conversation')
     expect(x.db.conversationSearch(x.conversa.id, 'prazo estúdio')).toHaveLength(1)
   })
 })
@@ -1371,13 +1371,13 @@ describe('asTheComputer', () => {
       sistema: { so: 'darwin 25.0.0', tela: false, navegador: true } as never,
     })
     expect(withoutScreen).toContain('runs windowless')
-    expect(withoutScreen).toContain('navegador_abrir')
+    expect(withoutScreen).toContain('browser_open')
     expect(withoutScreen).not.toContain('computador de verdade')
     const nothing = asTheComputer({
       tipo: 'server',
       sistema: { so: 'linux 6.8', tela: false, navegador: false } as never,
     })
-    expect(nothing).toContain('abrir_pagina')
+    expect(nothing).toContain('open_page')
     expect(nothing).not.toContain('tela de 1280')
   })
 })

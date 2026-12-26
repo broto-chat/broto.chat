@@ -4,15 +4,15 @@ import { withTexts } from './lazyTexts'
 export type Access = 'none' | 'read' | 'write'
 
 const GROUP_DEFAULT: [string, Access][] = [
-  ['arquivos', 'write'],
-  ['comandos', 'none'],
+  ['files', 'write'],
+  ['commands', 'none'],
   ['web', 'read'],
-  ['tarefas', 'write'],
-  ['memoria', 'write'],
-  ['computador', 'write'],
+  ['tasks', 'write'],
+  ['memory', 'write'],
+  ['computer', 'write'],
   ['cofre', 'read'],
   ['wiki', 'write'],
-  ['conversas', 'write'],
+  ['conversations', 'write'],
   ['gestao', 'none'],
 ]
 

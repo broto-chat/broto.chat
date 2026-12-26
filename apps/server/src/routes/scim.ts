@@ -11,6 +11,7 @@ import {
 import type { Context, Env, Hono } from 'hono'
 import { hashPassword } from '../auth'
 import type { RouteContext } from '../http/context'
+import { createNewPerson } from '../newPerson'
 import { hashTokenScim, newTokenScim } from '../scim'
 import { domainOf, random } from '../sso'
 
@@ -264,7 +265,7 @@ function addScimRoutes<E extends Env>(d: {
         )
       const p = existing
         ? (db.person(existing.id) as Person)
-        : db.createPerson(email, nameOf(b, email), await hashPassword(random(32)))
+        : createNewPerson(db, email, nameOf(b, email), await hashPassword(random(32)))
       if (!existing) db.enableSso(ws.id, p.id, { origem: '', sujeito: '', dona: true })
       if (b.active !== false) enable(ws.id, p)
       return scim(c, user(ws.id, p, db.member(ws.id, p.id)), 201)
@@ -462,6 +463,7 @@ export function scimRoutes({ app, w, cfg, db, exige, avisa, motor }: RouteContex
 
   w.post('/scim/token', (c) => {
     exige(c, 'workspace.ajustes')
+    exige(c, 'pessoas.gerenciar')
     const ws = c.get('workspace')
     const token = newTokenScim()
     db.setTokenScim(ws.id, hashTokenScim(token))

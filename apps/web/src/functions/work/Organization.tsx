@@ -8,9 +8,10 @@ import { useState } from 'react'
 import { housekeeping } from '../../client/housekeeping'
 import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Empty, Interruptor, Label, when } from '../../primitives/base'
 import { Line } from '../../primitives/Line'
+import { Failure, Skeleton } from '../../primitives/States'
 
 const TYPE: Record<FindingType, Key> = {
   stalled_task: 'work.org.type.stalledTask',
@@ -54,18 +55,10 @@ export function Organization() {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const [p, setP] = useState<HousekeepingPanel | null>(null)
   const [saving, setSaving] = useState(false)
-  useLoad(
-    (alive) =>
-      housekeeping
-        .painel(ws)
-        .then((x) => alive() && setP(x))
-        .catch(() => {}),
-    [ws],
-    { aCada: 30_000 },
-  )
-  if (!p) return null
+  const house = useFetched(() => housekeeping.painel(ws), [ws], { aCada: 30_000 })
+  const p = house.data
+  if (!p) return house.failed ? <Failure nivel="h3" aoTentar={house.retry} /> : <Skeleton />
   const can = panel?.permissoes.includes('workspace.ajustes') ?? false
   const nome = (id: string | null) => panel?.agentes.find((a) => a.id === id)?.nome ?? t('work.org.anAgent')
   const waiting = p.achados.filter((a) => a.estado === 'asked' || a.estado === 'open')
@@ -76,7 +69,7 @@ export function Organization() {
     setSaving(true)
     housekeeping
       .liga(ws, v)
-      .then(setP)
+      .then((next) => house.change(() => next))
       .catch(() => {})
       .finally(() => setSaving(false))
   }

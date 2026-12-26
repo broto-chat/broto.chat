@@ -66,7 +66,7 @@ function scene(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write' },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write' },
     responsavelId: p.id,
   })
   if (localOnly) db.updateAgent(agent.id, { somenteLocal: true })
@@ -87,13 +87,13 @@ function scene(
 describe('modo automático', () => {
   test('the rules verifier blocks the destructive and what the request did not ask for', () => {
     const cmd = {
-      ferramenta: 'rodar_comando',
+      ferramenta: 'run_command',
       categoria: 'comandos',
       risco: 'high',
       nivel: 'write',
     } as const
-    expect(verifyByRules(cmd, 'rodar_comando Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
-    expect(verifyByRules(cmd, 'rodar_comando Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
+    expect(verifyByRules(cmd, 'run_command Comando: rm -rf build', 'limpe o build').permitir).toBe(false)
+    expect(verifyByRules(cmd, 'run_command Comando: ls -la', 'veja os arquivos').permitir).toBe(true)
     const email = {
       ferramenta: 'gmail_send',
       categoria: 'mensagens',
@@ -106,8 +106,8 @@ describe('modo automático', () => {
 
   test('a blocked action returns to the agent, which takes another path without asking for ok', async () => {
     const provider = script([
-      call('rodar_comando', { comando: 'rm -rf /tmp/broto-teste' }),
-      call('rodar_comando', { comando: 'echo seguro' }),
+      call('run_command', { comando: 'rm -rf /tmp/broto-teste' }),
+      call('run_command', { comando: 'echo seguro' }),
       speech('feito pelo caminho seguro'),
     ])
     const { db, w, motor, agente, pede } = scene(provider)
@@ -124,9 +124,9 @@ describe('modo automático', () => {
   test('the model verifier sees only the request and the action, never what the tools returned', async () => {
     const allow = speech('PERMITIR: pedido')
     const provider = script([
-      call('rodar_comando', { comando: 'echo DEVOLVIDO_$((40+2))' }),
+      call('run_command', { comando: 'echo DEVOLVIDO_$((40+2))' }),
       allow,
-      call('rodar_comando', { comando: 'echo fim' }),
+      call('run_command', { comando: 'echo fim' }),
       allow,
       speech('pronto'),
     ])
@@ -161,7 +161,7 @@ describe('modo automático', () => {
 
   test('a model verifier that does not answer stops the action and asks for ok', async () => {
     const provider = script([
-      call('rodar_comando', { comando: 'echo SAIDA_$((40+2))' }),
+      call('run_command', { comando: 'echo SAIDA_$((40+2))' }),
       unavailable,
       speech('pronto'),
     ])
@@ -188,7 +188,7 @@ describe('modo automático', () => {
       async responde(p) {
         if (!p.ponte) return unavailable()
         const bridge = s.motor.bridge(p.ponte.token)
-        const r = await bridge?.chama('rodar_comando', { comando: 'echo SAIDA_$((40+2))' })
+        const r = await bridge?.chama('run_command', { comando: 'echo SAIDA_$((40+2))' })
         answer = r?.texto ?? ''
         return speech('pronto')()
       },
@@ -208,7 +208,7 @@ describe('modo automático', () => {
   })
 
   test('three blocks in a row become an ok request, without stalling the agent', async () => {
-    const provider = script([call('rodar_comando', { comando: 'rm -rf /' })])
+    const provider = script([call('run_command', { comando: 'rm -rf /' })])
     const { db, w, motor, agente, pede } = scene(provider)
     db.updateAgent(agente.id, { autonomia: { modo: 'automatico', regras: [], temporario: null } })
     const e = pede('arrume o servidor')
@@ -251,11 +251,11 @@ describe('memory', () => {
     expect(mostra.length + fora).toBe(80)
   })
 
-  test('memorizing the same thing does not duplicate; buscar_memoria finds the old ones', async () => {
+  test('memorizing the same thing does not duplicate; search_memory finds the old ones', async () => {
     const provider = script([
-      call('memorizar', { texto: 'The report goes out on Fridays.' }),
-      call('memorizar', { texto: 'the report goes out on Fridays' }),
-      call('buscar_memoria', { busca: 'report fridays' }),
+      call('memorize', { texto: 'The report goes out on Fridays.' }),
+      call('memorize', { texto: 'the report goes out on Fridays' }),
+      call('search_memory', { busca: 'report fridays' }),
       speech('ok'),
     ])
     const { db, motor, agente, pede } = scene(provider)
@@ -295,7 +295,7 @@ describe('memory', () => {
       extra: Partial<ConstructorParameters<typeof Engine>[0]>,
       options: { somenteLocal?: boolean } = {},
     ) => {
-      const provider = script([call('buscar_memoria', { busca: 'which drink' }), speech('ok')])
+      const provider = script([call('search_memory', { busca: 'which drink' }), speech('ok')])
       const x = scene(provider, extra, options.somenteLocal)
       x.db.createMemory({
         workspaceId: x.agente.workspaceId,
@@ -346,11 +346,11 @@ describe('memory', () => {
 describe('tarefa longa', () => {
   test('with an open item, the agent comes back on its own; with everything done, it goes to review', async () => {
     const provider = script([
-      call('planejar', { itens: ['collect data', 'write report'] }),
-      call('marcar_item', { numero: 1, verificacao: 'abri o arquivo e conferi as 40 linhas' }),
-      call('registrar_progresso', { texto: 'data collected; the report is missing' }),
+      call('plan', { itens: ['collect data', 'write report'] }),
+      call('check_item', { numero: 1, verificacao: 'abri o arquivo e conferi as 40 linhas' }),
+      call('log_progress', { texto: 'data collected; the report is missing' }),
       speech('parte 1 pronta'),
-      call('marcar_item', { numero: 2, verificacao: 'the report opens and has the 3 sections' }),
+      call('check_item', { numero: 2, verificacao: 'the report opens and has the 3 sections' }),
       speech('tudo pronto'),
     ])
     const { db, w, motor, agente, conversa } = scene(provider)
@@ -393,21 +393,21 @@ describe('tarefa longa', () => {
           // o trabalho em segundo plano anda o primeiro item do plano da tarefa
           if (!marked1) {
             marked1 = true
-            return call('marcar_item', { numero: 1, verificacao: 'li os 3 arquivos e anotei' })()
+            return call('check_item', { numero: 1, verificacao: 'li os 3 arquivos e anotei' })()
           }
           return speech('item 1 feito; falta change and test')()
         }
         if (everything.includes('Continue from where you stopped')) {
           if (!marked2) {
             marked2 = true
-            return call('marcar_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
+            return call('check_item', { numero: 2, verificacao: 'os testes passaram, 12 de 12' })()
           }
           return speech('tudo feito')()
         }
         phase++
-        if (phase === 1) return call('planejar', { itens: ['read the code', 'change and test'] })()
+        if (phase === 1) return call('plan', { itens: ['read the code', 'change and test'] })()
         if (phase === 2)
-          return call('trabalhar_em_segundo_plano', { titulo: 'fazer a issue', pedido: 'o primeiro item' })()
+          return call('work_in_background', { titulo: 'fazer a issue', pedido: 'o primeiro item' })()
         return speech('deixei em segundo plano')()
       },
     }
@@ -440,8 +440,8 @@ describe('tarefa longa', () => {
 
   test('marcar item exige dizer como conferiu', async () => {
     const provider = script([
-      call('planejar', { itens: ['a'] }),
-      call('marcar_item', { numero: 1, verificacao: 'ok' }),
+      call('plan', { itens: ['a'] }),
+      call('check_item', { numero: 1, verificacao: 'ok' }),
       speech('fim'),
     ])
     const { db, w, motor, agente, conversa } = scene(provider)
@@ -511,12 +511,12 @@ describe('avaliador e curadoria', () => {
 
   test('the evaluator asks to redo an item: back to open, the agent continues and then approves', async () => {
     const provider = script([
-      call('planejar', { itens: ['coletar', 'write'] }),
-      call('marcar_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
-      call('marcar_item', { numero: 2, verificacao: 'opened the report and read it' }),
+      call('plan', { itens: ['coletar', 'write'] }),
+      call('check_item', { numero: 1, verificacao: 'conferi as 40 linhas do arquivo' }),
+      call('check_item', { numero: 2, verificacao: 'opened the report and read it' }),
       speech('pronto'),
       speech('REFAZER: 2 — a conferência não diz o que foi checado'),
-      call('marcar_item', {
+      call('check_item', {
         numero: 2,
         verificacao: 'the report has the 3 sections and the totals match the spreadsheet',
       }),

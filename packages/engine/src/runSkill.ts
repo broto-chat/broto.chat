@@ -25,13 +25,13 @@ export interface RunSkill {
 
 const BACKSTAGE_TOOLS = new Set([
   'buscar_ferramentas',
-  'usar_habilidade',
-  'salvar_habilidade',
-  'memorizar',
-  'buscar_memoria',
+  'use_skill',
+  'save_skill',
+  'memorize',
+  'search_memory',
 ])
-const SENSITIVE_GROUPS = new Set(['cofre', 'comandos'])
-const SENSITIVE_NAMES = /^(cofre_|rodar_comando$)/
+const SENSITIVE_GROUPS = new Set(['cofre', 'commands'])
+const SENSITIVE_NAMES = /^(cofre_|run_command$)/
 export const MAX_SKILL_STEPS = 50
 export const MAX_STEP_TITLE = 80
 const FREE_TEXT_ARGS = ['texto', 'conteudo', 'corpo', 'mensagem', 'segredo', 'senha', 'valor']

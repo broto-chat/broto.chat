@@ -221,6 +221,21 @@ function fromHsl(h: number, s: number, l: number): string {
   return `#${[f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`
 }
 
+export function markTone(mark: string, tint: string, theme: 'claro' | 'escuro') {
+  const card = theme === 'claro' ? lightMode.superficie : dark.superficie
+  const over = rgb(card)
+  const tile = `#${rgb(tint)
+    .map((v, i) => Math.round(v * 0.16 + over[i]! * 0.84))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`
+  const reads = (c: string) => contrast(c, card) >= 3 && contrast(c, tile) >= 3
+  const [h, s, l0] = toHsl(mark.toLowerCase())
+  const step = theme === 'claro' ? -0.01 : 0.01
+  for (let l = l0, c = mark.toLowerCase(); l >= 0 && l <= 1; l += step, c = fromHsl(h, s, l))
+    if (reads(c)) return c
+  return theme === 'claro' ? lightMode.texto : dark.texto
+}
+
 export function themeAccent(hex: string | null | undefined, theme: 'claro' | 'escuro') {
   const base = theme === 'claro' ? lightMode : dark
   if (!hex || !/^#[0-9a-f]{6}$/i.test(hex) || hex.toLowerCase() === workspaceColors[0].hex)

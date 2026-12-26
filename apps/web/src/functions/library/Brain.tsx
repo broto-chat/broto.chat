@@ -4,12 +4,14 @@ import { api } from '../../client/api'
 import { go } from '../../client/route'
 import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
+import { useFetched } from '../../hooks/fetched'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
 import { Broto } from '../../primitives/Broto'
 import { Button, Empty, Segmented } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { PageActions } from '../../primitives/Page'
+import { Failure } from '../../primitives/States'
 import { clear, type Seen, sort, VIEWS } from './brain/common'
 import { Editor } from './brain/Editor'
 import { Health } from './brain/Health'
@@ -21,25 +23,18 @@ export function Brain({ id }: { id: string | undefined }) {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
-  const [notes, setNotes] = useState<WikiPage[] | null>(null)
   const [search, setSearch] = useState('')
-  const [findings, setFindings] = useState<{ id: string; trecho: string }[] | null>(null)
+  const [findings, setFindings] = useState<{ id: string; trecho: string }[] | 'failed' | null>(null)
+  const [searchAttempt, setSearchAttempt] = useState(0)
   const [editing, setEditing] = useState<WikiPage | 'nova' | null>(null)
   const [allGroups, setAllGroups] = useState(false)
   const [archived, setArchived] = useState(false)
 
-  useLoad(
-    () =>
-      api
-        .wiki(ws)
-        .then((ps) => setNotes(ps.sort(sort)))
-        .catch(() => setNotes([])),
-    [ws],
-  )
+  const wiki = useFetched(() => api.wiki(ws).then((ps) => ps.sort(sort)), [ws])
+  const notes = wiki.data ?? null
   useNotices((a) => {
     if (a.tipo !== 'pagina') return
-    setNotes((ps) => {
-      if (!ps) return ps
+    wiki.change((ps) => {
       const without = ps.filter((p) => p.id !== a.pagina.id)
       return a.removida ? without : [a.pagina, ...without].sort(sort)
     })
@@ -52,15 +47,16 @@ export function Brain({ id }: { id: string | undefined }) {
       api
         .buscaCerebro(ws, q)
         .then(setFindings)
-        .catch(() => setFindings([]))
+        .catch(() => setFindings('failed'))
     },
-    [search, ws],
+    [search, ws, searchAttempt],
     { espera: q ? 180 : 0 },
   )
 
   const rules = panel?.workspace.ajustes.cerebro
   const health = useMemo(() => (notes && rules ? healthOf(notes, rules) : null), [notes, rules])
 
+  if (wiki.failed) return <Failure aoTentar={wiki.retry} />
   if (!notes || !panel || !rules || !health) return <p className="discreto">{t('library.brain.loading')}</p>
 
   const seen = VIEWS.includes(id as Seen) ? (id as Seen) : null
@@ -144,7 +140,9 @@ export function Brain({ id }: { id: string | undefined }) {
           {toReview > 0 && <strong>{toReview}</strong>}
         </button>
 
-        {findings ? (
+        {findings === 'failed' ? (
+          <Failure nivel="h3" aoTentar={() => setSearchAttempt((n) => n + 1)} />
+        ) : findings ? (
           <ul>
             {findings.map((r) => {
               const n = notes.find((x) => x.id === r.id)

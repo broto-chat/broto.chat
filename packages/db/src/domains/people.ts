@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   type Id,
   type Invite,
+  mayGiveBaseRole,
   type Person,
   type Preferences,
   type Role,
@@ -287,9 +288,11 @@ export class People extends BaseDatabase {
   acceptInvite(this: Db, token: string, personId: Id) {
     const c = this.inviteByToken(token)
     if (!c) return null
-    this.addMember(c.workspaceId, personId, c.cargo)
+    const author = c.criadoPor ? this.role(c.workspaceId, c.criadoPor) : null
+    const cargo: Role = mayGiveBaseRole(author, c.cargo) ? c.cargo : 'member'
+    this.addMember(c.workspaceId, personId, cargo)
     this.exec('UPDATE invites SET accepted_at = ? WHERE id = ?', Date.now(), c.id)
-    return c
+    return { ...c, cargo }
   }
 
   deleteInvite(workspaceId: Id, id: Id) {

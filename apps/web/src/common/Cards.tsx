@@ -329,7 +329,7 @@ export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }>
   )
 }
 
-const OWN_FORM = new Set(['cofre_pedir', 'perguntar', 'pedir_ajuda_na_tela'])
+const OWN_FORM = new Set(['cofre_pedir', 'ask', 'ask_help_on_screen'])
 
 export function ApprovalCard({
   aprovacao,
@@ -365,11 +365,11 @@ export function ApprovalCard({
             papel={aprovacao.estado === 'approved' ? 'pronto' : 'erro'}
             icone={aprovacao.estado === 'approved' ? 'ok' : 'x'}
           >
-            {aprovacao.ferramenta === 'perguntar'
+            {aprovacao.ferramenta === 'ask'
               ? aprovacao.estado === 'approved'
                 ? t('common.cards.answered')
                 : t('common.cards.noAnswer')
-              : aprovacao.ferramenta === 'pedir_ajuda_na_tela'
+              : aprovacao.ferramenta === 'ask_help_on_screen'
                 ? aprovacao.estado === 'approved'
                   ? t('common.cards.done')
                   : t('common.cards.couldnt')
@@ -377,9 +377,9 @@ export function ApprovalCard({
                   ? t('common.cards.approved')
                   : t('common.cards.refused')}
           </Label>
-        ) : aprovacao.ferramenta === 'perguntar' ? (
+        ) : aprovacao.ferramenta === 'ask' ? (
           <Label papel="ia">{t('common.cards.question')}</Label>
-        ) : aprovacao.ferramenta === 'pedir_ajuda_na_tela' ? (
+        ) : aprovacao.ferramenta === 'ask_help_on_screen' ? (
           <Label papel="ia" icone="computador">
             {t('common.cards.needsScreen')}
           </Label>
@@ -410,8 +410,8 @@ export function ApprovalCard({
         </p>
       )}
       {!decided && aprovacao.ferramenta === 'cofre_pedir' && <FormSecret aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'perguntar' && <FormQuestion aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'pedir_ajuda_na_tela' && <FormScreenHelp aprovacao={aprovacao} />}
+      {!decided && aprovacao.ferramenta === 'ask' && <FormQuestion aprovacao={aprovacao} />}
+      {!decided && aprovacao.ferramenta === 'ask_help_on_screen' && <FormScreenHelp aprovacao={aprovacao} />}
       {decided && aprovacao.resposta && aprovacao.resposta !== 'feito' && (
         <p className="aprovacao-resumo">
           {t('common.cards.answerLabel')} <strong>{aprovacao.resposta}</strong>

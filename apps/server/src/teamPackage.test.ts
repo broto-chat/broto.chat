@@ -324,9 +324,30 @@ describe('bringing a team from another manager', () => {
     })
     expect(r.status).toBe(200)
     const reviewer = database.agentByName(ws, 'Revisor')
-    expect(reviewer?.acessos).toMatchObject({ comandos: 'none', arquivos: 'read', web: 'none' })
+    expect(reviewer?.acessos).toMatchObject({ commands: 'none', files: 'read', web: 'none' })
     expect(reviewer?.acessos.gestao).not.toBe('write')
     expect(reviewer?.modelo).toBe('opus')
+  })
+
+  test('importing again with the old group names restricts the agent', async () => {
+    const { pede, ws } = await cadastra('antigo@ex.com')
+    const file = (acessos: Record<string, 'none' | 'write'>) => ({
+      arquivo: {
+        formato: 'broto.time',
+        versao: 1,
+        origem: { app: 'broto', ref: 'old-names', nome: 'old-names' },
+        agentes: [{ chave: 'ivo', nome: 'Ivo', funcao: 'Apoio', instrucoes: 'a', habilidades: [], acessos }],
+        habilidades: [],
+        canais: [],
+        rotinas: [],
+        memorias: [],
+      },
+    })
+    await pede('POST', `/api/w/${ws}/team/import`, file({ commands: 'write', files: 'write' }))
+    expect(database.agentByName(ws, 'Ivo')?.acessos).toMatchObject({ commands: 'write', files: 'write' })
+    const r = await pede('POST', `/api/w/${ws}/team/import`, file({ comandos: 'none', arquivos: 'none' }))
+    expect(r.status).toBe(200)
+    expect(database.agentByName(ws, 'Ivo')?.acessos).toMatchObject({ commands: 'none', files: 'none' })
   })
 
   test('file that is not a team returns 400', async () => {

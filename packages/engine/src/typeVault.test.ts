@@ -8,8 +8,9 @@ import { rmSync } from 'node:fs'
 import { Db } from '@broto/db'
 import type { Agent, Id, Order } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
+import { AccountError, ProviderError } from './accountError'
 import { Engine } from './engine'
-import type { EngineMachines } from './engine/base'
+import type { EngineMachines, EngineOptions } from './engine/base'
 import type { Call, Provider, RequestRecord, ResponseRecord } from './history'
 
 const PASSWORD = 'S3nh4-do-homolog'
@@ -34,7 +35,8 @@ function prepare(
   },
   pageOutsideFailure?: string,
   secret = PASSWORD,
-  providerFailure?: string,
+  providerFailure?: string | Error,
+  extra: Partial<EngineOptions> = {},
 ) {
   const dataDir = temporaryFolder('broto-cofre-digitar-')
   folders.push(dataDir)
@@ -48,7 +50,8 @@ function prepare(
     async responde(ask: RequestRecord): Promise<ResponseRecord> {
       seen.push(ask)
       const c = calls[i++]
-      if (!c && providerFailure) throw new Error(providerFailure)
+      if (!c && providerFailure)
+        throw typeof providerFailure === 'string' ? new Error(providerFailure) : providerFailure
       return { texto: c ? '' : 'pronto', chamadas: c ? [c] : [], uso: { entrada: 1, saida: 1 } }
     },
   }
@@ -92,6 +95,7 @@ function prepare(
     maquinas: central,
     maquinaPadrao: () => machine.id,
     cofre: async () => secret,
+    ...extra,
   })
   const lia = db.createAgent(w.id, {
     nome: 'Lia',
@@ -100,7 +104,7 @@ function prepare(
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'write', computador: 'write', cofre: vaultAccess },
+    acessos: { conversations: 'write', computer: 'write', cofre: vaultAccess },
     responsavelId: p.id,
   })
   db.createVaultItem(
@@ -160,6 +164,7 @@ function prepare(
     ordens: orders,
     aprovaTudo: approveEverything,
     central,
+    lia,
   }
 }
 
@@ -229,6 +234,69 @@ describe('cofre_digitar', () => {
     expect(db.getRun(run.id)?.estado).toBe('failed')
     expect(db.getRun(run.id)?.erro).toContain('bad request near')
     expect(db.getRun(run.id)?.erro).not.toContain(PASSWORD)
+  })
+
+  test('a provider refusal that echoes a vault value hides it in the problem record and in the log', async () => {
+    const problems: string[] = []
+    const logged: string[] = []
+    const record = (m: string, f?: Record<string, unknown>) => logged.push(`${m} ${JSON.stringify(f)}`)
+    const { pede, aprovaTudo } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      undefined,
+      undefined,
+      PASSWORD,
+      new AccountError('falha_do_provedor', 'Acme', `refused near ${PASSWORD}`),
+      {
+        registraErro: (_ws, e) => problems.push(e.mensagem),
+        log: { info: record, warn: record, error: record },
+      },
+    )
+    pede('entre no homolog')
+    await aprovaTudo()
+    expect(problems.join()).toContain('refused near')
+    expect(problems.join()).not.toContain(PASSWORD)
+    expect(logged.join()).toContain('refused near')
+    expect(logged.join()).not.toContain(PASSWORD)
+  })
+
+  test('a long generic refusal is kept short and masked at the cut, in the run and in other calls', async () => {
+    const refusal = new ProviderError(
+      'Acme responded 400',
+      `${'x'.repeat(292)}${PASSWORD} ${'y'.repeat(5000)}`,
+    )
+    const { pede, aprovaTudo, db, motor, lia } = prepare(
+      [
+        {
+          id: 'c1',
+          nome: 'cofre_digitar',
+          argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
+        },
+      ],
+      'read',
+      undefined,
+      undefined,
+      PASSWORD,
+      refusal,
+    )
+    const run = pede('entre no homolog')
+    await aprovaTudo()
+    const saved = db.getRun(run.id)?.erro ?? ''
+    expect(db.getRun(run.id)?.estado).toBe('failed')
+    expect(saved.length).toBeLessThan(340)
+    expect(saved).not.toContain(PASSWORD.slice(0, 6))
+    const other = await motor
+      .provider(lia)
+      .responde({ sistema: 's', turnos: [], ferramentas: [], modelo: 'demo', pasta: '.', esforco: 'medium' })
+      .catch((e: Error) => e)
+    expect((other as Error).message).toContain('Acme responded 400')
+    expect((other as Error).stack).not.toContain(PASSWORD.slice(0, 6))
   })
 
   test('without a page field, types where the cursor is', async () => {
@@ -321,8 +389,8 @@ describe('cofre_digitar', () => {
           nome: 'cofre_digitar',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
-        { id: 'c2', nome: 'navegador_ler', argumentos: {} },
-        { id: 'c3', nome: 'tela_ver', argumentos: {} },
+        { id: 'c2', nome: 'browser_read', argumentos: {} },
+        { id: 'c3', nome: 'screen_view', argumentos: {} },
       ],
       'read',
       { url: 'https://homolog.x', texto: 'tudo certo', valor: PASSWORD },
@@ -351,7 +419,7 @@ describe('cofre_digitar', () => {
             nome: 'cofre_digitar',
             argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
           },
-          { id: 'c2', nome: 'tela_ver', argumentos: {} },
+          { id: 'c2', nome: 'screen_view', argumentos: {} },
         ],
         'read',
         {
@@ -382,7 +450,7 @@ describe('cofre_digitar', () => {
             nome: 'cofre_digitar',
             argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
           },
-          { id: 'c2', nome: 'tela_ver', argumentos: {} },
+          { id: 'c2', nome: 'screen_view', argumentos: {} },
         ],
         'read',
         { url: 'https://homolog.x', texto: 'ok', ...state },
@@ -401,7 +469,7 @@ describe('cofre_digitar', () => {
           nome: 'cofre_digitar',
           argumentos: { nome: 'homolog', campo: 'senha', campo_da_pagina: 'Senha' },
         },
-        { id: 'c2', nome: 'tela_clicar', argumentos: { x: 10, y: 10 } },
+        { id: 'c2', nome: 'screen_click', argumentos: { x: 10, y: 10 } },
       ],
       'read',
       { url: 'https://homolog.x', texto: 'tudo certo' },

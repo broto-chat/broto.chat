@@ -240,7 +240,7 @@ export abstract class EngineRun extends RoutineEngine {
       step(titleOf(f, c.argumentos, language), 'rodando', f.nome)
       this.state(ws.id, agent.id, 'working', titleOf(f, c.argumentos, language))
       const ef =
-        f.nivel === 'write' && f.nome !== 'chamar_agente'
+        f.nivel === 'write' && f.nome !== 'call_agent'
           ? db.startEffect({
               workspaceId: ws.id,
               execucaoId: e.id,
@@ -265,7 +265,7 @@ export abstract class EngineRun extends RoutineEngine {
           signal,
           (s) => f.executa({ ...ctx, sinal: s }, c.argumentos),
         )
-        if (['agendar_retorno', 'voltar_quando', 'agendar_rotina_para'].includes(c.nome))
+        if (['schedule_return', 'return_when', 'agendar_rotina_para'].includes(c.nome))
           this.comVolta.add(e.id)
         if (typeof r !== 'string' && r.aguarda) {
           lastMark('esperando')
@@ -429,7 +429,7 @@ export abstract class EngineRun extends RoutineEngine {
 
       const inMachine = Boolean(agent.maquinaId && this.o.maquinas)
       const withoutCliFiles = inMachine || Boolean(e.outsideOrigin)
-      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'arquivos' && f.nome !== 'ler_arquivo'
+      const cliNative = (f: Tool) => !withoutCliFiles && f.grupo === 'files' && f.nome !== 'read_file'
       if ((brain.provedor === 'claude-code' || brain.provedor === 'codex') && this.o.enderecoPonte) {
         tokenBridge = randomBytes(24).toString('base64url')
         bridgeByThe = true
@@ -719,12 +719,13 @@ export abstract class EngineRun extends RoutineEngine {
       const rawMsg = (error as Error).message
       const msg = hideSecrets(agent.id, readableError(rawMsg))
       if (error instanceof AccountError) {
-        logRaw(this.log, error, runFields(e))
+        const safe = error.masked((t) => hideSecrets(agent.id, t))
+        logRaw(this.log, safe, runFields(e))
         this.o.registraErro?.(
           ws.id,
           {
             tipo: `provedor.${error.codigo}`,
-            mensagem: redact(error.bruto).replace(/\s+/g, ' ').slice(0, 500),
+            mensagem: redact(safe.bruto).replace(/\s+/g, ' ').slice(0, 500),
           },
           `${error.provedor} de ${agent.nome}`,
         )

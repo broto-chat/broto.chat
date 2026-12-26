@@ -24,12 +24,12 @@ export const NEEDS_SETTINGS =
 
 export const memoryTools: Tool[] = [
   {
-    nome: 'memorizar',
-    grupo: 'memoria',
+    nome: 'memorize',
+    grupo: 'memory',
     nivel: 'write',
     descricao:
       'Saves something to remember in future conversations: a preference, a fact about the work or a way of doing things. Use it when the person asks you to remember, or when they correct you in a way that holds forever. One short sentence. ' +
-      'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
+      'A code correction that can always be checked (in a repository with a project contract) goes to add_rule, not to memory.',
     parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
     risco: () => 'low',
     titulo: (_, t) => t('titulo.memoria.guardar'),
@@ -58,8 +58,8 @@ export const memoryTools: Tool[] = [
     },
   },
   {
-    nome: 'buscar_memoria',
-    grupo: 'memoria',
+    nome: 'search_memory',
+    grupo: 'memory',
     nivel: 'read',
     descricao:
       'Searches your memory for memories that are not at the top (the oldest ones). Use it before acting on a subject where you may have a rule saved.',
@@ -84,8 +84,8 @@ export const memoryTools: Tool[] = [
     },
   },
   {
-    nome: 'usar_habilidade',
-    grupo: 'memoria',
+    nome: 'use_skill',
+    grupo: 'memory',
     nivel: 'read',
     descricao: 'Reads the steps of a saved team skill, to follow to the letter.',
     parametros: obj({ nome: str('skill name, without the slash') }, ['nome']),
@@ -100,8 +100,8 @@ export const memoryTools: Tool[] = [
     },
   },
   {
-    nome: 'salvar_habilidade',
-    grupo: 'memoria',
+    nome: 'save_skill',
+    grupo: 'memory',
     nivel: 'write',
     descricao:
       'Saves a way of doing things as a team skill, to repeat later with /name or in a routine. Use it when the person teaches a step by step and asks you to save it.',

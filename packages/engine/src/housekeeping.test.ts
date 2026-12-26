@@ -203,7 +203,7 @@ function scene(op: { julga?: (system: string, text: string) => Promise<string> }
     })
   const seiva = fresh('Seiva')
   db.updateWorkspace(w.id, { ajustes: { principalId: seiva.id } })
-  const teo = fresh('Teo', { acessos: { comandos: 'write' } })
+  const teo = fresh('Teo', { acessos: { commands: 'write' } })
   const events: Parameters<Db['createEvent']>[0][] = []
   const commands: string[] = []
   let clock = Date.now()
@@ -418,7 +418,7 @@ describe('Zeladoria', () => {
 
   test('an agent without a terminal has no copies to check', async () => {
     const x = scene()
-    x.db.updateAgent(x.teo.id, { acessos: { comandos: 'none' } })
+    x.db.updateAgent(x.teo.id, { acessos: { commands: 'none' } })
     await x.z.housekeep(x.w.id)
     expect(x.comandos.filter((c) => c === COPY_SCRIPT)).toEqual([])
   })
@@ -539,7 +539,7 @@ describe('decidir_zeladoria', () => {
         execucaoId: getRun.id,
         agenteId: zeca.id,
         conversaId: null,
-        ferramenta: 'perguntar',
+        ferramenta: 'ask',
         argumentos: { pergunta: question, opcoes: options, outra: false },
         chamadaId: `c${Math.random()}`,
         titulo: question,

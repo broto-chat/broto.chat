@@ -43,11 +43,11 @@ const skill = (name: string) => ({ nome: name, titulo: name, instrucao: 'passos'
 
 test('a member does not change what a managing agent reads or runs through its tools', async () => {
   const note = { texto: 'relatorio em tabela' }
-  await expect(run(memoryTools, 'memorizar', managing, member.id, note)).rejects.toThrow('team settings')
+  await expect(run(memoryTools, 'memorize', managing, member.id, note)).rejects.toThrow('team settings')
   await expect(
-    run(resultTools, 'agendar_retorno', managing, member.id, { em_minutos: 5, motivo: 'ver' }),
+    run(resultTools, 'schedule_return', managing, member.id, { em_minutos: 5, motivo: 'ver' }),
   ).rejects.toThrow('team settings')
-  await run(memoryTools, 'salvar_habilidade', plain, member.id, skill('fechar'))
+  await run(memoryTools, 'save_skill', plain, member.id, skill('fechar'))
   expect(db.skillByName(ws.id, 'fechar')).toBeNull()
   expect(db.skillByName(ws.id, 'fechar', true)?.estado).toBe('proposed')
   expect(db.memories(managing.id)).toEqual([])
@@ -55,11 +55,11 @@ test('a member does not change what a managing agent reads or runs through its t
 })
 
 test('the owner keeps teaching the managing agent', async () => {
-  await run(memoryTools, 'memorizar', managing, owner.id, { texto: 'nota' })
-  await run(memoryTools, 'salvar_habilidade', managing, owner.id, skill('abrir'))
+  await run(memoryTools, 'memorize', managing, owner.id, { texto: 'nota' })
+  await run(memoryTools, 'save_skill', managing, owner.id, skill('abrir'))
   expect(db.memories(managing.id)).toHaveLength(1)
   expect(db.skillByName(ws.id, 'abrir')).not.toBeNull()
-  await expect(run(memoryTools, 'salvar_habilidade', plain, member.id, skill('abrir'))).rejects.toThrow(
+  await expect(run(memoryTools, 'save_skill', plain, member.id, skill('abrir'))).rejects.toThrow(
     'team settings',
   )
 })
@@ -77,8 +77,8 @@ test('a routine for a managing agent proposed in conversation needs the team set
 })
 
 test('a return asked by a member runs in their name', async () => {
-  await run(resultTools, 'agendar_retorno', plain, member.id, { em_minutos: 5, motivo: 'do membro' })
-  await run(resultTools, 'agendar_retorno', plain, owner.id, { em_minutos: 5, motivo: 'do dono' })
+  await run(resultTools, 'schedule_return', plain, member.id, { em_minutos: 5, motivo: 'do membro' })
+  await run(resultTools, 'schedule_return', plain, owner.id, { em_minutos: 5, motivo: 'do dono' })
   const limit = (name: string) => db.routines(ws.id).find((r) => r.nome.endsWith(name))?.limitedTo
   expect(limit('do membro')).toBe(member.id)
   expect(limit('do dono')).toBeUndefined()

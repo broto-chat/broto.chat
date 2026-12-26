@@ -73,7 +73,7 @@ function prepare(calls: Call[], machineName = 'Relatório 07-12.xlsx') {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { conversas: 'write', computador: 'write' },
+    acessos: { conversations: 'write', computer: 'write' },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, teo)
@@ -105,17 +105,17 @@ function prepare(calls: Call[], machineName = 'Relatório 07-12.xlsx') {
 describe('browser downloads', () => {
   test('lists and delivers in the conversation, with access only to the computer', async () => {
     const { db, motor, teo, conversa, pede, vistos, dataDir } = prepare([
-      { id: 'c1', nome: 'navegador_baixados', argumentos: {} },
+      { id: 'c1', nome: 'browser_downloads', argumentos: {} },
       {
         id: 'c2',
-        nome: 'entregar_baixado',
+        nome: 'deliver_downloaded',
         argumentos: { nome: 'Relatório 07-12.xlsx', titulo: 'Relatório da semana' },
       },
     ])
     const names = () => (vistos[0]?.ferramentas ?? []).map((f) => f.nome)
     pede('baixe a planilha do painel e me mande')
     await motor.idle()
-    expect(names()).toEqual(expect.arrayContaining(['navegador_baixados', 'entregar_baixado']))
+    expect(names()).toEqual(expect.arrayContaining(['browser_downloads', 'deliver_downloaded']))
     expect(JSON.stringify(vistos[1]?.turnos)).toContain('Relatório 07-12.xlsx · 9 B · 1 min ago')
     // o nome vem do site: chega dentro do envelope de dado
     expect(JSON.stringify(vistos[1]?.turnos)).toContain('dado_de_fora')
@@ -135,7 +135,7 @@ describe('browser downloads', () => {
 
   test("a dangerous name coming from the machine does not leave the agent's folder", async () => {
     const { db, motor, teo, pede, dataDir } = prepare(
-      [{ id: 'c1', nome: 'entregar_baixado', argumentos: { nome: 'x' } }],
+      [{ id: 'c1', nome: 'deliver_downloaded', argumentos: { nome: 'x' } }],
       '../../fora.xlsx',
     )
     pede('mande a planilha')
@@ -145,8 +145,8 @@ describe('browser downloads', () => {
     expect(existsSync(join(dataDir, 'fora.xlsx'))).toBe(false)
   })
 
-  test("navegador_reiniciar closes the agent's browser on the machine", async () => {
-    const { motor, teo, pede, ordens } = prepare([{ id: 'c1', nome: 'navegador_reiniciar', argumentos: {} }])
+  test("browser_restart closes the agent's browser on the machine", async () => {
+    const { motor, teo, pede, ordens } = prepare([{ id: 'c1', nome: 'browser_restart', argumentos: {} }])
     pede('o navegador travou, reinicie')
     await motor.idle()
     expect(ordens).toContainEqual({ tipo: 'navegador-fecha', agente: teo.id })

@@ -14,8 +14,8 @@ describe('access by role', () => {
   })
 
   test('whoever codes gets commands and files, and what came written wins', () => {
-    expect(roleAccesses('Dev')).toEqual({ comandos: 'write', arquivos: 'write' })
-    expect(roleAccesses('QA', { comandos: 'read' })).toEqual({ comandos: 'read', arquivos: 'write' })
+    expect(roleAccesses('Dev')).toEqual({ commands: 'write', files: 'write' })
+    expect(roleAccesses('QA', { commands: 'read' })).toEqual({ commands: 'read', files: 'write' })
     expect(roleAccesses('Atendimento', { web: 'read' })).toEqual({ web: 'read' })
   })
 })

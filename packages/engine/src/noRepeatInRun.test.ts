@@ -43,7 +43,7 @@ async function run(calls: Call[]) {
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { conversas: 'write', tarefas: 'write', gestao: 'write' },
+      acessos: { conversations: 'write', tasks: 'write', gestao: 'write' },
       responsavelId: person.id,
     })
   const teo = fresh('Teo')
@@ -73,8 +73,8 @@ const call = (id: string, name: string, args: Record<string, unknown>): Call => 
 describe('the same write twice in one run', () => {
   test('creates one task and answers the second call with its number', async () => {
     const { db, ws, seen } = await run([
-      call('1', 'criar_tarefa', { titulo: 'Revisar o PR', agente: 'Bia' }),
-      call('2', 'criar_tarefa', { titulo: 'revisar  o PR ', agente: 'Bia' }),
+      call('1', 'create_task', { titulo: 'Revisar o PR', agente: 'Bia' }),
+      call('2', 'create_task', { titulo: 'revisar  o PR ', agente: 'Bia' }),
     ])
     const tasks = db.tasks(ws.id)
     expect(tasks).toHaveLength(1)
@@ -83,9 +83,9 @@ describe('the same write twice in one run', () => {
 
   test('another owner or title is another task', async () => {
     const { db, ws } = await run([
-      call('1', 'criar_tarefa', { titulo: 'Revisar o PR', agente: 'Bia' }),
-      call('2', 'criar_tarefa', { titulo: 'Revisar o PR' }),
-      call('3', 'criar_tarefa', { titulo: 'Testar o PR', agente: 'Bia' }),
+      call('1', 'create_task', { titulo: 'Revisar o PR', agente: 'Bia' }),
+      call('2', 'create_task', { titulo: 'Revisar o PR' }),
+      call('3', 'create_task', { titulo: 'Testar o PR', agente: 'Bia' }),
     ])
     expect(db.tasks(ws.id)).toHaveLength(3)
   })
@@ -105,27 +105,24 @@ describe('the same write twice in one run', () => {
   test('a task with other details under the same title is another task', async () => {
     const task = { titulo: 'Revisar', agente: 'Bia', descricao: 'PR 1' }
     const { db, ws } = await run([
-      call('1', 'criar_tarefa', task),
-      call('2', 'criar_tarefa', { ...task, descricao: 'PR 2' }),
-      call('3', 'criar_tarefa', task),
+      call('1', 'create_task', task),
+      call('2', 'create_task', { ...task, descricao: 'PR 2' }),
+      call('3', 'create_task', task),
     ])
     expect(db.tasks(ws.id)).toHaveLength(2)
   })
 
   test('a message that differs only in letter case is another message', async () => {
     const { db, channel } = await run([
-      call('1', 'falar', { para: '#produto', texto: 'use a chave ab' }),
-      call('2', 'falar', { para: '#produto', texto: 'use a chave AB' }),
+      call('1', 'say', { para: '#produto', texto: 'use a chave ab' }),
+      call('2', 'say', { para: '#produto', texto: 'use a chave AB' }),
     ])
     expect(db.messages(channel.id, { limite: 10 })).toHaveLength(2)
   })
 
   test('sends one message and wakes the tagged agent once', async () => {
     const message = { para: '#produto', texto: '@Bia pode revisar?' }
-    const { db, ws, bia, channel, seen } = await run([
-      call('1', 'falar', message),
-      call('2', 'falar', message),
-    ])
+    const { db, ws, bia, channel, seen } = await run([call('1', 'say', message), call('2', 'say', message)])
     expect(db.messages(channel.id, { limite: 10 }).filter((m) => m.texto === message.texto)).toHaveLength(1)
     expect(db.runs(ws.id).filter((r) => r.agenteId === bia.id)).toHaveLength(1)
     expect(seen).toContain('already sent')

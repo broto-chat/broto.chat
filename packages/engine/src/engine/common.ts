@@ -79,8 +79,8 @@ export const decideIn = (language: WorkspaceLanguage, ...args: Parameters<typeof
 function summaryText(c: Call, language?: WorkspaceLanguage) {
   const a = c.argumentos
   const { t } = coreTranslator(language)
-  if (c.nome === 'rodar_comando') return t('resumo.comando', { comando: String(a.comando ?? '') })
-  if (c.nome === 'chamar_api')
+  if (c.nome === 'run_command') return t('resumo.comando', { comando: String(a.comando ?? '') })
+  if (c.nome === 'call_api')
     return `${String(a.metodo ?? 'POST')} ${String(a.url ?? '')}${a.corpo ? ` · ${t('resumo.corpo')}: ${summaryValue(a.corpo, language)}` : ''}`
   return Object.entries(a)
     .map(([k, v]) =>

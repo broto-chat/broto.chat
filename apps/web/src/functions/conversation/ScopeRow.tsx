@@ -20,15 +20,15 @@ import {
 } from './scopeChips'
 
 const ICONS: Record<string, string> = {
-  arquivos: 'pasta',
-  comandos: 'terminal',
+  files: 'pasta',
+  commands: 'terminal',
   web: 'globo',
-  tarefas: 'tarefas',
-  memoria: 'memoria',
-  computador: 'computador',
+  tasks: 'tarefas',
+  memory: 'memoria',
+  computer: 'computador',
   cofre: 'chave',
   wiki: 'wiki',
-  conversas: 'conversa',
+  conversations: 'conversa',
   gestao: 'ajustes',
 }
 

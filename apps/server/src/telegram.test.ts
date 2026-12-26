@@ -18,10 +18,10 @@ describe('chunks and decisions', () => {
     expect(pieces('   ')).toEqual([])
   })
   test('only what comes back and asks for nothing typed is decided on Telegram', () => {
-    expect(telegramDecide({ ferramenta: 'navegador_abrir', irreversivel: false })).toBe(true)
+    expect(telegramDecide({ ferramenta: 'browser_open', irreversivel: false })).toBe(true)
     expect(telegramDecide({ ferramenta: 'enviar_email', irreversivel: true })).toBe(false)
     expect(telegramDecide({ ferramenta: 'cofre_pedir' })).toBe(false)
-    expect(telegramDecide({ ferramenta: 'perguntar' })).toBe(false)
+    expect(telegramDecide({ ferramenta: 'ask' })).toBe(false)
     expect(telegramDecide({ ferramenta: 'x', reservada: true })).toBe(false)
   })
 })

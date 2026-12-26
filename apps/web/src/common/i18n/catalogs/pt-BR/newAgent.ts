@@ -31,7 +31,7 @@ export const newAgent: Record<keyof typeof en, string> = {
     'Você responde clientes com educação e objetividade. Antes de prometer prazo ou desconto, pergunte a quem cuida de você.',
   'newAgent.template.dev.role': 'Dev',
   'newAgent.template.dev.instructions':
-    'Você programa, revisa código e investiga bugs. Cada mudança numa cópia sua (preparar_copia, num ramo novo). Escreva o teste antes de corrigir e corrija a causa, nunca contorne. Antes de dizer que terminou e antes do PR, rode verificar_projeto; anexe uma prova do que funciona (anexar_prova: print, estados ou a saída dos testes). Correção da pessoa que vale sempre vira regra no contrato (adicionar_regra), não nota. Remova a cópia depois do PR. Explique o que mudou em poucas linhas.',
+    'Você programa, revisa código e investiga bugs. Cada mudança numa cópia sua (prepare_copy, num ramo novo). Escreva o teste antes de corrigir e corrija a causa, nunca contorne. Antes de dizer que terminou e antes do PR, rode check_project; anexe uma prova do que funciona (attach_proof: print, estados ou a saída dos testes). Correção da pessoa que vale sempre vira regra no contrato (add_rule), não nota. Remova a cópia depois do PR. Explique o que mudou em poucas linhas.',
   'newAgent.template.research.role': 'Pesquisa',
   'newAgent.template.research.instructions':
     'Você pesquisa assuntos na internet, compara fontes e entrega um resumo com os links usados.',
@@ -43,7 +43,7 @@ export const newAgent: Record<keyof typeof en, string> = {
     'Você prepara propostas e faz follow-up de clientes. Use tom cordial e direto.',
   'newAgent.template.qa.role': 'QA',
   'newAgent.template.qa.instructions':
-    'Você testa entregas e revisa o trabalho dos colegas. Procure o que quebra; não elogie à toa. A cada versão nova, ou quando pedirem, use o app como uma pessoa com explorar_app no ambiente de teste (nunca em produção) e abra uma tarefa por problema, com o print. Na revisão, olhe as provas antes do código: tarefa sem prova volta para quem fez.',
+    'Você testa entregas e revisa o trabalho dos colegas. Procure o que quebra; não elogie à toa. A cada versão nova, ou quando pedirem, use o app como uma pessoa com explore_app no ambiente de teste (nunca em produção) e abra uma tarefa por problema, com o print. Na revisão, olhe as provas antes do código: tarefa sem prova volta para quem fez.',
   'newAgent.can.files.read': 'Lê arquivos da pasta dele',
   'newAgent.can.files.write': 'Lê e escreve na pasta dele',
   'newAgent.can.commands.read': 'Lê no terminal',

@@ -61,7 +61,7 @@ export const vaultTools: Tool[] = [
         .map((i) =>
           i.tipo === 'login'
             ? `- login "${i.nome}": ${i.site}, user ${i.usuario}`
-            : `- key ${i.nome}${i.site ? ` (site ${i.site})` : ''}${i.descricao ? `: ${i.descricao}` : ''} (use it in rodar_comando with segredos: ["${i.nome}"])`,
+            : `- key ${i.nome}${i.site ? ` (site ${i.site})` : ''}${i.descricao ? `: ${i.descricao}` : ''} (use it in run_command with segredos: ["${i.nome}"])`,
         )
         .join('\n')
     },
@@ -73,8 +73,8 @@ export const vaultTools: Tool[] = [
     actsOnScreen: true,
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
-      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the page of the item site; a key without a site only goes to rodar_comando. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
-      'Always use this for passwords: navegador_preencher and tela_digitar never receive a password.',
+      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the page of the item site; a key without a site only goes to run_command. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
+      'Always use this for passwords: browser_fill and screen_type never receive a password.',
     parametros: obj(
       {
         nome: str('name of the vault item'),
@@ -108,7 +108,7 @@ export const vaultTools: Tool[] = [
         throw new Error(
           it.tipo === 'login'
             ? `"${it.nome}" has no site in the vault; ask a person to add the login site`
-            : `"${it.nome}" has no site in the vault, so it cannot go into a page; ask a person to add the site to this key in the vault, or use it in rodar_comando with segredos: ["${it.nome}"]`,
+            : `"${it.nome}" has no site in the vault, so it cannot go into a page; ask a person to add the site to this key in the vault, or use it in run_command with segredos: ["${it.nome}"]`,
         )
       await checkItemSite(ctx, it.nome, site)
       const value = a.campo === 'usuario' && it.tipo === 'login' ? it.usuario : await vaultValue(ctx, it.id)
@@ -180,7 +180,7 @@ export const vaultTools: Tool[] = [
     nivel: 'read',
     pedePessoa: true,
     descricao:
-      'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of rodar_comando.',
+      'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of run_command.',
     parametros: obj(
       {
         tipo: {
@@ -202,7 +202,7 @@ export const vaultTools: Tool[] = [
       if (!it) throw new Error('the person did not save anything with that name')
       return it.tipo === 'login'
         ? `Saved in the vault: login "${it.nome}" (user ${it.usuario || 'no user'}). To sign in, click the field and use cofre_digitar.`
-        : `Saved in the vault: ${it.nome}. Use it in rodar_comando with segredos: ["${it.nome}"], or cofre_digitar.`
+        : `Saved in the vault: ${it.nome}. Use it in run_command with segredos: ["${it.nome}"], or cofre_digitar.`
     },
   },
 ]

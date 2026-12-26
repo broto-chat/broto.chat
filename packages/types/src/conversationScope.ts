@@ -81,7 +81,7 @@ export function conversationScope(
       })
       continue
     }
-    if (g.id === 'computador' && withoutMachine && ofAgent !== 'none') {
+    if (g.id === 'computer' && withoutMachine && ofAgent !== 'none') {
       notCan.push({ grupo: g.id, nome: g.nome, acesso: 'none', doAgente: ofAgent, motivo: 'sem-maquina' })
       continue
     }

@@ -277,8 +277,8 @@ ${JS_FIND}
       if (visivel(el)) guarda(String(el.value || ''))
     for (const el of raiz.querySelectorAll('*')) {
       if (el.shadowRoot) {
-        for (const filho of el.shadowRoot.children)
-          if (filho.localName !== 'style' && filho.localName !== 'script')
+        for (const filho of el.shadowRoot.childNodes)
+          if (filho.nodeType === 3 || (filho.nodeType === 1 && filho.localName !== 'style' && filho.localName !== 'script'))
             guarda(String(filho.innerText ?? filho.textContent ?? ''))
         percorre(el.shadowRoot)
       }

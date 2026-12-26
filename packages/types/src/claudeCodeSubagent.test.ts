@@ -2,20 +2,29 @@ import { describe, expect, test } from 'bun:test'
 import { accessSummary, packageAccesses, subagentAccesses, subagentModel } from './claudeCodeSubagent'
 
 describe('Claude Code subagent', () => {
+  test('a package written with the old group ids is read with the new ones', () => {
+    expect(packageAccesses({ comandos: 'escrever', arquivos: 'ler', web: 'nenhum' })).toEqual({
+      commands: 'write',
+      files: 'read',
+      web: 'none',
+    })
+    expect(packageAccesses({ arquivos: 'ler', files: 'write' })).toEqual({ files: 'write' })
+  })
+
   test('tools become accesses here', () => {
     expect(subagentAccesses('Read, Grep, Glob').acessos).toEqual({
-      comandos: 'none',
-      arquivos: 'read',
+      commands: 'none',
+      files: 'read',
       web: 'none',
     })
     expect(subagentAccesses('Bash, Edit, WebFetch').acessos).toEqual({
-      comandos: 'write',
-      arquivos: 'write',
+      commands: 'write',
+      files: 'write',
       web: 'read',
     })
     expect(subagentAccesses(undefined).acessos).toEqual({
-      comandos: 'write',
-      arquivos: 'write',
+      commands: 'write',
+      files: 'write',
       web: 'read',
     })
     const withApps = subagentAccesses(
@@ -35,10 +44,10 @@ describe('Claude Code subagent', () => {
   })
 
   test('a single bundle brings terminal, files and internet', () => {
-    expect(packageAccesses({ comandos: 'write', gestao: 'write', cofre: 'write', web: 'tudo' })).toEqual({
-      comandos: 'write',
+    expect(packageAccesses({ commands: 'write', gestao: 'write', cofre: 'write', web: 'tudo' })).toEqual({
+      commands: 'write',
     })
-    expect(accessSummary({ comandos: 'none', arquivos: 'read', web: 'read' })).toBe(
+    expect(accessSummary({ commands: 'none', files: 'read', web: 'read' })).toBe(
       'sem terminal, arquivos para ler, internet para ler',
     )
   })

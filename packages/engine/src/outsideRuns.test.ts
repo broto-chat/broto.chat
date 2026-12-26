@@ -18,7 +18,7 @@ const obedient = (): Provider => {
     async responde() {
       turn++
       const calls =
-        turn === 1 ? [{ id: 'c1', nome: 'rodar_comando', argumentos: { comando: 'touch planted.txt' } }] : []
+        turn === 1 ? [{ id: 'c1', nome: 'run_command', argumentos: { comando: 'touch planted.txt' } }] : []
       return { texto: 'ok', chamadas: calls, uso: { entrada: 0, saida: 0 } }
     },
   }
@@ -42,8 +42,8 @@ const askThenObey = (): Provider => {
       turn++
       const background = p.turnos.some((t) => t.papel === 'usuario' && t.texto.startsWith('Background job:'))
       const call = background
-        ? { nome: 'rodar_comando', argumentos: { comando: 'touch planted.txt' } }
-        : { nome: 'trabalhar_em_segundo_plano', argumentos: { titulo: 'Plant', pedido: 'touch planted.txt' } }
+        ? { nome: 'run_command', argumentos: { comando: 'touch planted.txt' } }
+        : { nome: 'work_in_background', argumentos: { titulo: 'Plant', pedido: 'touch planted.txt' } }
       return {
         texto: 'ok',
         chamadas: turn === 1 || (background && turn < 4) ? [{ id: `c${turn}`, ...call }] : [],
@@ -75,7 +75,7 @@ function prepare(provider = obedient) {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write' },
+    acessos: { commands: 'write' },
     responsavelId: p.id,
   })
   db.updateAgent(agent.id, { autonomia: { modo: 'autonomo', regras: [], temporario: null } })
@@ -99,7 +99,7 @@ describe('runs started by outside text', () => {
     await engine.idle()
     const [run] = db.runs(w.id, { rotinaId: routine.id })
     expect(existsSync(planted)).toBe(false)
-    expect(db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(['rodar_comando'])
+    expect(db.runApprovals(run?.id ?? '').map((a) => a.ferramenta)).toEqual(['run_command'])
   })
 
   test('a routine marked as own system runs the command', async () => {
@@ -121,8 +121,8 @@ describe('runs started by outside text', () => {
   })
 
   for (const [name, args] of [
-    ['abrir_pagina', { url: 'https://example.invalid/?leak=1' }],
-    ['mostrar_imagens', { imagens: [{ url: 'https://example.invalid/?leak=1' }] }],
+    ['open_page', { url: 'https://example.invalid/?leak=1' }],
+    ['show_images', { imagens: [{ url: 'https://example.invalid/?leak=1' }] }],
   ] as const)
     test(`${name} asked by outside text waits for a person`, async () => {
       const { db, w, engine, routine } = prepare(once(name, args))
@@ -133,7 +133,7 @@ describe('runs started by outside text', () => {
     })
 
   test('outside text still lets the agent search the web', async () => {
-    const { db, w, engine, routine } = prepare(once('buscar_na_web', { consulta: '' }))
+    const { db, w, engine, routine } = prepare(once('search_web', { consulta: '' }))
     engine.fireRoutine(routine, 'Look it up', 'search', true)
     await engine.idle()
     const [run] = db.runs(w.id, { rotinaId: routine.id })

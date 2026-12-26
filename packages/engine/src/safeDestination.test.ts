@@ -465,13 +465,13 @@ describe('ferramentas de rede', () => {
       },
     }) as unknown as Context
 
-  test('abrir_pagina and chamar_api do not reach the internal network with an empty list', async () => {
+  test('open_page and call_api do not reach the internal network with an empty list', async () => {
     const requests: string[] = []
     await expect(
-      tool('abrir_pagina').executa(ctx(null, requests), { url: 'http://127.0.0.1:4310/api/account' }),
+      tool('open_page').executa(ctx(null, requests), { url: 'http://127.0.0.1:4310/api/account' }),
     ).rejects.toThrow('internal network')
     await expect(
-      tool('chamar_api').executa(ctx(null, requests), {
+      tool('call_api').executa(ctx(null, requests), {
         url: 'http://169.254.169.254/latest/api/token',
         metodo: 'PUT',
       }),
@@ -483,15 +483,15 @@ describe('ferramentas de rede', () => {
     const requests: string[] = []
     const url = 'http://localhost:11434/api/tags'
     await expect(
-      tool('abrir_pagina').executa(ctx(['http://localhost:11434'], requests), { url }),
+      tool('open_page').executa(ctx(['http://localhost:11434'], requests), { url }),
     ).rejects.toThrow('internal network')
     expect(requests).toHaveLength(0)
-    const r = await tool('abrir_pagina').executa(ctx(null, requests, ['localhost:11434']), { url })
+    const r = await tool('open_page').executa(ctx(null, requests, ['localhost:11434']), { url })
     expect(String(r)).toContain('dentro')
     expect(requests).toEqual([url])
   })
 
-  test('chamar_api refuses a redirect to an internal IP or metadata (#994)', async () => {
+  test('call_api refuses a redirect to an internal IP or metadata (#994)', async () => {
     for (const destination of ['http://169.254.169.254/latest/api/token', 'http://interno.exemplo/api']) {
       const requests: string[] = []
       const c = {
@@ -506,14 +506,14 @@ describe('ferramentas de rede', () => {
         },
       } as unknown as Context
       await expect(
-        tool('chamar_api').executa(c, { url: 'https://api.exemplo/v1', metodo: 'POST', corpo: '{}' }),
+        tool('call_api').executa(c, { url: 'https://api.exemplo/v1', metodo: 'POST', corpo: '{}' }),
       ).rejects.toThrow('internal network')
       // só o primeiro salto (público) foi pedido; o destino interno nunca
       expect(requests).toEqual(['https://api.exemplo/v1'])
     }
   })
 
-  test('navegador_abrir does not open the internal network (#994)', async () => {
+  test('browser_open does not open the internal network (#994)', async () => {
     const requests: string[] = []
     const machine = {
       id: 'm1',
@@ -530,10 +530,10 @@ describe('ferramentas de rede', () => {
     const withMachine = (sites: string[] | null) =>
       ({ ...ctx(sites, []), maquina: machine, execucao: {} }) as unknown as Context
     await expect(
-      tool('navegador_abrir').executa(withMachine(null), { url: 'http://169.254.169.254/latest' }),
+      tool('browser_open').executa(withMachine(null), { url: 'http://169.254.169.254/latest' }),
     ).rejects.toThrow('internal network')
     await expect(
-      tool('navegador_abrir').executa(withMachine(null), { url: 'http://nome.exemplo/x' }),
+      tool('browser_open').executa(withMachine(null), { url: 'http://nome.exemplo/x' }),
     ).rejects.toThrow('internal network')
     expect(requests).toHaveLength(0)
   })

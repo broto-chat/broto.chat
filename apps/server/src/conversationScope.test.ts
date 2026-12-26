@@ -59,13 +59,13 @@ describe('visible scope of the Conversation (#294)', () => {
     const e = await scope()
     expect(e.restrito).toBe(false)
     expect(web(e).acesso).toBe('read')
-    const commands = e.naoPode.find((x: { grupo: string }) => x.grupo === 'comandos')
+    const commands = e.naoPode.find((x: { grupo: string }) => x.grupo === 'commands')
     expect(commands.motivo).toBe('desligado-no-agente')
   })
 
   test('shows the same access the run has: no machine, no screen', async () => {
     const e = await scope()
-    const screen = e.naoPode.find((x: { grupo: string }) => x.grupo === 'computador')
+    const screen = e.naoPode.find((x: { grupo: string }) => x.grupo === 'computer')
     expect(screen?.acesso).toBe('none')
     expect(screen?.motivo).toBe('sem-maquina')
   })
@@ -74,7 +74,7 @@ describe('visible scope of the Conversation (#294)', () => {
     db.updateWorkspace(ws, { ajustes: { maquinaPadraoId: 'mq-team' } })
     const e = await scope()
     db.updateWorkspace(ws, { ajustes: { maquinaPadraoId: null } })
-    expect(e.pode.map((x: { grupo: string }) => x.grupo)).toContain('computador')
+    expect(e.pode.map((x: { grupo: string }) => x.grupo)).toContain('computer')
   })
 
   test('narrows only in this conversation, leaves a trail and does not widen', async () => {

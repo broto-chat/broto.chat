@@ -19,13 +19,13 @@ test('offers only the current level and the ones below', () => {
 test('what was removed in the conversation is never hidden behind the counter', () => {
   const { shown, hidden } = chipsOf(
     [
-      item('comandos', 'desligado-no-agente'),
+      item('commands', 'desligado-no-agente'),
       item('gestao', 'desligado-no-agente'),
       item('cofre', 'tirado-na-conversa'),
     ],
     2,
   )
-  expect(shown.map((x) => x.grupo)).toEqual(['cofre', 'comandos'])
+  expect(shown.map((x) => x.grupo)).toEqual(['cofre', 'commands'])
   expect(hidden).toBe(1)
 })
 
@@ -45,6 +45,6 @@ test('an agent with a connected app is never said to touch nothing', () => {
 
 test('each cannot has a reason written out', () => {
   for (const reason of ['desligado-no-agente', 'sem-maquina', 'tirado-na-conversa'] as const)
-    expect(reasonText(item('computador', reason))).toBeTruthy()
-  expect(changesOnAgent(item('computador', 'sem-maquina'))).toBe(true)
+    expect(reasonText(item('computer', reason))).toBeTruthy()
+  expect(changesOnAgent(item('computer', 'sem-maquina'))).toBe(true)
 })

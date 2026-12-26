@@ -1,5 +1,5 @@
 import type { ChangeTarget, ManagementItem } from './management'
-import { englishGroup, englishGroupKeys, englishRules, englishTool, englishToolList } from './renamedTools'
+import { englishGroup, englishRules, englishTool, englishToolList } from './renamedTools'
 import type { Access } from './tools'
 export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
@@ -189,16 +189,19 @@ export const AGENT_VOCABULARY = {
 export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: string): string =>
   (AGENT_VOCABULARY[field] as Record<string, string>)[value] ?? value
 
+const ACCESS_ORDER: Access[] = ['none', 'read', 'write']
+
 export const englishAccesses = (accesses: unknown): Record<string, Access> => {
   if (!accesses || typeof accesses !== 'object' || Array.isArray(accesses)) return {}
-  return englishGroupKeys(
-    Object.fromEntries(
-      Object.entries(accesses).map(([group, level]) => [
-        group,
-        englishValue('agents.access', level) as Access,
-      ]),
-    ),
-  )
+  const out = new Map<string, Access>()
+  for (const [key, stored] of Object.entries(accesses)) {
+    const group = englishGroup(key)
+    const level = englishValue('agents.access', stored) as Access
+    const other = out.get(group)
+    if (other === undefined || ACCESS_ORDER.indexOf(level) < ACCESS_ORDER.indexOf(other))
+      out.set(group, level)
+  }
+  return Object.fromEntries(out)
 }
 
 export const englishRole = (id: string) => englishText('members.role', id)

@@ -4,7 +4,7 @@ import { coreTranslator } from './catalogs/core'
 import { GROUPS } from './tools/index'
 
 /** Titles that are only what the model or the person wrote: there is nothing to translate. */
-const OWN_WORDS = new Set(['chamar_agente', 'consultar_colega', 'chamar_api'])
+const OWN_WORDS = new Set(['call_agent', 'consultar_colega', 'call_api'])
 
 const title = (name: string, language: WorkspaceLanguage) => {
   const tool = GROUPS.flat().find((f) => f.nome === name)
@@ -23,7 +23,7 @@ describe('action titles follow the language of the person', () => {
   })
 
   test('the examples of the report', () => {
-    expect(title('listar_arquivos', 'pt-BR')).toBe('Listar a pasta')
-    expect(title('listar_arquivos', 'en')).toBe('List the folder')
+    expect(title('list_files', 'pt-BR')).toBe('Listar a pasta')
+    expect(title('list_files', 'en')).toBe('List the folder')
   })
 })

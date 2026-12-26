@@ -1,3 +1,4 @@
+import { englishGroupKeys } from './renamedTools'
 import type { Access } from './tools'
 
 const PROGRAM_OR_TEST =
@@ -8,7 +9,8 @@ export function programOrTest(fn: string) {
   return PROGRAM_OR_TEST.test(role.normalize('NFD').replace(/[̀-ͯ]/g, ''))
 }
 
-export function roleAccesses(fn: string, requests: Record<string, Access> = {}): Record<string, Access> {
+export function roleAccesses(fn: string, asked: Record<string, Access> = {}): Record<string, Access> {
+  const requests = englishGroupKeys(asked)
   if (!programOrTest(fn)) return requests
-  return { comandos: 'write', arquivos: 'write', ...requests }
+  return { commands: 'write', files: 'write', ...requests }
 }

@@ -63,7 +63,7 @@ function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'w
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { comandos: 'write', tarefas: 'write', memoria: 'write', ...accesses },
+    acessos: { commands: 'write', tasks: 'write', memory: 'write', ...accesses },
     responsavelId: p.id,
   })
   const conversation = engine.direct(w.id, p.id, agent)
@@ -101,7 +101,7 @@ function scene(provider: Provider, accesses: Record<string, 'none' | 'read' | 'w
 describe('a task waiting on someone does not loop back on its own', () => {
   test('the agent said it will come back later: a single session, task in progress and the return scheduled', async () => {
     const provider = script([
-      call('planejar', { itens: ['ler a api', 'abrir os PRs'] }),
+      call('plan', { itens: ['ler a api', 'abrir os PRs'] }),
       speech('Estou esperando o Enrick liberar o GitHub. Volto a olhar daqui a uma hora.'),
     ])
     const { db, w, motor, tarefa, naTarefa } = scene(provider)
@@ -139,7 +139,7 @@ describe('a task waiting on someone does not loop back on its own', () => {
   })
 
   test('came back on its own and did not advance: stops after one round, without landing in an empty review', async () => {
-    const provider = script([call('planejar', { itens: ['a', 'b'] }), speech('Sigo travado no mesmo ponto.')])
+    const provider = script([call('plan', { itens: ['a', 'b'] }), speech('Sigo travado no mesmo ponto.')])
     const { db, w, motor, tarefa, naTarefa } = scene(provider)
     const t = tarefa()
     naTarefa(t.id)
@@ -153,10 +153,10 @@ describe('a task waiting on someone does not loop back on its own', () => {
 
   test('whoever advances keeps coming back on their own until done', async () => {
     const provider = script([
-      call('planejar', { itens: ['a', 'b'] }),
-      call('marcar_item', { numero: 1, verificacao: 'rodei o teste e passou 3 de 3' }),
+      call('plan', { itens: ['a', 'b'] }),
+      call('check_item', { numero: 1, verificacao: 'rodei o teste e passou 3 de 3' }),
       speech('item 1 pronto'),
-      call('marcar_item', { numero: 2, verificacao: 'abri a tela e conferi o aviso' }),
+      call('check_item', { numero: 2, verificacao: 'abri a tela e conferi o aviso' }),
       speech('tudo pronto'),
     ])
     const { db, motor, tarefa, naTarefa } = scene(provider)
@@ -171,8 +171,8 @@ describe('a task waiting on someone does not loop back on its own', () => {
 describe('plan and proof by task number', () => {
   test('outside the task run, the proof goes to the task the agent said', async () => {
     const provider = script([
-      call('anexar_prova', { tarefa: 1, titulo: 'os testes passaram', saida: '810 passaram' }),
-      call('registrar_progresso', { tarefa: 1, texto: 'PRs abertos, falta a QA' }),
+      call('attach_proof', { tarefa: 1, titulo: 'os testes passaram', saida: '810 passaram' }),
+      call('log_progress', { tarefa: 1, texto: 'PRs abertos, falta a QA' }),
       speech('prova guardada'),
     ])
     const { db, w, motor, agente, conversa, tarefa } = scene(provider)
@@ -192,7 +192,7 @@ describe('plan and proof by task number', () => {
   })
 
   test('without a number and outside the task, the error says how to send it', async () => {
-    const provider = script([call('anexar_prova', { titulo: 'x', saida: 'y' }), speech('fim')])
+    const provider = script([call('attach_proof', { titulo: 'x', saida: 'y' }), speech('fim')])
     const { db, w, motor, agente, conversa } = scene(provider)
     motor.enqueue(
       db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'prova' }),
@@ -230,11 +230,11 @@ describe('a request to a person does not expire', () => {
     }
     const screen = db.createApproval({
       ...base,
-      ferramenta: 'pedir_ajuda_na_tela',
+      ferramenta: 'ask_help_on_screen',
       chamadaId: 'c1',
       titulo: 'tela',
     })
-    const cmd = db.createApproval({ ...base, ferramenta: 'rodar_comando', chamadaId: 'c2', titulo: 'cmd' })
+    const cmd = db.createApproval({ ...base, ferramenta: 'run_command', chamadaId: 'c2', titulo: 'cmd' })
     motor.verifyDeadlines(Date.now() + 60 * 60_000)
     expect(db.approval(screen.id)?.estado).toBe('pending')
     expect(db.approval(cmd.id)?.estado).toBe('expired')
@@ -380,7 +380,7 @@ describe('the agent knows what it has and what is missing', () => {
     'without commands, names the menus of the %s screen and who grants the access',
     async (language, menu, level, problems) => {
       const provider = script([speech('ok')])
-      const { db, w, motor, agente, conversa } = scene(provider, { comandos: 'none' })
+      const { db, w, motor, agente, conversa } = scene(provider, { commands: 'none' })
       db.updatePerson(agente.responsavelId as string, { idioma: language })
       motor.enqueue(
         db.createRun({ workspaceId: w.id, agenteId: agente.id, conversaId: conversa.id, pedido: 'oi' }),
@@ -486,24 +486,24 @@ describe('team created through the conversation', () => {
     create('Nina', 'Dev full stack: implementa as tarefas')
     create('Lia', 'QA: testa e aprova')
     create('Max', 'PM: refina e distribui entre os devs')
-    create('Tutu', 'Dev', { comandos: 'none' })
-    expect(db.agentByName(w.id, 'Nina')?.acessos.comandos).toBe('write')
-    expect(db.agentByName(w.id, 'Lia')?.acessos.comandos).toBe('write')
-    expect(db.agentByName(w.id, 'Max')?.acessos.comandos).toBe('none')
-    expect(db.agentByName(w.id, 'Tutu')?.acessos.comandos).toBe('none')
+    create('Tutu', 'Dev', { commands: 'none' })
+    expect(db.agentByName(w.id, 'Nina')?.acessos.commands).toBe('write')
+    expect(db.agentByName(w.id, 'Lia')?.acessos.commands).toBe('write')
+    expect(db.agentByName(w.id, 'Max')?.acessos.commands).toBe('none')
+    expect(db.agentByName(w.id, 'Tutu')?.acessos.commands).toBe('none')
   })
 
   test('changing access returns what ended up in force, read from the database', async () => {
     const provider = script([
       call('alterar_agente', {
         agente: 'Rui',
-        mudancas: { acessos: { comandos: 'write' } },
+        mudancas: { acessos: { commands: 'write' } },
         motivo: 'para testar',
       }),
       speech('pronto'),
     ])
     const { db, p, w, motor, agente, conversa } = scene(provider)
-    db.updateAgent(agente.id, { acessos: { ...agente.acessos, gestao: 'write', comandos: 'none' } })
+    db.updateAgent(agente.id, { acessos: { ...agente.acessos, gestao: 'write', commands: 'none' } })
     motor.enqueue(
       db.createRun({
         workspaceId: w.id,
@@ -519,7 +519,7 @@ describe('team created through the conversation', () => {
       motor.decide(app.id, 'approved', p.id)
       await motor.idle()
     }
-    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: comandos write')
-    expect(db.agent(agente.id)?.acessos.comandos).toBe('write')
+    expect(JSON.stringify(provider.pedidos.at(-1)?.turnos)).toContain('Access of Rui now: commands write')
+    expect(db.agent(agente.id)?.acessos.commands).toBe('write')
   })
 })

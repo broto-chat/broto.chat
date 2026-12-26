@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { temporaryFolder } from '@broto/types/temporary'
@@ -17,7 +17,7 @@ async function read(name: string, data: Uint8Array, args: Record<string, unknown
   const folder = temporaryFolder('broto-doc-')
   folders.push(folder)
   writeFileSync(join(folder, name), data)
-  const tool = TOOLS.find((f) => f.nome === 'ler_arquivo')
+  const tool = TOOLS.find((f) => f.nome === 'read_file')
   const ctx = { pasta: folder, agente: { id: 'a1' } } as unknown as Context
   return String(await tool?.executa(ctx, { caminho: name, ...args }))
 }
@@ -57,7 +57,7 @@ function pdf(line: string) {
   return Buffer.concat(parts)
 }
 
-describe('ler_arquivo with documents', () => {
+describe('read_file with documents', () => {
   test('PDF', async () => {
     const out = await read('a.pdf', pdf('Invoice total 4321'))
     expect(out).toContain('[PDF, 1 page]')
@@ -141,7 +141,7 @@ describe('ler_arquivo with documents', () => {
     const paragraphs = Array.from({ length: 30 }, (_, i) => `<w:p><w:t>p${i + 1}</w:t></w:p>`).join('')
     const out = await read('a.docx', zip({ 'word/document.xml': paragraphs }), { de_linha: 11, linhas: 2 })
     expect(out).toContain('p10\np11')
-    expect(out).toContain('[continues: ler_arquivo with de_linha 13]')
+    expect(out).toContain('[continues: read_file with de_linha 13]')
     expect(await read('a.md', Buffer.from('# Title'))).toBe('# Title')
     expect(await read('u.txt', Buffer.from('\ufeffolá', 'utf16le'))).toBe('olá')
   })
@@ -222,5 +222,38 @@ describe('limits of the document reader', () => {
     const long = Buffer.from(word('<w:p><w:t>x</w:t></w:p>'.repeat(300_000)))
     const big = await documentText('a.docx', long, { milliseconds: 30_000, bytes: 1 })
     expect(big).toContain('it needs too much memory to read.')
+  }, 60_000)
+
+  test('at most two readers are alive at once and the others wait their turn', async () => {
+    const spawn = Bun.spawn
+    let alive = 0
+    let peak = 0
+    const spy = spyOn(Bun, 'spawn').mockImplementation(((command: string[], options: object) => {
+      const child = spawn(command, options)
+      if (command[0] === process.execPath) {
+        peak = Math.max(peak, ++alive)
+        child.exited.then(() => alive--)
+      }
+      return child
+    }) as typeof Bun.spawn)
+    try {
+      const data = Buffer.from(word('<w:p><w:t>hello</w:t></w:p>'))
+      const out = await Promise.all(Array.from({ length: 5 }, () => documentText('a.docx', data)))
+      expect(out).toEqual(Array(5).fill('[Word document]\nhello'))
+      expect(peak).toBe(2)
+    } finally {
+      spy.mockRestore()
+    }
+  }, 60_000)
+
+  test('readers stopped by the time limit free their place', async () => {
+    const data = Buffer.from(word('<w:p><w:t>hello</w:t></w:p>'))
+    const limits = { milliseconds: 1, bytes: Number.MAX_SAFE_INTEGER }
+    const stopped = await Promise.all([
+      documentText('a.docx', data, limits),
+      documentText('a.docx', data, limits),
+    ])
+    for (const out of stopped) expect(out).toContain('it takes too long to read.')
+    expect(await documentText('a.docx', data)).toBe('[Word document]\nhello')
   }, 60_000)
 })

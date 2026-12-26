@@ -19,7 +19,9 @@ them.
    by our own small parser.
 4. **Never bytes.** A format without a reader, a damaged or protected file returns a sentence saying
    why.
-5. **Limits:** 25 MB per document, 50 MB unpacked and 300 PDF pages.
+5. **Limits:** 25 MB per document, 50 MB unpacked, 300 PDF pages, 2 million characters of text, 30 s
+   and 1 GB of memory per extraction. The memory limit does not apply on Windows. At most 2 extractions run at once and the others wait;
+   the 30 s count from when the process starts.
 6. Command line brains without a machine keep their own file tools and also get this one.
 
 ## Consequences
@@ -27,4 +29,4 @@ them.
 - The text is content from outside and is wrapped as such, like any file.
 - Layout, images, charts and scanned text are not read. There is no OCR.
 - A spreadsheet shows the stored values: dates are converted, other number formats are not.
-- Extraction runs in the server process.
+- Extraction runs in a separate process, so a heavy document does not take the engine down with it.

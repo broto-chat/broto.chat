@@ -14,45 +14,45 @@ async function waitFreeScreen(ctx: Context, ms = 15_000) {
   if (!m) return false
   const end = Date.now() + ms
   while (Date.now() < end) {
-    if (!m.central.assumidaPor(m.id, ctx.agente.id)) return true
+    if (!m.central.assumedBy(m.id, ctx.agente.id)) return true
     await Bun.sleep(500)
   }
-  return !m.central.assumidaPor(m.id, ctx.agente.id)
+  return !m.central.assumedBy(m.id, ctx.agente.id)
 }
 
 export const BROWSER_ORDER = 12
 
 export const browserTools: Tool[] = [
   {
-    nome: 'navegador_reiniciar',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'browser_restart',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
-      'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with navegador_abrir. Logins are kept: the profile is the same.',
+      'Closes your browser when it hangs, stops responding or fills up with tabs, so you can open it again with browser_open. Logins are kept: the profile is the same.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'Restart the browser',
+    titulo: (_, t) => t('titulo.navegador.reiniciar'),
     async executa(ctx) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
-      return 'Browser closed. Open it again with navegador_abrir; the logins are still there.'
+      await m.central.request(m.id, { tipo: 'navegador-fecha', agente: ctx.agente.id }, 20_000)
+      return 'Browser closed. Open it again with browser_open; the logins are still there.'
     },
   },
   {
-    nome: 'navegador_baixados',
-    grupo: 'computador',
-    nivel: 'ler',
+    nome: 'browser_downloads',
+    grupo: 'computer',
+    nivel: 'read',
     descricao:
       'Lists what your browser downloaded (spreadsheets, PDFs, reports), newest first. After clicking download, wait a few seconds and check here.',
     parametros: obj({}),
     risco: () => 'low',
     deFora: () => 'browser downloads list',
-    titulo: () => 'View downloads',
+    titulo: (_, t) => t('titulo.navegador.baixados'),
     async executa(ctx) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<DownloadedFilesResponse>(
+      const r = await m.central.request<DownloadedFilesResponse>(
         m.id,
         { tipo: 'baixados', agente: ctx.agente.id },
         20_000,
@@ -69,21 +69,21 @@ export const browserTools: Tool[] = [
     },
   },
   {
-    nome: 'entregar_baixado',
-    grupo: 'computador',
-    nivel: 'ler',
+    nome: 'deliver_downloaded',
+    grupo: 'computer',
+    nivel: 'read',
     descricao:
-      'Delivers in the conversation a file your browser downloaded (see the name in navegador_baixados). It becomes a card for the person to open and download, and it is also kept in your folder, in baixados/. Up to 10 MB.',
+      'Delivers in the conversation a file your browser downloaded (see the name in browser_downloads). It becomes a card for the person to open and download, and it is also kept in your folder, in baixados/. Up to 10 MB.',
     parametros: obj(
-      { nome: str('the file name, as shown in navegador_baixados'), titulo: str('short title') },
+      { nome: str('the file name, as shown in browser_downloads'), titulo: str('short title') },
       ['nome'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Deliver ${text(a.titulo, text(a.nome))}`,
+    titulo: (a, t) => t('titulo.entregar', { nome: text(a.titulo, text(a.nome)) }),
     async executa(ctx, a) {
       const m = ctx.maquina
       if (!m) throw new Error('you do not have a machine')
-      const r = await m.central.pede<DownloadedFileResponse>(
+      const r = await m.central.request<DownloadedFileResponse>(
         m.id,
         { tipo: 'baixado', agente: ctx.agente.id, nome: text(a.nome) },
         60_000,
@@ -115,9 +115,9 @@ export const browserTools: Tool[] = [
     },
   },
   {
-    nome: 'pedir_ajuda_na_tela',
-    grupo: 'computador',
-    nivel: 'ler',
+    nome: 'ask_help_on_screen',
+    grupo: 'computer',
+    nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',
     descricao:
@@ -132,7 +132,7 @@ export const browserTools: Tool[] = [
       ['o_que'],
     ),
     risco: () => 'low',
-    titulo: (a) => `I need you on the screen: ${text(a.o_que).slice(0, 160)}`,
+    titulo: (a, t) => t('titulo.navegador.tela', { oQue: text(a.o_que).slice(0, 160) }),
     async executa(ctx) {
       const app = ctx.chamadaId ? ctx.db.callApproval(ctx.execucao.id, ctx.chamadaId) : null
       const who = app?.decididaPor ? (ctx.db.person(app.decididaPor)?.nome ?? 'The person') : 'The person'

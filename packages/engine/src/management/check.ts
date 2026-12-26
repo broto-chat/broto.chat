@@ -10,6 +10,7 @@ import {
   itemPermissions,
   type Machine,
   type ManagementItem,
+  mayGiveBaseRole,
   type Participant,
   type Permission,
   permissionsOf,
@@ -51,7 +52,7 @@ export function teachesManager(db: Db, ws: Workspace, agentId: Id | null): boole
   const mainId = ws.ajustes.principalId ?? null
   const agent = agentId ? db.agent(agentId) : null
   const readers = agentId ? (agent ? [agent] : []) : db.agents(ws.id)
-  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'nenhum')
+  return readers.some((a) => effectiveAccess(a, 'gestao', mainId) !== 'none')
 }
 
 export function mayTeach(db: Db, ws: Workspace, agentId: Id | null, personId: Id | null): boolean {
@@ -150,6 +151,8 @@ function checkWhoCan(
     const miss = fresh.filter((p) => !before.includes(p) && !permissions.has(p))
     if (miss.length) throw new Error(`whoever asked cannot grant what they do not have (${miss.join(', ')})`)
   }
+  if (item.tipo === 'convidar_pessoa' && !mayGiveBaseRole(db.role(ws.id, personId), item.dados.cargo))
+    throw new Error('only an owner or an admin invites an admin')
   if (item.tipo === 'criar_cargo') giveOnly(item.dados.permissoes ?? [])
   if (item.tipo === 'alterar_cargo' && item.dados.permissoes)
     giveOnly(item.dados.permissoes, db.teamRole(item.cargoId)?.permissoes)

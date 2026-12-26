@@ -1,0 +1,24 @@
+{
+  "total": 80,
+  "porTipo": {
+    "variable": 53,
+    "parameter": 18,
+    "function": 3,
+    "interface": 1,
+    "method": 5
+  },
+  "simbolosDeModulo": {
+    "apps/server/src/exportTeam.ts#exportaTime": "exportTeam",
+    "apps/server/src/webpush.ts#Inscricao": "Subscription",
+    "apps/server/src/events.ts#ouve": "listen",
+    "apps/server/src/machines.ts#ligada": "enabled",
+    "apps/server/src/machines.ts#pede": "request",
+    "apps/server/src/machines.ts#assumidaPor": "assumedBy",
+    "apps/server/src/telegram.ts#trata": "handle",
+    "apps/server/src/importTeam.ts#planeja": "plan",
+    "apps/server/src/health.ts#pior": "worse",
+    "apps/server/src/safeUrl.ts#urlInsegura": "insecureUrl",
+    "apps/server/src/localVoice.ts#plataformaSherpa": "sherpaPlatform",
+    "apps/server/src/teamModels.test.ts#agentes": "agents"
+  }
+}

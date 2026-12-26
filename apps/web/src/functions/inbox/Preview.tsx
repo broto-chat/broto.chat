@@ -1,14 +1,14 @@
 import type { Approval, InboxItem, Message } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { FormQuestion } from '../../common/Cards'
 import { DictateButton } from '../../common/DictateButton'
 import { useT } from '../../common/i18n'
 import { ProposalCard } from '../../common/Management'
 import { InboxAction } from '../../common/OtherPlaceQuestions'
 import { FormScreenHelp } from '../../common/ScreenHelp'
-import { Texto } from '../../common/TextBlock'
+import { TextBlock } from '../../common/TextBlock'
 import { useLoad } from '../../hooks/load'
 import { Broto } from '../../primitives/Broto'
 import { initial } from '../../primitives/base'
@@ -16,6 +16,7 @@ import { Icon } from '../../primitives/Icon'
 import { Approve } from './Inbox'
 import type { GroupedItem } from './inboxGroup'
 import { approvalOf, phrase } from './items'
+import { ProblemActions } from './ProblemActions'
 import { sendReply } from './sendReply'
 import { has } from './teamPackage'
 
@@ -32,9 +33,9 @@ export function Preview(props: PreviewProps) {
 
 function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const approvals = useEstado((e) => e.painel?.aprovacoes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const approvals = useAppState((e) => e.painel?.aprovacoes) ?? []
   const agentEntry = agents.find((a) => a.id === item.agenteId)
   const a = item.alvo
   const approval = approvalOf(item, approvals)
@@ -77,7 +78,7 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
           </button>
         )}
         <button type="button" className="cxa-botao contorno" onClick={abre}>
-          {item.semConta ? t('inbox.connectAi') : labelOpen}
+          {labelOpen}
           <Icon nome="seta" tamanho={14} />
         </button>
       </header>
@@ -98,9 +99,9 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
                   <p>{approval.motivo}</p>
                 </div>
               )}
-              {approval.ferramenta === 'perguntar' ? (
+              {approval.ferramenta === 'ask' ? (
                 <FormQuestion aprovacao={approval} />
-              ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
+              ) : approval.ferramenta === 'ask_help_on_screen' ? (
                 <FormScreenHelp aprovacao={approval} />
               ) : (
                 <Decision request={approval} />
@@ -110,10 +111,11 @@ function ItemPreview({ item, selecionando, abre, arquiva }: PreviewProps) {
             <>
               {item.texto && item.texto !== item.titulo && (
                 <div className="cxa-corpo-texto">
-                  <Texto texto={item.texto} />
+                  <TextBlock texto={item.texto} />
                 </div>
               )}
               {item.acao && <InboxAction acao={item.acao} />}
+              <ProblemActions item={item} />
               {a.tela === 'entrega' && (
                 <a
                   className="cxa-botao contorno cxa-arquivo"
@@ -164,8 +166,8 @@ function WhereFrom({
   item: InboxItem
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [found, setFound] = useState<{ chave: string; mensagens: Message[] } | null>(null)
   useLoad(
     (alive) =>
@@ -193,7 +195,7 @@ function WhereFrom({
               </span>
             )}
             <div>
-              <Texto texto={m.texto} />
+              <TextBlock texto={m.texto} />
             </div>
           </div>
         )
@@ -212,7 +214,7 @@ function Reply({
   nome: string
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [response, setResponse] = useState('')
   const [status, setStatus] = useState<'sending' | 'sent' | 'failed' | null>(null)
   const sending = useRef(false)

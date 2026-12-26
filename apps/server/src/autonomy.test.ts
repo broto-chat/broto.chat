@@ -70,7 +70,7 @@ describe('autonomy', () => {
     const changed = await eu('PATCH', `/api/w/${ws}/agents/${agentEntry.dados.agente.id}`, {
       autonomia: {
         modo: 'tudo',
-        regras: [{ alvo: 'ferramenta:rodar_comando', decisao: 'permitir' }],
+        regras: [{ alvo: 'ferramenta:run_command', decisao: 'permitir' }],
         temporario: null,
       },
     })

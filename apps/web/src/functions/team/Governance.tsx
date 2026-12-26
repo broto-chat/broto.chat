@@ -2,7 +2,7 @@ import { DEFAULT_LIMITS, limitOf, type PersonLimits, screenLocale } from '@broto
 import { useCallback, useMemo, useState } from 'react'
 import { api, type TeamUsage } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
@@ -20,8 +20,8 @@ type Range = 'perto' | 'no' | 'sem'
 
 export function Governance() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [tab, setTab] = useState<'uso' | 'limites'>('uso')
   if (!panel) return null
   return (
@@ -56,9 +56,9 @@ const level = (g: number, l: number | null): Range | 'ok' =>
 
 function UsageByPerson({ irLimites }: { irLimites: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [days, setDays] = useState('0')
   const [role, setRole] = useState('')
   const [agent, setAgent] = useState('')
@@ -382,9 +382,9 @@ const limitOptions = (value: number | null | undefined) =>
 
 function Limits() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const saved = panel?.workspace.ajustes.limites ?? DEFAULT_LIMITS
   const [l, setL] = useState<PersonLimits>(saved)
   const [saving, setSaving] = useState(false)

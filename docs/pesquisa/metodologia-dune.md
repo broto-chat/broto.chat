@@ -82,7 +82,7 @@ For comparison, broto.chat had 1 revert in 559 commits in the last 30 days.
 | --- | --- |
 | Lint with a message on how to fix | `regras` of `broto.json`, each with a `mensagem` |
 | A rule on a common pattern only blocks new cases | `broto.catraca.json` (ADR 0087) |
-| A forbidden dependency fails on the machine | `scripts/fronteiras.ts` between packages |
+| A forbidden dependency fails on the machine | `scripts/boundaries.ts` between packages |
 | A timer patch becomes lint | `timer-zero`, `checagem-desligada`, `sem-any`, `todo-sem-dono` |
 | No loose prose | `markdown-fora-de-docs`, `adr-citado-no-codigo` |
 | A repeated fix becomes a rule | ADR 0091 and the `adicionar_regra` tool |
@@ -121,7 +121,7 @@ blocked.
 - **Every rule proves it catches a real mistake.** An `exemplo` field in each `broto.json` rule, with a
   snippet that must match and one that must not. `bun run verificar` checks both. It prevents a rule with a
   broken regex that never fires (the risk ADR 0087 already cites with `\b`).
-- **Exception with a reason and an expiry.** The `EXCECOES` in `scripts/fronteiras.ts` already have `motivo`; they lack
+- **Exception with a reason and an expiry.** The `EXCEPTIONS` in `scripts/boundaries.ts` already have `motivo`; they lack
   `ate` (date). Once expired, verification fails. The same goes for future rule exceptions.
 - **Rule → who enforces it table** in AGENTS.md, as her `/correct` asks: each rule in text points
   to the check that enforces it, or is marked "judgment only".
@@ -129,7 +129,7 @@ blocked.
 ### 3. Main and screen boundary in the desktop app (low cost)
 
 `apps/desktop/src` mixes main process, preloads and windows in the same folder. Today the preloads only
-import `electron`, which is right, but nothing guarantees it. In `scripts/fronteiras.ts`, a boundary per
+import `electron`, which is right, but nothing guarantees it. In `scripts/boundaries.ts`, a boundary per
 file: `preload*.ts` only imports `electron` and `@broto/types`. Better still, separate into
 `apps/desktop/src/main/` and `apps/desktop/src/preload/`, as Dune does. The web already cannot
 import the desktop.
@@ -211,7 +211,7 @@ trying to break the diff). It is MIT and is a development tool, it does not go i
   The notch, with states and events, is the closest candidate, but a tested state diagram already
   covers it.
 - **Third-party tools cited in the reconstruction** (dependency-cruiser, eslint-plugin-boundaries,
-  anti-slop): `fronteiras.ts` and `broto.json` already do the job without a new dependency.
+  anti-slop): `boundaries.ts` and `broto.json` already do the job without a new dependency.
 
 ## Status on 2026-12-17
 

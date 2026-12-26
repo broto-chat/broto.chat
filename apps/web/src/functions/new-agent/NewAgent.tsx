@@ -12,13 +12,13 @@ import {
   workspacePolicyOf,
 } from '@broto/types'
 import { type FormEvent, useRef, useState } from 'react'
-import { api, type Providers } from '../../client/api'
+import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { MODELS } from '../../common/agentModels'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Broto, react } from '../../primitives/Broto'
 import { Segmented } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
@@ -51,8 +51,8 @@ const NOT_AN_AGENT = 'nao-e-agente'
 export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined }) {
   const { t } = useT()
   const textOf = (key: Key | null) => (key ? t(key) : '')
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const used = new Set(panel?.agentes.map((a) => a.nome.toLowerCase()))
   const [suggestions] = useState(() => suggestNames([...used], 4, Math.random))
   const ofTeam = () =>
@@ -95,13 +95,12 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
   const [departmentId, setDepartmentId] = useState('')
   const [instructions, setInstructions] = useState(textOf(initial?.instrucoes ?? null))
   const [escolhida, setEscolhida] = useState<{ provedor: Provider; modelo: string } | null>(null)
-  const [provider, setProvider] = useState<Providers | null>(null)
   const [error, setError] = useState('')
+  const [importError, setImportError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useLoad(() => {
-    api.provedores(ws).then(setProvider)
-  }, [ws])
+  const providers = useFetched(() => api.provedores(ws), [ws])
+  const provider = providers.data
 
   const choose = (id: string) => {
     const m = MODELS.find((x) => x.id === id)
@@ -161,7 +160,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
   }
 
   const importing = async (f: File) => {
-    setError('')
+    setImportError('')
     try {
       const d = JSON.parse(await f.text()) as Partial<Agent> & { formato?: string }
       if (d.formato !== 'broto.chat/agente/1' || typeof d.nome !== 'string') throw new Error(NOT_AN_AGENT)
@@ -183,7 +182,7 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
       })
       react('previa-novo', 'heureux')
     } catch (x) {
-      setError(
+      setImportError(
         (x as Error).message === NOT_AN_AGENT
           ? t('newAgent.import.notAgent')
           : t('newAgent.import.unreadable'),
@@ -246,6 +245,11 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                   }}
                 />
               </label>
+              {importError && (
+                <span className="erro-texto pequeno" role="alert">
+                  {importError}
+                </span>
+              )}
             </div>
             <div className="na-chips">
               {MODELS.filter((m) => m.id !== 'zero').map((m) => (
@@ -393,6 +397,14 @@ export function NewAgent({ modeloInicial }: { modeloInicial?: string | undefined
                     setEscolhida(p && m ? { provedor: p as Provider, modelo: m } : null)
                   }}
                 />
+                {providers.failed && (
+                  <span className="erro-texto pequeno" role="alert">
+                    {t('newAgent.models.failed')}{' '}
+                    <button type="button" className="tm-link sublinhado" onClick={providers.retry}>
+                      {t('ui.states.retry')}
+                    </button>
+                  </span>
+                )}
               </div>
               {(panel?.setores.length ?? 0) > 0 && (
                 <div className="na-campo">

@@ -232,5 +232,14 @@ One decision per file, numbered, never deleted: when one changes, a new ADR is a
 | [0229](0229-server-keys-stay-with-server-addresses.md) | Keys from the server environment are used only with the addresses from the server environment (accepted) |
 | [0230](0230-agent-browser-goes-through-a-local-proxy.md) | The agents' browser reaches the network through a local proxy that connects to the address it checked (accepted) |
 | [0231](0231-account-usage-windows-come-from-the-cli-stream.md) | The 5 h and week usage of each AI account comes from the Claude Code stream, and the rest of the stream never goes to a log (proposed) |
+| [0232](0232-agent-commands-read-only-program-folders-in-the-home.md) | Agent commands on the computer the desktop app runs read, in the person's home, only the folders where programs live (accepted) |
 | [0233](0233-action-verifier-and-task-evaluation-keep-the-agent-model.md) | The action verifier and the task evaluation keep the agent's model |
+| [0234](0234-a-vault-key-goes-into-a-page-only-on-its-site.md) | A vault key goes into a page only on its site: without a site it goes only to the terminal (accepted) |
 | [0235](0235-action-verifier-without-an-answer-asks-the-person.md) | An action verifier that does not answer asks the person |
+| [0236](0236-app-notices-carry-only-a-generic-text.md) | Native app notifications send only a generic sentence per kind, the path and the kind to the Expo service; Web Push and email do not change (accepted) |
+| [0237](0237-access-levels-and-stored-json-values-in-english.md) | Access levels and the values inside stored JSON in English, old words still read (accepted) |
+| [0238](0238-desktop-rollback-restores-the-database.md) | The desktop rollback restores the database too (accepted) |
+| [0239](0239-english-tool-names-and-group-ids-with-old-names-accepted.md) | Tool names and tool group ids in English through one map and one normalizer, with a migration per group and the old names still accepted (accepted) |
+| [0240](0240-agents-read-attached-documents-as-text.md) | Agents read the text of attached PDF, Word, spreadsheet and presentation files; other binaries get a warning, never bytes (accepted) |
+| [0241](0241-connect-again-after-the-company-login-changes.md) | Replacing the company login provider stops it from opening accounts that existed; they connect again with a password session, and the server owner can reset a password without email (proposed) |
+| [0242](0242-changing-memories-and-routines-of-others.md) | A memory or routine is changed by who created it or by who looks after the agent; items the agent created count as someone else's (proposed) |

@@ -33,9 +33,9 @@ export const WIKI_ORDER = 9
 
 export const wikiTools: Tool[] = [
   {
-    nome: 'buscar_cerebro',
+    nome: 'search_brain',
     grupo: 'wiki',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Searches the team brain (rules, processes, decisions, how-tos). Returns the most relevant notes with the summary and a snippet. Search before asking something the team may have recorded.',
     parametros: obj(
@@ -46,7 +46,7 @@ export const wikiTools: Tool[] = [
       ['consulta'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.consulta)}" in the brain`,
+    titulo: (a, t) => t('titulo.wiki.buscar', { consulta: text(a.consulta) }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
@@ -56,7 +56,7 @@ export const wikiTools: Tool[] = [
         .filter((x) => visible(x.nota, ctx.agente))
         .slice(0, 6)
       if (!findings.length)
-        return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with escrever_nota.'
+        return 'Nothing in the brain about that. If you find out and it is worth sharing with the team, record it with write_note.'
       const lines = findings.map(({ nota: n, trecho }) => {
         const t = typeOf(ws.ajustes.cerebro, n.tipo)
         return `- ${n.slug} [${t.id}] ${n.titulo}${n.resumo ? ` — ${n.resumo}` : ''}${trecho ? `\n  ${trecho}` : ''}`
@@ -65,13 +65,13 @@ export const wikiTools: Tool[] = [
         lines.join('\n'),
         Math.min(2400, ws.ajustes.cerebro.orcamento),
       )
-      return `${output}${cortou ? '\n(more results cut off; refine the search)' : ''}\nRead one with ler_nota (preferably only the section you need).`
+      return `${output}${cortou ? '\n(more results cut off; refine the search)' : ''}\nRead one with read_note (preferably only the section you need).`
     },
   },
   {
-    nome: 'ler_nota',
+    nome: 'read_note',
     grupo: 'wiki',
-    nivel: 'ler',
+    nivel: 'read',
     descricao:
       'Reads a brain note. With secao, returns only that part (cheaper). A long note comes with the section outline so you can ask for the one you need.',
     parametros: obj(
@@ -82,7 +82,8 @@ export const wikiTools: Tool[] = [
       ['nota'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Ler ${text(a.nota)}${text(a.secao) ? ` › ${text(a.secao)}` : ''}`,
+    titulo: (a, t) =>
+      t('titulo.wiki.ler', { nota: `${text(a.nota)}${text(a.secao) ? ` › ${text(a.secao)}` : ''}` }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')
@@ -113,9 +114,9 @@ export const wikiTools: Tool[] = [
     },
   },
   {
-    nome: 'escrever_nota',
+    nome: 'write_note',
     grupo: 'wiki',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Records in the brain something worth sharing with the team: a rule, a process, a decision, a solved problem. Use the right type and its sections; the summary is one line. To change a note, read it first and send the whole new body. Never write passwords, keys, documents or personal data.',
     parametros: obj(
@@ -132,7 +133,7 @@ export const wikiTools: Tool[] = [
       ['tipo', 'titulo', 'resumo', 'corpo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Record "${text(a.titulo)}" in the brain`,
+    titulo: (a, t) => t('titulo.wiki.anotar', { titulo: text(a.titulo) }),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws) throw new Error('workspace is gone')

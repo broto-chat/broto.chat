@@ -238,7 +238,7 @@ export function seedWork({
     execucaoId: eAna.id,
     agenteId: ana.id,
     conversaId: dAna.id,
-    ferramenta: 'chamar_api',
+    ferramenta: 'call_api',
     argumentos: { url: 'https://api.nimbo.dev/v1/planos', metodo: 'GET' },
     titulo: 'Call api.nimbo.dev/v1/planos',
     resumo: 'GET https://api.nimbo.dev/v1/planos\nno body, no credentials',

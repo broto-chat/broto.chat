@@ -59,11 +59,11 @@ test('only who changes the team settings grants management access to an agent', 
   })
   const base = `/api/w/${ws}/agents`
   const fields = { funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
-  const managing = { acessos: { gestao: 'escrever' } }
+  const managing = { acessos: { gestao: 'write' } }
 
   expect((await bia('POST', base, { ...fields, ...managing, nome: 'Duda' })).status).toBe(403)
 
-  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'nenhum' } })
+  const own = await bia('POST', base, { ...fields, nome: 'Nina', acessos: { gestao: 'none' } })
   expect(own.status).toBe(201)
   const mine = `${base}/${own.dados.agente.id}`
   expect((await bia('PATCH', mine, managing)).status).toBe(403)
@@ -78,13 +78,27 @@ test('only who changes the team settings grants management access to an agent', 
 
   const changesOfMine = async (): Promise<Json[]> =>
     (await ana('GET', `/api/w/${ws}/changes?alvo=${own.dados.agente.id}`)).dados
-  await ana('PATCH', mine, { acessos: { gestao: 'nenhum' } })
-  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'nenhum')
+  await ana('PATCH', mine, { acessos: { gestao: 'none' } })
+  const removal = (await changesOfMine()).find((m) => m.depois.acessos?.gestao === 'none')
   expect((await bia('POST', `/api/w/${ws}/changes/${removal.id}/undo`)).status).toBe(403)
 
   await ana('PATCH', `/api/w/${ws}`, { ajustes: { principalId: own.dados.agente.id } })
   expect((await bia('PATCH', mine, { acessos: {} })).status).toBe(403)
   expect((await ana('PATCH', mine, { acessos: {} })).status).toBe(200)
+})
+
+test('a change through the API with the old group names restricts the agent', async () => {
+  const noa = browser()
+  const ws: string = (
+    await noa('POST', '/api/account/signup', { nome: 'Noa', email: 'noa@access.com', senha: '12345678' })
+  ).dados.workspaces[0].id
+  const base = `/api/w/${ws}/agents`
+  const fields = { nome: 'Lis', funcao: 'Apoio', instrucoes: '', provedor: 'ollama', modelo: 'x' }
+  const created = await noa('POST', base, { ...fields, acessos: { commands: 'write', files: 'write' } })
+  const path = `${base}/${created.dados.agente.id}`
+  const changed = await noa('PATCH', path, { acessos: { comandos: 'none', arquivos: 'none' } })
+  expect(changed.status).toBe(200)
+  expect(database.agent(created.dados.agente.id)?.acessos).toMatchObject({ commands: 'none', files: 'none' })
 })
 
 test('the prompt of an agent with management access only changes with the team settings', async () => {
@@ -100,12 +114,12 @@ test('the prompt of an agent with management access only changes with the team s
     senha: '12345678',
     convite: invite.dados.link.split('/convite/')[1],
   })
-  const file = (instrucoes: string) => ({
+  const file = (instructions: string) => ({
     arquivo: {
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'broto', ref: 'access', nome: 'access' },
-      agentes: [{ chave: 'rex', nome: 'Rex', funcao: 'Apoio', instrucoes, habilidades: [] }],
+      agentes: [{ chave: 'rex', nome: 'Rex', funcao: 'Apoio', instrucoes: instructions, habilidades: [] }],
       habilidades: [],
       canais: [],
       rotinas: [],
@@ -120,7 +134,7 @@ test('the prompt of an agent with management access only changes with the team s
   const change = (await eva('GET', `/api/w/${ws}/changes?alvo=${rex.id}`)).dados.find(
     (m: Json) => m.depois.instrucoes === 'b',
   )
-  await eva('PATCH', path, { acessos: { gestao: 'escrever' } })
+  await eva('PATCH', path, { acessos: { gestao: 'write' } })
 
   expect((await leo('PATCH', path, { instrucoes: 'c' })).status).toBe(403)
   expect((await leo('PATCH', path, { funcao: 'Outra' })).status).toBe(403)

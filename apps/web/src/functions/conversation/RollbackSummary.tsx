@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, type RollbackSummary as Resumo } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useLoad } from '../../hooks/load'
 import { useInterval } from '../../hooks/teamPackage'
 import { summaryCache } from './cacheSummary'
@@ -12,8 +12,8 @@ const PULSE = 5 * 60_000
 const cache = summaryCache()
 
 export function ResumoDeVolta() {
-  const ws = useEstado((e) => e.ws) as string
-  const inbox = useEstado((e) => e.caixa)
+  const ws = useAppState((e) => e.ws) as string
+  const inbox = useAppState((e) => e.caixa)
   const [summary, setSummary] = useState<Resumo | null>(null)
 
   const ofThis = () => {

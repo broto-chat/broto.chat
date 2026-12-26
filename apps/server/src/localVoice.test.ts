@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { LocalVoiceCatalog } from '@broto/types'
 import { temporaryFolder } from '@broto/types/temporary'
-import { type AddonSherpa, LocalVoice, plataformaSherpa, readPcm } from './localVoice'
+import { type AddonSherpa, LocalVoice, readPcm, sherpaPlatform } from './localVoice'
 
 /** WAV PCM de 16 bits com estas amostras inteiras. */
 function wav(samples: number[], rate = 16000, channels = 1) {
@@ -50,9 +50,9 @@ describe('WAV audio', () => {
 })
 
 test('only platforms with a native package run local models', () => {
-  expect(plataformaSherpa('darwin', 'arm64')).toBe('darwin-arm64')
-  expect(plataformaSherpa('win32', 'x64')).toBe('win-x64')
-  expect(plataformaSherpa('freebsd', 'x64')).toBeNull()
+  expect(sherpaPlatform('darwin', 'arm64')).toBe('darwin-arm64')
+  expect(sherpaPlatform('win32', 'x64')).toBe('win-x64')
+  expect(sherpaPlatform('freebsd', 'x64')).toBeNull()
 })
 
 const content = new TextEncoder().encode('modelo de mentira')
@@ -97,7 +97,7 @@ function create(
     mkdirSync(join(destination, 'package'), { recursive: true })
     writeFileSync(join(destination, 'package', 'sherpa-onnx.node'), 'binário')
   }
-  const carregados: string[] = []
+  const loaded: string[] = []
   const v = new LocalVoice({
     dataDir: dir,
     busca: search,
@@ -107,12 +107,12 @@ function create(
     plataforma: 'teste-x64',
     ociosoMs: o.ociosoMs ?? 60_000,
     carregaAddon: (path) => {
-      carregados.push(path)
+      loaded.push(path)
       if (!o.addon) throw new Error('sem binário')
       return o.addon
     },
   })
-  return { v, dir, pedidos: requests, carregados }
+  return { v, dir, pedidos: requests, carregados: loaded }
 }
 
 const wait = async (v: LocalVoice) => {

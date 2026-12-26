@@ -247,4 +247,18 @@ export const notes: Record<string, string> = {
     'Se você salvou só o endereço da IA ou da voz no cofre, ou escolheu outro serviço nos ajustes de voz, salve também a chave: as chaves configuradas no servidor agora valem só com os endereços do próprio servidor.',
   'For an agent with management access, only people who can change the team settings can now change its skills, memories and routines, or ask it to remember something or come back later.':
     'Num agente com acesso de gestão, só quem pode mudar os ajustes do time agora muda habilidades, memórias e rotinas, ou pede para ele lembrar de algo ou voltar depois.',
+  'Settings show processor, memory and disk of each machine, who is working on it and the health of the server.':
+    'Os Ajustes mostram processador, memória e disco de cada máquina, quem está trabalhando nela e a saúde do servidor.',
+  'Each AI account shows how much of its 5-hour and weekly limits is used, and when they renew.':
+    'Cada conta de IA mostra quanto dos limites de 5 horas e da semana já foi usado, e quando eles renovam.',
+  'Agents read the text of attached PDF, Word, Excel and PowerPoint files.':
+    'Os agentes leem o texto de arquivos PDF, Word, Excel e PowerPoint anexados.',
+  'Work, Routines lists what stopped, for whoever manages the team to turn back on or discard.':
+    'Em Trabalho, Rotinas, uma lista mostra o que parou, para quem administra o time religar ou descartar.',
+  'On a Mac, commands that agents run in the desktop app can write only to the agent folders and the shared folder.':
+    'No Mac, os comandos que os agentes rodam no app de computador só escrevem nas pastas dos agentes e na pasta compartilhada.',
+  'A vault key is filled in only on the site saved with it. A key with no site works only in the terminal: add the site in the vault if an agent uses it on a page.':
+    'Uma chave do cofre só é preenchida no site salvo com ela. Chave sem site só vale no terminal: adicione o site no cofre se um agente a usa em uma página.',
+  'An invitation can be accepted only by the account with the invited email.':
+    'Um convite só pode ser aceito pela conta com o email convidado.',
 }

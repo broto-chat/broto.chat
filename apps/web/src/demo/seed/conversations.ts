@@ -23,10 +23,10 @@ export function seedConversations({ ana, bia, max, rui, seiva, t0, teo }: Return
     ferramentas: [],
   })
   for (const agentEntry of [seiva, teo, ana, rui, bia, max]) {
-    agentEntry.acessos[`app:${slack.id}`] = 'escrever'
-    agentEntry.acessos[`app:${notion.id}`] = agentEntry === rui ? 'ler' : 'escrever'
+    agentEntry.acessos[`app:${slack.id}`] = 'write'
+    agentEntry.acessos[`app:${notion.id}`] = agentEntry === rui ? 'read' : 'write'
     if (agentEntry === teo || agentEntry === bia || agentEntry === seiva)
-      agentEntry.acessos[`app:${github.id}`] = agentEntry === bia ? 'ler' : 'escrever'
+      agentEntry.acessos[`app:${github.id}`] = agentEntry === bia ? 'read' : 'write'
   }
 
   const all: Participant[] = people.map((p) => ({ tipo: 'person', id: p.id }))

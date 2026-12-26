@@ -80,6 +80,21 @@ export const settingsComputer = {
   'settings.computer.who.forget': 'Forget',
   'settings.computer.who.needPerm':
     'Releasing needs the permission to manage machines. Ask whoever looks after the team.',
+  'settings.computer.who.refused': 'Needs reconnecting',
+  'settings.computer.who.lost':
+    'This computer lost access to the workspace. The agents cannot use it until it is reconnected.',
+  'settings.computer.who.lostOther': 'Open this workspace to reconnect the computer.',
+  'settings.computer.who.reconnect': 'Reconnect',
+  'settings.computer.who.reconnecting': 'Reconnecting…',
+  'settings.computer.who.retry': 'Try again',
+  'settings.computer.who.failed': 'Could not reconnect. {motivo}',
+  'settings.computer.who.checkInternet': 'Check the internet and try again.',
+  'settings.computer.who.reconnectPerm':
+    'Reconnecting needs the permission to manage machines. Ask whoever looks after the team.',
+  'settings.computer.who.done': 'Computer reconnected.',
+  'settings.computer.who.recreated':
+    'This computer came back as a new machine. Check the default machine and the one of the agents that used the old one.',
+  'settings.computer.who.machines': 'Open Machines',
   'settings.computer.who.stopAll': 'Stop all',
   'settings.computer.folders.data': 'broto.chat data',
   'settings.computer.folders.agents': 'Agent folders on this computer',

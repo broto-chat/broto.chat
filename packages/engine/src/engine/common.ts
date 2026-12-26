@@ -1,7 +1,8 @@
 import type { Run, WorkspaceLanguage } from '@broto/types'
-import { FIELD_NAME, redact, timezoneHour, timezoneWhen } from '@broto/types'
+import { decide, FIELD_NAME, inLanguage, redact, timezoneHour, timezoneWhen } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
 import type { Call } from '../history'
+import type { Tool } from '../tools/common'
 
 export interface EngineLog {
   info(msg: string, fields?: Record<string, unknown>): void
@@ -65,11 +66,21 @@ function summaryValue(v: unknown, language: WorkspaceLanguage | undefined, level
   return String(v)
 }
 
+export const titleOf = (f: Tool, args: Record<string, unknown>, language?: WorkspaceLanguage) =>
+  inLanguage(language ?? 'en', () => f.titulo(args, coreTranslator(language).t))
+
 export function summaryOf(c: Call, language?: WorkspaceLanguage) {
+  return inLanguage(language ?? 'en', () => summaryText(c, language))
+}
+
+export const decideIn = (language: WorkspaceLanguage, ...args: Parameters<typeof decide>) =>
+  inLanguage(language, () => decide(...args))
+
+function summaryText(c: Call, language?: WorkspaceLanguage) {
   const a = c.argumentos
   const { t } = coreTranslator(language)
-  if (c.nome === 'rodar_comando') return t('resumo.comando', { comando: String(a.comando ?? '') })
-  if (c.nome === 'chamar_api')
+  if (c.nome === 'run_command') return t('resumo.comando', { comando: String(a.comando ?? '') })
+  if (c.nome === 'call_api')
     return `${String(a.metodo ?? 'POST')} ${String(a.url ?? '')}${a.corpo ? ` · ${t('resumo.corpo')}: ${summaryValue(a.corpo, language)}` : ''}`
   return Object.entries(a)
     .map(([k, v]) =>

@@ -64,6 +64,11 @@ export const settingsMachinesSub = {
   'settings.vault.variableName': 'Variable name',
   'settings.vault.namePlaceholder': 'Company GitHub',
   'settings.vault.site': 'Site',
+  'settings.vault.siteOptional': 'Site (optional)',
+  'settings.vault.keySiteHint':
+    'To fill the key into a page. It only goes into this site and its subdomains. Without a site, it only goes to the terminal.',
+  'settings.vault.siteOf': 'Site of {nome}',
+  'settings.vault.saveSite': 'Save site',
   'settings.vault.purpose': 'What it is for',
   'settings.vault.purposePlaceholder': 'Publish to npm',
   'settings.vault.user': 'Username',

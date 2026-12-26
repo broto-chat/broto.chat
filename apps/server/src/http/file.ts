@@ -13,8 +13,8 @@ export function attachmentName(raw: string) {
   return clean.slice(0, 120 - ext.length) + ext
 }
 
-export function attachmentType(dito: string, name: string) {
-  const t = dito.trim().toLowerCase()
+export function attachmentType(spoken: string, name: string) {
+  const t = spoken.trim().toLowerCase()
   if (/^[a-z]+\/[a-z0-9.+-]+$/.test(t)) return t
   const ext = name.split('.').pop()?.toLowerCase() ?? ''
   const byExt: Record<string, string> = {

@@ -1,10 +1,10 @@
 import { canSpeak, type StoppedWatcher } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { OneTimeUrl } from '../../common/NewRoutine'
-import { myContext } from '../../common/team'
+import { maintains, myContext } from '../../common/team'
 import { Broto } from '../../primitives/Broto'
 import { Button, messageHour } from '../../primitives/base'
 import { Menu } from '../../primitives/Menu'
@@ -48,9 +48,9 @@ export function StoppedByExit({
   onWatchersChanged: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const me = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
   const [asking, setAsking] = useState<Item | null>(null)
   const [busy, setBusy] = useState('')
   const [failed, setFailed] = useState('')
@@ -116,15 +116,18 @@ export function StoppedByExit({
     const past = item.routine?.quando === 'once' && (item.routine.proximaEm ?? 0) <= Date.now()
     const process = item.watcher?.tipo === 'process'
     const speaks = !!a && !!panel && canSpeak(me, a, myContext(panel, me))
+    const may = !item.routine || (!!a && !!panel && maintains(panel, me, item.routine, a))
     const reason = !manages
       ? ''
-      : past
-        ? t('work.routines.stopped.timePassed')
-        : process
-          ? t('work.routines.stopped.noResume')
-          : speaks
-            ? ''
-            : t('work.routines.stopped.cannotSpeak', { agent: agentName(item.agentId) })
+      : !may
+        ? t('work.routines.stopped.notYours', { agent: agentName(item.agentId) })
+        : past
+          ? t('work.routines.stopped.timePassed')
+          : process
+            ? t('work.routines.stopped.noResume')
+            : speaks
+              ? ''
+              : t('work.routines.stopped.cannotSpeak', { agent: agentName(item.agentId) })
     return (
       <li key={item.id} className="rotina-linha saiu">
         <span className="rotina-broto">
@@ -155,7 +158,7 @@ export function StoppedByExit({
             </button>
           )}
         </span>
-        {manages && (
+        {manages && may && (
           <Menu
             rotulo={t('work.routines.more', { name: item.name })}
             classeBase="secoes-icone"

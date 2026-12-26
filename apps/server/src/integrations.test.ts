@@ -113,8 +113,8 @@ describe('integrations', () => {
   })
 
   test('@ with a compound name calls only that agent', async () => {
-    const make = async (nome: string) =>
-      (await asOwner('POST', `/api/w/${ws}/agents`, { nome, funcao: 'QA' })).dados.agente.id
+    const make = async (name: string) =>
+      (await asOwner('POST', `/api/w/${ws}/agents`, { nome: name, funcao: 'QA' })).dados.agente.id
     const short = await make('Teste')
     const long = await make('Teste Nina')
     const r = await request(

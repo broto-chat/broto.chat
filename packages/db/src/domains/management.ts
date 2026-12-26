@@ -1,12 +1,13 @@
-import type {
-  ConnectionUsage,
-  Effect,
-  Id,
-  InputEventRecord,
-  ManagementChange,
-  Proposal,
-  Provider,
-  UsageSummary,
+import {
+  type ConnectionUsage,
+  type Effect,
+  englishTool,
+  type Id,
+  type InputEventRecord,
+  type ManagementChange,
+  type Proposal,
+  type Provider,
+  type UsageSummary,
 } from '@broto/types'
 import { BaseDatabase } from '../base'
 import {
@@ -205,7 +206,7 @@ export class Management extends BaseDatabase {
       d.workspaceId,
       d.execucaoId,
       d.chamadaId,
-      d.ferramenta,
+      englishTool(d.ferramenta),
       JSON.stringify(d.argumentos ?? {}).slice(0, 20_000),
       now,
       now,

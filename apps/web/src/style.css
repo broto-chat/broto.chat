@@ -1772,7 +1772,7 @@ kbd {
   border-radius: 10px;
   font-weight: 700;
   font-size: 15px;
-  color: var(--cor-app);
+  color: light-dark(var(--marca-clara, var(--cor-app)), var(--marca-escura, var(--cor-app)));
   background: color-mix(in srgb, var(--cor-app) 16%, var(--superficie));
   border: 1px solid color-mix(in srgb, var(--cor-app) 30%, var(--linha));
 }
@@ -3224,10 +3224,6 @@ kbd {
     max-width: 140px;
   }
 }
-.sso-campo input {
-  flex: 1;
-  min-width: 0;
-}
 .sso-url {
   display: block;
   max-width: 100%;
@@ -3240,14 +3236,6 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.sso-dominios .pilula {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.sso-dominios input {
-  width: 170px;
 }
 .sso-grupos {
   list-style: none;
@@ -4803,7 +4791,7 @@ kbd {
   font-size: 12.5px;
   color: var(--texto-suave);
 }
-.agendada.falhou {
+.agendada.failed {
   background: color-mix(in srgb, var(--erro) 10%, transparent);
 }
 .agendada-acao {

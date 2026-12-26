@@ -36,8 +36,8 @@ export interface StatusCodex {
 export function readStatusCodex(code: number | null, output: string): StatusCodex {
   const t = stripAnsi(output).toLowerCase()
   if (code === null) return { logado: false, incerto: true, comChave: false }
-  const logado = code === 0 && t.includes('logged in') && !t.includes('not logged in')
-  return { logado, incerto: false, comChave: logado && t.includes('api key') }
+  const signedIn = code === 0 && t.includes('logged in') && !t.includes('not logged in')
+  return { logado: signedIn, incerto: false, comChave: signedIn && t.includes('api key') }
 }
 
 type CodexLoginAttemptState = 'esperando' | 'pronta' | 'falhou' | 'expirou'

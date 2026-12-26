@@ -16,7 +16,7 @@ import { explain } from '@broto/types/cron'
 import { type DragEvent, useMemo, useState } from 'react'
 import { api, type TeamPreview } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { useLoad } from '../../hooks/load'
@@ -61,8 +61,8 @@ const key = (i: Pick<TeamPlanItem, 'tipo' | 'chave'>) => `${i.tipo}:${i.chave}`
 
 export function TeamSection() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const canExport = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes') ?? false)
+  const ws = useAppState((e) => e.ws) as string
+  const canExport = useAppState((e) => e.painel?.permissoes.includes('workspace.ajustes') ?? false)
   const [file, setFile] = useState<unknown>(null)
   const [fileName, setFileName] = useState('')
   const [preview, setPreview] = useState<TeamPreview | null>(null)
@@ -71,6 +71,9 @@ export function TeamSection() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
+  const [taking, setTaking] = useState(false)
+  const [hidden, setHidden] = useState(0)
+  const [takeError, setTakeError] = useState('')
   const [dragging, setDragging] = useState(false)
   const [done, setDone] = useState<{ itens: TeamPlanItem[] } | null>(null)
   const [packages, setPackages] = useState<
@@ -144,6 +147,19 @@ export function TeamSection() {
         nome: r.comAppDoGithub ? t('settings.team.readWithApp', { nome }) : nome,
       }
     })
+
+  const take = async () => {
+    setTakeError('')
+    setHidden(0)
+    setTaking(true)
+    try {
+      setHidden(await api.baixaTime(ws))
+    } catch (x) {
+      setTakeError((x as Error).message)
+    } finally {
+      setTaking(false)
+    }
+  }
 
   const drop = (e: DragEvent) => {
     e.preventDefault()
@@ -543,14 +559,24 @@ export function TeamSection() {
               <span className="item-sub">{t('settings.team.download.hint')}</span>
             </div>
             {canExport ? (
-              <a className="botao botao-secundario botao-p" href={api.urlExportarTime(ws)} download>
-                <Icon nome="download" tamanho={14} /> {t('settings.team.download')}
-              </a>
+              <Button tipo="secundario" pequeno icone="download" onClick={take} disabled={taking}>
+                {t('settings.team.download')}
+              </Button>
             ) : (
               <span className="discreto pequeno">{t('settings.team.download.askManager')}</span>
             )}
           </div>
         </div>
+        {hidden > 0 && (
+          <p className="discreto" role="status">
+            {plural('settings.team.download.hidden', hidden)}
+          </p>
+        )}
+        {takeError && (
+          <p className="erro-texto" role="alert">
+            {takeError}
+          </p>
+        )}
       </section>
     </>
   )

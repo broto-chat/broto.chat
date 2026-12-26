@@ -40,7 +40,7 @@ export interface Plan {
     resumo: string
     risco: Risk
     argumentos: Record<string, unknown>
-    nivel?: 'ler' | 'escrever'
+    nivel?: 'read' | 'write'
   }
   conclui: (e: Run, a: Agent) => { texto: string; partes?: Part[] }
   textoAntes?: string
@@ -129,7 +129,7 @@ export async function exec(e: Run) {
               grupo: DEMO_GROUP[plan.aprova.ferramenta] ?? '',
             }),
             risco: plan.aprova.risco,
-            nivel: plan.aprova.nivel ?? 'escrever',
+            nivel: plan.aprova.nivel ?? 'write',
           },
           `${plan.aprova.ferramenta} ${plan.aprova.resumo}`,
           e.pedido,
@@ -244,8 +244,8 @@ function demoVerdict(a: Agent, x: NonNullable<Plan['aprova']>) {
       ferramenta: x.ferramenta,
       categoria: categoryOf({ nome: x.ferramenta, grupo: DEMO_GROUP[x.ferramenta] ?? '' }),
       risco: x.risco,
-      nivel: x.nivel ?? 'escrever',
-      ...(x.ferramenta === 'cofre_pedir' || x.ferramenta === 'pedir_ajuda_na_tela'
+      nivel: x.nivel ?? 'write',
+      ...(x.ferramenta === 'cofre_pedir' || x.ferramenta === 'ask_help_on_screen'
         ? { pedePessoa: true }
         : {}),
     },
@@ -258,12 +258,12 @@ function demoVerdict(a: Agent, x: NonNullable<Plan['aprova']>) {
 }
 
 const DEMO_GROUP: Record<string, string> = {
-  rodar_comando: 'comandos',
-  escrever_arquivo: 'arquivos',
-  chamar_api: 'web',
+  run_command: 'commands',
+  write_file: 'files',
+  call_api: 'web',
   cofre_pedir: 'cofre',
-  navegador_preencher: 'computador',
-  pedir_ajuda_na_tela: 'computador',
+  browser_fill: 'computer',
+  ask_help_on_screen: 'computer',
 }
 
 async function delegateDemo(e: Run, from: Agent, target: Agent, request: string) {

@@ -4,6 +4,8 @@ import {
   type ChannelException,
   type Conversation,
   type ConversationReductions,
+  englishGroup,
+  englishText,
   type Id,
   type Message,
   type Participant,
@@ -13,6 +15,9 @@ import {
 } from '@broto/types'
 import { BaseDatabase } from '../base'
 import { n, newId, or, s, toConversation, toMessage, toWatcher } from '../lines'
+
+const englishAccessOrNull = (v: string | null) =>
+  (v === null ? null : englishText('conversation_scope.previous', v)) as Access | null
 
 export class Conversations extends BaseDatabase {
   createConversation(
@@ -47,8 +52,11 @@ export class Conversations extends BaseDatabase {
     return c
   }
 
-  addParticipant(conversationId: Id, p: Participant) {
-    this.exec('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversationId, p.tipo, p.id)
+  addParticipant(conversationId: Id, p: Participant): boolean {
+    return (
+      this.exec('INSERT OR IGNORE INTO participants VALUES (?, ?, ?)', conversationId, p.tipo, p.id).changes >
+      0
+    )
   }
 
   removeParticipant(conversationId: Id, p: Participant) {
@@ -200,7 +208,11 @@ export class Conversations extends BaseDatabase {
         conversationId,
         agentId,
       )
-      return validReductions(Object.fromEntries(lines.map((l) => [s(l.group_name), s(l.access)])))
+      return validReductions(
+        Object.fromEntries(
+          lines.map((l) => [s(l.group_name), englishText('conversation_scope.access', s(l.access))]),
+        ),
+      )
     } catch {
       return null
     }
@@ -209,8 +221,9 @@ export class Conversations extends BaseDatabase {
   conversationReduction(
     conversationId: Id,
     agentId: Id,
-    group: string,
+    groupId: string,
   ): { acesso: Access; anterior: Access | null; pessoaId: Id | null; criadoEm: number } | null {
+    const group = englishGroup(groupId)
     const l = this.um(
       'SELECT * FROM conversation_scope WHERE conversation_id = ? AND agent_id = ? AND group_name = ?',
       conversationId,
@@ -219,14 +232,15 @@ export class Conversations extends BaseDatabase {
     )
     if (!l) return null
     return {
-      acesso: s(l.access) as Access,
-      anterior: or(l.previous) as Access | null,
+      acesso: englishText('conversation_scope.access', s(l.access)) as Access,
+      anterior: englishAccessOrNull(or(l.previous)),
       pessoaId: or(l.person_id),
       criadoEm: n(l.created_at),
     }
   }
 
-  reduceConversation(conversationId: Id, agentId: Id, group: string, access: Access, personId: Id) {
+  reduceConversation(conversationId: Id, agentId: Id, groupId: string, access: Access, personId: Id) {
+    const group = englishGroup(groupId)
     const before = this.conversationReduction(conversationId, agentId, group)
     this.exec(
       `INSERT INTO conversation_scope (conversation_id, agent_id, group_name, access, previous, person_id, created_at)
@@ -244,7 +258,8 @@ export class Conversations extends BaseDatabase {
     )
   }
 
-  conversationReductionRollback(conversationId: Id, agentId: Id, group: string) {
+  conversationReductionRollback(conversationId: Id, agentId: Id, groupId: string) {
+    const group = englishGroup(groupId)
     const r = this.conversationReduction(conversationId, agentId, group)
     if (!r) return
     if (r.anterior)

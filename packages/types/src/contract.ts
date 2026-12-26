@@ -322,6 +322,8 @@ export function proofAddressProblem(address: string): string | null {
 
 export const quotes = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
+export const RULE_LOCALE = 'C.UTF-8'
+
 export function ruleArgv(r: ContractRule): string[] {
   if (r.tipo === 'arquivo')
     return ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...r.arquivos]
@@ -329,7 +331,9 @@ export function ruleArgv(r: ContractRule): string[] {
   return ['git', 'grep', '--untracked', '-nIE', '-e', r.padrao, '--', ...r.arquivos]
 }
 
-export const ruleCommand = (r: ContractRule) => ruleArgv(r).map(quotes).join(' ')
+const inRuleLocale = (argv: string[]) => `LC_ALL=${RULE_LOCALE} ${argv.map(quotes).join(' ')}`
+
+export const ruleCommand = (r: ContractRule) => inRuleLocale(ruleArgv(r))
 
 export function outputFindings(r: ContractRule, output: string): ContractFinding[] {
   const lines = output.split('\n').filter((l) => l.length)
@@ -449,7 +453,7 @@ const base64 = (s: string) =>
 function proofEngineCommand(r: ContractRule, files: ProofFile[]): string {
   if (r.tipo === 'arquivo') return ruleCommand(r)
   const search = r.tipo === 'linhas' ? ['-cI', '-e', ''] : ['-nIE', '-e', r.padrao]
-  return ['git', 'grep', '--no-index', ...search, '--', ...files.map((a) => a.caminho)].map(quotes).join(' ')
+  return inRuleLocale(['git', 'grep', '--no-index', ...search, '--', ...files.map((a) => a.caminho)])
 }
 
 const writeInProof = (a: ProofFile) =>
@@ -635,7 +639,7 @@ export function readiness(
       motivos: [`in this project ${LEVEL_NAMES[level]} (level ${level}): the person is who merges`],
     }
   if (!contract.portoes.length) reasons.push('the contract has no gates')
-  if (level === 2 && !hasProof) reasons.push('level 2 requires a proof attached to the task (anexar_prova)')
+  if (level === 2 && !hasProof) reasons.push('level 2 requires a proof attached to the task (attach_proof)')
   if (health.entregas < READINESS.minEntregas)
     reasons.push(
       `only ${health.entregas} deliveries in the last 30 days; the loop needs ${READINESS.minEntregas} to prove itself`,
@@ -667,6 +671,8 @@ export function confidenceFile(
     c.startsWith('provas/') ||
     c.startsWith('docs/provas/') ||
     c.startsWith('scripts/prova') ||
-    c.startsWith('scripts/verificar')
+    c.startsWith('scripts/verificar') ||
+    /^scripts\/([a-z]+-)?proof/.test(c) ||
+    c.startsWith('scripts/verify')
   )
 }

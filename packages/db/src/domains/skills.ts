@@ -4,11 +4,12 @@ import { newId, toMemory, toSkill } from '../lines'
 
 export class Skills extends BaseDatabase {
   createMemory(
-    d: Pick<Memory, 'workspaceId' | 'agenteId' | 'texto' | 'origem'> & Partial<Pick<Memory, 'estado'>>,
+    d: Pick<Memory, 'workspaceId' | 'agenteId' | 'texto' | 'origem'> &
+      Partial<Pick<Memory, 'estado' | 'createdBy'>>,
   ) {
     const id = newId()
     this.exec(
-      'INSERT INTO memories (id, workspace_id, agent_id, text, source, state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO memories (id, workspace_id, agent_id, text, source, state, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       id,
       d.workspaceId,
       d.agenteId,
@@ -16,6 +17,7 @@ export class Skills extends BaseDatabase {
       d.origem,
       d.estado ?? 'active',
       Date.now(),
+      d.createdBy ?? null,
     )
     return this.memory(id) as Memory
   }

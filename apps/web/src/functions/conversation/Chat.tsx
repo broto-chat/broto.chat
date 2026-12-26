@@ -2,6 +2,7 @@ import { brotoColor } from '@broto/tokens'
 import {
   type Approval,
   brokenSummary,
+  isWaiting,
   type Message as Msg,
   type Part,
   REACTION_EMOJIS,
@@ -10,7 +11,7 @@ import {
 } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { api, decisionError } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { AccountError } from '../../common/AccountError'
 import {
   ChangeCard,
@@ -27,9 +28,10 @@ import { currentLanguage, t, useT } from '../../common/i18n'
 import { ProposalCard } from '../../common/Management'
 import { authorName } from '../../common/pieces'
 import { FormScreenHelp } from '../../common/ScreenHelp'
-import { Texto } from '../../common/TextBlock'
+import { TextBlock, type TextPiece, textPieces } from '../../common/TextBlock'
 import { approve, handledBy } from '../../common/team'
 import { useRememberPending } from '../../hooks/approvals'
+import { useEvent } from '../../hooks/event'
 import { ApproveButton, type HowApproved } from '../../primitives/ApproveButton'
 import { Broto } from '../../primitives/Broto'
 import { baseHour, initial, when } from '../../primitives/base'
@@ -112,7 +114,7 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
                   tamanho={13}
                 />
               )}
-              <Texto texto={p.texto} />
+              <TextBlock texto={p.texto} />
             </li>
           ))}
         </ol>
@@ -123,7 +125,7 @@ export function StepCard({ itens, aberto: inicial }: { itens: Step[]; aberto: bo
 
 export function FileCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const url = api.urlEntrega(ws, parte.entregaId)
   const summary = brokenSummary(parte.resumo) ? '' : parte.resumo
   if (['webm', 'mp4', 'm4v', 'mov'].includes(parte.formato))
@@ -185,8 +187,10 @@ export function AvatarAuthor({
   id: string | null
   tamanho?: number
 }) {
-  const agent = useEstado((e) => (tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined))
-  const person = useEstado((e) =>
+  const agent = useAppState((e) =>
+    tipo === 'agent' ? e.painel?.agentes.find((a) => a.id === id) : undefined,
+  )
+  const person = useAppState((e) =>
     tipo === 'person' ? e.painel?.membros.find((m) => m.id === id) : undefined,
   )
   if (agent)
@@ -238,13 +242,23 @@ export function ChatBubble({
   link?: string | undefined
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   const [copied, setCopied] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [palette, setPalette] = useState(false)
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
+  useEvent(
+    'documento',
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      setPalette(false)
+    },
+    { ligado: palette },
+  )
   if (!panel) return null
   const eu = account?.pessoa?.id
   const react = (emoji: string) => {
@@ -267,30 +281,32 @@ export function ChatBubble({
 
   const steps = m.partes.filter((p) => p.tipo === 'steps')
   const inside: ReactNode[] = []
+  const attached: ReactNode[] = []
   const outside: ReactNode[] = []
   const unanswered = m.partes.find((p) => p.tipo === 'unanswered')
-  const text = unanswered && !unanswered.cut ? '' : m.texto
+  const text = (unanswered && !unanswered.cut) || isWaiting(m) ? '' : m.texto
   m.partes.forEach((p, i) => {
-    if (p.tipo === 'delivery') inside.push(<FileCard key={i} parte={p} />)
-    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} />)
+    if (p.tipo === 'delivery') attached.push(<FileCard key={i} parte={p} />)
+    else if (p.tipo === 'memory') inside.push(<MemoryCard key={i} parte={p} agenteId={m.autorId ?? ''} />)
     else if (p.tipo === 'page') inside.push(<PageCard key={i} parte={p} />)
     else if (p.tipo === 'delegation') inside.push(<DelegationCard key={i} delegacaoId={p.delegacaoId} />)
     else if (p.tipo === 'speech') inside.push(<SpeechCard key={i} parte={p} />)
     else if (p.tipo === 'change') inside.push(<ChangeCard key={i} parte={p} />)
     else if (p.tipo === 'proposal') inside.push(<ProposalCard key={i} id={p.propostaId} />)
-    else if (p.tipo === 'error' && !unanswered)
-      inside.push(<AccountError key={i} texto={p.texto} codigo={p.codigo} compacto />)
+    else if (p.tipo === 'error' && !unanswered) inside.push(<AccountError key={i} part={p} compacto />)
     else if (p.tipo === 'choices') outside.push(<ChoiceCard key={i} mensagemId={m.id} parte={p} />)
     else if (p.tipo === 'poll') outside.push(<PollCard key={i} mensagemId={m.id} parte={p} />)
-    else if (p.tipo === 'attachment') inside.push(<MessageAttachment key={i} anexo={p} />)
+    else if (p.tipo === 'attachment') attached.push(<MessageAttachment key={i} anexo={p} />)
     else if (p.tipo === 'approval') {
       const approval = aprovacoes.find((a) => a.id === p.aprovacaoId)
       if (approval && approval.estado !== 'pending') outside.push(<CartaoAprovacao key={i} ap={approval} />)
     }
   })
   const previewLink = m.autorTipo !== 'system' ? firstLink(m.texto, ownOrigin) : null
-  if (previewLink) inside.push(<PreviewOfLink key="previa" url={previewLink} />)
-  const hasBubble = Boolean(text.trim()) || inside.length > 0
+  if (previewLink) attached.push(<PreviewOfLink key="previa" url={previewLink} />)
+  const pieces: TextPiece[] = my ? (text.trim() ? [{ kind: 'prose', text }] : []) : textPieces(text)
+  const lastProse = pieces.at(-1)?.kind === 'prose' ? pieces.length - 1 : -1
+  const bubbleNames = first ? [first] : []
 
   const stopped = m.partes.find((p) => p.tipo === 'stopped')
   if (system && stopped) return <StoppedLine part={stopped} />
@@ -298,7 +314,7 @@ export function ChatBubble({
   if (system)
     return (
       <div className="msg-sistema">
-        <Texto texto={m.texto} />
+        <TextBlock texto={m.texto} />
       </div>
     )
 
@@ -340,7 +356,10 @@ export function ChatBubble({
               rows={Math.min(8, editing.split('\n').length + 1)}
               onChange={(e) => setEditing(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditing(null)
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setEditing(null)
+                }
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
                   e.currentTarget.form?.requestSubmit()
@@ -358,12 +377,16 @@ export function ChatBubble({
             </span>
           </form>
         ) : (
-          hasBubble && (
-            <div className="bolha">
-              {text.trim() && <Texto texto={text} nomes={first ? [first] : []} />}
-              {inside}
-            </div>
-          )
+          <>
+            {pieces.map((p, i) => (
+              <div key={i} className={p.kind === 'prose' ? 'bolha' : 'msg-bloco'}>
+                <TextBlock texto={p.text} nomes={bubbleNames} />
+                {i === lastProse && inside}
+              </div>
+            ))}
+            {lastProse < 0 && inside.length > 0 && <div className="bolha">{inside}</div>}
+            {attached}
+          </>
         )}
         {unanswered && (
           <UnansweredCard part={unanswered} withText={Boolean(text.trim())} withSteps={steps.length > 0} />
@@ -500,12 +523,12 @@ export function ChatBubble({
 
 export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   useRememberPending(aprovacoes, rememberPending)
   if (!aprovacoes.length) return null
   const decido = (approval: Approval) => {
@@ -558,9 +581,9 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
             </p>
           ) : approval.ferramenta === 'cofre_pedir' ? (
             <FormSecret aprovacao={approval} />
-          ) : approval.ferramenta === 'perguntar' ? (
+          ) : approval.ferramenta === 'ask' ? (
             <FormQuestion aprovacao={approval} />
-          ) : approval.ferramenta === 'pedir_ajuda_na_tela' ? (
+          ) : approval.ferramenta === 'ask_help_on_screen' ? (
             <FormScreenHelp aprovacao={approval} />
           ) : (
             <>
@@ -611,7 +634,7 @@ export function NeedsFromYou({ aprovacoes }: { aprovacoes: Approval[] }) {
 
 function MessageAttachment({ anexo }: { anexo: Extract<Part, { tipo: 'attachment' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const url = api.urlAnexo(ws, anexo.id)
   if (anexo.mime.startsWith('audio/'))
     return (

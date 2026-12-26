@@ -3,7 +3,7 @@ import fc from 'fast-check'
 import { canExpand, canReduce, conversationScope, smallerAccess, validReductions } from './conversationScope'
 import { type Access, TOOL_GROUPS } from './tools'
 
-const ORDER: Access[] = ['nenhum', 'ler', 'escrever']
+const ORDER: Access[] = ['none', 'read', 'write']
 const level = (a: Access) => ORDER.indexOf(a)
 const access = fc.constantFrom<Access>(...ORDER)
 const groups = TOOL_GROUPS.map((g) => g.id)
@@ -26,8 +26,8 @@ describe('conversation scope fuzz', () => {
         const items = [...e.pode, ...e.naoPode]
         expect(items.map((i) => i.grupo).sort()).toEqual([...groups].sort())
         for (const i of items) expect(level(i.acesso)).toBeLessThanOrEqual(level(i.doAgente))
-        for (const i of e.pode) expect(i.acesso).not.toBe('nenhum')
-        for (const i of e.naoPode) expect(i.acesso).toBe('nenhum')
+        for (const i of e.pode) expect(i.acesso).not.toBe('none')
+        for (const i of e.naoPode) expect(i.acesso).toBe('none')
         expect(e.restrito).toBe(r === null)
       }),
     )
@@ -37,11 +37,11 @@ describe('conversation scope fuzz', () => {
     fc.assert(
       fc.property(agent, main, reductions, group, access, (a, p, r, g, fresh) => {
         const before = conversationScope(a, p, r)
-        const current = Object.hasOwn(r, g) ? (r[g] as Access) : 'escrever'
+        const current = Object.hasOwn(r, g) ? (r[g] as Access) : 'write'
         const after = conversationScope(a, p, { ...r, [g]: smallerAccess(current, fresh) })
         for (const i of [...after.pode, ...after.naoPode]) {
           const j = [...before.pode, ...before.naoPode].find((x) => x.grupo === i.grupo)
-          expect(level(i.acesso)).toBeLessThanOrEqual(level(j?.acesso ?? 'nenhum'))
+          expect(level(i.acesso)).toBeLessThanOrEqual(level(j?.acesso ?? 'none'))
         }
       }),
     )

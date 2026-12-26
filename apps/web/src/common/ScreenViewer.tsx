@@ -1,7 +1,7 @@
 import type { Agent, Run } from '@broto/types'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useEvent } from '../hooks/event'
 import { Broto } from '../primitives/Broto'
 import { baseHour } from '../primitives/base'
@@ -56,8 +56,8 @@ export function ScreenViewer({
 }) {
   const { t, plural } = useT()
   const board = useRef<HTMLDivElement>(null)
-  const run = useEstado((e) => Object.values(e.execucoes).find((r) => r.agenteId === agente.id))
-  const assistindo = useEstado((e) => e.telas[`${maquina.id}:${agente.id}`]?.assistindo ?? 0)
+  const run = useAppState((e) => Object.values(e.execucoes).find((r) => r.agenteId === agente.id))
+  const assistindo = useAppState((e) => e.telas[`${maquina.id}:${agente.id}`]?.assistindo ?? 0)
   useEvent('janela', 'keydown', (e) => e.key === 'Escape' && !assumir && fecha())
   const matches = document.querySelector('.app-cartao') ?? document.body
   return createPortal(

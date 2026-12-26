@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   backgroundOf,
+  backgroundShown,
   changeBackground,
   hasOwn,
   readPreferences,
@@ -29,4 +30,12 @@ test("the conversation background beats the all-conversations one; changing all 
   p = changeBackground(p, 'todas', 'a', 'brotos')
   expect(hasOwn(p, 'a')).toBe(false)
   expect(backgroundOf(p, 'a')).toBe('brotos')
+})
+
+test('a conversation with no messages shows the brotos until a background is chosen', () => {
+  expect(backgroundShown(WITHOUT_BACKGROUND, 'a', true)).toBe('brotos')
+  expect(backgroundShown(WITHOUT_BACKGROUND, 'a', false)).toBe('nenhum')
+  const own = changeBackground(WITHOUT_BACKGROUND, 'esta', 'a', 'nenhum')
+  expect(backgroundShown(own, 'a', true)).toBe('nenhum')
+  expect(backgroundShown(changeBackground(own, 'todas', 'b', 'ceu'), 'b', true)).toBe('ceu')
 })

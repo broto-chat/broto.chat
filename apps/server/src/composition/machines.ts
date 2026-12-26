@@ -43,7 +43,7 @@ export function createMachines({ db, cfg, central, log, motor, quemDecideAgente 
     aoDevolver: ({ workspaceId, agenteId, pessoaId }) => {
       if (!quemDecideAgente(workspaceId, pessoaId, agenteId, false)) return
       for (const approval of db.approvals(workspaceId, 'pending')) {
-        if (approval.agenteId !== agenteId || approval.ferramenta !== 'pedir_ajuda_na_tela') continue
+        if (approval.agenteId !== agenteId || approval.ferramenta !== 'ask_help_on_screen') continue
         db.replyApproval(approval.id, 'feito')
         try {
           motor().decide(approval.id, 'approved', pessoaId, 'conversation')
@@ -100,14 +100,14 @@ export function createTeamMachine({ db, cfg, cifra, log, maquinas, avisa }: Team
         atorTipo: 'system',
         atorId: null,
         resumo: 'Turned on the machine Este servidor for the agents',
-        dados: { maquinaId: fresh.id, tipo: 'servidor' },
+        dados: { maquinaId: fresh.id, tipo: 'server' },
       })
       avisa(wsId, { tipo: 'maquina', maquina: fresh })
       m = fresh
     }
     db.updateWorkspace(wsId, { ajustes: { maquinaPadraoId: m.id } })
     avisa(wsId, { tipo: 'workspace' })
-    for (let i = 0; i < 40 && !maquinas.ligada(m.id); i++) await Bun.sleep(250)
+    for (let i = 0; i < 40 && !maquinas.enabled(m.id); i++) await Bun.sleep(250)
     return m.id
   }
   const teamMachine = async (ws: Workspace): Promise<Id | null> => {

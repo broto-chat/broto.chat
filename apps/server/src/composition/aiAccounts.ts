@@ -43,11 +43,11 @@ export const environmentOf = (cfg: Config): Record<string, string | undefined> =
 
 function forTeamAddresses(
   environment: Record<string, string | undefined>,
-  chaves: ReadonlyMap<string, string>,
+  keys: ReadonlyMap<string, string>,
   ws: Id,
   voiceAddress: string | undefined,
 ) {
-  const moved = (name: string, chosen = chaves.get(`${ws}:${name}`)) =>
+  const moved = (name: string, chosen = keys.get(`${ws}:${name}`)) =>
     Boolean(chosen) && !sameAddress(chosen, environment[name])
   const allowed = { ...environment }
   if (moved('OPENAI_BASE_URL')) delete allowed.OPENAI_API_KEY
@@ -58,11 +58,11 @@ function forTeamAddresses(
 export function environmentFor(
   db: Db,
   environment: Record<string, string | undefined>,
-  chaves: ReadonlyMap<string, string>,
+  keys: ReadonlyMap<string, string>,
   ws: Id,
   voiceAddress?: string,
 ) {
-  if (db.hasServerOwner(ws)) return forTeamAddresses(environment, chaves, ws, voiceAddress)
+  if (db.hasServerOwner(ws)) return forTeamAddresses(environment, keys, ws, voiceAddress)
   const own = { ...environment }
   if (own.ANTHROPIC_API_KEY) delete own.ANTHROPIC_API_KEY
   if (own.OPENAI_API_KEY) {

@@ -1,7 +1,7 @@
 import { PERMISSION_GROUPS, type Permission, type TeamRole } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { Broto } from '../../primitives/Broto'
 import { Button, Interruptor } from '../../primitives/base'
@@ -17,7 +17,7 @@ type Sel = 'todos' | 'owner' | 'admin' | string
 
 export function RolesSection() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [sel, setSel] = useState<Sel>('todos')
   const [fresh, setNew] = useState(false)
   if (!panel) return null
@@ -101,8 +101,8 @@ export function RolesSection() {
 
 function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [tab, setTab] = useState<'permissoes' | 'pessoas' | 'agentes'>('permissoes')
   const [edit, setEdit] = useState(false)
   const [remove, setDelete] = useState(false)
@@ -262,9 +262,9 @@ function RoleDetail({ id, voltar }: { id: Sel; voltar: () => void }) {
 
 function RolePeople({ id }: { id: Sel }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   if (!panel) return null
   const own = panel.cargosTime.find((c) => c.id === id)
   const manage = panel.permissoes.includes('pessoas.gerenciar')
@@ -332,8 +332,8 @@ function RolePeople({ id }: { id: Sel }) {
 
 function RoleAgents({ id }: { id: Sel }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   if (!panel) return null
   const key = id === 'todos' ? 'member' : id
   const fixed = id === 'owner' || id === 'admin'
@@ -382,7 +382,7 @@ function RoleAgents({ id }: { id: Sel }) {
 
 function NewRole({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState('')
   const [description, setDescription] = useState('')
   const [color, setColor] = useState('bleu')
@@ -451,7 +451,7 @@ function NewRole({ fecha, criado }: { fecha: () => void; criado: (c: TeamRole) =
 
 function EditRole({ cargo, fecha }: { cargo: TeamRole; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(cargo.nome)
   const [description, setDescription] = useState(cargo.descricao)
   const [color, setColor] = useState(cargo.cor)

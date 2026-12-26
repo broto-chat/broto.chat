@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Account } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useT } from '../common/i18n'
 
 export const HTTPS_COMMAND =
@@ -28,8 +28,8 @@ export function RangeBodyWithoutHttps({ copiado, copia }: { copiado: boolean; co
 }
 
 export function RangeWithoutHttps() {
-  const account = useEstado((e) => e.conta)
-  const ws = useEstado((e) => e.painel?.workspace.id)
+  const account = useAppState((e) => e.conta)
+  const ws = useAppState((e) => e.painel?.workspace.id)
   const [copied, setCopied] = useState(false)
   if (!showRangeWithoutHttps(account, ws)) return null
   return (

@@ -1,7 +1,7 @@
 import { agentColor } from '@broto/tokens'
 import type { Agent } from '@broto/types'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { modelName } from '../../common/Model'
 import { Broto } from '../../primitives/Broto'
@@ -12,9 +12,9 @@ import { useSituations } from './Agents'
 
 export function Galeria({ agentes, novoAgente }: { agentes: Agent[]; novoAgente: (() => void) | null }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const situations = useSituations()
   if (!panel) return null
   const main = panel.workspace.ajustes.principalId

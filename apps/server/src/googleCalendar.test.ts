@@ -60,12 +60,12 @@ describe('Google event into broto event', () => {
     const feriado = toEvent({ id: 'e4', start: { date: '2026-12-25' }, end: { date: '2026-12-26' } })
     expect(feriado?.diaInteiro).toBe(true)
     expect(feriado && isMeeting(feriado)).toBe(false)
-    const foco = toEvent({
+    const focus = toEvent({
       id: 'e5',
       start: { dateTime: '2026-12-17T17:00:00Z' },
       end: { dateTime: '2026-12-17T18:00:00Z' },
     })
-    expect(foco && isMeeting(foco)).toBe(false)
+    expect(focus && isMeeting(focus)).toBe(false)
     expect(toEvent({ id: 'e6', status: 'cancelled', start: { dateTime: 'x' } })).toBeNull()
   })
 })
@@ -245,9 +245,23 @@ describe('connect the calendar and follow the meetings', () => {
     expect(volta.headers.get('location')).toBe('/')
   })
 
+  test('a refusal returns a fixed code and keeps the text out of the address', async () => {
+    const r = await request('POST', `/w/${ws}/calendar/google/connect`)
+    const state = new URL(((await r.json()) as { url: string }).url).searchParams.get('state') ?? ''
+    const stuck = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? ''
+    const back = await app.app.request(
+      `http://localhost/api/calendar/google/callback?state=${state}&error=access_denied`,
+      { headers: { cookie: `${cookie}; ${stuck}` } },
+    )
+    expect(back.headers.get('location')).toBe(`/w/${ws}/reunioes?agenda=erro`)
+    expect(back.headers.get('set-cookie')).toContain(
+      `broto_link_error=${encodeURIComponent('Você não autorizou a agenda.')}`,
+    )
+  })
+
   test('at meeting time it warns only once, and does not warn about what is not a meeting', async () => {
     const notices: Notice[] = []
-    const target = app.central.ouve(ws, (a) => {
+    const target = app.central.listen(ws, (a) => {
       notices.push(a)
     })
     await app.avisaReunioesComecando()

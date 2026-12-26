@@ -129,7 +129,7 @@ describe('right hand', () => {
     const e = pede('troque o modelo do Teo para o Sonnet')
     await motor.idle()
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.motivo).toContain('Team management')
+    expect(app?.motivo).toContain('Gestão do time')
     expect(db.agent(teo.id)?.modelo).toBe('demo')
     motor.decide(app?.id as string, 'approved', dona.id)
     await motor.idle()
@@ -228,6 +228,24 @@ describe('right hand', () => {
       ),
     ).toThrow('local-only')
     expect(db.agent(a.id)?.provedor).toBe('ollama')
+  })
+
+  test('a change pending with the old group names still restricts the agent', () => {
+    const { db, w, dona, teo } = scene(script([]))
+    db.updateAgent(teo.id, { acessos: { commands: 'write', files: 'write', web: 'read' } })
+    const ws = db.workspace(w.id) as NonNullable<ReturnType<typeof db.workspace>>
+    applyItem(
+      db,
+      ws,
+      {
+        tipo: 'alterar_agente',
+        agenteId: teo.id,
+        dados: { acessos: { comandos: 'none', arquivos: 'none' } },
+      },
+      { tipo: 'person', id: dona.id, emNomeDe: dona.id },
+      () => {},
+    )
+    expect(db.agent(teo.id)?.acessos).toMatchObject({ commands: 'none', files: 'none', web: 'read' })
   })
 
   test('propor_time builds department and agents in a single proposal; applying puts each in the new department', async () => {
@@ -510,7 +528,7 @@ describe('right hand: channels', () => {
     await motor.idle()
     // gestão do time pede ok no padrão: nada criado antes de aprovar
     const [app] = db.approvals(w.id, 'pending')
-    expect(app?.motivo).toContain('Team management')
+    expect(app?.motivo).toContain('Gestão do time')
     expect(db.channels(w.id).some((c) => c.nome === 'vendas-time')).toBe(false)
     motor.decide(app?.id as string, 'approved', dona.id)
     await motor.idle()

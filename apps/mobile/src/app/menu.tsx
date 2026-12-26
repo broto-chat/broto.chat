@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/menu/Menu'
+export { default } from '@/functions/menu/Menu'

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { agentName, claudeCodePackage, claudeCodePath, frontmatter } from './teamClaudeCode'
-import { readPackage } from './time'
+import { readPackage } from './teamPackage'
 
 const reviewer = `---
 name: code-reviewer
@@ -69,7 +69,7 @@ describe('Claude Code team', () => {
         funcao: 'Reviews the diff before the PR',
         instrucoes: 'You review the diff with an adversarial eye.',
         habilidades: [],
-        acessos: { comandos: 'escrever', arquivos: 'ler', web: 'nenhum' },
+        acessos: { commands: 'write', files: 'read', web: 'none' },
         modelo: 'opus',
       },
     ])

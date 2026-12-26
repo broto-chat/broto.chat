@@ -1,1 +1,1 @@
-export { default } from '@/casca/Raiz'
+export { default } from '@/shell/Root'

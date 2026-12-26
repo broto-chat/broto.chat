@@ -1,4 +1,9 @@
 {
+  "erro-vira-lista-vazia": {
+    "apps/web/src/functions/library/Files.tsx": 1,
+    "apps/web/src/functions/settings/TeamSection.tsx": 1,
+    "apps/web/src/shell/SignIn.tsx": 1
+  },
   "mascara-segredo-so-por-funcao": {},
   "env-so-no-config": {
     "apps/broto/src/main.ts": 12,
@@ -8,11 +13,11 @@
     "apps/desktop/src/main/server/localServer.ts": 4,
     "apps/desktop/src/main/server/scope.ts": 1,
     "apps/desktop/src/main/start/main.ts": 1,
-    "apps/maquina/src/computer.ts": 5,
-    "apps/maquina/src/environment.ts": 1,
-    "apps/maquina/src/main.ts": 2,
-    "apps/maquina/src/portraits.ts": 3,
-    "apps/maquina/src/screen.ts": 2,
+    "apps/machine/src/computer.ts": 5,
+    "apps/machine/src/environment.ts": 1,
+    "apps/machine/src/main.ts": 2,
+    "apps/machine/src/portraits.ts": 3,
+    "apps/machine/src/screen.ts": 2,
     "apps/server/src/loginClaude.ts": 1,
     "apps/web/vite.demo.config.ts": 1,
     "packages/engine/src/tools/common.ts": 1,
@@ -58,11 +63,11 @@
     "packages/engine/src/tools/wiki.ts": 1
   },
   "nome-antigo-do-repositorio": {},
+  "teste-do-banco-com-prazo": {},
   "timer-zero": {
     "apps/desktop/src/main/notch/notchEvents.test.ts": 1
   },
   "console-solto": {},
-  "teste-do-banco-com-prazo": {},
   "checagem-desligada": {
     "apps/server/src/loginClaude.ts": 2,
     "apps/web/src/client/deviceDraft.ts": 1,
@@ -97,7 +102,7 @@
   "adr-citado-no-codigo": {},
   "seletor-instavel": {},
   "sem-useeffect": {},
-  "gancho-generico-so-em-ganchos": {},
+  "generic-hook-only-in-hooks": {},
   "rota-fora-da-pasta": {},
   "todo-sem-dono": {},
   "sem-comentario": {
@@ -134,10 +139,10 @@
     "packages/mascot/src/engine/engine.ts": 56,
     "packages/mascot/src/engine/expressions.ts": 5,
     "packages/mascot/src/engine/eyes.ts": 45,
+    "packages/mascot/src/engine/life.ts": 18,
     "packages/mascot/src/engine/marks.ts": 12,
     "packages/mascot/src/engine/reactions.ts": 29,
-    "packages/mascot/src/engine/shape.ts": 15,
-    "packages/mascot/src/engine/vida.ts": 18
+    "packages/mascot/src/engine/shape.ts": 15
   },
   "remendo-de-ordem": {
     "apps/web/src/common/DictateButton.tsx": 1,
@@ -147,7 +152,7 @@
   },
   "alocacao-no-quadro": {},
   "arquivo-grande": {
-    "apps/desktop/src/main/start/main.ts": 1135,
+    "apps/desktop/src/main/start/main.ts": 1133,
     "packages/db/src/migrations.ts": 1039,
     "packages/mascot/src/engine/reactions.ts": 997
   },

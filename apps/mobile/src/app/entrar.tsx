@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/entrar/Entrar'
+export { default } from '@/functions/signIn/SignIn'

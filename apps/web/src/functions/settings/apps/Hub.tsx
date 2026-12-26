@@ -11,8 +11,9 @@ import {
 import { useState } from 'react'
 import { api, type GithubAppState } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { type Key, t as tg, useT } from '../../../common/i18n'
+import { forgetServerReason } from '../../../common/serverReason'
 import { useAddressRollback } from '../../../hooks/address'
 import { useLoad } from '../../../hooks/load'
 import { AppIcon } from '../../../primitives/AppIcon'
@@ -25,6 +26,7 @@ import { ConnectApp, STATE } from '../Apps'
 import { GithubAppDetail } from '../GithubSection'
 import { githubRow } from '../githubRow'
 import { SettingsTabs, SettingsTop } from '../SettingsTop'
+import { appsReturn } from './appsReturn'
 import { ConnectionDetail } from './ConnectionDetail'
 import { Integrations } from './Integrations'
 import { SuggestedRoutine } from './SuggestedRoutine'
@@ -57,7 +59,7 @@ export const withoutFinish = (c: Connection) =>
 export const quebrada = (c: Connection) => c.estado === 'error' && c.ferramentas.length > 0
 
 const withAccess = (agents: Agent[], c: Connection) =>
-  agents.filter((a) => (a.acessos[hubKeyOf(c)] ?? 'nenhum') !== 'nenhum')
+  agents.filter((a) => (a.acessos[hubKeyOf(c)] ?? 'none') !== 'none')
 
 export const whereRun = (c: Connection) => {
   if (c.transporte === 'stdio') return tg('settings.apps.onYourComputer')
@@ -80,7 +82,7 @@ function Sprouts({ agentes, max = 3 }: { agentes: Agent[]; max?: number }) {
 
 export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string | undefined }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
   const ir = (rest = '') => go(`/w/${ws}/ajustes/apps${rest}`)
   if (sub === 'loja') return <Store voltar={() => ir()} />
@@ -115,10 +117,10 @@ export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string
 
 function Connected({ ir }: { ir: (rest?: string) => void }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
-  const connections = useEstado((e) => e.painel?.conexoes) ?? []
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const connections = useAppState((e) => e.painel?.conexoes) ?? []
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [github, setGithub] = useState<GithubAppState | null>(null)
   const [own, setOwn] = useState(false)
   const [usages, setUsages] = useState<Record<string, UsageSummary>>({})
@@ -141,17 +143,24 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
   )
   const [rollback] = useState(() => {
     try {
-      const q = new URLSearchParams(location.search)
-      return { conectado: q.get('conectado'), erro: q.get('erro') }
+      return appsReturn(location.search, document.cookie)
     } catch {
-      return { conectado: null, erro: null }
+      return { conectado: null, failed: false, reason: '' }
     }
   })
-  useAddressRollback(() => Boolean(rollback.conectado || rollback.erro))
+  useAddressRollback(() => {
+    document.cookie = forgetServerReason
+    return Boolean(rollback.conectado || rollback.failed)
+  })
   const notice = rollback.conectado
     ? { papel: 'pronto', texto: t('settings.apps.connectedOk') }
-    : rollback.erro
-      ? { papel: 'erro', texto: t('settings.apps.signinFailed', { erro: rollback.erro }) }
+    : rollback.failed
+      ? {
+          papel: 'erro',
+          texto: rollback.reason
+            ? t('settings.apps.signinFailed', { erro: rollback.reason })
+            : t('settings.apps.signinFailedUnknown'),
+        }
       : null
   const recentlyConnected = rollback.conectado
     ? (connections.find((c) => c.id === rollback.conectado) ?? null)
@@ -387,16 +396,16 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
 }
 
 export const ACCESS_OPTIONS: { valor: Access; chave: Key }[] = [
-  { valor: 'nenhum', chave: 'settings.apps.access.none' },
-  { valor: 'ler', chave: 'settings.apps.access.read' },
-  { valor: 'escrever', chave: 'settings.apps.access.write' },
+  { valor: 'none', chave: 'settings.apps.access.none' },
+  { valor: 'read', chave: 'settings.apps.access.read' },
+  { valor: 'write', chave: 'settings.apps.access.write' },
 ]
 
 function AgentAccess() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const connections = useEstado((e) => e.painel?.conexoes) ?? []
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const connections = useAppState((e) => e.painel?.conexoes) ?? []
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [error, setError] = useState('')
   const change = async (a: Agent, c: Connection, v: Access) => {
     setError('')
@@ -443,7 +452,7 @@ function AgentAccess() {
                   </span>
                 </th>
                 {connections.map((c) => {
-                  const v = a.acessos[hubKeyOf(c)] ?? 'nenhum'
+                  const v = a.acessos[hubKeyOf(c)] ?? 'none'
                   return (
                     <td key={c.id} className={`acesso-${v}`}>
                       <Choice<Access>
@@ -479,9 +488,9 @@ type Shelf = 'destaques' | AppCategory
 
 function Store({ voltar }: { voltar: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
-  const connections = useEstado((e) => e.painel?.conexoes) ?? []
+  const connections = useAppState((e) => e.painel?.conexoes) ?? []
   const [tab, setTab] = useState<Shelf>('destaques')
   const [search, setSearch] = useState('')
   const [connect, setConnect] = useState<string | null>(null)
@@ -600,7 +609,7 @@ function Store({ voltar }: { voltar: () => void }) {
 function StoreList({ apps, abre }: { apps: string[]; abre: (app: string) => void }) {
   const { t } = useT()
   const can = useCanConnect()
-  const connections = useEstado((e) => e.painel?.conexoes) ?? []
+  const connections = useAppState((e) => e.painel?.conexoes) ?? []
   return (
     <ul className="lista-loja">
       {apps.map((id) => {

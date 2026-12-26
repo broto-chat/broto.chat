@@ -1,7 +1,7 @@
 import type { ChatTelegram } from '@broto/types'
 import { useCallback, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Button, Field, when } from '../../../primitives/base'
@@ -11,9 +11,9 @@ import { agentOption } from '../../../primitives/options'
 
 export function TelegramSection() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const main = useEstado((e) => e.painel?.workspace.ajustes.principalId)
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const main = useAppState((e) => e.painel?.workspace.ajustes.principalId)
   const [state, setState] = useState<{
     bot: { usuario: string } | null
     podeConfigurar: boolean

@@ -18,6 +18,7 @@ export interface AppMachine {
   maquinaId: string
   token: string
   ligada: boolean
+  recusada?: boolean
 }
 
 export interface ConfigApp {

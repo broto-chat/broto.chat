@@ -18,7 +18,7 @@ import { Scheduled } from './domains/scheduled'
 import { Skills } from './domains/skills'
 import { Sso } from './domains/sso'
 import { Summaries } from './domains/summaries'
-import { Time } from './domains/time'
+import { Time } from './domains/teamPackage'
 import { Vault } from './domains/vault'
 
 export { publicCard as publicaCartao, REJECTED_CARD_NOTICE as AVISO_CARTAO_RECUSADO } from './card'

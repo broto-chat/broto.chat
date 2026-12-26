@@ -47,7 +47,7 @@ afterAll(() => {
 })
 
 test('the tool puts the card in the reply: 2 to 6 options, no repeats, one per reply', async () => {
-  const f = FERRAMENTAS.find((x) => x.nome === 'oferecer_escolhas')
+  const f = FERRAMENTAS.find((x) => x.nome === 'offer_choices')
   if (!f) throw new Error('sem a ferramenta')
   const parts: Part[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa
@@ -86,8 +86,8 @@ test('one tap replies: the choice becomes the person message and the card closes
 
   const again = await request('POST', `/api/w/${ws}/messages/${m.id}/choice`, { opcao: 0 })
   expect(again.status).toBe(409)
-  const dela = database.messages(conversation.id).filter((x) => x.autorTipo === 'person')
-  expect(dela).toHaveLength(1)
+  const herOwn = database.messages(conversation.id).filter((x) => x.autorTipo === 'person')
+  expect(herOwn).toHaveLength(1)
 
   const without = database.createMessage({
     conversaId: conversation.id,

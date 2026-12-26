@@ -22,20 +22,20 @@ export const SCREEN_ORDER = 10
 
 export const screenTools: Tool[] = [
   {
-    nome: 'tela_ver',
-    grupo: 'computador',
-    nivel: 'ler',
+    nome: 'screen_view',
+    grupo: 'computer',
+    nivel: 'read',
     descricao:
       'Takes a picture of your computer screen (1280×800). Use it before clicking, to know where things are.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'Look at the screen',
+    titulo: (_, t) => t('titulo.tela.olhar'),
     executa: (ctx) => photo(ctx, 'This is your screen now.'),
   },
   {
-    nome: 'tela_clicar',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'screen_click',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
       'Clicks a point on the screen (in pixels, from the top-left corner) and returns the screen afterwards.',
@@ -49,11 +49,11 @@ export const screenTools: Tool[] = [
       ['x', 'y'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Click at ${Math.round(Number(a.x))}, ${Math.round(Number(a.y))}`,
+    titulo: (a, t) => t('titulo.tela.clicarEm', { x: Math.round(Number(a.x)), y: Math.round(Number(a.y)) }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
       const action = a.duplo ? 'duplo' : a.botao === 'direito' ? 'direito' : 'clicar'
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'mouse',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -65,17 +65,17 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_digitar',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'screen_type',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao: 'Types text where the cursor is. For passwords and keys, use cofre_digitar.',
     parametros: obj({ texto: str('the text') }, ['texto']),
     risco: () => 'low',
-    titulo: (a) => `Type "${text(a.texto).slice(0, 40)}"`,
+    titulo: (a, t) => t('titulo.tela.digitar', { texto: text(a.texto).slice(0, 40) }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -85,18 +85,18 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_tecla',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'screen_key',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
       'Presses keys or shortcuts, separated by spaces, in xdotool format: Return, Tab, Escape, BackSpace, ctrl+l, ctrl+a, alt+F4.',
     parametros: obj({ teclas: str('the keys, like "ctrl+l" or "Return"') }, ['teclas']),
     risco: () => 'low',
-    titulo: (a) => `Press ${text(a.teclas)}`,
+    titulo: (a, t) => t('titulo.tela.apertar', { teclas: text(a.teclas) }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -106,9 +106,9 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'tela_rolar',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'screen_scroll',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao: 'Scrolls the screen (or whatever is under the point x, y) up or down.',
     parametros: obj(
@@ -121,10 +121,10 @@ export const screenTools: Tool[] = [
       ['direcao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Scroll ${text(a.direcao, 'baixo')}`,
+    titulo: (a, t) => t(a.direcao === 'cima' ? 'titulo.tela.rolarCima' : 'titulo.tela.rolarBaixo'),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'mouse',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -137,18 +137,20 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_abrir',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'browser_open',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
-      'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, abrir_pagina is faster.',
+      'Opens an address in your browser (on your screen, with the logins you already made in it) and returns the screen. Use it for sites that need a login or clicks; to just read a public page, open_page is faster.',
     parametros: obj({ url: str('full address, with https://') }, ['url']),
     risco: () => 'low',
-    titulo: (a) =>
-      `Open ${text(a.url)
-        .replace(/^https?:\/\//, '')
-        .slice(0, 60)} in the browser`,
+    titulo: (a, t) =>
+      t('titulo.tela.abrir', {
+        url: text(a.url)
+          .replace(/^https?:\/\//, '')
+          .slice(0, 60),
+      }),
     async executa(ctx, a) {
       const m = await freeMachine(ctx)
       const url = text(a.url)
@@ -157,7 +159,7 @@ export const screenTools: Tool[] = [
       const o = network(ctx)
       const d = await checkDestination(url, o.resolver ?? resolveFromSystem, o.excecoes, o.proibidos)
       if (!d.ok) throw new Error(d.motivo)
-      await m.central.pede(
+      await m.central.request(
         m.id,
         {
           tipo: 'navegador',
@@ -172,14 +174,14 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_ler',
-    grupo: 'computador',
-    nivel: 'ler',
+    nome: 'browser_read',
+    grupo: 'computer',
+    nivel: 'read',
     descricao:
-      'Reads the page open in your browser from the inside: address, title, text, links and fields (with the names that work for navegador_clicar and navegador_preencher). More precise than the picture for reading.',
+      'Reads the page open in your browser from the inside: address, title, text, links and fields (with the names that work for browser_click and browser_fill). More precise than the picture for reading.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'Read the open page',
+    titulo: (_, t) => t('titulo.tela.lerPagina'),
     deFora: () => 'page open in the browser',
     async executa(ctx) {
       const r = await seenPage(ctx, { acao: 'ler' })
@@ -187,15 +189,15 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_clicar',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'browser_click',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
       'Clicks a link or button on the open page by its text ("Sign in", "Next page") or by a CSS selector. Returns the screen and the page text afterwards.',
     parametros: obj({ alvo: str('the button or link text, or a CSS selector') }, ['alvo']),
     risco: () => 'low',
-    titulo: (a) => `Click "${text(a.alvo).slice(0, 40)}"`,
+    titulo: (a, t) => t('titulo.tela.clicar', { alvo: text(a.alvo).slice(0, 40) }),
     deFora: () => 'page open in the browser',
     async executa(ctx, a) {
       const r = await seenPage(ctx, { acao: 'clicar', alvo: text(a.alvo) })
@@ -203,9 +205,9 @@ export const screenTools: Tool[] = [
     },
   },
   {
-    nome: 'navegador_preencher',
-    grupo: 'computador',
-    nivel: 'escrever',
+    nome: 'browser_fill',
+    grupo: 'computer',
+    nivel: 'write',
     actsOnScreen: true,
     descricao:
       'Fills in a field on the open page, found by label, placeholder, name or CSS selector. With enviar, submits the form. Never use it for passwords: there is cofre_digitar for that.',
@@ -218,7 +220,10 @@ export const screenTools: Tool[] = [
       ['alvo', 'texto'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Fill in "${text(a.alvo).slice(0, 30)}"${a.enviar ? ' and submit' : ''}`,
+    titulo: (a, t) =>
+      t(a.enviar ? 'titulo.tela.preencherEnviar' : 'titulo.tela.preencher', {
+        alvo: text(a.alvo).slice(0, 30),
+      }),
     deFora: () => 'page open in the browser',
     async executa(ctx, a) {
       const r = await seenPage(ctx, {

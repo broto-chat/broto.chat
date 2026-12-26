@@ -106,7 +106,7 @@ describe('command and output', () => {
     expect(quotes("a'b")).toBe(`'a'\\''b'`)
     expect(quotes('$(rm -rf ~) `x` \\')).toBe("'$(rm -rf ~) `x` \\'")
     expect(ruleCommand(color)).toBe(
-      `'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
+      `LC_ALL=C.UTF-8 'git' 'grep' '--untracked' '-nIE' '-e' '#[0-9a-fA-F]{6}' '--' 'src/*.tsx' ':!src/tokens/*'`,
     )
   })
 
@@ -200,7 +200,7 @@ describe('file size rule', () => {
   })
 
   test('counts lines through git and only finds the file above the limit, with the lines as occurrences', () => {
-    expect(ruleCommand(large)).toBe(`'git' 'grep' '--untracked' '-cI' '-e' '' '--' 'src/*.ts'`)
+    expect(ruleCommand(large)).toBe(`LC_ALL=C.UTF-8 'git' 'grep' '--untracked' '-cI' '-e' '' '--' 'src/*.ts'`)
     const findings = outputFindings(large, 'src/a.ts:801\nsrc/b.ts:800\nsrc/c:d.ts:1200\n')
     expect(findings.map((a) => [a.arquivo, a.ocorrencias, a.trecho])).toEqual([
       ['src/a.ts', 801, '801 lines (limit 800)'],
@@ -281,7 +281,7 @@ describe('ratchet', () => {
 describe('a fix becomes a rule', () => {
   test('the request cites the fix and says what to do', () => {
     const t = ruleRequest('do not use setTimeout with 0\nplease')
-    expect(t).toContain('adicionar_regra')
+    expect(t).toContain('add_rule')
     expect(t).toContain('> do not use setTimeout with 0\n> please')
   })
 
@@ -306,7 +306,7 @@ describe('readiness to merge on its own', () => {
 
   test('level 2 asks for proof; level 3 does not', () => {
     expect(readiness(2, contract, healthy, false).motivos).toEqual([
-      'level 2 requires a proof attached to the task (anexar_prova)',
+      'level 2 requires a proof attached to the task (attach_proof)',
     ])
     expect(readiness(2, contract, healthy, true).pode).toBe(true)
     expect(readiness(3, contract, healthy, false).pode).toBe(true)
@@ -345,8 +345,8 @@ describe('trustedFile', () => {
       'provas/x.json',
       'broto.desempenho.json',
       'docs/provas/a.png',
-      'scripts/prova.ts',
-      'scripts/verificar.ts',
+      'scripts/proof.ts',
+      'scripts/verify.ts',
     ])
       expect(confidenceFile(a)).toBe(true)
     expect(confidenceFile('mapas/outro.json', { mapa: 'mapas/outro.json' })).toBe(true)

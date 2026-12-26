@@ -2,7 +2,7 @@ import type { Connection, ConnectionUsage } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Broto } from '../../../primitives/Broto'
@@ -10,12 +10,12 @@ import { Segmented, when } from '../../../primitives/base'
 import { Icon } from '../../../primitives/Icon'
 import { usagesDuration } from './usages'
 
-type Filter = 'todas' | 'escrever' | 'falharam'
+type Filter = 'todas' | 'write' | 'falharam'
 
 export function ConnectionActivity({ conexao }: { conexao: Connection }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [usages, setUsages] = useState<ConnectionUsage[] | null | undefined>(undefined)
   const [filter, setFilter] = useState<Filter>('todas')
   const version = conexao.atualizadoEm
@@ -29,7 +29,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
   )
 
   const list = (usages ?? []).filter((u) =>
-    filter === 'falharam' ? !u.ok : filter === 'escrever' ? u.nivel === 'escrever' : true,
+    filter === 'falharam' ? !u.ok : filter === 'write' ? u.nivel === 'write' : true,
   )
   const agent = (id: string) => agents.find((a) => a.id === id)
 
@@ -43,7 +43,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
             valor={filter}
             opcoes={[
               { valor: 'todas', texto: t('settings.apps.activity.all') },
-              { valor: 'escrever', texto: t('settings.apps.activity.writes') },
+              { valor: 'write', texto: t('settings.apps.activity.writes') },
               { valor: 'falharam', texto: t('settings.apps.activity.failed') },
             ]}
             muda={setFilter}
@@ -70,7 +70,7 @@ export function ConnectionActivity({ conexao }: { conexao: Connection }) {
                 <span className="item-textos">
                   <span className="item-nome">
                     {u.titulo.replace(`${conexao.nome}: `, '')}
-                    {u.nivel === 'escrever' && (
+                    {u.nivel === 'write' && (
                       <span className="uso-muda">{t('settings.apps.activity.changesSomething')}</span>
                     )}
                   </span>

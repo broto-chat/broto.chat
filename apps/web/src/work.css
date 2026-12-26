@@ -331,6 +331,10 @@
 .tarefa-etapa .escolha:focus-visible .escolha-seta {
   opacity: 1;
 }
+.tarefa-trava {
+  display: contents;
+}
+
 .tarefa-corpo {
   flex: 1;
   min-height: 0;

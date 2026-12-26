@@ -1,5 +1,5 @@
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { SectionPage } from '../../primitives/Page'
 import { Operation } from './Operation'
@@ -16,7 +16,7 @@ const TABS: [string, Key][] = [
 
 export function Work({ aba }: { aba: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <SectionPage
       titulo={t('work.title')}

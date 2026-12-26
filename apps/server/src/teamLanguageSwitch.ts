@@ -39,17 +39,17 @@ export function switchTeamLanguage(db: Db, person: Person, to: WorkspaceLanguage
     if (w.cargo !== 'owner') continue
     for (const channel of db.channels(w.id)) {
       if (channel.nome !== 'geral' && channel.nome !== 'general') continue
-      const descricao = inNewLanguage(channel.descricao ?? '', to, serverText('Everyone on the team'))
-      if (descricao !== channel.descricao) db.updateConversation(channel.id, { descricao })
+      const description = inNewLanguage(channel.descricao ?? '', to, serverText('Everyone on the team'))
+      if (description !== channel.descricao) db.updateConversation(channel.id, { descricao: description })
     }
     for (const skill of db.skills(w.id)) {
       if (!READY_SKILLS.some((s) => s.nome === skill.nome)) continue
       const text = skillText(skill.nome)
-      const titulo = inNewLanguage(skill.titulo, to, (l) => text(l).titulo)
-      const descricao = inNewLanguage(skill.descricao, to, (l) => text(l).descricao)
-      const instrucao = inNewLanguage(skill.instrucao, to, (l) => text(l).instrucao)
-      if (titulo !== skill.titulo || descricao !== skill.descricao || instrucao !== skill.instrucao)
-        db.updateSkill(skill.id, { titulo, descricao, instrucao })
+      const title = inNewLanguage(skill.titulo, to, (l) => text(l).titulo)
+      const description = inNewLanguage(skill.descricao, to, (l) => text(l).descricao)
+      const instruction = inNewLanguage(skill.instrucao, to, (l) => text(l).instrucao)
+      if (title !== skill.titulo || description !== skill.descricao || instruction !== skill.instrucao)
+        db.updateSkill(skill.id, { titulo: title, descricao: description, instrucao: instruction })
     }
   }
 }

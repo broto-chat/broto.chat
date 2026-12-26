@@ -1,0 +1,13 @@
+{
+  "arquivos": {
+    "packages/types/src/horario.test.ts": "packages/types/src/timezone.test.ts",
+    "packages/types/src/horario.ts": "packages/types/src/timezone.ts",
+    "packages/types/src/texts/en/time.ts": "packages/types/src/texts/en/teamPackage.ts",
+    "packages/types/src/texts/pt-BR/time.ts": "packages/types/src/texts/pt-BR/teamPackage.ts",
+    "packages/types/src/time.test.ts": "packages/types/src/teamPackage.test.ts",
+    "packages/types/src/time.ts": "packages/types/src/teamPackage.ts",
+    "packages/types/src/visibilidade.test.ts": "packages/types/src/visibility.test.ts",
+    "packages/types/src/visibilidade.ts": "packages/types/src/visibility.ts"
+  },
+  "pastas": {}
+}

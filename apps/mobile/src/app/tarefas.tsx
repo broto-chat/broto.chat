@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/tarefas/Tarefas'
+export { default } from '@/functions/tasks/Tasks'

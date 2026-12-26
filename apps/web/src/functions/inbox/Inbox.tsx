@@ -4,8 +4,9 @@ import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Start as DadosDoInicio, decisionError, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { FormSecret } from '../../common/Cards'
+import { useCompanyLogin } from '../../common/companyLogin'
 import { DictateButton } from '../../common/DictateButton'
 import { currentLanguage, useT } from '../../common/i18n'
 import { IN_INBOX } from '../../common/inboxCount'
@@ -25,19 +26,22 @@ import { askPlaceholderKey } from './askPlaceholder'
 import { FirstUsage } from './FirstUsage'
 import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
+import { NeedsTitle } from './NeedsTitle'
 import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
 import { createShortcut } from './shortcut'
 import { has, timeShort } from './teamPackage'
+import { usePendingAccount } from './usePendingAccount'
+import { useProblemPermissions } from './usePermissions'
 
 const DAY = 86_400_000
 
 export function InboxStart() {
   const { t, plural } = useT()
   const { ws, caixa, aprovacoes, abre } = useInbox()
-  const account = useEstado((e) => e.conta)
-  const panel = useEstado((e) => e.painel)
-  const runs = useEstado((e) => e.execucoes)
+  const account = useAppState((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const runs = useAppState((e) => e.execucoes)
   const [data, setData] = useState<DadosDoInicio | null>(null)
   const [outside, setOutside] = useState(0)
 
@@ -68,8 +72,11 @@ export function InboxStart() {
     `primeiro-uso:${ws}`,
     'novo',
   )
+  const ai = Boolean(panel?.agentes.some((a) => a.provedor !== 'demo'))
+  const pendingAccount = usePendingAccount(ws, !ai && Boolean(panel?.permissoes.includes('chaves.ia')))
   const pronto = {
-    ia: Boolean(panel?.agentes.some((a) => a.provedor !== 'demo')),
+    ia: ai,
+    pendente: pendingAccount,
     agente: (panel?.agentes.length ?? 0) > 1,
   }
   const withoutTeam = Boolean(panel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente
@@ -77,11 +84,19 @@ export function InboxStart() {
     if (firstUsage === 'novo' && withoutTeam) setFirstUsage('aberto')
   }, [firstUsage, withoutTeam])
 
-  const items = useMemo(() => groupFailures((caixa?.itens ?? []).filter(IN_INBOX)), [caixa])
+  const { accounts, apps } = useProblemPermissions()
+  const { data: companyLogin } = useCompanyLogin(ws)
+  const reconnect = companyLogin?.available === true && companyLogin.state === 'again'
+
+  const items = useMemo(
+    () => groupFailures((caixa?.itens ?? []).filter(IN_INBOX), { accounts, apps }),
+    [caixa, accounts, apps],
+  )
   if (!caixa) return <div className="pagina carregando" />
 
   const request = items.filter((i) => i.pendente)
-  const withoutAccount = items.find((i) => i.semConta)
+  const waiting = request.length + (reconnect ? 1 : 0)
+  const withoutAccount = items.find((i) => i.erro?.codigo === 'sem_conta')
   const today = new Date().setHours(0, 0, 0, 0)
   const since = outside >= 3_600_000 ? Date.now() - outside : today
   const failureRoutines = (data?.rotinas ?? []).filter(
@@ -89,7 +104,7 @@ export function InboxStart() {
   ).length
   const prontas = (data?.entregas ?? []).filter((e) => e.criadoEm >= since).length
   const parts = [
-    request.length ? plural('inbox.home.waiting', request.length) : '',
+    waiting ? plural('inbox.home.waiting', waiting) : '',
     failureRoutines ? plural('inbox.home.routinesFailed', failureRoutines) : '',
     prontas ? plural('inbox.home.ready', prontas) : '',
   ].filter(Boolean)
@@ -163,12 +178,16 @@ export function InboxStart() {
             <span>
               <strong>{withoutAccount.titulo}</strong> {withoutAccount.texto}
             </span>
-            <button type="button" className="link-botao" onClick={() => abre(withoutAccount)}>
-              {t('inbox.connectAi')}
-            </button>
+            {withoutAccount.button && (
+              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+                {withoutAccount.button.label}
+              </button>
+            )}
           </output>
         )}
-        {request.length > 0 && <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} />}
+        {waiting > 0 && (
+          <NeedsFromYou itens={request} aprovacoes={aprovacoes} abre={abre} reconnect={reconnect} />
+        )}
         <div className="ini-dupla">
           <WorkingNow ativas={active} />
           <Today rotinas={data?.rotinas ?? []} />
@@ -183,24 +202,44 @@ function NeedsFromYou({
   itens,
   aprovacoes,
   abre,
+  reconnect,
 }: {
+  reconnect: boolean
   itens: GroupedItem[]
   aprovacoes: ReturnType<typeof useInbox>['aprovacoes']
   abre: (i: InboxItem) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const first = itens.find((i) => approvalOf(i, aprovacoes))
+  const team = useAppState((e) => e.painel?.workspace.nome) ?? ''
   return (
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
-      <div className="ini-titulo pede">
-        <h2>{t('inbox.home.needs', { n: itens.length })}</h2>
-        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/caixa`)}>
-          {t('inbox.home.openInbox')}
-        </button>
-      </div>
+      <NeedsTitle
+        total={itens.length + (reconnect ? 1 : 0)}
+        inInbox={itens.length}
+        openInbox={() => go(`/w/${ws}/caixa`)}
+      />
       <ul className="ini-pede">
+        {reconnect && (
+          <li>
+            <span className="ini-quem">
+              <span className="avatar-pessoa">
+                <Icon nome="cadeado" tamanho={16} />
+              </span>
+            </span>
+            <span className="ini-textos">
+              <span className="ini-item-titulo">{t('inbox.companyLogin.title')}</span>
+              <span className="ini-item-sub">{t('inbox.companyLogin.text', { team })}</span>
+            </span>
+            <span className="ini-acoes">
+              <button type="button" className="cxa-botao neutro" onClick={() => go(`/w/${ws}/ajustes/conta`)}>
+                {t('inbox.companyLogin.open')}
+              </button>
+            </span>
+          </li>
+        )}
         {itens.map((i) => {
           const agentEntry = agents.find((a) => a.id === i.agenteId)
           const approval = approvalOf(i, aprovacoes)
@@ -227,9 +266,7 @@ function NeedsFromYou({
                 </span>
               </button>
               <span className="ini-acoes">
-                {approval &&
-                approval.ferramenta !== 'perguntar' &&
-                approval.ferramenta !== 'pedir_ajuda_na_tela' ? (
+                {approval && approval.ferramenta !== 'ask' && approval.ferramenta !== 'ask_help_on_screen' ? (
                   <Approve id={approval.id} teclado={i === first} />
                 ) : (
                   <button type="button" className="cxa-botao neutro" onClick={() => abre(i)}>
@@ -251,8 +288,8 @@ function NeedsFromYou({
 
 export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean; sempre?: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const approval = useEstado((e) => e.painel?.aprovacoes.find((a) => a.id === id))
+  const ws = useAppState((e) => e.ws) as string
+  const approval = useAppState((e) => e.painel?.aprovacoes.find((a) => a.id === id))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const decide = async (d: 'approved' | 'declined', how?: HowApproved, forever = false, rest = false) => {
@@ -339,8 +376,8 @@ export function Approve({ id, teclado, sempre }: { id: string; teclado?: boolean
 function QuickRequest() {
   const wide = useMedia('(min-width: 64rem)')
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [request, setRequest] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [error, setError] = useState('')
@@ -470,9 +507,9 @@ function QuickRequest() {
 
 function WorkingNow({ ativas }: { ativas: Run[] }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const conversations = useEstado((e) => e.painel?.conversas) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const conversations = useAppState((e) => e.painel?.conversas) ?? []
   const [everything, setEverything] = useState(false)
   const { lista, escondidas, naFila } = seenNow(ativas, everything)
   const free = agents.filter((a) => !a.pausado && !ativas.some((e) => e.agenteId === a.id)).length
@@ -552,8 +589,8 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
 
 function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const today = new Date().setHours(0, 0, 0, 0)
   const lines = rotinas
     .map((r) => {
@@ -604,8 +641,8 @@ function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
 
 function Deliveries({ entregas }: { entregas: Delivery[] }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   return (
     <section className="ini-secao" aria-label={t('inbox.files.label')}>
       <div className="ini-titulo leve">
@@ -635,8 +672,8 @@ function Deliveries({ entregas }: { entregas: Delivery[] }) {
 
 function LimitNotice() {
   const { t } = useT()
-  const usage = useEstado((e) => e.painel?.meuUso)
-  const ws = useEstado((e) => e.ws) as string
+  const usage = useAppState((e) => e.painel?.meuUso)
+  const ws = useAppState((e) => e.ws) as string
   if (!usage?.limite || usage.gasto < usage.limite * 0.8) return null
   const inIn = usage.gasto >= usage.limite
   const v = (x: number) =>

@@ -10,7 +10,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@broto/maquina": "workspace:*",
+    "@broto/machine": "workspace:*",
     "@broto/types": "workspace:*"
   }
 }

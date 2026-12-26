@@ -151,7 +151,7 @@ export async function prGateBefore(
   name: string,
   a: Record<string, unknown>,
 ): Promise<string | null> {
-  if (name === 'rodar_comando') {
+  if (name === 'run_command') {
     const command = text(a.comando)
     if (!openPrGhByThe(command)) return null
     const folder = commandFolder(command)
@@ -193,12 +193,12 @@ export async function prGateBefore(
     if (mergeAppByThe(name)) {
       const root = checks.branchRoot(ctx.agente.id, repository, branch)
       if (!root || !checks.passedInBranch(ctx.agente.id, repository, branch))
-        return `The PR was not merged: broto did not see verificar_projeto pass on branch ${branch || '(no branch)'} of ${repository}. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
+        return `The PR was not merged: broto did not see check_project pass on branch ${branch || '(no branch)'} of ${repository}. Run check_project in the repository folder, fix whatever fails and try again.`
       return canMerge(ctx, root, repository, prNumber(a), branch)
     }
     if (!checks.hasContract(repository)) return null
     if (branch && checks.passedInBranch(ctx.agente.id, repository, branch)) return null
-    return `The PR was not opened: ${repository} has a project contract (broto.json) and branch ${branch || '(no branch)'} has not passed it yet. Run verificar_projeto in the repository folder, fix whatever fails and try again.`
+    return `The PR was not opened: ${repository} has a project contract (broto.json) and branch ${branch || '(no branch)'} has not passed it yet. Run check_project in the repository folder, fix whatever fails and try again.`
   }
   return null
 }
@@ -216,9 +216,9 @@ export const COMMANDS_ORDER = 2
 
 export const commandsTools: Tool[] = [
   {
-    nome: 'rodar_comando',
-    grupo: 'comandos',
-    nivel: 'escrever',
+    nome: 'run_command',
+    grupo: 'commands',
+    nivel: 'write',
     descricao:
       'Runs a terminal command (bash) in your folder, with a time limit (60 s by default) and an output limit; past the limit, the command is stopped. With segredos, the vault keys enter as environment variables (you do not see the values). ' +
       'git and gh on github.com already use the GitHub connected to the team, when you write to the GitHub app: clone, branch, commit, push and gh pr work without a key in the vault.',
@@ -234,15 +234,20 @@ export const commandsTools: Tool[] = [
       ['comando'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Run \`${text(a.comando).slice(0, 80)}\`${Array.isArray(a.segredos) && a.segredos.length ? ` with ${a.segredos.join(', ')}` : ''}`,
+    titulo: (a, t) =>
+      Array.isArray(a.segredos) && a.segredos.length
+        ? t('titulo.comando.rodarCom', {
+            comando: text(a.comando).slice(0, 80),
+            segredos: a.segredos.join(', '),
+          })
+        : t('titulo.comando.rodar', { comando: text(a.comando).slice(0, 80) }),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const command = text(a.comando)
       const withoutStash = blockedStash(command)
       if (withoutStash) throw new Error(withoutStash)
       await notePushes(ctx, command)
-      const block = await prGateBefore(ctx, 'rodar_comando', a)
+      const block = await prGateBefore(ctx, 'run_command', a)
       if (block) return block
       const r = await runInAgent(ctx, command, {
         segredos: Array.isArray(a.segredos) ? a.segredos.map(String) : [],
@@ -252,9 +257,9 @@ export const commandsTools: Tool[] = [
     },
   },
   {
-    nome: 'reservar_adr',
-    grupo: 'comandos',
-    nivel: 'escrever',
+    nome: 'reserve_adr',
+    grupo: 'commands',
+    nivel: 'write',
     descricao:
       "Reserves the next ADR number of a repository, for you and for 7 days: looks at docs/adr on main, in open PRs and at colleagues' reservations. " +
       'Use it before creating the ADR file; never guess the next number, because several agents used to pick the same one at the same time.',
@@ -266,7 +271,7 @@ export const commandsTools: Tool[] = [
       ['assunto'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Reserve the ADR number: ${text(a.assunto).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.adr.reservar', { assunto: text(a.assunto).slice(0, 60) }),
     async executa(ctx, a) {
       const folder = text(a.pasta) || '.'
       const r = await runInAgent(
@@ -302,9 +307,9 @@ export const commandsTools: Tool[] = [
     },
   },
   {
-    nome: 'verificar_projeto',
-    grupo: 'comandos',
-    nivel: 'escrever',
+    nome: 'check_project',
+    grupo: 'commands',
+    nivel: 'write',
     descricao:
       'Checks the project contract (broto.json at the repository root): the rules with the ratchet and the gates (lint, types, tests...). ' +
       'Run it before saying you are done and before opening a PR: the PR only goes out with the contract passing on the commit. Failed? Fix the cause and run again; ' +
@@ -317,7 +322,10 @@ export const commandsTools: Tool[] = [
       [],
     ),
     risco: () => 'high',
-    titulo: (a) => `Check the contract${text(a.pasta) ? ` of ${text(a.pasta).slice(0, 60)}` : ''}`,
+    titulo: (a, t) =>
+      a.pasta
+        ? t('titulo.contrato.conferirDe', { pasta: text(a.pasta).slice(0, 60) })
+        : t('titulo.contrato.conferir'),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const { v, texto: t } = await verifyInAgent(ctx, text(a.pasta) || '.', a.portoes !== false)
@@ -327,13 +335,13 @@ export const commandsTools: Tool[] = [
   },
   verificador.ferramentaVerificarPr({ rodaNoAgente: runInAgent, guardaProva: saveProof }),
   {
-    nome: 'preparar_copia',
-    grupo: 'comandos',
-    nivel: 'escrever',
+    nome: 'prepare_copy',
+    grupo: 'commands',
+    nivel: 'write',
     descricao:
       'Prepares your working copy of a repository: a shared clone in compartilhada/repos (made once, then only updated) ' +
       'and a copy that is only yours (git worktree) on a new branch, in trabalhos/. Each job has its own copy, and several agents work on the same repository without stepping on each other. ' +
-      'Use it whenever you are going to change code. When you finish and after the PR, remove it with remover_copia.',
+      'Use it whenever you are going to change code. When you finish and after the PR, remove it with remove_copy.',
     parametros: obj(
       {
         repositorio: str('repository address (https or git@) or folder of an existing clone'),
@@ -343,8 +351,11 @@ export const commandsTools: Tool[] = [
       ['repositorio', 'ramo'],
     ),
     risco: () => 'high',
-    titulo: (a) =>
-      `Prepare the copy of ${text(a.repositorio).slice(0, 60)} on branch ${text(a.ramo).slice(0, 40)}`,
+    titulo: (a, t) =>
+      t('titulo.copia.preparar', {
+        repositorio: text(a.repositorio).slice(0, 60),
+        ramo: text(a.ramo).slice(0, 40),
+      }),
     deFora: () => 'command output',
     async executa(ctx, a) {
       const repo = text(a.repositorio).trim()
@@ -390,15 +401,15 @@ export const commandsTools: Tool[] = [
         })
       const withoutContract =
         ofRemote && (await runInAgent(ctx, `test -f ${quotes(`${destination}/broto.json`)}`)).codigo !== 0
-      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destination}. Run verificar_projeto with pasta "${destination}" before the PR.${withoutContract ? contractNudge(ctx.db, whoOf(ctx), ofRemote) : ''}`
+      return `${r.saida.trim().split('\n').at(-1)}\nWork in ${destination}. Run check_project with pasta "${destination}" before the PR.${withoutContract ? contractNudge(ctx.db, whoOf(ctx), ofRemote) : ''}`
     },
   },
   {
-    nome: 'remover_copia',
-    grupo: 'comandos',
-    nivel: 'escrever',
+    nome: 'remove_copy',
+    grupo: 'commands',
+    nivel: 'write',
     descricao:
-      'Removes a working copy made with preparar_copia, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
+      'Removes a working copy made with prepare_copy, after the PR. Refuses if there is an uncommitted change or an unpushed commit, unless forcar is true.',
     parametros: obj(
       {
         pasta: str('the copy folder, like trabalhos/ab12cd34-feat-x'),
@@ -407,7 +418,7 @@ export const commandsTools: Tool[] = [
       ['pasta'],
     ),
     risco: () => 'high',
-    titulo: (a) => `Remove the copy ${text(a.pasta).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.copia.remover', { pasta: text(a.pasta).slice(0, 60) }),
     async executa(ctx, a) {
       const folder = text(a.pasta).trim().replace(/\/+$/, '')
       if (!/^trabalhos\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(folder) || folder.includes('..'))

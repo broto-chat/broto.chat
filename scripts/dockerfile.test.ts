@@ -4,18 +4,18 @@ import { join } from 'node:path'
 
 // The final image does not run as root (#461): non-root `USER` after the last FROM, and /dados owned by `bun`.
 const dockerfile = readFileSync(join(import.meta.dir, '..', 'Dockerfile'), 'utf8')
-const linhas = dockerfile
+const lines = dockerfile
   .split('\n')
   .map((l) => l.trim())
   .filter((l) => l && !l.startsWith('#'))
-const ultimoFrom = linhas.map((l) => l.startsWith('FROM ')).lastIndexOf(true)
-const final = linhas.slice(ultimoFrom)
+const lastFrom = lines.map((l) => l.startsWith('FROM ')).lastIndexOf(true)
+const final = lines.slice(lastFrom)
 
 test('the final image runs as an unprivileged user', () => {
   const users = final.filter((l) => l.startsWith('USER '))
   expect(users.length).toBeGreaterThan(0)
-  const ultimo = users[users.length - 1]?.split(/\s+/)[1] ?? ''
-  expect(['root', '0', '0:0', 'root:root']).not.toContain(ultimo)
+  const last = users[users.length - 1]?.split(/\s+/)[1] ?? ''
+  expect(['root', '0', '0:0', 'root:root']).not.toContain(last)
 })
 
 test('/dados belongs to the user before VOLUME and USER comes after the chown', () => {

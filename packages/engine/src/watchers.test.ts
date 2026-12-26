@@ -54,14 +54,15 @@ function scene() {
     instrucoes: '',
     provedor: 'demo',
     modelo: 'demo',
-    acessos: { web: 'ler', tarefas: 'escrever' },
+    acessos: { web: 'read', tasks: 'write' },
     responsavelId: p.id,
   })
   db.updateWorkspace(w.id, { ajustes: { networkExceptions: [`127.0.0.1:${server.port}`] } })
   const conversation = engine.direct(w.id, p.id, agent)
-  const received: { chave: string; texto: string }[] = []
-  engine.receive = ((e: { chave: string; texto: string }) => {
-    received.push({ chave: e.chave, texto: e.texto })
+  type Received = { chave: string; texto: string; conversaId: string | null; threadId: string | null }
+  const received: Received[] = []
+  engine.receive = ((e: Received) => {
+    received.push({ chave: e.chave, texto: e.texto, conversaId: e.conversaId, threadId: e.threadId })
   }) as unknown as Engine['receive']
   const agentEntry = db.agent(agent.id)
   if (!agentEntry) throw new Error('sem agente')
@@ -75,7 +76,7 @@ function scene() {
   return { db, motor: engine, w, agente: agentEntry, conversa: conversation, recebidos: received, ctx }
 }
 
-const result = TOOLS.find((f) => f.nome === 'voltar_quando')
+const result = TOOLS.find((f) => f.nome === 'return_when')
 const url = () => `http://127.0.0.1:${server.port}/status`
 const call = (name: string, ctx: unknown, a: Record<string, unknown>) =>
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que as ferramentas usam
@@ -98,10 +99,10 @@ describe('page condition', () => {
   })
 })
 
-describe('voltar_quando: página', () => {
+describe('return_when: página', () => {
   test('comes back once when the text appears, with an excerpt without the script', async () => {
     const c = scene()
-    const r = await call('voltar_quando', c.ctx, {
+    const r = await call('return_when', c.ctx, {
       tipo: 'pagina',
       url: url(),
       condicao: 'appear',
@@ -131,7 +132,7 @@ describe('voltar_quando: página', () => {
   test('an already met condition does not create a watch; a site outside the list is refused', async () => {
     const c = scene()
     expect(
-      await call('voltar_quando', c.ctx, {
+      await call('return_when', c.ctx, {
         tipo: 'pagina',
         url: url(),
         condicao: 'appear',
@@ -141,14 +142,12 @@ describe('voltar_quando: página', () => {
     ).toContain('already appears')
     expect(c.db.agentWatchers(c.agente.id, true)).toHaveLength(0)
     const outside = { ...c.ctx, agente: { ...c.agente, sitesLiberados: ['exemplo.com'] } }
-    await expect(
-      call('voltar_quando', outside, { tipo: 'pagina', url: url(), motivo: 'x' }),
-    ).rejects.toThrow()
+    await expect(call('return_when', outside, { tipo: 'pagina', url: url(), motivo: 'x' })).rejects.toThrow()
   })
 
   test('change: comes back when the content changes; a page that is down warns after 6 attempts', async () => {
     const c = scene()
-    await call('voltar_quando', c.ctx, {
+    await call('return_when', c.ctx, {
       tipo: 'pagina',
       url: url(),
       condicao: 'change',
@@ -169,7 +168,7 @@ describe('voltar_quando: página', () => {
     expect(c.recebidos[0]?.texto).toContain('changed')
 
     const c2 = scene()
-    await call('voltar_quando', c2.ctx, { tipo: 'pagina', url: url(), condicao: 'change', motivo: 'x' })
+    await call('return_when', c2.ctx, { tipo: 'pagina', url: url(), condicao: 'change', motivo: 'x' })
     const [v2] = c2.db.agentWatchers(c2.agente.id, true)
     status = 503
     for (let i = 0; i < 6; i++) {
@@ -180,10 +179,10 @@ describe('voltar_quando: página', () => {
   })
 })
 
-describe('voltar_quando: link', () => {
+describe('return_when: link', () => {
   test('creates a unique link that wakes the agent with the body; repeating wakes it on every delivery', async () => {
     const c = scene()
-    const r = await call('voltar_quando', c.ctx, { tipo: 'link', motivo: 'conferir o pagamento' })
+    const r = await call('return_when', c.ctx, { tipo: 'link', motivo: 'conferir o pagamento' })
     const token = /\/api\/hook\/([\w-]+)/.exec(r)?.[1]
     expect(r).toContain('https://broto.exemplo.com/api/hook/')
     const v = c.db.tokenWatcher(hookHash(token as string))
@@ -196,7 +195,7 @@ describe('voltar_quando: link', () => {
     if (!after) throw new Error('sumiu')
     expect(c.motor.callHook(after, 'de novo', null)).toBe(false)
 
-    const r2 = await call('voltar_quando', c.ctx, { tipo: 'link', motivo: 'cada build', repetir: true })
+    const r2 = await call('return_when', c.ctx, { tipo: 'link', motivo: 'cada build', repeat: true })
     const v2 = c.db.tokenWatcher(hookHash(/\/api\/hook\/([\w-]+)/.exec(r2)?.[1] as string))
     if (!v2) throw new Error('sem vigia')
     c.motor.callHook(v2, 'build 1', 'entrega-1')
@@ -209,23 +208,67 @@ describe('voltar_quando: link', () => {
     expect(c.db.watcher(v2.id)?.alvo.chamadas).toBe(2)
   })
 
-  test('ver_vigias lists and cancelar_vigia turns off only your own', async () => {
+  test('view_watchers lists and cancel_watcher turns off only your own', async () => {
     const c = scene()
-    await call('voltar_quando', c.ctx, { tipo: 'link', motivo: 'esperar o CI' })
-    const list = await call('ver_vigias', c.ctx, {})
+    await call('return_when', c.ctx, { tipo: 'link', motivo: 'esperar o CI' })
+    const list = await call('view_watchers', c.ctx, {})
     expect(list).toContain('return link')
     expect(list).toContain('esperar o CI')
     const [v] = c.db.agentWatchers(c.agente.id, true)
     const other = { ...c.ctx, agente: { ...c.agente, id: 'outro' } }
-    await expect(call('cancelar_vigia', other, { id: v?.id })).rejects.toThrow('does not exist')
-    expect(await call('cancelar_vigia', c.ctx, { id: v?.id })).toBe('Cancelled.')
-    expect(await call('ver_vigias', c.ctx, {})).toContain('no active watches')
+    await expect(call('cancel_watcher', other, { id: v?.id })).rejects.toThrow('does not exist')
+    expect(await call('cancel_watcher', c.ctx, { id: v?.id })).toBe('Cancelled.')
+    expect(await call('view_watchers', c.ctx, {})).toContain('no active watches')
   })
 
   test('with no conversation to return to, it refuses', async () => {
     const c = scene()
     const without = { ...c.ctx, execucao: { ...c.ctx.execucao, conversaId: null } }
     expect(result).toBeTruthy()
-    await expect(call('voltar_quando', without, { tipo: 'link', motivo: 'x' })).rejects.toThrow('conversa')
+    await expect(call('return_when', without, { tipo: 'link', motivo: 'x' })).rejects.toThrow('conversa')
+  })
+})
+
+describe('where a watch returns', () => {
+  function watchIn(c: ReturnType<typeof scene>, personId: string, conversationId: string) {
+    return c.db.createWatcher({
+      workspaceId: c.w.id,
+      agenteId: c.agente.id,
+      tipo: 'hook',
+      alvo: { repeat: true, chamadas: 0 },
+      motivo: 'x',
+      conversaId: conversationId,
+      threadId: 'thread-1',
+      pessoaId: personId,
+      proximaEm: Date.now() + 60_000,
+      expiraEm: Date.now() + 60_000,
+    })
+  }
+
+  function member(c: ReturnType<typeof scene>) {
+    const m = c.db.createPerson('m@b.c', 'Bia', 'x')
+    c.db.addMember(c.w.id, m.id, 'member')
+    return m
+  }
+
+  test('a member outside the stored conversation gets it in their own direct one', () => {
+    for (const repeat of [true, false]) {
+      const c = scene()
+      const m = member(c)
+      const v = watchIn(c, m.id, c.conversa.id)
+      c.motor.callHook({ ...v, alvo: { repeat: repeat, chamadas: 0 } }, 'ok', null)
+      const [got] = c.recebidos
+      expect(got?.conversaId).toBe(c.motor.direct(c.w.id, m.id, c.agente).id)
+      expect(got?.conversaId).not.toBe(c.conversa.id)
+      expect(got?.threadId).toBeNull()
+    }
+  })
+
+  test('a member still in the conversation keeps the conversation and thread', () => {
+    const c = scene()
+    const m = member(c)
+    const own = c.motor.direct(c.w.id, m.id, c.agente)
+    c.motor.callHook(watchIn(c, m.id, own.id), 'ok', null)
+    expect(c.recebidos[0]).toMatchObject({ conversaId: own.id, threadId: 'thread-1' })
   })
 })

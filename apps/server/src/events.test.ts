@@ -44,7 +44,7 @@ const browser = () => {
     }
   }
   /** Abre o /eventos e devolve uma função que lê até achar `ate` (ou o tempo acabar). */
-  const ouve = async (ws: string, lastId?: string) => {
+  const listen = async (ws: string, lastId?: string) => {
     const r = await app.app.request(`/api/w/${ws}/events`, {
       headers: { cookie, ...(lastId ? { 'last-event-id': lastId } : {}) },
     })
@@ -63,7 +63,7 @@ const browser = () => {
     }
     return { le: read, fecha: () => reader.cancel() }
   }
-  return Object.assign(request, { ouve })
+  return Object.assign(request, { ouve: listen })
 }
 
 describe('/events only delivers what the person sees (#593)', () => {
@@ -306,6 +306,37 @@ describe('/events only delivers what the person sees (#593)', () => {
     expect(fromAna).toContain('CHAVE_DEPOIS')
     expect(fromBia).not.toContain('CHAVE_DEPOIS')
   })
+
+  test('an agent that joins a channel by mention is announced once, only when it really joins (#1189)', async () => {
+    const general = (await ana('GET', `/api/w/${ws}`)).dados.conversas.find((c: Json) => c.nome === 'general')
+    const nina = database.createAgent(ws, {
+      nome: 'Nina',
+      funcao: 'Dev',
+      cor: 'turquoise',
+      instrucoes: '',
+      provedor: 'demo',
+      modelo: 'default',
+      acessos: {},
+      responsavelId: null,
+    })
+    const stream = await ana.ouve(ws)
+    await stream.le('pronto')
+    const say = (texto: string) => ana('POST', `/api/w/${ws}/conversations/${general.id}/messages`, { texto })
+
+    await say('@Nina oi')
+    const first = await stream.le('"tipo":"conversa"')
+    expect(first).toContain('"tipo":"conversa"')
+    const view = (await ana('GET', `/api/w/${ws}/conversations/${general.id}`)).dados
+    expect(view.participantes).toContainEqual({ tipo: 'agent', id: nina.id })
+
+    await app.motor.idle()
+    await say('@Nina de novo')
+    app.central.notify(ws, { tipo: 'escopo', conversaId: general.id, agenteId: nina.id })
+    const all = await stream.le('"tipo":"escopo"')
+    expect(all.split('"tipo":"conversa"').length).toBe(2)
+    await stream.fecha()
+    await app.motor.idle()
+  })
 })
 
 describe('avisoVisivel', () => {
@@ -316,6 +347,7 @@ describe('avisoVisivel', () => {
     setores: new Set(['s1']),
     auditoria: false,
     decide: () => false,
+    routineAgent: () => null,
   }
   const participa = (id: string) => (id === 'c-minha' ? true : id === 'c-apagada' ? null : false)
   const withoutRun = () => null
@@ -389,6 +421,7 @@ describe('avisoVisivel', () => {
       [using('pagina', 'pagina', { setorId: 's1' }), true],
       [using('mudanca', 'mudanca', { alvoTipo: 'agente', alvoId: 'ag-outro' }), false],
       [using('mudanca', 'mudanca', { alvoTipo: 'pessoa', alvoId: 'p1' }), true],
+      [using('mudanca', 'mudanca', { alvoTipo: 'rotina', alvoId: 'r1', emNomeDe: 'other' }), false],
       [using('cofre', 'item', { id: 'k' }), true],
       [{ tipo: 'membros' }, true],
     ]

@@ -96,6 +96,7 @@ export const team: Record<keyof typeof en, string> = {
   'team.list.agents': 'Agentes',
   'team.list.people': 'Pessoas',
   'team.list.noDepartment': 'Sem setor',
+  'team.filter.remove': 'Tirar o filtro {name}',
   'team.list.withAdmins': 'Com os administradores',
   'team.list.pill.mine': 'Meus',
   'team.list.search': 'Buscar no time',

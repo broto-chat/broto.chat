@@ -6,7 +6,7 @@ import {
   screenLanguage,
   type WorkspaceLanguage,
 } from '@broto/types'
-import { current, useEstado } from '../client/store'
+import { current, useAppState } from '../client/store'
 import { en } from './i18n/catalogs/en'
 import { ptBR } from './i18n/catalogs/pt-BR'
 
@@ -42,6 +42,6 @@ export function plural(key: string, n: number, parameters?: Parameters) {
 registerTranslator({ t: (key, parameters) => t(key as Key, parameters), plural, idioma: currentLanguage })
 
 export function useT() {
-  const language = useEstado((e) => e.conta?.pessoa?.idioma)
+  const language = useAppState((e) => e.conta?.pessoa?.idioma)
   return translatorOf(chosen(language))
 }

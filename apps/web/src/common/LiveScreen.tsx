@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useVncScreen } from '../hooks/remoteScreen'
 import { useT } from './i18n'
 
@@ -19,7 +19,7 @@ export function LiveScreen({
   aoCair?: (reason: string) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const inbox = useRef<HTMLDivElement>(null)
   const state = useVncScreen(inbox, {
     url: api.urlTelaAoVivo(ws, maquinaId, agenteId, assumir),

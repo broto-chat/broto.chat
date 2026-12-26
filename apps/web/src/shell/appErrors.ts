@@ -1,44 +1,44 @@
 import { api } from '../client/api'
 import { current } from '../client/store'
 
-export interface RelatoDoApp {
+export interface AppReport {
   tipo: string
   mensagem: string
   pilha?: string
   onde?: string
 }
 
-export function relatoDe(motivo: unknown, onde: string): RelatoDoApp {
-  const corta = (t: string, n: number) => t.slice(0, n)
-  if (motivo instanceof Error)
+export function reportOf(reason: unknown, where: string): AppReport {
+  const cut = (t: string, n: number) => t.slice(0, n)
+  if (reason instanceof Error)
     return {
-      tipo: corta(motivo.name || 'Error', 200),
-      mensagem: corta(motivo.message || 'sem detalhe', 2000),
-      ...(motivo.stack ? { pilha: corta(motivo.stack, 8000) } : {}),
-      onde: corta(onde, 300),
+      tipo: cut(reason.name || 'Error', 200),
+      mensagem: cut(reason.message || 'sem detalhe', 2000),
+      ...(reason.stack ? { pilha: cut(reason.stack, 8000) } : {}),
+      onde: cut(where, 300),
     }
-  const texto = motivo === undefined || motivo === null || motivo === '' ? 'sem detalhe' : String(motivo)
-  return { tipo: 'Erro', mensagem: corta(texto, 2000), onde: corta(onde, 300) }
+  const text = reason === undefined || reason === null || reason === '' ? 'sem detalhe' : String(reason)
+  return { tipo: 'Erro', mensagem: cut(text, 2000), onde: cut(where, 300) }
 }
 
-export function criaRelator(envia: (r: RelatoDoApp) => void, maximo = 20) {
-  const vistos = new Set<string>()
-  return (r: RelatoDoApp) => {
-    const chave = `${r.tipo}\n${r.mensagem}`
-    if (vistos.has(chave) || vistos.size >= maximo) return
-    vistos.add(chave)
-    envia(r)
+export function createReporter(send: (r: AppReport) => void, maximum = 20) {
+  const seen = new Set<string>()
+  return (r: AppReport) => {
+    const key = `${r.tipo}\n${r.mensagem}`
+    if (seen.has(key) || seen.size >= maximum) return
+    seen.add(key)
+    send(r)
   }
 }
 
-export function ligaErrosAoServidor() {
-  const relata = criaRelator((r) => {
+export function enableErrorsOnServer() {
+  const report = createReporter((r) => {
     const ws = current().ws
     if (ws) api.relataErro(ws, r).catch(() => undefined)
   })
-  const conta = (motivo: unknown) => {
-    if (current().ws) relata(relatoDe(motivo, location.pathname))
+  const account = (reason: unknown) => {
+    if (current().ws) report(reportOf(reason, location.pathname))
   }
-  window.addEventListener('error', (ev) => conta(ev.error ?? ev.message))
-  window.addEventListener('unhandledrejection', (ev) => conta(ev.reason))
+  window.addEventListener('error', (ev) => account(ev.error ?? ev.message))
+  window.addEventListener('unhandledrejection', (ev) => account(ev.reason))
 }

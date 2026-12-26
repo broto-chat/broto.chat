@@ -110,8 +110,9 @@ test('someone who cannot talk to the agent cannot instruct it through a routine'
   t.untouched()
 })
 
-test('a member with access and permission still manages routines, without seeing the address', async () => {
+test('a member who looks after the agent still manages routines, without seeing the address', async () => {
   const t = await team('allowed')
+  database.updateAgent(t.agent.id, { responsavelId: t.biaId })
   const edited = await t.bia('PATCH', `${t.base}/${t.routine.id}`, { nome: 'Caixa do dia' })
   expect(edited.status).toBe(200)
   expect(edited.dados.token).toBeNull()

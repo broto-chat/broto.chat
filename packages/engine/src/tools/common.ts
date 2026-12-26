@@ -4,11 +4,15 @@ import type { Db } from '@broto/db'
 import {
   type ActionCategory,
   type Agent,
+  cutValueMask,
   type ExecResponse,
   fileSummary,
   type Id,
   type Notice,
   type Order,
+  PAGE_LABEL_CHARS,
+  PAGE_TEXT_CHARS,
+  PAGE_VALUE_CHARS,
   type PageResponse,
   type Part,
   type Risk,
@@ -17,9 +21,11 @@ import {
   safeEnvironment,
   type TaskProof,
   valueMask,
+  type WorkspaceLanguage,
 } from '@broto/types'
 import type { ProcessManager } from '@broto/types/processes'
 import { brake, isHeavy, withCheckedDisk, withPipefail } from '../brake'
+import type { TCore } from '../catalogs/core'
 import { COMMAND_LIMITS, runWithLimits } from '../command'
 import type { EngineMachines, NewEvent } from '../engine/base'
 import type { ToolDefinition } from '../history'
@@ -34,6 +40,7 @@ export interface Context {
   execucao: Run
   pasta: string
   avisa: (notice: Notice) => void
+  idioma?: WorkspaceLanguage
   partes: Part[]
   enfileira: (e: Run) => void
   maquina?: { id: Id; central: EngineMachines }
@@ -70,9 +77,9 @@ export type Output =
 
 export interface Tool extends ToolDefinition {
   grupo: string
-  nivel: 'ler' | 'escrever'
+  nivel: 'read' | 'write'
   risco: (args: Record<string, unknown>) => Risk
-  titulo: (args: Record<string, unknown>) => string
+  titulo: (args: Record<string, unknown>, t: TCore) => string
   executa: (ctx: Context, args: Record<string, unknown>) => Promise<Output>
   pedePessoa?: boolean
   actsOnScreen?: boolean
@@ -253,7 +260,7 @@ async function runWithoutBrake(
     const m = ctx.maquina
     await onAir(m, { sinal: ctx.sinal })
     const t0 = Date.now()
-    const r = await m.central.pede<ExecResponse>(
+    const r = await m.central.request<ExecResponse>(
       m.id,
       {
         tipo: 'exec',
@@ -275,7 +282,7 @@ async function runWithoutBrake(
           ? { retrato: r.retrato }
           : {}),
       },
-      'maquina',
+      'machine',
     )
     return { codigo: r.codigo, saida: esconde(r.saida), estouro: r.estouro ?? null, lim: limit }
   }
@@ -375,7 +382,7 @@ export function filesOf(ctx: Context) {
   const request = async <T>(order: { acao: string; caminho: string; base64?: string }) => {
     await onAir(m, { sinal: ctx.sinal })
     inside(ctx.pasta, order.caminho)
-    return m.central.pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, 60_000)
+    return m.central.request<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, 60_000)
   }
   return {
     async listar(path: string) {
@@ -405,7 +412,7 @@ export async function onAir(
   { sinal, semEsperar = false }: { sinal?: AbortSignal; semEsperar?: boolean } = {},
 ) {
   if (!semEsperar) return m.central.wait(m.id, sinal)
-  if (!m.central.ligada(m.id)) throw new Error('your machine is off right now')
+  if (!m.central.enabled(m.id)) throw new Error('your machine is off right now')
 }
 
 export const conversation = (ctx: Context) =>
@@ -418,7 +425,7 @@ export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
   const m = ctx.maquina
   if (!m) throw new Error('you do not have a machine; ask someone to turn one on in your profile')
   await onAir(m, { sinal: ctx.sinal, semEsperar })
-  const who = m.central.assumidaPor(m.id, ctx.agente.id)
+  const who = m.central.assumedBy(m.id, ctx.agente.id)
   if (who) {
     const name = ctx.db.person(who)?.nome ?? 'a person'
     throw new Error(
@@ -430,19 +437,29 @@ export async function freeMachine(ctx: Context, { semEsperar = false } = {}) {
 
 export async function photo(ctx: Context, text: string): Promise<Output> {
   const m = await freeMachine(ctx)
+  await Bun.sleep(400)
   const e = USED_SECRETS.get(ctx.agente.id)
   if (e) {
+    const refuse = (why: string) => `${text} I did not take the picture: ${why}`.trim()
     try {
       await inPage(ctx, { acao: 'ler' })
     } catch {
-      e.vistoNaPagina = false
+      return refuse(
+        'I could not read the page to check it for vault values. Open a page in the browser and ask again.',
+      )
     }
+    if (e.leituraCortada) return refuse('the page is too large to check for vault values.')
     if (e.vistoNaPagina)
-      return `${text} I did not take the picture: the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.`.trim()
+      return refuse(
+        'the page shows a value from the vault. Hide the value (close the "show password" toggle) and ask again.',
+      )
+    if (e.quadroIlegivel)
+      return refuse(
+        'the page has an embedded frame I cannot check for vault values. Read the page as text or go to another one.',
+      )
   }
-  await Bun.sleep(400)
   const askedAt = Date.now()
-  const t = await m.central.pede<ScreenResponse>(
+  const t = await m.central.request<ScreenResponse>(
     m.id,
     { tipo: 'tela', agente: ctx.agente.id, ...conversation(ctx) },
     30_000,
@@ -472,31 +489,38 @@ export function gitHubEnvironment(
 }
 
 export const OF_MACHINE = new Set([
-  'tela_ver',
-  'tela_clicar',
-  'tela_digitar',
-  'tela_tecla',
-  'tela_rolar',
-  'navegador_abrir',
+  'screen_view',
+  'screen_click',
+  'screen_type',
+  'screen_key',
+  'screen_scroll',
+  'browser_open',
   'cofre_digitar',
-  'navegador_ler',
-  'navegador_clicar',
-  'navegador_preencher',
-  'pedir_ajuda_na_tela',
-  'navegador_baixados',
-  'navegador_reiniciar',
-  'entregar_baixado',
+  'browser_read',
+  'browser_click',
+  'browser_fill',
+  'ask_help_on_screen',
+  'browser_downloads',
+  'browser_restart',
+  'deliver_downloaded',
 ])
 
 type PageAction =
   | { acao: 'ler' }
   | { acao: 'clicar'; alvo: string }
-  | { acao: 'preencher'; alvo: string; texto: string; enviar?: boolean; campo?: 'senha' | 'usuario' }
+  | {
+      acao: 'preencher'
+      alvo: string
+      texto: string
+      enviar?: boolean
+      campo?: 'senha' | 'usuario'
+      site?: string
+    }
 
 export async function inPage(ctx: Context, a: PageAction) {
   const m = await freeMachine(ctx)
   try {
-    const r = await m.central.pede<PageResponse>(
+    const r = await m.central.request<PageResponse>(
       m.id,
       {
         tipo: 'pagina',
@@ -520,7 +544,14 @@ export async function seenPage(ctx: Context, a: PageAction) {
   return r
 }
 
-const USED_SECRETS = new Map<Id, { valores: Set<string>; vistoNaPagina: boolean }>()
+interface UsedSecrets {
+  valores: Set<string>
+  vistoNaPagina: boolean
+  leituraCortada: boolean
+  quadroIlegivel: boolean
+}
+
+const USED_SECRETS = new Map<Id, UsedSecrets>()
 
 const MAX_AGENTS_WITH_SECRETS = 500
 
@@ -532,7 +563,7 @@ function rememberSecret(agentId: Id, value: string) {
       const first = USED_SECRETS.keys().next().value
       if (first) USED_SECRETS.delete(first)
     }
-    e = { valores: new Set(), vistoNaPagina: false }
+    e = { valores: new Set(), vistoNaPagina: false, leituraCortada: false, quadroIlegivel: false }
     USED_SECRETS.set(agentId, e)
   }
   e.valores.add(value)
@@ -545,26 +576,34 @@ export function hideSecrets(agentId: Id, t: string) {
 }
 
 function hidePage(agentId: Id, r: PageResponse): PageResponse {
+  const { naTela = [], naTelaCortada = false, naTelaIlegivel = false, ...p } = r.pagina
   const e = USED_SECRETS.get(agentId)
-  if (!e) return r
+  if (!e) return { ...r, pagina: p }
   const es = (t: string) => hideSecrets(agentId, t)
-  const p = r.pagina
-  const seen = es(JSON.stringify([r.feito, p])) !== JSON.stringify([r.feito, p])
+  const shown = [JSON.stringify([r.feito, p]), ...naTela]
+  const seen = shown.some((t) => es(t) !== t)
   e.vistoNaPagina = seen
+  e.leituraCortada = naTelaCortada
+  e.quadroIlegivel = naTelaIlegivel
+  const values = [...e.valores]
+  const cutLabel = cutValueMask(values, PAGE_LABEL_CHARS)
+  const cutValue = cutValueMask(values, PAGE_VALUE_CHARS)
+  const cutText = cutValueMask(values, PAGE_TEXT_CHARS)
+  const label = (t: string) => es(cutLabel(t))
   return {
     ...r,
-    feito: es(r.feito ?? ''),
+    feito: es((r.feito ?? '').replace(/"(.*)"/s, (_, quoted: string) => `"${cutLabel(quoted)}"`)),
     pagina: {
       ...p,
       url: es(p.url),
       titulo: es(p.titulo),
-      texto: es(p.texto),
-      links: p.links.map((l) => ({ texto: es(l.texto), href: es(l.href) })),
+      texto: es(cutText(p.texto)),
+      links: p.links.map((l) => ({ texto: label(l.texto), href: es(l.href) })),
       campos: p.campos.map((c) => ({
         ...c,
         nome: es(c.nome),
-        rotulo: es(c.rotulo),
-        ...(c.valor === undefined ? {} : { valor: es(c.valor) }),
+        rotulo: label(c.rotulo),
+        ...(c.valor === undefined ? {} : { valor: es(cutValue(c.valor)) }),
       })),
     },
   }

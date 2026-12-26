@@ -1,17 +1,20 @@
-import type { Run, StoppedWatcher } from '@broto/types'
+import { agentTabRights, type Run, type StoppedWatcher } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { currentLanguage, useT } from '../../common/i18n'
 import { NewRoutine, OneTimeUrl, ScheduleEditor } from '../../common/NewRoutine'
-import { useLoad } from '../../hooks/load'
+import { maintains, myContext, myPermissions } from '../../common/team'
+import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { Button, baseHour, Empty, Field, Interruptor, Label, Segmented, when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
+import { Loaded } from '../../primitives/Loaded'
 import { Menu } from '../../primitives/Menu'
 import { Modal } from '../../primitives/Modal'
 import { PageActions } from '../../primitives/Page'
+import { Failure, Skeleton } from '../../primitives/States'
 import { lastTime, nextTime } from './moment'
 import { noticePhrase } from './noticeRoutine'
 import { RoutineTrust } from './RoutineTrust'
@@ -20,9 +23,8 @@ import { StoppedByExit } from './StoppedByExit'
 
 export function Routines() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const [routines, setRoutines] = useState<RoutineDetail[]>([])
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [fresh, setNew] = useState(false)
   const [seen, setSeen] = useState<'lista' | 'semana'>('lista')
   const [openItem, setOpenItem] = useState<string | null>(null)
@@ -30,25 +32,35 @@ export function Routines() {
   const [newUrl, setNewUrl] = useState<RoutineDetail | null>(null)
   const [url, setUrl] = useState<{ id: string; url: string } | null>(null)
   const [error, setError] = useState('')
-  const timezone = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
-  const manages = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
-  const [watchers, setWatchers] = useState<StoppedWatcher[]>([])
-  const loadWatchers = () =>
-    api
-      .stoppedWatchers(ws)
-      .then(setWatchers)
-      .catch(() => {})
-  useLoad(
-    () => {
-      api
-        .rotinas(ws)
-        .then(setRoutines)
-        .catch(() => {})
-      loadWatchers()
-    },
+  const timezone = useAppState((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
+  const manages = useAppState((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
+  const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
+  const mayChange = (r: RoutineDetail) => {
+    const agent = agents.find((x) => x.id === r.agenteId)
+    if (!panel || !me || !agent || !maintains(panel, me, r, agent)) return false
+    const principal = panel.workspace.ajustes.principalId ?? null
+    return agentTabRights(me, agent, myContext(panel, me), myPermissions(panel), principal).routines
+  }
+  const board = useFetched(
+    () =>
+      Promise.all([api.rotinas(ws), api.stoppedWatchers(ws)]).then(([routines, watchers]) => ({
+        routines,
+        watchers,
+      })),
     [ws],
     { aviso: (a) => a.tipo === 'rotina' || a.tipo === 'membros' },
   )
+  const routines = board.data?.routines ?? []
+  const watchers = board.data?.watchers ?? []
+  const setRoutines = (next: (l: RoutineDetail[]) => RoutineDetail[]) =>
+    board.change((b) => ({ ...b, routines: next(b.routines) }))
+  const loadWatchers = () =>
+    api
+      .stoppedWatchers(ws)
+      .then((watchers) => board.change((b) => ({ ...b, watchers })))
+      .catch(() => {})
   const byExit = routines.filter((r) => !r.ativa && r.stoppedAt)
   const listed = routines.filter((r) => r.ativa || !r.stoppedAt)
   const active = listed.filter((r) => r.ativa)
@@ -65,6 +77,7 @@ export function Routines() {
   const detail = (r: RoutineDetail) => (
     <DetalheRotina
       rotina={r}
+      readOnly={!mayChange(r)}
       fecha={() => setOpenItem(null)}
       changed={(fresh) =>
         setRoutines((l) =>
@@ -78,7 +91,8 @@ export function Routines() {
     const a = agents.find((x) => x.id === r.agenteId)
     const failed = r.ultimoEstado === 'failed'
     const webhook = r.gatilho === 'webhook'
-    const enable = r.quando !== 'once' && !webhook
+    const may = mayChange(r)
+    const enable = may && r.quando !== 'once' && !webhook
     return (
       <li key={r.id} className={`rotina-linha ${r.ativa ? '' : 'parada'}`}>
         <span className="rotina-broto">
@@ -126,7 +140,7 @@ export function Routines() {
           )}
         </span>
         <span className="rotina-ultima">
-          {!r.ativa ? null : failed ? (
+          {!r.ativa ? null : failed && may ? (
             <button type="button" className="secoes-botao mini" onClick={() => api.rodaRotina(ws, r.id)}>
               {t('work.routines.retry')}
             </button>
@@ -148,12 +162,16 @@ export function Routines() {
         <Menu
           rotulo={t('work.routines.more', { name: r.nome })}
           classeBase="secoes-icone"
-          itens={[
-            { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
-            { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
-            ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
-            { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
-          ]}
+          itens={
+            may
+              ? [
+                  { rotulo: t('work.routines.runNow'), faz: () => api.rodaRotina(ws, r.id) },
+                  { rotulo: t('work.routines.edit'), faz: () => toggle(r) },
+                  ...(webhook ? [{ rotulo: t('work.routines.newUrl'), faz: () => setNewUrl(r) }] : []),
+                  { rotulo: t('work.routines.delete'), perigo: true, faz: () => setDelete(r) },
+                ]
+              : [{ rotulo: t('work.routines.viewOne'), faz: () => toggle(r) }]
+          }
         />
         {url?.id === r.id && (
           <div className="rotina-extra">
@@ -195,10 +213,12 @@ export function Routines() {
             { valor: 'semana', texto: t('work.routines.week') },
           ]}
         />
-        <button type="button" className="secoes-botao principal" onClick={() => setNew(true)}>
-          <Icon nome="mais" tamanho={15} />
-          {t('work.routines.new')}
-        </button>
+        {mayCreate && (
+          <button type="button" className="secoes-botao principal" onClick={() => setNew(true)}>
+            <Icon nome="mais" tamanho={15} />
+            {t('work.routines.new')}
+          </button>
+        )}
       </PageActions>
       <div className={seen === 'semana' && !empty ? 'rotinas-semana-area' : 'secoes-coluna rotinas'}>
         {fresh && (
@@ -225,7 +245,13 @@ export function Routines() {
           }}
           onWatchersChanged={loadWatchers}
         />
-        {empty ? (
+        {!board.data ? (
+          board.failed ? (
+            <Failure nivel="h3" aoTentar={board.retry} />
+          ) : (
+            <Skeleton />
+          )
+        ) : empty ? (
           <Empty titulo={t('work.routines.empty.title')} texto={t('work.routines.empty.text')}>
             <Button tipo="principal" icone="mais" onClick={() => setNew(true)}>
               {t('work.routines.new')}
@@ -289,29 +315,30 @@ export function Routines() {
 
 function DetalheRotina({
   rotina: r,
+  readOnly,
   fecha,
   changed,
 }: {
   rotina: RoutineDetail
+  readOnly: boolean
   fecha: () => void
   changed: (fresh: RoutineDetail) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(r.nome)
   const [rWhen, setRWhen] = useState(r.quando === 'once' || r.gatilho !== 'schedule' ? '' : r.quando)
   const [instruction, setInstruction] = useState(r.instrucao)
-  const [times, setTimes] = useState<Run[] | null>(null)
   const [error, setError] = useState('')
-  useLoad(() => {
-    api
-      .execucoesDaRotina(ws, r.id)
-      .then(setTimes)
-      .catch(() => setTimes([]))
-  }, [ws, r.id])
+  const runs = useFetched<Run[]>(() => api.execucoesDaRotina(ws, r.id), [ws, r.id])
   const mudou = nome !== r.nome || instruction !== r.instrucao || (rWhen && rWhen !== r.quando)
   return (
     <div className="rotina-detalhe">
+      {readOnly && (
+        <p className="discreto pequeno" role="status">
+          {t('work.routines.noAccess')}
+        </p>
+      )}
       <form
         onSubmit={async (e) => {
           e.preventDefault()
@@ -328,13 +355,20 @@ function DetalheRotina({
           }
         }}
       >
-        <Field rotulo={t('work.routines.name')}>
-          <input value={nome} onChange={(e) => setName(e.target.value)} required />
-        </Field>
-        {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
-        <Field rotulo={t('work.routines.whatToDo')}>
-          <textarea value={instruction} onChange={(e) => setInstruction(e.target.value)} rows={3} required />
-        </Field>
+        <fieldset className="tarefa-trava" disabled={readOnly}>
+          <Field rotulo={t('work.routines.name')}>
+            <input value={nome} onChange={(e) => setName(e.target.value)} required />
+          </Field>
+          {rWhen && <ScheduleEditor valor={rWhen} muda={setRWhen} />}
+          <Field rotulo={t('work.routines.whatToDo')}>
+            <textarea
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+              rows={3}
+              required
+            />
+          </Field>
+        </fieldset>
         {r.trustedSource && instruction.trim() !== r.instrucao && (
           <p className="discreto pequeno" role="status">
             {t('work.routines.trust.willAsk')}
@@ -346,7 +380,7 @@ function DetalheRotina({
           <Button pequeno tipo="fantasma" onClick={fecha}>
             {t('work.routines.close')}
           </Button>
-          {mudou && (
+          {!readOnly && mudou && (
             <Button pequeno tipo="principal" type="submit">
               {t('work.routines.save')}
             </Button>
@@ -355,51 +389,57 @@ function DetalheRotina({
       </form>
       {r.gatilho !== 'schedule' && <RoutineTrust routine={r} changed={changed} />}
       <p className="campo-rotulo">{t('work.routines.lastRuns')}</p>
-      {times === null ? (
-        <p className="discreto pequeno">{t('work.routines.loading')}</p>
-      ) : times.length === 0 ? (
-        <p className="discreto pequeno">{t('work.routines.neverRan')}</p>
-      ) : (
-        <ul className="historico-rotina">
-          {times.map((e) => (
-            <li key={e.id}>
-              <Icon
-                nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
-                tamanho={14}
-                className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
-              />
-              <span className="item-textos">
-                <span className="item-nome">
-                  {when(e.criadoEm)} · {baseHour(e.criadoEm)}
-                </span>
-                <span className="item-sub">
-                  {e.erro ??
-                    (e.estado === 'ready'
-                      ? t(
-                          e.passos.length === 1
-                            ? 'work.routines.runSummary.one'
-                            : 'work.routines.runSummary.other',
-                          {
-                            n: e.passos.length,
-                            tokens: (e.tokensEntrada + e.tokensSaida).toLocaleString(currentLanguage()),
-                          },
-                        )
-                      : e.estado)}
-                </span>
-              </span>
-              {e.conversaId && (
-                <button
-                  type="button"
-                  className="link-botao pequeno"
-                  onClick={() => go(`/w/${ws}/c/${e.conversaId}`)}
-                >
-                  {t('work.routines.see')}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Loaded
+        work={runs}
+        level="h4"
+        loading={<p className="discreto pequeno">{t('work.routines.loading')}</p>}
+      >
+        {(times) =>
+          times.length === 0 ? (
+            <p className="discreto pequeno">{t('work.routines.neverRan')}</p>
+          ) : (
+            <ul className="historico-rotina">
+              {times.map((e) => (
+                <li key={e.id}>
+                  <Icon
+                    nome={e.estado === 'ready' ? 'done' : e.estado === 'failed' ? 'failed' : 'relogio'}
+                    tamanho={14}
+                    className={`papel-texto-${e.estado === 'failed' ? 'erro' : e.estado === 'ready' ? 'pronto' : 'neutro'}`}
+                  />
+                  <span className="item-textos">
+                    <span className="item-nome">
+                      {when(e.criadoEm)} · {baseHour(e.criadoEm)}
+                    </span>
+                    <span className="item-sub">
+                      {e.erro ??
+                        (e.estado === 'ready'
+                          ? t(
+                              e.passos.length === 1
+                                ? 'work.routines.runSummary.one'
+                                : 'work.routines.runSummary.other',
+                              {
+                                n: e.passos.length,
+                                tokens: (e.tokensEntrada + e.tokensSaida).toLocaleString(currentLanguage()),
+                              },
+                            )
+                          : e.estado)}
+                    </span>
+                  </span>
+                  {e.conversaId && (
+                    <button
+                      type="button"
+                      className="link-botao pequeno"
+                      onClick={() => go(`/w/${ws}/c/${e.conversaId}`)}
+                    >
+                      {t('work.routines.see')}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
     </div>
   )
 }

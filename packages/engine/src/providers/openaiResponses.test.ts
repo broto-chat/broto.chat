@@ -22,7 +22,7 @@ const functionCall = {
   type: 'function_call',
   id: 'fc_1',
   call_id: 'call_1',
-  name: 'ler_arquivo',
+  name: 'read_file',
   arguments: '{"caminho":"a.txt"}',
 }
 const answer = {
@@ -35,7 +35,7 @@ const answer = {
 const request: RequestRecord = {
   sistema: 'você é o Teo',
   turnos: [{ papel: 'usuario', texto: 'leia' }],
-  ferramentas: [{ nome: 'ler_arquivo', descricao: 'Reads.', parametros: { type: 'object', properties: {} } }],
+  ferramentas: [{ nome: 'read_file', descricao: 'Reads.', parametros: { type: 'object', properties: {} } }],
   modelo: 'gpt-6.2-sol',
   pasta: '.',
   esforco: 'high',
@@ -62,14 +62,14 @@ describe('official OpenAI account (Responses API)', () => {
       tools: [
         {
           type: 'function',
-          name: 'ler_arquivo',
+          name: 'read_file',
           description: 'Reads.',
           parameters: { type: 'object', properties: {} },
           strict: false,
         },
       ],
     })
-    expect(r.chamadas).toEqual([{ id: 'call_1', nome: 'ler_arquivo', argumentos: { caminho: 'a.txt' } }])
+    expect(r.chamadas).toEqual([{ id: 'call_1', nome: 'read_file', argumentos: { caminho: 'a.txt' } }])
     expect(r.uso).toEqual({ entrada: 9, saida: 4 })
   })
 
@@ -81,7 +81,7 @@ describe('official OpenAI account (Responses API)', () => {
       { papel: 'assistente', texto: first.texto, chamadas: first.chamadas, replay: first.replay },
       {
         papel: 'ferramenta',
-        resultados: [{ chamadaId: 'call_1', nome: 'ler_arquivo', conteudo: 'olá', imagem: 'AAA' }],
+        resultados: [{ chamadaId: 'call_1', nome: 'read_file', conteudo: 'olá', imagem: 'AAA' }],
       },
     ]
     const second = await provider.responde({ ...request, turnos: turns })
@@ -100,14 +100,14 @@ describe('official OpenAI account (Responses API)', () => {
     {
       papel: 'assistente',
       texto: 'vou ler',
-      chamadas: [{ id: 'toolu_1', nome: 'ler_arquivo', argumentos: { caminho: 'a.txt' } }],
+      chamadas: [{ id: 'toolu_1', nome: 'read_file', argumentos: { caminho: 'a.txt' } }],
     },
-    { papel: 'ferramenta', resultados: [{ chamadaId: 'toolu_1', nome: 'ler_arquivo', conteudo: 'olá' }] },
+    { papel: 'ferramenta', resultados: [{ chamadaId: 'toolu_1', nome: 'read_file', conteudo: 'olá' }] },
   ]
   const rebuilt = [
     { role: 'user', content: 'leia' },
     { role: 'assistant', content: 'vou ler' },
-    { type: 'function_call', call_id: 'toolu_1', name: 'ler_arquivo', arguments: '{"caminho":"a.txt"}' },
+    { type: 'function_call', call_id: 'toolu_1', name: 'read_file', arguments: '{"caminho":"a.txt"}' },
     { type: 'function_call_output', call_id: 'toolu_1', output: 'olá' },
   ]
 

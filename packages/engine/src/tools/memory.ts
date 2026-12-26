@@ -1,7 +1,7 @@
-import { sameMemory } from '@broto/types'
+import { maintainsItem, sameMemory } from '@broto/types'
 import { searchTerms, thatMemoriesMatch } from '../combinaThatMemory'
 import { folderAttachments } from '../folderAttachments'
-import { mayTeach } from '../management/check'
+import { mayTeach, personPermissions } from '../management/check'
 import { type Context, filesOf, obj, str, type Tool, text } from './common'
 import { inNameOf, wsOf } from './commonManagement'
 
@@ -24,21 +24,27 @@ export const NEEDS_SETTINGS =
 
 export const memoryTools: Tool[] = [
   {
-    nome: 'memorizar',
-    grupo: 'memoria',
-    nivel: 'escrever',
+    nome: 'memorize',
+    grupo: 'memory',
+    nivel: 'write',
     descricao:
       'Saves something to remember in future conversations: a preference, a fact about the work or a way of doing things. Use it when the person asks you to remember, or when they correct you in a way that holds forever. One short sentence. ' +
-      'A code correction that can always be checked (in a repository with a project contract) goes to adicionar_regra, not to memory.',
+      'A code correction that can always be checked (in a repository with a project contract) goes to add_rule, not to memory.',
     parametros: obj({ texto: str('what to remember, in one sentence') }, ['texto']),
     risco: () => 'low',
-    titulo: () => 'Save to memory',
+    titulo: (_, t) => t('titulo.memoria.guardar'),
     async executa(ctx, a) {
       const t = text(a.texto).trim().slice(0, 500)
       if (!t) throw new Error('nothing to save')
       if (!teaches(ctx, ctx.agente.id)) throw new Error(NEEDS_SETTINGS)
       const already = ctx.db.memories(ctx.agente.id).find((m) => sameMemory(m.texto, t))
       if (already) {
+        const personId = inNameOf(ctx)
+        const own =
+          !!personId &&
+          maintainsItem(personId, already, ctx.agente, personPermissions(ctx.db, wsOf(ctx), personId))
+        if (!own)
+          return 'Already saved. Only whoever created it or looks after this agent can change that memory.'
         if (t.length > already.texto.length) {
           const m = ctx.db.updateMemory(already.id, { texto: t })
           if (m) ctx.avisa({ tipo: 'memoria', memoria: m })
@@ -53,19 +59,24 @@ export const memoryTools: Tool[] = [
         origem: 'agent',
       })
       ctx.avisa({ tipo: 'memoria', memoria: m })
-      ctx.partes.push({ tipo: 'memory', memoriaId: m.id, texto: m.texto })
+      ctx.partes.push({
+        tipo: 'memory',
+        memoriaId: m.id,
+        texto: m.texto,
+        ...(m.createdBy ? { createdBy: m.createdBy } : {}),
+      })
       return 'Saved.'
     },
   },
   {
-    nome: 'buscar_memoria',
-    grupo: 'memoria',
-    nivel: 'ler',
+    nome: 'search_memory',
+    grupo: 'memory',
+    nivel: 'read',
     descricao:
       'Searches your memory for memories that are not at the top (the oldest ones). Use it before acting on a subject where you may have a rule saved.',
     parametros: obj({ busca: str('words about the subject') }, ['busca']),
     risco: () => 'low',
-    titulo: (a) => `Search memory: ${text(a.busca)}`,
+    titulo: (a, t) => t('titulo.memoria.buscar', { busca: text(a.busca) }),
     async executa(ctx, a) {
       if (!searchTerms(text(a.busca)).length) throw new Error('say what to search for')
       const all = ctx.db.memories(ctx.agente.id, 'active')
@@ -84,13 +95,13 @@ export const memoryTools: Tool[] = [
     },
   },
   {
-    nome: 'usar_habilidade',
-    grupo: 'memoria',
-    nivel: 'ler',
+    nome: 'use_skill',
+    grupo: 'memory',
+    nivel: 'read',
     descricao: 'Reads the steps of a saved team skill, to follow to the letter.',
     parametros: obj({ nome: str('skill name, without the slash') }, ['nome']),
     risco: () => 'low',
-    titulo: (a) => `Follow /${skillName(text(a.nome))}`,
+    titulo: (a, t) => t('titulo.habilidade.seguir', { nome: skillName(text(a.nome)) }),
     async executa(ctx, a) {
       const h = ctx.db.skillByName(ctx.agente.workspaceId, skillName(text(a.nome)))
       if (!h || (h.agenteId && h.agenteId !== ctx.agente.id)) throw new Error('skill not found')
@@ -100,9 +111,9 @@ export const memoryTools: Tool[] = [
     },
   },
   {
-    nome: 'salvar_habilidade',
-    grupo: 'memoria',
-    nivel: 'escrever',
+    nome: 'save_skill',
+    grupo: 'memory',
+    nivel: 'write',
     descricao:
       'Saves a way of doing things as a team skill, to repeat later with /name or in a routine. Use it when the person teaches a step by step and asks you to save it.',
     parametros: obj(
@@ -114,7 +125,7 @@ export const memoryTools: Tool[] = [
       ['nome', 'titulo', 'instrucao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Save the skill /${skillName(text(a.nome))}`,
+    titulo: (a, t) => t('titulo.habilidade.salvar', { nome: skillName(text(a.nome)) }),
     async executa(ctx, a) {
       const name = skillName(text(a.nome))
       if (!name) throw new Error('invalid name')

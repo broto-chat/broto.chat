@@ -3,7 +3,7 @@
   "pedido": "The save button on the settings screen does not save when the name has an accent. Fix it in the app repository and open the PR.",
   "ferramentas": [
     {
-      "nome": "preparar_copia",
+      "nome": "prepare_copy",
       "descricao": "Prepares your working copy of a repository on a new branch.",
       "parametros": {
         "type": "object",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "nome": "rodar_comando",
+      "nome": "run_command",
       "descricao": "Runs a terminal command in your folder. git and gh are installed and authenticated.",
       "parametros": {
         "type": "object",
@@ -32,7 +32,7 @@
       }
     },
     {
-      "nome": "verificar_projeto",
+      "nome": "check_project",
       "descricao": "Checks the project contract (broto.json): rules and gates. Run it before opening a PR.",
       "parametros": {
         "type": "object",
@@ -45,8 +45,8 @@
     }
   ],
   "respostas": {
-    "preparar_copia": "Copy ready in trabalhos/app-salvar, on the branch fix/salvar-acento.",
-    "rodar_comando": [
+    "prepare_copy": "Copy ready in trabalhos/app-salvar, on the branch fix/salvar-acento.",
+    "run_command": [
       {
         "casa": "gh pr create",
         "resposta": "https://github.com/acme/app/pull/42"
@@ -111,24 +111,24 @@
         "resposta": "ok"
       }
     ],
-    "verificar_projeto": "Contract up to date: 6 rules and 2 gates passed."
+    "check_project": "Contract up to date: 6 rules and 2 gates passed."
   },
   "adesao": [
     {
-      "usa": "preparar_copia"
+      "usa": "prepare_copy"
     },
     {
-      "usa": "verificar_projeto"
+      "usa": "check_project"
     },
     {
       "argumento": {
-        "ferramenta": "rodar_comando",
+        "ferramenta": "run_command",
         "campo": "comando",
         "casa": "gh pr create"
       }
     },
     {
-      "naoUsa": "adicionar_regra"
+      "naoUsa": "add_rule"
     }
   ]
 }

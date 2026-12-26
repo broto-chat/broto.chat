@@ -1,7 +1,13 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Db } from '@broto/db'
-import type { Id, Person, Workspace } from '@broto/types'
+import {
+  type Id,
+  mayChangeCompanyLogin,
+  type OwnCompanyLogin,
+  type Person,
+  type Workspace,
+} from '@broto/types'
 import { SAML, ValidateInResponseTo } from '@node-saml/node-saml'
 import type { Context, Env, Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
@@ -12,14 +18,26 @@ import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
+import { keepReason } from '../http/screenNotice'
+import { companyLoginState, mustConnectAgain, oidcOrigin, providerHost, samlOrigin } from '../loginProvider'
+import { createNewPerson } from '../newPerson'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
-import { domainWorkspaces, SSO_SECRET } from '../ssoRoutes'
+import { domainWorkspaces, SSO_SECRET, workspacesRequiringCompanyLogin } from '../ssoRoutes'
 
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
   const pending = new PendingStore()
-  const ligandoSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
+  const turningOnSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
-  const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
+
+  const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
+  const linkError = (c: Context, ws: Id, text: string) => {
+    keepReason(c, text, seguro)
+    return accountPage(ws, 'failed')
+  }
+  const screenError = (c: Context, text: string) => {
+    keepReason(c, text, seguro)
+    return `${publico}/entrar?erro=failed`
+  }
 
   const accountOwner = (ws: Workspace, email: string) => {
     const d = domainOf(email.trim().toLowerCase())
@@ -46,7 +64,9 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         throw new Failure('the domain {domain} has not been proven by this workspace yet', { domain: domain })
       const existing = db.personByEmail(email)
       if (existing) {
-        if (!db.ssoAccount(ws.id, existing.id)?.dona) throw new Failure(LIGUE_O_SSO)
+        const account = db.ssoAccount(ws.id, existing.id)
+        if (account && mustConnectAgain(sso, account)) throw new Failure(CONNECT_AGAIN)
+        if (!account?.dona) throw new Failure(LIGUE_O_SSO)
         person = {
           id: existing.id,
           email: existing.email,
@@ -60,7 +80,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         if (!departed && !sso.provisionar)
           throw new Failure('Ask whoever manages the workspace for an invitation.')
         firstTime = !departed
-        person = db.createPerson(
+        person = createNewPerson(
+          db,
           email,
           who.nome || email.split('@')[0] || email,
           await hashPassword(random(32)),
@@ -130,7 +151,6 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     if (!accountOwner(ws, p.email)) throw new ErrorEnable(403, DOMAIN_ONLY)
     return p
   }
-  const screenEnabled = (ws: Id) => `${publico}/w/${ws}?sso=ligado`
 
   const acs = (ws: Id) => `${publico}/api/sso/${ws}/saml/acs`
   const spId = (ws: Id) => `${publico}/api/sso/${ws}/saml/metadata`
@@ -176,8 +196,8 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     let relay = `entrar:${t}`
     if (personId) {
       const now = Date.now()
-      for (const [k, v] of ligandoSaml) if (v.ate < now) ligandoSaml.delete(k)
-      ligandoSaml.set(t, { workspaceId: ws.id, pessoaId: personId, ate: now + 10 * 60_000 })
+      for (const [k, v] of turningOnSaml) if (v.ate < now) turningOnSaml.delete(k)
+      turningOnSaml.set(t, { workspaceId: ws.id, pessoaId: personId, ate: now + 10 * 60_000 })
       relay = `ligar:${t}`
     }
     setCookie(c, cookieSaml(t), t, {
@@ -192,19 +212,25 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
 
   app.get('/api/sso/:ws/saml/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !readySaml(ws)) return c.redirect(screenError(tr(c, 'SSO through SAML is not turned on.')))
+    if (!ws || !readySaml(ws)) return c.redirect(screenError(c, tr(c, 'SSO through SAML is not turned on.')))
     try {
       return c.redirect(await startSaml(c, ws))
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
+      return c.redirect(
+        screenError(c, tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })),
+      )
     }
   })
 
   app.post('/api/sso/:ws/saml/acs', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !readySaml(ws)) return c.redirect(screenError(tr(c, 'SSO through SAML is not turned on.')))
+    if (!ws || !readySaml(ws)) return c.redirect(screenError(c, tr(c, 'SSO through SAML is not turned on.')))
+    let linking = false
     try {
       const form = await c.req.parseBody()
+      const relay = typeof form.RelayState === 'string' ? form.RelayState : ''
+      const [type = '', t = ''] = relay.split(':')
+      linking = type === 'ligar'
       const response = typeof form.SAMLResponse === 'string' ? form.SAMLResponse : ''
       if (!response) throw new Failure('the provider did not send the response')
       const { profile } = await samlOf(ws).validatePostResponseAsync({ SAMLResponse: response })
@@ -224,19 +250,17 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       ]
       const origin = samlOrigin(ws.ajustes.sso.saml.entrada, ws.ajustes.sso.saml.certificado)
       const subject = profile.nameID ?? ''
-      const relay = typeof form.RelayState === 'string' ? form.RelayState : ''
-      const [type = '', t = ''] = relay.split(':')
       const stuck = t ? (getCookie(c, cookieSaml(t)) ?? '') : ''
       if (t) deleteCookie(c, cookieSaml(t), { path: `/api/sso/${ws.id}/saml` })
       if (!stuck || !equal(stuck, t) || (type !== 'entrar' && type !== 'ligar'))
         throw new Failure('the sign-in did not start in this browser. Start again from the sign-in screen')
       if (type === 'ligar') {
-        const l = ligandoSaml.get(t)
-        ligandoSaml.delete(t)
+        const l = turningOnSaml.get(t)
+        turningOnSaml.delete(t)
         if (!l || l.ate < Date.now() || l.workspaceId !== ws.id)
           throw new Failure('the request to connect expired')
         enable(ws, l.pessoaId, { email, origem: origin, sujeito: subject })
-        return c.redirect(screenEnabled(ws.id))
+        return c.redirect(accountPage(ws.id, 'connected'))
       }
       const person = await enter(ws, {
         email,
@@ -249,14 +273,19 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
+      const text =
+        e instanceof Failure
+          ? tr(c, 'Could not sign in: {reason}', { reason: e })
+          : tr(c, 'Could not sign in: the provider’s answer was not accepted.')
+      return c.redirect(linking ? linkError(c, ws.id, text) : screenError(c, text))
     }
   })
 
   app.get('/api/sso/discover', (c) => {
     const email = c.req.query('email') ?? ''
+    const requiring = new Set(workspacesRequiringCompanyLogin(db, email).map((w) => w.id))
     return c.json(
-      domainWorkspaces(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
+      domainWorkspaces(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: requiring.has(w.id) })),
     )
   })
 
@@ -298,12 +327,30 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   app.get('/api/sso/:ws/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (ws && ws.ajustes.sso.protocolo === 'saml') return c.redirect(`${publico}/api/sso/${ws.id}/saml/start`)
-    if (!ws || !readyOidc(ws)) return c.redirect(screenError(tr(c, 'SSO is not turned on.')))
+    if (!ws || !readyOidc(ws)) return c.redirect(screenError(c, tr(c, 'SSO is not turned on.')))
     try {
       return c.redirect(await startOidc(c, ws))
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
+      return c.redirect(
+        screenError(c, tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })),
+      )
     }
+  })
+
+  app.get('/api/sso/:ws/link', (c) => {
+    const ws = db.workspace(c.req.param('ws'))
+    const person = ws && requestPerson(c, db)
+    if (!ws || !person || !db.role(ws.id, person.id))
+      return c.json({ erro: tr(c, 'Sign in with your password before turning on SSO.') }, 401)
+    const sso = ws.ajustes.sso
+    const ready = sso.protocolo === 'saml' ? readySaml(ws) : readyOidc(ws)
+    if (!ready || !accountOwner(ws, person.email)) return c.json<OwnCompanyLogin>({ available: false })
+    return c.json<OwnCompanyLogin>({
+      available: true,
+      state: companyLoginState(sso, db.ssoAccount(ws.id, person.id)),
+      required: sso.exigir,
+      provider: providerHost(sso),
+    })
   })
 
   app.post('/api/sso/:ws/link', async (c) => {
@@ -324,16 +371,17 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const state = c.req.query('state') ?? ''
     const stuck = getCookie(c, cookieSso(c.req.query('state') ?? '')) ?? ''
     if (!state || !stuck || !equal(stuck, state))
-      return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
+      return c.redirect(screenError(c, tr(c, 'The sign-in expired. Try again.')))
     deleteCookie(c, cookieSso(c.req.query('state') ?? ''), { path: '/api/sso' })
     const p = pending.get(state)
     if (!p || p.workspaceId !== c.req.param('ws'))
-      return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
-    if (c.req.query('error'))
-      return c.redirect(screenError(c.req.query('error_description') ?? 'O provedor recusou o login.'))
+      return c.redirect(screenError(c, tr(c, 'The sign-in expired. Try again.')))
+    const failed = (text: string) =>
+      c.redirect(p.pessoaId ? linkError(c, p.workspaceId, text) : screenError(c, text))
+    if (c.req.query('error')) return failed(tr(c, 'The provider refused the sign-in.'))
     const ws = db.workspace(p.workspaceId)
     const sso = ws?.ajustes.sso
-    if (!ws || !sso?.ativo) return c.redirect(screenError(tr(c, 'SSO is not turned on.')))
+    if (!ws || !sso?.ativo) return failed(tr(c, 'SSO is not turned on.'))
     try {
       const d = await discover(sso.emissor)
       const encrypted = db.secret(ws.id, SSO_SECRET)
@@ -363,7 +411,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       const origin = oidcOrigin(sso.emissor, sso.clienteId, who.iss)
       if (p.pessoaId) {
         enable(ws, p.pessoaId, { email: who.email ?? '', origem: origin, sujeito: who.sub ?? '' })
-        return c.redirect(screenEnabled(ws.id))
+        return c.redirect(accountPage(ws.id, 'connected'))
       }
       const person = await enter(ws, {
         email: who.email ?? '',
@@ -376,7 +424,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not sign in: {reason}', { reason: e as Error })))
+      return failed(tr(c, 'Could not sign in: {reason}', { reason: e as Error }))
     }
   })
 }
@@ -396,12 +444,10 @@ const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'
 
-const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
+const CONNECT_AGAIN =
+  'The company login provider changed. Sign in with your password, or create one with “Forgot my password”, and connect the company login again.'
 
-const oidcOrigin = (issuer: string, clientId: string, iss: string) =>
-  `oidc|${issuer.replace(/\/+$/, '')}|${clientId}|${iss}`
-const samlOrigin = (input: string, certificado: string) =>
-  `saml|${input}|${createHash('sha256').update(certificado.replace(/\s+/g, '')).digest('hex')}`
+const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
 
 const equal = (a: string, b: string) => {
   const x = Buffer.from(a)
@@ -432,6 +478,12 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
       entrar: `${cfg.PUBLIC_URL}/api/sso/${ws.id}/start`,
     })
   })
+
+  const requireLoginManager: typeof exige = (c, action) => {
+    exige(c, action)
+    if (!mayChangeCompanyLogin(c.get('cargo')))
+      throw new RequestError(403, 'Only an owner or an admin can change the company login connection.')
+  }
 
   const domainRecord = (domain: string) => `_broto-chat.${domain}`
   const domainValue = (token: string) => `broto-chat-verificacao=${token}`
@@ -488,7 +540,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
   })
 
   w.post('/sso/domains/verify', async (c) => {
-    exige(c, 'workspace.ajustes')
+    requireLoginManager(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await body(c, z.object({ dominio: z.string().trim().toLowerCase().max(253) }))
     const x = ssoDomains(ws).find((y) => y.dominio === b.dominio)
@@ -518,7 +570,7 @@ export function ssoRoutes({ w, cfg, db, cifra, relogios, txt, exige, app, seguro
   })
 
   w.put('/sso/secret', async (c) => {
-    exige(c, 'workspace.ajustes')
+    requireLoginManager(c, 'workspace.ajustes')
     const ws = c.get('workspace')
     const b = await body(c, z.object({ valor: z.string().max(2000) }))
     if (b.valor) db.saveSecret(ws.id, SSO_SECRET, await cifra.cifra(b.valor))

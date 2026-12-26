@@ -1,11 +1,11 @@
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { SECTION_PERMISSION } from '../../common/sectionPermissions'
 import { SettingsTabs } from './SettingsTop'
 
 export function HistoryTabs({ atual }: { atual: 'historico' | 'auditoria' }) {
   const { t } = useT()
-  const permissions = useEstado((e) => e.painel?.permissoes) ?? []
+  const permissions = useAppState((e) => e.painel?.permissoes) ?? []
   const can = (k: string) => {
     const needs = SECTION_PERMISSION[k]
     return !needs || permissions.includes(needs)

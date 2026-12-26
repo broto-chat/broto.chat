@@ -38,15 +38,15 @@ export const CONVERSATIONS_ORDER = 7
 
 export const conversationsTools: Tool[] = [
   {
-    nome: 'buscar_na_conversa',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'search_conversation',
+    grupo: 'conversations',
+    nivel: 'read',
     categoria: 'conhecimento',
     descricao:
       'Searches this conversation for old messages containing the given words: what someone said, decided or asked before.',
     parametros: obj({ palavras: str('words the message must contain') }, ['palavras']),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.palavras)}" in the conversation`,
+    titulo: (a, t) => t('titulo.conversa.buscar', { palavras: text(a.palavras) }),
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId) return 'This work is not in a conversation.'
       const found = ctx.db.conversationSearch(ctx.execucao.conversaId, text(a.palavras))
@@ -62,9 +62,9 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'chamar_agente',
-    grupo: 'conversas',
-    nivel: 'escrever',
+    nome: 'call_agent',
+    grupo: 'conversations',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Asks another team agent to do work. By default you wait for their answer and carry on from here with it. ' +
@@ -91,7 +91,7 @@ export const conversationsTools: Tool[] = [
       ['agente', 'pedido'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Ask ${text(a.agente)}`,
+    titulo: (a, t) => t('titulo.conversa.perguntarA', { agente: text(a.agente) }),
     async executa(ctx, a) {
       if (!ctx.delega) throw new Error('cannot call another agent from here')
       return ctx.delega({
@@ -107,14 +107,14 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'falar',
-    grupo: 'conversas',
-    nivel: 'escrever',
+    nome: 'say',
+    grupo: 'conversations',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       'Sends a message in a team channel (para: "#name") or to a person (para: their name), outside this conversation. ' +
       'In a channel, tag colleagues with @Name so they read and answer there. Use it to notify, agree or ask something of ' +
-      'whoever is not here; to ask for work and wait for the result, use chamar_agente. In this conversation, just answer.',
+      'whoever is not here; to ask for work and wait for the result, use call_agent. In this conversation, just answer.',
     parametros: obj(
       {
         para: str('"#channel" or the name of a person on the team'),
@@ -123,7 +123,7 @@ export const conversationsTools: Tool[] = [
       ['para', 'texto'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Talk to ${text(a.para)}`,
+    titulo: (a, t) => t('titulo.conversa.falarCom', { para: text(a.para) }),
     async executa(ctx, a) {
       const target = text(a.para).trim()
       const msg = text(a.texto).trim().slice(0, 4000)
@@ -137,7 +137,7 @@ export const conversationsTools: Tool[] = [
       const colleague = placeAgentOf(ctx, target)
       if (colleague)
         throw new Error(
-          `${colleague.nome} is an agent, not a person or channel. To ask for something and wait for the answer, use chamar_agente; to just notify, write in a channel tagging @${colleague.nome}.`,
+          `${colleague.nome} is an agent, not a person or channel. To ask for something and wait for the answer, use call_agent; to just notify, write in a channel tagging @${colleague.nome}.`,
         )
       let conversationId: Id
       let where: string
@@ -193,28 +193,31 @@ export const conversationsTools: Tool[] = [
           msg,
           ctx.db.agents(ws).filter((x) => !x.arquivado),
         )) {
-          const alvo = ctx.db.agent(id)
-          if (!alvo || alvo.id === ctx.agente.id || marked.includes(alvo.nome)) continue
-          ctx.db.addParticipant(conversationId, { tipo: 'agent', id: alvo.id })
+          const destination = ctx.db.agent(id)
+          if (!destination || destination.id === ctx.agente.id || marked.includes(destination.nome)) continue
+          if (ctx.db.addParticipant(conversationId, { tipo: 'agent', id: destination.id })) {
+            const conversation = ctx.db.conversation(conversationId)
+            if (conversation) ctx.avisa({ tipo: 'conversa', conversa: conversation })
+          }
           ctx.recebe({
             workspaceId: ws,
-            agenteId: alvo.id,
+            agenteId: destination.id,
             tipo: 'message',
-            chave: `fala:${m.id}:${alvo.id}:${step}`,
+            chave: `fala:${m.id}:${destination.id}:${step}`,
             conversaId: conversationId,
             pessoaId: ctx.execucao.pessoaId,
             texto: `${ctx.agente.nome} wrote in ${where}: ${msg}`,
             titulo: msg.slice(0, 80),
           })
-          marked.push(alvo.nome)
+          marked.push(destination.nome)
         }
       return `Sent in ${where}.${marked.length ? ` ${marked.join(', ')} will read it and answer there.` : ''}`
     },
   },
   {
-    nome: 'avisar_agora',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'notify_now',
+    grupo: 'conversations',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Before a job that will take more than a minute (research, browser, several files, long commands), ' +
@@ -248,9 +251,9 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'perguntar',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'ask',
+    grupo: 'conversations',
+    nivel: 'read',
     pedePessoa: true,
     categoria: 'agentes',
     descricao:
@@ -273,9 +276,9 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'reagir',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'react',
+    grupo: 'conversations',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       `Reacts with an emoji to a message in the conversation (${REACTION_EMOJIS.join(' ')}). Without a message, reacts to the ` +
@@ -289,7 +292,7 @@ export const conversationsTools: Tool[] = [
       ['emoji'],
     ),
     risco: () => 'low',
-    titulo: (a) => `React ${text(a.emoji)}`,
+    titulo: (a, t) => t('titulo.conversa.reagir', { emoji: text(a.emoji) }),
     async executa(ctx, a) {
       const conversationId = ctx.execucao.conversaId
       if (!conversationId) return 'Reactions only in a conversation.'
@@ -315,15 +318,15 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'abrir_enquete',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'open_poll',
+    grupo: 'conversations',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'Opens a poll in your answer when a group needs to decide together (date, option, priority). Each ' +
       'person in the conversation votes; it closes at the deadline (default 24 h, up to 7 days) or when everyone voted, and the ' +
       'result comes back to you as a message. One per answer. For the decision of a single person, use ' +
-      'oferecer_escolhas.',
+      'offer_choices.',
     parametros: obj(
       {
         pergunta: str('the question, short'),
@@ -334,7 +337,7 @@ export const conversationsTools: Tool[] = [
       ['pergunta', 'opcoes'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Poll: ${text(a.pergunta).slice(0, 160)}`,
+    titulo: (a, t) => t('titulo.conversa.enquete', { pergunta: text(a.pergunta).slice(0, 160) }),
     async executa(ctx, a) {
       if (!ctx.execucao.conversaId || ctx.execucao.rotinaId)
         return 'Polls only in a conversation with people; here, just do the work.'
@@ -361,15 +364,15 @@ export const conversationsTools: Tool[] = [
     },
   },
   {
-    nome: 'oferecer_escolhas',
-    grupo: 'conversas',
-    nivel: 'ler',
+    nome: 'offer_choices',
+    grupo: 'conversations',
+    nivel: 'read',
     categoria: 'agentes',
     descricao:
       'When your answer ends by asking the person to choose between clear options, put the options in a card ' +
       'instead of a numbered list: they answer with a tap and the choice arrives as a message from them. It does not wait for the ' +
       'answer: afterwards, finish with a short line, without repeating the options. One per answer. Do not use it for an open ' +
-      'question, a secret or an approval; for a decision you need in the middle of the work, use perguntar.',
+      'question, a secret or an approval; for a decision you need in the middle of the work, use ask.',
     parametros: obj(
       {
         pergunta: str('the question, short'),

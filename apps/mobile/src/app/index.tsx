@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/inicio/Inicio'
+export { default } from '@/functions/start/Start'

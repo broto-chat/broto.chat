@@ -60,16 +60,16 @@ test('save run as a skill: enters as a proposal, without arguments or secret (#9
         papel: 'assistente',
         texto: '',
         chamadas: [
-          { id: 'c1', nome: 'ler_nota', argumentos: { slug: 'senha-sk-ant-api03-SEGREDO123456789' } },
+          { id: 'c1', nome: 'read_note', argumentos: { slug: 'senha-sk-ant-api03-SEGREDO123456789' } },
         ],
       },
-      { papel: 'ferramenta', resultados: [{ chamadaId: 'c1', nome: 'ler_nota', conteudo: 'ok' }] },
+      { papel: 'ferramenta', resultados: [{ chamadaId: 'c1', nome: 'read_note', conteudo: 'ok' }] },
     ],
   })
   const r = await request('POST', route, { nome: 'resumo' })
   expect(r.status).toBe(201)
   expect(r.dados.habilidade.estado).toBe('proposed')
-  expect(r.dados.habilidade.instrucao).toContain('ler_nota')
+  expect(r.dados.habilidade.instrucao).toContain('read_note')
   expect(JSON.stringify(r.dados)).not.toContain('SEGREDO123456789')
   // proposta não vale para agente nenhum até ativar
   expect(database.skillByName(ws, 'resumo')).toBeNull()

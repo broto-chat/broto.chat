@@ -2,7 +2,7 @@ import type { AiAccount, InboxHealthServer, Permission } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button, baseHour } from '../../primitives/base'
@@ -28,7 +28,7 @@ const ACCOUNT_PROBLEM: Record<AiAccount['estado'], Key | null> = {
 
 export function GeneralView() {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const server = useServerUpdate().estado
   const [accounts, setAccounts] = useState<AiAccount[] | null | undefined>(undefined)
   const [health, setHealth] = useState<InboxHealthServer | null | undefined>(undefined)

@@ -1,3 +1,3 @@
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 
-export const useCanConnect = () => useEstado((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)
+export const useCanConnect = () => useAppState((e) => e.painel?.permissoes.includes('apps.conectar') ?? false)

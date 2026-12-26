@@ -2,7 +2,7 @@ import type { Delivery, WikiPage } from '@broto/types'
 import { useMemo, useRef, useState } from 'react'
 import { api, type MessageFinding } from '../client/api'
 import { go } from '../client/route'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { type Key, useT } from '../common/i18n'
 import { authorName } from '../common/pieces'
 import { SECTION_PERMISSION } from '../common/sectionPermissions'
@@ -24,8 +24,8 @@ const GROUPS: Record<string, Key> = {
 
 export function Search({ fecha }: { fecha: () => void }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
   const ref = useRef<HTMLInputElement>(null)

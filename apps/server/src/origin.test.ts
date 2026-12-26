@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Db } from '@broto/db'
 import { CentralMachines } from './machines'
 
-const create = (permitida: boolean) => {
+const create = (allowed: boolean) => {
   const db = new Db()
   let consultou = 0
   const original = db.sessionPerson.bind(db)
@@ -15,7 +15,7 @@ const create = (permitida: boolean) => {
     avisa: () => {},
     enderecoInterno: () => 'http://localhost:3000',
     dataDir: '/tmp',
-    origemPermitida: () => permitida,
+    origemPermitida: () => allowed,
   })
   return { central, consultou: () => consultou }
 }

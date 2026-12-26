@@ -1,5 +1,5 @@
-type Entrada = [string, ...unknown[]]
-export type Lock = { packages: Record<string, Entrada> }
+type Input = [string, ...unknown[]]
+export type Lock = { packages: Record<string, Input> }
 
 type Componente = {
   type: 'library'
@@ -16,40 +16,40 @@ export function separar(id: string): [string, string] {
   return [id.slice(0, i), id.slice(i + 1)]
 }
 
-export function purl(nome: string, versao: string): string {
-  return `pkg:npm/${nome.replaceAll('@', '%40')}@${encodeURIComponent(versao)}`
+export function purl(name: string, version: string): string {
+  return `pkg:npm/${name.replaceAll('@', '%40')}@${encodeURIComponent(version)}`
 }
 
 export function componentes(lock: Lock): Componente[] {
-  const vistos = new Map<string, Componente>()
-  for (const entrada of Object.values(lock.packages)) {
-    const [nome, versao] = separar(String(entrada[0]))
-    if (!versao || /^(workspace|link|file|git|github):/.test(versao)) continue
-    const ref = purl(nome, versao)
-    if (vistos.has(ref)) continue
-    const c: Componente = { type: 'library', 'bom-ref': ref, name: nome, version: versao, purl: ref }
-    const integ = entrada.find((x) => typeof x === 'string' && x.startsWith('sha512-'))
+  const seen = new Map<string, Componente>()
+  for (const input of Object.values(lock.packages)) {
+    const [name, version] = separar(String(input[0]))
+    if (!version || /^(workspace|link|file|git|github):/.test(version)) continue
+    const ref = purl(name, version)
+    if (seen.has(ref)) continue
+    const c: Componente = { type: 'library', 'bom-ref': ref, name: name, version: version, purl: ref }
+    const integ = input.find((x) => typeof x === 'string' && x.startsWith('sha512-'))
     if (typeof integ === 'string') {
       c.hashes = [{ alg: 'SHA-512', content: Buffer.from(integ.slice(7), 'base64').toString('hex') }]
     }
-    vistos.set(ref, c)
+    seen.set(ref, c)
   }
-  return [...vistos.values()].sort((a, b) => a['bom-ref'].localeCompare(b['bom-ref']))
+  return [...seen.values()].sort((a, b) => a['bom-ref'].localeCompare(b['bom-ref']))
 }
 
-export function gerarSbom(lock: Lock, versao: string, agora: Date) {
+export function gerarSbom(lock: Lock, version: string, now: Date) {
   return {
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
     version: 1,
     metadata: {
-      timestamp: agora.toISOString(),
+      timestamp: now.toISOString(),
       tools: { components: [{ type: 'application', name: 'broto-chat/scripts/sbom.ts' }] },
       component: {
         type: 'application',
         'bom-ref': 'broto-chat',
         name: 'broto-chat',
-        version: versao,
+        version: version,
         licenses: [{ license: { id: 'AGPL-3.0-only' } }],
       },
     },
@@ -58,11 +58,11 @@ export function gerarSbom(lock: Lock, versao: string, agora: Date) {
 }
 
 if (import.meta.main) {
-  const saida = process.argv[2] ?? 'broto-chat.cdx.json'
-  const raiz = `${import.meta.dir}/..`
-  const lock = (await import(`${raiz}/bun.lock`)).default as Lock
-  const { version } = await Bun.file(`${raiz}/package.json`).json()
+  const output = process.argv[2] ?? 'broto-chat.cdx.json'
+  const root = `${import.meta.dir}/..`
+  const lock = (await import(`${root}/bun.lock`)).default as Lock
+  const { version } = await Bun.file(`${root}/package.json`).json()
   const sbom = gerarSbom(lock, version, new Date())
-  await Bun.write(saida, `${JSON.stringify(sbom, null, 2)}\n`)
-  console.log(`SBOM with ${sbom.components.length} components in ${saida}`)
+  await Bun.write(output, `${JSON.stringify(sbom, null, 2)}\n`)
+  console.log(`SBOM with ${sbom.components.length} components in ${output}`)
 }

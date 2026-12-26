@@ -2,13 +2,14 @@ import type { OperationPanel, QueuePriority } from '@broto/types'
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { Broto } from '../../primitives/Broto'
 import { when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { PageActions } from '../../primitives/Page'
+import { Failure, Skeleton } from '../../primitives/States'
 import { ContractRules } from './ContractRules'
 import { operationGroups } from './operationGroups'
 import { LacoProjeto } from './ProjectLoop'
@@ -24,22 +25,17 @@ const percent = (a: number, b: number) => `${b ? Math.round((a / b) * 100) : 0}%
 
 export function Operation() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const approvals = useEstado((e) => e.painel?.aprovacoes) ?? []
-  const [p, setP] = useState<OperationPanel | null>(null)
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const approvals = useAppState((e) => e.painel?.aprovacoes) ?? []
   const [open, setOpen] = useState<string | null>(null)
   const [section, setSection] = useState<'prs' | 'contratos' | null>(null)
-  useLoad(
-    (alive) =>
-      api
-        .operacao(ws)
-        .then((x) => alive() && setP(x))
-        .catch(() => {}),
-    [ws],
-    { aCada: 5000, aviso: (a) => a.tipo === 'execucao' },
-  )
-  if (!p) return null
+  const panelData = useFetched(() => api.operacao(ws), [ws], {
+    aCada: 5000,
+    aviso: (a) => a.tipo === 'execucao',
+  })
+  const p = panelData.data
+  if (!p) return panelData.failed ? <Failure nivel="h3" aoTentar={panelData.retry} /> : <Skeleton />
   const occupancy = Math.min(100, Math.round((p.rodando / Math.max(1, p.capacidade)) * 100))
   const name = (id: string) => p.agentes.find((a) => a.id === id)?.nome ?? t('work.task.agent')
   const { rodando, esperando, livres } = operationGroups(p.agentes)

@@ -6,63 +6,63 @@ import { temporaryFolder } from '../packages/types/src/temporary'
 
 // the copy script lives inside instalar.sh (the installer runs via curl | sh); here it is
 // extracted and actually run with a fake "server" that only creates the file.
-const instalador = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf8')
-const script = instalador.split("<<'COPIA_SH'\n")[1]?.split('\nCOPIA_SH\n')[0] ?? ''
+const installer = readFileSync(new URL('../instalar.sh', import.meta.url), 'utf8')
+const script = installer.split("<<'COPIA_SH'\n")[1]?.split('\nCOPIA_SH\n')[0] ?? ''
 
-function prepara() {
-  const raiz = temporaryFolder('broto-copia-')
-  const bin = join(raiz, 'broto-servidor')
+function prepare() {
+  const root = temporaryFolder('broto-copia-')
+  const bin = join(root, 'broto-servidor')
   writeFileSync(bin, '#!/bin/sh\n[ "$1" = copia ] && echo "database of $(date +%s%N)" > "$2"\n')
   chmodSync(bin, 0o755)
-  const sh = join(raiz, 'broto-copia')
+  const sh = join(root, 'broto-copia')
   writeFileSync(sh, script)
   chmodSync(sh, 0o755)
-  return { raiz, bin, sh, dados: join(raiz, 'dados') }
+  return { raiz: root, bin, sh, dados: join(root, 'dados') }
 }
 
-const roda = (p: ReturnType<typeof prepara>, extra: Record<string, string> = {}) =>
+const exec = (p: ReturnType<typeof prepare>, extra: Record<string, string> = {}) =>
   Bun.spawnSync(['sh', p.sh], {
     env: { PATH: process.env.PATH ?? '', DATA_DIR: p.dados, BROTO_BIN: p.bin, ...extra },
   })
 
 test('the installer installs the script, the service and the nightly timer', () => {
   expect(script).toContain('"$BIN" copia')
-  expect(instalador).toContain('broto-chat-copia.timer')
-  expect(instalador).toContain('OnCalendar=*-*-* 03:30:00')
-  expect(instalador).toContain('enable --now broto-chat-copia.timer')
+  expect(installer).toContain('broto-chat-copia.timer')
+  expect(installer).toContain('OnCalendar=*-*-* 03:30:00')
+  expect(installer).toContain('enable --now broto-chat-copia.timer')
   expect(
     Bun.spawnSync(['sh', '-n', fileURLToPath(new URL('../instalar.sh', import.meta.url))]).exitCode,
   ).toBe(0)
 })
 
 test('keeps only the 14 newest copies', () => {
-  const p = prepara()
-  const pasta = join(p.dados, 'copias')
-  Bun.spawnSync(['mkdir', '-p', pasta])
+  const p = prepare()
+  const folder = join(p.dados, 'copias')
+  Bun.spawnSync(['mkdir', '-p', folder])
   for (let d = 1; d <= 20; d++)
-    writeFileSync(join(pasta, `broto-2026-11-${String(d).padStart(2, '0')}_03-30-00.db`), 'x')
-  const r = roda(p)
+    writeFileSync(join(folder, `broto-2026-11-${String(d).padStart(2, '0')}_03-30-00.db`), 'x')
+  const r = exec(p)
   expect(r.exitCode).toBe(0)
-  const ficaram = readdirSync(pasta).filter((n) => n.endsWith('.db'))
+  const ficaram = readdirSync(folder).filter((n) => n.endsWith('.db'))
   expect(ficaram.length).toBe(14)
   expect(ficaram).not.toContain('broto-2026-11-01_03-30-00.db')
   expect(ficaram).toContain('broto-2026-11-20_03-30-00.db')
-  expect(readdirSync(pasta).some((n) => n.endsWith('.parcial'))).toBe(false)
+  expect(readdirSync(folder).some((n) => n.endsWith('.parcial'))).toBe(false)
 })
 
 test('the offsite upload goes encrypted and comes back with the password', () => {
-  const p = prepara()
-  const fora = join(p.raiz, 'fora')
-  const senha = join(p.raiz, 'senha')
-  writeFileSync(senha, 'uma-senha-longa-so-de-teste\n', { mode: 0o600 })
-  const r = roda(p, { COPIA_FORA_PASTA: fora, COPIA_FORA_SENHA_ARQUIVO: senha })
+  const p = prepare()
+  const outside = join(p.raiz, 'fora')
+  const password = join(p.raiz, 'senha')
+  writeFileSync(password, 'uma-senha-longa-so-de-teste\n', { mode: 0o600 })
+  const r = exec(p, { COPIA_FORA_PASTA: outside, COPIA_FORA_SENHA_ARQUIVO: password })
   expect(r.exitCode).toBe(0)
-  const enc = readdirSync(fora)
+  const enc = readdirSync(outside)
   expect(enc.length).toBe(1)
-  const cifrada = readFileSync(join(fora, enc[0] as string))
+  const cifrada = readFileSync(join(outside, enc[0] as string))
   expect(cifrada.toString('latin1')).not.toContain('database of')
   const original = readdirSync(join(p.dados, 'copias')).find((n) => n.endsWith('.db')) as string
-  const volta = join(p.raiz, 'volta.db')
+  const rollback = join(p.raiz, 'volta.db')
   const d = Bun.spawnSync([
     'openssl',
     'enc',
@@ -72,38 +72,38 @@ test('the offsite upload goes encrypted and comes back with the password', () =>
     '-iter',
     '600000',
     '-in',
-    join(fora, enc[0] as string),
+    join(outside, enc[0] as string),
     '-out',
-    volta,
+    rollback,
     '-pass',
-    `file:${senha}`,
+    `file:${password}`,
   ])
   expect(d.exitCode).toBe(0)
-  expect(readFileSync(volta, 'utf8')).toBe(readFileSync(join(p.dados, 'copias', original), 'utf8'))
+  expect(readFileSync(rollback, 'utf8')).toBe(readFileSync(join(p.dados, 'copias', original), 'utf8'))
 }, 60_000)
 
 test('without the password nothing is sent offsite (never unencrypted)', () => {
-  const p = prepara()
-  const fora = join(p.raiz, 'fora')
-  const r = roda(p, { COPIA_FORA_PASTA: fora })
+  const p = prepare()
+  const outside = join(p.raiz, 'fora')
+  const r = exec(p, { COPIA_FORA_PASTA: outside })
   expect(r.exitCode).not.toBe(0)
-  expect(existsSync(fora)).toBe(false)
+  expect(existsSync(outside)).toBe(false)
 })
 
 test('broto-servidor copia without the database exits with an error and creates nothing', () => {
-  const dados = temporaryFolder('broto-copia-sem-banco-')
-  const destino = join(dados, 'copia.db')
+  const data = temporaryFolder('broto-copia-sem-banco-')
+  const destination = join(data, 'copia.db')
   const main = fileURLToPath(new URL('../apps/server/src/main.ts', import.meta.url))
-  const r = Bun.spawnSync(['bun', main, 'copia', destino], {
-    env: { PATH: process.env.PATH ?? '', HOME: dados, DATA_DIR: dados },
+  const r = Bun.spawnSync(['bun', main, 'copia', destination], {
+    env: { PATH: process.env.PATH ?? '', HOME: data, DATA_DIR: data },
   })
   expect(r.exitCode).not.toBe(0)
-  expect(existsSync(join(dados, 'broto.db'))).toBe(false)
-  expect(existsSync(destino)).toBe(false)
+  expect(existsSync(join(data, 'broto.db'))).toBe(false)
+  expect(existsSync(destination)).toBe(false)
 }, 30_000)
 
 test('the copy service does not receive the server environment (BROTO_SECRET)', () => {
-  const unit = instalador.split('broto-chat-copia.service')[1]?.split('\nEOF\n')[0] ?? ''
+  const unit = installer.split('broto-chat-copia.service')[1]?.split('\nEOF\n')[0] ?? ''
   expect(unit).toContain('Environment=DATA_DIR=$DADOS')
   expect(unit).not.toContain('EnvironmentFile=$AMBIENTE')
   expect(unit).toContain('ProtectHome=true')
@@ -111,9 +111,9 @@ test('the copy service does not receive the server environment (BROTO_SECRET)', 
 })
 
 test('if the copy fails, no .parcial file is left', () => {
-  const p = prepara()
+  const p = prepare()
   writeFileSync(p.bin, '#!/bin/sh\necho "half done" > "$2"\nexit 1\n')
-  const r = roda(p)
+  const r = exec(p)
   expect(r.exitCode).not.toBe(0)
   expect(readdirSync(join(p.dados, 'copias'))).toEqual([])
 })

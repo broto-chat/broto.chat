@@ -201,7 +201,7 @@ describe('routes and trigger', () => {
       autenticacao: 'token',
     })
     database.updateConnection(c.id, { estado: 'connected' })
-    database.updateAgent(agent.id, { acessos: { ...agent.acessos, [`app:${c.id}`]: 'ler' } })
+    database.updateAgent(agent.id, { acessos: { ...agent.acessos, [`app:${c.id}`]: 'read' } })
     app.entregaGithub(ws, fact(51))
     expect(await ran()).toBe(1)
     await app.vigiaGithub.step()

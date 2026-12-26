@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { CodeBlock } from './CodeBlock'
 
 export function mentionPattern(agentNames: string[]) {
@@ -14,7 +14,7 @@ export function mentionPattern(agentNames: string[]) {
   )
 }
 
-export function Texto({
+export function TextBlock({
   texto,
   nomes = [],
   agentes,
@@ -23,7 +23,7 @@ export function Texto({
   nomes?: string[]
   agentes?: string[]
 }) {
-  const team = useEstado((e) => e.painel?.agentes)
+  const team = useAppState((e) => e.painel?.agentes)
   const re = mentionPattern(agentes ?? (team ?? []).filter((a) => !a.arquivado).map((a) => a.nome))
   const blocks: ReactNode[] = []
   const lines = texto.replace(/\r/g, '').split('\n')
@@ -141,6 +141,41 @@ export function Texto({
     )
   }
   return <div className="texto">{blocks}</div>
+}
+
+export interface TextPiece {
+  kind: 'prose' | 'block'
+  text: string
+}
+
+export function textPieces(text: string): TextPiece[] {
+  const lines = text.replace(/\r/g, '').split('\n')
+  const pieces: TextPiece[] = []
+  let prose: string[] = []
+  const closeProse = () => {
+    const joined = prose.join('\n').trim()
+    if (joined) pieces.push({ kind: 'prose', text: joined })
+    prose = []
+  }
+  let i = 0
+  while (i < lines.length) {
+    const from = i
+    if ((lines[i] as string).startsWith('```')) {
+      i++
+      while (i < lines.length && !(lines[i] as string).startsWith('```')) i++
+      i++
+    } else if (isTable(lines, i)) {
+      i += 2
+      while (i < lines.length && /^\s*\|/.test(lines[i] as string)) i++
+    } else {
+      prose.push(lines[i++] as string)
+      continue
+    }
+    closeProse()
+    pieces.push({ kind: 'block', text: lines.slice(from, i).join('\n') })
+  }
+  closeProse()
+  return pieces
 }
 
 function isTable(lines: string[], i: number) {

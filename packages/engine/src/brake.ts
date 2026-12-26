@@ -76,7 +76,7 @@ export function withCheckedDisk(command: string, minimumKb = MINIMUM_DISK_KB) {
   return (
     `livre=$(df -Pk . 2>/dev/null | awk 'NR==2{print $4}'); ` +
     `if [ -n "$livre" ] && [ "$livre" -lt ${minimumKb} ]; then ` +
-    `echo "[broto] disk almost full: $((livre / 1024)) MB free. Before installing, building or testing, delete what you do not use: node_modules and builds of old copies, and copies that already became a PR (remover_copia)." >&2; exit 75; fi\n` +
+    `echo "[broto] disk almost full: $((livre / 1024)) MB free. Before installing, building or testing, delete what you do not use: node_modules and builds of old copies, and copies that already became a PR (remove_copy)." >&2; exit 75; fi\n` +
     command
   )
 }

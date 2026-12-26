@@ -65,7 +65,7 @@ async function team(tag: string) {
       convite: invite.dados.link.split('/convite/')[1],
     })
   ).dados.pessoa.id
-  const agentOf = (responsavelId: string) =>
+  const agentOf = (responsibleId: string) =>
     database.createAgent(ws, {
       nome: 'Otto',
       funcao: 'Financeiro',
@@ -73,7 +73,7 @@ async function team(tag: string) {
       instrucoes: '',
       provedor: 'ollama',
       modelo: 'x',
-      responsavelId,
+      responsavelId: responsibleId,
     })
   const shared = agentOf(anaId)
   const hers = agentOf(biaId)
@@ -102,7 +102,7 @@ async function team(tag: string) {
     threadId: null,
     pessoaId: biaId,
     tipo: 'hook',
-    alvo: { repetir: true, chamadas: 0 },
+    alvo: { repeat: true, chamadas: 0 },
     motivo: 'avisar',
     proximaEm: later() * 2,
     expiraEm: later() * 2,
@@ -255,6 +255,13 @@ test('an address made by who left stops working, whoever the routine runs as', a
 
 test('who makes a new address without managing the team becomes who the routine runs as', async () => {
   const t = await team('narrow')
+  const role = database.createTeamRole(t.ws, {
+    nome: 'Editor',
+    cor: 'verde',
+    descricao: '',
+    permissoes: ['agentes.editar'],
+  })
+  database.changeMemberRoles(t.ws, t.biaId, [role.id])
   database.updateRoutine(t.kept.id, { trustedSource: true })
   const theirs = (await t.bia('POST', `${t.base}/${t.kept.id}/new-url`)).dados
   expect(database.routine(t.kept.id)?.limitedTo).toBe(t.biaId)
@@ -377,7 +384,7 @@ test('turning back on leaves a conversation the person is not part of', async ()
     threadId: null,
     pessoaId: t.biaId,
     tipo: 'hook',
-    alvo: { repetir: true, chamadas: 0 },
+    alvo: { repeat: true, chamadas: 0 },
     motivo: 'avisar',
     proximaEm: later() * 2,
     expiraEm: later() * 2,

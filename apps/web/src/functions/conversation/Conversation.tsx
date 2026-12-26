@@ -12,9 +12,9 @@ import { type CSSProperties, useMemo, useRef, useState } from 'react'
 import { ApiError, api } from '../../client/api'
 import { drafts } from '../../client/deviceDraft'
 import { go } from '../../client/route'
-import { change, current, listenNotices, useEstado } from '../../client/store'
+import { change, current, listenNotices, useAppState } from '../../client/store'
 import { AgentScreen, useMachineWithScreen } from '../../common/AgentScreen'
-import { backgroundOf, useBackgrounds } from '../../common/conversationBackground'
+import { backgroundShown, useBackgrounds } from '../../common/conversationBackground'
 import { useT } from '../../common/i18n'
 import { ModelAgent } from '../../common/Model'
 import { OtherPlaceQuestions } from '../../common/OtherPlaceQuestions'
@@ -23,18 +23,15 @@ import { authorName } from '../../common/pieces'
 import { TeamChips } from '../../common/TeamByModel'
 import { manage, myContext } from '../../common/team'
 import { useConversationScroll, useOnOpenConversation } from '../../hooks/conversation'
-import { useOnResize, useScrollUntil } from '../../hooks/dom'
+import { useMedia, useOnResize, useScrollUntil } from '../../hooks/dom'
 import { useEvent } from '../../hooks/event'
-import { useLoad } from '../../hooks/load'
-import { useNotices } from '../../hooks/notices'
+import { PANEL_COVERS } from '../../hooks/panel'
 import { useAfter, useClock } from '../../hooks/teamPackage'
 import { Broto, react } from '../../primitives/Broto'
-import { CardWithPointer } from '../../primitives/CardWithPointer'
 import { Icon } from '../../primitives/Icon'
 import { AgentPanel, ChannelPanel } from './AgentPanel'
 import { AvatarAuthor, ChatBubble, NeedsFromYou, needsSeparator, Separator } from './Chat'
 import { ConversationScheduled } from './ConversationScheduled'
-import { DownloadConversation } from './DownloadConversation'
 import { DraftField, type FieldHandle } from './DraftField'
 import { linkMessage, messageLink, withoutMessage } from './linkMessage'
 import { NewLine } from './NewLine'
@@ -52,19 +49,9 @@ import { ResumoDeVolta } from './RollbackSummary'
 import { redoableReply } from './redoable'
 import { ScopeRow } from './ScopeRow'
 import { hasAppAccess } from './scopeChips'
-import { ConversationVoice } from './voice/ConversationVoice'
 import { WaitingResponses } from './WaitingResponses'
 
 const routeMemory = import.meta.env.VITE_ROTA === 'memoria'
-
-const merge = (m: Msg, ant: Msg | undefined) =>
-  Boolean(
-    ant &&
-      ant.autorId === m.autorId &&
-      ant.autorTipo === m.autorTipo &&
-      m.criadoEm - ant.criadoEm < 120_000 &&
-      !m.partes.some((p) => p.tipo === 'steps'),
-  )
 
 const nameOf = (m: Msg) => {
   const p = current().painel
@@ -74,7 +61,10 @@ const personName = () => current().conta?.pessoa?.nome ?? ''
 
 import { ConversationMenu } from './ConversationMenu'
 import { EmptyConversation } from './EmptyConversation'
+import { fieldHint } from './fieldHint'
+import { merge } from './merge'
 import { PausedBand } from './PausedBand'
+import { Thread } from './Thread'
 import { TopState } from './TopState'
 
 export function Conversation({
@@ -89,11 +79,11 @@ export function Conversation({
   alternaPainel: () => void
 }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const mainId = panel?.workspace.ajustes.principalId
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const runs = useEstado((e) => e.execucoes)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const runs = useAppState((e) => e.execucoes)
   const [conversation, setConversation] = useState<Conv | null>(null)
   const [participants, setParticipants] = useState<Participant[]>([])
   const [messages, setMessages] = useState<Msg[] | null>(null)
@@ -341,6 +331,10 @@ export function Conversation({
     { block: 'center' },
   )
   const [backgrounds] = useBackgrounds(ws)
+  const covers = useMedia(PANEL_COVERS)
+  const askedDetails = useRef(!openPanel)
+  if (!openPanel) askedDetails.current = true
+  if (thread) askedDetails.current = false
   if (error) return <p className="pagina erro-texto">{error}</p>
   if (!conversation || !messages || !panel) return <div className="carregando" aria-busy="true" />
 
@@ -355,6 +349,9 @@ export function Conversation({
   const canSpeakHere = !agent || canSpeak(eu, agent, ctx)
   const conversationName = channel ? `#${conversation.nome}` : (agent?.nome ?? conversation.nome)
   const backgroundColor = !channel && agent ? (agentColor[agent.cor] ?? 'var(--acento)') : 'var(--acento)'
+  const background = backgroundShown(backgrounds, id, Boolean(agent) && messages.length === 0)
+  const asks = pending.length
+  const hint = fieldHint(t, conversationName, { channel, canCall, paused: agent?.pausado, asks })
   const howIDidIt = panel.workspace.ajustes.comoFizAberto
   const withoutRequest = !messages.some((m) => m.autorTipo === 'person')
   const thinking = agent && (agent.estado === 'thinking' || active.some((e) => willStart(e)))
@@ -365,7 +362,10 @@ export function Conversation({
 
   return (
     <div className="conversa-tela">
-      <section className="conversa-coluna">
+      <section
+        className="conversa-coluna"
+        inert={covers && Boolean(thread || (openPanel && (agent || conversation.tipo === 'channel')))}
+      >
         <header className="conversa-topo">
           <button
             type="button"
@@ -471,7 +471,10 @@ export function Conversation({
                 setFinding(0)
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setSearch(null)
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setSearch(null)
+                }
                 if (e.key === 'Enter' && e.shiftKey) {
                   e.preventDefault()
                   setFinding((n) => n - 1)
@@ -517,7 +520,7 @@ export function Conversation({
         )}
         <div
           className="lugar-area fundo-conversa"
-          data-fundo={backgroundOf(backgrounds, id)}
+          data-fundo={background}
           style={{ '--fundo-cor': backgroundColor } as CSSProperties}
         >
           <section
@@ -527,7 +530,9 @@ export function Conversation({
             tabIndex={0}
             aria-label={t('chat.messagesOf', { nome: conversationName })}
             onKeyDown={(e) => {
-              if (e.key === 'Escape' && e.target === e.currentTarget) setNewSince(null)
+              if (e.key !== 'Escape' || e.target !== e.currentTarget || !newSince) return
+              e.preventDefault()
+              setNewSince(null)
             }}
             onScroll={(e) => {
               const r = e.currentTarget
@@ -584,7 +589,7 @@ export function Conversation({
                     aoEditar={agent ? () => react(agent.id, 'inclina-curioso') : undefined}
                     refaz={m.id === redoId ? () => api.refaz(ws, id).catch(() => {}) : undefined}
                     viraRegra={
-                      conversation.tipo === 'direct' && agent?.acessos.comandos === 'escrever'
+                      conversation.tipo === 'direct' && agent?.acessos.commands === 'write'
                         ? (t) => api.envia(ws, id, ruleRequest(t)).catch(() => {})
                         : undefined
                     }
@@ -625,8 +630,6 @@ export function Conversation({
             </button>
           )}
         </div>
-        <output className="so-leitor">{announced}</output>
-
         <div className="conversa-rodape">
           <ResumoDeVolta />
           <NeedsFromYou aprovacoes={pending} />
@@ -678,22 +681,18 @@ export function Conversation({
                   setReadingResponse(false)
                   await api.envia(ws, id, text, null, attachments, voice)
                 }}
-                placeholder={
-                  channel
-                    ? canCall
-                      ? t('chat.compose.channelPlaceholder', { nome: conversationName })
-                      : t('chat.compose.channelNoCall', { nome: conversationName })
-                    : undefined
-                }
+                placeholder={hint}
               />
             </>
           )}
           {agent && <ModelAgent agente={agent} />}
         </div>
       </section>
+      <output className="so-leitor">{announced}</output>
 
       {thread ? (
         <Thread
+          key={thread}
           conversaId={id}
           threadId={thread}
           anuncia={notify}
@@ -707,93 +706,21 @@ export function Conversation({
             key={`${agent.id}${seeScreen}`}
             agenteId={agent.id}
             naTela={seeScreen}
+            entra={askedDetails.current}
             fecha={() => {
               setSeeScreen(false)
               alternaPainel()
             }}
           />
         ) : channel ? (
-          <ChannelPanel conversa={conversation} participantes={participants} fecha={alternaPainel} />
+          <ChannelPanel
+            conversa={conversation}
+            participantes={participants}
+            entra={askedDetails.current}
+            fecha={alternaPainel}
+          />
         ) : null
       ) : null}
     </div>
-  )
-}
-
-function Thread({
-  conversaId,
-  threadId,
-  anuncia,
-  aprovacoes,
-  canal,
-  fecha,
-}: {
-  conversaId: string
-  threadId: string
-  anuncia: (text: string) => void
-  aprovacoes: Approval[]
-  canal: boolean
-  fecha: () => void
-}) {
-  const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const howIDidIt = useEstado((e) => e.painel?.workspace.ajustes.comoFizAberto ?? false)
-  const [ms, setMs] = useState<Msg[]>([])
-  const field = useRef<FieldHandle>(null)
-  useLoad(() => api.mensagens(ws, conversaId, threadId).then(setMs), [ws, conversaId, threadId])
-  useNotices((a) => {
-    if (a.tipo === 'mensagem' && a.mensagem.threadId === threadId)
-      setMs((l) => (l.some((m) => m.id === a.mensagem.id) ? l : [...l, a.mensagem]))
-  })
-  return (
-    <aside className="painel-direito" aria-label={t('chat.thread.title')}>
-      <header className="painel-topo">
-        <span className="painel-titulo">{t('chat.thread.title')}</span>
-        <span className="discreto pequeno">{plural('chat.thread.replies', Math.max(0, ms.length - 1))}</span>
-        <span className="espaco" />
-        <DownloadConversation
-          ws={ws}
-          conversaId={conversaId}
-          threadId={threadId}
-          vazia={ms.length === 0}
-          className="topo-botao topo-botao-32"
-          rotulo={t('chat.download.thread')}
-          tamanho={16}
-        />
-        <button type="button" className="topo-botao" aria-label={t('chat.thread.close')} onClick={fecha}>
-          <Icon nome="x" tamanho={16} />
-        </button>
-      </header>
-      <div className="linha-tempo estreita">
-        {ms.map((m, i) => (
-          <ChatBubble
-            key={m.id}
-            m={m}
-            aprovacoes={aprovacoes}
-            canal={canal}
-            agrupada={merge(m, ms[i - 1])}
-            comoFizAberto={howIDidIt}
-          />
-        ))}
-      </div>
-      <div className="conversa-rodape">
-        <ConversationScheduled ws={ws} conversaId={conversaId} threadId={threadId} field={field} />
-        <DraftField
-          ref={field}
-          chave={{ pessoa: eu, ws, conversa: conversaId, thread: threadId }}
-          anuncia={anuncia}
-          para={t('chat.thread.to')}
-          placeholder={t('chat.thread.reply')}
-          envia={async (text) => {
-            await api.envia(ws, conversaId, text, threadId)
-          }}
-          agenda={async (text, when) => {
-            await api.agendaMensagem(ws, conversaId, text, when, threadId)
-            anuncia(t('chat.compose.scheduled'))
-          }}
-        />
-      </div>
-    </aside>
   )
 }

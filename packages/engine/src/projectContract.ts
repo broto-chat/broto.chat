@@ -262,7 +262,7 @@ export function checkText(v: Check, attempt: number): string {
   parts.push(
     attempt >= MAX_CALL_A_PERSON_ATTEMPTS_BEFORE
       ? '\nThe attempts for this job are used up. Stop here: tell the person what fails, what you tried and ask how to proceed. Do not work around the rule or turn off the gate.'
-      : '\nFix the cause (do not turn off the check or work around the rule) and run verificar_projeto again before opening the PR.',
+      : '\nFix the cause (do not turn off the check or work around the rule) and run check_project again before opening the PR.',
   )
   return parts.join('\n')
 }

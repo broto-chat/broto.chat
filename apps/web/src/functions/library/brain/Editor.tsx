@@ -11,9 +11,9 @@ import {
 } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
-import { Texto } from '../../../common/TextBlock'
+import { TextBlock } from '../../../common/TextBlock'
 import { Button, Field, when } from '../../../primitives/base'
 import { Choice } from '../../../primitives/Choice'
 import { Icon } from '../../../primitives/Icon'
@@ -29,7 +29,7 @@ export function Proposal({
   age: (f: () => Promise<unknown>) => Promise<void>
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [see, setSee] = useState(false)
   const p = nota.proposta
   if (!p) return null
@@ -121,8 +121,8 @@ export function Editor({
   fecha: (p?: WikiPage) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const initial = nota ? nota.tipo : (regras.tipos[0]?.id ?? 'nota')
   const [typeId, setTypeId] = useState(initial)
   const [title, setTitle] = useState(nota?.titulo ?? '')
@@ -271,7 +271,7 @@ export function Editor({
       <div className="cerebro-escrita">
         {preview ? (
           <div className="wiki-corpo wiki-previa">
-            <Texto texto={body || t('library.editor.nothingYet')} />
+            <TextBlock texto={body || t('library.editor.nothingYet')} />
           </div>
         ) : (
           <textarea

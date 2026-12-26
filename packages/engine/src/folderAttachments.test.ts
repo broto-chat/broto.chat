@@ -48,7 +48,7 @@ describe("attachments in the agent's folder", () => {
       enfileira: () => {},
     }
     const r = String(
-      await (tool('usar_habilidade') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
+      await (tool('use_skill') as NonNullable<ReturnType<typeof tool>>).executa(ctx, {
         nome: 'deploy',
       }),
     )

@@ -74,16 +74,16 @@ export const TASKS_ORDER = 5
 
 export const tasksTools: Tool[] = [
   {
-    nome: 'criar_tarefa',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'create_task',
+    grupo: 'tasks',
+    nivel: 'write',
     descricao: 'Creates a task on the team board, optionally for an agent by name.',
     parametros: obj(
       { titulo: str('short title'), descricao: str('details'), agente: str('agent name, optional') },
       ['titulo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Create task "${text(a.titulo).slice(0, 60)}"`,
+    titulo: (a, t) => t('titulo.tarefa.criar', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       const target = a.agente ? ctx.db.agentByName(ctx.agente.workspaceId, text(a.agente)) : null
       const key = onceKey('task', target?.id ?? '', text(a.titulo), text(a.descricao))
@@ -103,16 +103,16 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'comentar_tarefa',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'comment_task',
+    grupo: 'tasks',
+    nivel: 'write',
     descricao: 'Leaves a comment on a board task (by number), for whoever follows it.',
     parametros: obj({ numero: { type: 'number', description: 'task number' }, texto: str('the comment') }, [
       'numero',
       'texto',
     ]),
     risco: () => 'low',
-    titulo: (a) => `Comment on task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.comentar', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -126,9 +126,9 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_quadro',
-    grupo: 'tarefas',
-    nivel: 'ler',
+    nome: 'view_board',
+    grupo: 'tasks',
+    nivel: 'read',
     descricao:
       'Lists the tasks on the team board: number, state, title, owner, priority, due date and plan. Filter by state, by owner or by words. ' +
       'Use it before saying who handles what, before distributing work or before starting something that may already have an owner.',
@@ -139,7 +139,7 @@ export const tasksTools: Tool[] = [
       arquivadas: { type: 'boolean', description: 'include archived ones' },
     }),
     risco: () => 'low',
-    titulo: () => 'View the task board',
+    titulo: (_, t) => t('titulo.tarefa.quadro'),
     async executa(ctx, a) {
       const timezone = timezoneOf(ctx)
       const names = new Map(ctx.db.agents(ctx.agente.workspaceId).map((x) => [x.id, x.nome]))
@@ -147,15 +147,9 @@ export const tasksTools: Tool[] = [
       if (state && !TASK_STATES[state]) throw new Error('estado is todo, doing, review or done')
       const owner = text(a.dono).trim().toLowerCase()
       const search = text(a.busca).trim().toLowerCase()
-      const withoutOwner = [
-        'nobody',
-        'none',
-        'no owner',
-        'ninguém',
-        'ninguem',
-        'sem dono',
-        'nenhum',
-      ].includes(owner)
+      const withoutOwner = ['nobody', 'none', 'no owner', 'ninguém', 'ninguem', 'sem dono', 'none'].includes(
+        owner,
+      )
       const all = boardOf(ctx, a.arquivadas === true)
       const list = all
         .filter((t) => !state || t.estado === state)
@@ -184,19 +178,19 @@ export const tasksTools: Tool[] = [
       return [
         `${list.length} task${list.length === 1 ? '' : 's'}${list.length > MAX ? ` (showing ${MAX}; filter to see the rest)` : ''}:`,
         ...lines,
-        'Details of a task (description, plan, diary and comments): ler_tarefa with the number.',
+        'Details of a task (description, plan, diary and comments): read_task with the number.',
       ].join('\n')
     },
   },
   {
-    nome: 'ler_tarefa',
-    grupo: 'tarefas',
-    nivel: 'ler',
+    nome: 'read_task',
+    grupo: 'tasks',
+    nivel: 'read',
     descricao:
       'Reads a board task by number: description, owner, who created it, plan, diary, proofs and the latest comments.',
     parametros: obj({ numero: { type: 'number', description: 'task number' } }, ['numero']),
     risco: () => 'low',
-    titulo: (a) => `Read task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.ler', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -241,9 +235,9 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'mover_tarefa',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'move_task',
+    grupo: 'tasks',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Changes a board task by number: the state (todo, doing, review, done), the owner (agent name, or "nobody"), the priority (low, normal, high) ' +
@@ -260,7 +254,7 @@ export const tasksTools: Tool[] = [
       ['numero', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Change task #${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.mudar', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = boardOf(ctx, true).find((x) => x.numero === Number(a.numero))
       if (!t) throw new Error(`there is no task #${Number(a.numero)} that you can see`)
@@ -314,9 +308,9 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'planejar',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'plan',
+    grupo: 'tasks',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'On a long task, writes the plan: small, verifiable items, in order. It is saved on the task, and the next session resumes from it. ' +
@@ -330,7 +324,7 @@ export const tasksTools: Tool[] = [
       ['itens'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Plan ${Array.isArray(a.itens) ? a.itens.length : 0} items`,
+    titulo: (a, t) => t('titulo.tarefa.planejar', { n: Array.isArray(a.itens) ? a.itens.length : 0 }),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const items = (Array.isArray(a.itens) ? a.itens : [])
@@ -340,7 +334,7 @@ export const tasksTools: Tool[] = [
       if (!items.length) throw new Error('send at least one item')
       if (t.plano.length && a.substituir !== true)
         throw new Error(
-          'this task already has a plan; carry on with marcar_item, or use substituir=true if the request changed',
+          'this task already has a plan; carry on with check_item, or use substituir=true if the request changed',
         )
       const x = ctx.db.updateTask(t.id, {
         plano: items.map((text, i) => ({
@@ -355,9 +349,9 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'marcar_item',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'check_item',
+    grupo: 'tasks',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Marks a plan item as done. Only mark it after checking that it really works (ran, opened, the test passed), and say how you checked.',
@@ -370,7 +364,7 @@ export const tasksTools: Tool[] = [
       ['numero', 'verificacao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Complete item ${Number(a.numero)}`,
+    titulo: (a, t) => t('titulo.tarefa.concluir', { numero: Number(a.numero) }),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const id = String(Number(a.numero))
@@ -390,9 +384,9 @@ export const tasksTools: Tool[] = [
     },
   },
   {
-    nome: 'anexar_prova',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'attach_proof',
+    grupo: 'tasks',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Attaches to the task a proof that it works, for the review to look at before the code. Send one of three: ' +
@@ -412,7 +406,7 @@ export const tasksTools: Tool[] = [
       ['titulo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Attach the proof ${text(a.titulo).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.tarefa.prova', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       const title = text(a.titulo).trim().slice(0, 120)
       if (!title) throw new Error('say what the proof shows')

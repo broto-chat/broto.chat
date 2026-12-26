@@ -140,9 +140,9 @@ function offeredText(offered: RulePack[], count: Ratchet) {
 const gateText = (p: GateProposal) => ` ${textGates(p)}`
 
 const addRule: Tool = {
-  nome: 'adicionar_regra',
-  grupo: 'comandos',
-  nivel: 'escrever',
+  nome: 'add_rule',
+  grupo: 'commands',
+  nivel: 'write',
   descricao:
     'Turns a correction into a rule of the project contract (broto.json): a forbidden pattern, checked with git grep -E, or a line limit per file, with the message on how to fix it. ' +
     'The cases that already exist go into the ratchet and can only go down; a new file starts from zero. Without broto.json, it creates one with the rules for any codebase. ' +
@@ -179,8 +179,7 @@ const addRule: Tool = {
     ['id', 'arquivos', 'mensagem', 'exemplos'],
   ),
   risco: () => 'high',
-  titulo: (a) =>
-    `Add the rule ${text(a.id).slice(0, 40)} to the contract (without a broto.json, runs the project's own check scripts)`,
+  titulo: (a, t) => t('titulo.contrato.regra', { id: text(a.id).slice(0, 40) }),
   deFora: () => 'command output',
   async executa(ctx, a) {
     const folder = text(a.pasta) || '.'
@@ -238,15 +237,15 @@ const addRule: Tool = {
           : `There were already ${total} case(s) in ${Object.keys(byFile).length} file(s); they went into the ratchet and can only go down. Fix the ones you can and lower the ratchet.`) +
       initialText(initial, count, spawns?.semProva ?? []) +
       (spawns ? gateText(spawns.portoes) + offeredText(spawns.oferecidos, count) : '') +
-      ' Run verificar_projeto and send broto.json and the ratchet in the PR.'
+      ' Run check_project and send broto.json and the ratchet in the PR.'
     )
   },
 }
 
 const proposeContract: Tool = {
   nome: 'propose_contract',
-  grupo: 'comandos',
-  nivel: 'escrever',
+  grupo: 'commands',
+  nivel: 'write',
   descricao:
     "Without broto.json, creates the project contract: the rules for any codebase and the default rule packs (old cases adopted by the ratchet) and, as gates, the project's own check scripts that pass today. " +
     'With broto.json, adds the check scripts that pass today and are not gates yet, and the packs asked for. Send the result in a PR of its own.',
@@ -262,8 +261,10 @@ const proposeContract: Tool = {
     [],
   ),
   risco: () => 'high',
-  titulo: (a) =>
-    `Propose the project contract${text(a.pasta) ? ` of ${text(a.pasta).slice(0, 60)}` : ''} (runs the project's own check scripts)`,
+  titulo: (a, t) =>
+    a.pasta
+      ? t('titulo.contrato.proporDe', { pasta: text(a.pasta).slice(0, 60) })
+      : t('titulo.contrato.propor'),
   deFora: () => 'command output',
   async executa(ctx, a) {
     const { raiz, naRaiz, atual } = await readContract(ctx, text(a.pasta) || '.')
@@ -315,7 +316,7 @@ const proposeContract: Tool = {
           : '') +
         offeredText(oferecidos, count) +
         (p.passing.length || fresh.regras.length
-          ? ' broto.json changed: run verificar_projeto and send it in a PR of its own.'
+          ? ' broto.json changed: run check_project and send it in a PR of its own.'
           : '')
       )
     }
@@ -339,7 +340,7 @@ const proposeContract: Tool = {
     return (
       `The project got a broto.json.${initialText(n.regras, count, n.semProva)}${gateText(n.portoes)}` +
       offeredText(n.oferecidos, count) +
-      ' Run verificar_projeto, then open a PR with only broto.json and the ratchet, apart from any task, and say in it what came and why.'
+      ' Run check_project, then open a PR with only broto.json and the ratchet, apart from any task, and say in it what came and why.'
     )
   },
 }

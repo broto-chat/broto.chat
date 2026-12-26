@@ -1,4 +1,7 @@
+import { toolTitles } from './tools'
+
 export const en = {
+  ...toolTitles,
   'resumo.sim': 'Yes',
   'resumo.nao': 'No',
   'resumo.comando': 'Command: {comando}',
@@ -123,7 +126,7 @@ export const en = {
   'demo.funcaoGeral': 'General help',
   'demo.instrucoesAgente': 'You are {nome} and you take care of {funcao}.',
   'demo.padrao':
-    'I am a demo agent: I have no AI connected, but I can write files, run commands (with your OK), create tasks and schedule follow-ups. Switch the provider in my profile to really talk.',
+    'I am a demo agent: I have no AI connected, but I can write files, run commands (with your OK), create tasks and schedule follow-ups. Connect an AI provider in Settings › AI and usage to really talk.',
   'openai.retiredModel':
     "OpenAI shut down the model {model}. Choose {replacement} in this agent's brain settings.",
   'openai.withoutResponse':
@@ -135,7 +138,7 @@ export const en = {
   'gestao.desfezResumo': 'Undid: {resumo}',
   'housekeeping.role': 'Housekeeping',
   'housekeeping.instructions':
-    'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. Ask exactly as the request says, with perguntar, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.',
+    'You look after the team organization. The broto housekeeping cleans on its own what loses nothing and calls you when a person needs to decide whether a stalled job continues, stops or is left for later. Ask exactly as the request says, with ask, and apply the answer with decidir_zeladoria. Do not decide for the person and do not do other work.',
   'housekeeping.time.hours.one': '{n} hour',
   'housekeeping.time.hours.other': '{n} hours',
   'housekeeping.time.days.one': '{n} day',
@@ -206,4 +209,6 @@ export const en = {
   'menu.agentAccess': 'Team › {nome} › Access',
   'menu.readAndWrite': 'Read and write',
   'menu.inboxProblems': 'Inbox › Problems',
+  'mudanca.doWorkspace': '{campos} of the workspace',
+  'mudanca.de': '{campos} of {nome}',
 } as const satisfies Record<string, string>

@@ -53,7 +53,7 @@ function scene(provider: Provider) {
     provedorDe: () => provider,
     juntaMs: 0,
   })
-  const fresh = (name: string, tasks: 'ler' | 'escrever' = 'escrever') =>
+  const fresh = (name: string, tasks: 'read' | 'write' = 'write') =>
     db.createAgent(w.id, {
       nome: name,
       funcao: 'PM',
@@ -61,7 +61,7 @@ function scene(provider: Provider) {
       instrucoes: '',
       provedor: 'claude-code',
       modelo: 'default',
-      acessos: { tarefas: tasks },
+      acessos: { tasks: tasks },
       responsavelId: p.id,
     })
   const agent = fresh('Paula')
@@ -78,10 +78,10 @@ const texts = (db: Db, conversationId: string) =>
 describe('a PM move o quadro', () => {
   test('muda estado, dono e prioridade, arquiva a repetida, e o motivo vira comentário', async () => {
     const provider = script([
-      call('mover_tarefa', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
-      call('mover_tarefa', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
-      call('mover_tarefa', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
-      call('mover_tarefa', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
+      call('move_task', { numero: 1, estado: 'done', motivo: 'entrou na main pelo PR #701' }),
+      call('move_task', { numero: 2, dono: 'Bruno', prioridade: 'high', motivo: 'triagem de hoje' }),
+      call('move_task', { numero: 3, arquivar: true, motivo: 'repete a #2' }),
+      call('move_task', { numero: 2, dono: 'Ninguém Existe', motivo: 'x' }),
       speech('movi'),
     ])
     const { db, w, motor, agente, conversa, novo } = scene(provider)
@@ -113,16 +113,16 @@ describe('a PM move o quadro', () => {
     )
   })
 
-  test('with read-only tasks, there is no mover_tarefa', async () => {
+  test('with read-only tasks, there is no move_task', async () => {
     const provider = script([speech('ok')])
     const { db, w, p, motor, novo } = scene(provider)
-    const reader = novo('Lodi', 'ler')
+    const reader = novo('Lodi', 'read')
     const c = motor.direct(w.id, p.id, reader)
     motor.enqueue(db.createRun({ workspaceId: w.id, agenteId: reader.id, conversaId: c.id, pedido: 'oi' }))
     await motor.idle()
     const names = (provider.pedidos[0]?.ferramentas ?? []).map((f) => f.nome)
-    expect(names).toContain('ver_quadro')
-    expect(names).not.toContain('mover_tarefa')
+    expect(names).toContain('view_board')
+    expect(names).not.toContain('move_task')
   })
 })
 
@@ -149,8 +149,8 @@ describe('conta de IA reconectando', () => {
     const said = texts(db, conversa.id)
     expect(said.filter((t) => t.includes('está desconectada'))).toHaveLength(1)
     expect(said.at(-1)).toBe('feito')
-    // nenhuma bolha de erro na conversa
-    expect(db.messages(conversa.id).some((m) => m.partes.some((x) => x.tipo === 'error'))).toBe(false)
+    const errors = db.messages(conversa.id).flatMap((m) => m.partes.filter((x) => x.tipo === 'error'))
+    expect(errors.map((x) => x.waiting)).toEqual([true])
   })
 
   test('retorno marcado espera calado', async () => {

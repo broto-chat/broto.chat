@@ -10,7 +10,7 @@ import {
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { agentLayers, ChooseMode, decideCategory, Effect, Rules, Temporary } from '../../primitives/Autonomy'
 import { Broto } from '../../primitives/Broto'
@@ -21,7 +21,7 @@ import { SettingsTop } from './SettingsTop'
 
 export function AutonomySection() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('')
   if (!panel) return null

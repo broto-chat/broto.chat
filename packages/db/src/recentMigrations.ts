@@ -75,6 +75,16 @@ export const MIGRATED_GROUPS = [
   'conversations',
   'roles',
   'models',
+  'access',
+  'data',
+  'watcher',
+  'tools-files',
+  'tools-commands',
+  'tools-web',
+  'tools-tasks',
+  'tools-conversations',
+  'tools-memory',
+  'tools-computer',
 ] as const
 
 export const LEFT_WITHOUT_NOTICE_MIGRATION =
@@ -121,6 +131,11 @@ export const ADDRESS_OWNER_MIGRATION = 'ALTER TABLE routines ADD COLUMN token_by
 
 export const PUSH_SESSION_MIGRATION = 'ALTER TABLE push_subscriptions ADD COLUMN session_hash TEXT;'
 
+export const ITEM_AUTHOR_MIGRATION = `
+  ALTER TABLE memories ADD COLUMN created_by TEXT;
+  ALTER TABLE routines ADD COLUMN created_by TEXT;
+`
+
 export const RECENT_MIGRATIONS = [
   HOUSEKEEPING_MIGRATION,
   FOLDER_MIGRATION,
@@ -157,4 +172,16 @@ export const RECENT_MIGRATIONS = [
   RUN_DONE_MIGRATION,
   ADDRESS_OWNER_MIGRATION,
   PUSH_SESSION_MIGRATION,
+  valueMigration('access', 'ida'),
+  valueMigration('data', 'ida'),
+  valueMigration('watcher', 'ida'),
+  'ALTER TABLE runs ADD COLUMN account_failure TEXT;',
+  valueMigration('tools-files', 'ida'),
+  valueMigration('tools-commands', 'ida'),
+  valueMigration('tools-web', 'ida'),
+  valueMigration('tools-tasks', 'ida'),
+  valueMigration('tools-conversations', 'ida'),
+  valueMigration('tools-memory', 'ida'),
+  valueMigration('tools-computer', 'ida'),
+  ITEM_AUTHOR_MIGRATION,
 ]

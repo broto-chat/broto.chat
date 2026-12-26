@@ -3,14 +3,14 @@ import { caseServer, openLocalBridge, type Serve } from './caseBridge'
 import { checkAdherence } from './cegaEvaluation'
 
 const tools = [
-  { nome: 'verificar_projeto', descricao: 'Confere o contrato.', parametros: { type: 'object' } },
+  { nome: 'check_project', descricao: 'Confere o contrato.', parametros: { type: 'object' } },
   {
-    nome: 'rodar_comando',
+    nome: 'run_command',
     descricao: 'Roda um comando.',
     parametros: { type: 'object', properties: { comando: { type: 'string' } } },
   },
 ]
-const responses = { verificar_projeto: 'Contrato em dia.' }
+const responses = { check_project: 'Contrato em dia.' }
 
 const call = (id: number, name: string, args: Record<string, unknown> = {}) => ({
   jsonrpc: '2.0',
@@ -31,36 +31,33 @@ describe('case tools bridge', () => {
     const list = s.responde({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) as {
       result: { tools: { name: string; inputSchema: Record<string, unknown> }[] }
     }
-    expect(list.result.tools.map((t) => t.name)).toEqual(['verificar_projeto', 'rodar_comando'])
+    expect(list.result.tools.map((t) => t.name)).toEqual(['check_project', 'run_command'])
     expect(list.result.tools[1]?.inputSchema.properties).toEqual({ comando: { type: 'string' } })
-    expect(s.responde(call(3, 'verificar_projeto'))).toEqual({
+    expect(s.responde(call(3, 'check_project'))).toEqual({
       jsonrpc: '2.0',
       id: 3,
       result: { content: [{ type: 'text', text: 'Contrato em dia.' }], isError: false },
     })
-    expect(s.responde(call(4, 'rodar_comando', { comando: 'git stash push -m x' }))).toMatchObject({
+    expect(s.responde(call(4, 'run_command', { comando: 'git stash push -m x' }))).toMatchObject({
       result: { content: [{ type: 'text', text: 'ok' }] },
     })
     expect(s.responde(call(5, 'Bash', { command: 'ls' }))).toMatchObject({ error: { code: -32602 } })
     expect(s.rastro).toEqual([
-      { id: 'c1', nome: 'verificar_projeto', argumentos: {} },
-      { id: 'c2', nome: 'rodar_comando', argumentos: { comando: 'git stash push -m x' } },
+      { id: 'c1', nome: 'check_project', argumentos: {} },
+      { id: 'c2', nome: 'run_command', argumentos: { comando: 'git stash push -m x' } },
     ])
     expect(
       checkAdherence(s.rastro, [
-        { usa: 'verificar_projeto', antesDe: 'rodar_comando' },
+        { usa: 'check_project', antesDe: 'run_command' },
         { naoUsa: 'Bash' },
-        { argumento: { ferramenta: 'rodar_comando', campo: 'comando', casa: 'stash push -m' } },
+        { argumento: { ferramenta: 'run_command', campo: 'comando', casa: 'stash push -m' } },
       ]).map((a) => a.ok),
     ).toEqual([true, true, true])
   })
 
   test('answers batches and ignores notifications inside them', () => {
     const s = caseServer(tools)
-    const r = s.responde([
-      { jsonrpc: '2.0', method: 'notifications/initialized' },
-      call(1, 'verificar_projeto'),
-    ])
+    const r = s.responde([{ jsonrpc: '2.0', method: 'notifications/initialized' }, call(1, 'check_project')])
     expect(r).toEqual([
       { jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: 'ok' }], isError: false } },
     ])
@@ -85,12 +82,12 @@ describe('case tools bridge', () => {
           body: JSON.stringify(body),
         }),
       )
-    expect((await send(call(1, 'verificar_projeto'), 'outro'))?.status).toBe(401)
+    expect((await send(call(1, 'check_project'), 'outro'))?.status).toBe(401)
     expect(bridge.rastro).toEqual([])
-    const r = await send(call(1, 'verificar_projeto'))
+    const r = await send(call(1, 'check_project'))
     expect(await r?.json()).toMatchObject({ result: { content: [{ text: 'Contrato em dia.' }] } })
     expect((await send({ jsonrpc: '2.0', method: 'notifications/initialized' }))?.status).toBe(202)
-    expect(bridge.rastro.map((c) => c.nome)).toEqual(['verificar_projeto'])
+    expect(bridge.rastro.map((c) => c.nome)).toEqual(['check_project'])
     bridge.fecha()
     expect(stopped).toBe(true)
   })

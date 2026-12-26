@@ -4,7 +4,7 @@ import type { HousekeepingSettings } from './housekeeping'
 import type { Id } from './id'
 import type { Provider, WorkspacePrices } from './providers'
 import { ALL_DEFAULT_PERMISSIONS, DEFAULT_LIMITS, type Permission, type PersonLimits } from './team'
-import type { Scope } from './visibilidade'
+import type { Scope } from './visibility'
 import type { VoiceEngine } from './voice'
 
 export interface Person {

@@ -117,7 +117,7 @@ test('an approval is decided only once', () => {
     execucaoId: e.id,
     agenteId: a.id,
     conversaId: null,
-    ferramenta: 'rodar_comando',
+    ferramenta: 'run_command',
     argumentos: { comando: 'ls' },
     chamadaId: 'c1',
     titulo: 'Rodar ls',
@@ -390,7 +390,7 @@ test('connection uses: log, week summary and 90 days', () => {
     agenteId: 'a1',
     execucaoId: 'e1',
     conversaId: null,
-    nivel: 'ler' as const,
+    nivel: 'read' as const,
     duracaoMs: 120,
   }
   const now = Date.now()

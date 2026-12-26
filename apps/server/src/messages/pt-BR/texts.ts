@@ -34,12 +34,19 @@ export const texts: Record<string, string> = {
   '{format} ready in the Library:': '{format} pronto na Biblioteca:',
   '{agent} mentioned you': '{agent} mencionou você',
   'Test notice': 'Aviso de teste',
+  'Something is waiting for your ok.': 'Tem algo esperando seu ok.',
+  'A task could not finish.': 'Um trabalho não terminou.',
+  'Something is ready in the Library.': 'Tem coisa pronta na Biblioteca.',
+  'You were mentioned in a conversation.': 'Mencionaram você numa conversa.',
+  'There is news for you.': 'Tem novidade para você.',
   'If you read this, notifications on this device work.':
     'Se você leu isto, os avisos deste aparelho funcionam.',
   'The server disk is almost full ({free} free). The agents stopped so nothing is written halfway, and nothing that changes data is accepted until space is freed. With {restore} free, everything resumes on its own from where it stopped.':
     'O disco do servidor está quase cheio ({free} livres). Os agentes pararam para nada ser gravado pela metade, e nada que muda dados é aceito até liberar espaço. Com {restore} livres, tudo volta sozinho de onde parou.',
   'Sign-in expired. Go back to broto.chat and try to connect again.':
     'Entrada expirada. Volte ao broto.chat e tente conectar de novo.',
+  'To finish connecting, sign in to broto.chat in this browser with the account that started it, then reload this page.':
+    'Para terminar de conectar, entre no broto.chat neste navegador com a conta que começou e recarregue esta página.',
   'connect the team GitHub to see this project deliveries':
     'ligue o GitHub do time para ver as entregas deste projeto',
   "Only this server's owner can connect GitHub.": 'Só quem é dono do servidor conecta o GitHub.',

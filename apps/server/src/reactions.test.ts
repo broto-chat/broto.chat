@@ -71,7 +71,7 @@ test('the person adds and removes the reaction; emoji outside the list is refuse
 })
 
 test('the agent reacts to the person last message and it is recorded that it reacted', async () => {
-  const f = FERRAMENTAS.find((x) => x.nome === 'reagir')
+  const f = FERRAMENTAS.find((x) => x.nome === 'react')
   if (!f) throw new Error('sem a ferramenta')
   const [seiva] = database.agents(ws)
   const ana = database.personByEmail('ana@reacoes.test')

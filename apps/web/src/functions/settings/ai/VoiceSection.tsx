@@ -13,13 +13,15 @@ import {
 } from '@broto/types'
 import { type FormEvent, useCallback, useState } from 'react'
 import { api } from '../../../client/api'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
+import { useFetched } from '../../../hooks/fetched'
 import { useLoad } from '../../../hooks/load'
 import { useInterval } from '../../../hooks/teamPackage'
 import { Button, Field, Label, Segmented } from '../../../primitives/base'
 import { Choice } from '../../../primitives/Choice'
 import { Icon } from '../../../primitives/Icon'
+import { Loaded } from '../../../primitives/Loaded'
 import { noticesNotify } from '../../../primitives/Notices'
 import { Failure, Skeleton } from '../../../primitives/States'
 import { accountDetail } from './accounts'
@@ -44,10 +46,9 @@ export const percent = (s: Extract<VoiceModelState, { estado: 'baixando' }>) =>
 
 export function VoiceSection() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const can = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
+  const ws = useAppState((e) => e.ws) as string
+  const can = useAppState((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
   const [situation, setSituation] = useState<VoiceSituation | null>(null)
-  const [accounts, setAccounts] = useState<AiAccount[]>([])
   const [failed, setFailed] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -62,13 +63,9 @@ export function VoiceSection() {
         setMode(s.motor?.tipo ?? 'auto')
       })
       .catch(() => setFailed(true))
-    if (can)
-      api
-        .contasIa(ws)
-        .then(setAccounts)
-        .catch(() => setAccounts([]))
-  }, [ws, can])
+  }, [ws])
   useLoad(load, [load])
+  const accounts = useFetched(() => (can ? api.contasIa(ws) : Promise.resolve([])), [ws, can ? 1 : 0])
 
   const downloading = situation?.locais.some((l) => l.situacao.estado === 'baixando')
   useInterval(
@@ -220,7 +217,9 @@ export function VoiceSection() {
           ))}
 
         {mode === 'conta' && (
-          <ByAccount contas={accounts} motor={engine} pode={can} ocupado={busy} salva={save} />
+          <Loaded work={accounts}>
+            {(contas) => <ByAccount contas={contas} motor={engine} pode={can} ocupado={busy} salva={save} />}
+          </Loaded>
         )}
         {mode === 'chave' && (
           <ByKey motor={engine} guardada={situation.chaveGuardada} pode={can} ocupado={busy} salva={save} />
@@ -422,8 +421,8 @@ function ModelField({
 
 export function VoiceDictionary() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const can = useEstado((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
+  const ws = useAppState((e) => e.ws) as string
+  const can = useAppState((e) => e.painel?.permissoes.includes('workspace.ajustes')) ?? false
   const [terms, setTerms] = useState<string[] | null>(null)
   const [fresh, setNew] = useState('')
   useLoad(() => api.dicionarioVoz(ws).then(setTerms, () => setTerms([])), [ws])

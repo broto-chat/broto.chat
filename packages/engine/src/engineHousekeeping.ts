@@ -136,7 +136,7 @@ export class Housekeeping {
     }
     await this.housekeepTasks(ws, housekeeper, r)
     for (const agent of this.d.db.agents(ws.id)) {
-      if ((agent.acessos.comandos ?? 'nenhum') === 'nenhum') continue
+      if ((agent.acessos.commands ?? 'none') === 'none') continue
       await this.housekeepCopies(ws, agent, housekeeper, r)
     }
     await this.tidy(ws, r)
@@ -206,15 +206,15 @@ export class Housekeeping {
       esforco: 'low',
       responsavelId: responsible,
       acessos: {
-        conversas: 'escrever',
-        tarefas: 'escrever',
-        arquivos: 'nenhum',
-        web: 'nenhum',
-        computador: 'nenhum',
-        memoria: 'nenhum',
-        cofre: 'nenhum',
-        wiki: 'nenhum',
-        [HOUSEKEEPING_GROUP]: 'escrever',
+        conversations: 'write',
+        tasks: 'write',
+        files: 'none',
+        web: 'none',
+        computer: 'none',
+        memory: 'none',
+        cofre: 'none',
+        wiki: 'none',
+        [HOUSEKEEPING_GROUP]: 'write',
       },
     })
     this.d.db.updateWorkspace(ws.id, { ajustes: { zeladoria: { ligada: true, agenteId: housekeeper.id } } })
@@ -444,7 +444,7 @@ export class Housekeeping {
   private async tidy(ws: Workspace, r: HousekeepingSummary) {
     const byDisk = new Map<string, Agent>()
     for (const a of this.d.db.agents(ws.id))
-      if ((a.acessos.comandos ?? 'nenhum') !== 'nenhum' && !byDisk.has(a.maquinaId ?? 'servidor'))
+      if ((a.acessos.commands ?? 'none') !== 'none' && !byDisk.has(a.maquinaId ?? 'servidor'))
         byDisk.set(a.maquinaId ?? 'servidor', a)
     for (const [disk, agent] of byDisk) {
       if (this.agora - (this.arrumado.get(disk) ?? 0) < TIDY_EVERY_MS) continue
@@ -549,8 +549,8 @@ export class Housekeeping {
             }`,
         )
       const shared = Math.max(...measures.map((m) => m.compartilhadaKb))
-      const pct = Math.round((recent.livreKb / recent.totalKb) * 100)
-      const reason = `the disk of ${name} has ${readableSpace(recent.livreKb)} free (${pct}%)`
+      const percent = Math.round((recent.livreKb / recent.totalKb) * 100)
+      const reason = `the disk of ${name} has ${readableSpace(recent.livreKb)} free (${percent}%)`
       const a = this.openOrFollow(ws, key, { tipo: 'tight_disk', agenteId: null, motivo: reason })
       this.notice(
         ws,
@@ -563,7 +563,7 @@ export class Housekeeping {
               : machine
                 ? 'housekeeping.disk.free'
                 : 'housekeeping.disk.freeUnnamed',
-            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct },
+            { disco: machine ?? '', livre: readableSpace(recent.livreKb), pct: percent },
           ),
           t('housekeeping.disk.larger', {
             lista: [
@@ -742,7 +742,7 @@ export function applyDecision(
         pessoaId: who.pessoaId,
         texto:
           a.tipo === 'pending_copy'
-            ? `${personName} wants you to save the work of the copy ${a.pasta}: commit and push (or open the PR) and then remove the copy with remover_copia.`
+            ? `${personName} wants you to save the work of the copy ${a.pasta}: commit and push (or open the PR) and then remove the copy with remove_copy.`
             : `${personName} wants you to continue task #${task?.numero ?? '?'} (${task?.titulo ?? ''}). Resume where you left off and finish.`,
         titulo: (task?.titulo ?? `Housekeeping: ${a.pasta ?? ''}`).slice(0, 80),
       })

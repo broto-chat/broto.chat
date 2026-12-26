@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import {
+  type AccountFailure,
   type Agent,
   type AgentState,
   type AiAccount,
@@ -22,12 +23,18 @@ import {
   type Delivery,
   type Department,
   type Effect,
+  englishAccesses,
   englishChangeData,
+  englishEventData,
   englishItem,
   englishPart,
   englishRole,
+  englishSteps,
   englishText,
+  englishTool,
+  englishToolList,
   englishVocabulary,
+  englishWatcherTarget,
   type Id,
   type InputEventRecord,
   type Integration,
@@ -166,8 +173,8 @@ export const toAgent = (l: Line): Agent => ({
     const r = json<Agent['reserva']>(l.fallback, null)
     return r ? { ...r, modelo: englishText('agents.model', r.modelo) } : r
   })(),
-  acessos: { ...DEFAULT_ACCESSES, ...json(l.access, {}) },
-  sempreAprovado: json(l.always_approved, []),
+  acessos: { ...DEFAULT_ACCESSES, ...englishAccesses(json(l.access, {})) },
+  sempreAprovado: englishToolList(json<string[]>(l.always_approved, [])),
   autonomia: policyOf(json(l.autonomy, null)),
   estado: s(l.state) as AgentState,
   estadoDesde: n(l.state_since),
@@ -292,10 +299,13 @@ export const toRun = (l: Line): Run => ({
   pedido: s(l.request),
   titulo: s(l.title),
   estado: s(l.state) as RunState,
-  passos: json<Step[]>(l.steps, []),
+  passos: englishSteps(json<Step[]>(l.steps, [])),
   tokensEntrada: n(l.input_tokens),
   tokensSaida: n(l.output_tokens),
   erro: or(l.error),
+  ...(l.account_failure
+    ? { accountFailure: json<AccountFailure | undefined>(l.account_failure, undefined) }
+    : {}),
   delegacaoId: or(l.delegation_id),
   tentativas: n(l.attempts),
   tentarEm: or(l.retry_at),
@@ -373,7 +383,7 @@ export const toApproval = (l: Line): Approval & { chamadaId: string } => ({
   execucaoId: s(l.run_id),
   agenteId: s(l.agent_id),
   conversaId: or(l.conversation_id),
-  ferramenta: s(l.tool),
+  ferramenta: englishTool(s(l.tool)),
   argumentos: json(l.arguments, {}),
   chamadaId: s(l.call_id),
   titulo: s(l.title),
@@ -436,7 +446,7 @@ export const toEffect = (l: Line): Effect => ({
   id: s(l.id),
   execucaoId: s(l.run_id),
   chamadaId: s(l.call_id),
-  ferramenta: s(l.tool),
+  ferramenta: englishTool(s(l.tool)),
   estado: s(l.state) as Effect['estado'],
   resultado: s(l.result),
   criadoEm: n(l.created_at),
@@ -453,7 +463,7 @@ export const toConnectionUsage = (l: Line): ConnectionUsage => ({
   agenteId: s(l.agent_id),
   execucaoId: s(l.run_id),
   conversaId: l.conversation_id == null ? null : s(l.conversation_id),
-  nivel: s(l.level) === 'escrever' ? 'escrever' : 'ler',
+  nivel: englishText('connection_uses.level', s(l.level)) === 'write' ? 'write' : 'read',
   ok: n(l.ok) === 1,
   erro: l.error == null ? null : s(l.error),
   duracaoMs: n(l.duration_ms),
@@ -530,6 +540,7 @@ export const toRoutine = (l: Line): Routine => ({
   ...(l.trusted_source ? { trustedSource: true } : {}),
   ...(l.limited_to ? { limitedTo: s(l.limited_to) } : {}),
   ...(l.stopped_at ? { stoppedAt: n(l.stopped_at) } : {}),
+  ...(l.created_by ? { createdBy: s(l.created_by) } : {}),
   criadoEm: n(l.created_at),
 })
 
@@ -571,6 +582,7 @@ export const toMemory = (l: Line): Memory => ({
   texto: s(l.text),
   origem: s(l.source) as Memory['origem'],
   estado: s(l.state) as Memory['estado'],
+  ...(l.created_by ? { createdBy: s(l.created_by) } : {}),
   criadoEm: n(l.created_at),
 })
 
@@ -688,7 +700,7 @@ export const toEvent = (l: Line): BrotoEvent => ({
   iniciador: (or(l.initiator) ?? 'nao_registrado') as BrotoEvent['iniciador'],
   iniciadorId: or(l.initiator_id),
   resumo: s(l.summary),
-  dados: json(l.data, {}),
+  dados: englishEventData(s(l.type), json(l.data, {})),
   criadoEm: n(l.created_at),
 })
 
@@ -700,12 +712,7 @@ export const toWatcher = (l: Record<string, unknown>): Watcher => ({
   threadId: or(l.thread_id),
   pessoaId: or(l.person_id),
   tipo: s(l.type) as Watcher['tipo'],
-  alvo: (() => {
-    const a = json<Record<string, unknown>>(l.target, {})
-    return typeof a.condicao === 'string'
-      ? { ...a, condicao: englishVocabulary('watchCondition', a.condicao) }
-      : a
-  })(),
+  alvo: englishWatcherTarget(json<Record<string, unknown>>(l.target, {})),
   motivo: s(l.reason),
   estado: s(l.state) as Watcher['estado'],
   proximaEm: n(l.next_at),

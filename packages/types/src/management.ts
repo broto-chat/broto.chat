@@ -4,10 +4,10 @@ import type { AutonomyMode, AutonomyPolicy } from './autonomy'
 import { translate } from './i18n'
 import type { Id } from './id'
 import type { Provider } from './providers'
-import { englishRole, englishValue } from './renamedValues'
+import { englishAccesses, englishRole, englishValue } from './renamedValues'
 import { ALL_PERMISSIONS, type Permission } from './team'
 import { translatedRecord } from './translatedRecord'
-import type { Scope } from './visibilidade'
+import type { Scope } from './visibility'
 
 export type ChangeTarget =
   | 'agente'
@@ -212,7 +212,7 @@ export function itemPermissions(item: ManagementItem): Permission[] {
 
 const VALID_PROVIDERS: Provider[] = ['demo', 'anthropic', 'openai', 'ollama', 'claude-code', 'codex']
 const MODES: AutonomyMode[] = ['tudo', 'escrita', 'arriscado', 'automatico', 'autonomo']
-const ACCESSES = ['nenhum', 'ler', 'escrever']
+const ACCESSES = ['none', 'read', 'write']
 
 const text = (v: unknown, max: number, field: string) => {
   if (typeof v !== 'string') throw new Error(`${field} must be text`)
@@ -256,13 +256,14 @@ export function clearAgentData(d: Record<string, unknown>): AgentData {
         throw new Error('limiteMensal: a number in US$ or null')
       r.limiteMensal = v
     } else if (k === 'acessos') {
-      if (!v || typeof v !== 'object') throw new Error('acessos: {grupo: nenhum|ler|escrever}')
+      if (!v || typeof v !== 'object') throw new Error('acessos: {grupo: none|read|write}')
       const a: Record<string, string> = {}
       for (const [g, n] of Object.entries(v as Record<string, unknown>)) {
-        if (!ACCESSES.includes(String(n))) throw new Error(`access for ${g}: nenhum, ler or escrever`)
-        a[g] = String(n)
+        const level = String(englishValue('agents.access', n))
+        if (!ACCESSES.includes(level)) throw new Error(`access for ${g}: none, read or write`)
+        a[g] = level
       }
-      r.acessos = a
+      r.acessos = englishAccesses(a)
     } else if (k === 'autonomia') {
       const p = v as { modo?: unknown; regras?: unknown }
       if (!p || typeof p !== 'object') throw new Error('autonomia: {modo, regras}')

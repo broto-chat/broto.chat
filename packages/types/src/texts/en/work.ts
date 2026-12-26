@@ -176,8 +176,7 @@ export const trabalho = {
     'Add gates to the contract (tests, types, lint) before thinking about merging on its own.',
   'loop.next.noRules':
     'When you fix the same thing twice, use "Turn into project rule" on the message: the fix becomes a check.',
-  'loop.next.fewChecks':
-    'Ask the agents to run verificar_projeto before every PR: that is what proves the loop.',
+  'loop.next.fewChecks': 'Ask the agents to run check_project before every PR: that is what proves the loop.',
   'loop.next.fewDeliveries': 'The loop is still proving itself: it needs more deliveries on the main branch.',
   'loop.next.missingHigh': 'While anything on the list is missing, PRs go back to a person to merge.',
   'loop.next.missingLow': 'Resolve what is missing on the list before raising the trust level.',

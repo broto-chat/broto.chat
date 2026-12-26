@@ -1,7 +1,7 @@
 import { createTyping, sendWithGesture } from '@broto/mascot/comportamento'
 import { type Agent, readableSize } from '@broto/types'
 import { Fragment, type KeyboardEvent, useRef, useState } from 'react'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { listen, useFieldDictation } from '../../common/DictateButton'
 import { t, useT } from '../../common/i18n'
 import { withoutSound } from '../../common/liveDictation'
@@ -123,8 +123,8 @@ export function MessageField({
   parar?: (() => void) | undefined
 }) {
   const { t } = useT()
-  const agents = useEstado((e) => e.painel?.agentes)
-  const habilidades = useEstado((e) => e.painel?.habilidades)
+  const agents = useAppState((e) => e.painel?.agentes)
+  const habilidades = useAppState((e) => e.painel?.habilidades)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -156,7 +156,7 @@ export function MessageField({
     }
   }
   const ready = pending.filter((p) => p.estado === 'pronto' && p.id).map((p) => p.id as string)
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const recorder = useRecorder()
   const dictation = useFieldDictation({ campo: ref, texto: text, muda: setText, aoErro: setError })
   const dita = () => {

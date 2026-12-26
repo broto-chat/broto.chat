@@ -1,6 +1,6 @@
 import { subagentAccesses } from './claudeCodeSubagent'
 import { acceptedAttachment, filterAttachments } from './skillAttachments'
-import { TEAM_FORMAT, type TeamPackage } from './time'
+import { TEAM_FORMAT, type TeamPackage } from './teamPackage'
 
 export * from './claudeCodeSubagent'
 

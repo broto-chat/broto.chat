@@ -4,7 +4,7 @@ import type { Id } from './id'
 import { withTexts } from './lazyTexts'
 import type { Run } from './run'
 import { effectiveAccess } from './tools'
-import type { Scope } from './visibilidade'
+import type { Scope } from './visibility'
 import type { Role } from './workspace'
 
 export type Permission =
@@ -108,6 +108,20 @@ export interface PermissionContext {
   cargosTime: TeamRole[]
 }
 
+export const mayGiveBaseRole = (giver: Role | null, role: Role): boolean =>
+  role === 'member' || giver === 'owner' || (role === 'admin' && giver === 'admin')
+
+type GroupMapping = { grupo: string; cargoTimeId: Id | null; setorId: Id | null }
+
+export function newGroupAssignments(before: GroupMapping[], after: GroupMapping[]) {
+  const added = (key: 'cargoTimeId' | 'setorId') =>
+    after.flatMap((g) => {
+      const id = g[key]
+      return id && !before.some((b) => b.grupo === g.grupo && b[key] === id) ? [id] : []
+    })
+  return { roles: added('cargoTimeId'), departments: added('setorId') }
+}
+
 export function permissionsOf(c: PermissionContext): Set<Permission> {
   if (c.cargo === 'owner' || c.cargo === 'admin') return new Set(ALL_PERMISSIONS)
   const s = new Set<Permission>(c.todos)
@@ -204,6 +218,13 @@ export function requestDestination(
 export const manageAgent = (personId: Id, a: Pick<Agent, 'responsavelId'>, permissions: Set<Permission>) =>
   a.responsavelId === personId || permissions.has('agentes.editar') || permissions.has('equipe.organizar')
 
+export const maintainsItem = (
+  personId: Id,
+  item: { createdBy?: Id },
+  a: Pick<Agent, 'responsavelId'>,
+  permissions: Set<Permission>,
+) => item.createdBy === personId || manageAgent(personId, a, permissions)
+
 export function createCycle(agentId: Id, replyA: Id | null, agents: Pick<Agent, 'id' | 'respondeA'>[]) {
   let current = replyA
   const seen = new Set<Id>()
@@ -238,6 +259,15 @@ export function canSpeak(
   return [c.cargo, ...c.cargos].some((x) => q.cargos.includes(x))
 }
 
+export function canWorkOnTask(
+  personId: Id,
+  agent: Pick<Agent, 'responsavelId' | 'quemFala'> | null,
+  c: PermissionContext,
+): boolean {
+  if (!permissionsOf(c).has('rotinas.criar')) return false
+  return !agent || canSpeak(personId, agent, c)
+}
+
 export function agentTabRights(
   personId: Id,
   a: Pick<Agent, 'id' | 'responsavelId' | 'quemFala' | 'acessos'>,
@@ -245,7 +275,7 @@ export function agentTabRights(
   permissions: Set<Permission>,
   mainId: Id | null,
 ): { memory: boolean; organize: boolean; routines: boolean } {
-  const guarded = effectiveAccess(a, 'gestao', mainId) !== 'nenhum' && !permissions.has('workspace.ajustes')
+  const guarded = effectiveAccess(a, 'gestao', mainId) !== 'none' && !permissions.has('workspace.ajustes')
   const open = !guarded && canSpeak(personId, a, c)
   return {
     memory: open && permissions.has('memoria.revisar'),

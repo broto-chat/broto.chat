@@ -134,7 +134,7 @@ export class ProcessManager {
   }): Process {
     const running = this.list(d.agente, d.pasta).filter((p) => p.estado === 'rodando')
     if (running.length >= MAX_PROCESSES)
-      throw new Error(`there are already ${MAX_PROCESSES} processes running: stop one first (processo_parar)`)
+      throw new Error(`there are already ${MAX_PROCESSES} processes running: stop one first (process_stop)`)
     const id = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
     const log = join(this.folderOf(d.pasta), `${id}.log`)
     const fd = openSync(log, 'a')

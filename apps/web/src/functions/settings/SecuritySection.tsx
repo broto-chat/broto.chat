@@ -2,14 +2,16 @@ import type { Session } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { exitFromAccount } from '../../common/exit'
 import { useT } from '../../common/i18n'
+import { useFetched } from '../../hooks/fetched'
 import { useLoad } from '../../hooks/load'
 import { useInterval } from '../../hooks/teamPackage'
 import { Button, Interruptor, Label, when } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { Line } from '../../primitives/Line'
+import { Loaded } from '../../primitives/Loaded'
 import { updatePerson } from './Account'
 import {
   changedPassword,
@@ -81,7 +83,7 @@ function WaitEnd({ livre }: { livre: boolean }) {
 
 export function Password({ aoTrocar, children }: { aoTrocar: () => void; children?: React.ReactNode }) {
   const { t } = useT()
-  const twoFactors = useEstado((e) => Boolean(e.conta?.pessoa?.doisFatores))
+  const twoFactors = useAppState((e) => Boolean(e.conta?.pessoa?.doisFatores))
   const [openItem, setOpenItem] = useState(false)
   const [current, setCurrent] = useState('')
   const [fresh, setNew] = useState('')
@@ -206,7 +208,7 @@ export function Password({ aoTrocar, children }: { aoTrocar: () => void; childre
 
 export function TwoFactors() {
   const { t } = useT()
-  const person = useEstado((e) => e.conta?.pessoa)
+  const person = useAppState((e) => e.conta?.pessoa)
   const [fresh, setNew] = useState<{ segredo: string; link: string } | null>(null)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
@@ -344,9 +346,9 @@ export function TwoFactors() {
 
 export function Sessions() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws)
-  const personId = useEstado((e) => e.conta?.pessoa?.id)
-  const [list, setList] = useState<Session[] | null>(null)
+  const ws = useAppState((e) => e.ws)
+  const personId = useAppState((e) => e.conta?.pessoa?.id)
+  const sessions = useFetched<Session[]>(() => api.sessoes(), [])
   const [tokenName, setTokenName] = useState('')
   const [token, setToken] = useState<string | null>(null)
   const [insecureUrl, setInsecureUrl] = useState(false)
@@ -354,11 +356,10 @@ export function Sessions() {
   const load = () =>
     api
       .sessoes()
-      .then(setList)
-      .catch(() => setList([]))
-  useLoad(load, [])
-  const browsers = list?.filter((s) => s.tipo === 'browser') ?? []
-  const tokens = list?.filter((s) => s.tipo === 'token') ?? []
+      .then((next) => sessions.change(() => next))
+      .catch(() => {})
+  const browsers = sessions.data?.filter((s) => s.tipo === 'browser') ?? []
+  const tokens = sessions.data?.filter((s) => s.tipo === 'token') ?? []
   const line = (s: Session) => (
     <div key={s.id} className="linha-ajuste">
       <Icon nome={s.tipo === 'token' ? 'terminal' : 'computador'} tamanho={18} />
@@ -386,6 +387,7 @@ export function Sessions() {
           tipo="fantasma"
           onClick={async () => {
             await api.fechaSessao(s.id)
+            sessions.change((list) => list.filter((x) => x.id !== s.id))
             load()
           }}
         >
@@ -399,7 +401,7 @@ export function Sessions() {
       <section className="grupo-ajustes">
         <h3>{t('settings.security.open')}</h3>
         <div className="lista-ajustes">
-          {browsers.map(line)}
+          <Loaded work={sessions}>{() => browsers.map(line)}</Loaded>
           <div className="linha-ajuste">
             <Icon nome="grade" tamanho={18} />
             <div className="item-textos">
@@ -429,6 +431,7 @@ export function Sessions() {
           {t('settings.security.tokens.valid')}
         </p>
         <div className="lista-ajustes">
+          {sessions.failed && <div className="linha-ajuste discreto">{t('ui.states.failedTitle')}</div>}
           {tokens.map(line)}
           <form
             className="linha-ajuste"

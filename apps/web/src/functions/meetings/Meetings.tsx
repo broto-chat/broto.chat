@@ -2,28 +2,38 @@ import type { EventSchedule, Meeting, MeetingQuestion, SituationSchedule } from 
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { currentLanguage, type Key, t, useT } from '../../common/i18n'
-import { Texto } from '../../common/TextBlock'
+import { forgetServerReason } from '../../common/serverReason'
+import { TextBlock } from '../../common/TextBlock'
 import { useAddressRollback } from '../../hooks/address'
 import { useScrollUntil } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
 import { useNotices } from '../../hooks/notices'
 import { useUntil } from '../../hooks/teamPackage'
-import { Button, baseHour, Empty, IconButton, Label } from '../../primitives/base'
+import { Button, baseHour, IconButton, Label } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
 import { noticesNotify } from '../../primitives/Notices'
 import { clock } from '../../primitives/recorder'
 import { Failure, Skeleton } from '../../primitives/States'
+import { agendaFailure } from './agendaFailure'
 import { MeetingBefore, OpenActions } from './ExtraNotes'
 import { MeetingPage } from './MeetingPage'
+import { NoMeetings } from './NoMeetings'
 import {
+  cancelMicrophoneWait,
+  checkVoice,
+  dismissStalled,
   inComputerApp,
+  notifyRecordFailure,
   nowTitle,
   reconnectCallSound,
+  retryStalled,
   type SourceSituation,
   startMeeting,
   useMeetingRecording,
+  useStalledRecording,
+  useWaitingForMicrophone,
 } from './recordMeeting'
 
 export function Meetings({ id }: { id?: string | undefined }) {
@@ -110,7 +120,7 @@ function useRecord(ws: string) {
       const r = await startMeeting(ws, event?.titulo ?? nowTitle(), event?.id)
       go(`/w/${ws}/reunioes/${r.id}`)
     } catch (e) {
-      noticesNotify((e as Error).message, { erro: true })
+      notifyRecordFailure(e)
     } finally {
       setOpening(false)
     }
@@ -184,7 +194,7 @@ export function QuestionBar({
             <div key={c.chave} className="pergunta">
               <p className="pergunta-q">{c.pergunta}</p>
               <div className="pergunta-r">
-                <Texto texto={c.resposta} />
+                <TextBlock texto={c.resposta} />
                 <IconButton
                   icone="copiar"
                   rotulo={t('meetings.questions.copy')}
@@ -250,11 +260,17 @@ export function QuestionBar({
 
 function MeetingList() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const recording = useMeetingRecording()
   const [list, setList] = useState<Meeting[] | null>(null)
   const [failed, setFailed] = useState(false)
   const { abrindo, grava } = useRecord(ws)
+  const canChangeVoice = useAppState((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
+  const [missingEngine, setMissingEngine] = useState<string | null | undefined>(undefined)
+
+  useLoad(() => checkVoice(ws).then((v) => setMissingEngine(v.motivo)), [ws], {
+    aviso: (a) => a.tipo === 'workspace',
+  })
 
   useLoad(
     () =>
@@ -304,12 +320,14 @@ function MeetingList() {
         <OpenActions ws={ws} />
         {failed && !list ? (
           <Failure aoTentar={() => location.reload()} />
-        ) : !list ? (
+        ) : !list || (!list.length && missingEngine === undefined) ? (
           <Skeleton linhas={4} />
         ) : !list.length ? (
-          <Empty
-            titulo={t('meetings.empty.title')}
-            texto={inComputerApp() ? t('meetings.empty.app') : t('meetings.empty.browser')}
+          <NoMeetings
+            missingEngine={missingEngine ?? null}
+            canChange={canChangeVoice}
+            inApp={inComputerApp()}
+            onOpenVoice={() => go(`/w/${ws}/ajustes/ia/voz`)}
           />
         ) : (
           groups.map(([d, rs]) => (
@@ -387,8 +405,11 @@ function Schedule({
   )
   useAddressRollback(({ busca }) => {
     if (busca.get('agenda') === 'ligada') noticesNotify(t('meetings.agenda.connected'))
-    if (busca.get('agenda') === 'erro')
-      noticesNotify(busca.get('motivo') ?? t('meetings.agenda.failed'), { erro: true })
+    const failure = agendaFailure(busca, document.cookie)
+    if (failure !== null) {
+      noticesNotify(failure || t('meetings.agenda.failed'), { erro: true })
+      document.cookie = forgetServerReason
+    }
     return busca.has('agenda')
   })
   if (!a?.disponivel) return null
@@ -544,9 +565,61 @@ export function MeetingReminder({ rota }: { rota: string }) {
   )
 }
 
+export function StalledRecordingNotice() {
+  const { t } = useT()
+  const stalled = useStalledRecording()
+  const [retrying, setRetrying] = useState(false)
+  const waiting = useWaitingForMicrophone()
+  if (!stalled && !retrying && !waiting) return null
+  const retry = async () => {
+    if (!stalled) return
+    setRetrying(true)
+    try {
+      const r = await retryStalled(stalled)
+      go(`/w/${stalled.ws}/reunioes/${r.id}`)
+    } catch (e) {
+      notifyRecordFailure(e)
+    } finally {
+      setRetrying(false)
+    }
+  }
+  if (waiting)
+    return (
+      <div className="aviso-reuniao" role="alert">
+        <span className="aviso-reuniao-icone" aria-hidden="true">
+          <Icon nome="mic" tamanho={16} />
+        </span>
+        <span className="aviso-reuniao-texto">
+          <strong>{t('meetings.microphoneWait.title')}</strong>
+          <span>{t('meetings.microphoneWait.text')}</span>
+        </span>
+        <span className="espaco" />
+        <Button pequeno tipo="secundario" onClick={cancelMicrophoneWait}>
+          {t('meetings.microphoneWait.cancel')}
+        </Button>
+      </div>
+    )
+  return (
+    <div className="aviso-reuniao" role="alert">
+      <span className="aviso-reuniao-icone" aria-hidden="true">
+        <Icon nome="aviso" tamanho={16} />
+      </span>
+      <span className="aviso-reuniao-texto">
+        <strong>{t('meetings.stalled.title')}</strong>
+        <span>{t('meetings.record.slow')}</span>
+      </span>
+      <span className="espaco" />
+      <Button pequeno tipo="principal" disabled={retrying} onClick={() => void retry()}>
+        {retrying ? t('meetings.opening') : t('meetings.stalled.retry')}
+      </Button>
+      <IconButton icone="x" rotulo={t('meetings.starting.dismiss')} onClick={dismissStalled} />
+    </div>
+  )
+}
+
 export function StartingMeetingNotice() {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const recording = useMeetingRecording()
   const [event, setEvent] = useState<EventSchedule | null>(null)
   const { abrindo, grava } = useRecord(ws ?? '')

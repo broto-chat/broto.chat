@@ -67,7 +67,7 @@ test('skills, memories and routines of a managing agent only change with the tea
     instrucoes: '',
     provedor: 'ollama',
     modelo: 'x',
-    acessos: { gestao: 'escrever' },
+    acessos: { gestao: 'write' },
   })
   const managing: string = created.dados.agente.id
   const skill = { titulo: 'Fechar', instrucao: 'Feche o dia.' }
@@ -110,6 +110,16 @@ test('skills, memories and routines of a managing agent only change with the tea
   expect(run?.pessoaId).toBe(database.agent(managing)?.responsavelId ?? null)
 })
 
+const mayEditAgents = (ws: string, personId: string) => {
+  const role = database.createTeamRole(ws, {
+    nome: 'Editor',
+    cor: 'verde',
+    descricao: '',
+    permissoes: ['agentes.editar'],
+  })
+  database.changeMemberRoles(ws, personId, [role.id])
+}
+
 // biome-ignore lint/suspicious/noExplicitAny: test responses, checked with expect
 const pair = async (tag: string): Promise<any> => {
   const ana = browser()
@@ -133,13 +143,14 @@ const pair = async (tag: string): Promise<any> => {
 
 test('a routine written by a member runs in their name, not in the owner name', async () => {
   const { ana, bia, ws, base, member } = await pair('limit')
+  mayEditAgents(ws, member)
   await ana('POST', `${base}/agents`, {
     nome: 'Gil',
     funcao: 'Apoio',
     instrucoes: '',
     provedor: 'ollama',
     modelo: 'x',
-    acessos: { gestao: 'escrever' },
+    acessos: { gestao: 'write' },
   })
   const plain: string = (
     await ana('POST', `${base}/agents`, {
@@ -148,7 +159,7 @@ test('a routine written by a member runs in their name, not in the owner name', 
       instrucoes: '',
       provedor: 'demo',
       modelo: 'demo',
-      acessos: { gestao: 'nenhum' },
+      acessos: { gestao: 'none' },
     })
   ).dados.agente.id
   const owner = database.agent(plain)?.responsavelId
@@ -187,12 +198,12 @@ test('importing again does not move a skill into an agent that became managing',
       formato: 'broto.time',
       versao: 1,
       origem: { app: 'broto', ref: 'move', nome: 'move' },
-      agentes: ['rex', 'gil'].map((chave) => ({
-        chave,
-        nome: chave,
+      agentes: ['rex', 'gil'].map((key) => ({
+        chave: key,
+        nome: key,
         funcao: 'Apoio',
         instrucoes: '',
-        habilidades: chave === skillOf ? ['fechar'] : [],
+        habilidades: key === skillOf ? ['fechar'] : [],
       })),
       habilidades: [
         { chave: 'fechar', markdown: `---\nname: fechar\ndescription: Fecha o dia\n---\n${text}` },
@@ -203,22 +214,23 @@ test('importing again does not move a skill into an agent that became managing',
     },
   })
   for (const a of (await ana('GET', `${base}/agents`)).dados) {
-    await ana('PATCH', `${base}/agents/${a.id}`, { acessos: { gestao: 'nenhum' } })
+    await ana('PATCH', `${base}/agents/${a.id}`, { acessos: { gestao: 'none' } })
     await ana('PATCH', `${base}`, { ajustes: { principalId: null } })
   }
   const first = await bia('POST', `${base}/team/import`, file('rex', 'a'))
   expect(first.status).toBe(200)
   expect(first.dados.itens).toContainEqual(expect.objectContaining({ tipo: 'habilidade', acao: 'criar' }))
   const agents = (await ana('GET', `${base}/agents`)).dados
-  const id = (nome: string): string => agents.find((a: Json) => a.nome === nome).id
-  await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { gestao: 'escrever' } })
+  const id = (name: string): string => agents.find((a: Json) => a.nome === name).id
+  await ana('PATCH', `${base}/agents/${id('gil')}`, { acessos: { gestao: 'write' } })
   expect((await bia('POST', `${base}/team/import`, file('gil', 'b'))).status).toBe(200)
   expect(database.skillByName(ws, 'fechar', true)?.agenteId).toBe(id('rex'))
 })
 
 test('importing again with only another schedule keeps the routine in the member name', async () => {
   const { ana, bia, ws, base, member } = await pair('when')
-  const file = (quando: string, instrucao: string) => ({
+  mayEditAgents(ws, member)
+  const file = (when: string, instruction: string) => ({
     arquivo: {
       formato: 'broto.time',
       versao: 1,
@@ -226,7 +238,7 @@ test('importing again with only another schedule keeps the routine in the member
       agentes: [{ chave: 'sol', nome: 'sol', funcao: 'Apoio', instrucoes: '', habilidades: [] }],
       habilidades: [],
       canais: [],
-      rotinas: [{ chave: 'dia', nome: 'Dia', agente: 'sol', quando, instrucao }],
+      rotinas: [{ chave: 'dia', nome: 'Dia', agente: 'sol', quando: when, instrucao: instruction }],
       memorias: [],
     },
   })

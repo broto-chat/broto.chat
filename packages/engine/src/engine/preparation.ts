@@ -12,7 +12,7 @@ import {
   type Workspace,
 } from '@broto/types'
 import { coreTranslator } from '../catalogs/core'
-import type { Turn } from '../history'
+import { englishTurns, type Turn } from '../history'
 import { afterOf, format, window } from '../memory'
 import { agentFolder, attachmentPath } from '../tools/common'
 import { languageWhen, now, SILENCE } from './common'
@@ -79,11 +79,11 @@ export abstract class PreparationEngine extends OutcomeEngine {
 
   protected async takesForAMachine(machineId: Id, agentId: Id, path: string, origin: string) {
     const central = this.o.maquinas
-    if (!central?.ligada(machineId)) return
+    if (!central?.enabled(machineId)) return
     try {
       const info = await stat(origin)
       if (info.size > 10 * 1024 * 1024) return
-      const { existe } = await central.pede<{ existe: boolean }>(machineId, {
+      const { existe } = await central.request<{ existe: boolean }>(machineId, {
         tipo: 'arquivo',
         agente: agentId,
         acao: 'existe',
@@ -91,7 +91,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
       })
       if (existe) return
       const base64 = (await readFile(origin)).toString('base64')
-      await central.pede(
+      await central.request(
         machineId,
         { tipo: 'arquivo', agente: agentId, acao: 'escrever', caminho: path, base64 },
         60_000,
@@ -100,7 +100,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
   }
 
   protected async openHistory(e: Run, agent: Agent, ws: Workspace): Promise<Turn[]> {
-    const history = this.db.history<Turn>(e.id)
+    const history = englishTurns(this.db.history<Turn>(e.id))
     const head = history[0]
     if (head && !(head.papel === 'usuario' && !head.texto)) return history
     const carried = head?.papel === 'usuario' ? head.carried : undefined
@@ -120,7 +120,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
         summary ? `Summary of what came before in this conversation:\n${summary.texto}` : '',
         recentes.length ? `Recent conversation:\n${recentes.map(format).join('\n')}` : '',
         summary || deFora > 0
-          ? '(There are older messages. To find something specific that was said, use buscar_na_conversa.)'
+          ? '(There are older messages. To find something specific that was said, use search_conversation.)'
           : '',
       ].filter(Boolean)
       if (parts.length) context += `${parts.join('\n\n')}\n\n`
@@ -160,8 +160,8 @@ export abstract class PreparationEngine extends OutcomeEngine {
       '',
       plan,
       daily,
-      'How to work on this task: if it has more than one step and no plan, create one with planejar. Take one open item at a time; ' +
-        'when done, check that it works and use marcar_item saying how you checked. Before ending, record with registrar_progresso ' +
+      'How to work on this task: if it has more than one step and no plan, create one with plan. Take one open item at a time; ' +
+        'when done, check that it works and use check_item saying how you checked. Before ending, record with log_progress ' +
         'what is done and what comes next. Leave everything in a clean state that another session can continue.',
     ]
       .filter((x, i) => i < 2 || x)
@@ -207,7 +207,7 @@ export abstract class PreparationEngine extends OutcomeEngine {
       return postpone(account.voltaEm + 60_000, tr('adia.esperaConta', { quando: when }))
     }
     const automatic = this.automatic(e)
-    if (automatic && agent.maquinaId && this.o.maquinas && !this.o.maquinas.ligada(agent.maquinaId))
+    if (automatic && agent.maquinaId && this.o.maquinas && !this.o.maquinas.enabled(agent.maquinaId))
       return postpone(t + 2 * 60_000, tr('adia.esperaMaquina'))
     if (automatic) {
       let background = 0
@@ -223,6 +223,10 @@ export abstract class PreparationEngine extends OutcomeEngine {
         return postpone(t + 30_000, tr('adia.vezSegundoPlano'))
       if (automaticItems >= (this.o.automaticasPorWorkspace ?? 4))
         return postpone(t + 30_000, tr('adia.vezAutomaticos'))
+    }
+    if (e.erro) {
+      const x = this.db.updateRun(e.id, { erro: null })
+      if (x) this.notify(ws.id, { tipo: 'execucao', execucao: x })
     }
     return false
   }

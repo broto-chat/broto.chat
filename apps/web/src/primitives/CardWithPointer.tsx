@@ -10,12 +10,12 @@ interface PointedAgent {
   pausado?: boolean
 }
 
-function useAgentPointer<T extends HTMLElement>(agente: PointedAgent, rapido: boolean) {
+function useAgentPointer<T extends HTMLElement>(agent: PointedAgent, quick: boolean) {
   const ref = useRef<T>(null)
-  useCardPointer(ref, agente.pausado ? undefined : agente.id, {
-    expressao: agente.expressao,
-    ocupado: busyAgent(agente.estado),
-    rapido,
+  useCardPointer(ref, agent.pausado ? undefined : agent.id, {
+    expressao: agent.expressao,
+    ocupado: busyAgent(agent.estado),
+    rapido: quick,
   })
   return ref
 }

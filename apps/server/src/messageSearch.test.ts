@@ -42,21 +42,21 @@ test('finds by prefix and without accents, newest first, only in what the person
   const [seiva] = database.agents(ws)
   const ana = database.personByEmail('ana@busca.test')
   if (!seiva || !ana) throw new Error('sem dados')
-  const dela = database.createFastConversation(ws, ana.id, seiva)
+  const herOwn = database.createFastConversation(ws, ana.id, seiva)
   const a = database.createMessage({
-    conversaId: dela.id,
+    conversaId: herOwn.id,
     autorTipo: 'person',
     autorId: ana.id,
     texto: 'Revise a migração do faturamento',
   })
   const b = database.createMessage({
-    conversaId: dela.id,
+    conversaId: herOwn.id,
     autorTipo: 'agent',
     autorId: seiva.id,
     texto: 'A migracao do faturamento está pronta.',
   })
   database.createMessage({
-    conversaId: dela.id,
+    conversaId: herOwn.id,
     autorTipo: 'system',
     autorId: null,
     texto: 'faturamento arquivado',

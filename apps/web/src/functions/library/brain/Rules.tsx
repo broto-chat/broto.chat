@@ -1,7 +1,7 @@
 import { BRAIN_MODELS, type BrainRules, type NoteType, type WikiPage } from '@broto/types'
 import { useRef, useState } from 'react'
 import { api } from '../../../client/api'
-import { can, reload, useEstado } from '../../../client/store'
+import { can, reload, useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { Button, Interruptor, Label, Segmented } from '../../../primitives/base'
 import { Choice } from '../../../primitives/Choice'
@@ -27,7 +27,7 @@ export function Regras({
     ...DEADLINE_DAYS.map((n) => ({ valor: n, rotulo: t('library.rules.due.every', { n }) })),
     { valor: '365', rotulo: t('library.rules.due.yearly') },
   ]
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const canChange = can('workspace.ajustes')
   const canImport = can('wiki.editar')
   const [error, setError] = useState('')

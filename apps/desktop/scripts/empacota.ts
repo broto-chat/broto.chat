@@ -88,7 +88,7 @@ if (process.argv.includes('--servidor')) {
   cpSync(join(root, 'apps', 'web', 'dist'), join(folder, 'web'), { recursive: true })
   step(`server (${target})`)
   await compila(join(root, 'apps', 'server', 'src', 'main.ts'), join(folder, 'broto-servidor'), target)
-  await compila(join(root, 'apps', 'maquina', 'src', 'main.ts'), join(folder, 'broto-maquina'), target)
+  await compila(join(root, 'apps', 'machine', 'src', 'main.ts'), join(folder, 'broto-maquina'), target)
   const tar = join(build, `broto-servidor-linux-${arch}.tar.gz`)
   await $`tar -czf ${tar} -C ${folder} .`
   console.log(`\ndone: ${tar}`)
@@ -111,7 +111,7 @@ step(`server and machine (${bunTarget})`)
 rmSync(join(build, 'servidor'), { recursive: true, force: true })
 mkdirSync(join(build, 'servidor'), { recursive: true })
 await compila(join(root, 'apps', 'server', 'src', 'main.ts'), join(build, 'servidor', `broto-servidor${exe}`))
-await compila(join(root, 'apps', 'maquina', 'src', 'main.ts'), join(build, 'servidor', `broto-maquina${exe}`))
+await compila(join(root, 'apps', 'machine', 'src', 'main.ts'), join(build, 'servidor', `broto-maquina${exe}`))
 
 const binaryRunHere = OS[platform] === process.platform && arch === process.arch
 if (binaryRunHere) {

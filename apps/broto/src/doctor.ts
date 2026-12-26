@@ -3,14 +3,14 @@ import { t } from './i18n'
 
 export type Checagem = { ok: boolean; texto: string }
 
-type Opcoes = {
+type Options = {
   versao: string
   dados: string
   servidor: string
   busca?: typeof fetch
 }
 
-export async function diagnostico({ versao, dados, servidor, busca = fetch }: Opcoes): Promise<Checagem[]> {
+export async function diagnostico({ versao, dados, servidor, busca = fetch }: Options): Promise<Checagem[]> {
   const r: Checagem[] = [{ ok: true, texto: t('doctor.version', { versao }) }]
 
   if (!existsSync(dados)) {
@@ -27,22 +27,23 @@ export async function diagnostico({ versao, dados, servidor, busca = fetch }: Op
   }
 
   const base = servidor.replace(/\/+$/, '')
-  const pede = (caminho: string) => busca(`${base}${caminho}`, { signal: AbortSignal.timeout(5000) })
+  const request = (path: string) => busca(`${base}${path}`, { signal: AbortSignal.timeout(5000) })
 
-  let saude: { ok?: boolean; app?: string; versao?: string; publico?: string } | undefined
+  let health: { ok?: boolean; app?: string; versao?: string; publico?: string } | undefined
   try {
-    const res = await pede('/api/health')
+    const res = await request('/api/health')
     if (!res.ok) r.push({ ok: false, texto: t('doctor.healthStatus', { status: res.status }) })
     else {
-      saude = (await res.json()) as typeof saude
-      if (saude?.ok && saude.app === 'broto.chat') {
-        r.push({ ok: true, texto: t('doctor.serverUp', { base, versao: saude.versao ?? '?' }) })
-        if (saude.publico) r.push({ ok: true, texto: t('doctor.publicAddress', { publico: saude.publico }) })
+      health = (await res.json()) as typeof health
+      if (health?.ok && health.app === 'broto.chat') {
+        r.push({ ok: true, texto: t('doctor.serverUp', { base, versao: health.versao ?? '?' }) })
+        if (health.publico)
+          r.push({ ok: true, texto: t('doctor.publicAddress', { publico: health.publico }) })
         else r.push({ ok: false, texto: t('doctor.noPublicField') })
-        if (saude.versao && saude.versao !== versao) {
+        if (health.versao && health.versao !== versao) {
           r.push({
             ok: false,
-            texto: t('doctor.versionDiffers', { servidor: saude.versao, comando: versao }),
+            texto: t('doctor.versionDiffers', { servidor: health.versao, comando: versao }),
           })
         }
       } else r.push({ ok: false, texto: t('doctor.notBroto', { base }) })
@@ -51,9 +52,9 @@ export async function diagnostico({ versao, dados, servidor, busca = fetch }: Op
     r.push({ ok: false, texto: t('doctor.serverDown', { base }) })
   }
 
-  if (saude) {
+  if (health) {
     try {
-      const res = await pede('/api/mcp/bridge')
+      const res = await request('/api/mcp/bridge')
       if (res.status === 404) r.push({ ok: false, texto: t('doctor.bridge404') })
       else r.push({ ok: true, texto: t('doctor.bridgeOk', { status: res.status }) })
     } catch {

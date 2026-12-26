@@ -2,21 +2,30 @@ import { describe, expect, test } from 'bun:test'
 import { accessSummary, packageAccesses, subagentAccesses, subagentModel } from './claudeCodeSubagent'
 
 describe('Claude Code subagent', () => {
+  test('a package written with the old group ids is read with the new ones', () => {
+    expect(packageAccesses({ comandos: 'escrever', arquivos: 'ler', web: 'nenhum' })).toEqual({
+      commands: 'write',
+      files: 'read',
+      web: 'none',
+    })
+    expect(packageAccesses({ arquivos: 'ler', files: 'write' })).toEqual({ files: 'write' })
+  })
+
   test('tools become accesses here', () => {
     expect(subagentAccesses('Read, Grep, Glob').acessos).toEqual({
-      comandos: 'nenhum',
-      arquivos: 'ler',
-      web: 'nenhum',
+      commands: 'none',
+      files: 'read',
+      web: 'none',
     })
     expect(subagentAccesses('Bash, Edit, WebFetch').acessos).toEqual({
-      comandos: 'escrever',
-      arquivos: 'escrever',
-      web: 'ler',
+      commands: 'write',
+      files: 'write',
+      web: 'read',
     })
     expect(subagentAccesses(undefined).acessos).toEqual({
-      comandos: 'escrever',
-      arquivos: 'escrever',
-      web: 'ler',
+      commands: 'write',
+      files: 'write',
+      web: 'read',
     })
     const withApps = subagentAccesses(
       'Read, mcp__sentry__list_issues, mcp__github__get_pr, Esquisita, TodoWrite',
@@ -35,12 +44,10 @@ describe('Claude Code subagent', () => {
   })
 
   test('a single bundle brings terminal, files and internet', () => {
-    expect(
-      packageAccesses({ comandos: 'escrever', gestao: 'escrever', cofre: 'escrever', web: 'tudo' }),
-    ).toEqual({
-      comandos: 'escrever',
+    expect(packageAccesses({ commands: 'write', gestao: 'write', cofre: 'write', web: 'tudo' })).toEqual({
+      commands: 'write',
     })
-    expect(accessSummary({ comandos: 'nenhum', arquivos: 'ler', web: 'ler' })).toBe(
+    expect(accessSummary({ commands: 'none', files: 'read', web: 'read' })).toBe(
       'sem terminal, arquivos para ler, internet para ler',
     )
   })

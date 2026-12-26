@@ -64,6 +64,19 @@ const oAuthSecret = (id: Id) => `conexao:${id}:oauth`
 const clientSecret = (id: Id) => `conexao:${id}:cliente`
 const headerSecret = (id: Id) => `conexao:${id}:cabecalhos`
 
+const starterPrint = (nonce: string, personId: Id) =>
+  createHash('sha256').update(`${nonce}:${personId}`).digest('base64url')
+
+export const signInState = (personId: Id) => {
+  const nonce = crypto.randomUUID()
+  return `${nonce}.${starterPrint(nonce, personId)}`
+}
+
+export const startedSignIn = (state: string, personId: Id) => {
+  const [nonce = '', print] = state.split('.')
+  return print === starterPrint(nonce, personId)
+}
+
 const withoutSchema = (v: string) => v.trim().replace(/^\S+\s+/, '')
 
 function jsonOrNothing<T>(raw: string | undefined): T | undefined {
@@ -379,7 +392,7 @@ export class Apps {
     await Promise.all([...this.abertas.keys()].map((id) => this.close(id)))
   }
 
-  async corrigeOldAddresses() {
+  async fixOldAddresses() {
     for (const ws of this.o.db.allWorkspaces())
       for (const c of this.o.db.connections(ws.id))
         if (c.transporte === 'http' && withoutAllGroup(c.url) !== c.url) {
@@ -472,7 +485,7 @@ export class Apps {
     const lines: string[] = []
     for (const c of this.o.db.connections(agent.workspaceId)) {
       if (c.estado !== 'connected') continue
-      if ((agent.acessos[appKey(c.id)] ?? 'nenhum') === 'nenhum') continue
+      if ((agent.acessos[appKey(c.id)] ?? 'none') === 'none') continue
       const guide = APPS_CATALOG.find((x) => x.id === c.app)?.guia
       const n = c.ferramentas.length
       lines.push(`- ${c.nome}${guide ? `: ${guide.indice}` : ''} (${n} ferramenta${n === 1 ? '' : 's'})`)
@@ -491,16 +504,16 @@ export class Apps {
     const output: Tool[] = []
     for (const c of this.o.db.connections(agent.workspaceId)) {
       if (c.estado !== 'connected') continue
-      const access = agent.acessos[appKey(c.id)] ?? 'nenhum'
-      if (access === 'nenhum') continue
+      const access = agent.acessos[appKey(c.id)] ?? 'none'
+      if (access === 'none') continue
       for (const t of c.ferramentas) {
         const reading = validReading(c, t)
-        if (access === 'ler' && !reading) continue
+        if (access === 'read' && !reading) continue
         output.push({
           ...(t.impressao ? { impressao: t.impressao } : {}),
           nome: toolNameAcceptedByProviders(c.slug, t.nome),
           grupo: appKey(c.id),
-          nivel: reading ? 'ler' : 'escrever',
+          nivel: reading ? 'read' : 'write',
           descricao: `[${c.nome}] ${t.descricao || t.titulo}`.slice(0, 1024),
           parametros: t.parametros,
           risco: () => (t.destrutiva ? 'high' : reading ? 'low' : 'medium'),
@@ -516,7 +529,7 @@ export class Apps {
                 conexaoId: c.id,
                 ferramenta: t.nome,
                 titulo: `${c.nome}: ${t.titulo}`,
-                nivel: reading ? 'ler' : 'escrever',
+                nivel: reading ? 'read' : 'write',
                 ok: error == null,
                 erro: error,
                 duracaoMs: Date.now() - start,
@@ -538,7 +551,7 @@ export class Apps {
   }
 
   async gitCredential(agent: Agent): Promise<string | null> {
-    return this.tokenGithub(agent.workspaceId, (id) => (agent.acessos[appKey(id)] ?? 'nenhum') === 'escrever')
+    return this.tokenGithub(agent.workspaceId, (id) => (agent.acessos[appKey(id)] ?? 'none') === 'write')
   }
 
   agentReadGithub(agent: Pick<Agent, 'workspaceId' | 'acessos'>): boolean {
@@ -549,7 +562,7 @@ export class Apps {
           c.estado === 'connected' &&
           officialApp(c) &&
           (c.app === 'github' || c.autenticacao === 'github-app') &&
-          (agent.acessos[appKey(c.id)] ?? 'nenhum') !== 'nenhum',
+          (agent.acessos[appKey(c.id)] ?? 'none') !== 'none',
       )
   }
 
@@ -581,7 +594,7 @@ export class Apps {
   printOf(agent: Agent, toolName: string): string | undefined {
     return this.toolsFor({
       ...agent,
-      acessos: Object.fromEntries(Object.keys(agent.acessos).map((k) => [k, 'escrever' as const])),
+      acessos: Object.fromEntries(Object.keys(agent.acessos).map((k) => [k, 'write' as const])),
     }).find((f) => f.nome === toolName)?.impressao
   }
 
@@ -611,8 +624,8 @@ export class Apps {
     }
   }
 
-  async startInput(c: Connection): Promise<string | null> {
-    const state = crypto.randomUUID()
+  async startInput(c: Connection, personId: Id): Promise<string | null> {
+    const state = signInState(personId)
     this.change(c, { oauthEstado: state })
     const provider = new OAuthProvider(c, this.o, state)
     const r = await auth(provider, { serverUrl: c.url, fetchFn: this.search(c.workspaceId) })

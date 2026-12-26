@@ -1,3 +1,5 @@
+import type { WorkspaceLanguage } from '@broto/types'
+import { translateInLanguage } from './http/language'
 import type { PushNotice } from './webpush'
 
 export const APP_PREFIX = 'expo:'
@@ -8,14 +10,24 @@ export const isFromApp = (endpoint: string) => endpoint.startsWith(APP_PREFIX)
 
 type Search = (url: string, init: RequestInit) => Promise<Response>
 
+const GENERIC: Record<string, string> = {
+  aprovacoes: 'Something is waiting for your ok.',
+  falhas: 'A task could not finish.',
+  entregas: 'Something is ready in the Library.',
+  mencoes: 'You were mentioned in a conversation.',
+  teste: 'If you read this, notifications on this device work.',
+}
+
 export async function sendPushApp(
   endpoints: string[],
-  notice: PushNotice,
+  notice: Pick<PushNotice, 'url' | 'etiqueta'>,
+  language: WorkspaceLanguage,
   search: Search = fetch,
 ): Promise<string[]> {
   const valid = endpoints.filter((e) => validAppToken(e.slice(APP_PREFIX.length)))
   const deadSubscriptions = endpoints.filter((e) => !valid.includes(e))
   if (!valid.length) return deadSubscriptions
+  const text = translateInLanguage(language, GENERIC[notice.etiqueta ?? ''] ?? 'There is news for you.')
   try {
     const r = await search(SERVICE, {
       method: 'POST',
@@ -23,8 +35,8 @@ export async function sendPushApp(
       body: JSON.stringify(
         valid.map((e) => ({
           to: e.slice(APP_PREFIX.length),
-          title: notice.titulo,
-          body: notice.texto,
+          title: 'broto.chat',
+          body: text,
           sound: 'default',
           priority: 'high',
           ttl: 3600,

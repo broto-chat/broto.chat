@@ -1,7 +1,7 @@
 import { type Agent, createCycle, type WhoSpeaks } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../client/api'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { Choice } from '../primitives/Choice'
 import { Icon } from '../primitives/Icon'
 import { Modal } from '../primitives/Modal'
@@ -20,9 +20,9 @@ type Field = 'responsavelId' | 'setorId' | 'respondeA' | 'quemFala'
 
 export function WithWho({ agente: a, compacto = false }: { agente: Agent; compacto?: boolean }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [speechWho, setSpeechWho] = useState(false)
   if (!panel) return null
   const can = manage(panel, eu, a)
@@ -184,8 +184,8 @@ function WhoCanSpeak({
   salva: (q: WhoSpeaks) => void
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [mode, setMode] = useState<'todos' | 'dono' | 'escolher'>(
     a.quemFala.todos ? 'todos' : a.quemFala.cargos.length || a.quemFala.pessoas.length ? 'escolher' : 'dono',
   )

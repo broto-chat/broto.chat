@@ -1,7 +1,7 @@
 {
   "name": "@broto/desktop",
   "productName": "broto.chat",
-  "version": "0.2.39",
+  "version": "0.2.40",
   "description": "broto.chat for Mac, Windows and Linux: the server and the agents on your computer, or a server of your own",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
   "devDependencies": {
     "@electron/packager": "20.3.1",
     "@types/node": "22.20.8",
-    "electron": "45.7.0"
+    "electron": "45.8.2"
   },
   "dependencies": {
     "@broto/types": "workspace:*"

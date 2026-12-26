@@ -10,6 +10,7 @@ import {
   snippet,
   swapInText,
 } from '@broto/types/code'
+import { documentText } from '../documentProcess'
 import { type Context, filesOf, inside, onAir, type Tool } from './common'
 
 const READING_LIMIT = 20_000
@@ -31,7 +32,7 @@ function oldMachineWithoutSearch(error: unknown): never {
   const msg = (error as Error).message
   if (/desconhecida|base64|first argument/i.test(msg))
     throw new Error(
-      'the program on your computer does not have this search yet (it updates when it restarts); for now, use rodar_comando with grep or find',
+      'the program on your computer does not have this search yet (it updates when it restarts); for now, use run_command with grep or find',
     )
   throw error
 }
@@ -45,7 +46,7 @@ async function requestInMachine<T>(
   await onAir(m, { sinal: ctx.sinal })
   inside(ctx.pasta, order.caminho)
   return m.central
-    .pede<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
+    .request<T>(m.id, { tipo: 'arquivo', agente: ctx.agente.id, ...order } as Order, WAIT_FROM_MACHINE_MS)
     .catch(oldMachineWithoutSearch)
 }
 
@@ -63,11 +64,11 @@ export const CODE_ORDER = 13
 
 export const codeTools: Tool[] = [
   {
-    nome: 'ler_arquivo',
-    grupo: 'arquivos',
-    nivel: 'ler',
+    nome: 'read_file',
+    grupo: 'files',
+    nivel: 'read',
     descricao:
-      'Reads a text file on your computer. A large file comes in chunks: give de_linha and linhas, or find the spot first with buscar_no_codigo.',
+      'Reads a file on your computer: text, or the text of a PDF, DOCX, XLSX or PPTX, and the list of what is in a ZIP. A large one comes in chunks: give de_linha and linhas (in text files, search_code finds the spot first).',
     parametros: object(
       {
         caminho: str('path relative to your folder'),
@@ -77,17 +78,18 @@ export const codeTools: Tool[] = [
       ['caminho'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Read ${text(a.caminho)}`,
+    titulo: (a, t) => t('titulo.codigo.ler', { caminho: text(a.caminho) }),
     deFora: (a) => `file ${text(a.caminho)}`,
     async executa(ctx, a) {
-      const content = (await filesOf(ctx).ler(text(a.caminho))).toString('utf8')
+      const path = text(a.caminho)
+      const content = await documentText(path, await filesOf(ctx).ler(path))
       return snippet(content, READING_LIMIT, number(a.de_linha), number(a.linhas))
     },
   },
   {
-    nome: 'buscar_no_codigo',
-    grupo: 'arquivos',
-    nivel: 'ler',
+    nome: 'search_code',
+    grupo: 'files',
+    nivel: 'read',
     descricao:
       'Searches for text inside the files in your folder, like grep, and returns file, line and snippet. Use it before reading whole files. Skips hidden files, node_modules, build, binaries and files that look like keys or passwords.',
     parametros: object(
@@ -103,7 +105,10 @@ export const codeTools: Tool[] = [
       ['padrao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Search "${text(a.padrao)}"${a.pasta ? ` in ${text(a.pasta)}` : ''}`,
+    titulo: (a, t) =>
+      a.pasta
+        ? t('titulo.codigo.buscarEm', { padrao: text(a.padrao), pasta: text(a.pasta) })
+        : t('titulo.codigo.buscar', { padrao: text(a.padrao) }),
     deFora: (a) => `search for ${text(a.padrao)}`,
     async executa(ctx, a) {
       const defaultValue = text(a.padrao)
@@ -119,9 +124,9 @@ export const codeTools: Tool[] = [
     },
   },
   {
-    nome: 'achar_arquivos',
-    grupo: 'arquivos',
-    nivel: 'ler',
+    nome: 'find_files',
+    grupo: 'files',
+    nivel: 'read',
     descricao:
       'Finds files by name in all subfolders, like **/*.test.ts or src/**/Botao*. Cheaper than listing folder by folder.',
     parametros: object(
@@ -132,17 +137,17 @@ export const codeTools: Tool[] = [
       ['padrao'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Find ${text(a.padrao)}`,
+    titulo: (a, t) => t('titulo.codigo.achar', { padrao: text(a.padrao) }),
     async executa(ctx, a) {
       return showFind(await findInFolder(ctx, text(a.pasta, '.'), text(a.padrao)))
     },
   },
   {
-    nome: 'editar_arquivo',
-    grupo: 'arquivos',
-    nivel: 'escrever',
+    nome: 'edit_file',
+    grupo: 'files',
+    nivel: 'write',
     descricao:
-      'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; escrever_arquivo is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
+      'Replaces an exact snippet of a text file with another, without rewriting the rest. Use it to change part of a file; write_file is for creating or replacing the whole file. The snippet must appear only once: include surrounding lines until it is unique.',
     parametros: object(
       {
         caminho: str('path relative to your folder'),
@@ -153,7 +158,7 @@ export const codeTools: Tool[] = [
       ['caminho', 'trocar', 'por'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Edit ${text(a.caminho)}`,
+    titulo: (a, t) => t('titulo.codigo.editar', { caminho: text(a.caminho) }),
     async executa(ctx, a) {
       const files = filesOf(ctx)
       const path = text(a.caminho)

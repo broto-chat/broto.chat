@@ -2,7 +2,7 @@ import { screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { ApiError, api } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Button } from '../../../primitives/base'
@@ -18,7 +18,7 @@ import {
 
 export function PlanMeter() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [usage, setUsage] = useState<UsoDoPlano | null>(null)
   const [failed, setFailed] = useState(false)
   const [withoutRoute, setWithoutRoute] = useState(false)
@@ -44,7 +44,7 @@ export function PlanMeter() {
 
 export function UsagePlan({ uso }: { uso: UsoDoPlano }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const view = planView(uso.conexao)
   const account = uso.conexao.estado === 'sem_plano' ? null : uso.conexao
   const rollback = account ? rollbackHour(account.limiteAte) : null

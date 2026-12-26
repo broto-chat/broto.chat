@@ -31,10 +31,12 @@ import {
   TICKET_VALIDITY_MS,
   Tickets,
 } from '../localInput'
+import { createNewPerson } from '../newPerson'
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
-import { urlInsegura } from '../safeUrl'
-import { domainWorkspaces } from '../ssoRoutes'
+import { insecureUrl } from '../safeUrl'
+import { workspacesRequiringCompanyLogin } from '../ssoRoutes'
 import { switchTeamLanguage } from '../teamLanguageSwitch'
+import { requireInvitedEmail } from './invites'
 
 export function accountRoutes({
   app,
@@ -108,10 +110,11 @@ export function accountRoutes({
     const invite = b.convite ? db.inviteByToken(b.convite) : null
     if (b.convite && !invite)
       throw new RequestError(404, 'This invitation has already been used or was canceled.')
+    if (invite) requireInvitedEmail(invite, b.email)
     if (!invite && db.countPeople() > 0 && !openRegistration(cfg))
       throw new RequestError(403, 'This server only accepts new accounts by invitation.')
     if (db.personByEmail(b.email)) throw new RequestError(409, 'An account with that email already exists.')
-    const p = db.createPerson(b.email, b.nome, await hashPassword(b.senha))
+    const p = createNewPerson(db, b.email, b.nome, await hashPassword(b.senha))
     if (invite) {
       db.acceptInvite(invite.token, p.id)
       db.register({
@@ -145,7 +148,7 @@ export function accountRoutes({
   app.post('/api/account/sign-in', async (c) => {
     requireJson(c)
     const b = await body(c, z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }))
-    if (domainWorkspaces(db, b.email).some((w) => w.ajustes.sso.exigir))
+    if (workspacesRequiringCompanyLogin(db, b.email).length)
       throw new RequestError(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
     const ipKey = ipDe(c)
     const emailKey = b.email.trim().toLowerCase()
@@ -328,7 +331,7 @@ export function accountRoutes({
     const b = await body(c, z.object({ nome: z.string().trim().min(1).max(80) }))
     const token = newPersonalToken()
     db.createSession(hashOfToken(token), p.id, 100 * 365 * 86_400_000, 'token', b.nome)
-    return c.json({ token, urlInsegura: urlInsegura(cfg.PUBLIC_URL) }, 201)
+    return c.json({ token, urlInsegura: insecureUrl(cfg.PUBLIC_URL) }, 201)
   })
 
   app.post('/api/account/two-factor/start', (c) => {
@@ -507,7 +510,7 @@ export function accountRoutes({
     const p = requestPerson(c, db)
     if (!p) return c.json({ pessoa: null, primeiroAcesso: db.countPeople() === 0 })
     const workspaces = db.workspacesOf(p.id)
-    const withoutHttps = urlInsegura(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
+    const withoutHttps = insecureUrl(cfg.PUBLIC_URL) && workspaces.some((w) => w.cargo === 'owner')
     return c.json({ pessoa: p, workspaces, ...(withoutHttps ? { semHttps: true } : {}) })
   })
 }

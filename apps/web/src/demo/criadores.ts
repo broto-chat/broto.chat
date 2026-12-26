@@ -85,7 +85,7 @@ export function createConnection(app: string, d: Partial<Connection> = {}): Conn
 
 export const appConnection = (a: Agent, app: string) =>
   connections.find(
-    (c) => c.app === app && c.estado === 'connected' && (a.acessos[`app:${c.id}`] ?? 'nenhum') !== 'nenhum',
+    (c) => c.app === app && c.estado === 'connected' && (a.acessos[`app:${c.id}`] ?? 'none') !== 'none',
   )
 
 export class DemoSource {

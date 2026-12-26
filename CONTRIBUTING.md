@@ -49,7 +49,7 @@ the pipeline publishes and what to do when something fails are in [docs/lancar-v
 
 ## Text and design
 
-English, short, direct, no em dash. Colors and fonts only from `packages/tokens`. See
+English, short, direct, no em dash. This includes issues, pull requests and comments. Colors and fonts only from `packages/tokens`. See
 [docs/marca-e-escrita.md](docs/marca-e-escrita.md).
 
 ## License

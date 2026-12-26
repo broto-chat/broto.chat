@@ -51,7 +51,7 @@ afterAll(() => {
 })
 
 test('the tool puts the poll in the reply: 2 to 8 options, deadline up to 7 days, only in a conversation', async () => {
-  const f = FERRAMENTAS.find((x) => x.nome === 'abrir_enquete')
+  const f = FERRAMENTAS.find((x) => x.nome === 'open_poll')
   if (!f) throw new Error('sem a ferramenta')
   const parts: Part[] = []
   // biome-ignore lint/suspicious/noExplicitAny: contexto mínimo, só o que a ferramenta usa

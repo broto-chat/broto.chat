@@ -12,6 +12,8 @@ import {
   englishRole,
   FIELD_NAME,
   ITEMS_WITHOUT_ROLLBACK,
+  inLanguage,
+  type ManagementChange,
   type ManagementItem,
   type Part,
   type Participant,
@@ -19,6 +21,7 @@ import {
   TARGET_NAME,
   type Workspace,
 } from '@broto/types'
+import { coreTranslator, type TCore } from '../catalogs/core'
 import { applyItem } from '../management/apply'
 import { checkItem } from '../management/check'
 import type { Context, Tool } from './common'
@@ -132,10 +135,38 @@ function validAccesses(ctx: Context, item: ManagementItem, targetId: string | nu
   if (item.tipo !== 'criar_agente' && item.tipo !== 'alterar_agente') return ''
   const a = targetId ? ctx.db.agent(targetId) : null
   if (!a) return ''
-  const groups =
-    item.tipo === 'criar_agente' ? ['comandos', 'arquivos'] : Object.keys(item.dados.acessos ?? {})
+  const groups = item.tipo === 'criar_agente' ? ['commands', 'files'] : Object.keys(item.dados.acessos ?? {})
   if (!groups.length) return ''
   return ` Access of ${a.nome} now: ${groups.map((g) => `${g} ${a.acessos[g] ?? 'none'}`).join(', ')}.`
+}
+
+function changePart(m: ManagementChange, reason: string, t: TCore): Part {
+  const keys = Object.keys(m.depois)
+  const line = (o: Record<string, unknown> | null) =>
+    !o
+      ? '—'
+      : keys.length === 1
+        ? readableValue(o[keys[0] as string])
+        : keys.map((k) => `${FIELD_NAME[k] ?? k}: ${readableValue(o[k])}`).join('\n')
+  const target =
+    `${TARGET_NAME[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
+  const fields = keys.map((k) => FIELD_NAME[k] ?? k).join(', ')
+  return {
+    tipo: 'change',
+    titulo:
+      m.acao === 'criar' || m.acao === 'apagar'
+        ? target
+        : m.alvoTipo === 'workspace'
+          ? t('mudanca.doWorkspace', { campos: fields })
+          : t('mudanca.de', { campos: fields, nome: m.alvoNome }),
+    antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : line(m.antes),
+    depois: m.acao === 'criar' ? target : m.acao === 'apagar' ? '—' : line(m.depois),
+    motivo: reason,
+    mudancaId: m.id,
+    ...(m.alvoTipo === 'rotina' ? { rotinaId: m.alvoId } : {}),
+    ...(m.alvoTipo === 'agente' && m.acao === 'criar' ? { createdAgentId: m.alvoId } : {}),
+    acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
+  }
 }
 
 export function apply(ctx: Context, item: ManagementItem, reason: string): string {
@@ -154,29 +185,7 @@ export function apply(ctx: Context, item: ManagementItem, reason: string): strin
     ctx.avisa,
     ctx.ganchos ?? {},
   )
-  const keys = Object.keys(m.depois)
-  const line = (o: Record<string, unknown> | null) =>
-    !o
-      ? '—'
-      : keys.length === 1
-        ? readableValue(o[keys[0] as string])
-        : keys.map((k) => `${FIELD_NAME[k] ?? k}: ${readableValue(o[k])}`).join('\n')
-  const target =
-    `${TARGET_NAME[m.alvoTipo].replace(/^(o|a) /, '').replace(/ para$/, '')} ${m.alvoNome}`.trim()
-  const part: Part = {
-    tipo: 'change',
-    titulo:
-      m.acao === 'criar'
-        ? target
-        : m.acao === 'apagar'
-          ? target
-          : `${keys.map((k) => FIELD_NAME[k] ?? k).join(', ')} ${m.alvoTipo === 'workspace' ? 'of the workspace' : `of ${m.alvoNome}`}`,
-    antes: m.acao === 'criar' ? '—' : m.acao === 'apagar' ? m.alvoNome : line(m.antes),
-    depois: m.acao === 'criar' ? target : m.acao === 'apagar' ? '—' : line(m.depois),
-    motivo: reason,
-    mudancaId: m.id,
-    acao: m.acao === 'desfazer' ? 'alterar' : m.acao,
-  }
+  const part = inLanguage(ctx.idioma ?? 'en', () => changePart(m, reason, coreTranslator(ctx.idioma).t))
   ctx.partes.push(part)
   return `Change applied: ${describeItem(item, (id) => ctx.db.agent(id)?.nome ?? '?')}.${validAccesses(ctx, item, m.alvoId)} It stays in the change history and can be undone.`
 }
@@ -395,19 +404,19 @@ function dataOf(v: string): number {
 }
 
 export const TEXT_FIELDS =
-  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (low, medium, high), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: nenhum|ler|escrever}; whoever programs or tests needs comandos: escrever to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
+  'Fields: nome, funcao, instrucoes (the whole text, not a snippet), cor, provedor (anthropic, openai, ollama, claude-code, codex, demo), modelo, esforco (low, medium, high), setor (name; null removes), maquina (name; null removes), responsavelId, acessos ({group: none|read|write}; whoever programs or tests needs commands: write to clone, install and run tests, and broto already turns that on from the role when you do not say), modo_autonomia (tudo, escrita, arriscado, automatico, autonomo; null inherits), pausado, limiteMensal (US$ or null).'
 
 export function manage(
   name: string,
   description: string,
   props: Record<string, unknown>,
   build: (a: Record<string, unknown>) => Record<string, unknown>,
-  title: (a: Record<string, unknown>) => string,
+  title: Tool['titulo'],
 ): Tool {
   return {
     nome: name,
     grupo: 'gestao',
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'gestao',
     descricao: description,
     parametros: obj({ ...props, motivo: str('why (goes to the history)') }, ['acao', 'motivo']),

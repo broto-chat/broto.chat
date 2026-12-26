@@ -102,10 +102,10 @@ const inMs = (seconds: unknown) => (typeof seconds === 'number' && seconds > 0 ?
 
 function windowsOf(info: RateLimitInfo): AccountWindow[] {
   return Object.entries(info.unifiedWindows ?? {}).flatMap(([name, w]) => {
-    const tipo = WINDOWS[name]
+    const type = WINDOWS[name]
     const used = w?.utilization
-    if (!tipo || typeof used !== 'number' || !Number.isFinite(used) || used < 0) return []
-    return [{ tipo, percentual: Math.min(100, Math.round(used * 100)), voltaEm: inMs(w.resetsAt) }]
+    if (!type || typeof used !== 'number' || !Number.isFinite(used) || used < 0) return []
+    return [{ tipo: type, percentual: Math.min(100, Math.round(used * 100)), voltaEm: inMs(w.resetsAt) }]
   })
 }
 
@@ -175,7 +175,7 @@ export function claudeCode(
       if (code !== 0) {
         const failure = classifyCliOutput('Claude Code', code, result, error)
         if (failure.codigo !== 'limite_esgotado' || failure.voltaEm || !blockedUntil) throw failure
-        throw new AccountError(failure.codigo, failure.provedor, failure.bruto, blockedUntil)
+        throw failure.returningAt(blockedUntil)
       }
       try {
         const d = JSON.parse(result) as {

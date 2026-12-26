@@ -1,4 +1,14 @@
-import type { Approval, DecisionMethod, DecisionPlace, Id, Routine, Task, TaskComment } from '@broto/types'
+import {
+  type Approval,
+  type DecisionMethod,
+  type DecisionPlace,
+  englishTool,
+  type Id,
+  type Routine,
+  type Run,
+  type Task,
+  type TaskComment,
+} from '@broto/types'
 import { BaseDatabase } from '../base'
 import type { Db } from '../index'
 import { n, newId, toApproval, toRoutine, toTask, triggerHash } from '../lines'
@@ -16,7 +26,7 @@ export class Approvals extends BaseDatabase {
       d.execucaoId,
       d.agenteId,
       d.conversaId,
-      d.ferramenta,
+      englishTool(d.ferramenta),
       JSON.stringify(d.argumentos),
       d.chamadaId,
       d.titulo,
@@ -213,15 +223,15 @@ export class Approvals extends BaseDatabase {
 
   createRoutine(
     d: Pick<Routine, 'workspaceId' | 'agenteId' | 'nome' | 'quando' | 'instrucao'> &
-      Partial<Pick<Routine, 'conversaId' | 'proximaEm' | 'gatilho' | 'token'>> & {
+      Partial<Pick<Routine, 'conversaId' | 'proximaEm' | 'gatilho' | 'token' | 'createdBy'>> & {
         limitedTo?: Id | null
         tokenBy?: Id | null
       },
   ): Routine {
     const id = newId()
     this.exec(
-      `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash, limited_to, token_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO routines (id, workspace_id, agent_id, name, schedule, instruction, conversation_id, active, next_at, created_at, trigger_type, token_hash, limited_to, token_by, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       d.workspaceId,
       d.agenteId,
@@ -235,6 +245,7 @@ export class Approvals extends BaseDatabase {
       d.token ? triggerHash(d.token) : null,
       d.limitedTo ?? null,
       d.token ? (d.tokenBy ?? null) : null,
+      d.createdBy ?? null,
     )
     return { ...(this.routine(id) as Routine), token: d.token ?? null }
   }
@@ -321,7 +332,25 @@ export class Approvals extends BaseDatabase {
     return this.routine(id)
   }
 
-  deleteRoutine(id: Id) {
-    this.exec('DELETE FROM routines WHERE id = ?', id)
+  deleteRoutine(this: Db, id: Id): Run[] {
+    let stopped: Run[] = []
+    this.transaction(() => {
+      this.exec(
+        `UPDATE inbound_events SET state = 'discarded'
+         WHERE routine_id = ? AND state = 'pending' AND type IN ('routine', 'webhook')`,
+        id,
+      )
+      const notStarted = this.all(
+        `SELECT id FROM runs r WHERE routine_id = ? AND state = 'queued' AND history = '[]'
+         AND NOT EXISTS (SELECT 1 FROM effects WHERE run_id = r.id)`,
+        id,
+      ).map((l) => l.id as Id)
+      stopped = notStarted.map((runId) => {
+        this.closeEvents(runId, 'failed')
+        return this.updateRun(runId, { estado: 'stopped' }) as Run
+      })
+      this.exec('DELETE FROM routines WHERE id = ?', id)
+    })
+    return stopped
   }
 }

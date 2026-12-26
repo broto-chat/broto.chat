@@ -28,20 +28,16 @@ test('an old server without the field does not break or warn for nothing', () =>
 
 describe('compareSemver and channels', () => {
   test('a prerelease comes before the stable one and beta.2 after beta.1', async () => {
-    const {
-      compareSemver: comparaSemver,
-      isReleasePre: ehPreLancamento,
-      validChannel: canalValido,
-    } = await import('./versions')
-    expect(comparaSemver('0.3.0-beta.1', '0.3.0')).toBeLessThan(0)
-    expect(comparaSemver('0.3.0', '0.3.0-beta.9')).toBeGreaterThan(0)
-    expect(comparaSemver('0.3.0-beta.2', '0.3.0-beta.1')).toBeGreaterThan(0)
-    expect(comparaSemver('0.3.0-beta.10', '0.3.0-beta.9')).toBeGreaterThan(0)
-    expect(comparaSemver('v0.3.0-beta.1', '0.2.9')).toBeGreaterThan(0)
-    expect(comparaSemver('0.3.0', 'v0.3.0')).toBe(0)
-    expect(ehPreLancamento('v0.3.0-beta.1')).toBe(true)
-    expect(ehPreLancamento('v0.3.0')).toBe(false)
-    expect(canalValido('beta')).toBe(true)
-    expect(canalValido('nightly')).toBe(false)
+    const { compareSemver, isReleasePre: isPreRelease, validChannel } = await import('./versions')
+    expect(compareSemver('0.3.0-beta.1', '0.3.0')).toBeLessThan(0)
+    expect(compareSemver('0.3.0', '0.3.0-beta.9')).toBeGreaterThan(0)
+    expect(compareSemver('0.3.0-beta.2', '0.3.0-beta.1')).toBeGreaterThan(0)
+    expect(compareSemver('0.3.0-beta.10', '0.3.0-beta.9')).toBeGreaterThan(0)
+    expect(compareSemver('v0.3.0-beta.1', '0.2.9')).toBeGreaterThan(0)
+    expect(compareSemver('0.3.0', 'v0.3.0')).toBe(0)
+    expect(isPreRelease('v0.3.0-beta.1')).toBe(true)
+    expect(isPreRelease('v0.3.0')).toBe(false)
+    expect(validChannel('beta')).toBe(true)
+    expect(validChannel('nightly')).toBe(false)
   })
 })

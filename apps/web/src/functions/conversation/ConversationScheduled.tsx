@@ -63,7 +63,7 @@ export function ConversationScheduled({
       restore: () => api.restauraAgendada(ws, a.id),
       receive: () => field.current?.receive(conversaId, threadId, a.texto) ?? false,
       returned: () => noticesNotify(t('chat.scheduled.returned')),
-      offerUndo: (desfazer) => noticesNotify(t('chat.scheduled.canceled'), { desfazer }),
+      offerUndo: (undo) => noticesNotify(t('chat.scheduled.canceled'), { desfazer: undo }),
       failed: notifyError,
     })
   if (!fromHere.length) return null

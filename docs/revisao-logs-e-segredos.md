@@ -16,12 +16,12 @@ Date: 2026-12-13. Scope: everything that writes to `console.*` in the server, th
 ## What I found (22 `console.*` calls reviewed)
 
 - `packages/engine/src/engine.ts` (queue and delayed task): wrote raw `e.message`. Now they go through `describeError`.
-- `apps/maquina/src/main.ts`: the machine `log` wrote the raw message. Now it goes through `redact`.
+- `apps/machine/src/main.ts`: the machine `log` wrote the raw message. Now it goes through `redact`.
 - The rest are fixed text, port, data path or already go through redaction.
 
 ## Lock
 
-`scripts/logsSemSegredo.test.ts` scans server, engine, machine and database: `console.*` with built text (`${...}`, `.message`, raw error) without redaction fails `bun test`. Without the fix above the test fails on the three lines; with it, it passes.
+`scripts/logsWithoutSecrets.test.ts` scans server, engine, machine and database: `console.*` with built text (`${...}`, `.message`, raw error) without redaction fails `bun test`. Without the fix above the test fails on the three lines; with it, it passes.
 
 ## Left out of this review
 

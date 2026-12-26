@@ -38,7 +38,7 @@ export const TEAM_MODELS: TeamModel[] = [
         cor: 'turquoise',
         instrucoes:
           'You program and investigate bugs. Write tests before fixing and explain what changed in a few lines.',
-        acessos: { comandos: 'escrever', arquivos: 'escrever' },
+        acessos: { commands: 'write', files: 'write' },
       },
       {
         nome: 'Bia',
@@ -46,7 +46,7 @@ export const TEAM_MODELS: TeamModel[] = [
         cor: 'rose',
         instrucoes:
           "You test deliveries and review your colleagues' work. Look for what breaks; do not praise for nothing.",
-        acessos: { comandos: 'escrever' },
+        acessos: { commands: 'write' },
       },
     ],
   },
@@ -139,17 +139,17 @@ export function teamItems(
   for (const c of choices) {
     const x = m.membros.find((y) => y.nome === c.modelo)
     if (!x) throw new Error(`${c.modelo} is not part of this template`)
-    const dados = clearAgentData({
+    const data = clearAgentData({
       nome: c.nome,
       funcao: c.funcao?.trim() || x.funcao,
       cor: x.cor,
       instrucoes: x.instrucoes,
       ...(x.acessos ? { acessos: x.acessos } : {}),
     })
-    const nome = dados.nome ?? ''
-    if (used.has(nome.toLowerCase())) throw new Error(`two people are named ${nome}`)
-    used.add(nome.toLowerCase())
-    items.push({ tipo: 'criar_agente', dados: { ...dados, nome, setorNome: department.nome } })
+    const name = data.nome ?? ''
+    if (used.has(name.toLowerCase())) throw new Error(`two people are named ${name}`)
+    used.add(name.toLowerCase())
+    items.push({ tipo: 'criar_agente', dados: { ...data, nome: name, setorNome: department.nome } })
   }
   return items
 }

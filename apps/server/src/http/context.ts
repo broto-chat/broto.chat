@@ -13,6 +13,7 @@ import type {
   Routine,
   VoiceSituation,
   Workspace,
+  WorkspaceLanguage,
 } from '@broto/types'
 import type { Context, Hono } from 'hono'
 import type { Cipher } from '../cipher'
@@ -34,7 +35,7 @@ import type { PasswordRequests } from '../recoverPassword'
 import type { TelegramBridge } from '../telegram'
 import type { Updater } from '../update'
 import type { ChosenEngine } from '../voice'
-import type { Inscricao, PushNotice } from '../webpush'
+import type { PushNotice, Subscription } from '../webpush'
 import type { createPermissions } from './permissions'
 import type { Vars } from './request'
 
@@ -54,7 +55,7 @@ export interface RouteContext extends Permissions {
   motor: Motor
   eu: (c: Context) => Person
   buscaAuditoria: typeof fetch
-  empurraPush: (devices: Inscricao[], notice: PushNotice) => Promise<number>
+  empurraPush: (devices: Subscription[], notice: PushNotice, language: WorkspaceLanguage) => Promise<number>
   enviador: Sender | null
   chaves: Map<string, string>
   carregaChaves: (ws: Id) => Promise<void>
@@ -75,7 +76,7 @@ export interface RouteContext extends Permissions {
   maquinas: CentralMachines
   nuvens: CloudProvider[]
   apps: Apps
-  liga: (connection: Connection) => Promise<{ conexao: Connection; entrar: string | null }>
+  liga: (connection: Connection, personId: Id) => Promise<{ conexao: Connection; entrar: string | null }>
   githubApp: GithubApp
   relogios: Clocks
   loginsClaude: LoginsClaude

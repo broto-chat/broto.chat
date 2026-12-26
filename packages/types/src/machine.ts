@@ -102,6 +102,10 @@ export interface RegisteredOrder {
   ms: number
 }
 
+export const PAGE_LABEL_CHARS = 80
+export const PAGE_VALUE_CHARS = 200
+export const PAGE_TEXT_CHARS = 15_000
+
 export interface PageResponse {
   feito: string
   pagina: {
@@ -110,6 +114,9 @@ export interface PageResponse {
     texto: string
     links: { texto: string; href: string }[]
     campos: { tipo: string; nome: string; rotulo: string; valor?: string }[]
+    naTela?: string[]
+    naTelaCortada?: boolean
+    naTelaIlegivel?: boolean
   }
 }
 

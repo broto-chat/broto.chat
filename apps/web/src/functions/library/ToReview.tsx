@@ -1,7 +1,7 @@
 import type { Skill, SkillToActivate } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button } from '../../primitives/base'
@@ -16,7 +16,7 @@ export function ToReview({
   discard: (h: Skill) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [proposals, setProposals] = useState<Skill[]>([])
   const [open, setOpen] = useState('')
   const [error, setError] = useState('')
@@ -89,7 +89,7 @@ function Reading({
   discard: () => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [review, setReview] = useState<SkillToActivate | null>(null)
   const [reads, setReads] = useState(0)
   const [error, setError] = useState('')

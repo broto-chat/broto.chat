@@ -3,15 +3,19 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, extname, join, relative, sep } from 'node:path'
 import ts from 'typescript'
 
-const RAIZ = join(import.meta.dir, '..')
+const ROOT = join(import.meta.dir, '..')
 const GLOSSARIO = join(import.meta.dir, 'glossario-pt-en.json')
 
-const FILTRO = process.env.SO_ARQUIVOS ? new RegExp(process.env.SO_ARQUIVOS) : undefined
+const FILTER = process.env.SO_ARQUIVOS ? new RegExp(process.env.SO_ARQUIVOS) : undefined
 
-const noFiltro = (rel: string): boolean => FILTRO === undefined || FILTRO.test(rel)
+const inFilter = (rel: string): boolean => FILTER === undefined || FILTER.test(rel)
 
-const raizDe = (nome: string): string =>
-  existsSync(join(RAIZ, 'packages', nome, 'tsconfig.json')) ? `packages/${nome}` : `apps/${nome}`
+const rootOf = (name: string): string =>
+  name === 'scripts'
+    ? 'scripts'
+    : existsSync(join(ROOT, 'packages', name, 'tsconfig.json'))
+      ? `packages/${name}`
+      : `apps/${name}`
 
 interface Glossario {
   palavras: Record<string, string>
@@ -24,133 +28,130 @@ interface Glossario {
   pastasFixas: string[]
 }
 
-export const procura = (tabela: Record<string, string>, chave: string): string | undefined =>
-  Object.hasOwn(tabela, chave) ? tabela[chave] : undefined
+export const lookup = (table: Record<string, string>, key: string): string | undefined =>
+  Object.hasOwn(table, key) ? table[key] : undefined
 
-const carregaGlossario = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
+const loadGlossary = (): Glossario => JSON.parse(readFileSync(GLOSSARIO, 'utf8')) as Glossario
 
-const IGNORADAS = new Set(['node_modules', 'dist', '.git', '.expo', 'build', 'out', '.vite', 'coverage'])
+const IGNORED = new Set(['node_modules', 'dist', '.git', '.expo', 'build', 'out', '.vite', 'coverage'])
 
-const caminhaPor = (dir: string, aceita: (nome: string) => boolean, acc: string[] = []): string[] => {
-  for (const nome of readdirSync(dir)) {
-    if (IGNORADAS.has(nome)) continue
-    const cheio = join(dir, nome)
-    if (statSync(cheio).isDirectory()) caminhaPor(cheio, aceita, acc)
-    else if (aceita(nome)) acc.push(cheio)
+const walkThrough = (dir: string, accept: (name: string) => boolean, acc: string[] = []): string[] => {
+  for (const name of readdirSync(dir)) {
+    if (IGNORED.has(name)) continue
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) walkThrough(full, accept, acc)
+    else if (accept(name)) acc.push(full)
   }
   return acc
 }
 
-const ehCodigo = (nome: string) => /\.(ts|tsx|mts)$/.test(nome)
+const isCode = (name: string) => /\.(ts|tsx|mts)$/.test(name)
 
-interface Projeto {
+interface Project {
   nome: string
   dir: string
   opcoes: ts.CompilerOptions
   arquivos: string[]
 }
 
-const leOpcoes = (tsconfig: string): ts.CompilerOptions => {
-  const lido = ts.readConfigFile(tsconfig, ts.sys.readFile)
-  const analisado = ts.parseJsonConfigFileContent(lido.config, ts.sys, dirname(tsconfig))
+const readOptions = (tsconfig: string): ts.CompilerOptions => {
+  const read = ts.readConfigFile(tsconfig, ts.sys.readFile)
+  const analisado = ts.parseJsonConfigFileContent(read.config, ts.sys, dirname(tsconfig))
   return { ...analisado.options, noEmit: true }
 }
 
-export const montaProjetos = (): Projeto[] => {
-  const projetos: Projeto[] = []
-  for (const grupo of ['packages', 'apps']) {
-    for (const nome of readdirSync(join(RAIZ, grupo)).sort()) {
-      const dir = join(RAIZ, grupo, nome)
+export const buildProjects = (): Project[] => {
+  const projects: Project[] = []
+  for (const group of ['packages', 'apps']) {
+    for (const name of readdirSync(join(ROOT, group)).sort()) {
+      const dir = join(ROOT, group, name)
       const tsconfig = join(dir, 'tsconfig.json')
       if (!existsSync(tsconfig)) continue
-      projetos.push({
-        nome: `${grupo}/${nome}`,
+      projects.push({
+        nome: `${group}/${name}`,
         dir,
-        opcoes: leOpcoes(tsconfig),
-        arquivos: caminhaPor(dir, ehCodigo),
+        opcoes: readOptions(tsconfig),
+        arquivos: walkThrough(dir, isCode),
       })
     }
   }
-  const base = leOpcoes(join(RAIZ, 'packages/types/tsconfig.json'))
-  projetos.push({
+  const base = readOptions(join(ROOT, 'packages/types/tsconfig.json'))
+  projects.push({
     nome: 'scripts',
-    dir: RAIZ,
+    dir: ROOT,
     opcoes: { ...base, types: ['bun'] },
     arquivos: [
-      ...caminhaPor(join(RAIZ, 'scripts'), ehCodigo),
-      ...readdirSync(RAIZ)
-        .filter((n) => ehCodigo(n))
-        .map((n) => join(RAIZ, n)),
+      ...walkThrough(join(ROOT, 'scripts'), isCode),
+      ...readdirSync(ROOT)
+        .filter((n) => isCode(n))
+        .map((n) => join(ROOT, n)),
     ],
   })
-  return projetos
+  return projects
 }
 
-const dicionario = (): Set<string> => {
-  const caminho = '/usr/share/dict/words'
-  if (!existsSync(caminho)) return new Set()
+const dictionary = (): Set<string> => {
+  const path = '/usr/share/dict/words'
+  if (!existsSync(path)) return new Set()
   return new Set(
-    readFileSync(caminho, 'utf8')
+    readFileSync(path, 'utf8')
       .split('\n')
       .map((p) => p.toLowerCase()),
   )
 }
 
-const regexUnidades = (unidades: string[]) =>
-  new RegExp(
-    unidades.map((u) => `[${u[0]?.toUpperCase()}${u[0]?.toLowerCase()}]${u.slice(1)}`).join('|'),
-    'g',
-  )
+const unitsRegex = (units: string[]) =>
+  new RegExp(units.map((u) => `[${u[0]?.toUpperCase()}${u[0]?.toLowerCase()}]${u.slice(1)}`).join('|'), 'g')
 
-export const separaTokens = (nome: string, unidades: string[] = []): string[] => {
+export const splitTokens = (name: string, units: string[] = []): string[] => {
   const tokens: string[] = []
-  const padrao = unidades.length > 0 ? regexUnidades(unidades) : undefined
-  for (const parte of nome.split(/[_\-.]+/)) {
-    if (!parte) continue
-    const pedacos: { texto: string; unidade: boolean }[] = []
-    if (padrao) {
-      let ultimo = 0
-      for (const m of parte.matchAll(padrao)) {
-        if (m.index > ultimo) pedacos.push({ texto: parte.slice(ultimo, m.index), unidade: false })
-        pedacos.push({ texto: m[0], unidade: true })
-        ultimo = m.index + m[0].length
+  const defaultValue = units.length > 0 ? unitsRegex(units) : undefined
+  for (const part of name.split(/[_\-.]+/)) {
+    if (!part) continue
+    const pieces: { texto: string; unidade: boolean }[] = []
+    if (defaultValue) {
+      let last = 0
+      for (const m of part.matchAll(defaultValue)) {
+        if (m.index > last) pieces.push({ texto: part.slice(last, m.index), unidade: false })
+        pieces.push({ texto: m[0], unidade: true })
+        last = m.index + m[0].length
       }
-      if (ultimo < parte.length) pedacos.push({ texto: parte.slice(ultimo), unidade: false })
-    } else pedacos.push({ texto: parte, unidade: false })
-    for (const pedaco of pedacos) {
-      if (pedaco.unidade) {
-        tokens.push(pedaco.texto)
+      if (last < part.length) pieces.push({ texto: part.slice(last), unidade: false })
+    } else pieces.push({ texto: part, unidade: false })
+    for (const piece of pieces) {
+      if (piece.unidade) {
+        tokens.push(piece.texto)
         continue
       }
-      const achados = pedaco.texto.match(/[A-Z]+(?![a-z])[0-9]*|[A-Z]?[a-z]+[0-9]*|[0-9]+|[A-Z]+[0-9]*/g)
-      if (achados) tokens.push(...achados)
+      const findings = piece.texto.match(/[A-Z]+(?![a-z])[0-9]*|[A-Z]?[a-z]+[0-9]*|[0-9]+|[A-Z]+[0-9]*/g)
+      if (findings) tokens.push(...findings)
     }
   }
   return tokens
 }
 
-type Classe = 'n' | 'v' | 'a' | 'p' | 'u'
+type Class = 'n' | 'v' | 'a' | 'p' | 'u'
 
-interface Palavra {
+interface Word {
   texto: string
-  classe: Classe
+  classe: Class
   traduzida: boolean
   singular?: string
 }
 
 const pluraliza = (en: string): string => {
-  const partes = en.split(' ')
-  const ultima = partes.pop() ?? ''
-  let plural = `${ultima}s`
-  if (/(s|x|ch|sh)$/.test(ultima)) plural = `${ultima}es`
-  else if (/[^aeiou]y$/.test(ultima)) plural = `${ultima.slice(0, -1)}ies`
-  return [...partes, plural].join(' ')
+  const parts = en.split(' ')
+  const lastOne = parts.pop() ?? ''
+  let plural = `${lastOne}s`
+  if (/(s|x|ch|sh)$/.test(lastOne)) plural = `${lastOne}es`
+  else if (/[^aeiou]y$/.test(lastOne)) plural = `${lastOne.slice(0, -1)}ies`
+  return [...parts, plural].join(' ')
 }
 
-const leEntrada = (valor: string): { texto: string; classe: Classe } => {
-  const m = valor.match(/^([vap]):(.*)$/)
-  if (m) return { classe: m[1] as Classe, texto: m[2] ?? '' }
-  return { classe: 'n', texto: valor }
+const readInput = (value: string): { texto: string; classe: Class } => {
+  const m = value.match(/^([vap]):(.*)$/)
+  if (m) return { classe: m[1] as Class, texto: m[2] ?? '' }
+  return { classe: 'n', texto: value }
 }
 
 const SINGULARES: [RegExp, string][] = [
@@ -163,41 +164,41 @@ const SINGULARES: [RegExp, string][] = [
   [/s$/, ''],
 ]
 
-type Traducao = { texto: string; classe: Classe; singular?: string }
+type Traducao = { texto: string; classe: Class; singular?: string }
 
-export const traduzToken = (token: string, g: Glossario): Traducao | undefined => {
-  const digitos = token.match(/^([A-Za-z]+)([0-9]+)$/)
-  if (digitos) {
-    const base = traduzTokenSimples(digitos[1] as string, g)
-    return base ? { ...base, texto: `${base.texto}${digitos[2]}`, singular: undefined } : undefined
+export const translateToken = (token: string, g: Glossario): Traducao | undefined => {
+  const digits = token.match(/^([A-Za-z]+)([0-9]+)$/)
+  if (digits) {
+    const base = translateSimpleToken(digits[1] as string, g)
+    return base ? { ...base, texto: `${base.texto}${digits[2]}`, singular: undefined } : undefined
   }
-  return traduzTokenSimples(token, g)
+  return translateSimpleToken(token, g)
 }
 
-const traduzTokenSimples = (token: string, g: Glossario): Traducao | undefined => {
-  const minusculo = token.toLowerCase()
-  if (g.manter.includes(minusculo)) return undefined
-  const direto = procura(g.palavras, minusculo)
-  const acha = (): Traducao | undefined => {
-    for (const [padrao, troca] of SINGULARES) {
-      if (!padrao.test(minusculo)) continue
-      const valor = procura(g.palavras, minusculo.replace(padrao, troca))
-      if (valor === undefined) continue
-      const e = leEntrada(valor)
+const translateSimpleToken = (token: string, g: Glossario): Traducao | undefined => {
+  const lowercase = token.toLowerCase()
+  if (g.manter.includes(lowercase)) return undefined
+  const direto = lookup(g.palavras, lowercase)
+  const find = (): Traducao | undefined => {
+    for (const [defaultValue, swap] of SINGULARES) {
+      if (!defaultValue.test(lowercase)) continue
+      const value = lookup(g.palavras, lowercase.replace(defaultValue, swap))
+      if (value === undefined) continue
+      const e = readInput(value)
       if (e.classe === 'n') return { classe: 'n', texto: pluraliza(e.texto), singular: e.texto }
       return e
     }
     return undefined
   }
   if (direto !== undefined) {
-    const e = leEntrada(direto)
+    const e = readInput(direto)
     if (e.classe !== 'n') return e
-    const derivado = acha()
+    const derivado = find()
     return derivado?.singular !== undefined && derivado.texto === e.texto
       ? { ...e, singular: derivado.singular }
       : e
   }
-  return acha()
+  return find()
 }
 
 const capitaliza = (s: string) => (s ? s[0]?.toUpperCase() + s.slice(1) : s)
@@ -259,7 +260,7 @@ const RESERVADAS: Record<string, string> = {
 }
 
 const ARTIGOS_INGLESES = new Set(['by', 'of', 'in', 'with', 'for', 'from', 'to', 'on', 'and', 'or', 'at'])
-const SUFIXOS_GENERICOS = new Set([
+const GENERIC_SUFFIXES = new Set([
   'id',
   'ids',
   'ms',
@@ -273,144 +274,143 @@ const SUFIXOS_GENERICOS = new Set([
   'secs',
 ])
 
-const comecaCorrida = (nucleo: Palavra[], i: number) => {
-  const p = nucleo[i]
+const startsRun = (core: Word[], i: number) => {
+  const p = core[i]
   if (p?.classe === 'n') return true
-  return p?.classe === 'u' && nucleo[i + 1]?.classe === 'a'
+  return p?.classe === 'u' && core[i + 1]?.classe === 'a'
 }
 
-const ordenaSegmento = (ps: Palavra[]): Palavra[] => {
-  let fim = ps.length
+const sortSegment = (ps: Word[]): Word[] => {
+  let end = ps.length
   while (
-    fim > 0 &&
-    ps[fim - 1]?.classe === 'u' &&
-    SUFIXOS_GENERICOS.has((ps[fim - 1]?.texto ?? '').toLowerCase())
+    end > 0 &&
+    ps[end - 1]?.classe === 'u' &&
+    GENERIC_SUFFIXES.has((ps[end - 1]?.texto ?? '').toLowerCase())
   )
-    fim--
-  const nucleo = ps.slice(0, fim)
-  const cauda = ps.slice(fim)
-  const saida: Palavra[] = []
+    end--
+  const core = ps.slice(0, end)
+  const tail = ps.slice(end)
+  const output: Word[] = []
   let i = 0
-  while (i < nucleo.length) {
-    if (!comecaCorrida(nucleo, i)) {
-      saida.push(nucleo[i] as Palavra)
+  while (i < core.length) {
+    if (!startsRun(core, i)) {
+      output.push(core[i] as Word)
       i++
       continue
     }
-    const corrida: Palavra[] = []
-    while (i < nucleo.length && (nucleo[i]?.classe === 'n' || nucleo[i]?.classe === 'u')) {
-      corrida.push(nucleo[i] as Palavra)
+    const run: Word[] = []
+    while (i < core.length && (core[i]?.classe === 'n' || core[i]?.classe === 'u')) {
+      run.push(core[i] as Word)
       i++
     }
-    const adjetivos: Palavra[] = []
-    while (i < nucleo.length && nucleo[i]?.classe === 'a') {
-      adjetivos.push(nucleo[i] as Palavra)
+    const adjetivos: Word[] = []
+    while (i < core.length && core[i]?.classe === 'a') {
+      adjetivos.push(core[i] as Word)
       i++
     }
-    const invertida = corrida.reverse().map((p, k, todos) => {
-      if (k === todos.length - 1 || p.singular === undefined) return p
+    const invertida = run.reverse().map((p, k, all) => {
+      if (k === all.length - 1 || p.singular === undefined) return p
       return { ...p, texto: p.singular }
     })
-    saida.push(...adjetivos, ...invertida)
+    output.push(...adjetivos, ...invertida)
   }
-  return [...saida, ...cauda]
+  return [...output, ...tail]
 }
 
-const processaFrase = (todas: Palavra[], depoisDeVerbo: boolean): Palavra[] => {
-  const topo: Palavra[] = []
-  let corte = 0
+const processPhrase = (all: Word[], verbAfter: boolean): Word[] => {
+  const top: Word[] = []
+  let cut = 0
   while (
-    corte < todas.length - 1 &&
-    todas[corte]?.classe === 'u' &&
-    ['max', 'min'].includes((todas[corte]?.texto ?? '').toLowerCase())
+    cut < all.length - 1 &&
+    all[cut]?.classe === 'u' &&
+    ['max', 'min'].includes((all[cut]?.texto ?? '').toLowerCase())
   ) {
-    topo.push(todas[corte] as Palavra)
-    corte++
+    top.push(all[cut] as Word)
+    cut++
   }
-  let fimUtil = todas.length
+  let usefulEnd = all.length
   while (
-    fimUtil > corte + 1 &&
-    todas[fimUtil - 1]?.classe === 'u' &&
-    SUFIXOS_GENERICOS.has((todas[fimUtil - 1]?.texto ?? '').toLowerCase())
+    usefulEnd > cut + 1 &&
+    all[usefulEnd - 1]?.classe === 'u' &&
+    GENERIC_SUFFIXES.has((all[usefulEnd - 1]?.texto ?? '').toLowerCase())
   )
-    fimUtil--
-  const sufixo = todas.slice(fimUtil)
-  const ps = todas.slice(corte, fimUtil)
-  const primeira = ps[0]
-  if (depoisDeVerbo && primeira?.traduzida && primeira.classe === 'p' && primeira.texto === 'of') {
+    usefulEnd--
+  const suffix = all.slice(usefulEnd)
+  const ps = all.slice(cut, usefulEnd)
+  const first = ps[0]
+  if (verbAfter && first?.traduzida && first.classe === 'p' && first.texto === 'of') {
     return [
-      ...topo,
-      { ...primeira, texto: 'from', traduzida: false },
-      ...processaFraseBase(ps.slice(1), depoisDeVerbo),
-      ...sufixo,
+      ...top,
+      { ...first, texto: 'from', traduzida: false },
+      ...processBasePhrase(ps.slice(1), verbAfter),
+      ...suffix,
     ]
   }
-  return [...topo, ...processaFraseBase(ps, depoisDeVerbo), ...sufixo]
+  return [...top, ...processBasePhrase(ps, verbAfter), ...suffix]
 }
 
-const processaFraseBase = (ps: Palavra[], depoisDeVerbo: boolean): Palavra[] => {
-  const descartavel = (p: Palavra) =>
-    p.traduzida && p.classe === 'p' && (p.texto === 'of' || (p.texto === 'in' && !depoisDeVerbo))
-  const segmentos: Palavra[][] = [[]]
-  const separadores: Palavra[] = []
+const processBasePhrase = (ps: Word[], verbAfter: boolean): Word[] => {
+  const descartavel = (p: Word) =>
+    p.traduzida && p.classe === 'p' && (p.texto === 'of' || (p.texto === 'in' && !verbAfter))
+  const segments: Word[][] = [[]]
+  const separators: Word[] = []
   for (const p of ps) {
     if (descartavel(p)) {
-      segmentos.push([])
-      separadores.push(p)
-    } else segmentos[segmentos.length - 1]?.push(p)
+      segments.push([])
+      separators.push(p)
+    } else segments[segments.length - 1]?.push(p)
   }
-  if (segmentos.length === 1) return ordenaSegmento(ps)
-  const inicio = segmentos[0]?.length === 0 ? [separadores[0] as Palavra] : []
-  const ultimo = segmentos.length - 1
-  const fim = segmentos[ultimo]?.length === 0 ? [separadores[separadores.length - 1] as Palavra] : []
-  const miolo = segmentos
+  if (segments.length === 1) return sortSegment(ps)
+  const start = segments[0]?.length === 0 ? [separators[0] as Word] : []
+  const last = segments.length - 1
+  const end = segments[last]?.length === 0 ? [separators[separators.length - 1] as Word] : []
+  const miolo = segments
     .filter((s) => s.length > 0)
     .map((s, k) =>
-      ordenaSegmento(s).map((p) =>
+      sortSegment(s).map((p) =>
         k > 0 && p.classe === 'n' && p.singular !== undefined ? { ...p, texto: p.singular } : p,
       ),
     )
     .reverse()
     .flat()
-  return [...inicio, ...miolo, ...fim]
+  return [...start, ...miolo, ...end]
 }
 
-export const traduzNome = (
-  nome: string,
+export const translateName = (
+  name: string,
   g: Glossario,
   literal = false,
-  arquivo?: string,
-  semFixo = false,
+  file?: string,
+  withoutPinned = false,
 ): string | undefined => {
-  const fixo = semFixo
+  const fixed = withoutPinned
     ? undefined
-    : ((arquivo ? procura(g.identificadores, `${arquivo}#${nome}`) : undefined) ??
-      procura(g.identificadores, nome))
-  if (fixo !== undefined) return fixo === nome ? undefined : fixo
-  if (g.manter.includes(nome)) return undefined
-  const prefixado = nome.match(/^(use|set)([A-Z].*)$/)
+    : ((file ? lookup(g.identificadores, `${file}#${name}`) : undefined) ?? lookup(g.identificadores, name))
+  if (fixed !== undefined) return fixed === name ? undefined : fixed
+  if (g.manter.includes(name)) return undefined
+  const prefixado = name.match(/^(use|set)([A-Z].*)$/)
   if (prefixado) {
-    const cabeca = prefixado[2] as string
-    const minusculo = (cabeca[0] ?? '').toLowerCase() + cabeca.slice(1)
-    const dado =
-      (arquivo ? procura(g.identificadores, `${arquivo}#${minusculo}`) : undefined) ??
-      procura(g.identificadores, minusculo)
-    const resto = dado === undefined ? traduzNome(cabeca, g, literal, arquivo, true) : capitaliza(dado)
-    return resto ? `${prefixado[1]}${resto}` : undefined
+    const head = prefixado[2] as string
+    const lowercase = (head[0] ?? '').toLowerCase() + head.slice(1)
+    const data =
+      (file ? lookup(g.identificadores, `${file}#${lowercase}`) : undefined) ??
+      lookup(g.identificadores, lowercase)
+    const rest = data === undefined ? translateName(head, g, literal, file, true) : capitaliza(data)
+    return rest ? `${prefixado[1]}${rest}` : undefined
   }
-  const prefixo = nome.match(/^[_$]+/)?.[0] ?? ''
-  const corpo = nome.slice(prefixo.length)
-  const constante = /^[A-Z][A-Z0-9_]+$/.test(corpo)
-  const pascal = /^[A-Z]/.test(corpo) && !constante
-  const tokens = separaTokens(corpo, g.unidades)
-  const palavras: Palavra[] = tokens.map((t, i) => {
+  const prefix = name.match(/^[_$]+/)?.[0] ?? ''
+  const body = name.slice(prefix.length)
+  const constant = /^[A-Z][A-Z0-9_]+$/.test(body)
+  const pascal = /^[A-Z]/.test(body) && !constant
+  const tokens = splitTokens(body, g.unidades)
+  const words: Word[] = tokens.map((t, i) => {
     if (i === 0 && t.toLowerCase() === 'para' && tokens.length > 1)
       return { texto: 'to', classe: 'v', traduzida: true }
     if (t === 'E' && i > 0 && i < tokens.length - 1) return { texto: 'and', classe: 'p', traduzida: true }
-    const en = traduzToken(t, g)
+    const en = translateToken(t, g)
     if (!en) {
-      const minusculo = t.toLowerCase()
-      if (ARTIGOS_INGLESES.has(minusculo) && t === t.toLowerCase())
+      const lowercase = t.toLowerCase()
+      if (ARTIGOS_INGLESES.has(lowercase) && t === t.toLowerCase())
         return { texto: t, classe: 'p', traduzida: false }
       return { texto: t, classe: 'u', traduzida: false }
     }
@@ -421,25 +421,25 @@ export const traduzNome = (
       singular: en.singular,
     }
   })
-  if (!palavras.some((p) => p.traduzida)) return undefined
+  if (!words.some((p) => p.traduzida)) return undefined
   tokens.forEach((t, i) => {
-    const en = procura(g.contextuais, t.toLowerCase())
-    if (en !== undefined) palavras[i] = { texto: en, classe: 'n', traduzida: true }
+    const en = lookup(g.contextuais, t.toLowerCase())
+    if (en !== undefined) words[i] = { texto: en, classe: 'n', traduzida: true }
   })
-  let ordem: Palavra[] = palavras
+  let order: Word[] = words
   if (!literal) {
-    if (palavras[0]?.classe === 'v') ordem = [palavras[0], ...processaFrase(palavras.slice(1), true)]
-    else ordem = processaFrase(palavras, false)
+    if (words[0]?.classe === 'v') order = [words[0], ...processPhrase(words.slice(1), true)]
+    else order = processPhrase(words, false)
   }
-  const partes = ordem.flatMap((p) =>
+  const parts = order.flatMap((p) =>
     p.texto
       .split(' ')
       .filter(Boolean)
       .map((t) => ({ t, traduzida: p.traduzida })),
   )
-  if (partes.length === 0) return undefined
-  const montado = partes.map(({ t, traduzida }, i) => {
-    if (constante) return t.toUpperCase()
+  if (parts.length === 0) return undefined
+  const built = parts.map(({ t, traduzida }, i) => {
+    if (constant) return t.toUpperCase()
     const acronimo = !traduzida && t.length > 1 && t === t.toUpperCase() && /[A-Z]/.test(t)
     if (i === 0) {
       if (pascal) return capitaliza(t)
@@ -447,13 +447,13 @@ export const traduzNome = (
     }
     return capitaliza(t)
   })
-  let resultado = prefixo + (constante ? montado.join('_') : montado.join(''))
-  const reservada = Object.hasOwn(RESERVADAS, resultado) ? RESERVADAS[resultado] : undefined
-  if (reservada !== undefined) resultado = reservada
-  return resultado === nome || /^\d/.test(resultado.replace(/^[_$]+/, '')) ? undefined : resultado
+  let result = prefix + (constant ? built.join('_') : built.join(''))
+  const reservada = Object.hasOwn(RESERVADAS, result) ? RESERVADAS[result] : undefined
+  if (reservada !== undefined) result = reservada
+  return result === name || /^\d/.test(result.replace(/^[_$]+/, '')) ? undefined : result
 }
 
-type Tipo =
+type Type =
   'function' | 'class' | 'interface' | 'type' | 'enum' | 'variable' | 'parameter' | 'method' | 'typeParameter'
 
 interface Simbolo {
@@ -462,7 +462,7 @@ interface Simbolo {
   posicao: number
   antigo: string
   novo: string
-  tipo: Tipo
+  tipo: Type
   global: boolean
   exportado: boolean
   pacote: string
@@ -478,142 +478,142 @@ interface Local {
   sufixo: string
 }
 
-const PROPRIEDADE_NOME = (no: ts.Node): boolean => {
-  const pai = no.parent
-  if (!pai) return false
-  if (ts.isPropertyAccessExpression(pai) && pai.name === no) return true
-  if (ts.isPropertyAssignment(pai) && pai.name === no) return true
-  if (ts.isPropertySignature(pai) && pai.name === no) return true
-  if (ts.isPropertyDeclaration(pai) && pai.name === no) return true
-  if (ts.isEnumMember(pai) && pai.name === no) return true
-  if (ts.isMethodSignature(pai) && pai.name === no) return true
-  if (ts.isMethodDeclaration(pai) && pai.name === no) return true
-  if (ts.isGetAccessor(pai) || ts.isSetAccessor(pai)) return pai.name === no
-  if (ts.isBindingElement(pai) && pai.propertyName === no) return true
-  if (ts.isJsxAttribute(pai) && pai.name === no) return true
-  if (ts.isQualifiedName(pai) && pai.right === no) return true
+const NAME_PROPERTY = (node: ts.Node): boolean => {
+  const parent = node.parent
+  if (!parent) return false
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node) return true
+  if (ts.isPropertyAssignment(parent) && parent.name === node) return true
+  if (ts.isPropertySignature(parent) && parent.name === node) return true
+  if (ts.isPropertyDeclaration(parent) && parent.name === node) return true
+  if (ts.isEnumMember(parent) && parent.name === node) return true
+  if (ts.isMethodSignature(parent) && parent.name === node) return true
+  if (ts.isMethodDeclaration(parent) && parent.name === node) return true
+  if (ts.isGetAccessor(parent) || ts.isSetAccessor(parent)) return parent.name === node
+  if (ts.isBindingElement(parent) && parent.propertyName === node) return true
+  if (ts.isJsxAttribute(parent) && parent.name === node) return true
+  if (ts.isQualifiedName(parent) && parent.right === node) return true
   return false
 }
 
-const ehAmbiente = (no: ts.Node): boolean => {
-  for (let n: ts.Node | undefined = no; n; n = n.parent) {
+const isEnvironment = (node: ts.Node): boolean => {
+  for (let n: ts.Node | undefined = node; n; n = n.parent) {
     const mods = ts.canHaveModifiers(n) ? ts.getModifiers(n) : undefined
     if (mods?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)) return true
   }
   return false
 }
 
-const qualifica = (novo: string, rel: string, g: Glossario): string => {
+const qualifica = (fresh: string, rel: string, g: Glossario): string => {
   const base = (rel.split('/').pop() ?? '')
     .replace(/\.(test|fuzz|erro)?\.?(ts|tsx)$/, '')
     .replace(/\.[a-z]+$/, '')
-  const traduzido = traduzNome(base, g) ?? base
-  const tokens = separaTokens(traduzido, g.unidades)
-  const palavra =
-    tokens.length > 0 ? tokens.map((t) => capitaliza(t.toLowerCase())).join('') : capitaliza(traduzido)
-  if (!palavra || novo.toLowerCase().includes(palavra.toLowerCase())) return novo
-  const pascal = /^[A-Z]/.test(novo)
-  const constante = /^[A-Z][A-Z0-9_]+$/.test(novo)
-  if (constante) return `${tokens.map((t) => t.toUpperCase()).join('_')}_${novo}`
-  return pascal ? `${palavra}${novo}` : `${palavra[0]?.toLowerCase()}${palavra.slice(1)}${capitaliza(novo)}`
+  const translated = translateName(base, g) ?? base
+  const tokens = splitTokens(translated, g.unidades)
+  const word =
+    tokens.length > 0 ? tokens.map((t) => capitaliza(t.toLowerCase())).join('') : capitaliza(translated)
+  if (!word || fresh.toLowerCase().includes(word.toLowerCase())) return fresh
+  const pascal = /^[A-Z]/.test(fresh)
+  const constant = /^[A-Z][A-Z0-9_]+$/.test(fresh)
+  if (constant) return `${tokens.map((t) => t.toUpperCase()).join('_')}_${fresh}`
+  return pascal ? `${word}${fresh}` : `${word[0]?.toLowerCase()}${word.slice(1)}${capitaliza(fresh)}`
 }
 
-const coletaDeclaracoes = (
-  pacote: string,
-  arquivos: string[],
+const collectDeclarations = (
+  bundle: string,
+  files: string[],
   g: Glossario,
   ignorados: Map<string, string[]>,
-  literais: Set<string>,
+  literals: Set<string>,
   qualificados: Set<string>,
 ): Omit<Simbolo, 'id'>[] => {
-  const saida: Omit<Simbolo, 'id'>[] = []
-  const ignora = (motivo: string, nome: string) => {
-    const l = ignorados.get(motivo) ?? []
-    l.push(nome)
-    ignorados.set(motivo, l)
+  const output: Omit<Simbolo, 'id'>[] = []
+  const ignore = (reason: string, name: string) => {
+    const l = ignorados.get(reason) ?? []
+    l.push(name)
+    ignorados.set(reason, l)
   }
-  for (const arq of arquivos) {
-    if (!noFiltro(relative(RAIZ, arq))) continue
-    if (arq.endsWith('.d.ts')) continue
-    const sf = ts.createSourceFile(arq, readFileSync(arq, 'utf8'), ts.ScriptTarget.ES2023, true)
-    const adiciona = (id: ts.Identifier, tipo: Tipo, global: boolean, classePai?: string) => {
-      const declaracao = ts.findAncestor(
+  for (const file of files) {
+    if (!inFilter(relative(ROOT, file))) continue
+    if (file.endsWith('.d.ts')) continue
+    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023, true)
+    const add = (id: ts.Identifier, type: Type, global: boolean, parentClass?: string) => {
+      const declaration = ts.findAncestor(
         id,
         (n) => ts.isVariableStatement(n) || (ts.isDeclarationStatement(n) && n.parent === sf),
       )
-      const mods = declaracao && ts.canHaveModifiers(declaracao) ? ts.getModifiers(declaracao) : undefined
-      const exportado =
+      const mods = declaration && ts.canHaveModifiers(declaration) ? ts.getModifiers(declaration) : undefined
+      const exported =
         !!mods?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) &&
-        !/\.(test|fuzz)\.tsx?$|\.test\.[a-z]+\.ts$/.test(arq)
-      const rel = relative(RAIZ, arq)
-      const chave = `${rel}:${id.getStart(sf)}`
-      let novo = traduzNome(id.text, g, literais.has(chave), rel)
-      if (novo && qualificados.has(chave)) novo = qualifica(novo, rel, g)
-      if (!novo || novo === id.text) return
-      saida.push({
-        arquivo: arq,
+        !/\.(test|fuzz)\.tsx?$|\.test\.[a-z]+\.ts$/.test(file)
+      const rel = relative(ROOT, file)
+      const key = `${rel}:${id.getStart(sf)}`
+      let fresh = translateName(id.text, g, literals.has(key), rel)
+      if (fresh && qualificados.has(key)) fresh = qualifica(fresh, rel, g)
+      if (!fresh || fresh === id.text) return
+      output.push({
+        arquivo: file,
         posicao: id.getStart(sf),
         antigo: id.text,
-        novo,
-        tipo,
+        novo: fresh,
+        tipo: type,
         global,
-        exportado: global && exportado,
-        pacote,
-        classePai,
+        exportado: global && exported,
+        pacote: bundle,
+        classePai: parentClass,
       })
     }
-    const visita = (no: ts.Node): void => {
-      const topo = no.parent && (ts.isSourceFile(no.parent) || ts.isModuleBlock(no.parent))
-      const estaNoTopo = (n: ts.Node) => {
+    const visit = (node: ts.Node): void => {
+      const top = node.parent && (ts.isSourceFile(node.parent) || ts.isModuleBlock(node.parent))
+      const isAtTop = (n: ts.Node) => {
         const p = n.parent?.parent?.parent
         return p !== undefined && (ts.isSourceFile(p) || ts.isModuleBlock(p))
       }
-      if (ehAmbiente(no)) return
-      if (ts.isFunctionDeclaration(no) && no.name) adiciona(no.name, 'function', !!topo)
-      else if (ts.isClassDeclaration(no) && no.name) adiciona(no.name, 'class', !!topo)
-      else if (ts.isInterfaceDeclaration(no)) adiciona(no.name, 'interface', !!topo)
-      else if (ts.isTypeAliasDeclaration(no)) adiciona(no.name, 'type', !!topo)
-      else if (ts.isEnumDeclaration(no)) adiciona(no.name, 'enum', !!topo)
-      else if (ts.isTypeParameterDeclaration(no)) adiciona(no.name, 'typeParameter', false)
-      else if (ts.isVariableDeclaration(no) && ts.isIdentifier(no.name))
-        adiciona(no.name, 'variable', estaNoTopo(no))
-      else if (ts.isParameter(no) && ts.isIdentifier(no.name)) {
-        if (no.name.text === 'this') {
-          ts.forEachChild(no, visita)
+      if (isEnvironment(node)) return
+      if (ts.isFunctionDeclaration(node) && node.name) add(node.name, 'function', !!top)
+      else if (ts.isClassDeclaration(node) && node.name) add(node.name, 'class', !!top)
+      else if (ts.isInterfaceDeclaration(node)) add(node.name, 'interface', !!top)
+      else if (ts.isTypeAliasDeclaration(node)) add(node.name, 'type', !!top)
+      else if (ts.isEnumDeclaration(node)) add(node.name, 'enum', !!top)
+      else if (ts.isTypeParameterDeclaration(node)) add(node.name, 'typeParameter', false)
+      else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name))
+        add(node.name, 'variable', isAtTop(node))
+      else if (ts.isParameter(node) && ts.isIdentifier(node.name)) {
+        if (node.name.text === 'this') {
+          ts.forEachChild(node, visit)
           return
         }
-        const mods = ts.getModifiers(no)
-        if (mods && mods.length > 0) ignora('propriedade de parametro', no.name.text)
-        else adiciona(no.name, 'parameter', false)
-      } else if (ts.isBindingElement(no) && ts.isIdentifier(no.name)) {
-        const ligado = ts.isObjectBindingPattern(no.parent) && !no.propertyName
-        if (ligado) {
-          if (traduzNome(no.name.text, g)) ignora('propriedade ligada (desestruturacao)', no.name.text)
-        } else adiciona(no.name, 'variable', false)
-      } else if (ts.isMethodDeclaration(no) && ts.isIdentifier(no.name)) {
-        if (ts.isClassLike(no.parent)) adiciona(no.name, 'method', true, no.parent.name?.text)
-        else if (traduzNome(no.name.text, g)) ignora('metodo de objeto', no.name.text)
+        const mods = ts.getModifiers(node)
+        if (mods && mods.length > 0) ignore('propriedade de parametro', node.name.text)
+        else add(node.name, 'parameter', false)
+      } else if (ts.isBindingElement(node) && ts.isIdentifier(node.name)) {
+        const enabled = ts.isObjectBindingPattern(node.parent) && !node.propertyName
+        if (enabled) {
+          if (translateName(node.name.text, g)) ignore('propriedade ligada (desestruturacao)', node.name.text)
+        } else add(node.name, 'variable', false)
+      } else if (ts.isMethodDeclaration(node) && ts.isIdentifier(node.name)) {
+        if (ts.isClassLike(node.parent)) add(node.name, 'method', true, node.parent.name?.text)
+        else if (translateName(node.name.text, g)) ignore('metodo de objeto', node.name.text)
       }
-      ts.forEachChild(no, visita)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
+    visit(sf)
   }
-  return saida
+  return output
 }
 
-const buscaNo = (sf: ts.SourceFile, pos: number): ts.Node | undefined => {
-  let achado: ts.Node | undefined
-  const visita = (n: ts.Node) => {
+const searchIn = (sf: ts.SourceFile, pos: number): ts.Node | undefined => {
+  let finding: ts.Node | undefined
+  const visit = (n: ts.Node) => {
     if (pos < n.getStart(sf) || pos >= n.getEnd()) return
-    achado = n
-    ts.forEachChild(n, visita)
+    finding = n
+    ts.forEachChild(n, visit)
   }
-  visita(sf)
-  return achado
+  visit(sf)
+  return finding
 }
 
-const criaServico = (p: Projeto, cache: Map<string, string | undefined>) => {
-  const le = (f: string) => {
+const createService = (p: Project, cache: Map<string, string | undefined>) => {
+  const read = (f: string) => {
     if (!cache.has(f)) cache.set(f, ts.sys.readFile(f))
     return cache.get(f)
   }
@@ -621,14 +621,14 @@ const criaServico = (p: Projeto, cache: Map<string, string | undefined>) => {
     getScriptFileNames: () => p.arquivos,
     getScriptVersion: () => '1',
     getScriptSnapshot: (f) => {
-      const t = le(f)
+      const t = read(f)
       return t === undefined ? undefined : ts.ScriptSnapshot.fromString(t)
     },
     getCurrentDirectory: () => p.dir,
     getCompilationSettings: () => p.opcoes,
     getDefaultLibFileName: (o) => ts.getDefaultLibFilePath(o),
     fileExists: ts.sys.fileExists,
-    readFile: le,
+    readFile: read,
     readDirectory: ts.sys.readDirectory,
     directoryExists: ts.sys.directoryExists,
     getDirectories: ts.sys.getDirectories,
@@ -637,139 +637,138 @@ const criaServico = (p: Projeto, cache: Map<string, string | undefined>) => {
   return ts.createLanguageService(host, ts.createDocumentRegistry())
 }
 
-const noRepositorio = (f: string) => f.startsWith(RAIZ) && !f.includes('/node_modules/')
+const inRepository = (f: string) => f.startsWith(ROOT) && !f.includes('/node_modules/')
 
-interface Proposta {
+interface Proposal {
   simbolo: Simbolo
   locais: Local[]
   motivoRecusa?: string
 }
 
-interface LiteralDeChave {
+interface KeyLiteral {
   arquivo: string
   inicio: number
   tamanho: number
   objeto: ts.TypeNode
 }
 
-const coletaLiteraisDeChave = (
-  programa: ts.Program,
-  arquivos: Set<string>,
-): Map<string, LiteralDeChave[]> => {
-  const mapa = new Map<string, LiteralDeChave[]>()
-  const adiciona = (sf: ts.SourceFile, alvo: ts.TypeNode, objeto: ts.TypeNode) => {
-    const nos = ts.isUnionTypeNode(alvo) ? alvo.types : [alvo]
-    for (const n of nos) {
+const collectKeyLiterals = (program: ts.Program, files: Set<string>): Map<string, KeyLiteral[]> => {
+  const map = new Map<string, KeyLiteral[]>()
+  const add = (sf: ts.SourceFile, target: ts.TypeNode, object: ts.TypeNode) => {
+    const nodes = ts.isUnionTypeNode(target) ? target.types : [target]
+    for (const n of nodes) {
       if (ts.isLiteralTypeNode(n) && ts.isStringLiteral(n.literal)) {
-        const l = mapa.get(n.literal.text) ?? []
+        const l = map.get(n.literal.text) ?? []
         l.push({
           arquivo: sf.fileName,
           inicio: n.literal.getStart(sf) + 1,
           tamanho: n.literal.text.length,
-          objeto,
+          objeto: object,
         })
-        mapa.set(n.literal.text, l)
+        map.set(n.literal.text, l)
       }
     }
   }
-  for (const sf of programa.getSourceFiles()) {
-    if (!arquivos.has(sf.fileName)) continue
-    const visita = (no: ts.Node): void => {
-      if (ts.isIndexedAccessTypeNode(no)) adiciona(sf, no.indexType, no.objectType)
+  for (const sf of program.getSourceFiles()) {
+    if (!files.has(sf.fileName)) continue
+    const visit = (node: ts.Node): void => {
+      if (ts.isIndexedAccessTypeNode(node)) add(sf, node.indexType, node.objectType)
       else if (
-        ts.isTypeReferenceNode(no) &&
-        ts.isIdentifier(no.typeName) &&
-        ['Pick', 'Omit'].includes(no.typeName.text) &&
-        no.typeArguments?.length === 2
+        ts.isTypeReferenceNode(node) &&
+        ts.isIdentifier(node.typeName) &&
+        ['Pick', 'Omit'].includes(node.typeName.text) &&
+        node.typeArguments?.length === 2
       )
-        adiciona(sf, no.typeArguments[1] as ts.TypeNode, no.typeArguments[0] as ts.TypeNode)
-      ts.forEachChild(no, visita)
+        add(sf, node.typeArguments[1] as ts.TypeNode, node.typeArguments[0] as ts.TypeNode)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
+    visit(sf)
   }
-  return mapa
+  return map
 }
 
-interface Hierarquia {
+interface Hierarchy {
   bases: Map<ts.Node, Set<ts.Node>>
   derivadas: Map<ts.Node, Set<ts.Node>>
 }
 
-const declaracaoDe = (s: ts.Symbol | undefined): ts.Node | undefined =>
+const declarationOf = (s: ts.Symbol | undefined): ts.Node | undefined =>
   s?.declarations?.find((d) => ts.isClassLike(d))
 
-const montaHierarquia = (programa: ts.Program, checker: ts.TypeChecker): Hierarquia => {
-  const h: Hierarquia = { bases: new Map(), derivadas: new Map() }
-  const liga = (mapa: Map<ts.Node, Set<ts.Node>>, de: ts.Node, para: ts.Node) =>
-    mapa.set(de, new Set([...(mapa.get(de) ?? []), para]))
-  for (const sf of programa.getSourceFiles()) {
+const buildHierarchy = (program: ts.Program, checker: ts.TypeChecker): Hierarchy => {
+  const h: Hierarchy = { bases: new Map(), derivadas: new Map() }
+  const enable = (map: Map<ts.Node, Set<ts.Node>>, from: ts.Node, target: ts.Node) =>
+    map.set(from, new Set([...(map.get(from) ?? []), target]))
+  for (const sf of program.getSourceFiles()) {
     if (
-      programa.isSourceFileDefaultLibrary(sf) ||
-      programa.isSourceFileFromExternalLibrary(sf) ||
+      program.isSourceFileDefaultLibrary(sf) ||
+      program.isSourceFileFromExternalLibrary(sf) ||
       sf.fileName.includes('/node_modules/')
     )
       continue
-    const visita = (no: ts.Node): void => {
-      if (ts.isClassDeclaration(no) || ts.isClassExpression(no)) {
-        const heranca = no.heritageClauses?.find((c) => c.token === ts.SyntaxKind.ExtendsKeyword)
-        const expr = heranca?.types[0]?.expression
+    const visit = (node: ts.Node): void => {
+      if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
+        const inheritance = node.heritageClauses?.find((c) => c.token === ts.SyntaxKind.ExtendsKeyword)
+        const expr = inheritance?.types[0]?.expression
         let base = expr ? checker.getSymbolAtLocation(expr) : undefined
         if (base && base.flags & ts.SymbolFlags.Alias) base = checker.getAliasedSymbol(base)
-        const decl = declaracaoDe(base)
+        const decl = declarationOf(base)
         if (decl) {
-          liga(h.bases, no, decl)
-          liga(h.derivadas, decl, no)
+          enable(h.bases, node, decl)
+          enable(h.derivadas, decl, node)
         }
       }
-      ts.forEachChild(no, visita)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
+    visit(sf)
   }
   return h
 }
 
-const fecho = (inicio: ts.Node, mapa: Map<ts.Node, Set<ts.Node>>): Set<ts.Node> => {
-  const visto = new Set<ts.Node>()
-  const fila = [inicio]
-  while (fila.length > 0) {
-    const atual = fila.pop() as ts.Node
-    for (const n of mapa.get(atual) ?? []) {
-      if (!visto.has(n)) {
-        visto.add(n)
-        fila.push(n)
+const fecho = (start: ts.Node, map: Map<ts.Node, Set<ts.Node>>): Set<ts.Node> => {
+  const seen = new Set<ts.Node>()
+  const queue = [start]
+  while (queue.length > 0) {
+    const current = queue.pop() as ts.Node
+    for (const n of map.get(current) ?? []) {
+      if (!seen.has(n)) {
+        seen.add(n)
+        queue.push(n)
       }
     }
   }
-  return visto
+  return seen
 }
 
-const membrosDe = (c: ts.Node): Set<string> => {
-  const nomes = new Set<string>()
-  if (!ts.isClassLike(c)) return nomes
+const membersOf = (c: ts.Node): Set<string> => {
+  const names = new Set<string>()
+  if (!ts.isClassLike(c)) return names
   for (const m of c.members)
-    if (m.name && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name))) nomes.add(m.name.text)
-  return nomes
+    if (m.name && (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name))) names.add(m.name.text)
+  return names
 }
 
-const conflitoDeMembro = (h: Hierarquia, sf: ts.SourceFile, s: Simbolo): string | undefined => {
-  const no = buscaNo(sf, s.posicao)
-  const interfacePai = no ? ts.findAncestor(no, ts.isInterfaceDeclaration) : undefined
-  if (interfacePai) {
-    const iguais = interfacePai.members.some(
+const memberConflict = (h: Hierarchy, sf: ts.SourceFile, s: Simbolo): string | undefined => {
+  const node = searchIn(sf, s.posicao)
+  const parentInterface = node ? ts.findAncestor(node, ts.isInterfaceDeclaration) : undefined
+  if (parentInterface) {
+    const equal = parentInterface.members.some(
       (m) => m.name && ts.isIdentifier(m.name) && m.name.text === s.novo,
     )
-    return iguais ? `membro ${s.novo} ja existe em ${interfacePai.name.text}` : undefined
+    return equal ? `membro ${s.novo} ja existe em ${parentInterface.name.text}` : undefined
   }
-  const classe = no ? ts.findAncestor(no, (n): n is ts.ClassLikeDeclaration => ts.isClassLike(n)) : undefined
-  if (!classe) return undefined
-  const familia = new Set<ts.Node>([classe, ...fecho(classe, h.bases), ...fecho(classe, h.derivadas)])
-  for (const c of familia) {
-    if (membrosDe(c).has(s.novo)) return `membro ${s.novo} ja existe na familia de ${s.classePai ?? '?'}`
+  const kind = node
+    ? ts.findAncestor(node, (n): n is ts.ClassLikeDeclaration => ts.isClassLike(n))
+    : undefined
+  if (!kind) return undefined
+  const family = new Set<ts.Node>([kind, ...fecho(kind, h.bases), ...fecho(kind, h.derivadas)])
+  for (const c of family) {
+    if (membersOf(c).has(s.novo)) return `membro ${s.novo} ja existe na familia de ${s.classePai ?? '?'}`
   }
   s.familia = [
     ...new Set([
       ...(s.familia ?? []),
-      ...[...familia].map(
+      ...[...family].map(
         (c) => `${(c as ts.ClassLikeDeclaration).name?.text ?? '?'}@${c.getSourceFile().fileName}`,
       ),
     ]),
@@ -780,110 +779,110 @@ const conflitoDeMembro = (h: Hierarquia, sf: ts.SourceFile, s: Simbolo): string 
 const SIGNIFICADO =
   ts.SymbolFlags.Value | ts.SymbolFlags.Type | ts.SymbolFlags.Namespace | ts.SymbolFlags.Alias
 
-const calculaPropostas = (
-  pacotes: string[],
-  literais: Set<string>,
+const computeProposals = (
+  packages: string[],
+  literals: Set<string>,
   qualificados: Set<string>,
-): { propostas: Proposta[]; ignorados: Map<string, string[]>; topos: Map<string, Set<string>> } => {
-  const g = carregaGlossario()
-  const projetos = montaProjetos()
+): { propostas: Proposal[]; ignorados: Map<string, string[]>; topos: Map<string, Set<string>> } => {
+  const g = loadGlossary()
+  const projects = buildProjects()
   const ignorados = new Map<string, string[]>()
-  const simbolos: Simbolo[] = []
-  const topos = new Map<string, Set<string>>()
-  for (const pacote of pacotes) {
-    const proj = projetos.find((p) => p.nome === raizDe(pacote))
-    if (!proj) throw new Error(`pacote desconhecido: ${pacote}`)
-    topos.set(pacote, nomesDoTopo(proj.arquivos))
-    for (const s of coletaDeclaracoes(pacote, proj.arquivos, g, ignorados, literais, qualificados))
-      simbolos.push({ ...s, id: simbolos.length })
+  const symbols: Simbolo[] = []
+  const tops = new Map<string, Set<string>>()
+  for (const bundle of packages) {
+    const proj = projects.find((p) => p.nome === rootOf(bundle))
+    if (!proj) throw new Error(`pacote desconhecido: ${bundle}`)
+    tops.set(bundle, topNames(proj.arquivos))
+    for (const s of collectDeclarations(bundle, proj.arquivos, g, ignorados, literals, qualificados))
+      symbols.push({ ...s, id: symbols.length })
   }
-  const propostas: Proposta[] = simbolos.map((s) => ({ simbolo: s, locais: [] }))
+  const proposals: Proposal[] = symbols.map((s) => ({ simbolo: s, locais: [] }))
   const cache = new Map<string, string | undefined>()
-  const palavrasDe = new Map<string, Set<string>>()
-  const palavrasDoArquivo = (f: string) => {
-    let s = palavrasDe.get(f)
+  const wordsOf = new Map<string, Set<string>>()
+  const fileWords = (f: string) => {
+    let s = wordsOf.get(f)
     if (!s) {
       s = new Set(readFileSync(f, 'utf8').match(/[A-Za-z_$][\w$]*/g) ?? [])
-      palavrasDe.set(f, s)
+      wordsOf.set(f, s)
     }
     return s
   }
-  for (const proj of projetos) {
-    const vocabulario = new Set<string>()
-    for (const f of proj.arquivos) for (const w of palavrasDoArquivo(f)) vocabulario.add(w)
+  for (const proj of projects) {
+    const vocabulary = new Set<string>()
+    for (const f of proj.arquivos) for (const w of fileWords(f)) vocabulary.add(w)
     const conjunto = new Set(proj.arquivos)
-    const candidatos = propostas.filter((p) => {
+    const candidates = proposals.filter((p) => {
       if (p.motivoRecusa) return false
-      const dono = p.simbolo.pacote
-      if (!p.simbolo.global) return proj.nome === raizDe(dono)
-      return conjunto.has(p.simbolo.arquivo) || vocabulario.has(p.simbolo.antigo)
+      const owner = p.simbolo.pacote
+      if (!p.simbolo.global) return proj.nome === rootOf(owner)
+      return conjunto.has(p.simbolo.arquivo) || vocabulary.has(p.simbolo.antigo)
     })
-    if (candidatos.length === 0) continue
-    const servico = criaServico(proj, cache)
-    const programa = servico.getProgram()
-    if (!programa) continue
-    const checker = programa.getTypeChecker()
-    const chaves = coletaLiteraisDeChave(programa, conjunto)
-    const hierarquia = montaHierarquia(programa, checker)
-    const porSimbolo = new Map<ts.Symbol, Proposta>()
-    for (const prop of candidatos) {
-      const sfDecl = programa.getSourceFile(prop.simbolo.arquivo)
-      const noDecl = sfDecl ? buscaNo(sfDecl, prop.simbolo.posicao) : undefined
-      const sim = noDecl ? checker.getSymbolAtLocation(noDecl) : undefined
-      if (sim) porSimbolo.set(checker.getExportSymbolOfSymbol(sim), prop)
+    if (candidates.length === 0) continue
+    const service = createService(proj, cache)
+    const program = service.getProgram()
+    if (!program) continue
+    const checker = program.getTypeChecker()
+    const keys = collectKeyLiterals(program, conjunto)
+    const hierarchy = buildHierarchy(program, checker)
+    const bySymbol = new Map<ts.Symbol, Proposal>()
+    for (const prop of candidates) {
+      const sfDecl = program.getSourceFile(prop.simbolo.arquivo)
+      const inDecl = sfDecl ? searchIn(sfDecl, prop.simbolo.posicao) : undefined
+      const yes = inDecl ? checker.getSymbolAtLocation(inDecl) : undefined
+      if (yes) bySymbol.set(checker.getExportSymbolOfSymbol(yes), prop)
     }
-    for (const prop of candidatos) {
+    for (const prop of candidates) {
       const s = prop.simbolo
-      const sf = programa.getSourceFile(s.arquivo)
+      const sf = program.getSourceFile(s.arquivo)
       if (!sf) continue
       if (s.tipo === 'method') {
-        const conflito = conflitoDeMembro(hierarquia, sf, s)
-        if (conflito) {
-          prop.motivoRecusa = conflito
+        const conflict = memberConflict(hierarchy, sf, s)
+        if (conflict) {
+          prop.motivoRecusa = conflict
           continue
         }
       }
-      const locais = servico.findRenameLocations(s.arquivo, s.posicao, false, false, {
+      const local = service.findRenameLocations(s.arquivo, s.posicao, false, false, {
         providePrefixAndSuffixTextForRename: true,
       })
-      if (!locais) continue
-      for (const l of locais) {
-        if (!noRepositorio(l.fileName)) {
+      if (!local) continue
+      for (const l of local) {
+        if (!inRepository(l.fileName)) {
           prop.motivoRecusa = `local fora do repositorio: ${l.fileName}`
           break
         }
-        const alvo = programa.getSourceFile(l.fileName)
-        if (!alvo) continue
-        const no = buscaNo(alvo, l.textSpan.start)
-        if (no && PROPRIEDADE_NOME(no) && s.tipo !== 'method' && !l.prefixText) {
-          prop.motivoRecusa = `toca propriedade: ${relative(RAIZ, l.fileName)}`
+        const target = program.getSourceFile(l.fileName)
+        if (!target) continue
+        const node = searchIn(target, l.textSpan.start)
+        if (node && NAME_PROPERTY(node) && s.tipo !== 'method' && !l.prefixText) {
+          prop.motivoRecusa = `toca propriedade: ${relative(ROOT, l.fileName)}`
           break
         }
-        if (no) {
-          const visiveis = checker.getSymbolsInScope(no, SIGNIFICADO)
-          const colide = visiveis.find((v) => {
+        if (node) {
+          const visible = checker.getSymbolsInScope(node, SIGNIFICADO)
+          const colide = visible.find((v) => {
             if (v.escapedName !== s.novo) return false
             const decls = v.declarations ?? []
             if (decls.length === 0) return false
-            const delib = decls.every((d) => programa.isSourceFileDefaultLibrary(d.getSourceFile()))
-            if (delib) return palavrasDoArquivo(l.fileName).has(s.novo)
+            const delib = decls.every((d) => program.isSourceFileDefaultLibrary(d.getSourceFile()))
+            if (delib) return fileWords(l.fileName).has(s.novo)
             return true
           })
-          if (colide && !PROPRIEDADE_NOME(no)) {
-            prop.motivoRecusa = `colide com ${s.novo} em ${relative(RAIZ, l.fileName)}`
+          if (colide && !NAME_PROPERTY(node)) {
+            prop.motivoRecusa = `colide com ${s.novo} em ${relative(ROOT, l.fileName)}`
             break
           }
-          const irma = visiveis.find((v) => {
-            const outra = porSimbolo.get(checker.getExportSymbolOfSymbol(v))
+          const irma = visible.find((v) => {
+            const other = bySymbol.get(checker.getExportSymbolOfSymbol(v))
             return (
-              outra !== undefined &&
-              outra !== prop &&
-              outra.simbolo.novo === s.novo &&
-              !(outra.simbolo.antigo === s.antigo && outra.simbolo.arquivo === s.arquivo)
+              other !== undefined &&
+              other !== prop &&
+              other.simbolo.novo === s.novo &&
+              !(other.simbolo.antigo === s.antigo && other.simbolo.arquivo === s.arquivo)
             )
           })
-          if (irma && !PROPRIEDADE_NOME(no)) {
-            prop.motivoRecusa = `outro simbolo tambem vira ${s.novo} em ${relative(RAIZ, l.fileName)}`
+          if (irma && !NAME_PROPERTY(node)) {
+            prop.motivoRecusa = `outro simbolo tambem vira ${s.novo} em ${relative(ROOT, l.fileName)}`
             break
           }
         }
@@ -898,14 +897,14 @@ const calculaPropostas = (
         }
       }
       if (s.tipo === 'method' && !prop.motivoRecusa) {
-        for (const lit of chaves.get(s.antigo) ?? []) {
-          const tipoObjeto = checker.getTypeFromTypeNode(lit.objeto)
-          const propriedade = tipoObjeto.getProperty(s.antigo)
-          const declaracao = buscaNo(sf, s.posicao)?.parent
+        for (const lit of keys.get(s.antigo) ?? []) {
+          const objectType = checker.getTypeFromTypeNode(lit.objeto)
+          const propriedade = objectType.getProperty(s.antigo)
+          const declaration = searchIn(sf, s.posicao)?.parent
           if (
             !propriedade ||
-            !declaracao ||
-            !propriedade.declarations?.includes(declaracao as ts.Declaration)
+            !declaration ||
+            !propriedade.declarations?.includes(declaration as ts.Declaration)
           )
             continue
           if (!prop.locais.some((x) => x.arquivo === lit.arquivo && x.inicio === lit.inicio)) {
@@ -920,219 +919,219 @@ const calculaPropostas = (
         }
       }
     }
-    servico.dispose()
+    service.dispose()
   }
-  return { propostas, ignorados, topos }
+  return { propostas: proposals, ignorados, topos: tops }
 }
 
-const nomesDoTopo = (arquivos: string[]): Set<string> => {
-  const nomes = new Set<string>()
-  for (const arq of arquivos) {
-    if (arq.endsWith('.d.ts') || /\.(test|fuzz)\.tsx?$|\.test\.[a-z]+\.ts$/.test(arq)) continue
-    const sf = ts.createSourceFile(arq, readFileSync(arq, 'utf8'), ts.ScriptTarget.ES2023, true)
-    for (const no of sf.statements) {
-      const mods = ts.canHaveModifiers(no) ? ts.getModifiers(no) : undefined
+const topNames = (files: string[]): Set<string> => {
+  const names = new Set<string>()
+  for (const file of files) {
+    if (file.endsWith('.d.ts') || /\.(test|fuzz)\.tsx?$|\.test\.[a-z]+\.ts$/.test(file)) continue
+    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023, true)
+    for (const node of sf.statements) {
+      const mods = ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined
       if (!mods?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) continue
       if (
-        (ts.isFunctionDeclaration(no) ||
-          ts.isClassDeclaration(no) ||
-          ts.isInterfaceDeclaration(no) ||
-          ts.isTypeAliasDeclaration(no) ||
-          ts.isEnumDeclaration(no)) &&
-        no.name
+        (ts.isFunctionDeclaration(node) ||
+          ts.isClassDeclaration(node) ||
+          ts.isInterfaceDeclaration(node) ||
+          ts.isTypeAliasDeclaration(node) ||
+          ts.isEnumDeclaration(node)) &&
+        node.name
       )
-        nomes.add(no.name.text)
-      else if (ts.isVariableStatement(no))
-        for (const d of no.declarationList.declarations) if (ts.isIdentifier(d.name)) nomes.add(d.name.text)
+        names.add(node.name.text)
+      else if (ts.isVariableStatement(node))
+        for (const d of node.declarationList.declarations) if (ts.isIdentifier(d.name)) names.add(d.name.text)
     }
   }
-  return nomes
+  return names
 }
 
-const resolveConflitos = (propostas: Proposta[], topos: Map<string, Set<string>>) => {
-  const metodos = new Map<string, Proposta[]>()
-  for (const p of propostas) {
+const resolveConflicts = (proposals: Proposal[], tops: Map<string, Set<string>>) => {
+  const methods = new Map<string, Proposal[]>()
+  for (const p of proposals) {
     if (p.motivoRecusa || p.simbolo.tipo !== 'method') continue
-    const l = metodos.get(p.simbolo.novo) ?? []
+    const l = methods.get(p.simbolo.novo) ?? []
     l.push(p)
-    metodos.set(p.simbolo.novo, l)
+    methods.set(p.simbolo.novo, l)
   }
-  for (const [novo, ps] of metodos) {
+  for (const [fresh, ps] of methods) {
     for (let i = 0; i < ps.length; i++) {
       for (let j = i + 1; j < ps.length; j++) {
-        const a = ps[i] as Proposta
-        const b = ps[j] as Proposta
+        const a = ps[i] as Proposal
+        const b = ps[j] as Proposal
         if (a.simbolo.antigo === b.simbolo.antigo && a.simbolo.classePai === b.simbolo.classePai) continue
         const fa = new Set(a.simbolo.familia ?? [])
         if ((b.simbolo.familia ?? []).some((c) => fa.has(c))) {
-          a.motivoRecusa ??= `membro ${novo} igual na familia de ${a.simbolo.classePai ?? '?'}`
-          b.motivoRecusa ??= `membro ${novo} igual na familia de ${b.simbolo.classePai ?? '?'}`
+          a.motivoRecusa ??= `membro ${fresh} igual na familia de ${a.simbolo.classePai ?? '?'}`
+          b.motivoRecusa ??= `membro ${fresh} igual na familia de ${b.simbolo.classePai ?? '?'}`
         }
       }
     }
   }
-  const porNomeNoPacote = new Map<string, Proposta[]>()
-  for (const p of propostas) {
+  const packageByName = new Map<string, Proposal[]>()
+  for (const p of proposals) {
     if (p.motivoRecusa || !p.simbolo.exportado || p.simbolo.tipo === 'method') continue
     const k = `${p.simbolo.pacote}\0${p.simbolo.novo}`
-    const l = porNomeNoPacote.get(k) ?? []
+    const l = packageByName.get(k) ?? []
     l.push(p)
-    porNomeNoPacote.set(k, l)
-    if (topos.get(p.simbolo.pacote)?.has(p.simbolo.novo))
+    packageByName.set(k, l)
+    if (tops.get(p.simbolo.pacote)?.has(p.simbolo.novo))
       p.motivoRecusa = `ja existe ${p.simbolo.novo} no pacote`
   }
-  for (const ps of porNomeNoPacote.values())
+  for (const ps of packageByName.values())
     if (new Set(ps.map((p) => `${p.simbolo.arquivo}\0${p.simbolo.antigo}`)).size > 1)
       for (const p of ps) p.motivoRecusa ??= `dois simbolos do pacote viram ${p.simbolo.novo}`
-  const porSpan = new Map<string, Proposta[]>()
-  for (const p of propostas) {
+  const bySpan = new Map<string, Proposal[]>()
+  for (const p of proposals) {
     if (p.motivoRecusa) continue
     for (const l of p.locais) {
       const k = `${l.arquivo}:${l.inicio}`
-      const l2 = porSpan.get(k) ?? []
+      const l2 = bySpan.get(k) ?? []
       l2.push(p)
-      porSpan.set(k, l2)
+      bySpan.set(k, l2)
     }
   }
-  for (const [k, ps] of porSpan) {
-    const unicos = [...new Set(ps)]
-    const primeiro = unicos[0]
-    const mesmos = unicos.every(
+  for (const [k, ps] of bySpan) {
+    const single = [...new Set(ps)]
+    const first = single[0]
+    const same = single.every(
       (p) =>
-        p.simbolo.antigo === primeiro?.simbolo.antigo &&
-        p.simbolo.novo === primeiro?.simbolo.novo &&
-        p.simbolo.arquivo === primeiro?.simbolo.arquivo,
+        p.simbolo.antigo === first?.simbolo.antigo &&
+        p.simbolo.novo === first?.simbolo.novo &&
+        p.simbolo.arquivo === first?.simbolo.arquivo,
     )
-    if (unicos.length > 1 && !mesmos)
-      for (const p of unicos) p.motivoRecusa = `edicao sobreposta em ${relative(RAIZ, k)}`
+    if (single.length > 1 && !same)
+      for (const p of single) p.motivoRecusa = `edicao sobreposta em ${relative(ROOT, k)}`
   }
 }
 
-const relatorio = (propostas: Proposta[], ignorados: Map<string, string[]>) => {
-  const vistos = new Set<string>()
-  const aplicaveis = propostas.filter((p) => {
+const report = (proposals: Proposal[], ignorados: Map<string, string[]>) => {
+  const seen = new Set<string>()
+  const aplicaveis = proposals.filter((p) => {
     if (p.motivoRecusa) return false
-    const posicoes = p.locais
+    const positions = p.locais
       .map((l) => l.inicio)
       .sort((a, b) => a - b)
       .join(',')
-    const chave = `${p.simbolo.arquivo}\0${p.simbolo.antigo}\0${p.simbolo.novo}\0${posicoes}`
-    if (vistos.has(chave)) return false
-    vistos.add(chave)
+    const key = `${p.simbolo.arquivo}\0${p.simbolo.antigo}\0${p.simbolo.novo}\0${positions}`
+    if (seen.has(key)) return false
+    seen.add(key)
     return true
   })
-  const recusadas = propostas.filter((p) => p.motivoRecusa)
-  const porTipo = new Map<string, number>()
-  for (const p of aplicaveis) porTipo.set(p.simbolo.tipo, (porTipo.get(p.simbolo.tipo) ?? 0) + 1)
+  const declined = proposals.filter((p) => p.motivoRecusa)
+  const byType = new Map<string, number>()
+  for (const p of aplicaveis) byType.set(p.simbolo.tipo, (byType.get(p.simbolo.tipo) ?? 0) + 1)
   console.log(
-    `propostas: ${propostas.length}; aplicaveis: ${aplicaveis.length}; recusadas: ${recusadas.length}`,
+    `propostas: ${proposals.length}; aplicaveis: ${aplicaveis.length}; recusadas: ${declined.length}`,
   )
-  console.log([...porTipo.entries()].map(([t, n]) => `${t}:${n}`).join(' '))
-  for (const [motivo, nomes] of ignorados)
-    console.log(`ignorados (${motivo}): ${new Set(nomes).size} nomes distintos`)
-  return { aplicaveis, recusadas }
+  console.log([...byType.entries()].map(([t, n]) => `${t}:${n}`).join(' '))
+  for (const [reason, names] of ignorados)
+    console.log(`ignorados (${reason}): ${new Set(names).size} nomes distintos`)
+  return { aplicaveis, recusadas: declined }
 }
 
-const aplicaEdicoes = (propostas: Proposta[]) => {
-  const porArquivo = new Map<string, { inicio: number; tamanho: number; texto: string }[]>()
-  for (const p of propostas) {
+const applyEdits = (proposals: Proposal[]) => {
+  const byFile = new Map<string, { inicio: number; tamanho: number; texto: string }[]>()
+  for (const p of proposals) {
     for (const l of p.locais) {
-      const lista = porArquivo.get(l.arquivo) ?? []
-      lista.push({ inicio: l.inicio, tamanho: l.tamanho, texto: `${l.prefixo}${p.simbolo.novo}${l.sufixo}` })
-      porArquivo.set(l.arquivo, lista)
+      const list = byFile.get(l.arquivo) ?? []
+      list.push({ inicio: l.inicio, tamanho: l.tamanho, texto: `${l.prefixo}${p.simbolo.novo}${l.sufixo}` })
+      byFile.set(l.arquivo, list)
     }
   }
-  for (const [arquivo, edicoes] of porArquivo) {
-    let texto = readFileSync(arquivo, 'utf8')
-    for (const e of edicoes.sort((a, b) => b.inicio - a.inicio)) {
-      texto = texto.slice(0, e.inicio) + e.texto + texto.slice(e.inicio + e.tamanho)
+  for (const [file, edits] of byFile) {
+    let text = readFileSync(file, 'utf8')
+    for (const e of edits.sort((a, b) => b.inicio - a.inicio)) {
+      text = text.slice(0, e.inicio) + e.texto + text.slice(e.inicio + e.tamanho)
     }
-    writeFileSync(arquivo, texto)
+    writeFileSync(file, text)
   }
-  return porArquivo.size
+  return byFile.size
 }
 
-const ehComposto = (n: string) =>
+const isCompound = (n: string) =>
   /[a-z0-9][A-Z]/.test(n) || /^[A-Z][a-z0-9]+[A-Z]/.test(n) || /^[A-Z0-9]+_[A-Z0-9_]+$/.test(n)
 
-const substituiForaDeIdentificadores = (
-  arquivo: string,
-  texto: string,
+const replaceOutsideIdentifiers = (
+  file: string,
+  text: string,
   regex: RegExp,
-  mapa: Map<string, string>,
+  map: Map<string, string>,
 ): string => {
   const sf = ts.createSourceFile(
-    arquivo,
-    texto,
+    file,
+    text,
     ts.ScriptTarget.ES2023,
     true,
-    arquivo.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   )
   const protegidos = new Set<number>()
-  const visita = (no: ts.Node) => {
-    if (ts.isIdentifier(no) || ts.isPrivateIdentifier(no)) protegidos.add(no.getStart(sf))
-    ts.forEachChild(no, visita)
+  const visit = (node: ts.Node) => {
+    if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) protegidos.add(node.getStart(sf))
+    ts.forEachChild(node, visit)
   }
-  visita(sf)
-  return texto.replace(regex, (m, _grupo: string, offset: number) =>
-    protegidos.has(offset) ? m : (mapa.get(m) ?? m),
+  visit(sf)
+  return text.replace(regex, (m, _group: string, offset: number) =>
+    protegidos.has(offset) ? m : (map.get(m) ?? m),
   )
 }
 
-const coletaPropriedades = (rastreados: string[]): Set<string> => {
-  const nomes = new Set<string>()
+const collectPropriedades = (rastreados: string[]): Set<string> => {
+  const names = new Set<string>()
   for (const rel of rastreados) {
     const base = rel.split('/').pop() ?? ''
-    nomes.add(base.split('.')[0] ?? '')
-    for (const parte of rel.split('/')) nomes.add(parte)
+    names.add(base.split('.')[0] ?? '')
+    for (const part of rel.split('/')) names.add(part)
   }
   for (const rel of rastreados) {
     if (!/\.(ts|tsx|mts|js|mjs)$/.test(rel)) continue
-    const abs = join(RAIZ, rel)
+    const abs = join(ROOT, rel)
     const sf = ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.ES2023, true)
-    const visita = (no: ts.Node) => {
-      if (ts.isIdentifier(no)) nomes.add(no.text)
+    const visit = (node: ts.Node) => {
+      if (ts.isIdentifier(node)) names.add(node.text)
       if (
-        ts.isPropertyAssignment(no) ||
-        ts.isPropertySignature(no) ||
-        ts.isPropertyDeclaration(no) ||
-        ts.isShorthandPropertyAssignment(no)
+        ts.isPropertyAssignment(node) ||
+        ts.isPropertySignature(node) ||
+        ts.isPropertyDeclaration(node) ||
+        ts.isShorthandPropertyAssignment(node)
       ) {
-        if (ts.isIdentifier(no.name)) nomes.add(no.name.text)
-      } else if (ts.isPropertyAccessExpression(no)) nomes.add(no.name.text)
-      else if (ts.isBindingElement(no) && no.propertyName && ts.isIdentifier(no.propertyName))
-        nomes.add(no.propertyName.text)
-      ts.forEachChild(no, visita)
+        if (ts.isIdentifier(node.name)) names.add(node.name.text)
+      } else if (ts.isPropertyAccessExpression(node)) names.add(node.name.text)
+      else if (ts.isBindingElement(node) && node.propertyName && ts.isIdentifier(node.propertyName))
+        names.add(node.propertyName.text)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
+    visit(sf)
   }
-  return nomes
+  return names
 }
 
-const atualizaTextos = (pacotes: string[]) => {
-  const mapa = new Map<string, Set<string>>()
+const updateTexts = (packages: string[]) => {
+  const map = new Map<string, Set<string>>()
   {
-    const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${pacotes.join('-')}.json`)
-    const dados = JSON.parse(readFileSync(arq, 'utf8')) as {
+    const file = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${packages.join('-')}.json`)
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
       aplicaveis: { antigo: string; novo: string; global: boolean; tipo: string }[]
     }
-    for (const a of dados.aplicaveis) {
-      if (!a.global || a.tipo === 'method' || !ehComposto(a.antigo)) continue
-      const l = mapa.get(a.antigo) ?? new Set<string>()
+    for (const a of data.aplicaveis) {
+      if (!a.global || a.tipo === 'method' || !isCompound(a.antigo)) continue
+      const l = map.get(a.antigo) ?? new Set<string>()
       l.add(a.novo)
-      mapa.set(a.antigo, l)
+      map.set(a.antigo, l)
     }
   }
   const rastreados = git(['ls-files']).split('\n').filter(Boolean)
-  const propriedades = coletaPropriedades(rastreados)
-  const unico = new Map<string, string>()
-  for (const [antigo, novos] of mapa) {
-    if (novos.size !== 1 || propriedades.has(antigo)) continue
-    unico.set(antigo, [...novos][0] as string)
+  const propriedades = collectPropriedades(rastreados)
+  const single = new Map<string, string>()
+  for (const [old, fresh] of map) {
+    if (fresh.size !== 1 || propriedades.has(old)) continue
+    single.set(old, [...fresh][0] as string)
   }
-  for (const [antigo, novo] of Object.entries(carregaGlossario().textosExtras)) unico.set(antigo, novo)
+  for (const [old, fresh] of Object.entries(loadGlossary().textosExtras)) single.set(old, fresh)
   const regex = new RegExp(
-    `(?<![A-Za-z0-9_$])(${[...unico.keys()].sort((a, b) => b.length - a.length).join('|')})(?![A-Za-z0-9_$])`,
+    `(?<![A-Za-z0-9_$])(${[...single.keys()].sort((a, b) => b.length - a.length).join('|')})(?![A-Za-z0-9_$])`,
     'g',
   )
   let n = 0
@@ -1146,241 +1145,246 @@ const atualizaTextos = (pacotes: string[]) => {
       continue
     if (rel === 'scripts/rename-identifiers.ts') continue
     if (!/\.(ts|tsx|mts|js|mjs|md|json|yml|yaml|sh)$/.test(rel)) continue
-    const abs = join(RAIZ, rel)
+    const abs = join(ROOT, rel)
     if (!existsSync(abs)) continue
-    const texto = readFileSync(abs, 'utf8')
-    const novo = /\.(ts|tsx|mts|js|mjs)$/.test(rel)
-      ? substituiForaDeIdentificadores(abs, texto, regex, unico)
-      : texto.replace(regex, (m) => unico.get(m) ?? m)
-    if (novo !== texto) {
-      writeFileSync(abs, novo)
+    const text = readFileSync(abs, 'utf8')
+    const fresh = /\.(ts|tsx|mts|js|mjs)$/.test(rel)
+      ? replaceOutsideIdentifiers(abs, text, regex, single)
+      : text.replace(regex, (m) => single.get(m) ?? m)
+    if (fresh !== text) {
+      writeFileSync(abs, fresh)
       n++
     }
   }
-  console.log(`textos atualizados em ${n} arquivos (${unico.size} nomes)`)
+  console.log(`textos atualizados em ${n} arquivos (${single.size} nomes)`)
 }
 
-const caractereDeNome = (c: string | undefined) => c !== undefined && /[A-Za-z0-9_-]/.test(c)
+const nameCharacter = (c: string | undefined) => c !== undefined && /[A-Za-z0-9_-]/.test(c)
 
-const trocaTrecho = (texto: string, de: string, para: string): string => {
-  let saida = ''
+const swapSnippet = (text: string, from: string, target: string): string => {
+  let output = ''
   let i = 0
   for (;;) {
-    const k = texto.indexOf(de, i)
+    const k = text.indexOf(from, i)
     if (k < 0) break
-    const fim = k + de.length
-    if (caractereDeNome(texto[fim])) {
-      saida += texto.slice(i, fim)
-      i = fim
+    const end = k + from.length
+    if (nameCharacter(text[end])) {
+      output += text.slice(i, end)
+      i = end
       continue
     }
-    saida += texto.slice(i, k) + para
-    i = fim
+    output += text.slice(i, k) + target
+    i = end
   }
-  return saida + texto.slice(i)
+  return output + text.slice(i)
 }
 
-const contemPalavra = (texto: string, palavra: string): boolean => {
+const containsWord = (text: string, word: string): boolean => {
   let i = 0
   for (;;) {
-    const k = texto.indexOf(palavra, i)
+    const k = text.indexOf(word, i)
     if (k < 0) return false
-    const fim = k + palavra.length
-    if (!/[A-Za-z0-9_$]/.test(texto[k - 1] ?? '') && !/[A-Za-z0-9_$]/.test(texto[fim] ?? '')) return true
-    i = fim
+    const end = k + word.length
+    if (!/[A-Za-z0-9_$]/.test(text[k - 1] ?? '') && !/[A-Za-z0-9_$]/.test(text[end] ?? '')) return true
+    i = end
   }
 }
 
-const NOMES_DE_PACOTE: Record<string, string> = { tipos: 'types', motor: 'engine', mascote: 'mascot' }
+const PACKAGE_NAMES: Record<string, string> = { tipos: 'types', motor: 'engine', mascote: 'mascot' }
 
-const renomeiaPacotes = (pacotes: string[]) => {
+const renamePackages = (packages: string[]) => {
   const rastreados = git(['ls-files'])
     .split('\n')
     .filter((f) => f && !f.startsWith('docs/adr/') && !f.startsWith('docs/renames/') && f !== 'bun.lock')
-    .filter((f) => ARQUIVOS_DE_TEXTO.test(f) || f === 'Dockerfile')
-  for (const antigo of pacotes) {
-    const novo = NOMES_DE_PACOTE[antigo]
-    if (!novo) throw new Error(`sem nome novo para o pacote ${antigo}`)
-    git(['mv', `packages/${antigo}`, `packages/${novo}`])
+    .filter((f) => TEXT_FILES.test(f) || f === 'Dockerfile')
+  for (const old of packages) {
+    const fresh = PACKAGE_NAMES[old]
+    if (!fresh) throw new Error(`sem nome novo para o pacote ${old}`)
+    git(['mv', `packages/${old}`, `packages/${fresh}`])
   }
   let n = 0
   for (const rel of rastreados) {
-    const caminho = rel.replace(/^packages\/([a-z]+)\//, (m, p: string) =>
-      NOMES_DE_PACOTE[p] && pacotes.includes(p) ? `packages/${NOMES_DE_PACOTE[p]}/` : m,
+    const path = rel.replace(/^packages\/([a-z]+)\//, (m, p: string) =>
+      PACKAGE_NAMES[p] && packages.includes(p) ? `packages/${PACKAGE_NAMES[p]}/` : m,
     )
-    const abs = join(RAIZ, caminho)
+    const abs = join(ROOT, path)
     if (!existsSync(abs)) continue
-    const texto = readFileSync(abs, 'utf8')
-    let novo = texto
-    for (const antigo of pacotes) {
-      const depois = NOMES_DE_PACOTE[antigo] as string
-      novo = trocaTrecho(novo, `@broto/${antigo}`, `@broto/${depois}`)
-      novo = trocaTrecho(novo, `packages/${antigo}`, `packages/${depois}`)
+    const text = readFileSync(abs, 'utf8')
+    let fresh = text
+    for (const old of packages) {
+      const after = PACKAGE_NAMES[old] as string
+      fresh = swapSnippet(fresh, `@broto/${old}`, `@broto/${after}`)
+      fresh = swapSnippet(fresh, `packages/${old}`, `packages/${after}`)
     }
-    if (novo !== texto) {
-      writeFileSync(abs, novo)
+    if (fresh !== text) {
+      writeFileSync(abs, fresh)
       n++
     }
   }
-  console.log(`pacotes renomeados: ${pacotes.join(', ')}; ${n} arquivos atualizados`)
+  console.log(`pacotes renomeados: ${packages.join(', ')}; ${n} arquivos atualizados`)
 }
 
-const renomeiaDobles = (pacotes: string[]) => {
-  const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${pacotes.join('-')}.json`)
-  const dados = JSON.parse(readFileSync(arq, 'utf8')) as {
+const renameDobles = (packages: string[]) => {
+  const file = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${packages.join('-')}.json`)
+  const data = JSON.parse(readFileSync(file, 'utf8')) as {
     aplicaveis: { antigo: string; novo: string; tipo: string; classePai?: string }[]
   }
-  const porClasse = new Map<string, Map<string, string>>()
-  for (const a of dados.aplicaveis) {
+  const byClass = new Map<string, Map<string, string>>()
+  for (const a of data.aplicaveis) {
     if (a.tipo !== 'method' || !a.classePai) continue
-    const m = porClasse.get(a.classePai) ?? new Map<string, string>()
+    const m = byClass.get(a.classePai) ?? new Map<string, string>()
     m.set(a.antigo, a.novo)
-    porClasse.set(a.classePai, m)
+    byClass.set(a.classePai, m)
   }
-  const arquivos = git(['ls-files'])
+  const files = git(['ls-files'])
     .split('\n')
     .filter((f) => /\.test\.tsx?$/.test(f) || /\/(teste|test)\//.test(f))
     .filter((f) => /\.tsx?$/.test(f))
   let total = 0
-  for (const rel of arquivos) {
-    const abs = join(RAIZ, rel)
+  for (const rel of files) {
+    const abs = join(ROOT, rel)
     if (!existsSync(abs)) continue
-    const texto = readFileSync(abs, 'utf8')
-    const sf = ts.createSourceFile(abs, texto, ts.ScriptTarget.ES2023, true)
-    const edicoes: { inicio: number; fim: number; texto: string }[] = []
-    const visita = (no: ts.Node): void => {
-      if (ts.isAsExpression(no) && ts.isTypeReferenceNode(no.type) && ts.isIdentifier(no.type.typeName)) {
-        const mapa = porClasse.get(no.type.typeName.text)
-        let alvo: ts.Expression = no.expression
-        while (ts.isAsExpression(alvo) || ts.isParenthesizedExpression(alvo)) alvo = alvo.expression
-        if (mapa && ts.isObjectLiteralExpression(alvo)) {
-          for (const p of alvo.properties) {
+    const text = readFileSync(abs, 'utf8')
+    const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.ES2023, true)
+    const edits: { inicio: number; fim: number; texto: string }[] = []
+    const visit = (node: ts.Node): void => {
+      if (
+        ts.isAsExpression(node) &&
+        ts.isTypeReferenceNode(node.type) &&
+        ts.isIdentifier(node.type.typeName)
+      ) {
+        const map = byClass.get(node.type.typeName.text)
+        let target: ts.Expression = node.expression
+        while (ts.isAsExpression(target) || ts.isParenthesizedExpression(target)) target = target.expression
+        if (map && ts.isObjectLiteralExpression(target)) {
+          for (const p of target.properties) {
             if (
               (ts.isPropertyAssignment(p) || ts.isMethodDeclaration(p)) &&
               ts.isIdentifier(p.name) &&
-              mapa.has(p.name.text)
+              map.has(p.name.text)
             )
-              edicoes.push({
+              edits.push({
                 inicio: p.name.getStart(sf),
                 fim: p.name.getEnd(),
-                texto: mapa.get(p.name.text) as string,
+                texto: map.get(p.name.text) as string,
               })
           }
         }
       }
-      ts.forEachChild(no, visita)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
-    if (edicoes.length === 0) continue
-    let novo = texto
-    for (const e of edicoes.sort((a, b) => b.inicio - a.inicio))
-      novo = novo.slice(0, e.inicio) + e.texto + novo.slice(e.fim)
-    writeFileSync(abs, novo)
-    total += edicoes.length
+    visit(sf)
+    if (edits.length === 0) continue
+    let fresh = text
+    for (const e of edits.sort((a, b) => b.inicio - a.inicio))
+      fresh = fresh.slice(0, e.inicio) + e.texto + fresh.slice(e.fim)
+    writeFileSync(abs, fresh)
+    total += edits.length
   }
   console.log(`chaves de dobles de teste renomeadas: ${total}`)
 }
 
-const kebabParaCamel = (s: string) => s.replace(/-([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase())
-const camelParaKebab = (s: string, g: Glossario) =>
-  separaTokens(s, g.unidades)
+const kebabToCamel = (s: string) => s.replace(/-([a-zA-Z0-9])/g, (_, c: string) => c.toUpperCase())
+const camelToKebab = (s: string, g: Glossario) =>
+  splitTokens(s, g.unidades)
     .map((t) => t.toLowerCase())
     .join('-')
 
-const traduzParte = (parte: string, g: Glossario): string => {
-  const fixo = procura(g.arquivos, parte)
-  if (fixo !== undefined) return fixo
-  if (parte.includes('-')) {
-    const camel = kebabParaCamel(parte)
-    const novo = traduzNome(camel, g)
-    return novo ? camelParaKebab(novo, g) : parte
+const translatePart = (part: string, g: Glossario): string => {
+  const fixed = lookup(g.arquivos, part)
+  if (fixed !== undefined) return fixed
+  if (part.includes('-')) {
+    const camel = kebabToCamel(part)
+    const fresh = translateName(camel, g)
+    return fresh ? camelToKebab(fresh, g) : part
   }
-  return traduzNome(parte, g) ?? parte
+  return translateName(part, g) ?? part
 }
 
-export const traduzSegmento = (nome: string, g: Glossario, ehDir: boolean): string => {
-  if (g.pastasFixas.includes(nome)) return nome
-  const fixo = procura(g.arquivos, nome)
-  if (fixo !== undefined) return fixo
-  if (ehDir) return traduzParte(nome, g)
-  const partes = nome.split('.')
-  if (partes.length === 1) return nome
-  const ext = partes.pop() ?? ''
-  return [...partes.map((p) => traduzParte(p, g)), ext].join('.')
+export const translateSegment = (name: string, g: Glossario, isDir: boolean): string => {
+  if (g.pastasFixas.includes(name)) return name
+  const fixed = lookup(g.arquivos, name)
+  if (fixed !== undefined) return fixed
+  if (isDir) return translatePart(name, g)
+  const parts = name.split('.')
+  if (parts.length === 1) return name
+  const ext = parts.pop() ?? ''
+  return [...parts.map((p) => translatePart(p, g)), ext].join('.')
 }
 
 const git = (args: string[]) => {
-  const r = spawnSync('git', args, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 28 })
+  const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 })
   if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`)
   return r.stdout
 }
 
-const EXTENSOES_RESOLVIDAS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.json', '.css']
+const RESOLVED_EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.json', '.css']
 
 const resolveEspecificador = (
-  dirDe: string,
+  dirOf: string,
   especificador: string,
-  existe: (p: string) => boolean,
+  existing: (p: string) => boolean,
 ): string | undefined => {
-  const base = join(dirDe, especificador)
-  for (const ext of EXTENSOES_RESOLVIDAS) {
+  const base = join(dirOf, especificador)
+  for (const ext of RESOLVED_EXTENSIONS) {
     const c = base + ext
-    if (existe(c) && !c.endsWith(sep)) return c
+    if (existing(c) && !c.endsWith(sep)) return c
   }
   for (const idx of ['index.ts', 'index.tsx', 'index.js']) {
     const c = join(base, idx)
-    if (existe(c)) return c
+    if (existing(c)) return c
   }
   return undefined
 }
 
-const caminhosDeTexto = (rel: string) => rel.split(sep).join('/')
+const textPaths = (rel: string) => rel.split(sep).join('/')
 
-const planejaMovimentos = (pacote: string, g: Glossario) => {
-  const raizPacote = raizDe(pacote)
-  const arquivos = git(['ls-files', raizPacote]).split('\n').filter(Boolean)
-  const mapaArquivos = new Map<string, string>()
-  const mapaDirs = new Map<string, string>()
-  for (const rel of arquivos) {
-    const partes = rel.split('/')
-    const base = partes.slice(0, 2)
-    const resto = partes.slice(2)
-    if (resto.length === 0) continue
-    if (!noFiltro(rel)) continue
+const planMovements = (bundle: string, g: Glossario) => {
+  const packageRoot = rootOf(bundle)
+  const files = git(['ls-files', packageRoot]).split('\n').filter(Boolean)
+  const fileMap = new Map<string, string>()
+  const dirsMap = new Map<string, string>()
+  for (const rel of files) {
+    const parts = rel.split('/')
+    const depth = bundle === 'scripts' ? 1 : 2
+    const base = parts.slice(0, depth)
+    const rest = parts.slice(depth)
+    if (rest.length === 0) continue
+    if (!inFilter(rel)) continue
     const novas: string[] = []
-    resto.forEach((p, i) => {
-      const ehDir = i < resto.length - 1
-      if (!ehDir && ['package.json', 'tsconfig.json'].includes(p)) {
+    rest.forEach((p, i) => {
+      const isDir = i < rest.length - 1
+      if (!isDir && ['package.json', 'tsconfig.json'].includes(p)) {
         novas.push(p)
         return
       }
-      novas.push(traduzSegmento(p, g, ehDir))
+      novas.push(translateSegment(p, g, isDir))
     })
     const novo = [...base, ...novas].join('/')
-    if (novo !== rel) mapaArquivos.set(rel, novo)
-    for (let k = 1; k < resto.length; k++) {
-      const antigoDir = [...base, ...resto.slice(0, k)].join('/')
-      const novoDir = [...base, ...novas.slice(0, k)].join('/')
-      if (antigoDir !== novoDir) mapaDirs.set(antigoDir, novoDir)
+    if (novo !== rel) fileMap.set(rel, novo)
+    for (let k = 1; k < rest.length; k++) {
+      const oldDir = [...base, ...rest.slice(0, k)].join('/')
+      const newDir = [...base, ...novas.slice(0, k)].join('/')
+      if (oldDir !== newDir) dirsMap.set(oldDir, newDir)
     }
   }
-  const destinos = new Map<string, string>()
-  const conflitos: string[] = []
-  for (const [a, b] of mapaArquivos) {
-    const outro = destinos.get(b)
-    if (outro) conflitos.push(`${a} e ${outro} -> ${b}`)
-    destinos.set(b, a)
+  const destinations = new Map<string, string>()
+  const conflicts: string[] = []
+  for (const [a, b] of fileMap) {
+    const other = destinations.get(b)
+    if (other) conflicts.push(`${a} e ${other} -> ${b}`)
+    destinations.set(b, a)
   }
-  const existentes = new Set(arquivos)
-  for (const [a, b] of mapaArquivos)
-    if (existentes.has(b) && !mapaArquivos.has(b)) conflitos.push(`${a} -> ${b} (ja existe)`)
-  return { mapaArquivos, mapaDirs, conflitos }
+  const existing = new Set(files)
+  for (const [a, b] of fileMap)
+    if (existing.has(b) && !fileMap.has(b)) conflicts.push(`${a} -> ${b} (ja existe)`)
+  return { mapaArquivos: fileMap, mapaDirs: dirsMap, conflitos: conflicts }
 }
 
-const ARQUIVOS_DE_TEXTO = /\.(ts|tsx|mts|js|mjs|json|md|css|html|yml|yaml|sh|toml|swift|txt)$/
+const TEXT_FILES = /\.(ts|tsx|mts|js|mjs|json|md|css|html|yml|yaml|sh|toml|swift|txt)$/
 
-const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
-  const { mapaArquivos, mapaDirs, conflitos } = planejaMovimentos(pacote, g)
+const applyMovements = (bundle: string, g: Glossario, simulado: boolean) => {
+  const { mapaArquivos, mapaDirs, conflitos } = planMovements(bundle, g)
   console.log(
     `arquivos a mover: ${mapaArquivos.size}; pastas: ${mapaDirs.size}; conflitos: ${conflitos.length}`,
   )
@@ -1391,216 +1395,218 @@ const aplicaMovimentos = (pacote: string, g: Glossario, simulado: boolean) => {
   }
   const rastreados = git(['ls-files'])
     .split('\n')
-    .filter((f) => f && !f.startsWith('docs/adr/') && ARQUIVOS_DE_TEXTO.test(f) && f !== 'bun.lock')
-  const existeAntes = new Set(git(['ls-files']).split('\n').filter(Boolean))
-  const novoCaminho = (rel: string) => mapaArquivos.get(rel) ?? rel
+    .filter((f) => f && !f.startsWith('docs/adr/') && TEXT_FILES.test(f) && f !== 'bun.lock')
+  const existBefore = new Set(git(['ls-files']).split('\n').filter(Boolean))
+  const newPath = (rel: string) => mapaArquivos.get(rel) ?? rel
   const reescritos = new Map<string, string>()
   for (const rel of rastreados) {
     if (!/\.(ts|tsx|mts|js|mjs)$/.test(rel)) continue
-    const abs = join(RAIZ, rel)
-    const texto = readFileSync(abs, 'utf8')
-    const sf = ts.createSourceFile(abs, texto, ts.ScriptTarget.ES2023, true)
-    const edicoes: { inicio: number; fim: number; texto: string }[] = []
-    const visita = (no: ts.Node) => {
-      if (ts.isStringLiteral(no) || ts.isNoSubstitutionTemplateLiteral(no)) {
-        const v = no.text
+    const abs = join(ROOT, rel)
+    const text = readFileSync(abs, 'utf8')
+    const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.ES2023, true)
+    const edits: { inicio: number; fim: number; texto: string }[] = []
+    const visit = (node: ts.Node) => {
+      if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+        const v = node.text
         if (v.startsWith('./') || v.startsWith('../')) {
-          const alvo = resolveEspecificador(dirname(rel), v, (p) => existeAntes.has(caminhosDeTexto(p)))
-          if (alvo) {
-            const alvoRel = caminhosDeTexto(alvo)
-            const novoAlvo = novoCaminho(alvoRel)
-            const novoImportador = novoCaminho(rel)
-            let destino = relative(dirname(novoImportador), novoAlvo)
+          const target = resolveEspecificador(dirname(rel), v, (p) => existBefore.has(textPaths(p)))
+          if (target) {
+            const relTarget = textPaths(target)
+            const newTarget = newPath(relTarget)
+            const newImporter = newPath(rel)
+            let destination = relative(dirname(newImporter), newTarget)
             const extEspec = extname(v)
-            const alvoTemExt =
-              EXTENSOES_RESOLVIDAS.includes(extEspec) && extEspec !== '' && alvoRel.endsWith(extEspec)
-            const viaIndex = !alvoTemExt && /\/index\.(ts|tsx|js)$/.test(alvoRel) && !v.endsWith('index')
-            if (!alvoTemExt) destino = destino.replace(/\.(ts|tsx|mts|js|mjs)$/, '')
-            if (viaIndex) destino = destino.replace(/\/index$/, '').replace(/^index$/, '.')
-            if (!destino.startsWith('.')) destino = `./${destino}`
-            const barraFinal = v.endsWith('/') ? '/' : ''
-            const final = destino + barraFinal
-            if (final !== v) edicoes.push({ inicio: no.getStart(sf) + 1, fim: no.getEnd() - 1, texto: final })
+            const targetHasExt =
+              RESOLVED_EXTENSIONS.includes(extEspec) && extEspec !== '' && relTarget.endsWith(extEspec)
+            const viaIndex = !targetHasExt && /\/index\.(ts|tsx|js)$/.test(relTarget) && !v.endsWith('index')
+            if (!targetHasExt) destination = destination.replace(/\.(ts|tsx|mts|js|mjs)$/, '')
+            if (viaIndex) destination = destination.replace(/\/index$/, '').replace(/^index$/, '.')
+            if (!destination.startsWith('.')) destination = `./${destination}`
+            const finalBar = v.endsWith('/') ? '/' : ''
+            const final = destination + finalBar
+            if (final !== v)
+              edits.push({ inicio: node.getStart(sf) + 1, fim: node.getEnd() - 1, texto: final })
           }
         }
       }
-      ts.forEachChild(no, visita)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
-    if (edicoes.length > 0) {
-      let novo = texto
-      for (const e of edicoes.sort((a, b) => b.inicio - a.inicio))
-        novo = novo.slice(0, e.inicio) + e.texto + novo.slice(e.fim)
-      reescritos.set(rel, novo)
+    visit(sf)
+    if (edits.length > 0) {
+      let fresh = text
+      for (const e of edits.sort((a, b) => b.inicio - a.inicio))
+        fresh = fresh.slice(0, e.inicio) + e.texto + fresh.slice(e.fim)
+      reescritos.set(rel, fresh)
     }
   }
-  for (const [rel, texto] of reescritos) writeFileSync(join(RAIZ, rel), texto)
+  for (const [rel, text] of reescritos) writeFileSync(join(ROOT, rel), text)
   console.log(`especificadores reescritos em ${reescritos.size} arquivos`)
-  const dirsOrdenados = [...mapaDirs.keys()]
+  const sortedDirs = [...mapaDirs.keys()]
   for (const [a, b] of mapaArquivos) {
-    spawnSync('mkdir', ['-p', dirname(join(RAIZ, b))])
+    spawnSync('mkdir', ['-p', dirname(join(ROOT, b))])
     git(['mv', a, b])
   }
-  void dirsOrdenados
+  void sortedDirs
   const substituicoes: [string, string][] = [
     ...[...mapaArquivos].map(([a, b]) => [a, b] as [string, string]),
     ...[...mapaDirs].map(([a, b]) => [a, b] as [string, string]),
   ].sort((x, y) => y[0].length - x[0].length)
   const alterados: string[] = []
-  const atuais = git(['ls-files'])
+  const current = git(['ls-files'])
     .split('\n')
-    .filter((f) => f && !f.startsWith('docs/adr/') && ARQUIVOS_DE_TEXTO.test(f) && f !== 'bun.lock')
-  for (const rel of atuais) {
-    const abs = join(RAIZ, rel)
+    .filter((f) => f && !f.startsWith('docs/adr/') && TEXT_FILES.test(f) && f !== 'bun.lock')
+  for (const rel of current) {
+    const abs = join(ROOT, rel)
     if (!existsSync(abs)) continue
-    const texto = readFileSync(abs, 'utf8')
-    let novo = texto
-    for (const [a, b] of substituicoes) novo = trocaTrecho(novo, a, b)
-    if (novo !== texto) {
-      writeFileSync(abs, novo)
+    const text = readFileSync(abs, 'utf8')
+    let fresh = text
+    for (const [a, b] of substituicoes) fresh = swapSnippet(fresh, a, b)
+    if (fresh !== text) {
+      writeFileSync(abs, fresh)
       alterados.push(rel)
     }
   }
   console.log(`caminhos citados atualizados em ${alterados.length} arquivos`)
-  const subcaminhos = atualizaExports(pacote, g, mapaArquivos)
+  const subcaminhos = updateExports(bundle, g, mapaArquivos)
   let n = 0
-  for (const rel of atuais) {
-    const abs = join(RAIZ, rel)
+  for (const rel of current) {
+    const abs = join(ROOT, rel)
     if (!existsSync(abs)) continue
-    const texto = readFileSync(abs, 'utf8')
-    let novo = texto
+    const text = readFileSync(abs, 'utf8')
+    let fresh = text
     for (const [a, b] of subcaminhos)
-      novo = trocaTrecho(novo, `@broto/${pacote}/${a}`, `@broto/${pacote}/${b}`)
-    if (novo !== texto) {
-      writeFileSync(abs, novo)
+      fresh = swapSnippet(fresh, `@broto/${bundle}/${a}`, `@broto/${bundle}/${b}`)
+    if (fresh !== text) {
+      writeFileSync(abs, fresh)
       n++
     }
   }
   console.log(`subcaminhos de pacote atualizados em ${n} arquivos`)
-  const mapa = { arquivos: Object.fromEntries(mapaArquivos), pastas: Object.fromEntries(mapaDirs) }
-  const pasta = join(RAIZ, 'docs/renames')
-  spawnSync('mkdir', ['-p', pasta])
-  writeFileSync(join(pasta, `arquivos-${pacote}.json`), `${JSON.stringify(mapa, null, 2)}\n`)
+  const map = { arquivos: Object.fromEntries(mapaArquivos), pastas: Object.fromEntries(mapaDirs) }
+  const folder = join(ROOT, 'docs/renames')
+  spawnSync('mkdir', ['-p', folder])
+  writeFileSync(join(folder, `arquivos-${bundle}.json`), `${JSON.stringify(map, null, 2)}\n`)
 }
 
-const atualizaExports = (pacote: string, g: Glossario, mapa: Map<string, string>): [string, string][] => {
-  const caminho = join(RAIZ, `${raizDe(pacote)}/package.json`)
-  const pkg = JSON.parse(readFileSync(caminho, 'utf8')) as { exports?: Record<string, string> }
-  const trocas: [string, string][] = []
-  if (!pkg.exports) return trocas
-  const novos: Record<string, string> = {}
-  for (const [chave, valor] of Object.entries(pkg.exports)) {
-    let novaChave = chave
-    if (chave !== '.' && !chave.includes('.css')) {
-      const sub = chave.replace(/^\.\//, '')
-      const traduzido = traduzSegmento(sub, g, true)
-      if (traduzido !== sub) {
-        novaChave = `./${traduzido}`
-        trocas.push([sub, traduzido])
+const updateExports = (bundle: string, g: Glossario, map: Map<string, string>): [string, string][] => {
+  const path = join(ROOT, `${rootOf(bundle)}/package.json`)
+  if (!existsSync(path)) return []
+  const pkg = JSON.parse(readFileSync(path, 'utf8')) as { exports?: Record<string, string> }
+  const swap: [string, string][] = []
+  if (!pkg.exports) return swap
+  const fresh: Record<string, string> = {}
+  for (const [key, value] of Object.entries(pkg.exports)) {
+    let newKey = key
+    if (key !== '.' && !key.includes('.css')) {
+      const sub = key.replace(/^\.\//, '')
+      const translated = translateSegment(sub, g, true)
+      if (translated !== sub) {
+        newKey = `./${translated}`
+        swap.push([sub, translated])
       }
     }
-    const movido = mapa.get(`${raizDe(pacote)}/${valor.replace(/^\.\//, '')}`)
-    novos[novaChave] = movido ? `./${movido.slice(`${raizDe(pacote)}/`.length)}` : valor
+    const moved = map.get(`${rootOf(bundle)}/${value.replace(/^\.\//, '')}`)
+    fresh[newKey] = moved ? `./${moved.slice(`${rootOf(bundle)}/`.length)}` : value
   }
-  pkg.exports = novos
-  writeFileSync(caminho, `${JSON.stringify(pkg, null, 2)}\n`)
-  return trocas
+  pkg.exports = fresh
+  writeFileSync(path, `${JSON.stringify(pkg, null, 2)}\n`)
+  return swap
 }
 
 if (import.meta.main) {
-  const [comando, ...resto] = process.argv.slice(2)
-  if (comando === 'inventario') {
-    const dic = dicionario()
-    const contagem = new Map<string, number>()
-    const g = carregaGlossario()
-    const projetos = montaProjetos().filter((p) => resto.some((x) => p.nome === raizDe(x)))
-    for (const projeto of projetos) {
+  const [command, ...rest] = process.argv.slice(2)
+  if (command === 'inventario') {
+    const dic = dictionary()
+    const count = new Map<string, number>()
+    const g = loadGlossary()
+    const projects = buildProjects().filter((p) => rest.some((x) => p.nome === rootOf(x)))
+    for (const project of projects) {
       const ign = new Map<string, string[]>()
-      const brutos = coletaDeclaracoesTodas(projeto.arquivos)
-      for (const nome of brutos)
-        for (const t of separaTokens(nome)) {
+      const raw = collectAllDeclarations(project.arquivos)
+      for (const name of raw)
+        for (const t of splitTokens(name)) {
           const k = t.toLowerCase()
-          contagem.set(k, (contagem.get(k) ?? 0) + 1)
+          count.set(k, (count.get(k) ?? 0) + 1)
         }
       void ign
     }
-    const nao = [...contagem.entries()].filter(([t]) => !traduzToken(t, g))
-    const desconhecidos = nao
+    const not = [...count.entries()].filter(([t]) => !translateToken(t, g))
+    const desconhecidos = not
       .filter(([t]) => !dic.has(t) && !g.manter.includes(t))
       .sort((a, b) => b[1] - a[1])
     console.log(desconhecidos.map(([t, n]) => `${t}:${n}`).join(' '))
-  } else if (comando === 'dobles') {
-    renomeiaDobles(resto)
-  } else if (comando === 'pacotes') {
-    renomeiaPacotes(resto)
-  } else if (comando === 'textos') {
-    atualizaTextos(resto)
-  } else if (comando === 'restos') {
-    const arq = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${resto.join('-')}.json`)
-    const dados = JSON.parse(readFileSync(arq, 'utf8')) as {
+  } else if (command === 'dobles') {
+    renameDobles(rest)
+  } else if (command === 'pacotes') {
+    renamePackages(rest)
+  } else if (command === 'textos') {
+    updateTexts(rest)
+  } else if (command === 'restos') {
+    const file = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${rest.join('-')}.json`)
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
       aplicaveis: { antigo: string; novo: string; global: boolean }[]
     }
-    const nomes = [
-      ...new Set(dados.aplicaveis.filter((a) => a.global && a.antigo.length >= 5).map((a) => a.antigo)),
+    const names = [
+      ...new Set(data.aplicaveis.filter((a) => a.global && a.antigo.length >= 5).map((a) => a.antigo)),
     ]
-    const saida = git([
+    const output = git([
       'grep',
       '-n',
       '-w',
       '-I',
       '-E',
-      nomes.join('|'),
+      names.join('|'),
       '--',
       ':!docs/adr',
       ':!bun.lock',
       ':!docs/renames',
     ])
-    const porNome = new Map<string, string[]>()
-    for (const linha of saida.split('\n')) {
-      if (!linha) continue
-      for (const n of nomes) {
-        if (contemPalavra(linha, n)) {
-          const l = porNome.get(n) ?? []
-          l.push(linha.slice(0, 200))
-          porNome.set(n, l)
+    const byName = new Map<string, string[]>()
+    for (const line of output.split('\n')) {
+      if (!line) continue
+      for (const n of names) {
+        if (containsWord(line, n)) {
+          const l = byName.get(n) ?? []
+          l.push(line.slice(0, 200))
+          byName.set(n, l)
         }
       }
     }
-    for (const [n, l] of porNome) console.log(`${n} (${l.length})\n  ${l.slice(0, 3).join('\n  ')}`)
-  } else if (comando === 'arquivos' || comando === 'arquivos-simulado') {
-    aplicaMovimentos(resto[0] ?? '', carregaGlossario(), comando === 'arquivos-simulado')
-  } else if (comando === 'propor' || comando === 'aplicar') {
-    const chaveDe = (p: Proposta) => `${relative(RAIZ, p.simbolo.arquivo)}:${p.simbolo.posicao}`
-    let { propostas, ignorados, topos } = calculaPropostas(resto, new Set(), new Set())
-    resolveConflitos(propostas, topos)
-    const repetir = new Set(
+    for (const [n, l] of byName) console.log(`${n} (${l.length})\n  ${l.slice(0, 3).join('\n  ')}`)
+  } else if (command === 'arquivos' || command === 'arquivos-simulado') {
+    applyMovements(rest[0] ?? '', loadGlossary(), command === 'arquivos-simulado')
+  } else if (command === 'propor' || command === 'aplicar') {
+    const keyOf = (p: Proposal) => `${relative(ROOT, p.simbolo.arquivo)}:${p.simbolo.posicao}`
+    let { propostas, ignorados, topos } = computeProposals(rest, new Set(), new Set())
+    resolveConflicts(propostas, topos)
+    const repeat = new Set(
       propostas
         .filter((p) => p.motivoRecusa && /^(colide|outro simbolo|dois simbolos|membro)/.test(p.motivoRecusa))
-        .map(chaveDe),
+        .map(keyOf),
     )
     const qualificar = new Set(
       propostas
         .filter((p) => p.motivoRecusa && /^(dois simbolos do pacote|ja existe)/.test(p.motivoRecusa))
-        .map(chaveDe),
+        .map(keyOf),
     )
-    if (repetir.size > 0 || qualificar.size > 0) {
-      ;({ propostas, ignorados, topos } = calculaPropostas(resto, repetir, qualificar))
-      resolveConflitos(propostas, topos)
+    if (repeat.size > 0 || qualificar.size > 0) {
+      ;({ propostas, ignorados, topos } = computeProposals(rest, repeat, qualificar))
+      resolveConflicts(propostas, topos)
     }
-    const { aplicaveis, recusadas } = relatorio(propostas, ignorados)
-    const saida = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${resto.join('-')}.json`)
+    const { aplicaveis, recusadas } = report(propostas, ignorados)
+    const output = join(process.env.PROPOSTA_DIR ?? '/tmp', `proposta-${rest.join('-')}.json`)
     writeFileSync(
-      saida,
+      output,
       JSON.stringify(
         {
           aplicaveis: aplicaveis.map((p) => ({
             ...p.simbolo,
-            arquivo: relative(RAIZ, p.simbolo.arquivo),
+            arquivo: relative(ROOT, p.simbolo.arquivo),
             locais: p.locais.length,
           })),
           recusadas: recusadas.map((p) => ({
             ...p.simbolo,
-            arquivo: relative(RAIZ, p.simbolo.arquivo),
+            arquivo: relative(ROOT, p.simbolo.arquivo),
             motivo: p.motivoRecusa,
           })),
           ignorados: Object.fromEntries([...ignorados].map(([k, v]) => [k, [...new Set(v)]])),
@@ -1609,51 +1615,51 @@ if (import.meta.main) {
         1,
       ),
     )
-    console.log(`proposta em ${saida}`)
-    if (comando === 'aplicar') {
-      const n = aplicaEdicoes(aplicaveis)
+    console.log(`proposta em ${output}`)
+    if (command === 'aplicar') {
+      const n = applyEdits(aplicaveis)
       console.log(`aplicado: ${aplicaveis.length} simbolos em ${n} arquivos`)
-      const exportados: Record<string, string> = {}
+      const exported: Record<string, string> = {}
       for (const p of aplicaveis) {
         if (p.simbolo.global)
-          exportados[`${relative(RAIZ, p.simbolo.arquivo)}#${p.simbolo.antigo}`] = p.simbolo.novo
+          exported[`${relative(ROOT, p.simbolo.arquivo)}#${p.simbolo.antigo}`] = p.simbolo.novo
       }
-      const porTipo: Record<string, number> = {}
-      for (const p of aplicaveis) porTipo[p.simbolo.tipo] = (porTipo[p.simbolo.tipo] ?? 0) + 1
-      const pasta = join(RAIZ, 'docs/renames')
-      spawnSync('mkdir', ['-p', pasta])
+      const byType: Record<string, number> = {}
+      for (const p of aplicaveis) byType[p.simbolo.tipo] = (byType[p.simbolo.tipo] ?? 0) + 1
+      const folder = join(ROOT, 'docs/renames')
+      spawnSync('mkdir', ['-p', folder])
       writeFileSync(
-        join(pasta, `identifiers-${resto.join('-')}.json`),
-        `${JSON.stringify({ total: aplicaveis.length, porTipo, simbolosDeModulo: exportados }, null, 2)}\n`,
+        join(folder, `identifiers-${rest.join('-')}.json`),
+        `${JSON.stringify({ total: aplicaveis.length, porTipo: byType, simbolosDeModulo: exported }, null, 2)}\n`,
       )
     }
   }
 }
 
-function coletaDeclaracoesTodas(arquivos: string[]): string[] {
-  const nomes: string[] = []
-  for (const arq of arquivos) {
-    if (arq.endsWith('.d.ts')) continue
-    const sf = ts.createSourceFile(arq, readFileSync(arq, 'utf8'), ts.ScriptTarget.ES2023, true)
-    const visita = (no: ts.Node) => {
+function collectAllDeclarations(files: string[]): string[] {
+  const names: string[] = []
+  for (const file of files) {
+    if (file.endsWith('.d.ts')) continue
+    const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.ES2023, true)
+    const visit = (node: ts.Node) => {
       if (
-        (ts.isFunctionDeclaration(no) ||
-          ts.isClassDeclaration(no) ||
-          ts.isInterfaceDeclaration(no) ||
-          ts.isTypeAliasDeclaration(no) ||
-          ts.isEnumDeclaration(no) ||
-          ts.isVariableDeclaration(no) ||
-          ts.isParameter(no) ||
-          ts.isMethodDeclaration(no) ||
-          ts.isTypeParameterDeclaration(no) ||
-          ts.isBindingElement(no)) &&
-        no.name &&
-        ts.isIdentifier(no.name)
+        (ts.isFunctionDeclaration(node) ||
+          ts.isClassDeclaration(node) ||
+          ts.isInterfaceDeclaration(node) ||
+          ts.isTypeAliasDeclaration(node) ||
+          ts.isEnumDeclaration(node) ||
+          ts.isVariableDeclaration(node) ||
+          ts.isParameter(node) ||
+          ts.isMethodDeclaration(node) ||
+          ts.isTypeParameterDeclaration(node) ||
+          ts.isBindingElement(node)) &&
+        node.name &&
+        ts.isIdentifier(node.name)
       )
-        nomes.push(no.name.text)
-      ts.forEachChild(no, visita)
+        names.push(node.name.text)
+      ts.forEachChild(node, visit)
     }
-    visita(sf)
+    visit(sf)
   }
-  return nomes
+  return names
 }

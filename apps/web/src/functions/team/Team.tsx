@@ -1,5 +1,5 @@
 import { go } from '../../client/route'
-import { useCan, useEstado } from '../../client/store'
+import { useAppState, useCan } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { usePreference } from '../../hooks/preference'
 import { Icon } from '../../primitives/Icon'
@@ -25,10 +25,18 @@ const MORE: [string, Key, string][] = [
   ['governanca', 'team.views.governance', 'escudo'],
 ]
 
-export function Team({ vista, novoAgente }: { vista: string; novoAgente: () => void }) {
+export function Team({
+  vista,
+  pessoa,
+  novoAgente,
+}: {
+  vista: string
+  pessoa?: string | undefined
+  novoAgente: () => void
+}) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const createAgent = useCan('agentes.criar')
   const [preferred, setPreferred] = usePreference<AgentsView>('equipe-vista', 'galeria')
   if (!panel) return null
@@ -97,7 +105,7 @@ export function Team({ vista, novoAgente }: { vista: string; novoAgente: () => v
         />
       )}
       {current === 'pessoas' && <PeopleList />}
-      {current === 'organograma' && <OrgChart />}
+      {current === 'organograma' && <OrgChart key={pessoa} pessoa={pessoa} />}
       {MORE.some((v) => v[0] === current) && (
         <div className="tm-rolagem">
           <div className="tm-coluna tm-antiga">

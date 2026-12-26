@@ -26,7 +26,7 @@ function time() {
     autenticacao: 'github-app',
   })
   db.updateConnection(github.id, { estado: 'connected' })
-  const dev = (name: string, accesses: Record<string, 'nenhum' | 'ler' | 'escrever'>) =>
+  const dev = (name: string, accesses: Record<string, 'none' | 'read' | 'write'>) =>
     db.createAgent(w.id, {
       nome: name,
       funcao: 'Dev',
@@ -37,7 +37,7 @@ function time() {
       responsavelId: p.id,
       acessos: accesses,
     })
-  const can = { comandos: 'escrever' as const, [appKey(github.id)]: 'escrever' as const }
+  const can = { commands: 'write' as const, [appKey(github.id)]: 'write' as const }
   const caio = dev('Caio', can)
   const getRun = db.createRun({ workspaceId: w.id, agenteId: caio.id, pedido: 'juntar', pessoaId: p.id })
   const queued: Run[] = []
@@ -67,8 +67,8 @@ describe('quem verifica', () => {
     const { db, dev, pode, caio } = time()
     const bia = dev('Bia', pode)
     const leo = dev('Leo', pode)
-    dev('Sem terminal', { [Object.keys(pode)[1] as string]: 'escrever' })
-    dev('Sem GitHub', { comandos: 'escrever' })
+    dev('Sem terminal', { [Object.keys(pode)[1] as string]: 'write' })
+    dev('Sem GitHub', { commands: 'write' })
     const base = {
       agentes: db.agents(caio.workspaceId),
       principalId: null,
@@ -117,8 +117,8 @@ describe('acionar o verificador', () => {
     const x = enfileiradas[0] as Run
     expect(x.agenteId).toBe(bia.id)
     expect(x.conversaId).toBeNull()
-    expect(x.pedido).toContain('preparar_copia')
-    expect(x.pedido).toContain('verificar_pr')
+    expect(x.pedido).toContain('prepare_copy')
+    expect(x.pedido).toContain('verify_pr')
     expect(db.task(x.tarefaId as string)).toMatchObject({ agenteId: bia.id, estado: 'doing' })
     expect(db.checkRequest(w.id, 'time/app', 'p1')).toMatchObject({
       estado: 'requested',

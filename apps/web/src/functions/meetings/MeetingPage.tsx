@@ -9,7 +9,7 @@ import {
 import { type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useFollowEnd, useScrollUntil, useTextHeight } from '../../hooks/dom'
 import { useLoad } from '../../hooks/load'
@@ -42,6 +42,7 @@ import {
   continueMeeting,
   finishMeeting,
   type MeetingRecording,
+  notifyRecordFailure,
   savedLeftover,
   useMeetingRecording,
 } from './recordMeeting'
@@ -272,9 +273,9 @@ function AiNotes({
 
 export function MeetingPage({ id }: { id: string }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const nome = useEstado((e) => e.conta?.pessoa?.nome?.split(' ')[0]) ?? t('meetings.page.you')
-  const conversations = useEstado((e) => e.painel?.conversas)
+  const ws = useAppState((e) => e.ws) as string
+  const nome = useAppState((e) => e.conta?.pessoa?.nome?.split(' ')[0]) ?? t('meetings.page.you')
+  const conversations = useAppState((e) => e.painel?.conversas)
   const gravacao = useMeetingRecording()
   const [r, setR] = useState<Meeting | null>(null)
   const [snippets, setSnippets] = useState<MeetingSnippet[]>([])
@@ -490,9 +491,7 @@ export function MeetingPage({ id }: { id: string }) {
                   pequeno
                   icone="mic"
                   disabled={Boolean(gravacao)}
-                  onClick={() =>
-                    continueMeeting(ws, r).catch((e) => noticesNotify((e as Error).message, { erro: true }))
-                  }
+                  onClick={() => continueMeeting(ws, r).catch(notifyRecordFailure)}
                 >
                   {t('meetings.page.resume')}
                 </Button>

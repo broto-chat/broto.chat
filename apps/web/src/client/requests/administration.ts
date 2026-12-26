@@ -106,8 +106,8 @@ export const apiAdministration = {
       { url, sha, skills },
     ),
   revisaoHabilidade: (ws: string, id: string) => pede<SkillToActivate>('GET', w(ws, `/skills/${id}/review`)),
-  ativaHabilidade: (ws: string, id: string, lida: string) =>
-    pede<Skill>('POST', w(ws, `/skills/${id}/activate`), { confirmo: true, lida }),
+  ativaHabilidade: (ws: string, id: string, read: string) =>
+    pede<Skill>('POST', w(ws, `/skills/${id}/activate`), { confirmo: true, lida: read }),
   maquinas: (ws: string) => pede<Machine[]>('GET', w(ws, '/machines')),
   nuvens: (ws: string) => pede<Clouds>('GET', w(ws, '/clouds')),
   precosNuvem: (ws: string, provider: string) =>

@@ -373,17 +373,17 @@ export function teamRoutes({
           .filter((p) => p.tipo === 'agent')
           .map((p) => p.id),
       }))
-    const ajudas = new Map<string, { de: Id; para: Id; vezes: number }>()
+    const helps = new Map<string, { de: Id; para: Id; vezes: number }>()
     for (const e of db.events(ws.id, 500, { tipo: 'agente.chamou', desde: Date.now() - 86_400_000 })) {
       const from = e.atorId
       const target = typeof e.dados.para === 'string' ? e.dados.para : null
       if (!from || !target) continue
       const k = `${from}>${target}`
-      const current = ajudas.get(k) ?? { de: from, para: target, vezes: 0 }
+      const current = helps.get(k) ?? { de: from, para: target, vezes: 0 }
       current.vezes++
-      ajudas.set(k, current)
+      helps.set(k, current)
     }
-    return c.json({ canais: channels, ajudas: [...ajudas.values()] })
+    return c.json({ canais: channels, ajudas: [...helps.values()] })
   })
 
   w.post('/team/map/move', async (c) => {
@@ -432,12 +432,12 @@ export function teamRoutes({
     const all = permissoes(c).has('custos.ver')
     const members = db.members(ws.id)
     const agents = db.agents(ws.id, true)
-    const somados = usageSumByPerson(db.runsSince(ws.id, since), precoDe(ws), donoDe)
+    const summed = usageSumByPerson(db.runsSince(ws.id, since), precoDe(ws), donoDe)
     const currentMonth = usageSumByPerson(db.runsSince(ws.id, monthStart()), precoDe(ws), donoDe)
     const people = members
       .filter((m) => all || m.id === p.id)
       .map((m) => {
-        const u = somados.find((x) => x.pessoaId === m.id)
+        const u = summed.find((x) => x.pessoaId === m.id)
         const limit = limitOf(m, ws.ajustes.limites)
         return {
           pessoaId: m.id,

@@ -18,6 +18,10 @@ export const meetings: Record<keyof typeof en, string> = {
   'meetings.record': 'Gravar',
   'meetings.joinRecord': 'Entrar e gravar',
   'meetings.empty.title': 'Nenhuma reunião ainda',
+  'meetings.empty.noEngine': 'Falta o motor de voz',
+  'meetings.empty.askAdmin':
+    'Para gravar, falta um motor de voz. Peça a quem administra o workspace para escolher um em Ajustes › IA e uso › Voz.',
+  'meetings.empty.openVoice': 'Abrir o ajuste de voz',
   'meetings.empty.app':
     'Grave a próxima chamada: o app ouve você e o som da chamada, sem robô. Anote o que importa; no fim, a IA completa as notas.',
   'meetings.empty.browser':
@@ -172,6 +176,13 @@ export const meetings: Record<keyof typeof en, string> = {
     'Ainda há trechos guardados neste aparelho. A reunião fica aberta: termine de novo quando o servidor voltar, para as notas saírem completas.',
   'meetings.record.alreadyRecording': 'Já tem uma reunião gravando. Termine aquela antes.',
   'meetings.record.noBrowserAudio': 'Este navegador não grava áudio.',
+  'meetings.record.slow': 'O servidor demorou a responder. Nada foi gravado.',
+  'meetings.stalled.title': 'A gravação não começou',
+  'meetings.stalled.retry': 'Tentar de novo',
+  'meetings.microphoneWait.title': 'Esperando o microfone',
+  'meetings.microphoneWait.text':
+    'Responda ao pedido de permissão. Se ele não aparecer, libere o microfone nos ajustes.',
+  'meetings.microphoneWait.cancel': 'Cancelar',
   'meetings.record.noAccess': 'Sem acesso ao microfone nem ao som da chamada. Libere nas permissões.',
   'meetings.fixName.fromExample': 'Lodi',
   'meetings.fixName.toExample': 'Rodi',

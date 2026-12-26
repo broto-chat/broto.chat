@@ -4,11 +4,13 @@ import {
   describeError,
   type Id,
   type Notice,
+  noticeKey,
   type Preferences,
   permissionsOf,
   requestDestination,
   timezoneHour,
   type Workspace,
+  type WorkspaceLanguage,
 } from '@broto/types'
 import type { Cipher } from '../cipher'
 import type { Sender } from '../email'
@@ -18,7 +20,7 @@ import { personLanguage, translateInLanguage } from '../http/language'
 import type { Log } from '../observability'
 import { isFromApp, sendPushApp } from '../pushApp'
 import { visibleDelivery } from '../visibleNotice'
-import { type Inscricao, type PushNotice, sendPush, vapidKeys } from '../webpush'
+import { type PushNotice, type Subscription, sendPush, vapidKeys } from '../webpush'
 
 type Translate = (text: string, fields?: Fields) => string
 
@@ -58,11 +60,13 @@ export function createNoticesOutsideApp({
     let only: Id | null = null
     let target: Id[] | null = null
     let path = `/w/${wsId}`
+    let browserUrl: string | undefined
     if (a.tipo === 'aprovacao' && a.aprovacao.estado === 'pending') {
       const agentEntry = db.agent(a.aprovacao.agenteId)
       if (agentEntry) target = requestDestination(agentEntry, db.departments(wsId))
       type = 'aprovacoes'
       path = `/w/${wsId}/caixa`
+      browserUrl = `${path}?request=${a.aprovacao.id}`
       subject = (t) => t('{agent} is asking for your ok', { agent: agentEntry?.nome ?? t('An agent') })
       text = (t) =>
         `${a.aprovacao.titulo}\n\n${t('Open broto.chat to approve or decline:')}\n${cfg.PUBLIC_URL}/w/${wsId}`
@@ -91,12 +95,12 @@ export function createNoticesOutsideApp({
         `${t('{format} ready in the Library:', { format: a.entrega.formato.toUpperCase() })}\n${cfg.PUBLIC_URL}/w/${wsId}/biblioteca`
     } else if (a.tipo === 'mensagem' && a.mensagem.autorTipo === 'agent') {
       const agentEntry = db.agent(a.mensagem.autorId ?? '')
-      const citado = db
+      const cited = db
         .members(wsId)
         .find((m) => new RegExp(`@${m.nome.split(' ')[0]}\\b`, 'iu').test(a.mensagem.texto))
-      if (citado) {
+      if (cited) {
         type = 'mencoes'
-        only = citado.id
+        only = cited.id
         path = `/w/${wsId}/c/${a.conversaId}`
         subject = (t) => t('{agent} mentioned you', { agent: agentEntry?.nome ?? t('An agent') })
         text = () => `${a.mensagem.texto.slice(0, 2000)}\n\n${cfg.PUBLIC_URL}/w/${wsId}/c/${a.conversaId}`
@@ -117,7 +121,8 @@ export function createNoticesOutsideApp({
       } catch {}
       if (!can) continue
       if (inSilence(pref, ws.ajustes.fuso)) continue
-      const t: Translate = (key, fields) => translateInLanguage(personLanguage(db.person(m.id)), key, fields)
+      const language = personLanguage(db.person(m.id))
+      const t: Translate = (key, fields) => translateInLanguage(language, key, fields)
       const subjectOf = subject(t)
       const textOf = text(t)
       if (byMail && enviador)
@@ -125,28 +130,36 @@ export function createNoticesOutsideApp({
           log.error('e-mail', { erro: describeError(e) }),
         )
       if (devices.length > 0)
-        void push(devices, {
-          titulo: subjectOf,
-          texto: textOf.split('\n')[0] ?? '',
-          url: path,
-          etiqueta: type,
-        }).catch((e) => log.error('push', { erro: describeError(e) }))
+        void push(
+          devices,
+          {
+            titulo: subjectOf,
+            texto: textOf.split('\n')[0] ?? '',
+            url: path,
+            etiqueta: type,
+            key: noticeKey(a),
+            browserUrl,
+          },
+          language,
+        ).catch((e) => log.error('push', { erro: describeError(e) }))
     }
   }
-  const push = async (devices: Inscricao[], notice: PushNotice) => {
+  const push = async (devices: Subscription[], notice: PushNotice, language: WorkspaceLanguage) => {
     const fromApp = devices.filter((i) => isFromApp(i.endpoint)).map((i) => i.endpoint)
     let sent = 0
     if (fromApp.length) {
-      const deadSubscriptions = await sendPushApp(fromApp, notice, buscaPush)
+      const deadSubscriptions = await sendPushApp(fromApp, notice, language, buscaPush)
       for (const dead of deadSubscriptions) db.deletePush(dead)
       sent += fromApp.length - deadSubscriptions.length
     }
     const browsers = devices.filter((i) => !isFromApp(i.endpoint))
     if (!browsers.length) return sent
+    const { browserUrl, ...rest } = notice
+    const forBrowser = { ...rest, url: browserUrl ?? notice.url }
     const k = await vapidKeys(db, cifra)
     const contact = cfg.PUBLIC_URL.startsWith('https://') ? cfg.PUBLIC_URL : 'https://broto.chat'
     for (const i of browsers) {
-      const r = await sendPush(i, notice, k, contact, buscaPush)
+      const r = await sendPush(i, forBrowser, k, contact, buscaPush)
       if (r === 'expirada') db.deletePush(i.endpoint)
       if (r === 'enviado') sent++
     }

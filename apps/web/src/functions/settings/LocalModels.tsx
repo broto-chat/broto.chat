@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react'
 import { ApiError, api } from '../../client/api'
 import type { LocalCapacity, LocalModel, LocalModelResult } from '../../client/responses'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Button } from '../../primitives/base'
@@ -189,7 +189,7 @@ export function serverSource(ws: string): LocalModelSource {
 
 export function LocalModels({ fonte }: { fonte?: LocalModelSource }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const f = fonte ?? serverSource(ws)
   const fRef = useRef(f)
   fRef.current = f

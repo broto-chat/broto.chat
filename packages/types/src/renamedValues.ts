@@ -1,4 +1,6 @@
 import type { ChangeTarget, ManagementItem } from './management'
+import { englishGroup, englishRules, englishTool, englishToolList } from './renamedTools'
+import type { Access } from './tools'
 export const RENAMED_VALUES = {
   'tasks.state': { a_fazer: 'todo', fazendo: 'doing', revisao: 'review', feita: 'done' },
   'tasks.priority': { baixa: 'low', alta: 'high' },
@@ -155,6 +157,12 @@ export const RENAMED_VALUES = {
   'memories.source': { pessoa: 'person', agente: 'agent' },
   'members.role': { dono: 'owner', membro: 'member' },
   'invites.role': { dono: 'owner', membro: 'member' },
+  'connection_uses.level': { ler: 'read', escrever: 'write' },
+  'conversation_scope.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'conversation_scope.previous': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'agents.access': { nenhum: 'none', ler: 'read', escrever: 'write' },
+  'events.where': { maquina: 'machine' },
+  'watchers.condition': { aparecer: 'appear', sumir: 'disappear', mudar: 'change' },
   'agents.model': { padrão: 'default' },
   'runs.model': { padrão: 'default' },
   'ai_accounts.model': { padrão: 'default' },
@@ -181,6 +189,21 @@ export const AGENT_VOCABULARY = {
 export const englishVocabulary = (field: keyof typeof AGENT_VOCABULARY, value: string): string =>
   (AGENT_VOCABULARY[field] as Record<string, string>)[value] ?? value
 
+const ACCESS_ORDER: Access[] = ['none', 'read', 'write']
+
+export const englishAccesses = (accesses: unknown): Record<string, Access> => {
+  if (!accesses || typeof accesses !== 'object' || Array.isArray(accesses)) return {}
+  const out = new Map<string, Access>()
+  for (const [key, stored] of Object.entries(accesses)) {
+    const group = englishGroup(key)
+    const level = englishValue('agents.access', stored) as Access
+    const other = out.get(group)
+    if (other === undefined || ACCESS_ORDER.indexOf(level) < ACCESS_ORDER.indexOf(other))
+      out.set(group, level)
+  }
+  return Object.fromEntries(out)
+}
+
 export const englishRole = (id: string) => englishText('members.role', id)
 
 export const englishText = (field: ValueField, value: string) => englishValue(field, value) as string
@@ -190,6 +213,11 @@ type Data = Record<string, unknown>
 const rename = (data: Data, fields: Record<string, ValueField>): Data => {
   const out = { ...data }
   for (const [key, field] of Object.entries(fields)) if (key in out) out[key] = englishValue(field, out[key])
+  if (out.acessos && typeof out.acessos === 'object') out.acessos = englishAccesses(out.acessos)
+  if (Array.isArray(out.sempreAprovado)) out.sempreAprovado = englishToolList(out.sempreAprovado)
+  const policy = out.autonomia as { regras?: { alvo: string }[] } | null | undefined
+  if (policy && Array.isArray(policy.regras))
+    out.autonomia = { ...policy, regras: englishRules(policy.regras) }
   return out
 }
 
@@ -226,4 +254,78 @@ export function englishItem(item: ManagementItem): ManagementItem {
     for (const key of ['entram', 'saem']) if (key in data) data[key] = englishParticipants(data[key])
   }
   return { ...item, dados: data } as ManagementItem
+}
+
+export const EVENT_DATA_VALUES: readonly {
+  match: string
+  key: string
+  field: ValueField
+  object?: boolean
+}[] = [
+  { match: 'aprovacao.', key: 'metodo', field: 'approvals.decided_method' },
+  { match: 'aprovacao.', key: 'onde', field: 'approvals.decided_where' },
+  { match: 'aprovacao.', key: 'estado', field: 'approvals.state' },
+  { match: 'aprovacao.', key: 'tentou', field: 'approvals.state' },
+  { match: 'conversa.escopo.', key: 'de', field: 'agents.access' },
+  { match: 'conversa.escopo.', key: 'para', field: 'agents.access' },
+  { match: 'conversa.escopo.', key: 'voltouPara', field: 'agents.access' },
+  { match: 'comando.', key: 'onde', field: 'events.where' },
+  { match: 'maquina.', key: 'tipo', field: 'machines.type' },
+  { match: 'conexao.', key: 'autenticacao', field: 'connections.authentication' },
+  { match: 'agente.alterado', key: 'antes.esforco', field: 'agents.effort' },
+  { match: 'agente.alterado', key: 'antes.modelo', field: 'agents.model' },
+  { match: 'agente.alterado', key: 'antes.politicaTroca', field: 'agents.switch_policy' },
+  { match: 'agente.alterado', key: 'antes.acessos', field: 'agents.access', object: true },
+  { match: 'agente.alterado', key: 'depois.esforco', field: 'agents.effort' },
+  { match: 'agente.alterado', key: 'depois.modelo', field: 'agents.model' },
+  { match: 'agente.alterado', key: 'depois.politicaTroca', field: 'agents.switch_policy' },
+  { match: 'agente.alterado', key: 'depois.acessos', field: 'agents.access', object: true },
+]
+
+export function englishEventData(type: string, data: Data): Data {
+  let out = data
+  const named: [string, string, (name: string) => string][] = [
+    ['conversa.escopo.', 'grupo', englishGroup],
+    ['autonomia.', 'ferramenta', englishTool],
+  ]
+  for (const [match, key, english] of named) {
+    const current = data[key]
+    if (!type.startsWith(match) || typeof current !== 'string' || english(current) === current) continue
+    if (out === data) out = structuredClone(data)
+    out[key] = english(current)
+  }
+  for (const rule of EVENT_DATA_VALUES) {
+    if (!type.startsWith(rule.match)) continue
+    const path = rule.key.split('.')
+    const last = path.pop() as string
+    let parent: unknown = out
+    for (const step of path) parent = (parent as Data | undefined)?.[step]
+    if (!parent || typeof parent !== 'object' || !(last in parent)) continue
+    const current = (parent as Data)[last]
+    const next = rule.object ? englishObject(rule.field, current) : englishValue(rule.field, current)
+    if (JSON.stringify(next) === JSON.stringify(current)) continue
+    if (out === data) out = structuredClone(data)
+    let target = out as Data
+    for (const step of path) target = target[step] as Data
+    target[last] = next
+  }
+  return out
+}
+
+const englishObject = (field: ValueField, value: unknown) =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? field === 'agents.access'
+      ? englishAccesses(value)
+      : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, englishValue(field, v)]))
+    : value
+
+export function englishWatcherTarget(target: Data): Data {
+  let out = target
+  if (typeof out.condicao === 'string')
+    out = { ...out, condicao: englishText('watchers.condition', out.condicao) }
+  if ('repetir' in out && !('repeat' in out)) {
+    const { repetir, ...rest } = out
+    out = { ...rest, repeat: repetir }
+  }
+  return out
 }

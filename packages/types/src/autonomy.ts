@@ -1,5 +1,6 @@
 import { translate, translatePlural } from './i18n'
 import { withTexts } from './lazyTexts'
+import { englishRules } from './renamedTools'
 import type { Risk } from './run'
 
 export type AutonomyMode = 'tudo' | 'escrita' | 'arriscado' | 'automatico' | 'autonomo'
@@ -138,12 +139,12 @@ export interface Action {
   ferramenta: string
   categoria: ActionCategory
   risco: Risk
-  nivel: 'ler' | 'escrever'
+  nivel: 'read' | 'write'
   pedePessoa?: boolean
 }
 
 export const isIrreversible = (a: Action) =>
-  a.nivel === 'escrever' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
+  a.nivel === 'write' && ['apagar', 'dinheiro', 'mensagens'].includes(a.categoria)
 
 const PATTERNS: [RegExp, ActionCategory][] = [
   [
@@ -158,15 +159,15 @@ const PATTERNS: [RegExp, ActionCategory][] = [
 ]
 
 const BY_GROUP: Record<string, ActionCategory> = {
-  arquivos: 'arquivos',
-  comandos: 'comandos',
+  files: 'arquivos',
+  commands: 'comandos',
   web: 'internet',
-  tarefas: 'tarefas',
-  memoria: 'conhecimento',
+  tasks: 'tarefas',
+  memory: 'conhecimento',
   wiki: 'conhecimento',
-  computador: 'computador',
+  computer: 'computador',
   cofre: 'segredos',
-  conversas: 'agentes',
+  conversations: 'agentes',
   habilidades: 'conhecimento',
   gestao: 'gestao',
 }
@@ -232,13 +233,13 @@ const HELD_FROM_OUTSIDE: ActionCategory[] = [
   'gestao',
 ]
 
-const SCHEDULES_LATER_RUN = ['agendar_retorno', 'voltar_quando']
+const SCHEDULES_LATER_RUN = ['schedule_return', 'return_when']
 
-const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'buscar_na_web'
+const carriesAddressOut = (a: Action) => a.categoria === 'internet' && a.ferramenta !== 'search_web'
 
 const heldFromOutside = (a: Action) =>
   carriesAddressOut(a) ||
-  (a.nivel === 'escrever' &&
+  (a.nivel === 'write' &&
     (HELD_FROM_OUTSIDE.includes(a.categoria) || SCHEDULES_LATER_RUN.includes(a.ferramenta)))
 
 export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict {
@@ -308,13 +309,13 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
   const m = effectiveMode(c, now)
   const request =
     m.modo === 'tudo'
-      ? !(a.nivel === 'ler' && ['arquivos', 'conhecimento', 'tarefas', 'agentes'].includes(a.categoria))
+      ? !(a.nivel === 'read' && ['arquivos', 'conhecimento', 'tarefas', 'agentes'].includes(a.categoria))
       : m.modo === 'escrita'
-        ? a.nivel === 'escrever'
+        ? a.nivel === 'write'
         : m.modo === 'arriscado'
           ? a.risco !== 'low'
           : false
-  const verify = m.modo === 'automatico' && (a.nivel === 'escrever' || a.risco !== 'low')
+  const verify = m.modo === 'automatico' && (a.nivel === 'write' || a.risco !== 'low')
   const ofOf =
     m.origem === 'agente'
       ? translate('autonomy.reason.from.agente', { nome: c.agente.nome })
@@ -323,14 +324,14 @@ export function decide(a: Action, c: AutonomyLayers, now = Date.now()): Verdict 
         : translate('autonomy.reason.from.workspace')
   const because =
     m.modo === 'arriscado'
-      ? translate('autonomy.reason.why.risk', { risco: a.risco })
+      ? translate('autonomy.reason.why.risk', { risco: translate(`autonomy.reason.risk.${a.risco}`) })
       : m.modo === 'escrita'
         ? translate('autonomy.reason.why.changes')
         : ''
   return {
     decisao: request ? 'perguntar' : 'permitir',
     motivo: translate('autonomy.reason.mode', {
-      mode: modeName(m.modo).toLowerCase(),
+      mode: modeName(m.modo),
       from: ofOf,
       ceiling: m.limitado ? translate('autonomy.reason.ceiling') : '',
       why: request ? because : '',
@@ -423,7 +424,7 @@ export const withoutRule = (p: AutonomyPolicy, target: string): AutonomyPolicy =
 
 export const policyOf = (x: Partial<AutonomyPolicy> | null | undefined): AutonomyPolicy => ({
   modo: x?.modo ?? null,
-  regras: x?.regras ?? [],
+  regras: englishRules(x?.regras ?? []),
   temporario: x?.temporario ?? null,
 })
 
@@ -432,5 +433,6 @@ export function workspacePolicyOf(
   old?: 'arriscado' | 'escrita' | 'nada',
 ): WorkspacePolicy {
   if (!x && old) return { ...DEFAULT_WORKSPACE_POLICY, modo: old === 'nada' ? 'autonomo' : old, regras: [] }
-  return { ...DEFAULT_WORKSPACE_POLICY, ...(x ?? {}) }
+  const policy = { ...DEFAULT_WORKSPACE_POLICY, ...(x ?? {}) }
+  return { ...policy, regras: englishRules(policy.regras) }
 }

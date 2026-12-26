@@ -166,14 +166,14 @@ export function connectionsRoutes({
     } else if (b.email) throw new RequestError(400, 'Email only applies to API token sign-in.')
     const requested = mode ? 'token' : (b.autenticacao ?? model?.autenticacao ?? 'none')
     const automatico = requested === 'automatico'
-    const autenticacao = automatico ? 'none' : requested
-    if (autenticacao === 'token' && !b.token) throw new RequestError(400, "Paste this app's token.")
+    const authentication = automatico ? 'none' : requested
+    if (authentication === 'token' && !b.token) throw new RequestError(400, "Paste this app's token.")
     if (b.cabecalhos?.length) {
       if (transport !== 'http')
         throw new RequestError(400, 'Headers only apply to apps connected by address (https).')
       checkHeaders(b.cabecalhos)
     }
-    if (autenticacao === 'github-app') {
+    if (authentication === 'github-app') {
       if (b.app !== 'github' || b.url || b.transporte)
         throw new RequestError(400, "Broto's GitHub app only works for the catalog GitHub.")
       if ((await githubApp.estado(ws.id)).estado !== 'instalado')
@@ -203,13 +203,13 @@ export function connectionsRoutes({
       transporte: transport,
       url,
       args: b.args ?? model?.args ?? [],
-      autenticacao,
+      autenticacao: authentication,
     })
     await saveCredentials(connection, b)
     if (b.cabecalhos?.length) connection = await saveHeaders(connection, b.cabecalhos)
     for (const a of db.agents(ws.id)) {
       if (b.agentes && !b.agentes.includes(a.id)) continue
-      const level = a.id === ws.ajustes.principalId ? 'escrever' : 'ler'
+      const level = a.id === ws.ajustes.principalId ? 'write' : 'read'
       const fresh = db.updateAgent(a.id, { acessos: { ...a.acessos, [appKey(connection.id)]: level } })
       if (fresh) avisa(ws.id, { tipo: 'agente', agente: fresh })
     }
@@ -229,10 +229,10 @@ export function connectionsRoutes({
       },
     })
     avisa(ws.id, { tipo: 'conexao', conexao: connection })
-    let call = await liga(connection)
+    let call = await liga(connection, c.get('pessoa').id)
     if (automatico && call.conexao.estado !== 'connected' && requestAccount(call.conexao.erro)) {
       const oauth = db.updateConnection(connection.id, { autenticacao: 'oauth', estado: 'new', erro: null })
-      if (oauth) call = await liga(oauth)
+      if (oauth) call = await liga(oauth, c.get('pessoa').id)
     }
     if (withoutName && call.conexao.estado === 'connected') {
       const fromServer = await apps.serverName(call.conexao)
@@ -296,7 +296,7 @@ export function connectionsRoutes({
       },
     })
     avisa(ws.id, { tipo: 'conexao', conexao: connection })
-    return c.json(await liga(connection))
+    return c.json(await liga(connection, c.get('pessoa').id))
   })
 
   w.patch('/connections/:id', async (c) => {
@@ -414,7 +414,7 @@ export function connectionsRoutes({
   w.post('/connections/:id/test', async (c) => {
     exige(c, 'apps.conectar')
     const connection = ofWs(db.connection(c.req.param('id')), c.get('workspace'))
-    return c.json(await liga(connection))
+    return c.json(await liga(connection, c.get('pessoa').id))
   })
 
   w.delete('/connections/:id', async (c) => {

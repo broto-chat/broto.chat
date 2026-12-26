@@ -1,7 +1,7 @@
 import type { Agent } from '@broto/types'
 import { useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { MODELS } from '../../common/agentModels'
 import { agentSituation } from '../../common/agentSituation'
 import { useT } from '../../common/i18n'
@@ -17,9 +17,9 @@ export type AgentsView = 'galeria' | 'lista'
 type Filter = 'todos' | 'trabalhando' | 'esperando'
 
 export function useSituations() {
-  const panel = useEstado((e) => e.painel)
-  const inbox = useEstado((e) => e.caixa)
-  const runs = useEstado((e) => e.execucoes)
+  const panel = useAppState((e) => e.painel)
+  const inbox = useAppState((e) => e.caixa)
+  const runs = useAppState((e) => e.execucoes)
   const requests = requestsByAgent(inbox?.itens, panel?.aprovacoes ?? [])
   const wait = (a: Agent) => {
     const p = requests.get(a.id)
@@ -59,8 +59,8 @@ export function Agents({
   podeCriar: boolean
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const situations = useSituations()
   const [filter, setFilter] = useState<Filter>('todos')
   const [search, setSearch] = useState('')
@@ -114,6 +114,26 @@ export function Agents({
           </button>
         ))}
       </fieldset>
+      {(
+        [
+          [my, t('team.list.pill.mine'), setMy],
+          [withoutOwner, t('team.list.withAdmins'), setWithoutOwner],
+        ] as const
+      ).map(
+        ([active, label, set]) =>
+          active && (
+            <button
+              key={label}
+              type="button"
+              className="tm-btn mini"
+              aria-label={t('team.filter.remove', { name: label })}
+              onClick={() => set(false)}
+            >
+              {label}
+              <Icon nome="x" tamanho={12} />
+            </button>
+          ),
+      )}
       <span className="tm-folga" />
       {vista === 'lista' && (
         <Menu
@@ -178,7 +198,7 @@ export function Agents({
 
 function WithoutAgents({ novoAgente, podeCriar }: { novoAgente: () => void; podeCriar: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <div className="tm-vazio">
       <div className="tm-vazio-conteudo">

@@ -16,6 +16,10 @@ export const meetings = {
   'meetings.record': 'Record',
   'meetings.joinRecord': 'Join and record',
   'meetings.empty.title': 'No meetings yet',
+  'meetings.empty.noEngine': 'Voice engine missing',
+  'meetings.empty.askAdmin':
+    'Recording needs a voice engine. Ask a workspace admin to pick one in Settings › AI and usage › Voice.',
+  'meetings.empty.openVoice': 'Open voice settings',
   'meetings.empty.app':
     'Record your next call: the app hears you and the call audio, no bot. Jot down what matters; at the end, the AI fills in the notes.',
   'meetings.empty.browser':
@@ -170,6 +174,13 @@ export const meetings = {
     'Some pieces are still saved on this device. The meeting stays open: finish again when the server is back, so the notes come out complete.',
   'meetings.record.alreadyRecording': 'A meeting is already being recorded. Finish that one first.',
   'meetings.record.noBrowserAudio': "This browser can't record audio.",
+  'meetings.record.slow': 'The server took too long to answer. Nothing was recorded.',
+  'meetings.stalled.title': "Recording didn't start",
+  'meetings.stalled.retry': 'Try again',
+  'meetings.microphoneWait.title': 'Waiting for the microphone',
+  'meetings.microphoneWait.text':
+    'Answer the permission request. If none shows up, allow the microphone in your settings.',
+  'meetings.microphoneWait.cancel': 'Cancel',
   'meetings.record.noAccess': 'No access to the microphone or the call audio. Allow it in the permissions.',
   'meetings.fixName.fromExample': 'Lodi',
   'meetings.fixName.toExample': 'Rodi',

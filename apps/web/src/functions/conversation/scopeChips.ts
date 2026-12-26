@@ -1,10 +1,12 @@
 import { type Access, type Agent, type ConversationScope, REASON_TEXT, type ScopeItem } from '@broto/types'
 
-export const SHOWN_CAN = 3
-export const SHOWN_CANNOT = 2
+export const SHOWN_CAN = 2
+
+export const removedHere = (items: ScopeItem[]) =>
+  items.filter((x) => x.motivo === 'tirado-na-conversa').length
 
 export const lowerLevels = (current: Access): Access[] =>
-  current === 'escrever' ? ['escrever', 'ler', 'nenhum'] : current === 'ler' ? ['ler', 'nenhum'] : []
+  current === 'write' ? ['write', 'read', 'none'] : current === 'read' ? ['read', 'none'] : []
 
 export function chipsOf(items: ScopeItem[], max: number) {
   const removedFirst = [...items].sort(
@@ -18,8 +20,8 @@ export const reasonText = (item: ScopeItem) => (item.motivo ? REASON_TEXT[item.m
 export const changesOnAgent = (item: ScopeItem) =>
   item.motivo === 'desligado-no-agente' || item.motivo === 'sem-maquina'
 
-export const hasAppAccess = (acessos: Agent['acessos']) =>
-  Object.entries(acessos).some(([key, access]) => key.startsWith('app:') && access !== 'nenhum')
+export const hasAppAccess = (accesses: Agent['acessos']) =>
+  Object.entries(accesses).some(([key, access]) => key.startsWith('app:') && access !== 'none')
 
 export function rowState(
   current: { scope: ConversationScope | null; failed: boolean } | null,

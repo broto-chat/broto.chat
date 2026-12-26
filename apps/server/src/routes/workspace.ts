@@ -1,10 +1,15 @@
 import {
   ALL_PERMISSIONS,
+  changesCompanyLogin,
   inLanguage,
+  mayChangeCompanyLogin,
+  mayGiveBaseRole,
   networkException,
+  newGroupAssignments,
   type Permission,
   PROVIDER_IDS,
   PROVIDERS,
+  replacesLoginProvider,
   TOOL_GROUPS,
   validWorkspaceSymbol,
 } from '@broto/types'
@@ -188,6 +193,34 @@ export function workspaceRoutes({
       ofWs(db.machine(b.ajustes.maquinaPadraoId), c.get('workspace'))
     }
     if (b.ajustes?.permissoesTodos) exige(c, 'cargos.gerenciar')
+    const defaultRole = b.ajustes?.sso?.cargoPadrao
+    if (
+      defaultRole &&
+      defaultRole !== c.get('workspace').ajustes.sso.cargoPadrao &&
+      !mayGiveBaseRole(c.get('cargo'), defaultRole)
+    )
+      throw new RequestError(403, 'Only an owner or an admin can make admin the default role.')
+    const login = b.ajustes?.sso
+    if (
+      login &&
+      !mayChangeCompanyLogin(c.get('cargo')) &&
+      changesCompanyLogin(c.get('workspace').ajustes.sso, login)
+    )
+      throw new RequestError(403, 'Only an owner or an admin can change the company login connection.')
+    if (b.ajustes?.sso) {
+      const ws = c.get('workspace')
+      const { roles, departments } = newGroupAssignments(ws.ajustes.sso.grupos, b.ajustes.sso.grupos)
+      if (roles.length || departments.length) exige(c, 'pessoas.gerenciar')
+      const fromHere = db.teamRoles(ws.id)
+      for (const id of roles) {
+        const role = fromHere.find((x) => x.id === id)
+        if (!role) throw new RequestError(404, 'Role not found.')
+        if (role.permissoes.some((x) => !permissoes(c).has(x)))
+          throw new RequestError(403, 'The role {role} grants things you cannot grant.', { role: role.nome })
+      }
+      const here = new Set(db.departments(ws.id).map((x) => x.id))
+      if (departments.some((id) => !here.has(id))) throw new RequestError(404, 'Department not found.')
+    }
     const before = c.get('workspace')
     const exceptionsBefore = before.ajustes.networkExceptions ?? []
     const exceptionsAfter = b.ajustes?.networkExceptions
@@ -195,6 +228,17 @@ export function workspaceRoutes({
     const removed = exceptionsAfter ? exceptionsBefore.filter((e) => !exceptionsAfter.includes(e)) : []
     if (added.length && !ownsServer(db, c.get('pessoa').id))
       throw new RequestError(403, "Only this server's owner can open the internal network.")
+    if (login && replacesLoginProvider(before.ajustes.sso, login)) {
+      db.releaseSsoAccounts(before.id)
+      db.register({
+        workspaceId: before.id,
+        tipo: 'sso.provider',
+        atorTipo: 'person',
+        atorId: c.get('pessoa').id,
+        resumo: 'Changed the company login provider: existing accounts must connect again',
+        dados: {},
+      })
+    }
     const ws = db.updateWorkspace(before.id, b)
     if (b.ajustes?.sso && ws) db.dropSsoDomains(ws.id, ws.ajustes.sso.dominios)
     const changed = Object.fromEntries(

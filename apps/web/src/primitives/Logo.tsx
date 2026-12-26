@@ -50,7 +50,12 @@ function dark(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60
 }
 
-export function Logo({ id, tamanho = 18 }: { id: string; tamanho?: number }) {
+export const logoColor = (id: string) => {
+  const m = MARKS[id]
+  return m && !dark(m.hex) ? `#${m.hex}` : null
+}
+
+export function Logo({ id, tamanho = 18, inherit }: { id: string; tamanho?: number; inherit?: boolean }) {
   const m = MARKS[id]
   if (!m) return null
   return (
@@ -60,7 +65,7 @@ export function Logo({ id, tamanho = 18 }: { id: string; tamanho?: number }) {
       viewBox="0 0 24 24"
       width={tamanho}
       height={tamanho}
-      fill={dark(m.hex) ? 'currentColor' : `#${m.hex}`}
+      fill={inherit ? 'currentColor' : (logoColor(id) ?? 'currentColor')}
     >
       <path d={m.path} />
     </svg>

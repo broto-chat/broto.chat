@@ -1,0 +1,6 @@
+{
+  "arquivos": {
+    "packages/mascot/src/engine/vida.ts": "packages/mascot/src/engine/life.ts"
+  },
+  "pastas": {}
+}

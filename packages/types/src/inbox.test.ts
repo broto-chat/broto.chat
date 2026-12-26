@@ -222,3 +222,27 @@ describe('buildInbox: key and window', () => {
     expect(items.filter((i) => i.tipo === 'wiki').map((i) => i.titulo)).toEqual(['agent'])
   })
 })
+
+describe('inbox: a run that failed on the AI account', () => {
+  test('carries the failure code, the provider and when it comes back', () => {
+    const execucoes = [
+      {
+        id: 'e1',
+        agenteId: 'a1',
+        titulo: 'Answer',
+        estado: 'failed',
+        erro: 'limit reached',
+        accountFailure: { codigo: 'limite_esgotado', provedor: 'Claude', voltaEm: now },
+        conversaId: 'c2',
+        atualizadoEm: now,
+      },
+    ] as unknown as InboxData['execucoes']
+    const item = buildInbox(base({ execucoes })).find((i) => i.tipo === 'falha')
+    expect(item?.erro).toEqual({
+      codigo: 'limite_esgotado',
+      provedor: 'Claude',
+      voltaEm: now,
+      detalhe: 'limit reached',
+    })
+  })
+})

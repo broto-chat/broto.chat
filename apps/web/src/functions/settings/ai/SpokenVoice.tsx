@@ -2,7 +2,7 @@ import { LOCAL_SPEECH_MODEL, SPEECH_VOICES, type VoiceSituation, voiceModelSize 
 import { useCallback, useState } from 'react'
 import { api } from '../../../client/api'
 import { speech } from '../../../client/speech'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { currentLanguage, useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { SPEEDS, useSpeechPreference } from '../../../hooks/speechPreference'
@@ -16,8 +16,8 @@ const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000)} MB`
 
 export function SpokenVoice() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const can = useEstado((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
+  const ws = useAppState((e) => e.ws) as string
+  const can = useAppState((e) => e.painel?.permissoes.includes('chaves.ia')) ?? false
   const [situation, setSituation] = useState<VoiceSituation | null>(null)
   const [playing, setPlaying] = useState(false)
   const pref = useSpeechPreference()

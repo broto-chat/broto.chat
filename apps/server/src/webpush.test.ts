@@ -293,9 +293,10 @@ describe('routes', () => {
     created.avisa(ws, { tipo: 'entrega', entrega: delivery })
     await Bun.sleep(50)
     expect(requests.map((x) => x.url)).toEqual(['https://exp.host/--/api/v2/push/send'])
-    const body = JSON.parse(String(requests[0]?.init.body)) as { to: string; title: string }[]
+    const body = JSON.parse(String(requests[0]?.init.body)) as { to: string; body: string }[]
     expect(body[0]?.to).toBe(token)
-    expect(body[0]?.title).toContain('Planilha')
+    expect(body[0]?.body).toBe('Tem coisa pronta na Biblioteca.')
+    expect(String(requests[0]?.init.body)).not.toContain('Planilha')
     expect((await request('DELETE', '/api/push/app', { token })).status).toBe(200)
     expect(database.pushOf(ana.id)).toHaveLength(0)
   })
@@ -334,7 +335,7 @@ describe('routes', () => {
     const notice = JSON.parse(String(requests[0]?.init.body))[0] as Record<string, unknown>
     // abre o cartão na Caixa e não carrega nenhuma ação de aprovar
     expect(notice.data).toEqual({ url: `/w/${ws}/caixa` })
-    expect(notice.title).toContain('pede seu ok')
+    expect(notice.body).toBe('Tem algo esperando seu ok.')
     for (const key of ['categoryId', 'actions', 'buttons', 'aprovar'])
       expect(Object.keys(notice)).not.toContain(key)
     expect(String(notice.body)).not.toContain('/api/')

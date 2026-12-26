@@ -2,7 +2,7 @@ import type { Connection } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../../client/api'
 import { go } from '../../../client/route'
-import { useEstado } from '../../../client/store'
+import { useAppState } from '../../../client/store'
 import { useT } from '../../../common/i18n'
 import { useLoad } from '../../../hooks/load'
 import { Button } from '../../../primitives/base'
@@ -27,8 +27,8 @@ const seenMark = (id: string) => {
 
 export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const model = appRoutine(conexao.app)
   const [closed, setClosed] = useState(() => alreadySeen(conexao.id))
   const [existing, setExisting] = useState(false)

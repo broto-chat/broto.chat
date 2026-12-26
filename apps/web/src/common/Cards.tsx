@@ -2,7 +2,7 @@ import { type Approval, countPoll, type Part } from '@broto/types'
 import { type CSSProperties, useState } from 'react'
 import { api, decisionError } from '../client/api'
 import { go } from '../client/route'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { ApproveButton, type HowApproved } from '../primitives/ApproveButton'
 import { Button, baseHour, Label } from '../primitives/base'
 import { Icon } from '../primitives/Icon'
@@ -11,11 +11,12 @@ import { useT } from './i18n'
 import { UndoChange } from './Management'
 import { RISK, update } from './pieces'
 import { FormScreenHelp } from './ScreenHelp'
-import { Texto } from './TextBlock'
+import { TextBlock } from './TextBlock'
+import { maintains } from './team'
 
 export function FormSecret({ aprovacao, compacto }: { aprovacao: Approval; compacto?: boolean }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const args = aprovacao.argumentos as { tipo?: string; nome?: string; site?: string; motivo?: string }
   const login = args.tipo === 'login'
   const [user, setUser] = useState('')
@@ -102,9 +103,9 @@ export function PollCard({
   parte: Extract<Part, { tipo: 'poll' }>
 }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const members = useEstado((e) => e.painel?.membros) ?? []
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const ws = useAppState((e) => e.ws) as string
+  const members = useAppState((e) => e.painel?.membros) ?? []
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const openItem = !parte.fechada && parte.fechaEm > Date.now()
@@ -176,9 +177,9 @@ export function ChoiceCard({
   parte: Extract<Part, { tipo: 'choices' }>
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const members = useEstado((e) => e.painel?.membros) ?? []
-  const eu = useEstado((e) => e.conta?.pessoa?.id)
+  const ws = useAppState((e) => e.ws) as string
+  const members = useAppState((e) => e.painel?.membros) ?? []
+  const eu = useAppState((e) => e.conta?.pessoa?.id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const r = parte.resposta
@@ -247,7 +248,7 @@ export function ChoiceCard({
 
 export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const args = aprovacao.argumentos as { opcoes?: unknown; outra?: unknown }
   const options = Array.isArray(args.opcoes) ? args.opcoes.map(String).slice(0, 5) : []
   const free = args.outra !== false
@@ -316,7 +317,7 @@ export function FormQuestion({ aprovacao }: { aprovacao: Approval }) {
 
 export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <button type="button" className="cartao-fala" onClick={() => go(`/w/${ws}/c/${parte.conversaId}`)}>
       <Icon nome="conversa" tamanho={14} />
@@ -329,7 +330,7 @@ export function SpeechCard({ parte }: { parte: Extract<Part, { tipo: 'speech' }>
   )
 }
 
-const OWN_FORM = new Set(['cofre_pedir', 'perguntar', 'pedir_ajuda_na_tela'])
+const OWN_FORM = new Set(['cofre_pedir', 'ask', 'ask_help_on_screen'])
 
 export function ApprovalCard({
   aprovacao,
@@ -341,8 +342,8 @@ export function ApprovalCard({
   abrir?: (() => void) | undefined
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agent = useEstado((e) => e.painel?.agentes.find((a) => a.id === aprovacao.agenteId))
+  const ws = useAppState((e) => e.ws) as string
+  const agent = useAppState((e) => e.painel?.agentes.find((a) => a.id === aprovacao.agenteId))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const decide = async (d: 'approved' | 'declined', always = false, how?: HowApproved, work = false) => {
@@ -365,11 +366,11 @@ export function ApprovalCard({
             papel={aprovacao.estado === 'approved' ? 'pronto' : 'erro'}
             icone={aprovacao.estado === 'approved' ? 'ok' : 'x'}
           >
-            {aprovacao.ferramenta === 'perguntar'
+            {aprovacao.ferramenta === 'ask'
               ? aprovacao.estado === 'approved'
                 ? t('common.cards.answered')
                 : t('common.cards.noAnswer')
-              : aprovacao.ferramenta === 'pedir_ajuda_na_tela'
+              : aprovacao.ferramenta === 'ask_help_on_screen'
                 ? aprovacao.estado === 'approved'
                   ? t('common.cards.done')
                   : t('common.cards.couldnt')
@@ -377,9 +378,9 @@ export function ApprovalCard({
                   ? t('common.cards.approved')
                   : t('common.cards.refused')}
           </Label>
-        ) : aprovacao.ferramenta === 'perguntar' ? (
+        ) : aprovacao.ferramenta === 'ask' ? (
           <Label papel="ia">{t('common.cards.question')}</Label>
-        ) : aprovacao.ferramenta === 'pedir_ajuda_na_tela' ? (
+        ) : aprovacao.ferramenta === 'ask_help_on_screen' ? (
           <Label papel="ia" icone="computador">
             {t('common.cards.needsScreen')}
           </Label>
@@ -401,7 +402,7 @@ export function ApprovalCard({
         )}
       </div>
       <p className="aprovacao-titulo">
-        <Texto texto={aprovacao.titulo} />
+        <TextBlock texto={aprovacao.titulo} />
       </p>
       {aprovacao.resumo && <p className="aprovacao-resumo">{aprovacao.resumo}</p>}
       {aprovacao.motivo && (
@@ -410,8 +411,8 @@ export function ApprovalCard({
         </p>
       )}
       {!decided && aprovacao.ferramenta === 'cofre_pedir' && <FormSecret aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'perguntar' && <FormQuestion aprovacao={aprovacao} />}
-      {!decided && aprovacao.ferramenta === 'pedir_ajuda_na_tela' && <FormScreenHelp aprovacao={aprovacao} />}
+      {!decided && aprovacao.ferramenta === 'ask' && <FormQuestion aprovacao={aprovacao} />}
+      {!decided && aprovacao.ferramenta === 'ask_help_on_screen' && <FormScreenHelp aprovacao={aprovacao} />}
       {decided && aprovacao.resposta && aprovacao.resposta !== 'feito' && (
         <p className="aprovacao-resumo">
           {t('common.cards.answerLabel')} <strong>{aprovacao.resposta}</strong>
@@ -460,7 +461,7 @@ export function ApprovalCard({
 
 export function DeliveryCard({ parte }: { parte: Extract<Part, { tipo: 'delivery' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <div className="cartao-entrega">
       <span className="entrega-icone">
@@ -483,9 +484,19 @@ export function DeliveryCard({ parte }: { parte: Extract<Part, { tipo: 'delivery
   )
 }
 
-export function MemoryCard({ parte }: { parte: Extract<Part, { tipo: 'memory' }> }) {
+export function MemoryCard({
+  parte,
+  agenteId,
+}: {
+  parte: Extract<Part, { tipo: 'memory' }>
+  agenteId: string
+}) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const agent = panel?.agentes.find((a) => a.id === agenteId)
+  const mayForget = !!panel && !!agent && maintains(panel, me, parte, agent)
   const [forgotten, setForgotten] = useState(false)
   return (
     <div className={`cartao-memoria ${forgotten ? 'esquecida' : ''}`}>
@@ -496,7 +507,7 @@ export function MemoryCard({ parte }: { parte: Extract<Part, { tipo: 'memory' }>
         </span>
         <span>{parte.texto}</span>
       </span>
-      {!forgotten && (
+      {!forgotten && mayForget && (
         <button
           type="button"
           className="link-botao pequeno"
@@ -514,7 +525,7 @@ export function MemoryCard({ parte }: { parte: Extract<Part, { tipo: 'memory' }>
 
 export function PageCard({ parte }: { parte: Extract<Part, { tipo: 'page' }> }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <button
       type="button"

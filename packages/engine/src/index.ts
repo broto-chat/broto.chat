@@ -15,12 +15,15 @@ export {
   type AppsOptions as OpcoesApps,
   connectionSecrets as segredosDaConexao,
   DISABLED_STDIO as STDIO_DESLIGADO,
+  signInState,
+  startedSignIn,
   type Vault as Cofre,
 } from './apps'
 export * from './bar'
 export { brake } from './brake'
 export { coreTranslator } from './catalogs/core'
 export type { RunBridge as PonteDaExecucao } from './demandUnderBridge'
+export { DOCUMENT_COMMAND, runDocumentReader } from './documentProcess'
 export { Engine as Motor } from './engine'
 export type { EngineMachines as MaquinasDoMotor, EngineOptions as OpcoesMotor } from './engine/base'
 export { attachmentLine as linhaDeAnexos } from './engine/context'

@@ -59,7 +59,7 @@ const gb = (b: number, language: WorkspaceLanguage) => {
   const n = (b / GB).toFixed(1)
   return `${language === 'pt-BR' ? n.replace('.', ',') : n} GB`
 }
-const pior = (l: HealthLine[]): HealthState =>
+const worse = (l: HealthLine[]): HealthState =>
   l.some((x) => x.estado === 'problema')
     ? 'problema'
     : l.some((x) => x.estado === 'atencao')
@@ -173,6 +173,7 @@ export function buildHealth(e: HealthInput, language: WorkspaceLanguage = 'en'):
         total: gb(e.disco.total, language),
       }),
       estado: state,
+      uso: 1 - fraction,
       acao: state === 'ok' ? null : { id: 'liberar-disco', rotulo: t('Free up space') },
     })
   } else {
@@ -212,7 +213,7 @@ export function buildHealth(e: HealthInput, language: WorkspaceLanguage = 'en'):
     })
   }
 
-  return { geradoEm: e.agora, estado: pior(lines), linhas: lines }
+  return { geradoEm: e.agora, estado: worse(lines), linhas: lines }
 }
 
 export const workspaceHealth = (

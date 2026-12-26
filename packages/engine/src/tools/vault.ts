@@ -46,11 +46,11 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_listar',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     descricao: 'Lists the vault logins and keys you can use (names only; you never see the values).',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'See what is in the vault',
+    titulo: (_, t) => t('titulo.cofre.ver'),
     async executa(ctx) {
       const items = ctx.db
         .vault(ctx.agente.workspaceId)
@@ -61,7 +61,7 @@ export const vaultTools: Tool[] = [
         .map((i) =>
           i.tipo === 'login'
             ? `- login "${i.nome}": ${i.site}, user ${i.usuario}`
-            : `- key ${i.nome}${i.descricao ? `: ${i.descricao}` : ''} (use it in rodar_comando with segredos: ["${i.nome}"])`,
+            : `- key ${i.nome}${i.site ? ` (site ${i.site})` : ''}${i.descricao ? `: ${i.descricao}` : ''} (use it in run_command with segredos: ["${i.nome}"])`,
         )
         .join('\n')
     },
@@ -69,12 +69,12 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_digitar',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     actsOnScreen: true,
     descricao:
       'Puts the user or the password of a vault login (or the value of a key) into a field, without you seeing the value. ' +
-      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the login site page. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
-      'Always use this for passwords: navegador_preencher and tela_digitar never receive a password.',
+      'With campo_da_pagina (the label, the placeholder or a CSS selector, like "Password" or "#password"), it fills in directly in the browser, and only on the page of the item site; a key without a site only goes to run_command. Password and key require campo_da_pagina; only the user can be typed where the cursor is. ' +
+      'Always use this for passwords: browser_fill and screen_type never receive a password.',
     parametros: obj(
       {
         nome: str('name of the vault item'),
@@ -87,22 +87,30 @@ export const vaultTools: Tool[] = [
       ['nome', 'campo'],
     ),
     risco: () => 'medium',
-    titulo: (a) =>
-      `Put ${a.campo === 'usuario' ? 'the user' : 'the password'} of "${text(a.nome)}"${text(a.campo_da_pagina) ? ` in "${text(a.campo_da_pagina).slice(0, 30)}"` : ''}${a.enviar ? ' and submit' : ''}`,
+    titulo: (a, t) =>
+      `${t(a.campo === 'usuario' ? 'titulo.cofre.porUsuario' : 'titulo.cofre.porSenha', {
+        nome: text(a.nome),
+      })}${
+        text(a.campo_da_pagina)
+          ? ` ${t('titulo.cofre.noCampo', { campo: text(a.campo_da_pagina).slice(0, 30) })}`
+          : ''
+      }${a.enviar ? ` ${t('titulo.cofre.eEnviar')}` : ''}`,
     async executa(ctx, a) {
       const it = vaultItem(ctx, text(a.nome))
-      const site = it.tipo === 'login' ? siteHost(it.site ?? '') : ''
+      const site = siteHost(it.site ?? '')
       const target = text(a.campo_da_pagina).trim()
       if (!target && (a.campo !== 'usuario' || it.tipo !== 'login'))
         throw new Error(
           'password and key only go in with campo_da_pagina (the label or selector of the password field); there is no blind typing',
         )
       if (!target) await freeMachine(ctx, { semEsperar: true })
-      if (it.tipo === 'login') {
-        if (!site)
-          throw new Error(`"${it.nome}" has no site in the vault; ask a person to add the login site`)
-        await checkItemSite(ctx, it.nome, site)
-      }
+      if (!site)
+        throw new Error(
+          it.tipo === 'login'
+            ? `"${it.nome}" has no site in the vault; ask a person to add the login site`
+            : `"${it.nome}" has no site in the vault, so it cannot go into a page; ask a person to add the site to this key in the vault, or use it in run_command with segredos: ["${it.nome}"]`,
+        )
+      await checkItemSite(ctx, it.nome, site)
       const value = a.campo === 'usuario' && it.tipo === 'login' ? it.usuario : await vaultValue(ctx, it.id)
       const which = a.campo === 'usuario' ? 'the user' : 'the password'
       if (target) {
@@ -113,14 +121,14 @@ export const vaultTools: Tool[] = [
           texto: value,
           enviar: Boolean(a.enviar),
           campo: type,
-          ...(site ? { site } : {}),
+          site,
         })
         const hide = valueMask([value], 3)
         const response = `Put ${which} of "${it.nome}" in the field "${target}"${a.enviar ? ' and submitted' : ''}.\n\n${hide(describePage(r.pagina, 2000))}`
         return type === 'senha' ? response : withPhoto(ctx, response)
       }
       const m = await freeMachine(ctx, { semEsperar: true })
-      await m.central.pede(m.id, {
+      await m.central.request(m.id, {
         tipo: 'teclado',
         agente: ctx.agente.id,
         ...conversation(ctx),
@@ -132,7 +140,7 @@ export const vaultTools: Tool[] = [
   {
     nome: 'banco_consultar',
     grupo: 'cofre',
-    nivel: 'escrever',
+    nivel: 'write',
     descricao:
       'Queries a Postgres database whose address (postgres://user:password@host:5432/database) is in the vault, without seeing the address. ' +
       'Read only: one statement at a time (SELECT, WITH, TABLE, VALUES, EXPLAIN or SHOW), in a READ ONLY transaction with a 15 s limit and up to 200 rows. ' +
@@ -146,7 +154,11 @@ export const vaultTools: Tool[] = [
       ['nome', 'sql'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Query ${text(a.nome)}: ${text(a.sql).replace(/\s+/g, ' ').slice(0, 120)}`,
+    titulo: (a, t) =>
+      t('titulo.cofre.consultar', {
+        nome: text(a.nome),
+        sql: text(a.sql).replace(/\s+/g, ' ').slice(0, 120),
+      }),
     deFora: (a) => `database ${text(a.nome)}`,
     async executa(ctx, a) {
       const checked = checkQuery(text(a.sql))
@@ -165,10 +177,10 @@ export const vaultTools: Tool[] = [
   {
     nome: 'cofre_pedir',
     grupo: 'cofre',
-    nivel: 'ler',
+    nivel: 'read',
     pedePessoa: true,
     descricao:
-      'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of rodar_comando.',
+      'Asks a person for a login or a key that is not in the vault yet (check first with cofre_listar). They type it on a card in the conversation, the value goes straight to the vault and you never see it. Then use it with cofre_digitar or in the segredos of run_command.',
     parametros: obj(
       {
         tipo: {
@@ -177,19 +189,20 @@ export const vaultTools: Tool[] = [
           description: 'login (user and password of a site) or key',
         },
         nome: str('for keys, in capitals like GITHUB_TOKEN; for logins, a name like "Stripe dashboard"'),
-        site: str('login: site address'),
+        site: str('site address: of the login, or of the page where the key is filled in'),
         motivo: str('why you need it, in one sentence, so the person can decide'),
       },
       ['tipo', 'nome', 'motivo'],
     ),
     risco: () => 'medium',
-    titulo: (a) => `Ask for ${a.tipo === 'login' ? 'the login' : 'the key'} "${text(a.nome)}"`,
+    titulo: (a, t) =>
+      t(a.tipo === 'login' ? 'titulo.cofre.pedirLogin' : 'titulo.cofre.pedirChave', { nome: text(a.nome) }),
     async executa(ctx, a) {
       const it = ctx.db.vaultItemByName(ctx.agente.workspaceId, text(a.nome))
       if (!it) throw new Error('the person did not save anything with that name')
       return it.tipo === 'login'
         ? `Saved in the vault: login "${it.nome}" (user ${it.usuario || 'no user'}). To sign in, click the field and use cofre_digitar.`
-        : `Saved in the vault: ${it.nome}. Use it in rodar_comando with segredos: ["${it.nome}"], or cofre_digitar.`
+        : `Saved in the vault: ${it.nome}. Use it in run_command with segredos: ["${it.nome}"], or cofre_digitar.`
     },
   },
 ]

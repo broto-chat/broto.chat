@@ -1,0 +1,133 @@
+.botao,
+.botao-icone,
+.conversa-topo-botao,
+.lat-botao-mini,
+.lat-busca,
+.lat-novo {
+  transition:
+    background-color var(--duracao-rapido) var(--curva-sai),
+    border-color var(--duracao-rapido) var(--curva-sai),
+    color var(--duracao-rapido) var(--curva-sai),
+    opacity var(--duracao-rapido) var(--curva-sai),
+    transform var(--duracao-rapido) var(--curva-sai);
+}
+.botao:active:not(:disabled, [aria-disabled="true"], .botao-decidido) {
+  transform: scale(0.98);
+}
+.lat-item,
+.lat-pagina,
+.lat-conta,
+.tm-cartao,
+.tarefa-cartao,
+.sugestao,
+.pagina-nav-item {
+  transition:
+    background-color var(--duracao-rapido) var(--curva-sai),
+    border-color var(--duracao-rapido) var(--curva-sai),
+    color var(--duracao-rapido) var(--curva-sai),
+    transform var(--duracao-normal) var(--curva-sai);
+}
+.segmentado button,
+.segmentos button {
+  transition:
+    background-color var(--duracao-normal) var(--curva-sai),
+    color var(--duracao-normal) var(--curva-sai);
+}
+.interruptor {
+  transition:
+    background-color var(--duracao-normal) var(--curva-sai),
+    border-color var(--duracao-normal) var(--curva-sai);
+}
+.interruptor span {
+  transition: left var(--duracao-normal) var(--curva-sai);
+}
+.progresso > *,
+.barra-uso-preenche {
+  transition: width var(--duracao-lento) var(--curva-sai);
+}
+.tarefa-cartao.arrastando {
+  transform: rotate(2deg);
+}
+
+.cartao-precisa {
+  animation: ouro-chega var(--duracao-entra) var(--curva-mola) both;
+}
+.precisa-ponto,
+.lat-item .lat-ponto.precisa {
+  animation: ponto-pulsa var(--duracao-espera) var(--curva-ida-e-volta) 1;
+}
+.precisa-fora .caixa-fora {
+  animation: sobe-e-aparece var(--duracao-entra) var(--curva-sai) both;
+}
+.cartao-aprovacao.recem-decidida {
+  animation: vira-recibo var(--duracao-lento) var(--curva-sai) both;
+}
+.lat-contador {
+  overflow: hidden;
+}
+.lat-contador > span {
+  animation: numero-rola var(--duracao-normal) var(--curva-sai) both;
+}
+.painel-direito {
+  animation: painel-desliza var(--duracao-entra) var(--curva-sai) both;
+}
+.fundo-modal > .busca {
+  animation: busca-abre var(--duracao-rapido) var(--curva-sai) both;
+}
+.fundo-modal:has(> .busca) {
+  backdrop-filter: blur(2px);
+}
+
+@keyframes ouro-chega {
+  from {
+    opacity: 0;
+    transform: scale(var(--escala-entra));
+  }
+}
+@keyframes ponto-pulsa {
+  50% {
+    transform: scale(1.6);
+  }
+}
+@keyframes sobe-e-aparece {
+  from {
+    opacity: 0;
+    transform: translateY(var(--desloca-entra));
+  }
+}
+@keyframes vira-recibo {
+  from {
+    opacity: 0;
+    background-color: color-mix(in srgb, var(--atencao) 12%, var(--superficie));
+    transform: scaleY(1.2);
+  }
+}
+@keyframes numero-rola {
+  from {
+    opacity: 0;
+    transform: translateY(80%);
+  }
+}
+@keyframes painel-desliza {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes busca-abre {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precisa-ponto,
+  .lat-item .lat-ponto.precisa {
+    animation: none;
+  }
+  .botao:active:not(:disabled),
+  .tarefa-cartao.arrastando {
+    transform: none;
+  }
+}

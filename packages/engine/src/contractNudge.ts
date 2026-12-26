@@ -42,7 +42,7 @@ export function contractNudge(db: Db, who: Who, repository: string, now = Date.n
   })
   return (
     `\n${repository} has no project contract (broto.json). Keep this task as it is, and when its PR is out, open a separate one that creates the contract: ` +
-    'preparar_copia on a new branch (like chore/broto-contract), propose_contract there, verificar_projeto, and a PR with only broto.json and the ratchet, never mixed into a task PR. ' +
+    'prepare_copy on a new branch (like chore/broto-contract), propose_contract there, check_project, and a PR with only broto.json and the ratchet, never mixed into a task PR. ' +
     'The person reviews it; closing it is a no, and broto does not bring it up again.'
   )
 }

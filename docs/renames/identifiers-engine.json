@@ -1,0 +1,12 @@
+{
+  "total": 49,
+  "porTipo": {
+    "parameter": 24,
+    "variable": 24,
+    "method": 1
+  },
+  "simbolosDeModulo": {
+    "packages/engine/src/apps.ts#corrigeOldAddresses": "fixOldAddresses",
+    "packages/engine/src/evaluation/cega/cegaEvaluation.ts#adherencePct": "adherencePercent"
+  }
+}

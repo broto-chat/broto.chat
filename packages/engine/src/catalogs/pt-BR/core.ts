@@ -1,6 +1,8 @@
 import type { en } from '../en/core'
+import { toolTitlesPtBR } from './tools'
 
 export const ptBR: Record<keyof typeof en, string> = {
+  ...toolTitlesPtBR,
   'resumo.sim': 'Sim',
   'resumo.nao': 'Não',
   'resumo.comando': 'Comando: {comando}',
@@ -122,7 +124,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'demo.funcaoGeral': 'Ajuda geral',
   'demo.instrucoesAgente': 'Você é {nome} e cuida de {funcao}.',
   'demo.padrao':
-    'Sou um agente de demonstração: não tenho IA ligada, mas sei escrever arquivos, rodar comandos (com o seu ok), criar tarefas e marcar retornos. Troque o provedor no meu perfil para conversar de verdade.',
+    'Sou um agente de demonstração: não tenho IA ligada, mas sei escrever arquivos, rodar comandos (com o seu ok), criar tarefas e marcar retornos. Ligue um provedor de IA em Ajustes › IA e uso para conversar de verdade.',
   'openai.retiredModel': 'A OpenAI desligou o modelo {model}. Escolha {replacement} no cérebro deste agente.',
   'openai.withoutResponse':
     'O modelo local não respondeu em {base}. Confira se o Ollama ou o LM Studio está aberto.',
@@ -134,7 +136,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'gestao.desfezResumo': 'Desfez: {resumo}',
   'housekeeping.role': 'Zeladoria',
   'housekeeping.instructions':
-    'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com perguntar, e aplique a resposta com decidir_zeladoria. Não decida pela pessoa e não faça outro trabalho.',
+    'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com ask, e aplique a resposta com decidir_zeladoria. Não decida pela pessoa e não faça outro trabalho.',
   'housekeeping.time.hours.one': '{n} hora',
   'housekeeping.time.hours.other': '{n} horas',
   'housekeeping.time.days.one': '{n} dia',
@@ -205,4 +207,6 @@ export const ptBR: Record<keyof typeof en, string> = {
   'menu.agentAccess': 'Equipe › {nome} › Acesso',
   'menu.readAndWrite': 'Ler e escrever',
   'menu.inboxProblems': 'Caixa › Problemas',
+  'mudanca.doWorkspace': '{campos} do workspace',
+  'mudanca.de': '{campos} de {nome}',
 }

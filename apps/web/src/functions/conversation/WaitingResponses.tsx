@@ -1,7 +1,7 @@
 import type { Agent, Run } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { paused, rollbackWhen } from '../../common/paused'
 import { Broto } from '../../primitives/Broto'
@@ -19,9 +19,9 @@ interface Line {
 
 export function WaitingResponses({ ativas }: { ativas: Run[] }) {
   const { t, plural } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const timezone = useEstado((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
+  const timezone = useAppState((e) => e.painel?.workspace.ajustes.fuso) ?? 'America/Sao_Paulo'
   const [open, setOpen] = useState(false)
   if (!ativas.length) return null
   const now = Date.now()
@@ -50,7 +50,7 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
       {t('chat.working.stop')}
     </button>
   )
-  const rosto = (l: Line, size: number) =>
+  const face = (l: Line, size: number) =>
     l.agente && (
       <Broto
         key={l.run.id}
@@ -66,7 +66,7 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
     return (
       <section className="vivo-lista" aria-live="polite">
         <div className={`vivo-linha ${single.espera ? 'espera' : ''}`}>
-          {rosto(single, 28)}
+          {face(single, 28)}
           <div className="vivo-textos">
             <strong>
               {title(single)}
@@ -95,7 +95,7 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
     <section className={`vivo-grupo ${waiting ? 'espera' : ''}`} aria-live="polite">
       <button type="button" className="vivo-resumo" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <span className="vivo-rostos" aria-hidden="true">
-          {lines.slice(0, FACES).map((l) => rosto(l, 22))}
+          {lines.slice(0, FACES).map((l) => face(l, 22))}
         </span>
         <strong>
           {counts.join(' · ')}
@@ -108,7 +108,7 @@ export function WaitingResponses({ ativas }: { ativas: Run[] }) {
         <ul className="vivo-detalhes">
           {lines.map((l) => (
             <li key={l.run.id} className={l.espera ? 'espera' : ''}>
-              {rosto(l, 20)}
+              {face(l, 20)}
               <strong>{l.agente?.nome}</strong>
               <span title={l.detalhe}>{l.espera || l.pausa ? `${title(l)} · ${l.detalhe}` : l.detalhe}</span>
               {!l.espera && target(l)}

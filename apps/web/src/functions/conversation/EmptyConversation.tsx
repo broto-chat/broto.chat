@@ -25,7 +25,7 @@ export function EmptyConversation({
         expressao={digitando ? 'attentif' : agente.expressao}
         olhar={digitando ? 'baixo' : undefined}
         agenteId={agente.id}
-        tamanho={88}
+        tamanho={96}
         seguir={!digitando}
         interativo
         reacao="piscadinha"

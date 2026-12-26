@@ -72,14 +72,14 @@ export function rejectCloudAddress(v: string, rule: AddressRule): string | null 
   }
   if (u.protocol !== 'https:' || u.username || u.password) return msg
   const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '')
-  const interno =
+  const internal =
     'The address points to this machine or to the internal network. A local model is added as a local account.'
-  if (h === 'localhost' || h.endsWith('.localhost')) return interno
+  if (h === 'localhost' || h.endsWith('.localhost')) return internal
   const c = kind(h)
-  if (c === 'loopback' || c === 'linklocal') return interno
-  if (c === 'privado') return rule.redePrivada ? null : interno
+  if (c === 'loopback' || c === 'linklocal') return internal
+  if (c === 'privado') return rule.redePrivada ? null : internal
   const ipLiteralReservado = isIP(h) !== 0 && enderecoPrivado(h)
-  if (ipLiteralReservado) return interno
+  if (ipLiteralReservado) return internal
   return null
 }
 

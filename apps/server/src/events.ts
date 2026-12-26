@@ -31,7 +31,7 @@ export class Central {
     if (i) h.itens.splice(0, i)
   }
 
-  ouve(workspaceId: Id, f: Ouvinte) {
+  listen(workspaceId: Id, f: Ouvinte) {
     let s = this.ouvintes.get(workspaceId)
     if (!s) {
       s = new Set()

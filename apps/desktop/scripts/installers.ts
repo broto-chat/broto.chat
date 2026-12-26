@@ -246,5 +246,5 @@ if (import.meta.main) {
     const i = process.argv.indexOf('--identidade')
     await mac((i > 0 && process.argv[i + 1]) || '-')
   } else if (which === 'linux') await linux()
-  else throw new Error('usage: bun run scripts/instaladores.ts windows|mac|linux')
+  else throw new Error('usage: bun run scripts/installers.ts windows|mac|linux')
 }

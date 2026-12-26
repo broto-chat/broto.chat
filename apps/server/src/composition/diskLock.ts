@@ -25,10 +25,10 @@ export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogio
     motor.processos.end()
     for (const w of db.allWorkspaces())
       for (const m of db.machines(w.id)) {
-        if (m.tipo !== 'server' || !maquinas.ligada(m.id)) continue
+        if (m.tipo !== 'server' || !maquinas.enabled(m.id)) continue
         for (const a of db.agents(w.id)) {
           const r = await maquinas
-            .pede<{ processos?: { id: string; estado: string }[] }>(
+            .request<{ processos?: { id: string; estado: string }[] }>(
               m.id,
               { tipo: 'processo', agente: a.id, acao: 'listar' },
               10_000,
@@ -37,7 +37,7 @@ export function createDiskLock({ db, cfg, central, log, motor, maquinas, relogio
           for (const p of r?.processos ?? [])
             if (p.estado === 'rodando')
               await maquinas
-                .pede(m.id, { tipo: 'processo', agente: a.id, acao: 'parar', id: p.id }, 10_000)
+                .request(m.id, { tipo: 'processo', agente: a.id, acao: 'parar', id: p.id }, 10_000)
                 .catch(() => null)
         }
       }

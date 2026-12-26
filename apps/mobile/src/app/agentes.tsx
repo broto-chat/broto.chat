@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/agentes/Agentes'
+export { default } from '@/functions/agents/Agents'

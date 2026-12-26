@@ -3,21 +3,23 @@ import { type Agent, type AutonomyPolicy, type Department, modeName, policySumma
 import { type DragEvent, useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { TeamByModel, useCanBuildTeam } from '../../common/TeamByModel'
 import { changeInBatch, manage, mergeNames } from '../../common/team'
-import { useLoad } from '../../hooks/load'
+import { useFetched } from '../../hooks/fetched'
 import { ChooseMode, Effect, Rules, Temporary } from '../../primitives/Autonomy'
 import { Broto } from '../../primitives/Broto'
 import { Button } from '../../primitives/base'
 import { Choice } from '../../primitives/Choice'
 import { ChooseColor } from '../../primitives/ChooseColor'
 import { Icon } from '../../primitives/Icon'
+import { Loaded, type Loading } from '../../primitives/Loaded'
 import { Menu } from '../../primitives/Menu'
 import { Confirm, Modal } from '../../primitives/Modal'
 import { noticesNotify, notifyError } from '../../primitives/Notices'
 import { AvatarPerson, DepartmentMark, miniAgentOptions, peopleOptions } from '../../primitives/People'
+import { Failure } from '../../primitives/States'
 import { useAgentChannels } from './List'
 import { NewDepartment } from './PeopleList'
 
@@ -25,22 +27,13 @@ const TYPE = 'application/x-broto-setor'
 
 export function Departments() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const map = useAgentChannels()
-  const [routines, setRoutines] = useState<RoutineDetail[]>([])
   const [fresh, setNew] = useState(false)
   const [model, setModel] = useState(false)
   const canBuild = useCanBuildTeam()
-  useLoad(
-    () =>
-      api
-        .rotinas(ws)
-        .then(setRoutines)
-        .catch(() => {}),
-    [ws],
-    { aviso: (a) => a.tipo === 'rotina' },
-  )
+  const routines = useFetched(() => api.rotinas(ws), [ws], { aviso: (a) => a.tipo === 'rotina' })
   if (!panel) return null
   const organize = panel.permissoes.includes('equipe.organizar')
   const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
@@ -75,19 +68,22 @@ export function Departments() {
           {canBuild && <Button onClick={() => setModel(true)}>{t('team.template.use')}</Button>}
         </div>
       ) : (
-        <div className="grade-setores">
-          {panel.setores.map((s, i) => (
-            <DepartmentCard
-              key={s.id}
-              setor={s}
-              primeiro={i === 0}
-              ultimo={i === panel.setores.length - 1}
-              canais={map?.canais ?? []}
-              rotinas={routines}
-            />
-          ))}
-          <WithoutDepartment agentes={without} />
-        </div>
+        <>
+          {routines.failed && <Failure nivel="h2" aoTentar={routines.retry} />}
+          <div className="grade-setores">
+            {panel.setores.map((s, i) => (
+              <DepartmentCard
+                key={s.id}
+                setor={s}
+                primeiro={i === 0}
+                ultimo={i === panel.setores.length - 1}
+                canais={map?.canais ?? []}
+                rotinas={routines}
+              />
+            ))}
+            <WithoutDepartment agentes={without} />
+          </div>
+        </>
       )}
       {fresh && <NewDepartment fecha={() => setNew(false)} />}
       {model && <TeamByModel fecha={() => setModel(false)} />}
@@ -97,8 +93,8 @@ export function Departments() {
 
 function useDropAgent(departmentId: string | null) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const [about, setAbout] = useState(false)
   return {
     sobre: about,
@@ -128,7 +124,7 @@ function useDropAgent(departmentId: string | null) {
 
 function ChipAgent({ agente: a }: { agente: Agent }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const alive = a.estado === 'working' || a.estado === 'thinking'
   return (
     <button
@@ -159,12 +155,12 @@ function DepartmentCard({
   primeiro: boolean
   ultimo: boolean
   canais: { id: string; nome: string; agentes: string[] }[]
-  rotinas: RoutineDetail[]
+  rotinas: Loading<RoutineDetail[]>
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const drop = useDropAgent(s.id)
   const [edit, setEdit] = useState(false)
   const [remove, setDelete] = useState(false)
@@ -181,7 +177,7 @@ function DepartmentCard({
       m.id === s.responsavelId || m.id === s.substitutoId || agents.some((a) => a.responsavelId === m.id),
   )
   const ofDepartment = canais.filter((c) => c.agentes.some((id) => ids.has(id)))
-  const your = rotinas.filter((r) => ids.has(r.agenteId) && r.ativa)
+  const your = (rotinas.data ?? []).filter((r) => ids.has(r.agenteId) && r.ativa)
   const withoutSupervisor = s.supervisorId
     ? agents.filter((a) => a.id !== s.supervisorId && a.respondeA !== s.supervisorId)
     : []
@@ -400,30 +396,38 @@ function DepartmentCard({
         <div className="campo-largo">
           <dt>{t('team.dept.routines')}</dt>
           <dd>
-            {your.length ? (
-              <ul className="rotinas-setor">
-                {(allRoutines ? your : your.slice(0, 3)).map((r) => (
-                  <li key={r.id}>
-                    <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
-                    <span className="discreto">· {r.descricao}</span>
-                  </li>
-                ))}
-                {your.length > 3 && (
-                  <li>
-                    <button
-                      type="button"
-                      className="link-botao pequeno"
-                      onClick={() => setAllRoutines((v) => !v)}
-                    >
-                      {allRoutines
-                        ? t('team.dept.showLess')
-                        : plural('team.dept.moreRoutines', your.length - 3)}
-                    </button>
-                  </li>
-                )}
-              </ul>
+            {rotinas.failed ? (
+              <span className="discreto">{t('ui.states.failedTitle')}</span>
             ) : (
-              <span className="discreto">{t('team.dept.noRoutines')}</span>
+              <Loaded work={rotinas}>
+                {() =>
+                  your.length ? (
+                    <ul className="rotinas-setor">
+                      {(allRoutines ? your : your.slice(0, 3)).map((r) => (
+                        <li key={r.id}>
+                          <Icon nome="relogio" tamanho={12} /> {r.nome}{' '}
+                          <span className="discreto">· {r.descricao}</span>
+                        </li>
+                      ))}
+                      {your.length > 3 && (
+                        <li>
+                          <button
+                            type="button"
+                            className="link-botao pequeno"
+                            onClick={() => setAllRoutines((v) => !v)}
+                          >
+                            {allRoutines
+                              ? t('team.dept.showLess')
+                              : plural('team.dept.moreRoutines', your.length - 3)}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  ) : (
+                    <span className="discreto">{t('team.dept.noRoutines')}</span>
+                  )
+                }
+              </Loaded>
             )}
           </dd>
         </div>
@@ -521,7 +525,7 @@ function WithoutDepartment({ agentes }: { agentes: Agent[] }) {
 
 function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   const [nome, setName] = useState(s.nome)
   const [color, setColor] = useState(s.cor)
   const [error, setError] = useState('')
@@ -572,8 +576,8 @@ function EditDepartment({ setor: s, fecha }: { setor: Department; fecha: () => v
 
 function DepartmentAutonomy({ setor: s, fecha }: { setor: Department; fecha: () => void }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
   const [pol, setPol] = useState<AutonomyPolicy>(s.autonomia)
   const [saving, setSaving] = useState(false)
   if (!panel) return null

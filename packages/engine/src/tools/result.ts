@@ -38,9 +38,9 @@ export const RESULT_ORDER = 6
 
 export const resultTools: Tool[] = [
   {
-    nome: 'registrar_progresso',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'log_progress',
+    grupo: 'tasks',
+    nivel: 'write',
     categoria: 'tarefas',
     descricao:
       'Writes in the task diary what was done and what comes next. Do it before ending a session: the next one starts by reading this, without the rest of the conversation.',
@@ -52,7 +52,7 @@ export const resultTools: Tool[] = [
       ['texto'],
     ),
     risco: () => 'low',
-    titulo: () => 'Record progress',
+    titulo: (_, t) => t('titulo.andamento.registrar'),
     async executa(ctx, a) {
       const t = taskOf(ctx, a)
       const line = text(a.texto).trim().slice(0, 1500)
@@ -63,9 +63,9 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'agendar_retorno',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'schedule_return',
+    grupo: 'tasks',
+    nivel: 'write',
     descricao:
       'Schedules a return: you go back to work on this subject in a few minutes, in this same conversation.',
     parametros: obj(
@@ -76,7 +76,7 @@ export const resultTools: Tool[] = [
       ['em_minutos', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Schedule a return in ${Number(a.em_minutos) || 60} min`,
+    titulo: (a, t) => t('titulo.retorno.marcar', { minutos: Number(a.em_minutos) || 60 }),
     async executa(ctx, a) {
       const minutes = Math.max(1, Math.min(60 * 24 * 30, Number(a.em_minutos) || 60))
       const when = Date.now() + minutes * 60_000
@@ -97,15 +97,15 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'voltar_quando',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'return_when',
+    grupo: 'tasks',
+    nivel: 'write',
     descricao:
       'Schedules you to return to this conversation when something happens, without checking in a loop. ' +
       '"page": checks a page from time to time and returns when a text appears, disappears or when it ' +
       'changes (a deploy going live, a status, a price). "link": creates a unique address that, when someone or a ' +
       'system calls it (CI, payment or form webhook), wakes you here with what arrived. To return ' +
-      'at a given time, use agendar_retorno; for the end of a process of yours, processo_iniciar already notifies you.',
+      'at a given time, use schedule_return; for the end of a process of yours, process_start already notifies you.',
     parametros: obj(
       {
         tipo: { type: 'string', enum: ['page', 'link'], description: 'what to watch' },
@@ -121,7 +121,7 @@ export const resultTools: Tool[] = [
           type: 'number',
           description: 'pagina: how often to check; minimum 5, default 15',
         },
-        repetir: {
+        repeat: {
           type: 'boolean',
           description: 'link: wake on every call until the deadline, not only the first',
         },
@@ -130,21 +130,25 @@ export const resultTools: Tool[] = [
       ['tipo', 'motivo'],
     ),
     risco: () => 'low',
-    titulo: (a) =>
+    titulo: (a, t) =>
       englishVocabulary('watchType', text(a.tipo)) === 'link'
-        ? 'Create a return link'
-        : `Return ${describeCondition({ condicao: (englishVocabulary('watchCondition', text(a.condicao)) || 'change') as PageCondition, texto: text(a.texto) })} on ${text(
-            a.url,
-          )
-            .replace(/^https?:\/\//, '')
-            .slice(0, 50)}`,
+        ? t('titulo.retorno.link')
+        : t(
+            `titulo.retorno.${(englishVocabulary('watchCondition', text(a.condicao)) || 'change') as PageCondition}`,
+            {
+              texto: text(a.texto),
+              url: text(a.url)
+                .replace(/^https?:\/\//, '')
+                .slice(0, 50),
+            },
+          ),
     async executa(ctx, a) {
       const reason = text(a.motivo).trim().slice(0, 500)
       if (!reason) throw new Error('say what to do when it happens')
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
       const active = ctx.db.agentWatchers(ctx.agente.id, true).filter((v) => v.tipo !== 'process')
       if (active.length >= MAX_WATCHERS)
-        throw new Error(`you already have ${MAX_WATCHERS} active watches; cancel one with cancelar_vigia`)
+        throw new Error(`you already have ${MAX_WATCHERS} active watches; cancel one with cancel_watcher`)
       const hours = Math.max(1, Math.min(720, Number(a.prazo_horas) || 72))
       const base = {
         workspaceId: ctx.agente.workspaceId,
@@ -162,12 +166,12 @@ export const resultTools: Tool[] = [
         ctx.db.createWatcher({
           ...base,
           tipo: 'hook',
-          alvo: { repetir: a.repetir === true, chamadas: 0 },
+          alvo: { repeat: (a.repeat ?? a.repetir) === true, chamadas: 0 },
           proximaEm: base.expiraEm,
           tokenHash: g.hash,
         })
         return (
-          `Return link (valid until ${deadline}${a.repetir === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
+          `Return link (valid until ${deadline}${(a.repeat ?? a.repetir) === true ? ', wakes on every call' : ', wakes on the first call'}):\n` +
           `${ctx.urlPublica.replace(/\/$/, '')}/api/hook/${g.token}\n` +
           'Accepts GET or POST; the body (up to 16 KB) reaches you. Give the link to whoever will call it; it will not be shown again.'
         )
@@ -201,13 +205,13 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_vigias',
-    grupo: 'tarefas',
-    nivel: 'ler',
+    nome: 'view_watchers',
+    grupo: 'tasks',
+    nivel: 'read',
     descricao: 'Lists your active watches (pages, return links and processes), with the id and deadline.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View watches',
+    titulo: (_, t) => t('titulo.vigia.ver'),
     async executa(ctx) {
       const list = ctx.db.agentWatchers(ctx.agente.id, true)
       if (!list.length) return 'You have no active watches.'
@@ -226,13 +230,14 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'cancelar_vigia',
-    grupo: 'tarefas',
-    nivel: 'escrever',
-    descricao: 'Cancels one of your watches by id (from ver_vigias). A cancelled return link stops working.',
+    nome: 'cancel_watcher',
+    grupo: 'tasks',
+    nivel: 'write',
+    descricao:
+      'Cancels one of your watches by id (from view_watchers). A cancelled return link stops working.',
     parametros: obj({ id: str('the watch id') }, ['id']),
     risco: () => 'low',
-    titulo: (a) => `Cancel the watch ${text(a.id)}`,
+    titulo: (a, t) => t('titulo.vigia.cancelar', { id: text(a.id) }),
     async executa(ctx, a) {
       const v = ctx.db.watcher(text(a.id).trim())
       if (!v || v.agenteId !== ctx.agente.id) throw new Error('that watch does not exist')
@@ -242,9 +247,9 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'trabalhar_em_segundo_plano',
-    grupo: 'tarefas',
-    nivel: 'escrever',
+    nome: 'work_in_background',
+    grupo: 'tasks',
+    nivel: 'write',
     descricao:
       'Hands a long job to yourself, in the background: investigating logs, building or fixing a project, ' +
       'reviewing a lot of things, anything beyond a few steps. The conversation stays free (you answer ' +
@@ -260,7 +265,7 @@ export const resultTools: Tool[] = [
       ['titulo', 'pedido'],
     ),
     risco: () => 'low',
-    titulo: (a) => `Work in the background: ${text(a.titulo).slice(0, 60)}`,
+    titulo: (a, t) => t('titulo.trabalho.segundoPlano', { titulo: text(a.titulo).slice(0, 60) }),
     async executa(ctx, a) {
       if (ctx.execucao.segundoPlano) throw new Error('you are already in a background job: do it right here')
       if (!ctx.execucao.conversaId) throw new Error('this work is not in a conversation to return to')
@@ -272,7 +277,7 @@ export const resultTools: Tool[] = [
         .filter((x) => ['queued', 'running', 'waiting'].includes(x.estado))
       if (active.length >= MAX_JOBS)
         throw new Error(
-          `you already have ${active.length} background jobs running; wait for one to finish or stop one with parar_trabalho`,
+          `you already have ${active.length} background jobs running; wait for one to finish or stop one with stop_job`,
         )
       const x = ctx.db.createRun({
         workspaceId: ctx.agente.workspaceId,
@@ -302,13 +307,13 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_trabalhos',
-    grupo: 'tarefas',
-    nivel: 'ler',
+    nome: 'view_jobs',
+    grupo: 'tasks',
+    nivel: 'read',
     descricao: 'Lists your most recent background jobs, with the id and state.',
     parametros: obj({}),
     risco: () => 'low',
-    titulo: () => 'View background jobs',
+    titulo: (_, t) => t('titulo.trabalho.ver'),
     async executa(ctx) {
       const list = ctx.db.agentJobs(ctx.agente.id, 10)
       if (!list.length) return 'You have no background jobs.'
@@ -321,13 +326,13 @@ export const resultTools: Tool[] = [
     },
   },
   {
-    nome: 'parar_trabalho',
-    grupo: 'tarefas',
-    nivel: 'escrever',
-    descricao: 'Stops one of your background jobs by id (from ver_trabalhos).',
+    nome: 'stop_job',
+    grupo: 'tasks',
+    nivel: 'write',
+    descricao: 'Stops one of your background jobs by id (from view_jobs).',
     parametros: obj({ id: str('the job id') }, ['id']),
     risco: () => 'low',
-    titulo: (a) => `Stop the job ${text(a.id)}`,
+    titulo: (a, t) => t('titulo.trabalho.parar', { id: text(a.id) }),
     async executa(ctx, a) {
       const x = ctx.db.getRun(text(a.id).trim())
       if (!x || x.agenteId !== ctx.agente.id || !x.segundoPlano) throw new Error('that job does not exist')

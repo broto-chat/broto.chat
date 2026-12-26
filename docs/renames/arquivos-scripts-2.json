@@ -1,0 +1,9 @@
+{
+  "arquivos": {
+    "scripts/fronteiras.test.ts": "scripts/boundaries.test.ts",
+    "scripts/fronteiras.ts": "scripts/boundaries.ts",
+    "scripts/licencas.test.ts": "scripts/licenses.test.ts",
+    "scripts/licencas.ts": "scripts/licenses.ts"
+  },
+  "pastas": {}
+}

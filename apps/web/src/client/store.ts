@@ -1,5 +1,5 @@
 import type { Approval, Notice, Permission, Preferences, Run, ScreenState } from '@broto/types'
-import { translate } from '@broto/types'
+import { noticeKey, translate } from '@broto/types'
 import { useSyncExternalStore } from 'react'
 import { type Account, api, type Inbox, type Panel } from './api'
 import { drafts } from './deviceDraft'
@@ -37,7 +37,7 @@ export function change(f: (e: State) => Partial<State>) {
   for (const o of listeners) o()
 }
 
-export function useEstado<T>(sel: (e: State) => T): T {
+export function useAppState<T>(sel: (e: State) => T): T {
   return useSyncExternalStore(
     (f) => {
       listeners.add(f)
@@ -151,7 +151,9 @@ function browserNotice(a: Notice) {
   }
   if (!title) return
   try {
-    const n = new Notification(title, { body: body, tag: title })
+    const key = noticeKey(a)
+    const options = { body: body, tag: key ?? title, renotify: key !== undefined }
+    const n = new Notification(title, options)
     n.onclick = () => {
       window.focus()
       n.close()
@@ -345,5 +347,5 @@ export function closeWorkspace() {
 export const pendingOf = (approvals: Approval[], conversationId: string) =>
   approvals.filter((a) => a.conversaId === conversationId)
 
-export const useCan = (p: Permission) => useEstado((e) => e.painel?.permissoes.includes(p) ?? false)
+export const useCan = (p: Permission) => useAppState((e) => e.painel?.permissoes.includes(p) ?? false)
 export const can = (p: Permission) => state.painel?.permissoes.includes(p) ?? false

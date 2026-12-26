@@ -53,7 +53,7 @@ test('push shows title, body and icon', async () => {
   })
   expect(mostradas[0]?.titulo).toBe('Approval')
   expect(mostradas[0]?.o.body).toBe('Davi asks for your ok')
-  expect(mostradas[0]?.o.icon).toBe('/icones/icone-192.png')
+  expect(mostradas[0]?.o.icon).toBe('/icons/icon-192.png')
   expect((mostradas[0]?.o.data as { url: string } | undefined)?.url).toBe('/caixa')
 })
 
@@ -80,4 +80,23 @@ test('path that becomes //other-domain opens the root', async () => {
     await click(ouvintes, url)
     expect(aberturas).toEqual(['/'])
   }
+})
+
+test('each ok request keeps its own notice and a new mention rings again', async () => {
+  const { ouvintes, mostradas } = load()
+  await push(ouvintes, { etiqueta: 'aprovacoes', key: 'aprovacoes:a1' })
+  await push(ouvintes, { etiqueta: 'aprovacoes', key: 'aprovacoes:a2' })
+  await push(ouvintes, { etiqueta: 'mencoes', key: 'mencoes:c1' })
+  expect(mostradas.map((m) => m.o.tag)).toEqual(['aprovacoes:a1', 'aprovacoes:a2', 'mencoes:c1'])
+  expect(mostradas.map((m) => m.o.renotify)).toEqual([true, true, true])
+})
+
+test('a notice without its own key still replaces by kind, in silence', async () => {
+  const { ouvintes, mostradas } = load()
+  await push(ouvintes, { etiqueta: 'falhas' })
+  await push(ouvintes, {})
+  expect(mostradas.map((m) => [m.o.tag, m.o.renotify])).toEqual([
+    ['falhas', false],
+    [undefined, false],
+  ])
 })

@@ -3,25 +3,25 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { $ } from 'bun'
 
-const raiz = resolve(import.meta.dir, '..')
-const saida = resolve(process.argv[2] ?? join(raiz, 'build', 'release'))
+const root = resolve(import.meta.dir, '..')
+const output = resolve(process.argv[2] ?? join(root, 'build', 'release'))
 const exe = process.platform === 'win32' ? '.exe' : ''
-const binario = join(saida, `broto-servidor${exe}`)
-const web = join(raiz, 'apps', 'web', 'dist')
+const binary = join(output, `broto-servidor${exe}`)
+const web = join(root, 'apps', 'web', 'dist')
 
-const passo = (t: string) => console.log(`\n==> ${t}`)
+const step = (t: string) => console.log(`\n==> ${t}`)
 
-passo('interface')
-await $`bun run --filter '@broto/web' build`.cwd(raiz)
+step('interface')
+await $`bun run --filter '@broto/web' build`.cwd(root)
 
-passo('server')
-rmSync(saida, { recursive: true, force: true })
-mkdirSync(saida, { recursive: true })
-await $`bun build --compile --minify ${join(raiz, 'apps', 'server', 'src', 'main.ts')} --outfile ${binario}`.cwd(
-  raiz,
+step('server')
+rmSync(output, { recursive: true, force: true })
+mkdirSync(output, { recursive: true })
+await $`bun build --compile --minify ${join(root, 'apps', 'server', 'src', 'main.ts')} --outfile ${binary}`.cwd(
+  root,
 )
 
-passo('smoke test (health, MCP bridge and the Seiva name)')
-await $`bun ${join(raiz, 'scripts', 'smoke-release.ts')} ${binario} ${web}`.cwd(raiz)
+step('smoke test (health, MCP bridge and the Seiva name)')
+await $`bun ${join(root, 'scripts', 'smoke-release.ts')} ${binary} ${web}`.cwd(root)
 
-console.log(`\nbinary built and checked: ${binario}\n(nothing was published)`)
+console.log(`\nbinary built and checked: ${binary}\n(nothing was published)`)

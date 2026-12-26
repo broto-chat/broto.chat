@@ -17,7 +17,7 @@ import { clamp, curves, R, TAU } from './base'
 import type { PoseBody } from './shape'
 import { star, exclamation, drop, ze, type Mark } from './marks'
 import type { EyeShape } from './eyes'
-import { CLOSED } from './vida'
+import { CLOSED } from './life'
 
 export type ReactionGroup = 'olhar' | 'corpo' | 'ponteiro' | 'plataforma' | 'emocao'
 

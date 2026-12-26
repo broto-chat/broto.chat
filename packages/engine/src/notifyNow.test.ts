@@ -19,7 +19,7 @@ describe('nowLine', () => {
   })
 })
 
-const tool = TOOLS.find((f) => f.nome === 'avisar_agora')
+const tool = TOOLS.find((f) => f.nome === 'notify_now')
 
 function context(getRun: Record<string, unknown>) {
   const created: unknown[] = []
@@ -46,7 +46,7 @@ function context(getRun: Record<string, unknown>) {
   return { ctx, criadas: created, avisos: notices }
 }
 
-describe('avisar_agora', () => {
+describe('notify_now', () => {
   test('posts the line in the conversation, once per run', async () => {
     if (!tool) throw new Error('sem a ferramenta')
     const { ctx, criadas, avisos } = context({ id: 'e1', threadId: 't9' })

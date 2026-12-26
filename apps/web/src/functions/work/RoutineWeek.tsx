@@ -1,7 +1,7 @@
 import { next } from '@broto/types/cron'
 import { useState } from 'react'
 import type { RoutineDetail } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { currentLanguage, useT } from '../../common/i18n'
 import { Broto } from '../../primitives/Broto'
 import { baseHour, when } from '../../primitives/base'
@@ -25,7 +25,7 @@ export function RoutineWeek({
   verLista: () => void
 }) {
   const { t } = useT()
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [detour, setDetour] = useState(0)
   const now = Date.now()
   const today = new Date().setHours(0, 0, 0, 0)

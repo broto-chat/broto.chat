@@ -22,6 +22,10 @@ export const appFunction: AppFunction = {
       tela: (p, shell) => <Team vista={p.vista ?? 'agentes'} novoAgente={shell.novoAgente} />,
     },
     {
+      padrao: '/equipe/organograma/:pessoa',
+      tela: (p, shell) => <Team vista="organograma" pessoa={p.pessoa} novoAgente={shell.novoAgente} />,
+    },
+    {
       padrao: '/equipe/:vista',
       tela: (p, shell) => <Team vista={p.vista ?? 'agentes'} novoAgente={shell.novoAgente} />,
     },

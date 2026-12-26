@@ -78,8 +78,8 @@ function sendSmtp(s: Server, e: Email): Promise<void> {
       return response
     }
     ;(async () => {
-      const saudacao = await wait()
-      if (!saudacao.startsWith('220')) throw new Error(`SMTP: ${saudacao.trim()}`)
+      const greeting = await wait()
+      if (!greeting.startsWith('220')) throw new Error(`SMTP: ${greeting.trim()}`)
       await send('EHLO broto.chat', 250)
       if (s.usuario) {
         await send('AUTH LOGIN', 334)

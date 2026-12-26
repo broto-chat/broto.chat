@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useSendToApp, useWindowActions } from '../../hooks/bridge'
 import { useNotices } from '../../hooks/notices'
 import { useAfter } from '../../hooks/teamPackage'
 import { usageMicrophoneOpenMicrophone, useOpenMicrophone } from '../../primitives/microphoneInUse'
-import { noticesNotify } from '../../primitives/Notices'
 import {
   finishMeeting,
   type MeetingRecording,
+  notifyRecordFailure,
   nowTitle,
   startMeeting,
   useMeetingRecording,
@@ -30,7 +30,7 @@ declare global {
 }
 
 export function useAppMeeting() {
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const g = useMeetingRecording()
   const mic = useOpenMicrophone()
   const [writing, setWriting] = useState<{ id: string; titulo: string; decorrido: number } | null>(null)
@@ -86,7 +86,7 @@ export function useAppMeeting() {
               const r = await startMeeting(ws, o?.titulo || nowTitle(), o?.eventoId)
               go(`/w/${ws}/reunioes/${r.id}`)
             } catch (e) {
-              noticesNotify((e as Error).message, { erro: true })
+              notifyRecordFailure(e)
             }
           },
           terminar: () => finishMeeting(),

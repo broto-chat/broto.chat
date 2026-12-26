@@ -13,10 +13,10 @@ import {
 } from './autonomy'
 
 const action = (d: Partial<Action> = {}): Action => ({
-  ferramenta: 'rodar_comando',
+  ferramenta: 'run_command',
   categoria: 'comandos',
   risco: 'medium',
-  nivel: 'escrever',
+  nivel: 'write',
   ...d,
 })
 const layers = (d: Partial<AutonomyLayers> = {}): AutonomyLayers => ({
@@ -32,16 +32,16 @@ test('category: name weighs more than the group', () => {
   expect(categoryOf({ nome: 'notion_delete_page', doApp: true })).toBe('apagar')
   expect(categoryOf({ nome: 'notion_create_page', doApp: true })).toBe('apps')
   expect(categoryOf({ nome: 'cofre_digitar', grupo: 'cofre' })).toBe('segredos')
-  expect(categoryOf({ nome: 'rodar_comando', grupo: 'comandos' })).toBe('comandos')
+  expect(categoryOf({ nome: 'run_command', grupo: 'commands' })).toBe('comandos')
 })
 
 test('modes: from supervised to autonomous', () => {
-  const read = action({ nivel: 'ler', risco: 'low', categoria: 'arquivos', ferramenta: 'ler_arquivo' })
-  const write = action({ risco: 'low', categoria: 'arquivos', ferramenta: 'escrever_arquivo' })
+  const read = action({ nivel: 'read', risco: 'low', categoria: 'arquivos', ferramenta: 'read_file' })
+  const write = action({ risco: 'low', categoria: 'arquivos', ferramenta: 'write_file' })
   const ws = (mode: 'tudo' | 'escrita' | 'arriscado' | 'autonomo') =>
     layers({ workspace: { ...DEFAULT_WORKSPACE_POLICY, modo: mode, regras: [] } })
   expect(decide(read, ws('tudo')).decisao).toBe('permitir')
-  expect(decide(action({ nivel: 'ler', categoria: 'internet' }), ws('tudo')).decisao).toBe('perguntar')
+  expect(decide(action({ nivel: 'read', categoria: 'internet' }), ws('tudo')).decisao).toBe('perguntar')
   expect(decide(write, ws('escrita')).decisao).toBe('perguntar')
   expect(decide(write, ws('arriscado')).decisao).toBe('permitir')
   expect(decide(action(), ws('arriscado')).decisao).toBe('perguntar')
@@ -89,7 +89,7 @@ test('rules: deny beats everything, ask beats allow, from any layer', () => {
 })
 
 test('always allowed and allow rules skip the mode; a typed secret always asks', () => {
-  const c = layers({ agente: { nome: 'Teo', politica: EMPTY_POLICY, sempreAprovado: ['rodar_comando'] } })
+  const c = layers({ agente: { nome: 'Teo', politica: EMPTY_POLICY, sempreAprovado: ['run_command'] } })
   expect(decide(action({ risco: 'high' }), c).decisao).toBe('permitir')
   expect(
     decide(

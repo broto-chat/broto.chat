@@ -4,12 +4,13 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { ClaudeCodeVersions, npmRegistry } from '../claudeCodeVersion'
 import { CODEX_MB_SIZE, installCodex } from '../codexTool'
+import { connectFirstAccount, reconnectAccount } from '../firstAccount'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
 import { loginsCodexOf } from '../loginCodex'
 
-export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
+export function codexRoutes({ w, cfg, db, avisa, doEscopo, exige }: RouteContext) {
   const logins = () => loginsCodexOf({ bin: codexBin(cfg), dataDir: cfg.DATA_DIR })
   const versionsByBin = new Map<string, ClaudeCodeVersions>()
   const versions = () => {
@@ -21,8 +22,8 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
     }
     return v
   }
-  let atualizando = false
-  let instalando = false
+  let updating = false
+  let installing = false
 
   const inputOf = (c: Context<{ Variables: Vars }>) => {
     const e = logins().input(c.req.param('entrada') ?? '')
@@ -115,25 +116,28 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
       register(c, 'conta_ia.criada', `Connected the Codex account ${account.apelido}`, account.id)
     }
     logins().close(e.id)
+    const connect = e.contaId ? reconnectAccount : connectFirstAccount
+    const agentesMovidos = await connect({ db, notify: avisa }, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
-    return c.json(account, e.contaId ? 200 : 201)
+    const seen = doEscopo(c, agentesMovidos, (a) => a.id)
+    return c.json({ ...account, agentesMovidos: seen }, e.contaId ? 200 : 201)
   })
 
   w.get('/codex/installation', (c) =>
-    c.json({ instalado: installedCodex(cfg), instalando, tamanhoMb: CODEX_MB_SIZE }),
+    c.json({ instalado: installedCodex(cfg), instalando: installing, tamanhoMb: CODEX_MB_SIZE }),
   )
 
   w.post('/codex/install', async (c) => {
     exige(c, 'chaves.ia')
     if (installedCodex(cfg)) return c.json({ instalado: true, instalando: false, tamanhoMb: CODEX_MB_SIZE })
-    if (instalando) throw new RequestError(409, 'Codex is already installing.')
-    instalando = true
+    if (installing) throw new RequestError(409, 'Codex is already installing.')
+    installing = true
     try {
       await installCodex(cfg.DATA_DIR)
     } catch (e) {
       throw RequestError.from(502, e)
     } finally {
-      instalando = false
+      installing = false
     }
     db.register({
       workspaceId: c.get('workspace').id,
@@ -150,14 +154,14 @@ export function codexRoutes({ w, cfg, db, avisa, exige }: RouteContext) {
 
   w.post('/codex/update', async (c) => {
     exige(c, 'chaves.ia')
-    if (atualizando) throw new RequestError(409, 'Codex is already updating.')
-    atualizando = true
+    if (updating) throw new RequestError(409, 'Codex is already updating.')
+    updating = true
     try {
       return c.json(await versions().update())
     } catch (e) {
       throw RequestError.from(502, e)
     } finally {
-      atualizando = false
+      updating = false
     }
   })
 }

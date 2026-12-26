@@ -97,7 +97,7 @@ describe('api', () => {
     const w = await request('GET', `/api/w/${ws}`)
     const seiva = w.dados.agentes[0]
     await request('PATCH', `/api/w/${ws}/agents/${seiva.id}`, {
-      acessos: { ...seiva.acessos, comandos: 'escrever' },
+      acessos: { ...seiva.acessos, commands: 'write' },
     })
     const general = w.dados.conversas.find((c: { nome: string }) => c.nome === 'general')
     await request('POST', `/api/w/${ws}/conversations/${general.id}/messages`, {
@@ -105,7 +105,7 @@ describe('api', () => {
     })
     await app.motor.idle()
     const [approval] = (await request('GET', `/api/w/${ws}/approvals?estado=pendente`)).dados
-    expect(approval.ferramenta).toBe('rodar_comando')
+    expect(approval.ferramenta).toBe('run_command')
     const r = await request('POST', `/api/w/${ws}/approvals/${approval.id}`, {
       decisao: 'approved',
       sempre: true,
@@ -115,7 +115,7 @@ describe('api', () => {
     const ms = (await request('GET', `/api/w/${ws}/conversations/${general.id}/messages`)).dados
     expect(ms.at(-1).texto).toContain('oi-canal')
     const agent = (await request('GET', `/api/w/${ws}/agents/${seiva.id}`)).dados.agente
-    expect(agent.sempreAprovado).toContain('rodar_comando')
+    expect(agent.sempreAprovado).toContain('run_command')
   })
 
   test('the agent asks for a key, the person stores it on the card and it goes on without seeing the value', async () => {
@@ -328,7 +328,7 @@ describe('api', () => {
       threadId: null,
       pessoaId: null,
       tipo: 'hook',
-      alvo: { repetir: false, chamadas: 0 },
+      alvo: { repeat: false, chamadas: 0 },
       motivo: 'conferir o deploy',
       proximaEm: Date.now() + 3_600_000,
       expiraEm: Date.now() + 3_600_000,
@@ -376,7 +376,7 @@ describe('api', () => {
     expect(r.dados.conexao.ferramentas.map((f: { nome: string }) => f.nome)).toEqual(['eco'])
     const id = r.dados.conexao.id
     const panel = await request('GET', `/api/w/${ws}`)
-    expect(panel.dados.agentes[0].acessos[`app:${id}`]).toBe('escrever')
+    expect(panel.dados.agentes[0].acessos[`app:${id}`]).toBe('write')
     const off = await request('PATCH', `/api/w/${ws}/connections/${id}`, { ligada: false })
     expect(off.dados.estado).toBe('disconnected')
     expect((await request('GET', '/api/oauth/callback?state=nada&code=x')).status).toBe(400)

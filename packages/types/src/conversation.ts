@@ -1,7 +1,7 @@
 import type { Card } from './card'
 import type { Id } from './id'
 import type { Run } from './run'
-import type { Step } from './step'
+import { englishSteps, type Step } from './step'
 import type { ChannelException } from './team'
 
 export type ConversationType = 'channel' | 'direct'
@@ -42,6 +42,8 @@ export type Part =
       motivo: string
       desfeita?: boolean
       mudancaId?: Id
+      rotinaId?: Id
+      createdAgentId?: Id
       acao?: 'criar' | 'alterar' | 'apagar'
     }
   | { tipo: 'proposal'; propostaId: Id }
@@ -51,8 +53,14 @@ export type Part =
       texto: string
       codigo?: string
       voltaEm?: number
+      provedor?: string
+      agentId?: Id
+      waiting?: boolean
+      runId?: Id
+      askerId?: Id
+      asked?: boolean
     }
-  | { tipo: 'memory'; memoriaId: Id; texto: string }
+  | { tipo: 'memory'; memoriaId: Id; texto: string; createdBy?: Id }
   | { tipo: 'page'; paginaId: Id; titulo: string; nova: boolean }
   | { tipo: 'delegation'; delegacaoId: Id }
   | { tipo: 'speech'; conversaId: Id; mensagemId: Id; onde: string }
@@ -101,8 +109,11 @@ export const OLD_PART_TYPES: Readonly<Record<string, Part['tipo']>> = {
 
 export const englishPart = (p: Part): Part => {
   const fresh = OLD_PART_TYPES[p.tipo as string]
-  return fresh ? ({ ...p, tipo: fresh } as Part) : p
+  const part = fresh ? ({ ...p, tipo: fresh } as Part) : p
+  return part.tipo === 'steps' ? { ...part, itens: englishSteps(part.itens) } : part
 }
+
+export const isWaiting = (m: { partes: Part[] }) => m.partes.some((p) => p.tipo === 'error' && !!p.waiting)
 
 export function runKit(e: Pick<Run, 'passos'>): { carregadas: number; sobDemanda: number } | null {
   return e.passos.find((p) => p.kit)?.kit ?? null

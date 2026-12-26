@@ -2,7 +2,7 @@ import { type BrotoEvent, cost, hasPrice, screenLocale } from '@broto/types'
 import { useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { reload, useEstado } from '../../client/store'
+import { reload, useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { useLoad } from '../../hooks/load'
 import { Broto } from '../../primitives/Broto'
@@ -30,7 +30,7 @@ export function downloadCsv(name: string, lines: (string | number)[][]) {
 }
 
 export function useMonthSpent() {
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [spent, setSpent] = useState<number | null>(null)
   const ws = panel?.workspace
   useLoad(() => {
@@ -55,7 +55,7 @@ export function useMonthSpent() {
 
 export function MonthSummary() {
   const { t } = useT()
-  const ws = useEstado((e) => e.painel?.workspace)
+  const ws = useAppState((e) => e.painel?.workspace)
   const spent = useMonthSpent()
   if (!ws || spent === null) return null
   const ceiling = ws.ajustes.tetoMensal
@@ -80,7 +80,7 @@ export function MonthSummary() {
 
 export function MonthCeiling() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [value, setValue] = useState(
     panel?.workspace.ajustes.tetoMensal ? String(panel.workspace.ajustes.tetoMensal) : '',
   )
@@ -143,7 +143,7 @@ export function MonthCeiling() {
 
 export function OwnPrices() {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const [edit, setEdit] = useState<Record<string, { entrada: string; saida: string }>>({})
   if (!panel) return null
   const ws = panel.workspace
@@ -263,8 +263,8 @@ const eventIcon = (type: string) =>
 
 export function Audit() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const panel = useAppState((e) => e.painel)
   const [events, setEvents] = useState<BrotoEvent[]>([])
   const [group, setGroup] = useState('tudo')
   const [period, setPeriod] = useState('30')

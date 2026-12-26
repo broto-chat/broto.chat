@@ -1,6 +1,6 @@
 import { type Agent as Ag, MODES, modeOf, modeOrder } from '@broto/types'
 import { useState } from 'react'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { inheritance, Temporary } from '../../primitives/Autonomy'
 import { Icon } from '../../primitives/Icon'
@@ -8,7 +8,7 @@ import { Save, useSave } from './common'
 
 export function AgentAutonomy({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const { salva, estado } = useSave(agente)
   const [liberando, setLiberando] = useState(false)
   if (!panel) return null

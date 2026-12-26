@@ -126,11 +126,11 @@ describe('forgot password, for who only signed in through SSO (#710)', () => {
     expect(ok.status).toBe(200)
     // não abre sessão: a pessoa entra pelo caminho normal (com 2FA, se tiver)
     expect(ok.cookie).toBe('')
-    const entrou = await request('/api/account/sign-in', {
+    const entered = await request('/api/account/sign-in', {
       email: 'sso@empresa.test',
       senha: 'senha-nova-boa',
     })
-    expect(entrou.status).toBe(200)
+    expect(entered.status).toBe(200)
 
     // uso único
     const again = await request('/api/account/reset', { token, senha: 'outra-senha-boa' })

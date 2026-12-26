@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/tela/Tela'
+export { default } from '@/functions/screen/Screen'

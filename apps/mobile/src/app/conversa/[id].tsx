@@ -1,1 +1,1 @@
-export { default } from '@/funcoes/conversa/Conversa'
+export { default } from '@/functions/conversation/Conversation'

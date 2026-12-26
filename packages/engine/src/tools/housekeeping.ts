@@ -13,7 +13,7 @@ function findingCard(ctx: Context, question: string) {
     .runApprovals(ctx.execucao.id)
     .filter(
       (app) =>
-        app.ferramenta === 'perguntar' &&
+        app.ferramenta === 'ask' &&
         app.estado === 'approved' &&
         Boolean(app.resposta) &&
         txt(app.argumentos.pergunta).trim() === question &&
@@ -28,7 +28,7 @@ export const housekeepingTools: Tool[] = [
   {
     nome: 'decidir_zeladoria',
     grupo: HOUSEKEEPING_GROUP,
-    nivel: 'escrever',
+    nivel: 'write',
     categoria: 'agentes',
     descricao:
       "Applies the person's decision on a housekeeping finding (keep going, discontinue or leave for later). " +
@@ -39,7 +39,7 @@ export const housekeepingTools: Tool[] = [
       required: ['achado'],
     },
     risco: () => 'low',
-    titulo: () => 'Apply the housekeeping decision',
+    titulo: (_, t) => t('titulo.zeladoria.aplicar'),
     async executa(ctx, a) {
       const ws = ctx.db.workspace(ctx.agente.workspaceId)
       if (!ws || ctx.agente.id !== ws.ajustes.zeladoria?.agenteId)
@@ -51,7 +51,7 @@ export const housekeepingTools: Tool[] = [
       const card = findingCard(ctx, finding.pergunta)
       if (!card?.resposta)
         throw new Error(
-          `no answer yet: ask with perguntar, question "${finding.pergunta}", options ${JSON.stringify(
+          `no answer yet: ask with ask, question "${finding.pergunta}", options ${JSON.stringify(
             housekeepingOptions(screenLanguage(ctx.db.person(ctx.agente.responsavelId ?? '')?.idioma)).map(
               (o) => o.texto,
             ),

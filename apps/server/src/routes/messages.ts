@@ -27,6 +27,7 @@ export function messagesRoutes({
   travaDeDisco,
   exigeNoCanal,
   exigeFalar,
+  podeAcordar,
   conversaVisivel,
 }: RouteContext) {
   const sendMessage = async (
@@ -61,17 +62,17 @@ export function messagesRoutes({
       const audio = attachments.find((a) => a.id === b.voz?.anexo)
       if (!audio?.mime.startsWith('audio/'))
         throw new RequestError(400, 'The voice message audio was not received.')
-      let dito: string | null = b.voz.transcricao?.trim() || null
-      if (!dito) {
+      let spoken: string | null = b.voz.transcricao?.trim() || null
+      if (!spoken) {
         const data = await readFile(caminhoDoAnexo(cfg.DATA_DIR, ws.id, audio.id)).catch(() => null)
         if (data)
-          dito = await wsVoice.transcreve(ws, new Uint8Array(data), audio.mime).catch((e) => {
+          spoken = await wsVoice.transcreve(ws, new Uint8Array(data), audio.mime).catch((e) => {
             log.warn('transcription failed', { erro: String(e) })
             return null
           })
       }
-      if (dito) text = text ? `${text}\n\n${dito}` : dito
-      voice = { anexo: audio.id, duracaoMs: b.voz.duracaoMs, transcrita: Boolean(dito) }
+      if (spoken) text = text ? `${text}\n\n${spoken}` : spoken
+      voice = { anexo: audio.id, duracaoMs: b.voz.duracaoMs, transcrita: Boolean(spoken) }
     }
     const team = db.agents(ws.id).filter((a) => !a.arquivado)
     const called = mentionedAgents(text, team)
@@ -135,10 +136,12 @@ export function messagesRoutes({
       const a = db.agent(conversation.agenteId)
       if (a && !a.arquivado) targets.set(a.id, a)
     }
+    let joined = false
     for (const a of called) {
       targets.set(a.id, a)
-      db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })
+      if (db.addParticipant(conversation.id, { tipo: 'agent', id: a.id })) joined = true
     }
+    if (joined) avisa(ws.id, { tipo: 'conversa', conversa: conversation })
     if (conversation.tipo === 'channel') {
       const modes = conversation.respostas ?? {}
       const fromChannel = db
@@ -172,6 +175,7 @@ export function messagesRoutes({
       }
     }
     for (const a of targets.values()) {
+      if (!podeAcordar(c, conversation, a)) continue
       motor.receive({
         workspaceId: ws.id,
         agenteId: a.id,

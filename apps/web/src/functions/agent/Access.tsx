@@ -1,7 +1,7 @@
 import { type Access, type ActionCategory, type Agent as Ag, effectiveAccess } from '@broto/types'
 import { type ReactNode, useState } from 'react'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { hasMachine } from '../../common/machines'
 import { AppIcon } from '../../primitives/AppIcon'
@@ -12,25 +12,25 @@ import { AgentAutonomy } from './AgentAutonomy'
 import { Save, useSave } from './common'
 
 const CATEGORY: Record<string, ActionCategory> = {
-  comandos: 'comandos',
+  commands: 'comandos',
   web: 'internet',
-  arquivos: 'arquivos',
-  tarefas: 'tarefas',
-  memoria: 'conhecimento',
+  files: 'arquivos',
+  tasks: 'tarefas',
+  memory: 'conhecimento',
   wiki: 'conhecimento',
-  computador: 'computador',
+  computer: 'computador',
   cofre: 'segredos',
   gestao: 'gestao',
   apps: 'apps',
 }
 
 const ICON: Record<string, string> = {
-  arquivos: 'pasta',
-  comandos: 'terminal',
+  files: 'pasta',
+  commands: 'terminal',
   web: 'globo',
-  computador: 'computador',
-  tarefas: 'ok',
-  memoria: 'broto',
+  computer: 'computador',
+  tasks: 'ok',
+  memory: 'broto',
   wiki: 'broto',
   cofre: 'cadeado',
   gestao: 'usuario',
@@ -49,9 +49,10 @@ interface Line {
 
 export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   const { salva, estado } = useSave(agente)
   const [openItems, setOpenItems] = useState<string[]>([])
+  const [reason, setReason] = useState<string | null>(null)
   if (!panel) return null
   const mainId = panel.workspace.ajustes.principalId ?? null
   const layers = agentLayers(agente, panel.workspace, panel.setores)
@@ -64,7 +65,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
       categoria: CATEGORY[g.id] ?? 'apps',
       valor: effectiveAccess(agente, g.id, mainId),
       padrao: effectiveAccess({ id: agente.id, acessos: {} }, g.id, mainId),
-      muda: 'escrever' as Access,
+      muda: 'write' as Access,
     })),
     ...panel.conexoes.map((c) => ({
       id: `app:${c.id}`,
@@ -77,23 +78,23 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             ? t('agent.access.appOff')
             : t('agent.access.appAttention'),
       categoria: 'apps' as ActionCategory,
-      valor: (agente.acessos[`app:${c.id}`] ?? 'nenhum') as Access,
-      padrao: 'nenhum' as Access,
-      muda: 'escrever' as Access,
+      valor: (agente.acessos[`app:${c.id}`] ?? 'none') as Access,
+      padrao: 'none' as Access,
+      muda: 'write' as Access,
     })),
   ]
   const outside = lines.filter((l) => l.valor !== l.padrao).length
   const level = (v: Access, app: boolean) =>
-    v === 'nenhum'
+    v === 'none'
       ? t('agent.access.level.none')
-      : v === 'ler'
+      : v === 'read'
         ? t('agent.access.level.read')
         : app
           ? t('agent.access.level.change')
           : t('agent.access.level.write')
   const withoutMachine = !hasMachine(agente, panel.workspace, panel.maquinas)
   const how = (l: Line) => {
-    if (l.id === 'computador' && withoutMachine)
+    if (l.id === 'computer' && withoutMachine)
       return (
         <span className="pf-como">
           <b>{t('agent.access.noMachine')}</b>
@@ -108,20 +109,39 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
           )}
         </span>
       )
-    if (l.valor === 'nenhum') return <span className="pf-fraco">{t('agent.access.never')}</span>
+    if (l.valor === 'none') return <span className="pf-fraco">{t('agent.access.never')}</span>
     const v = decideCategory(l.categoria, layers)
-    if (v.decisao === 'permitir') return <span title={v.motivo}>{t('agent.access.alone')}</span>
-    if (v.decisao === 'negar') return <span title={v.motivo}>{t('agent.access.never')}</span>
+    const asks = v.decisao !== 'permitir' && v.decisao !== 'negar'
     return (
-      <span className="pf-como" title={v.motivo}>
-        <b>{t('agent.access.asks')}</b>
-        <small>
-          {l.categoria === 'comandos'
-            ? t('agent.access.how.commands')
-            : l.categoria === 'mensagens'
-              ? t('agent.access.how.messages')
-              : t('agent.access.how.change')}
-        </small>
+      <span className="pf-como">
+        <button
+          type="button"
+          className="pf-motivo"
+          aria-expanded={reason === l.id}
+          onClick={() => setReason(reason === l.id ? null : l.id)}
+        >
+          {asks ? (
+            <b>{t('agent.access.asks')}</b>
+          ) : v.decisao === 'permitir' ? (
+            t('agent.access.alone')
+          ) : (
+            t('agent.access.never')
+          )}
+        </button>
+        {asks && (
+          <small>
+            {l.categoria === 'comandos'
+              ? t('agent.access.how.commands')
+              : l.categoria === 'mensagens'
+                ? t('agent.access.how.messages')
+                : t('agent.access.how.change')}
+          </small>
+        )}
+        {reason === l.id && (
+          <small role="status" className="pf-porque">
+            {v.motivo}
+          </small>
+        )}
       </span>
     )
   }
@@ -195,7 +215,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
                           name: l.nome,
                         })}
                         valor={l.valor}
-                        opcoes={(['nenhum', 'ler', 'escrever'] as const).map((v) => ({
+                        opcoes={(['none', 'read', 'write'] as const).map((v) => ({
                           valor: v,
                           texto: level(v, app),
                         }))}

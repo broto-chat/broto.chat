@@ -1,7 +1,7 @@
 import { readGithubWhen } from '@broto/types'
 import { useState } from 'react'
 import { api, type RoutineDetail } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { approve } from '../../common/team'
 import { Button, Interruptor } from '../../primitives/base'
@@ -15,9 +15,9 @@ export function RoutineTrust({
   changed: (fresh: RoutineDetail) => void
 }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const me = useEstado((e) => e.conta?.pessoa?.id) ?? ''
-  const panel = useEstado((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const me = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
   const agent = panel?.agentes.find((a) => a.id === r.agenteId)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)

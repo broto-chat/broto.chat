@@ -1,11 +1,11 @@
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { useServerUpdate } from './server/Update'
 
 export function FooterVersion() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws)
+  const ws = useAppState((e) => e.ws)
   const { estado } = useServerUpdate()
   if (!estado) return null
   return (

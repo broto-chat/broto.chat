@@ -3,6 +3,7 @@ import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Db } from '@broto/db'
 import { temporaryFolder } from '@broto/types/temporary'
+import { coreTranslator } from './catalogs/core'
 import { verifyProject } from './projectContract'
 import { tool } from './tools'
 
@@ -95,9 +96,9 @@ describe('the contract is born with the gates the project already has', () => {
     expect(await use('propose_contract', { pasta: 'existente' })).toContain('already a gate')
   })
 
-  test('adicionar_regra on a project without a contract also brings the gates', async () => {
+  test('add_rule on a project without a contract also brings the gates', async () => {
     const dir = repo('regra', { Makefile: 'test:\n\ttrue\nlint:\n\tfalse\n', 'src/a.ts': 'antigo(f)\n' })
-    const r = await use('adicionar_regra', {
+    const r = await use('add_rule', {
       pasta: 'regra',
       id: 'sem-antigo',
       padrao: 'antigo\\(',
@@ -114,24 +115,25 @@ describe('the contract is born with the gates the project already has', () => {
 })
 
 describe('tools that run the scripts of the project', () => {
-  for (const name of ['adicionar_regra', 'propose_contract']) {
+  for (const name of ['add_rule', 'propose_contract']) {
     const t = tool(name) as NonNullable<ReturnType<typeof tool>>
     test(`${name} marks its result as outside content`, () => {
       expect(t.deFora?.({})).toBe('command output')
     })
     test(`${name} says in the approval that the scripts of the project will run`, () => {
-      expect(t.titulo({ id: 'sem-antigo', pasta: 'x'.repeat(200) })).toContain('check scripts')
+      const title = t.titulo({ id: 'sem-antigo', pasta: 'x'.repeat(200) }, coreTranslator('en').t)
+      expect(title).toContain('check scripts')
     })
   }
 })
 
 describe('a repository without a contract gets one proposed, once', () => {
-  test('verificar_projeto brings it up once; after propose_contract, never again', async () => {
+  test('check_project brings it up once; after propose_contract, never again', async () => {
     repo('sem-contrato', { 'src/a.ts': 'ok\n' }, 'git@github.com:Time/Sem.git')
-    const first = await use('verificar_projeto', { pasta: 'sem-contrato', portoes: false })
+    const first = await use('check_project', { pasta: 'sem-contrato', portoes: false })
     expect(first).toContain('time/sem has no project contract')
     expect(first).toContain('propose_contract')
-    expect(await use('verificar_projeto', { pasta: 'sem-contrato', portoes: false })).not.toContain(
+    expect(await use('check_project', { pasta: 'sem-contrato', portoes: false })).not.toContain(
       'no project contract',
     )
     expect(await use('propose_contract', { pasta: 'sem-contrato' })).toContain(

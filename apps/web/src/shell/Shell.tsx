@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { go, matches, routeFromHash } from '../client/route'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { useT } from '../common/i18n'
 import { newDeliveries, requestYou, unseen } from '../common/inboxCount'
 import { FUNCTIONS } from '../functions/index'
@@ -36,11 +36,11 @@ const computerApp = () => (window as unknown as { brotoApp?: { marca(n: number):
 
 export function Shell({ caminho }: { caminho: string }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
-  const runs = useEstado((e) => e.execucoes)
-  const inbox = useEstado((e) => e.caixa)
-  const pendingApprovals = useEstado((e) => e.painel?.aprovacoes.length ?? 0)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
+  const runs = useAppState((e) => e.execucoes)
+  const inbox = useAppState((e) => e.caixa)
+  const pendingApprovals = useAppState((e) => e.painel?.aprovacoes.length ?? 0)
   const request = requestYou(inbox, pendingApprovals)
   const newInbox = unseen(inbox) > request
   const newLibrary = newDeliveries(inbox)
@@ -118,7 +118,7 @@ export function Shell({ caminho }: { caminho: string }) {
 
   const page = pageOf(FUNCTIONS, route)
   const running = Object.values(runs).some((x) => x.estado === 'running' || x.estado === 'queued')
-  const extras: Record<string, { pede?: number; vivo?: boolean }> = {
+  const extra: Record<string, { pede?: number; vivo?: boolean }> = {
     caixa: { pede: request, vivo: newInbox },
     biblioteca: { vivo: newLibrary },
   }
@@ -127,7 +127,7 @@ export function Shell({ caminho }: { caminho: string }) {
     icone: p.icon,
     rotulo: t(p.label),
     rota: p.route,
-    ...extras[p.chave],
+    ...extra[p.chave],
   })).map((p) => ({
     ...p,
     ativo: (p.chave === page || (p.chave === 'equipe' && page === 'agentes')) && !phoneList,

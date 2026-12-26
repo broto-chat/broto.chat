@@ -1,9 +1,10 @@
-import type { Task, TaskState } from '@broto/types'
+import { canWorkOnTask, type Task, type TaskState } from '@broto/types'
 import { type FormEvent, useState } from 'react'
 import { api } from '../../client/api'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
-import { useLoad } from '../../hooks/load'
+import { myContext } from '../../common/team'
+import { useFetched } from '../../hooks/fetched'
 import { useNotices } from '../../hooks/notices'
 import { usePreference } from '../../hooks/preference'
 import { Broto } from '../../primitives/Broto'
@@ -12,6 +13,7 @@ import { Choice } from '../../primitives/Choice'
 import { Icon } from '../../primitives/Icon'
 import { agentOptions } from '../../primitives/options'
 import { PageActions } from '../../primitives/Page'
+import { Failure, Skeleton } from '../../primitives/States'
 import { TaskDetail } from './TaskDetail'
 import { deadlineText } from './taskDeadline'
 
@@ -26,23 +28,24 @@ const WEIGHT: Record<Task['prioridade'], number> = { high: 0, normal: 1, low: 2 
 
 export function Tasks() {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
-  const [tasks, setTasks] = useState<Task[]>([])
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [compondo, setCompondo] = useState(false)
   const [filter, setFilter] = useState('')
   const [openItem, setOpenItem] = useState<string | null>(null)
   const [doneOpen, setDoneOpen] = usePreference('quadro-feito-aberto', false)
   const [dragging, setDragging] = useState<string | null>(null)
   const [about, setAbout] = useState<TaskState | null>(null)
-  useLoad(
-    () =>
-      api
-        .tarefas(ws)
-        .then(setTasks)
-        .catch(() => {}),
-    [ws],
-  )
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
+  const mayCreate = !!panel?.permissoes.includes('rotinas.criar')
+  const mayWorkOn = (tf: Task) =>
+    !!panel &&
+    !!me &&
+    canWorkOnTask(me, agents.find((a) => a.id === tf.agenteId) ?? null, myContext(panel, me))
+  const board = useFetched(() => api.tarefas(ws), [ws])
+  const tasks = board.data ?? []
+  const setTasks = (next: (l: Task[]) => Task[]) => board.change(next)
   useNotices((a) => {
     if (a.tipo === 'tarefa')
       setTasks((l) =>
@@ -76,7 +79,7 @@ export function Tasks() {
     onDrop: (e: React.DragEvent) => {
       const id = e.dataTransfer.getData('text/plain')
       const tf = tasks.find((x) => x.id === id)
-      if (tf && tf.estado !== state) change(tf, { estado: state })
+      if (tf && tf.estado !== state && mayWorkOn(tf)) change(tf, { estado: state })
       setAbout(null)
       setDragging(null)
     },
@@ -93,8 +96,8 @@ export function Tasks() {
       <article
         key={tf.id}
         className={`tarefa-cartao prioridade-${tf.prioridade} ${dragging === tf.id ? 'arrastando' : ''} ${openItem === tf.id ? 'aberta' : ''}`}
-        draggable
-        title={t('work.task.dragToMove')}
+        draggable={mayWorkOn(tf)}
+        title={mayWorkOn(tf) ? t('work.task.dragToMove') : undefined}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', tf.id)
           e.dataTransfer.effectAllowed = 'move'
@@ -168,14 +171,18 @@ export function Tasks() {
     )
   }
 
+  if (!board.data) return board.failed ? <Failure nivel="h3" aoTentar={board.retry} /> : <Skeleton />
+
   return (
     <div className={`tarefas ${escolhida ? 'com-detalhe' : ''}`}>
-      <PageActions>
-        <button type="button" className="secoes-botao principal" onClick={() => setCompondo(true)}>
-          <Icon nome="mais" tamanho={15} />
-          {t('work.task.newButton')}
-        </button>
-      </PageActions>
+      {mayCreate && (
+        <PageActions>
+          <button type="button" className="secoes-botao principal" onClick={() => setCompondo(true)}>
+            <Icon nome="mais" tamanho={15} />
+            {t('work.task.newButton')}
+          </button>
+        </PageActions>
+      )}
       <div className="tarefas-quadro-lado">
         <div className="tarefas-filtro">
           <Choice
@@ -232,7 +239,7 @@ export function Tasks() {
                   <span className="tarefas-conta">{ofState.length}</span>
                   {state === 'done' && (
                     <span className="tarefas-coluna-acoes">
-                      {ofState.length > 0 && (
+                      {mayCreate && ofState.length > 0 && (
                         <button
                           type="button"
                           className="link-botao pequeno"
@@ -259,6 +266,7 @@ export function Tasks() {
                   <p className="tarefas-vazia">{t('work.task.dragHere')}</p>
                 )}
                 {state === 'todo' &&
+                  mayCreate &&
                   (compondo ? (
                     <NewTask fecha={() => setCompondo(false)} />
                   ) : (
@@ -287,14 +295,24 @@ export function Tasks() {
 
 function NewTask({ fecha }: { fecha: () => void }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
-  const agents = useEstado((e) => e.painel?.agentes) ?? []
+  const ws = useAppState((e) => e.ws) as string
+  const agents = useAppState((e) => e.painel?.agentes) ?? []
   const [title, setTitle] = useState('')
   const [agentId, setAgentId] = useState('')
+  const [refusal, setRefusal] = useState('')
+  const panel = useAppState((e) => e.painel)
+  const me = useAppState((e) => e.conta?.pessoa?.id)
+  const usable = agents.filter((a) => !!panel && !!me && canWorkOnTask(me, a, myContext(panel, me)))
   const create = async (e: FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    await api.criaTarefa(ws, { titulo: title, agenteId: agentId || null })
+    setRefusal('')
+    try {
+      await api.criaTarefa(ws, { titulo: title, agenteId: agentId || null })
+    } catch (x) {
+      setRefusal((x as Error).message)
+      return
+    }
     setTitle('')
     fecha()
   }
@@ -312,9 +330,10 @@ function NewTask({ fecha }: { fecha: () => void }) {
         tamanho="p"
         cheia
         valor={agentId}
-        opcoes={agentOptions(agents, [{ valor: '', rotulo: t('work.task.noAgent') }])}
+        opcoes={agentOptions(usable, [{ valor: '', rotulo: t('work.task.noAgent') }])}
         muda={setAgentId}
       />
+      {refusal && <p className="erro-texto">{refusal}</p>}
       <div>
         <button type="submit" className="secoes-botao principal mini" disabled={!title.trim()}>
           {t('work.task.create')}

@@ -6,7 +6,7 @@ describe('approveOnlyInApp (#655)', () => {
     expect(approveOnlyInApp({ risco: 'high', ferramenta: 'web_buscar' })).toBe(true)
     expect(approveOnlyInApp({ risco: 'low', irreversivel: true, ferramenta: 'email_enviar' })).toBe(true)
     expect(approveOnlyInApp({ risco: 'low', ferramenta: 'cofre_usar' })).toBe(true)
-    expect(approveOnlyInApp({ risco: 'low', ferramenta: 'rodar_comando' })).toBe(true)
+    expect(approveOnlyInApp({ risco: 'low', ferramenta: 'run_command' })).toBe(true)
   })
   test('low and medium that are reversible can go through the notch', () => {
     expect(approveOnlyInApp({ risco: 'low', ferramenta: 'web_buscar' })).toBe(false)

@@ -1,12 +1,13 @@
 import { agentColor } from '@broto/tokens'
 import { type Agent, createCycle, type Department, modeName, modeOf } from '@broto/types'
-import { type DragEvent, type ReactNode, useState } from 'react'
+import { type DragEvent, type ReactNode, useRef, useState } from 'react'
 import { api } from '../../client/api'
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { useT } from '../../common/i18n'
 import { changeInBatch, manage, type Node, tree } from '../../common/team'
 import { WithWho } from '../../common/WithWho'
+import { useFocus } from '../../hooks/dom'
 import { Broto } from '../../primitives/Broto'
 import { Segmented } from '../../primitives/base'
 import { Icon } from '../../primitives/Icon'
@@ -52,10 +53,10 @@ function useTarget(accept: (a: Drag) => boolean, drop: (a: Drag) => void) {
   }
 }
 
-export function OrgChart() {
+export function OrgChart({ pessoa }: { pessoa?: string | undefined }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const [mode, setMode] = useState<'pessoa' | 'setor'>('setor')
+  const panel = useAppState((e) => e.painel)
+  const [mode, setMode] = useState<'pessoa' | 'setor'>(pessoa ? 'pessoa' : 'setor')
   const [organize, setOrganize] = useState<Agent | null>(null)
   if (!panel) return null
   const main = panel.agentes.find((a) => a.id === panel.workspace.ajustes.principalId)
@@ -106,7 +107,11 @@ export function OrgChart() {
             </>
           )}
         </div>
-        {mode === 'pessoa' ? <ByPerson organiza={setOrganize} /> : <ByDepartment organiza={setOrganize} />}
+        {mode === 'pessoa' ? (
+          <ByPerson organiza={setOrganize} foco={pessoa} />
+        ) : (
+          <ByDepartment organiza={setOrganize} />
+        )}
       </section>
       {organize && (
         <Modal
@@ -121,10 +126,10 @@ export function OrgChart() {
   )
 }
 
-export function ByPerson({ organiza }: { organiza: (a: Agent) => void }) {
+export function ByPerson({ organiza, foco }: { organiza: (a: Agent) => void; foco?: string | undefined }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   if (!panel) return null
   const ofDepartment = (a: Agent) => panel.setores.find((s) => s.id === a.setorId)
   const columns = panel.membros
@@ -147,6 +152,7 @@ export function ByPerson({ organiza }: { organiza: (a: Agent) => void }) {
         <PersonColumn
           key={m.id}
           id={m.id}
+          focada={m.id === foco}
           titulo={m.id === eu ? t('team.org.youSuffix', { name: m.nome }) : m.nome}
           nome={m.nome}
           sub={ROLE_NAME[m.cargo]}
@@ -183,8 +189,10 @@ function PersonColumn({
   nome,
   sub,
   marca,
+  focada = false,
   children,
 }: {
+  focada?: boolean
   id: string | null
   titulo: string
   nome?: string
@@ -193,8 +201,10 @@ function PersonColumn({
   children: ReactNode
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
+  const header = useRef<HTMLDivElement>(null)
+  useFocus(() => (focada ? header.current : null), [focada])
   const target = useTarget(
     (a) => a.tipo === 'agente',
     (a) => {
@@ -209,7 +219,12 @@ function PersonColumn({
   )
   return (
     <div className="org-coluna">
-      <div className={`org-no org-pessoa ${target.sobre ? 'alvo-drop' : ''}`} {...target.props}>
+      <div
+        ref={header}
+        tabIndex={focada ? -1 : undefined}
+        className={`org-no org-pessoa ${target.sobre ? 'alvo-drop' : ''}`}
+        {...target.props}
+      >
         {marca}
         <span className="org-textos">
           <strong>{titulo}</strong>
@@ -258,9 +273,9 @@ function AgentCard({
   mostraChefe: boolean
 }) {
   const { t } = useT()
-  const panel = useEstado((e) => e.painel)
-  const ws = useEstado((e) => e.ws) as string
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const ws = useAppState((e) => e.ws) as string
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const situations = useSituations()
   const target = useTarget(
     (x) => x.id !== a.id,
@@ -348,7 +363,7 @@ async function supervisor(ws: string, s: Department, a: Agent, t: ReturnType<typ
 }
 
 export function ByDepartment({ organiza }: { organiza: (a: Agent) => void }) {
-  const panel = useEstado((e) => e.painel)
+  const panel = useAppState((e) => e.painel)
   if (!panel) return null
   const without = panel.agentes.filter((a) => !panel.setores.some((s) => s.id === a.setorId))
   return (
@@ -376,8 +391,8 @@ function DepartmentColumn({
   organiza: (a: Agent) => void
 }) {
   const { t, plural } = useT()
-  const panel = useEstado((e) => e.painel)
-  const eu = useEstado((e) => e.conta?.pessoa?.id) ?? ''
+  const panel = useAppState((e) => e.painel)
+  const eu = useAppState((e) => e.conta?.pessoa?.id) ?? ''
   const target = useTarget(
     (a) => a.tipo === 'agente',
     (a) => {

@@ -1,5 +1,5 @@
 import { go } from '../../client/route'
-import { useEstado } from '../../client/store'
+import { useAppState } from '../../client/store'
 import { type Key, useT } from '../../common/i18n'
 import { SectionPage } from '../../primitives/Page'
 import { Brain } from './Brain'
@@ -14,7 +14,7 @@ const TABS: [string, Key][] = [
 
 export function Library({ aba, id }: { aba: string; id?: string | undefined }) {
   const { t } = useT()
-  const ws = useEstado((e) => e.ws) as string
+  const ws = useAppState((e) => e.ws) as string
   return (
     <SectionPage
       titulo={t('library.title')}

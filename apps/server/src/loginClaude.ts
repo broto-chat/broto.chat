@@ -58,8 +58,8 @@ export function readStatus(code: number | null, output: string): StatusClaude {
     typeof o.subscriptionType === 'string' && /^[a-z0-9_ -]{1,30}$/i.test(o.subscriptionType)
       ? o.subscriptionType
       : undefined
-  const logado = o.loggedIn === true && code === 0 && o.authMethod === 'claude.ai'
-  const reason = logado
+  const signedIn = o.loggedIn === true && code === 0 && o.authMethod === 'claude.ai'
+  const reason = signedIn
     ? undefined
     : o.loggedIn !== true
       ? 'Claude Code on this account signed out. Sign in again.'
@@ -67,7 +67,7 @@ export function readStatus(code: number | null, output: string): StatusClaude {
         ? 'Claude Code on this account is signing in with another method, not the subscription. Sign in again.'
         : 'Claude Code did not confirm the sign-in on this account. Sign in again.'
   return {
-    logado,
+    logado: signedIn,
     ...(email ? { email } : {}),
     ...(plan ? { plano: plan } : {}),
     ...(reason ? { motivo: reason } : {}),

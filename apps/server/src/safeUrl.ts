@@ -1,4 +1,4 @@
-export const urlInsegura = (url: string): boolean => {
+export const insecureUrl = (url: string): boolean => {
   let u: URL
   try {
     u = new URL(url)

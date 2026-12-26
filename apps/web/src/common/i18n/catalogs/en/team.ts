@@ -95,6 +95,7 @@ export const team = {
   'team.list.agents': 'Agents',
   'team.list.people': 'People',
   'team.list.noDepartment': 'No department',
+  'team.filter.remove': 'Remove the filter {name}',
   'team.list.withAdmins': 'With the administrators',
   'team.list.pill.mine': 'Mine',
   'team.list.search': 'Search the team',

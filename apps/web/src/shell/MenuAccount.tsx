@@ -1,5 +1,5 @@
 import { go } from '../client/route'
-import { useEstado } from '../client/store'
+import { useAppState } from '../client/store'
 import { exitFromAccount } from '../common/exit'
 import { useT } from '../common/i18n'
 import { useEvent } from '../hooks/event'
@@ -16,8 +16,8 @@ export function MenuAccount({
 }) {
   const { t } = useT()
   useEvent('documento', 'keydown', (e) => e.key === 'Escape' && fecha())
-  const panel = useEstado((e) => e.painel)
-  const account = useEstado((e) => e.conta)
+  const panel = useAppState((e) => e.painel)
+  const account = useAppState((e) => e.conta)
   if (!panel || !account?.pessoa) return null
   const item = (icon: string, label: string, f: () => void, kind = '') => (
     <button

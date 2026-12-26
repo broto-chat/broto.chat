@@ -34,7 +34,7 @@ import {
 import { createNewPerson } from '../newPerson'
 import { PAIRING_VALIDITY_MS, PairingTickets, PHONE_SESSION_DURATION_MS, pairingAddress } from '../pairing'
 import { insecureUrl } from '../safeUrl'
-import { domainWorkspaces } from '../ssoRoutes'
+import { workspacesRequiringCompanyLogin } from '../ssoRoutes'
 import { switchTeamLanguage } from '../teamLanguageSwitch'
 import { requireInvitedEmail } from './invites'
 
@@ -148,7 +148,7 @@ export function accountRoutes({
   app.post('/api/account/sign-in', async (c) => {
     requireJson(c)
     const b = await body(c, z.object({ email: z.string(), senha: z.string(), codigo: z.string().optional() }))
-    if (domainWorkspaces(db, b.email).some((w) => w.ajustes.sso.exigir))
+    if (workspacesRequiringCompanyLogin(db, b.email).length)
       throw new RequestError(403, 'This email signs in through the company login. Use “Sign in with SSO”.')
     const ipKey = ipDe(c)
     const emailKey = b.email.trim().toLowerCase()

@@ -23,6 +23,8 @@ const ALLOWED: RegExp[] = [
   /New secret saved in \$\{r\.guardadoEm\}/,
   /Keep the old secret until you check/,
   /e instanceof RotationError \? e\.message/,
+  /New password saved in \$\{file\}/,
+  /e instanceof PasswordResetError \? e\.message/,
   /@uso \$\{JSON\.stringify\(\{ agente: agent, acao: action, em: Date\.now\(\) \}\)\}/,
 ]
 

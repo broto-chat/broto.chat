@@ -1,3 +1,4 @@
+import { withoutTrailingSlashes } from './trailingSlashes'
 import type { Role, SsoSettings } from './workspace'
 
 export const mayChangeCompanyLogin = (role: Role | null): boolean => role === 'owner' || role === 'admin'
@@ -16,3 +17,17 @@ const connectionOf = (s: SsoSettings) =>
 
 export const changesCompanyLogin = (before: SsoSettings, after: SsoSettings): boolean =>
   connectionOf(before) !== connectionOf(after)
+
+const providerOf = (s: SsoSettings): string | null => {
+  if (s.protocolo === 'saml') {
+    const certificate = s.saml.certificado.replace(/\s+/g, '')
+    return s.saml.entrada && certificate ? JSON.stringify(['saml', s.saml.entrada, certificate]) : null
+  }
+  const issuer = withoutTrailingSlashes(s.emissor)
+  return issuer && s.clienteId ? JSON.stringify(['oidc', issuer, s.clienteId]) : null
+}
+
+export const replacesLoginProvider = (before: SsoSettings, after: SsoSettings): boolean => {
+  const old = providerOf(before)
+  return old !== null && old !== providerOf(after)
+}

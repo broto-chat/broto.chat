@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
 import { resolveTxt } from 'node:dns/promises'
 import type { Db } from '@broto/db'
 import { type Id, mayChangeCompanyLogin, type Person, type Workspace } from '@broto/types'
@@ -12,9 +12,10 @@ import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
 import { body, RequestError } from '../http/request'
+import { mustConnectAgain, oidcOrigin, samlOrigin } from '../loginProvider'
 import { createNewPerson } from '../newPerson'
 import { discover, domainOf, PendingStore, pkce, random, verifyIdToken } from '../sso'
-import { domainWorkspaces, SSO_SECRET } from '../ssoRoutes'
+import { domainWorkspaces, SSO_SECRET, workspacesRequiringCompanyLogin } from '../ssoRoutes'
 
 function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }: SsoOptions<E>) {
   const pending = new PendingStore()
@@ -47,7 +48,9 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
         throw new Failure('the domain {domain} has not been proven by this workspace yet', { domain: domain })
       const existing = db.personByEmail(email)
       if (existing) {
-        if (!db.ssoAccount(ws.id, existing.id)?.dona) throw new Failure(LIGUE_O_SSO)
+        const account = db.ssoAccount(ws.id, existing.id)
+        if (account && mustConnectAgain(sso, account)) throw new Failure(CONNECT_AGAIN)
+        if (!account?.dona) throw new Failure(LIGUE_O_SSO)
         person = {
           id: existing.id,
           email: existing.email,
@@ -257,8 +260,9 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
 
   app.get('/api/sso/discover', (c) => {
     const email = c.req.query('email') ?? ''
+    const requiring = new Set(workspacesRequiringCompanyLogin(db, email).map((w) => w.id))
     return c.json(
-      domainWorkspaces(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: w.ajustes.sso.exigir })),
+      domainWorkspaces(db, email).map((w) => ({ id: w.id, nome: w.nome, exigir: requiring.has(w.id) })),
     )
   })
 
@@ -398,12 +402,10 @@ const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'
 
-const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
+const CONNECT_AGAIN =
+  'The company login provider changed. Sign in with your password, or create one with “Forgot password”, and connect the company login again.'
 
-const oidcOrigin = (issuer: string, clientId: string, iss: string) =>
-  `oidc|${issuer.replace(/\/+$/, '')}|${clientId}|${iss}`
-const samlOrigin = (input: string, certificado: string) =>
-  `saml|${input}|${createHash('sha256').update(certificado.replace(/\s+/g, '')).digest('hex')}`
+const GONE = 'You are no longer on this team. Ask whoever manages it for a new invitation.'
 
 const equal = (a: string, b: string) => {
   const x = Buffer.from(a)

@@ -9,6 +9,7 @@ import {
   type Permission,
   PROVIDER_IDS,
   PROVIDERS,
+  replacesLoginProvider,
   TOOL_GROUPS,
   validWorkspaceSymbol,
 } from '@broto/types'
@@ -227,6 +228,17 @@ export function workspaceRoutes({
     const removed = exceptionsAfter ? exceptionsBefore.filter((e) => !exceptionsAfter.includes(e)) : []
     if (added.length && !ownsServer(db, c.get('pessoa').id))
       throw new RequestError(403, "Only this server's owner can open the internal network.")
+    if (login && replacesLoginProvider(before.ajustes.sso, login)) {
+      db.releaseSsoAccounts(before.id)
+      db.register({
+        workspaceId: before.id,
+        tipo: 'sso.provider',
+        atorTipo: 'person',
+        atorId: c.get('pessoa').id,
+        resumo: 'Changed the company login provider: existing accounts must connect again',
+        dados: {},
+      })
+    }
     const ws = db.updateWorkspace(before.id, b)
     if (b.ajustes?.sso && ws) db.dropSsoDomains(ws.id, ws.ajustes.sso.dominios)
     const changed = Object.fromEntries(

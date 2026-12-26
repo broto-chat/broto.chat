@@ -200,6 +200,9 @@ export const audit: Record<string, Record<string, string>> = {
     'The TXT record of {domain} is gone: the domain no longer counts for SSO':
       'O registro TXT de {domain} sumiu: o domínio não vale mais para o SSO',
     'Proved the domain {domain} for SSO': 'Comprovou o domínio {domain} para o SSO',
+    'Changed the company login provider: existing accounts must connect again':
+      'Trocou o provedor do login da empresa: contas que já existiam precisam conectar de novo',
+    'The server owner reset the password of {name}': 'O dono do servidor redefiniu a senha de {name}',
     'Saved the SSO secret': 'Salvou o segredo do SSO',
     'Deleted the SSO secret': 'Apagou o segredo do SSO',
   },

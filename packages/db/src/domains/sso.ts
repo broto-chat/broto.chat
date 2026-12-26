@@ -55,6 +55,10 @@ export class Sso extends BaseDatabase {
     })()
   }
 
+  releaseSsoAccounts(workspaceId: Id) {
+    this.exec('UPDATE sso_accounts SET is_owner = 0 WHERE workspace_id = ?', workspaceId)
+  }
+
   ssoDomain(workspaceId: Id, domain: string, newToken: () => string) {
     const d = domain.trim().toLowerCase()
     let l = this.um('SELECT * FROM sso_domains WHERE workspace_id = ? AND domain = ?', workspaceId, d)

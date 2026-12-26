@@ -231,12 +231,47 @@ describe('accounts after the company login provider changes', () => {
     expect(await required('nobody@acme.com')).toBe(true)
   })
 
+  const linkOf = async (session: Browser) => (await session('GET', `/api/sso/${ws}/link`)).data
+
+  test('the person reads the state of their own company login', async () => {
+    const session = browser()
+    await session('POST', '/api/account/sign-in', { email: 'rita@acme.com', senha: '12345678' })
+    expect(await linkOf(session)).toEqual({
+      available: true,
+      state: 'again',
+      required: true,
+      provider: new URL(second.issuer).host,
+    })
+    expect(await linkOf(owner.session)).toMatchObject({ state: 'again' })
+    expect((await browser()('GET', `/api/sso/${ws}/link`)).status).toBe(401)
+    const outsider = await signUp('Nina', 'nina@elsewhere.com')
+    expect((await outsider.session('GET', `/api/sso/${ws}/link`)).status).toBe(401)
+  })
+
+  test('a failed connection comes back to the account page with the reason', async () => {
+    const session = browser()
+    await session('POST', '/api/account/sign-in', { email: 'rita@acme.com', senha: '12345678' })
+    const start = await session('POST', `/api/sso/${ws}/link`)
+    const state = new URL(start.data.url).searchParams.get('state')
+    const refused = await session('GET', `/api/sso/${ws}/callback?error=access_denied&state=${state}`)
+    expect(refused.to).toContain(
+      `/w/${ws}/ajustes/conta?login=failed&reason=The provider refused the sign-in.`,
+    )
+    const again = await session('POST', `/api/sso/${ws}/link`)
+    const wrong = await sendToProvider(second, session, again.data.url, 'someone@acme.com')
+    expect(wrong.to).toContain(`/w/${ws}/ajustes/conta?login=failed&reason=`)
+    expect(await linkOf(session)).toMatchObject({ state: 'again' })
+  })
+
   test('someone who must connect again signs in with the password until they do', async () => {
     expect(await password('rita@acme.com', 'wrong-password')).toBe(401)
     const session = browser()
     const r = await session('POST', '/api/account/sign-in', { email: 'rita@acme.com', senha: '12345678' })
     expect(r.status).toBe(200)
-    expect((await connect(second, session, 'rita@acme.com')).to).toContain('?sso=ligado')
+    expect((await connect(second, session, 'rita@acme.com')).to).toContain(
+      `/w/${ws}/ajustes/conta?login=connected`,
+    )
+    expect(await linkOf(session)).toMatchObject({ state: 'connected' })
     expect(await password('rita@acme.com', '12345678')).toBe(403)
     expect((await companyLogin(second, 'rita@acme.com')).inside).toBe(true)
   })

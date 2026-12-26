@@ -1,5 +1,10 @@
 import type { Role, SsoSettings } from './workspace'
 
+export type CompanyLoginState = 'never' | 'again' | 'connected'
+
+export type OwnCompanyLogin =
+  { available: false } | { available: true; state: CompanyLoginState; required: boolean; provider: string }
+
 export const mayChangeCompanyLogin = (role: Role | null): boolean => role === 'owner' || role === 'admin'
 
 const connectionOf = (s: SsoSettings) =>

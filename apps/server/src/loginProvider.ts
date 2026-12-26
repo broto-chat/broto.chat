@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { SsoSettings } from '@broto/types'
+import type { CompanyLoginState, SsoSettings } from '@broto/types'
 
 export const oidcOrigin = (issuer: string, clientId: string, iss: string) =>
   `${oidcPrefix(issuer, clientId)}${iss}`
@@ -18,3 +18,14 @@ export const mustConnectAgain = (sso: SsoSettings, account: { origem: string; do
   if (!account || fromCurrentProvider(sso, account.origem)) return false
   return !(account.dona && !account.origem)
 }
+
+export const companyLoginState = (
+  sso: SsoSettings,
+  account: { origem: string; dona: boolean } | null,
+): CompanyLoginState => {
+  if (mustConnectAgain(sso, account)) return 'again'
+  return account && fromCurrentProvider(sso, account.origem) ? 'connected' : 'never'
+}
+
+export const providerHost = (sso: SsoSettings) =>
+  URL.parse(sso.protocolo === 'saml' ? sso.saml.entrada : sso.emissor)?.host ?? ''

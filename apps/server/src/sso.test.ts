@@ -428,7 +428,8 @@ describe('SSO only gets into an account linked to it (#688)', () => {
       nonce: ida1.searchParams.get('nonce'),
     }
     const wrong = await eu('GET', `/api/sso/${ws}/callback?code=abc&state=${ida1.searchParams.get('state')}`)
-    expect(wrong.onde).toContain('mas a sua conta é rita@acme.com')
+    expect(wrong.onde).toEndWith('/ajustes/conta?login=failed')
+    expect(decodeURIComponent(wrong.cookies)).toContain('mas a sua conta é rita@acme.com')
 
     const enable = await eu('POST', `/api/sso/${ws}/link`)
     const ida = new URL(enable.dados.url)

@@ -8,14 +8,14 @@ import { useWhenChange } from '../../hooks/whenChange'
 import { Button, Label } from '../../primitives/base'
 import { Line } from '../../primitives/Line'
 import { Skeleton } from '../../primitives/States'
-import { loginReturn } from './companyLoginReturn'
+import { forgetLoginReason, loginReturn } from './companyLoginReturn'
 
 export function CompanyLogin() {
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const team = useAppState((e) => e.painel?.workspace.nome) ?? ''
   const { data, failed, retry } = useCompanyLogin(ws)
-  const [back] = useState(() => loginReturn(location.search))
+  const [back] = useState(() => loginReturn(location.search, document.cookie))
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState(back?.ok === false ? back.reason : null)
   const group = useRef<HTMLElement>(null)
@@ -24,6 +24,7 @@ export function CompanyLogin() {
   useWhenChange([shown], () => {
     if (!shown || !back) return
     history.replaceState(null, '', location.pathname + back.rest)
+    document.cookie = forgetLoginReason
     group.current?.focus()
   })
   useEvent('janela', 'pageshow', () => setOpening(false))

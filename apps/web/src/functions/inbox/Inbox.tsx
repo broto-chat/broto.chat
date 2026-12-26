@@ -26,6 +26,7 @@ import { askPlaceholderKey } from './askPlaceholder'
 import { FirstUsage } from './FirstUsage'
 import { type GroupedItem, groupFailures } from './inboxGroup'
 import { approvalOf, phrase, typing, useInbox } from './items'
+import { NeedsTitle } from './NeedsTitle'
 import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
 import { createShortcut } from './shortcut'
@@ -211,12 +212,11 @@ function NeedsFromYou({
   const team = useAppState((e) => e.painel?.workspace.nome) ?? ''
   return (
     <section className="ini-secao" aria-label={t('inbox.filter.asks')}>
-      <div className="ini-titulo pede">
-        <h2>{t('inbox.home.needs', { n: itens.length + (reconnect ? 1 : 0) })}</h2>
-        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/caixa`)}>
-          {t('inbox.home.openInbox')}
-        </button>
-      </div>
+      <NeedsTitle
+        total={itens.length + (reconnect ? 1 : 0)}
+        inInbox={itens.length}
+        openInbox={() => go(`/w/${ws}/caixa`)}
+      />
       <ul className="ini-pede">
         {reconnect && (
           <li>

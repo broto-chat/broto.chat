@@ -27,17 +27,22 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   const pending = new PendingStore()
   const turningOnSaml = new Map<string, { workspaceId: Id; pessoaId: Id; ate: number }>()
   const rollback = (ws: Id) => `${publico}/api/sso/${ws}/volta`
-  const screenError = (text: string) => `${publico}/entrar?erro=${encodeURIComponent(text)}`
 
   const accountPage = (ws: Id, result: string) => `${publico}/w/${ws}/ajustes/conta?login=${result}`
-  const linkError = (c: Context, ws: Id, text: string) => {
-    setCookie(c, LINK_ERROR_COOKIE, text.slice(0, 300), {
+  const keepReason = (c: Context, text: string) =>
+    setCookie(c, LOGIN_ERROR_COOKIE, text.slice(0, 300), {
       secure: seguro,
       sameSite: 'Lax',
       path: '/',
       maxAge: 60,
     })
+  const linkError = (c: Context, ws: Id, text: string) => {
+    keepReason(c, text)
     return accountPage(ws, 'failed')
+  }
+  const screenError = (c: Context, text: string) => {
+    keepReason(c, text)
+    return `${publico}/entrar?erro=failed`
   }
 
   const accountOwner = (ws: Workspace, email: string) => {
@@ -213,20 +218,25 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
 
   app.get('/api/sso/:ws/saml/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !readySaml(ws)) return c.redirect(screenError(tr(c, 'SSO through SAML is not turned on.')))
+    if (!ws || !readySaml(ws)) return c.redirect(screenError(c, tr(c, 'SSO through SAML is not turned on.')))
     try {
       return c.redirect(await startSaml(c, ws))
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
+      return c.redirect(
+        screenError(c, tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })),
+      )
     }
   })
 
   app.post('/api/sso/:ws/saml/acs', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
-    if (!ws || !readySaml(ws)) return c.redirect(screenError(tr(c, 'SSO through SAML is not turned on.')))
+    if (!ws || !readySaml(ws)) return c.redirect(screenError(c, tr(c, 'SSO through SAML is not turned on.')))
     let linking = false
     try {
       const form = await c.req.parseBody()
+      const relay = typeof form.RelayState === 'string' ? form.RelayState : ''
+      const [type = '', t = ''] = relay.split(':')
+      linking = type === 'ligar'
       const response = typeof form.SAMLResponse === 'string' ? form.SAMLResponse : ''
       if (!response) throw new Failure('the provider did not send the response')
       const { profile } = await samlOf(ws).validatePostResponseAsync({ SAMLResponse: response })
@@ -246,9 +256,6 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       ]
       const origin = samlOrigin(ws.ajustes.sso.saml.entrada, ws.ajustes.sso.saml.certificado)
       const subject = profile.nameID ?? ''
-      const relay = typeof form.RelayState === 'string' ? form.RelayState : ''
-      const [type = '', t = ''] = relay.split(':')
-      linking = type === 'ligar'
       const stuck = t ? (getCookie(c, cookieSaml(t)) ?? '') : ''
       if (t) deleteCookie(c, cookieSaml(t), { path: `/api/sso/${ws.id}/saml` })
       if (!stuck || !equal(stuck, t) || (type !== 'entrar' && type !== 'ligar'))
@@ -272,8 +279,11 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       openSession(c, db, person, seguro)
       return c.redirect(`${publico}/w/${ws.id}`)
     } catch (e) {
-      const text = tr(c, 'Could not sign in: {reason}', { reason: e as Error })
-      return c.redirect(linking ? linkError(c, ws.id, text) : screenError(text))
+      const text =
+        e instanceof Failure
+          ? tr(c, 'Could not sign in: {reason}', { reason: e })
+          : tr(c, 'Could not sign in: the provider’s answer was not accepted.')
+      return c.redirect(linking ? linkError(c, ws.id, text) : screenError(c, text))
     }
   })
 
@@ -323,11 +333,13 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
   app.get('/api/sso/:ws/start', async (c) => {
     const ws = db.workspace(c.req.param('ws'))
     if (ws && ws.ajustes.sso.protocolo === 'saml') return c.redirect(`${publico}/api/sso/${ws.id}/saml/start`)
-    if (!ws || !readyOidc(ws)) return c.redirect(screenError(tr(c, 'SSO is not turned on.')))
+    if (!ws || !readyOidc(ws)) return c.redirect(screenError(c, tr(c, 'SSO is not turned on.')))
     try {
       return c.redirect(await startOidc(c, ws))
     } catch (e) {
-      return c.redirect(screenError(tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })))
+      return c.redirect(
+        screenError(c, tr(c, 'Could not reach the provider: {reason}', { reason: e as Error })),
+      )
     }
   })
 
@@ -365,13 +377,13 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
     const state = c.req.query('state') ?? ''
     const stuck = getCookie(c, cookieSso(c.req.query('state') ?? '')) ?? ''
     if (!state || !stuck || !equal(stuck, state))
-      return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
+      return c.redirect(screenError(c, tr(c, 'The sign-in expired. Try again.')))
     deleteCookie(c, cookieSso(c.req.query('state') ?? ''), { path: '/api/sso' })
     const p = pending.get(state)
     if (!p || p.workspaceId !== c.req.param('ws'))
-      return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
+      return c.redirect(screenError(c, tr(c, 'The sign-in expired. Try again.')))
     const failed = (text: string) =>
-      c.redirect(p.pessoaId ? linkError(c, p.workspaceId, text) : screenError(text))
+      c.redirect(p.pessoaId ? linkError(c, p.workspaceId, text) : screenError(c, text))
     if (c.req.query('error')) return failed(tr(c, 'The provider refused the sign-in.'))
     const ws = db.workspace(p.workspaceId)
     const sso = ws?.ajustes.sso
@@ -435,7 +447,7 @@ interface SsoOptions<E extends Env> {
 const cookieSso = (state: string) => `broto_sso_${state.slice(0, 10)}`
 const cookieSaml = (t: string) => `broto_saml_${t.slice(0, 10)}`
 
-const LINK_ERROR_COOKIE = 'broto_link_error'
+const LOGIN_ERROR_COOKIE = 'broto_link_error'
 
 const LIGUE_O_SSO =
   'That account already exists in broto. Sign in with your password and turn on SSO in the account settings.'

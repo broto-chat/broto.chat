@@ -4,6 +4,7 @@ import type { OpenInvite } from '../client/responses'
 import { go } from '../client/route'
 import { change } from '../client/store'
 import { useT } from '../common/i18n'
+import { forgetLoginReason } from '../common/loginReason'
 import { useLoad } from '../hooks/load'
 import { react } from '../primitives/Broto'
 import { Button, Field } from '../primitives/base'
@@ -13,6 +14,7 @@ import { ForgotPassword } from './ForgotPassword'
 import { ServerPanel } from './ServerPanel'
 import { SignInOnThisComputer } from './SignInOnThisComputer'
 import { SwitchServer } from './SwitchServer'
+import { signInNotice } from './signInNotice'
 
 export function SignIn({
   primeiroAcesso,
@@ -32,13 +34,15 @@ export function SignIn({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [workspace, setWorkspace] = useState('')
-  const [error, setError] = useState(() => {
-    try {
-      return new URLSearchParams(location.search).get('erro') ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const [back] = useState(() =>
+    typeof location === 'object' ? signInNotice(location.search, document.cookie) : null,
+  )
+  const [error, setError] = useState(() => (back ? back.reason || t('shell.signIn.failed') : ''))
+  useLoad(() => {
+    if (!back) return
+    history.replaceState(null, '', location.pathname + back.rest)
+    document.cookie = forgetLoginReason
+  }, [back])
   const [busy, setBusy] = useState(false)
   const [sso, setSso] = useState<{ id: string; nome: string; exigir: boolean }[]>([])
 

@@ -200,6 +200,8 @@ export const errors: Record<string, string> = {
     'O time precisa de pelo menos um dono. Passe a posse antes de sair.',
   'SSO is not turned on.': 'SSO não está ligado.',
   'The provider refused the sign-in.': 'O provedor recusou o login.',
+  'Could not sign in: the provider’s answer was not accepted.':
+    'Não deu para entrar: a resposta do provedor não foi aceita.',
   'Could not reach the provider: {reason}': 'Não deu para falar com o provedor: {reason}',
   "That domain is not in this workspace's SSO.": 'Esse domínio não está no SSO deste workspace.',
   'Could not find the TXT record {record} with {value}. DNS can take a few minutes.':

@@ -51,7 +51,7 @@ export interface HousekeepingSettings {
 
 export const DEFAULT_HOUSEKEEPING: HousekeepingSettings = { ligada: true, agenteId: null }
 
-export const HOUSEKEEPING_GROUP = 'zeladoria'
+export const HOUSEKEEPING_GROUP = 'housekeeping'
 
 export interface FolderMeasurement {
   agenteId: Id

@@ -436,9 +436,7 @@ describe('apps (MCP)', () => {
         }
         return {
           texto: '',
-          chamadas: [
-            { id: 'b1', nome: 'buscar_ferramentas', argumentos: { consulta: 'apagar buscar issue' } },
-          ],
+          chamadas: [{ id: 'b1', nome: 'search_tools', argumentos: { consulta: 'apagar buscar issue' } }],
           uso: { entrada: 1, saida: 1 },
         }
       },
@@ -478,7 +476,7 @@ describe('apps (MCP)', () => {
         if (n > 1) return { texto: 'fim', chamadas: [], uso: { entrada: 1, saida: 1 } }
         return {
           texto: '',
-          chamadas: [{ id: 'b1', nome: 'buscar_ferramentas', argumentos: { consulta: 'zzz qqq' } }],
+          chamadas: [{ id: 'b1', nome: 'search_tools', argumentos: { consulta: 'zzz qqq' } }],
           uso: { entrada: 1, saida: 1 },
         }
       },

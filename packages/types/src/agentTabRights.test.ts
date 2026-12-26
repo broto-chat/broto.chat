@@ -42,7 +42,7 @@ describe('agent profile tabs for someone who does not manage the agent', () => {
   })
 
   test('an agent with management access needs team settings', () => {
-    const managing = { ...agent, acessos: { gestao: 'write' as const } }
+    const managing = { ...agent, acessos: { management: 'write' as const } }
     const all: Permission[] = ['memoria.revisar', 'agentes.editar', 'rotinas.criar', 'agentes.conversar']
     expect(rights(all, managing)).toEqual({ memory: false, organize: false, routines: false })
     expect(rights([...all, 'workspace.ajustes'], managing)).toEqual({

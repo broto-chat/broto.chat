@@ -35,8 +35,8 @@ describe('conversation scope in the engine', () => {
   })
 
   test('management: only the main one has it without ticking', () => {
-    expect(engineAccess(agent(), 'gestao', 'ag1')).toBe('write')
-    expect(engineAccess(agent(), 'gestao', 'outro')).toBe('none')
+    expect(engineAccess(agent(), 'management', 'ag1')).toBe('write')
+    expect(engineAccess(agent(), 'management', 'outro')).toBe('none')
   })
 
   test('reduction lowers access and gives the reason', () => {

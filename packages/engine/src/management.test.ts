@@ -86,10 +86,10 @@ describe('right hand', () => {
     pede('oi')
     await motor.idle()
     const names = provider.pedidos[0]?.ferramentas.map((f) => f.nome) ?? []
-    expect(names).toContain('alterar_agente')
-    expect(names).toContain('propor_mudancas')
+    expect(names).toContain('update_agent')
+    expect(names).toContain('propose_changes')
     expect(provider.pedidos[0]?.sistema).toContain('right hand')
-    expect(available(teo.acessos).some((f) => f.grupo === 'gestao')).toBe(false)
+    expect(available(teo.acessos).some((f) => f.grupo === 'management')).toBe(false)
   })
 
   test('effort changed by an agent, once approved, is stored in English', async () => {
@@ -101,7 +101,7 @@ describe('right hand', () => {
       ['medio', 'medium'],
     ]) {
       const provider = script([
-        call('alterar_agente', { agente: 'Teo', mudancas: { esforco: asked }, motivo: 'x' }),
+        call('update_agent', { agente: 'Teo', mudancas: { esforco: asked }, motivo: 'x' }),
         speech('pronto'),
       ])
       const { db, w, dona, teo, pede, motor } = scene(provider)
@@ -111,14 +111,14 @@ describe('right hand', () => {
       motor.decide(db.approvals(w.id, 'pending')[0]?.id as string, 'approved', dona.id)
       await motor.idle()
       expect(db.agent(teo.id)?.esforco).toBe(stored as 'low')
-      const tool = provider.pedidos[0]?.ferramentas.find((f) => f.nome === 'alterar_agente')
+      const tool = provider.pedidos[0]?.ferramentas.find((f) => f.nome === 'update_agent')
       expect(tool?.descricao).toContain('esforco (low, medium, high)')
     }
   })
 
   test('by default, changing another agent asks for ok; approved, it applies and enters the history', async () => {
     const provider = script([
-      call('alterar_agente', {
+      call('update_agent', {
         agente: 'Teo',
         mudancas: { modelo: 'claude-sonnet-5-5', provedor: 'anthropic' },
         motivo: 'mais capaz',
@@ -150,7 +150,7 @@ describe('right hand', () => {
 
   test("never goes beyond what the person can do: a member without permission does not change another person's agent", async () => {
     const provider = script([
-      call('alterar_agente', { agente: 'Teo', mudancas: { pausado: true }, motivo: 'x' }),
+      call('update_agent', { agente: 'Teo', mudancas: { pausado: true }, motivo: 'x' }),
       speech('it did not work'),
     ])
     const { db, w, teo, pede, motor } = scene(provider)
@@ -168,7 +168,7 @@ describe('right hand', () => {
 
   test('propose gathers several changes without applying anything; creating an agent and a routine validate names and cron', async () => {
     const provider = script([
-      call('propor_mudancas', {
+      call('propose_changes', {
         titulo: 'Time de vendas',
         porque: 'Nobody handles proposals today.',
         itens: [
@@ -184,7 +184,7 @@ describe('right hand', () => {
           },
         ],
       }),
-      call('propor_mudancas', {
+      call('propose_changes', {
         titulo: 'x',
         porque: 'y',
         itens: [
@@ -248,8 +248,8 @@ describe('right hand', () => {
     expect(db.agent(teo.id)?.acessos).toMatchObject({ commands: 'none', files: 'none', web: 'read' })
   })
 
-  test('propor_time builds department and agents in a single proposal; applying puts each in the new department', async () => {
-    const provider = script([call('propor_time', { modelo: 'marketing' }), speech('ok')])
+  test('propose_team builds department and agents in a single proposal; applying puts each in the new department', async () => {
+    const provider = script([call('propose_team', { modelo: 'marketing' }), speech('ok')])
     const { db, w, dona, pede, motor } = scene(provider)
     pede('monte um time de marketing')
     await motor.idle()
@@ -267,10 +267,10 @@ describe('right hand', () => {
     expect(db.agentByName(w.id, 'Rui')?.setorId).toBe(department?.id)
   })
 
-  test('propor_time leaves out who already exists and refuses an unknown model', async () => {
+  test('propose_team leaves out who already exists and refuses an unknown model', async () => {
     const provider = script([
-      call('propor_time', { modelo: 'circo' }),
-      call('propor_time', { modelo: 'desenvolvimento' }),
+      call('propose_team', { modelo: 'circo' }),
+      call('propose_team', { modelo: 'desenvolvimento' }),
       speech('ok'),
     ])
     const { db, w, pede, motor } = scene(provider)
@@ -290,9 +290,9 @@ describe('right hand', () => {
     expect(names).toEqual(['criar_setor', 'Bia'])
   })
 
-  test("mandar_fazer creates the task already started in the other agent's inbox", async () => {
+  test("delegate_work creates the task already started in the other agent's inbox", async () => {
     const provider = script([
-      call('mandar_fazer', { agentes: ['Teo'], titulo: 'Revisar PR', pedido: 'olhe o PR 12' }),
+      call('delegate_work', { agentes: ['Teo'], titulo: 'Revisar PR', pedido: 'olhe o PR 12' }),
       speech('mandei'),
     ])
     const { db, w, teo, pede, motor } = scene(provider)
@@ -471,18 +471,18 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
 
   test('through the agent: creates a role directly; deleting an app with no way back only goes by proposal', async () => {
     const provider = script([
-      call('gerir_cargos', {
+      call('manage_roles', {
         acao: 'criar',
         dados: { nome: 'Financeiro', permissoes: ['custos.ver'] },
         motivo: 'pediu',
       }),
-      call('gerir_apps', { acao: 'apagar', app: 'GitHub', motivo: 'not used' }),
-      call('propor_mudancas', {
+      call('manage_apps', { acao: 'apagar', app: 'GitHub', motivo: 'not used' }),
+      call('propose_changes', {
         titulo: 'Limpar apps',
         porque: 'nobody uses it',
         itens: [{ tipo: 'apagar_conexao', app: 'GitHub' }],
       }),
-      call('gerir_apps', { acao: 'desligar', app: 'GitHub', motivo: 'pausa' }),
+      call('manage_apps', { acao: 'desligar', app: 'GitHub', motivo: 'pausa' }),
       speech('ok'),
     ])
     const { db, w, pede, motor } = scene(provider)
@@ -502,7 +502,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
     pede('organize os acessos')
     await motor.idle()
     expect(db.teamRoles(w.id).map((c) => c.nome)).toEqual(['Financeiro'])
-    expect(JSON.stringify(provider.pedidos[2]?.turnos.at(-1))).toContain('propor_mudancas')
+    expect(JSON.stringify(provider.pedidos[2]?.turnos.at(-1))).toContain('propose_changes')
     const [p] = db.proposals(w.id, 'open')
     expect(p?.itens[0]).toMatchObject({ tipo: 'apagar_conexao', conexaoId: cx.id, alvo: 'GitHub' })
     expect(db.connection(cx.id)?.estado).toBe('disconnected')
@@ -514,7 +514,7 @@ describe('right hand: people, roles, departments, vault, apps and machines', () 
 describe('right hand: channels', () => {
   test('creating a channel goes through autonomy, everyone plus the agents join, and it undoes', async () => {
     const provider = script([
-      call('gerir_canais', {
+      call('manage_channels', {
         acao: 'criar',
         nome: '#Vendas Time',
         tema: 'Propostas e clientes',
@@ -700,8 +700,8 @@ describe('right hand: channels', () => {
 
   test('deleting a channel is never direct: only by proposal, applied by a person, with no way back', async () => {
     const provider = script([
-      call('gerir_canais', { acao: 'apagar', canal: 'velho', motivo: 'nobody uses it' }),
-      call('propor_mudancas', {
+      call('manage_channels', { acao: 'apagar', canal: 'velho', motivo: 'nobody uses it' }),
+      call('propose_changes', {
         titulo: 'Limpar canais',
         porque: 'The #velho is not used.',
         itens: [{ tipo: 'apagar_canal', canal: 'velho' }],
@@ -715,7 +715,7 @@ describe('right hand: channels', () => {
     const old = db.createConversation(w.id, 'channel', 'velho', [{ tipo: 'person', id: dona.id }])
     pede('apague o canal velho')
     await motor.idle()
-    expect(JSON.stringify(provider.pedidos[1]?.turnos.at(-1))).toContain('propor_mudancas')
+    expect(JSON.stringify(provider.pedidos[1]?.turnos.at(-1))).toContain('propose_changes')
     expect(db.conversation(old.id)).not.toBeNull()
     const [p] = db.proposals(w.id, 'open')
     expect(p?.itens[0]).toMatchObject({ tipo: 'apagar_canal', alvo: 'velho' })

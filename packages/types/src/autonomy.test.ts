@@ -31,7 +31,7 @@ test('category: name weighs more than the group', () => {
   expect(categoryOf({ nome: 'gmail_send_message', doApp: true })).toBe('mensagens')
   expect(categoryOf({ nome: 'notion_delete_page', doApp: true })).toBe('apagar')
   expect(categoryOf({ nome: 'notion_create_page', doApp: true })).toBe('apps')
-  expect(categoryOf({ nome: 'cofre_digitar', grupo: 'cofre' })).toBe('segredos')
+  expect(categoryOf({ nome: 'vault_type', grupo: 'vault' })).toBe('segredos')
   expect(categoryOf({ nome: 'run_command', grupo: 'commands' })).toBe('comandos')
 })
 

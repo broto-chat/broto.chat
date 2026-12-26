@@ -59,7 +59,10 @@ const PATTERNS: [SkillSignal, (text: string) => boolean][] = [
   ['network', (t) => /\b(https?|ftp|wss?):\/\/[^\s)"'`>]+/i.test(t)],
   [
     'secrets',
-    (t) => /\b(vault|cofre|password|senha|token|api[ _-]?key|secret|credential|cookie)s?\b|\bcofre_/i.test(t),
+    (t) =>
+      /\b(vault|cofre|password|senha|token|api[ _-]?key|secret|credential|cookie)s?\b|\b(vault|cofre)_/i.test(
+        t,
+      ),
   ],
 ]
 

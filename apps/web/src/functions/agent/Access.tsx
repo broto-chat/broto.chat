@@ -19,8 +19,8 @@ const CATEGORY: Record<string, ActionCategory> = {
   memory: 'conhecimento',
   wiki: 'conhecimento',
   computer: 'computador',
-  cofre: 'segredos',
-  gestao: 'gestao',
+  vault: 'segredos',
+  management: 'gestao',
   apps: 'apps',
 }
 
@@ -32,8 +32,8 @@ const ICON: Record<string, string> = {
   tasks: 'ok',
   memory: 'broto',
   wiki: 'broto',
-  cofre: 'cadeado',
-  gestao: 'usuario',
+  vault: 'cadeado',
+  management: 'usuario',
 }
 
 interface Line {

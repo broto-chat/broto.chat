@@ -136,7 +136,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'gestao.desfezResumo': 'Desfez: {resumo}',
   'housekeeping.role': 'Zeladoria',
   'housekeeping.instructions':
-    'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com ask, e aplique a resposta com decidir_zeladoria. Não decida pela pessoa e não faça outro trabalho.',
+    'Você cuida da organização do time. A zeladoria do broto limpa sozinha o que não perde nada e chama você quando uma pessoa precisa decidir se um trabalho parado continua, para ou fica para depois. Pergunte exatamente como o pedido diz, com ask, e aplique a resposta com decide_housekeeping. Não decida pela pessoa e não faça outro trabalho.',
   'housekeeping.time.hours.one': '{n} hora',
   'housekeeping.time.hours.other': '{n} horas',
   'housekeeping.time.days.one': '{n} dia',

@@ -33,8 +33,8 @@ const tools = {
     risco: () => 'medium' as const,
     titulo: (a: Record<string, unknown>) => `Escrever ${String(a.texto)}`,
   },
-  cofre_digitar: {
-    grupo: 'cofre',
+  vault_type: {
+    grupo: 'vault',
     risco: () => 'low' as const,
     titulo: (a: Record<string, unknown>) => `Digitar ${String(a.segredo)}`,
   },
@@ -81,7 +81,7 @@ describe('skill from a run (#590)', () => {
       [
         { id: 'c1', nome: 'ler_planilha', argumentos: { nome: 'a' } },
         { id: 'c2', nome: 'ler_planilha', argumentos: { nome: 'b' } },
-        { id: 'c3', nome: 'buscar_ferramentas', argumentos: { consulta: 'x' } },
+        { id: 'c3', nome: 'search_tools', argumentos: { consulta: 'x' } },
       ],
       ['c2'],
     )
@@ -93,7 +93,7 @@ describe('skill from a run (#590)', () => {
     const r = runSkill(exec(), h, find)
     expect(r.passos.map((p) => p.valor)).toEqual(['Ler a'])
     expect(() =>
-      runSkill(exec(), history([{ id: 'c3', nome: 'buscar_ferramentas', argumentos: {} }]), find),
+      runSkill(exec(), history([{ id: 'c3', nome: 'search_tools', argumentos: {} }]), find),
     ).toThrow('has no steps')
   })
 
@@ -103,7 +103,7 @@ describe('skill from a run (#590)', () => {
       { id: 'c2', nome: 'escrever', argumentos: { texto: CARD } },
       { id: 'c3', nome: 'escrever', argumentos: { texto: JWT } },
       { id: 'c4', nome: 'escrever', argumentos: { texto: 'https://ana:segredo123@exemplo.com' } },
-      { id: 'c5', nome: 'cofre_digitar', argumentos: { segredo: 'minha-senha-123' } },
+      { id: 'c5', nome: 'vault_type', argumentos: { segredo: 'minha-senha-123' } },
       { id: 'c6', nome: 'enviar_email', argumentos: { para: 'cliente@exemplo.com' } },
       { id: 'c7', nome: 'sumiu', argumentos: { token: KEY } },
     ])

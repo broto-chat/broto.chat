@@ -36,7 +36,7 @@ export function approvalsRoutes(p: RequestRecord): ResponseRecord | undefined {
         return [200, approvals.filter((a) => !state || a.estado === state)]
       }
       const approval = ensure(approvals.find((x) => x.id === r3))
-      if (approval.ferramenta === 'cofre_pedir' && b.decisao !== 'declined') {
+      if (approval.ferramenta === 'vault_request' && b.decisao !== 'declined') {
         if (approval.estado !== 'pending')
           throw new RequestError(409, 'This approval has already been decided.')
         if (!b.valor) throw new RequestError(400, 'Enter the value to store.')

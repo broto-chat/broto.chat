@@ -59,7 +59,7 @@ export function agentsRoutes({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const b = await body(c, agentSchema)
-    if (grantsManagement(b.acessos?.gestao)) exige(c, 'workspace.ajustes')
+    if (grantsManagement(b.acessos?.management)) exige(c, 'workspace.ajustes')
     const sent = (await c.req.json().catch(() => ({}))) as Record<string, unknown>
     if (!('provedor' in sent)) {
       const sources = { db, cfg, chaves, ambiente, loginsClaude }
@@ -200,7 +200,7 @@ export function agentsRoutes({
     const ws = c.get('workspace')
     exige(c, 'agentes.criar')
     const a = ofWs(db.agent(c.req.param('id')), ws)
-    if (grantsManagement(a.acessos.gestao)) exige(c, 'workspace.ajustes')
+    if (grantsManagement(a.acessos.management)) exige(c, 'workspace.ajustes')
     let n = `${a.nome} 2`
     for (let i = 3; db.agentByName(ws.id, n); i++) n = `${a.nome} ${i}`
     const fresh = db.createAgent(ws.id, {

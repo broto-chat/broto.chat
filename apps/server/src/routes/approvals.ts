@@ -108,7 +108,7 @@ export function approvalsRoutes({
         throw new RequestError(409, 'That request has already been answered.')
       db.replyApproval(approval.id, b.resposta ?? 'feito')
     }
-    if (approval.ferramenta === 'cofre_pedir' && b.decisao === 'approved') {
+    if (approval.ferramenta === 'vault_request' && b.decisao === 'approved') {
       if (approval.estado !== 'pending')
         throw new RequestError(409, 'That approval has already been decided.')
       if (!b.valor) throw new RequestError(400, 'Type the value to save.')

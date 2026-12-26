@@ -34,8 +34,8 @@ export const MANAGEMENT_ORDER = 14
 
 export const managementTools: Tool[] = [
   {
-    nome: 'ver_time',
-    grupo: 'gestao',
+    nome: 'view_team',
+    grupo: 'management',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -72,8 +72,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_agente',
-    grupo: 'gestao',
+    nome: 'view_agent',
+    grupo: 'management',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -108,8 +108,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'historico_de_mudancas',
-    grupo: 'gestao',
+    nome: 'change_history',
+    grupo: 'management',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -133,8 +133,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'criar_agente',
-    grupo: 'gestao',
+    nome: 'create_agent',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'gestao',
     descricao: `Creates an agent on the team. ${TEXT_FIELDS} Write clear instructions: role, what it does on its own, what it never does, how it answers.`,
@@ -153,11 +153,11 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'alterar_agente',
-    grupo: 'gestao',
+    nome: 'update_agent',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'gestao',
-    descricao: `Changes the configuration of an agent (it can be yourself). ${TEXT_FIELDS} Read first with ver_agente: instructions go whole, not only the new snippet.`,
+    descricao: `Changes the configuration of an agent (it can be yourself). ${TEXT_FIELDS} Read first with view_agent: instructions go whole, not only the new snippet.`,
     parametros: obj(
       {
         agente: str('agent name'),
@@ -183,8 +183,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'alterar_ajustes',
-    grupo: 'gestao',
+    nome: 'update_settings',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'gestao',
     descricao:
@@ -208,8 +208,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'agendar_rotina_para',
-    grupo: 'gestao',
+    nome: 'schedule_routine_for',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'gestao',
     descricao:
@@ -239,8 +239,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'ver_acessos',
-    grupo: 'gestao',
+    nome: 'view_access',
+    grupo: 'management',
     nivel: 'read',
     categoria: 'agentes',
     descricao:
@@ -297,7 +297,7 @@ export const managementTools: Tool[] = [
     },
   },
   manage(
-    'gerir_pessoas',
+    'manage_people',
     'Invites a person (admin or membro), changes the role (admin or membro; owner only through the screen), the team roles, the sectors and what they see (tudo, setores, proprio, null = default), or removes someone from the team. Never gives anyone what the requester does not have.',
     {
       acao: str('convidar, alterar or remover'),
@@ -334,8 +334,8 @@ export const managementTools: Tool[] = [
           : t('titulo.equipe.alterar', { pessoa: txt(a.pessoa) }),
   ),
   manage(
-    'gerir_cargos',
-    `Creates, changes or deletes a team role (Sales, Finance…): nome, cor, descricao and permissoes (ids; see ver_acessos). Nobody grants a permission they do not have.`,
+    'manage_roles',
+    `Creates, changes or deletes a team role (Sales, Finance…): nome, cor, descricao and permissoes (ids; see view_access). Nobody grants a permission they do not have.`,
     {
       acao: str('criar, alterar or apagar'),
       cargo: str('role name (alterar, apagar)'),
@@ -357,7 +357,7 @@ export const managementTools: Tool[] = [
       ),
   ),
   manage(
-    'gerir_setores',
+    'manage_departments',
     'Creates, changes or deletes a sector: nome, cor, lider and substituto (name or e-mail of a person), modo_autonomia of the sector. Deleting leaves the agents without a sector (can be undone).',
     {
       acao: str('criar, alterar or apagar'),
@@ -380,7 +380,7 @@ export const managementTools: Tool[] = [
       ),
   ),
   manage(
-    'gerir_canais',
+    'manage_channels',
     `Creates or changes a channel: nome, tema, who joins and who leaves (people by name or e-mail; agents with @, like @Lia). In a new channel, all people join, plus the agents you list. Can be undone.${WITHOUT_ROLLBACK}`,
     {
       acao: str('criar or alterar'),
@@ -405,7 +405,7 @@ export const managementTools: Tool[] = [
           : t('titulo.canal.alterar', { nome: channelName(a.canal) }),
   ),
   manage(
-    'gerir_cofre',
+    'manage_vault',
     `Changes a vault item without touching the secret: nome, descricao, agentes (names, or "todos") that can use it and validade (date, or null). The value, the login and the site only change through the screen.${WITHOUT_ROLLBACK}`,
     {
       acao: str('alterar'),
@@ -420,7 +420,7 @@ export const managementTools: Tool[] = [
     (a, t) => t('titulo.cofre.alterar', { item: txt(a.item) }),
   ),
   manage(
-    'gerir_apps',
+    'manage_apps',
     `Renames, turns on or turns off a connected app. Address and token only through the screen.${WITHOUT_ROLLBACK}`,
     {
       acao: str('renomear, ligar or desligar'),
@@ -449,8 +449,8 @@ export const managementTools: Tool[] = [
       ),
   ),
   manage(
-    'gerir_maquinas',
-    `Renames a machine. To put an agent on a machine, use alterar_agente with maquina.${WITHOUT_ROLLBACK}`,
+    'manage_machines',
+    `Renames a machine. To put an agent on a machine, use update_agent with maquina.${WITHOUT_ROLLBACK}`,
     { acao: str('renomear'), maquina: str('machine name'), nome: str('the new name') },
     (a) => {
       const t = actionIn(a, { renomear: 'alterar_maquina', apagar: 'apagar_maquina' })
@@ -459,11 +459,11 @@ export const managementTools: Tool[] = [
     (a, t) => t('titulo.maquina.renomear', { nome: txt(a.maquina) }),
   ),
   {
-    nome: 'propor_time',
-    grupo: 'gestao',
+    nome: 'propose_team',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'tarefas',
-    descricao: `Assembles a ready-made team in a single proposal (sector and agents with name, role, instructions and access), for a person to apply or decline. Templates: ${TEAM_MODELS.map((m) => `${m.id} (${m.membros.map((x) => `${x.nome}, ${x.funcao}`).join('; ')})`).join(' | ')}. Whoever already exists is left out. For a different team, use propor_mudancas.`,
+    descricao: `Assembles a ready-made team in a single proposal (sector and agents with name, role, instructions and access), for a person to apply or decline. Templates: ${TEAM_MODELS.map((m) => `${m.id} (${m.membros.map((x) => `${x.nome}, ${x.funcao}`).join('; ')})`).join(' | ')}. Whoever already exists is left out. For a different team, use propose_changes.`,
     parametros: obj(
       {
         modelo: str(`one of: ${TEAM_MODELS.map((m) => m.id).join(', ')}`),
@@ -498,8 +498,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'propor_mudancas',
-    grupo: 'gestao',
+    nome: 'propose_changes',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'tarefas',
     descricao:
@@ -532,8 +532,8 @@ export const managementTools: Tool[] = [
     },
   },
   {
-    nome: 'mandar_fazer',
-    grupo: 'gestao',
+    nome: 'delegate_work',
+    grupo: 'management',
     nivel: 'write',
     categoria: 'agentes',
     descricao:

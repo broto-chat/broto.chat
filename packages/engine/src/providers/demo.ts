@@ -40,7 +40,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           return r(t('demo.retorno', { conteudo: res[0]?.conteudo ?? '' }))
         if (names.includes('memorize')) return r(t('demo.memorizou'))
         if (names.includes('browser_open')) return r(t('demo.abriuNavegador'))
-        if (names.includes('cofre_pedir'))
+        if (names.includes('vault_request'))
           return r(
             res[0]?.erro ? t('demo.cofreRecusado') : t('demo.cofreOk', { conteudo: res[0]?.conteudo ?? '' }),
           )
@@ -111,13 +111,13 @@ export function demo(language?: WorkspaceLanguage): Provider {
         /\b(peça|pede|pedir|precisa d[ae]|ask for|request|need)\b.*\b(chave|senha|login|token|key|password)\b/.test(
           low,
         ) &&
-        has('cofre_pedir')
+        has('vault_request')
       ) {
         const login = /\b(senha|login|password)\b/.test(low)
         const host = address ? new URL(address).host : ''
         const name = login ? host || 'Login' : (request.match(/\b[A-Z][A-Z0-9_]{2,}\b/)?.[0] ?? 'CHAVE_API')
         return r('', [
-          call('cofre_pedir', {
+          call('vault_request', {
             tipo: login ? 'login' : 'chave',
             nome: name,
             ...(address ? { site: address } : {}),
@@ -187,7 +187,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
           }),
         ])
       }
-      if (/\b(crie|cria|criar|monte|create|build)\b.*\bagent(?:e|es|s)?\b/.test(low) && has('criar_agente')) {
+      if (/\b(crie|cria|criar|monte|create|build)\b.*\bagent(?:e|es|s)?\b/.test(low) && has('create_agent')) {
         const freeStillName =
           AGENT_NAMES.find((n) => n !== 'Seiva' && !p.sistema.includes(`${n} (`)) ?? 'Tutu'
         const fn = /\b(dev|c[oó]digo|programa|code|program)/.test(low)
@@ -196,7 +196,7 @@ export function demo(language?: WorkspaceLanguage): Provider {
               .match(/agent(?:e|es|s)? (?:de|para|que cuide de|for|to handle) ([^.,!?]{3,40})/i)?.[1]
               ?.trim() ?? t('demo.funcaoGeral'))
         return r('', [
-          call('criar_agente', {
+          call('create_agent', {
             dados: {
               nome: freeStillName,
               funcao: fn,

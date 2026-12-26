@@ -1,3 +1,4 @@
+import { startedSignIn } from '@broto/engine'
 import { Failure } from '../failure'
 import type { RouteContext } from '../http/context'
 import { tr, trError } from '../http/language'
@@ -14,6 +15,15 @@ export function oauthRoutes({ app, db, apps, seguro }: RouteContext) {
       return destination(ws, 'erro=failed')
     }
     if (!before) return c.text(tr(c, 'Sign-in expired. Go back to broto.chat and try to connect again.'), 400)
+    const person = c.get('pessoa')
+    if (!person || !db.role(before.workspaceId, person.id) || !startedSignIn(state, person.id))
+      return c.text(
+        tr(
+          c,
+          'To finish connecting, sign in to broto.chat in this browser with the account that started it, then reload this page.',
+        ),
+        person ? 403 : 401,
+      )
     if (!code) {
       const msg =
         c.req.query('error') === 'access_denied'

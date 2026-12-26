@@ -64,6 +64,19 @@ const oAuthSecret = (id: Id) => `conexao:${id}:oauth`
 const clientSecret = (id: Id) => `conexao:${id}:cliente`
 const headerSecret = (id: Id) => `conexao:${id}:cabecalhos`
 
+const starterPrint = (nonce: string, personId: Id) =>
+  createHash('sha256').update(`${nonce}:${personId}`).digest('base64url')
+
+export const signInState = (personId: Id) => {
+  const nonce = crypto.randomUUID()
+  return `${nonce}.${starterPrint(nonce, personId)}`
+}
+
+export const startedSignIn = (state: string, personId: Id) => {
+  const [nonce = '', print] = state.split('.')
+  return print === starterPrint(nonce, personId)
+}
+
 const withoutSchema = (v: string) => v.trim().replace(/^\S+\s+/, '')
 
 function jsonOrNothing<T>(raw: string | undefined): T | undefined {
@@ -611,8 +624,8 @@ export class Apps {
     }
   }
 
-  async startInput(c: Connection): Promise<string | null> {
-    const state = crypto.randomUUID()
+  async startInput(c: Connection, personId: Id): Promise<string | null> {
+    const state = signInState(personId)
     this.change(c, { oauthEstado: state })
     const provider = new OAuthProvider(c, this.o, state)
     const r = await auth(provider, { serverUrl: c.url, fetchFn: this.search(c.workspaceId) })

@@ -65,6 +65,7 @@ issue_enrichment:
   auto_enrich:
     enabled: false
   planning:
+    enabled: false
     auto_planning:
       enabled: false
 

@@ -103,14 +103,13 @@ const change = (d: Partial<MeetingRecording> | null) => {
 const account = () =>
   Object.values(sides).reduce((n, l) => n + (l?.fila.length ?? 0) + (l?.enviando ? 1 : 0), 0)
 
+export const currentRecording = () => current
+
 export function useMeetingRecording(): MeetingRecording | null {
-  return useSyncExternalStore(
-    (f) => {
-      listeners.add(f)
-      return () => listeners.delete(f)
-    },
-    () => current,
-  )
+  return useSyncExternalStore((f) => {
+    listeners.add(f)
+    return () => listeners.delete(f)
+  }, currentRecording)
 }
 
 export const inComputerApp = () => typeof window !== 'undefined' && 'brotoApp' in window
@@ -387,7 +386,13 @@ export async function reconnectCallSound(ofPerson = true): Promise<boolean> {
   }
 }
 
-async function openCallSound(): Promise<{ stream: MediaStream | null; situacao: SourceSituation }> {
+const EXPIRED_CLICK = ['InvalidStateError', 'InvalidAccessError']
+
+async function openCallSound(): Promise<{
+  stream: MediaStream | null
+  situacao: SourceSituation
+  expired?: boolean
+}> {
   if (!navigator.mediaDevices?.getDisplayMedia) return { stream: null, situacao: 'desligado' }
   try {
     const s = await navigator.mediaDevices.getDisplayMedia({
@@ -395,8 +400,8 @@ async function openCallSound(): Promise<{ stream: MediaStream | null; situacao: 
       audio: true,
     })
     return soundSituation(s, inComputerApp())
-  } catch {
-    return { stream: null, situacao: 'recusado' }
+  } catch (e) {
+    return { stream: null, situacao: 'recusado', expired: EXPIRED_CLICK.includes((e as Error).name) }
   }
 }
 
@@ -414,6 +419,61 @@ export function soundSituation(
   return { stream: new MediaStream(audio), situacao: 'ouvindo' }
 }
 
+type RecordOrder = { titulo: string; eventoId?: string } | { existente: Meeting }
+
+export const voiceWait = { unknownMs: 3500, knownMs: 1000 }
+const withEngine = new Set<string>()
+
+export async function checkVoice(ws: string) {
+  const v = await prepareDictation(ws)
+  if (v.answered) {
+    if (v.motivo) withEngine.delete(ws)
+    else withEngine.add(ws)
+  }
+  return v
+}
+
+export class SlowStartError extends Error {
+  constructor() {
+    super(t('meetings.record.slow'))
+  }
+}
+
+async function requireEngine(ws: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((ok) => {
+    timer = setTimeout(() => ok(null), withEngine.has(ws) ? voiceWait.knownMs : voiceWait.unknownMs)
+  })
+  const v = await Promise.race([checkVoice(ws), late])
+  clearTimeout(timer)
+  if (v?.motivo) throw new Error(v.motivo)
+  if (!v && !withEngine.has(ws)) throw new SlowStartError()
+}
+
+let stalled: { ws: string; order: RecordOrder } | null = null
+const stall = (next: typeof stalled) => {
+  stalled = next
+  for (const f of listeners) f()
+}
+
+export function useStalledRecording() {
+  return useSyncExternalStore(
+    (f) => {
+      listeners.add(f)
+      return () => listeners.delete(f)
+    },
+    () => stalled,
+  )
+}
+
+export const dismissStalled = () => stall(null)
+
+export const retryStalled = (s: NonNullable<typeof stalled>) => record(s.ws, s.order)
+
+export function notifyRecordFailure(e: unknown) {
+  if (!(e instanceof SlowStartError)) noticesNotify((e as Error).message, { erro: true })
+}
+
 export function startMeeting(ws: string, title: string, eventId?: string): Promise<Meeting> {
   return record(ws, { titulo: title, ...(eventId ? { eventoId: eventId } : {}) })
 }
@@ -422,17 +482,24 @@ export function continueMeeting(ws: string, meeting: Meeting): Promise<Meeting> 
   return record(ws, { existente: meeting })
 }
 
-async function record(
-  ws: string,
-  o: { titulo: string; eventoId?: string } | { existente: Meeting },
-): Promise<Meeting> {
+async function record(ws: string, o: RecordOrder): Promise<Meeting> {
+  stall(null)
+  try {
+    return await capture(ws, o)
+  } catch (e) {
+    if (e instanceof SlowStartError) stall({ ws, order: o })
+    throw e
+  }
+}
+
+async function capture(ws: string, o: RecordOrder): Promise<Meeting> {
   if (current) throw new Error(t('meetings.record.alreadyRecording'))
   if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined')
     throw new Error(t('meetings.record.noBrowserAudio'))
-  const { motivo } = await prepareDictation(ws)
-  if (motivo) throw new Error(motivo)
+  await requireEngine(ws)
   const native = await openNativeSound()
   const call = native ? { stream: null, situacao: native.situacao } : await openCallSound()
+  if ('expired' in call && call.expired) throw new SlowStartError()
   const mic = await navigator.mediaDevices
     .getUserMedia({
       audio: { echoCancellation: !native?.fone, noiseSuppression: true, autoGainControl: true },

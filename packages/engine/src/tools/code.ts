@@ -10,6 +10,7 @@ import {
   snippet,
   swapInText,
 } from '@broto/types/code'
+import { documentText } from '../documentProcess'
 import { type Context, filesOf, inside, onAir, type Tool } from './common'
 
 const READING_LIMIT = 20_000
@@ -67,7 +68,7 @@ export const codeTools: Tool[] = [
     grupo: 'files',
     nivel: 'read',
     descricao:
-      'Reads a text file on your computer. A large file comes in chunks: give de_linha and linhas, or find the spot first with search_code.',
+      'Reads a file on your computer: text, or the text of a PDF, DOCX, XLSX or PPTX, and the list of what is in a ZIP. A large one comes in chunks: give de_linha and linhas (in text files, search_code finds the spot first).',
     parametros: object(
       {
         caminho: str('path relative to your folder'),
@@ -80,7 +81,8 @@ export const codeTools: Tool[] = [
     titulo: (a, t) => t('titulo.codigo.ler', { caminho: text(a.caminho) }),
     deFora: (a) => `file ${text(a.caminho)}`,
     async executa(ctx, a) {
-      const content = (await filesOf(ctx).ler(text(a.caminho))).toString('utf8')
+      const path = text(a.caminho)
+      const content = await documentText(path, await filesOf(ctx).ler(path))
       return snippet(content, READING_LIMIT, number(a.de_linha), number(a.linhas))
     },
   },

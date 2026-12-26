@@ -2,7 +2,14 @@ import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { config, loadStdinSecrets } from '@broto/config'
 import { Db } from '@broto/db'
-import { pastaDoAgente, rodaNaPastaDoAgente, wholeReply, Zeladoria } from '@broto/engine'
+import {
+  DOCUMENT_COMMAND,
+  pastaDoAgente,
+  rodaNaPastaDoAgente,
+  runDocumentReader,
+  wholeReply,
+  Zeladoria,
+} from '@broto/engine'
 import { describeError, redact } from '@broto/types'
 import { createApp } from './app'
 import { createCipher, masterSecret } from './cipher'
@@ -10,6 +17,11 @@ import { readDisk } from './health'
 import { ErrorLog } from './observability'
 import { PasswordResetError, resetPassword } from './passwordReset'
 import { generateSecret, RotationError, rotateSecret } from './rotateSecret'
+
+if (process.argv[2] === DOCUMENT_COMMAND) {
+  await runDocumentReader(process.argv[3] ?? '')
+  process.exit(0)
+}
 
 loadStdinSecrets()
 const c = config()

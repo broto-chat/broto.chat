@@ -9,7 +9,9 @@ Every routine was told to stay silent when there was nothing new, including one 
 
 ## Decision
 
-The request text decides, in a pure function (`asksForFullStatus`). It is a status request when it asks how things are, a status, a summary or a report, and does not ask to be told only if or when something happens, or only about what changed. One-time follow-ups are left out.
+The request text decides, in a pure function (`asksForFullStatus`). It is a status request when it asks how things are, a status, a summary or a report. It is not one when the text has a condition (if, when, unless, only), asks for silence, asks to watch or to be warned, or asks only about what changed. "Even if nothing changed" is not a condition. One-time follow-ups are left out.
+
+The two mistakes do not cost the same: missing a status request keeps the old behavior, while taking a watch for one posts on every run against what the person wrote. In doubt, the answer is no.
 
 For a status routine the prompt asks for the whole picture instead of allowing silence, and neither the silence mark nor the repetition filters drop a reply that has text. Watch routines, follow-ups and conversations between agents keep the rule of ADR 0145.
 

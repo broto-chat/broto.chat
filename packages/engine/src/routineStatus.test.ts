@@ -78,6 +78,8 @@ describe('routine that asks for the current status', () => {
       'Me mande o relatório do site.',
       'Every day tell me how the backup is doing.',
       'Daily status report of the site.',
+      'Me diga o status do backup, mesmo se nada mudou.',
+      'Send the site status every day, even if nothing changed.',
     ])
       expect(asksForFullStatus(t)).toBe(true)
     for (const t of [
@@ -88,6 +90,16 @@ describe('routine that asks for the current status', () => {
       'Report only if the site is down.',
       'Let me know when the status changes.',
       'olhe',
+      'Veja o status do site. Se estiver tudo ok, não responda.',
+      'Veja o status do site; se cair, me chame.',
+      'Verifique o status do deploy. Me escreva se quebrar.',
+      'Vigie a situação do site e não diga nada se estiver normal.',
+      'Monitore o status do servidor e me avise de qualquer queda.',
+      'Check the site status. Stay quiet if it is up.',
+      'Check the site status and report back if it is down.',
+      'Veja o status do site e fique em silêncio.',
+      'Confira o status do site. Não precisa mandar nada.',
+      "Check the site status, don't reply.",
     ])
       expect(asksForFullStatus(t)).toBe(false)
   })

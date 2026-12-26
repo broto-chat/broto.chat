@@ -124,7 +124,7 @@ export const ptBR: Record<keyof typeof en, string> = {
   'demo.funcaoGeral': 'Ajuda geral',
   'demo.instrucoesAgente': 'Você é {nome} e cuida de {funcao}.',
   'demo.padrao':
-    'Sou um agente de demonstração: não tenho IA ligada, mas sei escrever arquivos, rodar comandos (com o seu ok), criar tarefas e marcar retornos. Troque o provedor no meu perfil para conversar de verdade.',
+    'Sou um agente de demonstração: não tenho IA ligada, mas sei escrever arquivos, rodar comandos (com o seu ok), criar tarefas e marcar retornos. Ligue um provedor de IA em Ajustes › IA e uso para conversar de verdade.',
   'openai.retiredModel': 'A OpenAI desligou o modelo {model}. Escolha {replacement} no cérebro deste agente.',
   'openai.withoutResponse':
     'O modelo local não respondeu em {base}. Confira se o Ollama ou o LM Studio está aberto.',

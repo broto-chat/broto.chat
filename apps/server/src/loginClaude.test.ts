@@ -220,6 +220,7 @@ describe('Claude accounts by login', () => {
       estado: 'active',
     })
     expect(r.dados.apelido).toBe('Claude')
+    expect(r.dados.agentesMovidos.map((x: Json) => x.nome)).toEqual(['Seiva'])
     const folder = join(dir, 'contas-ia', r.dados.id)
     expect(existsSync(folder)).toBe(true)
     expect(statSync(folder).mode & 0o777).toBe(0o700)

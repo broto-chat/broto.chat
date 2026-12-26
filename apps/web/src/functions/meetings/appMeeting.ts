@@ -84,7 +84,7 @@ export function useAppMeeting() {
           gravar: async (o?: { eventoId?: string; titulo?: string }) => {
             try {
               const r = await startMeeting(ws, o?.titulo || nowTitle(), o?.eventoId)
-              go(`/w/${ws}/reunioes/${r.id}`)
+              go(`/w/${ws}/meetings/${r.id}`)
             } catch (e) {
               notifyRecordFailure(e)
             }
@@ -92,7 +92,7 @@ export function useAppMeeting() {
           terminar: () => finishMeeting(),
           abrir: () => {
             const id = before.current?.reuniaoId ?? writing?.id
-            go(id ? `/w/${ws}/reunioes/${id}` : `/w/${ws}/reunioes`)
+            go(id ? `/w/${ws}/meetings/${id}` : `/w/${ws}/meetings`)
           },
         }
       : null,

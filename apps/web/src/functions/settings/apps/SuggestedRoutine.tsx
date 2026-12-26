@@ -86,7 +86,7 @@ export function SuggestedRoutine({ conexao }: { conexao: Connection }) {
           <strong>{model.nome}</strong>{' '}
           {t('settings.apps.suggested.created', { agente: created.agente, quando: model.quandoTexto })}
         </p>
-        <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
+        <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws}/work/routines`)}>
           {t('settings.apps.suggested.seeRoutines')}
         </Button>
       </section>

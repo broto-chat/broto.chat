@@ -23,7 +23,7 @@ export const ROLES: Record<Role, Key> = {
   member: 'settings.people.role.member',
 }
 
-export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites' }) {
+export function PeopleSection({ aba = 'people' }: { aba?: 'people' | 'invites' }) {
   const { t, plural } = useT()
   const ws = useAppState((e) => e.ws) as string
   const panel = useAppState((e) => e.painel)
@@ -49,8 +49,8 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
   const top = (
     <>
       <SettingsTop titulo={t('settings.nav.people')} texto={t('settings.people.intro')}>
-        {can && aba === 'pessoas' && (
-          <Button tipo="principal" onClick={() => go(`/w/${ws}/ajustes/pessoas/convites`)}>
+        {can && aba === 'people' && (
+          <Button tipo="principal" onClick={() => go(`/w/${ws}/settings/people/invites`)}>
             {t('settings.people.invite.button')}
           </Button>
         )}
@@ -93,7 +93,7 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
   return (
     <>
       {top}
-      {can && aba === 'convites' && (
+      {can && aba === 'invites' && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.invite.title')}</h3>
           <form className="linha convite-form" onSubmit={invite}>
@@ -160,8 +160,8 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
           <p className="discreto pequeno">{t('settings.people.invite.roles')}</p>
         </section>
       )}
-      {aba === 'pessoas' && error && <p className="erro-texto pequeno">{error}</p>}
-      {aba === 'pessoas' && (
+      {aba === 'people' && error && <p className="erro-texto pequeno">{error}</p>}
+      {aba === 'people' && (
         <section className="grupo-ajustes">
           <div className="linha">
             <h3>{t('settings.people.team', { n: data.membros.length })}</h3>
@@ -246,7 +246,7 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
           </div>
         </section>
       )}
-      {aba === 'pessoas' && (
+      {aba === 'people' && (
         <section className="grupo-ajustes">
           <div className="lista-ajustes">
             <Line titulo={t('settings.people.sees.title')} texto={t('settings.people.sees.hint')}>
@@ -278,7 +278,7 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
           }}
         />
       )}
-      {can && aba === 'convites' && data.convites.length > 0 && (
+      {can && aba === 'invites' && data.convites.length > 0 && (
         <section className="grupo-ajustes">
           <h3>{t('settings.people.open.title')}</h3>
           <div className="lista-ajustes">
@@ -298,7 +298,7 @@ export function PeopleSection({ aba = 'pessoas' }: { aba?: 'pessoas' | 'convites
                   pequeno
                   tipo="fantasma"
                   onClick={() =>
-                    navigator.clipboard?.writeText(`${location.origin}/convite/${c.token}`).then(
+                    navigator.clipboard?.writeText(`${location.origin}/invite/${c.token}`).then(
                       () => noticesNotify(t('settings.people.open.copied')),
                       () => noticesNotify(t('settings.people.open.copyFailed'), { erro: true }),
                     )

@@ -1,15 +1,15 @@
 import type { AppFunction, FunctionRoute } from '../appFunction'
 import { Library } from './Library'
 
-const screen: FunctionRoute['tela'] = (p) => <Library aba={p.aba ?? 'arquivos'} id={p.id} />
+const screen: FunctionRoute['tela'] = (p) => <Library aba={p.aba ?? 'files'} id={p.id} />
 
 export const appFunction: AppFunction = {
-  ids: ['biblioteca-arquivos', 'biblioteca-habilidades', 'biblioteca-wiki'],
-  paginas: [{ nome: 'biblioteca', prefixos: ['/biblioteca'], exatas: ['/trabalho/entregas'] }],
+  ids: ['library-files', 'library-skills', 'library-wiki'],
+  paginas: [{ nome: 'biblioteca', prefixos: ['/library'], exatas: ['/work/deliverables'] }],
   rotas: [
-    { padrao: '/trabalho/entregas', tela: () => <Library aba="arquivos" /> },
-    { padrao: '/biblioteca', tela: screen },
-    { padrao: '/biblioteca/:aba', tela: screen },
-    { padrao: '/biblioteca/:aba/:id', tela: screen },
+    { padrao: '/work/deliverables', tela: () => <Library aba="files" /> },
+    { padrao: '/library', tela: screen },
+    { padrao: '/library/:aba', tela: screen },
+    { padrao: '/library/:aba/:id', tela: screen },
   ],
 }

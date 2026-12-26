@@ -52,7 +52,7 @@ export function DiskCard({ ws }: { ws: string }) {
         <button
           type="button"
           className="botao botao-secundario botao-p"
-          onClick={() => go(`/w/${ws}/ajustes/servidor`)}
+          onClick={() => go(`/w/${ws}/settings/server`)}
         >
           {t('shell.disk.seeWhat')}
         </button>

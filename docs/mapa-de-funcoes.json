@@ -2,13 +2,13 @@
   "versao": 1,
   "funcoes": [
     {
-      "id": "inicio",
+      "id": "home",
       "nome": "Home",
       "rota": "/",
       "oQue": "Team summary: who is working, what needs you and what arrived.",
       "pilotagem": {
         "comoChegar": ["Home in the left bar"],
-        "partida": "/caixa",
+        "partida": "/inbox",
         "passos": [
           {
             "clicar": {
@@ -28,9 +28,9 @@
       }
     },
     {
-      "id": "caixa",
+      "id": "inbox",
       "nome": "Inbox",
-      "rota": "/caixa",
+      "rota": "/inbox",
       "oQue": "What waits on you on top, with the action on the line; mentions, directs and threads by day.",
       "pilotagem": {
         "comoChegar": ["Inbox in the left bar"],
@@ -48,7 +48,7 @@
         ],
         "efeito": {
           "oQue": "The inbox opens with what is waiting for you.",
-          "rota": "/caixa",
+          "rota": "/inbox",
           "ver": [
             {
               "texto": "Waiting for you"
@@ -58,7 +58,7 @@
       }
     },
     {
-      "id": "conversa-direta",
+      "id": "direct-conversation",
       "nome": "Direct chat with an agent",
       "rota": "/c/cv-dm-ag-seiva",
       "oQue": "Talk to an agent, watch its work and answer what it asks.",
@@ -105,7 +105,7 @@
       }
     },
     {
-      "id": "canal",
+      "id": "channel",
       "nome": "Channel",
       "rota": "/c/cv-produto",
       "oQue": "People and agents in the same channel, with mentions, threads and polls.",
@@ -136,27 +136,27 @@
       }
     },
     {
-      "id": "novo-agente",
+      "id": "new-agent",
       "nome": "New agent",
-      "rota": "/novo",
+      "rota": "/new",
       "oQue": "Build an agent from a template or from scratch."
     },
     {
-      "id": "equipe-galeria",
+      "id": "team-gallery",
       "nome": "Team as a gallery",
-      "rota": "/equipe/galeria",
+      "rota": "/team/gallery",
       "oQue": "Agents as cards, with status and a card to create a new one."
     },
     {
-      "id": "equipe-pessoas",
+      "id": "team-people",
       "nome": "People of the team",
-      "rota": "/equipe/pessoas",
+      "rota": "/team/people",
       "oQue": "People with their roles, the agents they look after and usage."
     },
     {
-      "id": "equipe-lista",
+      "id": "team-list",
       "nome": "Team as a list",
-      "rota": "/equipe/lista",
+      "rota": "/team/list",
       "oQue": "All agents and people, with status and role.",
       "pilotagem": {
         "comoChegar": ["Team in the left bar", "List"],
@@ -180,7 +180,7 @@
         ],
         "efeito": {
           "oQue": "The team agents and people as a list, with status and role.",
-          "rota": "/equipe/lista",
+          "rota": "/team/list",
           "ver": [
             {
               "texto": "Role"
@@ -190,25 +190,25 @@
       }
     },
     {
-      "id": "equipe-organograma",
+      "id": "team-org-chart",
       "nome": "Org chart",
-      "rota": "/equipe/organograma",
+      "rota": "/team/org-chart",
       "oQue": "Who answers to whom."
     },
     {
-      "id": "equipe-mapa",
+      "id": "team-map",
       "nome": "Team map",
-      "rota": "/equipe/mapa",
+      "rota": "/team/map",
       "oQue": "Sectors and who works with whom."
     },
     {
-      "id": "equipe-modelos",
+      "id": "team-templates",
       "nome": "Team from a template",
-      "rota": "/equipe/setores",
+      "rota": "/team/departments",
       "oQue": "Start a ready-made team: pick a template, review and create.",
       "pilotagem": {
         "comoChegar": ["Team in the left bar", "More", "Departments", "Use a template"],
-        "partida": "/equipe/setores",
+        "partida": "/team/departments",
         "passos": [
           {
             "clicar": {
@@ -237,7 +237,7 @@
         ],
         "efeito": {
           "oQue": "The review step lists each person with a name and a switch.",
-          "rota": "/equipe/setores",
+          "rota": "/team/departments",
           "ver": [
             {
               "texto": "Review your team"
@@ -247,13 +247,13 @@
       }
     },
     {
-      "id": "agente-visao",
+      "id": "agent-overview",
       "nome": "Agent: overview",
-      "rota": "/a/ag-seiva/visao",
+      "rota": "/a/ag-seiva/overview",
       "oQue": "What the agent did, spending and recent work.",
       "pilotagem": {
         "comoChegar": ["Team in the left bar", "List", "Seiva", "Overview"],
-        "partida": "/equipe/lista",
+        "partida": "/team/list",
         "passos": [
           {
             "clicar": { "papel": "button", "nome": "Seiva main" }
@@ -270,7 +270,7 @@
         ],
         "efeito": {
           "oQue": "The overview of Seiva opens, with what she does and recent work.",
-          "rota": "/a/ag-seiva/visao",
+          "rota": "/a/ag-seiva/overview",
           "ver": [
             {
               "texto": "Recent work"
@@ -280,51 +280,51 @@
       }
     },
     {
-      "id": "agente-instrucoes",
+      "id": "agent-instructions",
       "nome": "Agent: instructions",
-      "rota": "/a/ag-seiva/instrucoes",
+      "rota": "/a/ag-seiva/instructions",
       "oQue": "How the agent works, model and effort."
     },
     {
-      "id": "agente-aparencia",
+      "id": "agent-appearance",
       "nome": "Agent: appearance",
-      "rota": "/a/ag-seiva/aparencia",
+      "rota": "/a/ag-seiva/appearance",
       "oQue": "Color, expression and hat of the agent's Broto."
     },
     {
-      "id": "agente-memoria",
+      "id": "agent-memory",
       "nome": "Agent: memory",
-      "rota": "/a/ag-seiva/memoria",
+      "rota": "/a/ag-seiva/memory",
       "oQue": "What the agent remembers, to read, fix or erase."
     },
     {
-      "id": "agente-acesso",
+      "id": "agent-access",
       "nome": "Agent: access",
-      "rota": "/a/ag-seiva/acesso",
+      "rota": "/a/ag-seiva/access",
       "oQue": "Apps, commands, sites and what asks for ok."
     },
     {
-      "id": "agente-cerebro",
+      "id": "agent-brain",
       "nome": "Agent: brain",
-      "rota": "/a/ag-seiva/cerebro",
+      "rota": "/a/ag-seiva/brain",
       "oQue": "The wiki pages the agent consults."
     },
     {
-      "id": "agente-computador",
+      "id": "agent-computer",
       "nome": "Agent: computer",
-      "rota": "/a/ag-seiva/computador",
+      "rota": "/a/ag-seiva/computer",
       "oQue": "The agent's machine, processes and what it sees on the screen."
     },
     {
-      "id": "agente-rotinas",
+      "id": "agent-routines",
       "nome": "Agent: routines",
-      "rota": "/a/ag-seiva/rotinas",
+      "rota": "/a/ag-seiva/routines",
       "oQue": "What the agent does on its own, by schedule or trigger."
     },
     {
-      "id": "trabalho-tarefas",
+      "id": "work-tasks",
       "nome": "Tasks",
-      "rota": "/trabalho/tarefas",
+      "rota": "/work/tasks",
       "oQue": "The team task board, with owner and status.",
       "pilotagem": {
         "comoChegar": ["Work in the left bar", "Tasks"],
@@ -348,7 +348,7 @@
         ],
         "efeito": {
           "oQue": "The task board opens, with columns by status.",
-          "rota": "/trabalho/tarefas",
+          "rota": "/work/tasks",
           "ver": [
             {
               "papel": "heading",
@@ -359,15 +359,15 @@
       }
     },
     {
-      "id": "trabalho-rotinas",
+      "id": "work-routines",
       "nome": "Routines",
-      "rota": "/trabalho/rotinas",
+      "rota": "/work/routines",
       "oQue": "All the team routines, with the last run."
     },
     {
-      "id": "trabalho-operacao",
+      "id": "work-operation",
       "nome": "Operation",
-      "rota": "/trabalho/operacao",
+      "rota": "/work/operation",
       "oQue": "The whole team at once: capacity in use, who does what, the queue in order, the PRs with who wrote them, who verified and the verdict, and the project contracts, with how many rules each has and how that number changed in 30 days, each with its loop: deliveries per week, reversions and what is missing to merge on its own.",
       "pilotagem": {
         "comoChegar": ["Work in the left bar", "Operation"],
@@ -391,7 +391,7 @@
         ],
         "efeito": {
           "oQue": "The operation panel opens, with the PRs, who wrote them, who verified and the verdict.",
-          "rota": "/trabalho/operacao",
+          "rota": "/work/operation",
           "ver": [
             {
               "papel": "heading",
@@ -402,177 +402,177 @@
       }
     },
     {
-      "id": "trabalho-organizacao",
+      "id": "work-organization",
       "nome": "Organization",
-      "rota": "/trabalho/organizacao",
+      "rota": "/work/organization",
       "oQue": "The team housekeeping: what waits for a decision, what is with the agents, what was left for later, the space of each folder and what was cleaned on its own, with the on and off switch."
     },
     {
-      "id": "reunioes",
+      "id": "meetings",
       "nome": "Meetings",
-      "rota": "/reunioes",
+      "rota": "/meetings",
       "oQue": "The person's recorded meetings, by day, and the button to record the next one."
     },
     {
-      "id": "reuniao",
+      "id": "meeting",
       "nome": "Meeting",
-      "rota": "/reunioes/reuniao-1",
+      "rota": "/meetings/reuniao-1",
       "oQue": "One meeting: the notes and the live transcript while recording; then the summary, the transcript and the notes."
     },
     {
-      "id": "biblioteca-arquivos",
+      "id": "library-files",
       "nome": "Files",
-      "rota": "/biblioteca/arquivos",
+      "rota": "/library/files",
       "oQue": "Everything the agents delivered."
     },
     {
-      "id": "biblioteca-habilidades",
+      "id": "library-skills",
       "nome": "Skills",
-      "rota": "/biblioteca/habilidades",
+      "rota": "/library/skills",
       "oQue": "Team skills, versions and who uses them; import SKILL.md from a file or from a GitHub link."
     },
     {
-      "id": "biblioteca-wiki",
+      "id": "library-wiki",
       "nome": "Team brain",
-      "rota": "/biblioteca/wiki",
+      "rota": "/library/wiki",
       "oQue": "The wiki the agents read and write."
     },
     {
-      "id": "ajustes-conta",
+      "id": "settings-account",
       "nome": "Your account",
-      "rota": "/ajustes/conta",
+      "rota": "/settings/account",
       "oQue": "Name, photo, password, language and sessions."
     },
     {
-      "id": "ajustes-aparencia",
+      "id": "settings-appearance",
       "nome": "Preferences",
-      "rota": "/ajustes/aparencia",
+      "rota": "/settings/appearance",
       "oQue": "Theme, conversation background, language and keyboard shortcuts, only for you."
     },
     {
-      "id": "ajustes-notificacoes",
+      "id": "settings-notifications",
       "nome": "Notifications",
-      "rota": "/ajustes/notificacoes",
+      "rota": "/settings/notifications",
       "oQue": "Alerts in the browser, on the phone and by email."
     },
     {
-      "id": "ajustes-inicio",
+      "id": "settings-overview",
       "nome": "Overview",
-      "rota": "/ajustes/inicio",
+      "rota": "/settings/overview",
       "oQue": "What is left for the workspace to be ready and what needs attention: your usage, the AI accounts and the server."
     },
     {
-      "id": "ajustes-comportamento",
+      "id": "settings-behavior",
       "nome": "Behavior",
-      "rota": "/ajustes/comportamento",
+      "rota": "/settings/behavior",
       "oQue": "The right hand, how the agents talk, the How I did it note and the autonomy shortcut."
     },
     {
-      "id": "ajustes-autonomia",
+      "id": "settings-autonomy",
       "nome": "Autonomy",
-      "rota": "/ajustes/autonomia",
+      "rota": "/settings/autonomy",
       "oQue": "What the agents do on their own and what asks for ok."
     },
     {
-      "id": "ajustes-ia",
+      "id": "settings-ai",
       "nome": "AI and usage",
-      "rota": "/ajustes/ia",
+      "rota": "/settings/ai",
       "oQue": "Providers, AI accounts, order of use and the models of this computer."
     },
     {
-      "id": "ajustes-ia-uso",
+      "id": "settings-ai-usage",
       "nome": "AI: usage and plan",
-      "rota": "/ajustes/ia/uso",
+      "rota": "/settings/ai/usage",
       "oQue": "Your AI plan, how much it covers, and the usage of accounts and agents."
     },
     {
-      "id": "ajustes-ia-claude",
+      "id": "settings-ai-claude",
       "nome": "AI: Connect to Claude",
-      "rota": "/ajustes/claude",
+      "rota": "/settings/claude",
       "oQue": "Use broto from inside Claude."
     },
     {
-      "id": "ajustes-ia-agentes",
+      "id": "settings-ai-agents",
       "nome": "AI: agents",
-      "rota": "/ajustes/ia/agentes",
+      "rota": "/settings/ai/agents",
       "oQue": "Which account, model and effort each agent thinks with."
     },
     {
-      "id": "ajustes-ia-voz",
+      "id": "settings-ai-voice",
       "nome": "AI: voice",
-      "rota": "/ajustes/ia/voz",
+      "rota": "/settings/ai/voice",
       "oQue": "Who turns speech into text: a model on this server, an AI account or a new key."
     },
     {
-      "id": "ajustes-apps",
+      "id": "settings-apps",
       "nome": "Apps",
-      "rota": "/ajustes/apps",
+      "rota": "/settings/apps",
       "oQue": "App store and MCP servers: connect several accounts, reconnect, headers and who uses each one."
     },
     {
-      "id": "ajustes-app-detalhe",
+      "id": "settings-app-detail",
       "nome": "A connected app",
-      "rota": "/ajustes/apps/c/cx-github",
+      "rota": "/settings/apps/c/cx-github",
       "oQue": "Who uses the app, the tools and what the agents did with it: each call, who made it, when and whether it worked."
     },
     {
-      "id": "ajustes-maquinas",
+      "id": "settings-machines",
       "nome": "Machines",
-      "rota": "/ajustes/maquinas",
+      "rota": "/settings/machines",
       "oQue": "Computers and servers where the agents work."
     },
     {
-      "id": "ajustes-cofre",
+      "id": "settings-vault",
       "nome": "Vault",
-      "rota": "/ajustes/cofre",
+      "rota": "/settings/vault",
       "oQue": "Keys the agents use without seeing the value."
     },
     {
-      "id": "ajustes-time",
+      "id": "settings-team",
       "nome": "Bring and take the team",
-      "rota": "/ajustes/time",
+      "rota": "/settings/team",
       "oQue": "Brings agents, skills, channels, routines and memories from another app or from Claude Code (the .claude of a repository or a folder), with a preview, and exports the team to an open file."
     },
     {
-      "id": "ajustes-pessoas",
+      "id": "settings-people",
       "nome": "People and roles",
-      "rota": "/ajustes/pessoas",
+      "rota": "/settings/people",
       "oQue": "Who is on the team and each one's role."
     },
     {
-      "id": "ajustes-cargos",
+      "id": "settings-roles",
       "nome": "Roles",
-      "rota": "/ajustes/cargos",
+      "rota": "/settings/roles",
       "oQue": "Permissions by role."
     },
     {
-      "id": "ajustes-sso",
+      "id": "settings-sso",
       "nome": "Sign-in and SSO",
-      "rota": "/ajustes/sso",
+      "rota": "/settings/sso",
       "oQue": "Sign in with the company account."
     },
     {
-      "id": "ajustes-convites",
+      "id": "settings-invites",
       "nome": "Invites",
-      "rota": "/ajustes/pessoas/convites",
+      "rota": "/settings/people/invites",
       "oQue": "Invite people and follow the open invites."
     },
     {
-      "id": "ajustes-historico",
+      "id": "settings-history",
       "nome": "History",
-      "rota": "/ajustes/historico",
+      "rota": "/settings/history",
       "oQue": "What changed on the team, and undo."
     },
     {
-      "id": "ajustes-auditoria",
+      "id": "settings-audit",
       "nome": "Audit",
-      "rota": "/ajustes/auditoria",
+      "rota": "/settings/audit",
       "oQue": "A record of everything people and agents did."
     },
     {
-      "id": "ajustes-workspace",
+      "id": "settings-workspace",
       "nome": "Workspace",
-      "rota": "/ajustes/workspace",
+      "rota": "/settings/workspace",
       "oQue": "Workspace name, logo, symbol, color and time zone with undo, your workspaces, this one's backup and deleting it.",
       "pilotagem": {
         "comoChegar": ["Settings in the left bar", "Workspace"],
@@ -596,32 +596,32 @@
         ],
         "efeito": {
           "oQue": "The workspace opens, with name, logo, time zone and its data.",
-          "rota": "/ajustes/workspace"
+          "rota": "/settings/workspace"
         }
       }
     },
     {
-      "id": "ajustes-onde",
+      "id": "settings-where",
       "nome": "Where broto runs",
-      "rota": "/ajustes/onde",
+      "rota": "/settings/where",
       "oQue": "The server, this computer, the agents' machines and the phone on one page, with health, pairing and the install guide."
     },
     {
-      "id": "ajustes-computador",
+      "id": "settings-computer",
       "nome": "This computer",
-      "rota": "/ajustes/computador",
+      "rota": "/settings/computer",
       "oQue": "In the desktop app: permissions, who uses the computer, copies, updates and the notch."
     },
     {
-      "id": "ajustes-servidor",
+      "id": "settings-server",
       "nome": "Server",
-      "rota": "/ajustes/servidor",
+      "rota": "/settings/server",
       "oQue": "Server health: version, copy, HTTPS and disk, with what to do about each problem."
     },
     {
-      "id": "uso",
+      "id": "usage",
       "nome": "Usage",
-      "rota": "/uso",
+      "rota": "/usage",
       "oQue": "How much each agent spent."
     }
   ]

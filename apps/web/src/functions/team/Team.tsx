@@ -13,16 +13,16 @@ import { PeopleList } from './PeopleList'
 import { Requests } from './Requests'
 
 const TABS: [string, Key][] = [
-  ['agentes', 'team.tabs.agents'],
-  ['pessoas', 'team.tabs.people'],
-  ['organograma', 'team.views.orgChart'],
+  ['agents', 'team.tabs.agents'],
+  ['people', 'team.tabs.people'],
+  ['org-chart', 'team.views.orgChart'],
 ]
 
 const MORE: [string, Key, string][] = [
-  ['mapa', 'team.views.map', 'hash'],
-  ['pedidos', 'team.views.requests', 'conversa'],
-  ['setores', 'team.views.departments', 'pilha'],
-  ['governanca', 'team.views.governance', 'escudo'],
+  ['map', 'team.views.map', 'hash'],
+  ['requests', 'team.views.requests', 'conversa'],
+  ['departments', 'team.views.departments', 'pilha'],
+  ['governance', 'team.views.governance', 'escudo'],
 ]
 
 export function Team({
@@ -38,13 +38,14 @@ export function Team({
   const panel = useAppState((e) => e.painel)
   const ws = useAppState((e) => e.ws) as string
   const createAgent = useCan('agentes.criar')
-  const [preferred, setPreferred] = usePreference<AgentsView>('equipe-vista', 'galeria')
+  const [preferred, setPreferred] = usePreference<string>('equipe-vista', 'gallery')
   if (!panel) return null
-  const fromAgent = vista === 'lista' || vista === 'galeria' ? vista : null
+  const fromAgent = vista === 'list' || vista === 'gallery' ? vista : null
+  const stored: AgentsView = preferred === 'list' || preferred === 'lista' ? 'list' : 'gallery'
   const other = [...TABS.slice(1), ...MORE].some((v) => v[0] === vista) ? vista : null
-  const current = other ?? 'agentes'
+  const current = other ?? 'agents'
   const empty = panel.agentes.length === 0
-  const ir = (v: string) => go(`/w/${ws}/equipe${v === 'agentes' ? '' : `/${v}`}`)
+  const ir = (v: string) => go(`/w/${ws}/team${v === 'agents' ? '' : `/${v}`}`)
   return (
     <div className={`tm-pagina tm-vista-${current}`}>
       <header className="tm-topo">
@@ -93,9 +94,9 @@ export function Team({
           </button>
         )}
       </header>
-      {current === 'agentes' && (
+      {current === 'agents' && (
         <Agents
-          vista={fromAgent ?? preferred}
+          vista={fromAgent ?? stored}
           muda={(v) => {
             setPreferred(v)
             ir(v)
@@ -104,15 +105,15 @@ export function Team({
           podeCriar={createAgent}
         />
       )}
-      {current === 'pessoas' && <PeopleList />}
-      {current === 'organograma' && <OrgChart key={pessoa} pessoa={pessoa} />}
+      {current === 'people' && <PeopleList />}
+      {current === 'org-chart' && <OrgChart key={pessoa} pessoa={pessoa} />}
       {MORE.some((v) => v[0] === current) && (
         <div className="tm-rolagem">
           <div className="tm-coluna tm-antiga">
-            {current === 'mapa' && <TeamMapView />}
-            {current === 'pedidos' && <Requests />}
-            {current === 'setores' && <Departments />}
-            {current === 'governanca' && <Governance />}
+            {current === 'map' && <TeamMapView />}
+            {current === 'requests' && <Requests />}
+            {current === 'departments' && <Departments />}
+            {current === 'governance' && <Governance />}
           </div>
         </div>
       )}

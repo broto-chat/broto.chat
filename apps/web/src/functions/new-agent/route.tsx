@@ -4,10 +4,10 @@ import { NewAgent } from './NewAgent'
 const screen: FunctionRoute['tela'] = (p) => <NewAgent key={p.modelo ?? ''} modeloInicial={p.modelo} />
 
 export const appFunction: AppFunction = {
-  ids: ['novo-agente'],
-  paginas: [{ nome: 'novo', prefixos: ['/novo'] }],
+  ids: ['new-agent'],
+  paginas: [{ nome: 'novo', prefixos: ['/new'] }],
   rotas: [
-    { padrao: '/novo', tela: screen },
-    { padrao: '/novo/:modelo', tela: screen },
+    { padrao: '/new', tela: screen },
+    { padrao: '/new/:modelo', tela: screen },
   ],
 }

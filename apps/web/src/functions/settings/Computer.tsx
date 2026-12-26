@@ -472,7 +472,7 @@ function WhoUse({ e, pc }: { e: ComputerState; pc: Bridge }) {
       {recreated && fromHere && !fromHere.recusada && (
         <p className="discreto pequeno" role="status">
           {t('settings.computer.who.recreated')}{' '}
-          <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws.id}/ajustes/maquinas`)}>
+          <Button pequeno tipo="fantasma" onClick={() => go(`/w/${ws.id}/settings/machines`)}>
             {t('settings.computer.who.machines')}
           </Button>
         </p>

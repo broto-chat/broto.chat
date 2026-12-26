@@ -25,14 +25,14 @@ import { AgentRoutines } from './Routines'
 import { View } from './View'
 
 const TABS: [string, Key][] = [
-  ['visao', 'agent.tabs.overview'],
-  ['instrucoes', 'agent.tabs.instructions'],
-  ['aparencia', 'agent.tabs.appearance'],
-  ['memoria', 'agent.tabs.memory'],
-  ['acesso', 'agent.tabs.access'],
-  ['cerebro', 'agent.tabs.brain'],
-  ['computador', 'agent.tabs.computer'],
-  ['rotinas', 'agent.tabs.routines'],
+  ['overview', 'agent.tabs.overview'],
+  ['instructions', 'agent.tabs.instructions'],
+  ['appearance', 'agent.tabs.appearance'],
+  ['memory', 'agent.tabs.memory'],
+  ['access', 'agent.tabs.access'],
+  ['brain', 'agent.tabs.brain'],
+  ['computer', 'agent.tabs.computer'],
+  ['routines', 'agent.tabs.routines'],
 ]
 
 export function Agent({ id, aba }: { id: string; aba: string }) {
@@ -75,7 +75,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
     myPermissions(panel),
     panel.workspace.ajustes.principalId ?? null,
   )
-  const actsHere = (aba === 'memoria' && rights.memory) || (aba === 'rotinas' && rights.routines)
+  const actsHere = (aba === 'memory' && rights.memory) || (aba === 'routines' && rights.routines)
   const situation = agentSituation(
     agent,
     requestsByAgent(inbox?.itens, panel.aprovacoes).get(agent.id),
@@ -101,7 +101,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
         </span>
         <div className="pf-linha-nome">
           <div className="pf-textos">
-            <button type="button" className="pf-volta" onClick={() => go(`/w/${ws}/equipe`)}>
+            <button type="button" className="pf-volta" onClick={() => go(`/w/${ws}/team`)}>
               <Icon nome="esquerda" tamanho={12} />
               {t('agent.profile.back')}
             </button>
@@ -229,7 +229,7 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
               )}
             </p>
           )}
-          {aba === 'visao' && (
+          {aba === 'overview' && (
             <View
               agente={agent}
               execucoes={work.data?.execucoes}
@@ -239,15 +239,13 @@ export function Agent({ id, aba }: { id: string; aba: string }) {
               tentar={work.retry}
             />
           )}
-          {aba === 'instrucoes' && <Instructions agente={agent} readOnly={!canEdit} />}
-          {aba === 'aparencia' && <Appearance agente={agent} readOnly={!canEdit} />}
-          {aba === 'memoria' && (
-            <MemoryTab agente={agent} review={rights.memory} organize={rights.organize} />
-          )}
-          {aba === 'acesso' && <AccessTab agente={agent} readOnly={!canEdit} />}
-          {aba === 'cerebro' && <BrainTab agente={agent} readOnly={!canEdit} />}
-          {aba === 'computador' && <Computer agente={agent} readOnly={!canEdit} />}
-          {aba === 'rotinas' &&
+          {aba === 'instructions' && <Instructions agente={agent} readOnly={!canEdit} />}
+          {aba === 'appearance' && <Appearance agente={agent} readOnly={!canEdit} />}
+          {aba === 'memory' && <MemoryTab agente={agent} review={rights.memory} organize={rights.organize} />}
+          {aba === 'access' && <AccessTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'brain' && <BrainTab agente={agent} readOnly={!canEdit} />}
+          {aba === 'computer' && <Computer agente={agent} readOnly={!canEdit} />}
+          {aba === 'routines' &&
             (routines ? (
               <AgentRoutines agente={agent} rotinas={routines} readOnly={!rights.routines} />
             ) : work.failed ? (

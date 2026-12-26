@@ -31,7 +31,7 @@ describe('inbox: repeated failures', () => {
     expect(r[0]?.em).toBe(5)
     expect(r[0]?.titulo).toBe('The Claude account sign-in expired.')
     expect(r[0]?.texto).toBe('Lia, Davi, and Caio stopped answering.')
-    expect(r[0]?.button?.page).toBe('ia')
+    expect(r[0]?.button?.page).toBe('ai')
   })
 
   test('more than three names are counted', () => {

@@ -8,10 +8,10 @@ import { Routines } from './Routines'
 import { Tasks } from './Tasks'
 
 const TABS: [string, Key][] = [
-  ['tarefas', 'work.tab.tasks'],
-  ['rotinas', 'work.tab.routines'],
-  ['operacao', 'work.tab.operation'],
-  ['organizacao', 'work.tab.organization'],
+  ['tasks', 'work.tab.tasks'],
+  ['routines', 'work.tab.routines'],
+  ['operation', 'work.tab.operation'],
+  ['organization', 'work.tab.organization'],
 ]
 
 export function Work({ aba }: { aba: string }) {
@@ -21,13 +21,13 @@ export function Work({ aba }: { aba: string }) {
     <SectionPage
       titulo={t('work.title')}
       atual={aba}
-      ir={(k) => go(`/w/${ws}/trabalho/${k}`)}
+      ir={(k) => go(`/w/${ws}/work/${k}`)}
       abas={TABS.map(([k, r]) => ({ chave: k, rotulo: t(r) }))}
     >
-      {aba === 'tarefas' && <Tasks />}
-      {aba === 'rotinas' && <Routines />}
-      {aba === 'operacao' && <Operation />}
-      {aba === 'organizacao' && <Organization />}
+      {aba === 'tasks' && <Tasks />}
+      {aba === 'routines' && <Routines />}
+      {aba === 'operation' && <Operation />}
+      {aba === 'organization' && <Organization />}
     </SectionPage>
   )
 }

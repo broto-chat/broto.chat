@@ -71,7 +71,7 @@ export function UsagePlan({ uso }: { uso: UsoDoPlano }) {
         <div className="medidor-vazio">
           <p>{t('settings.plan.empty.title')}</p>
           <p className="discreto">{t('settings.plan.empty.text')}</p>
-          <Button pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+          <Button pequeno onClick={() => go(`/w/${ws}/settings/ai`)}>
             {t('settings.plan.empty.action')}
           </Button>
         </div>
@@ -97,7 +97,7 @@ export function UsagePlan({ uso }: { uso: UsoDoPlano }) {
               ? t('settings.plan.error.login')
               : t('settings.plan.error.off')}
           </p>
-          <Button pequeno onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+          <Button pequeno onClick={() => go(`/w/${ws}/settings/ai`)}>
             {t(account.estado === 'precisa_entrar' ? 'settings.plan.error.enter' : 'settings.plan.error.see')}
           </Button>
         </div>

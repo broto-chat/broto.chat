@@ -40,7 +40,7 @@ function Content() {
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [tentando, setTentando] = useState(false)
-  const token = matches('/convite/:token', path)?.token ?? null
+  const token = matches('/invite/:token', path)?.token ?? null
   const [invite, setInvite] = useState<RouteInvite>(null)
   const [inviteAttempt, setInviteAttempt] = useState(0)
   const inviteWithoutConnection = token !== null && invite === 'semConexao'
@@ -75,8 +75,8 @@ function Content() {
     if (personId) renewNotices()
   }, [personId])
 
-  if (path === '/redefinir-senha') return <ResetPassword />
-  if (path === '/parear') return <PairPhone />
+  if (path === '/reset-password') return <ResetPassword />
+  if (path === '/pair') return <PairPhone />
   const tryFromNew = () => {
     if (error) {
       setTentando(true)
@@ -116,7 +116,7 @@ function Content() {
     return (
       <OtherEmailInvite
         email={invited.email}
-        onSignOut={() => exitFromAccount(personId, `/convite/${token}`)}
+        onSignOut={() => exitFromAccount(personId, `/invite/${token}`)}
         onHome={() => go('/', true)}
       />
     )

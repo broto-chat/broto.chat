@@ -50,31 +50,31 @@ const GROUPS: { titulo: Key; itens: [string, Key, string][] }[] = [
   {
     titulo: 'settings.nav.you',
     itens: [
-      ['conta', 'settings.nav.account', 'usuario'],
-      ['aparencia', 'settings.nav.appearance', 'ajustes2'],
-      ['notificacoes', 'settings.nav.notifications', 'sino'],
+      ['account', 'settings.nav.account', 'usuario'],
+      ['appearance', 'settings.nav.appearance', 'ajustes2'],
+      ['notifications', 'settings.nav.notifications', 'sino'],
     ],
   },
   {
     titulo: 'settings.nav.agents',
     itens: [
-      ['comportamento', 'settings.nav.behavior', 'bot'],
-      ['autonomia', 'settings.nav.autonomy', 'escudo'],
-      ['ia', 'settings.nav.ai', 'chip'],
+      ['behavior', 'settings.nav.behavior', 'bot'],
+      ['autonomy', 'settings.nav.autonomy', 'escudo'],
+      ['ai', 'settings.nav.ai', 'chip'],
       ['apps', 'settings.nav.apps', 'grade'],
-      ['maquinas', 'settings.nav.machines', 'computador'],
-      ['cofre', 'settings.nav.vault', 'cadeado'],
+      ['machines', 'settings.nav.machines', 'computador'],
+      ['vault', 'settings.nav.vault', 'cadeado'],
     ],
   },
   {
     titulo: 'settings.nav.team',
     itens: [
-      ['inicio', 'settings.nav.overview', 'grafico'],
+      ['overview', 'settings.nav.overview', 'grafico'],
       ['workspace', 'settings.nav.workspace', 'inicio'],
-      ['pessoas', 'settings.nav.people', 'pessoas'],
+      ['people', 'settings.nav.people', 'pessoas'],
       ['sso', 'settings.nav.sso', 'globo'],
-      ['historico', 'settings.nav.history', 'relogio'],
-      ['time', 'settings.nav.importExport', 'download'],
+      ['history', 'settings.nav.history', 'relogio'],
+      ['team', 'settings.nav.importExport', 'download'],
     ],
   },
 ]
@@ -82,13 +82,13 @@ const GROUPS: { titulo: Key; itens: [string, Key, string][] }[] = [
 const NEEDS = SECTION_PERMISSION
 
 const OLD: Record<string, [string, string?]> = {
-  geral: ['workspace'],
-  claude: ['ia', 'claude'],
-  agentes: ['comportamento'],
-  autonomia: ['comportamento', 'autonomia'],
-  uso: ['ia', 'uso'],
-  provedores: ['ia'],
-  contas: ['ia'],
+  general: ['workspace'],
+  claude: ['ai', 'claude'],
+  agents: ['behavior'],
+  autonomy: ['behavior', 'autonomy'],
+  usage: ['ai', 'usage'],
+  providers: ['ai'],
+  accounts: ['ai'],
 }
 
 function WithoutAccess() {
@@ -123,18 +123,18 @@ export function Settings({
   const canOpen = (path: string) =>
     can(path.split('/')[0] as string) &&
     can(path) &&
-    (path !== 'servidor' || withServer) &&
-    (path !== 'computador' || Boolean(appBridge()))
+    (path !== 'server' || withServer) &&
+    (path !== 'computer' || Boolean(appBridge()))
   const findings = settingsSearch(term, canOpen)
   const inMenu =
-    section === 'comportamento' && sub === 'autonomia'
-      ? 'autonomia'
-      : section === 'ia' && sub === 'claude'
+    section === 'behavior' && sub === 'autonomy'
+      ? 'autonomy'
+      : section === 'ai' && sub === 'claude'
         ? 'claude'
-        : section === 'cargos'
-          ? 'pessoas'
-          : section === 'auditoria'
-            ? 'historico'
+        : section === 'roles'
+          ? 'people'
+          : section === 'audit'
+            ? 'history'
             : section
   return (
     <PageWithNav
@@ -157,7 +157,7 @@ export function Settings({
             onKeyDown={(e) => {
               if (e.key === 'Escape') setTerm('')
               if (e.key === 'Enter' && findings[0]) {
-                go(`/w/${ws}/ajustes/${findings[0].caminho}`)
+                go(`/w/${ws}/settings/${findings[0].caminho}`)
                 setTerm('')
               }
             }}
@@ -170,21 +170,19 @@ export function Settings({
       raiz={raiz}
       ir={(k) => {
         setTerm('')
-        go(`/w/${ws}/ajustes/${k}`)
+        go(`/w/${ws}/settings/${k}`)
       }}
-      voltar={() => go(`/w/${ws}/ajustes`)}
+      voltar={() => go(`/w/${ws}/settings`)}
       grupos={[
         ...GROUPS,
         {
           titulo: 'settings.nav.advanced' as Key,
           itens: [
             ['claude', 'settings.nav.claude', 'terminal'],
-            ['onde', 'settings.nav.whereBrotoRuns', 'globo'],
-            ...(withServer || section === 'servidor'
-              ? [['servidor', 'settings.nav.server', 'servidor']]
-              : []),
-            ...(appBridge() || section === 'computador'
-              ? [['computador', 'settings.nav.thisComputer', 'notebook']]
+            ['where', 'settings.nav.whereBrotoRuns', 'globo'],
+            ...(withServer || section === 'server' ? [['server', 'settings.nav.server', 'servidor']] : []),
+            ...(appBridge() || section === 'computer'
+              ? [['computer', 'settings.nav.thisComputer', 'notebook']]
               : []),
           ] as [string, Key, string][],
         },
@@ -192,7 +190,7 @@ export function Settings({
         .map((g) => ({
           titulo: t(g.titulo),
           itens: g.itens
-            .filter(([k]) => can(k === 'autonomia' ? 'comportamento' : k === 'claude' ? 'ia' : k))
+            .filter(([k]) => can(k === 'autonomy' ? 'behavior' : k === 'claude' ? 'ai' : k))
             .map(([k, nome, i]) => ({ chave: k, rotulo: t(nome), icone: i })),
         }))
         .flatMap((g) => (term.trim() ? [] : [g]))
@@ -208,36 +206,36 @@ export function Settings({
         )}
     >
       <div className="ajustes-conteudo">
-        {(!can(section) || (section === 'ia' && sub === 'uso' && !can('ia/uso'))) && <WithoutAccess />}
-        {!can(section) || (section === 'ia' && sub === 'uso' && !can('ia/uso')) ? null : (
+        {(!can(section) || (section === 'ai' && sub === 'usage' && !can('ai/usage'))) && <WithoutAccess />}
+        {!can(section) || (section === 'ai' && sub === 'usage' && !can('ai/usage')) ? null : (
           <>
-            {section === 'conta' && <AccountSection />}
-            {section === 'aparencia' && <AppearanceSection />}
-            {section === 'notificacoes' && <NotificationsSection />}
-            {section === 'inicio' && <GeneralView />}
-            {section === 'onde' && <WhereItRuns />}
+            {section === 'account' && <AccountSection />}
+            {section === 'appearance' && <AppearanceSection />}
+            {section === 'notifications' && <NotificationsSection />}
+            {section === 'overview' && <GeneralView />}
+            {section === 'where' && <WhereItRuns />}
             {section === 'workspace' && (
               <>
                 <General />
                 <WorkspaceSection />
               </>
             )}
-            {section === 'comportamento' && (sub === 'autonomia' ? <AutonomySection /> : <AgentPatterns />)}
-            {(section === 'ia' || section === 'claude') && (
+            {section === 'behavior' && (sub === 'autonomy' ? <AutonomySection /> : <AgentPatterns />)}
+            {(section === 'ai' || section === 'claude') && (
               <AiSection sub={section === 'claude' ? 'claude' : sub} />
             )}
             {section === 'apps' && <AppsSection sub={sub} id={id} />}
             {section === 'github' && <AppsSection sub="github" />}
-            {section === 'maquinas' && <MachinesSection />}
-            {section === 'cofre' && <VaultSection />}
-            {section === 'time' && <TeamSection />}
-            {section === 'pessoas' && <PeopleSection aba={sub === 'convites' ? 'convites' : 'pessoas'} />}
-            {section === 'cargos' && <RolesSection />}
+            {section === 'machines' && <MachinesSection />}
+            {section === 'vault' && <VaultSection />}
+            {section === 'team' && <TeamSection />}
+            {section === 'people' && <PeopleSection aba={sub === 'invites' ? 'invites' : 'people'} />}
+            {section === 'roles' && <RolesSection />}
             {section === 'sso' && <SsoSection />}
-            {section === 'historico' && <HistorySection />}
-            {section === 'auditoria' && <Audit />}
-            {section === 'computador' && <ComputerSection />}
-            {section === 'servidor' && <ServerSection />}
+            {section === 'history' && <HistorySection />}
+            {section === 'audit' && <Audit />}
+            {section === 'computer' && <ComputerSection />}
+            {section === 'server' && <ServerSection />}
           </>
         )}
       </div>

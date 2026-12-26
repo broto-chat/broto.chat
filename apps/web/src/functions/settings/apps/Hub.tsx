@@ -84,16 +84,16 @@ export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string
   const { t } = useT()
   const ws = useAppState((e) => e.ws) as string
   const can = useCanConnect()
-  const ir = (rest = '') => go(`/w/${ws}/ajustes/apps${rest}`)
-  if (sub === 'loja') return <Store voltar={() => ir()} />
+  const ir = (rest = '') => go(`/w/${ws}/settings/apps${rest}`)
+  if (sub === 'store') return <Store voltar={() => ir()} />
   if (sub === 'github') return <GithubAppDetail voltar={() => ir()} />
   if (sub === 'c' && id) return <ConnectionDetail id={id} voltar={() => ir()} />
-  const tab = sub === 'acesso' ? 'acesso' : sub === 'integracoes' && can ? 'integracoes' : 'apps'
+  const tab = sub === 'access' ? 'access' : sub === 'integrations' && can ? 'integrations' : 'apps'
   return (
     <>
       <SettingsTop titulo={t('settings.apps.title')} texto={t('settings.apps.intro')}>
         {can && (
-          <Button tipo="principal" onClick={() => ir('/loja')}>
+          <Button tipo="principal" onClick={() => ir('/store')}>
             {t('settings.apps.connectOne')}
           </Button>
         )}
@@ -105,12 +105,18 @@ export function AppsSection({ sub, id }: { sub?: string | undefined; id?: string
         abas={[
           { chave: 'apps', nome: t('settings.apps.title'), rota: 'apps' },
           ...(can
-            ? [{ chave: 'integracoes', nome: t('settings.apps.tab.integrations'), rota: 'apps/integracoes' }]
+            ? [
+                {
+                  chave: 'integrations',
+                  nome: t('settings.apps.tab.integrations'),
+                  rota: 'apps/integrations',
+                },
+              ]
             : []),
-          { chave: 'acesso', nome: t('settings.apps.tab.access'), rota: 'apps/acesso' },
+          { chave: 'access', nome: t('settings.apps.tab.access'), rota: 'apps/access' },
         ]}
       />
-      {tab === 'apps' ? <Connected ir={ir} /> : tab === 'acesso' ? <AgentAccess /> : <Integrations />}
+      {tab === 'apps' ? <Connected ir={ir} /> : tab === 'access' ? <AgentAccess /> : <Integrations />}
     </>
   )
 }
@@ -316,7 +322,7 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
               {t(can ? 'settings.apps.connected.empty' : 'settings.apps.connected.none')}
             </p>
             {can && (
-              <Button pequeno icone="mais" onClick={() => ir('/loja')}>
+              <Button pequeno icone="mais" onClick={() => ir('/store')}>
                 {t('settings.apps.connected.connectOne')}
               </Button>
             )}
@@ -370,7 +376,7 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
         <div className="linha">
           <h3>{t('settings.apps.suggestions')}</h3>
           <span className="espaco" />
-          <button type="button" className="link-botao" onClick={() => ir('/loja')}>
+          <button type="button" className="link-botao" onClick={() => ir('/store')}>
             {t('settings.apps.seeAll', { n: catalog.length })}
           </button>
         </div>
@@ -383,7 +389,7 @@ function Connected({ ir }: { ir: (rest?: string) => void }) {
                 <span className="item-sub">{a.descricao}</span>
               </span>
               {can && (
-                <Button pequeno onClick={() => ir('/loja')}>
+                <Button pequeno onClick={() => ir('/store')}>
                   {t('settings.apps.connect')}
                 </Button>
               )}
@@ -500,7 +506,7 @@ function Store({ voltar }: { voltar: () => void }) {
   const findings = term ? catalog.filter((a) => `${a.nome} ${a.descricao}`.toLowerCase().includes(term)) : []
   const doOpen = (app: string) => {
     const already = connections.find((c) => c.app === app)
-    if (already) go(`/w/${ws}/ajustes/apps/c/${already.id}`)
+    if (already) go(`/w/${ws}/settings/apps/c/${already.id}`)
     else setConnect(app)
   }
   const highlights = catalog.filter((a) => a.destaque)

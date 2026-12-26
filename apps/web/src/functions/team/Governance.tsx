@@ -30,7 +30,7 @@ export function Governance() {
         <p className="discreto">
           {t('team.gov.intro')}{' '}
           {panel.permissoes.includes('custos.ver') && (
-            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia/uso`)}>
+            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/ai/usage`)}>
               {t('team.gov.usageLink')} <Icon nome="direita" tamanho={12} />
             </button>
           )}

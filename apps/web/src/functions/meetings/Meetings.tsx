@@ -118,7 +118,7 @@ function useRecord(ws: string) {
     setOpening(true)
     try {
       const r = await startMeeting(ws, event?.titulo ?? nowTitle(), event?.id)
-      go(`/w/${ws}/reunioes/${r.id}`)
+      go(`/w/${ws}/meetings/${r.id}`)
     } catch (e) {
       notifyRecordFailure(e)
     } finally {
@@ -305,7 +305,7 @@ function MeetingList() {
               <Button
                 tipo="principal"
                 icone="mic"
-                onClick={() => go(`/w/${ws}/reunioes/${recording.reuniaoId}`)}
+                onClick={() => go(`/w/${ws}/meetings/${recording.reuniaoId}`)}
               >
                 {t('meetings.back')}
               </Button>
@@ -327,7 +327,7 @@ function MeetingList() {
             missingEngine={missingEngine ?? null}
             canChange={canChangeVoice}
             inApp={inComputerApp()}
-            onOpenVoice={() => go(`/w/${ws}/ajustes/ia/voz`)}
+            onOpenVoice={() => go(`/w/${ws}/settings/ai/voice`)}
           />
         ) : (
           groups.map(([d, rs]) => (
@@ -339,7 +339,7 @@ function MeetingList() {
                     <button
                       type="button"
                       className="reuniao-item"
-                      onClick={() => go(`/w/${ws}/reunioes/${r.id}`)}
+                      onClick={() => go(`/w/${ws}/meetings/${r.id}`)}
                     >
                       <span className="reuniao-item-icone" aria-hidden="true">
                         <Icon nome={r.estado === 'recording' ? 'mic' : 'arquivo'} tamanho={15} />
@@ -476,7 +476,7 @@ function Schedule({
                 </span>
                 <Faces pessoas={e.participantes} />
                 {e.reuniaoId ? (
-                  <Button pequeno onClick={() => go(`/w/${ws}/reunioes/${e.reuniaoId}`)}>
+                  <Button pequeno onClick={() => go(`/w/${ws}/meetings/${e.reuniaoId}`)}>
                     {t('meetings.agenda.openNotes')}
                   </Button>
                 ) : (
@@ -551,12 +551,12 @@ export function callSoundHint(s: SourceSituation): string {
 export function MeetingReminder({ rota }: { rota: string }) {
   const { t } = useT()
   const g = useMeetingRecording()
-  if (!g || rota === `/reunioes/${g.reuniaoId}`) return null
+  if (!g || rota === `/meetings/${g.reuniaoId}`) return null
   return (
     <button
       type="button"
       className="lembrete-reuniao"
-      onClick={() => go(`/w/${g.ws}/reunioes/${g.reuniaoId}`)}
+      onClick={() => go(`/w/${g.ws}/meetings/${g.reuniaoId}`)}
       aria-label={t('meetings.reminder.aria', { time: clock(g.decorrido) })}
     >
       <Waves nivel={Math.max(g.niveis.eu, g.niveis.outros)} />
@@ -576,7 +576,7 @@ export function StalledRecordingNotice() {
     setRetrying(true)
     try {
       const r = await retryStalled(stalled)
-      go(`/w/${stalled.ws}/reunioes/${r.id}`)
+      go(`/w/${stalled.ws}/meetings/${r.id}`)
     } catch (e) {
       notifyRecordFailure(e)
     } finally {

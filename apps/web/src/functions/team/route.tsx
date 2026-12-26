@@ -2,32 +2,25 @@ import type { AppFunction } from '../appFunction'
 import { Team } from './Team'
 
 export const appFunction: AppFunction = {
-  ids: [
-    'equipe-galeria',
-    'equipe-lista',
-    'equipe-pessoas',
-    'equipe-organograma',
-    'equipe-mapa',
-    'equipe-modelos',
-  ],
-  paginas: [{ nome: 'equipe', prefixos: ['/equipe'], exatas: ['/agentes', '/trabalho/agentes'] }],
+  ids: ['team-gallery', 'team-list', 'team-people', 'team-org-chart', 'team-map', 'team-templates'],
+  paginas: [{ nome: 'equipe', prefixos: ['/team'], exatas: ['/agents', '/work/agents'] }],
   rotas: [
-    { padrao: '/agentes', tela: (_, shell) => <Team vista="agentes" novoAgente={shell.novoAgente} /> },
+    { padrao: '/agents', tela: (_, shell) => <Team vista="agents" novoAgente={shell.novoAgente} /> },
     {
-      padrao: '/trabalho/agentes',
-      tela: (_, shell) => <Team vista="agentes" novoAgente={shell.novoAgente} />,
+      padrao: '/work/agents',
+      tela: (_, shell) => <Team vista="agents" novoAgente={shell.novoAgente} />,
     },
     {
-      padrao: '/equipe',
-      tela: (p, shell) => <Team vista={p.vista ?? 'agentes'} novoAgente={shell.novoAgente} />,
+      padrao: '/team',
+      tela: (p, shell) => <Team vista={p.vista ?? 'agents'} novoAgente={shell.novoAgente} />,
     },
     {
-      padrao: '/equipe/organograma/:pessoa',
-      tela: (p, shell) => <Team vista="organograma" pessoa={p.pessoa} novoAgente={shell.novoAgente} />,
+      padrao: '/team/org-chart/:pessoa',
+      tela: (p, shell) => <Team vista="org-chart" pessoa={p.pessoa} novoAgente={shell.novoAgente} />,
     },
     {
-      padrao: '/equipe/:vista',
-      tela: (p, shell) => <Team vista={p.vista ?? 'agentes'} novoAgente={shell.novoAgente} />,
+      padrao: '/team/:vista',
+      tela: (p, shell) => <Team vista={p.vista ?? 'agents'} novoAgente={shell.novoAgente} />,
     },
   ],
 }

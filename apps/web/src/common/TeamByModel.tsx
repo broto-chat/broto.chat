@@ -140,7 +140,7 @@ export function TeamByModel({ inicial, fecha }: { inicial?: Id; fecha: () => voi
         }),
       })
       fecha()
-      go(`/w/${ws}/equipe/setores`)
+      go(`/w/${ws}/team/departments`)
       noticesNotify(t('team.template.created', { names: mergeNames(r.names) }))
     } catch (e) {
       const reason = e instanceof ApiError ? ` ${e.message}` : ''

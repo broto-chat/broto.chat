@@ -129,7 +129,7 @@ export function View({
     },
     {
       rotulo: t('agent.overview.model'),
-      abre: tab('cerebro'),
+      abre: tab('brain'),
       valor: (
         <>
           <Icon nome="chip" tamanho={14} className="pf-ia" />
@@ -140,30 +140,30 @@ export function View({
     },
     {
       rotulo: t('agent.overview.backup'),
-      abre: tab('cerebro'),
+      abre: tab('brain'),
       valor: agente.reserva
         ? modelName(agente.reserva.provedor, agente.reserva.modelo)
         : t('agent.overview.none'),
     },
     {
       rotulo: t('agent.overview.computer'),
-      abre: tab('computador'),
+      abre: tab('computer'),
       valor: machine?.nome ?? t('agent.overview.folderOnly'),
     },
-    { rotulo: t('agent.overview.access'), abre: tab('acesso'), valor: access },
+    { rotulo: t('agent.overview.access'), abre: tab('access'), valor: access },
     {
       rotulo: t('agent.overview.memory'),
-      abre: tab('memoria'),
+      abre: tab('memory'),
       valor: memories ? plural('agent.overview.memoryItems', memories.length) : '',
     },
     {
       rotulo: t('agent.overview.routines'),
-      abre: tab('rotinas'),
+      abre: tab('routines'),
       valor: rotinas === undefined ? missing : rotinas || t('agent.overview.none'),
     },
     {
       rotulo: t('agent.overview.week'),
-      abre: () => go(`/w/${ws}/equipe/governanca`),
+      abre: () => go(`/w/${ws}/team/governance`),
       valor: uso
         ? `${uso.execucoes} ${t('agent.overview.runs', {
             tokens: (uso.entrada + uso.saida).toLocaleString(screenLocale()),
@@ -203,7 +203,7 @@ export function View({
                 <div className="pf-botoes">
                   {hasScreen && (
                     <>
-                      <button type="button" className="tm-btn" onClick={tab('computador')}>
+                      <button type="button" className="tm-btn" onClick={tab('computer')}>
                         <Icon nome="olho" tamanho={15} />
                         {t('agent.overview.watch')}
                       </button>
@@ -226,7 +226,7 @@ export function View({
                 </div>
               </div>
               {hasScreen && machine && (
-                <Thumbnail agente={agente} maquinaId={machine.id} abre={tab('computador')} />
+                <Thumbnail agente={agente} maquinaId={machine.id} abre={tab('computer')} />
               )}
             </div>
           </section>
@@ -267,7 +267,7 @@ export function View({
         <section className="pf-cartao">
           <div className="pf-titulo">
             <h2>{t('agent.overview.does', { name: agente.nome })}</h2>
-            <button type="button" className="tm-link pf-pequeno" onClick={tab('instrucoes')}>
+            <button type="button" className="tm-link pf-pequeno" onClick={tab('instructions')}>
               {t('agent.overview.seeInstructions')}
             </button>
           </div>

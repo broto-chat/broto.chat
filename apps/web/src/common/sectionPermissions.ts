@@ -1,9 +1,9 @@
 import type { Permission } from '@broto/types'
 
 export const SECTION_PERMISSION: Record<string, Permission> = {
-  uso: 'custos.ver',
-  'ia/uso': 'custos.ver',
-  auditoria: 'auditoria.ver',
-  contas: 'chaves.ia',
-  time: 'agentes.criar',
+  usage: 'custos.ver',
+  'ai/usage': 'custos.ver',
+  audit: 'auditoria.ver',
+  accounts: 'chaves.ia',
+  team: 'agentes.criar',
 }

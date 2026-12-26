@@ -59,7 +59,7 @@ export function AgentPatterns() {
             <button
               type="button"
               className="link-botao link-com-seta"
-              onClick={() => go(`/w/${ws.id}/ajustes/comportamento/autonomia`)}
+              onClick={() => go(`/w/${ws.id}/settings/behavior/autonomy`)}
             >
               {plural('settings.agentDefaults.autonomy.rules', ws.ajustes.autonomia.regras.length, {
                 modo: modeName(ws.ajustes.autonomia.modo),

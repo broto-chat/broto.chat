@@ -307,7 +307,7 @@ export function MeetingPage({ id }: { id: string }) {
   )
   useNotices((a) => {
     if (a.tipo === 'reuniao' && a.reuniao.id === id) {
-      if (a.removida) return go(`/w/${ws}/reunioes`)
+      if (a.removida) return go(`/w/${ws}/meetings`)
       setR(a.reuniao)
       if (a.reuniao.estado === 'ready')
         api.reuniao(ws, id).then(
@@ -343,7 +343,7 @@ export function MeetingPage({ id }: { id: string }) {
       <Failure
         titulo={t('meetings.page.notFound.title')}
         texto={t('meetings.page.notFound.text')}
-        aoTentar={() => go(`/w/${ws}/reunioes`)}
+        aoTentar={() => go(`/w/${ws}/meetings`)}
       />
     )
   if (!r) return <Skeleton linhas={6} />
@@ -371,7 +371,7 @@ export function MeetingPage({ id }: { id: string }) {
     <div className={`pagina pagina-reuniao ${transcript ? 'com-painel' : ''}`}>
       <div className="folha-coluna">
         <nav className="folha-topo">
-          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/reunioes`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/meetings`)}>
             ‹ {t('meetings.title')}
           </button>
           <span className="espaco" />
@@ -704,7 +704,7 @@ export function MeetingPage({ id }: { id: string }) {
           fecha={() => setDeleting(false)}
           confirma={async () => {
             await api.apagaReuniao(ws, r.id)
-            go(`/w/${ws}/reunioes`)
+            go(`/w/${ws}/meetings`)
           }}
         />
       )}

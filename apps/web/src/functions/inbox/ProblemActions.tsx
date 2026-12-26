@@ -12,7 +12,7 @@ export function ProblemActions({ item }: { item: GroupedItem }) {
   return (
     <div className="cxa-problema">
       {button && (
-        <Button pequeno onClick={() => go(`/w/${ws}/ajustes/${button.page}`)}>
+        <Button pequeno onClick={() => go(`/w/${ws}/settings/${button.page}`)}>
           {button.label}
         </Button>
       )}

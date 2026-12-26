@@ -44,7 +44,7 @@ export function GeneralView() {
     api.saudeServidor(ws).then(setHealth, () => setHealth(null))
   }, [ws, serverOwner])
   if (!panel || !ws) return null
-  const ir = (c: string) => go(`/w/${ws}/ajustes/${c}`)
+  const ir = (c: string) => go(`/w/${ws}/settings/${c}`)
   const a = panel.workspace.ajustes
 
   const steps: Step[] = [
@@ -53,7 +53,7 @@ export function GeneralView() {
       titulo: t('settings.overview.step.ai.title'),
       texto: t('settings.overview.step.ai.hint'),
       feito: panel.agentes.some((x) => x.provedor !== 'demo'),
-      onde: 'ia',
+      onde: 'ai',
       precisa: 'chaves.ia',
     },
     {
@@ -61,7 +61,7 @@ export function GeneralView() {
       titulo: t('settings.overview.step.people.title'),
       texto: t('settings.overview.step.people.hint'),
       feito: panel.membros.length > 1,
-      onde: 'pessoas',
+      onde: 'people',
       precisa: 'pessoas.convidar',
     },
     {
@@ -69,7 +69,7 @@ export function GeneralView() {
       titulo: t('settings.overview.step.apps.title'),
       texto: t('settings.overview.step.apps.hint'),
       feito: panel.conexoes.some((c) => c.estado === 'connected'),
-      onde: 'apps/loja',
+      onde: 'apps/store',
       precisa: 'apps.conectar',
     },
     {
@@ -77,7 +77,7 @@ export function GeneralView() {
       titulo: t('settings.overview.step.machine.title'),
       texto: t('settings.overview.step.machine.hint'),
       feito: panel.maquinas.length > 0,
-      onde: 'maquinas',
+      onde: 'machines',
       precisa: 'maquinas.gerenciar',
     },
     {
@@ -134,7 +134,7 @@ export function GeneralView() {
       <section className="grupo-ajustes">
         <h3>{t('settings.overview.now')}</h3>
         <div className="cartoes-visao">
-          <button type="button" className="cartao-visao" onClick={() => ir('ia/uso')}>
+          <button type="button" className="cartao-visao" onClick={() => ir('ai/usage')}>
             <span className="discreto pequeno">{t('settings.overview.usage.title')}</span>
             <strong>{dinheiro(u.gasto)}</strong>
             <span className="discreto pequeno">
@@ -147,7 +147,7 @@ export function GeneralView() {
             <button
               type="button"
               className={`cartao-visao ${accountsWithProblem.length ? 'atencao' : ''}`}
-              onClick={() => ir('ia')}
+              onClick={() => ir('ai')}
             >
               <span className="discreto pequeno">{t('settings.overview.accounts.title')}</span>
               <strong>
@@ -180,7 +180,7 @@ export function GeneralView() {
             <button
               type="button"
               className={`cartao-visao ${serverLines.length ? 'atencao' : ''}`}
-              onClick={() => ir('servidor')}
+              onClick={() => ir('server')}
             >
               <span className="discreto pequeno">{t('settings.overview.server.title')}</span>
               <strong>

@@ -99,7 +99,7 @@ export function PairPhoneSection({ semTitulo = false }: { semTitulo?: boolean } 
         <div className="aviso-linha atencao" role="alert">
           {t('settings.pairPhone.unreachable')}{' '}
           {'brotoApp' in window && ws && (
-            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/computador`)}>
+            <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/computer`)}>
               {t('settings.pairPhone.openReach')}
             </button>
           )}

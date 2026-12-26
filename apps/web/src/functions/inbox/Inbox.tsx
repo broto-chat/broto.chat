@@ -129,8 +129,8 @@ export function InboxStart() {
   const active = Object.values(runs).filter((e) => e.estado === 'running' || e.estado === 'queued')
 
   const follow = async (step: number) => {
-    if (step === 2) return go(`/w/${ws}/ajustes/ia`)
-    if (step === 3) return go(`/w/${ws}/novo`)
+    if (step === 2) return go(`/w/${ws}/settings/ai`)
+    if (step === 3) return go(`/w/${ws}/new`)
     if (!main) return
     setFirstUsage('fechado')
     const c = panel?.conversas.find((x) => x.agenteId === main.id) ?? (await api.conversaCom(ws, main.id))
@@ -179,7 +179,7 @@ export function InboxStart() {
               <strong>{withoutAccount.titulo}</strong> {withoutAccount.texto}
             </span>
             {withoutAccount.button && (
-              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/ia`)}>
+              <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/ai`)}>
                 {withoutAccount.button.label}
               </button>
             )}
@@ -219,7 +219,7 @@ function NeedsFromYou({
       <NeedsTitle
         total={itens.length + (reconnect ? 1 : 0)}
         inInbox={itens.length}
-        openInbox={() => go(`/w/${ws}/caixa`)}
+        openInbox={() => go(`/w/${ws}/inbox`)}
       />
       <ul className="ini-pede">
         {reconnect && (
@@ -234,7 +234,11 @@ function NeedsFromYou({
               <span className="ini-item-sub">{t('inbox.companyLogin.text', { team })}</span>
             </span>
             <span className="ini-acoes">
-              <button type="button" className="cxa-botao neutro" onClick={() => go(`/w/${ws}/ajustes/conta`)}>
+              <button
+                type="button"
+                className="cxa-botao neutro"
+                onClick={() => go(`/w/${ws}/settings/account`)}
+              >
                 {t('inbox.companyLogin.open')}
               </button>
             </span>
@@ -573,7 +577,7 @@ function WorkingNow({ ativas }: { ativas: Run[] }) {
               : `${t('inbox.now.more', { n: escondidas })}${naFila ? t('inbox.now.moreQueued', { n: naFila }) : ''}`}
           </button>
         )}
-        <button type="button" className="ini-agora-rodape" onClick={() => go(`/w/${ws}/trabalho/operacao`)}>
+        <button type="button" className="ini-agora-rodape" onClick={() => go(`/w/${ws}/work/operation`)}>
           <span className="ini-estica">
             {[naFila ? t('inbox.now.inQueue', { n: naFila }) : '', plural('inbox.now.free', free)]
               .filter(Boolean)
@@ -620,7 +624,7 @@ function Today({ rotinas }: { rotinas: RoutineDetail[] }) {
           const a = agents.find((x) => x.id === r.agenteId)
           return (
             <li key={r.id}>
-              <button type="button" onClick={() => go(`/w/${ws}/trabalho/rotinas`)}>
+              <button type="button" onClick={() => go(`/w/${ws}/work/routines`)}>
                 <span className="ini-hora">{baseHour(em)}</span>
                 <span className={`ini-nome ${estado === 'done' ? 'feito' : ''}`}>{r.nome}</span>
                 {a && (
@@ -647,7 +651,7 @@ function Deliveries({ entregas }: { entregas: Delivery[] }) {
     <section className="ini-secao" aria-label={t('inbox.files.label')}>
       <div className="ini-titulo leve">
         <h2>{t('inbox.files.label')}</h2>
-        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/biblioteca/arquivos`)}>
+        <button type="button" className="ini-link" onClick={() => go(`/w/${ws}/library/files`)}>
           {t('inbox.files.all')}
         </button>
       </div>
@@ -690,7 +694,7 @@ function LimitNotice() {
             : t('inbox.limit.goOn')
           : t('inbox.limit.left', { valor: v(usage.limite - usage.gasto) })}
       </span>
-      <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/equipe/governanca`)}>
+      <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/team/governance`)}>
         {t('inbox.limit.view')}
       </button>
     </output>

@@ -176,7 +176,7 @@ export function ConnectionDetail({ id, voltar }: { id: string; voltar: () => voi
       {c.autenticacao === 'github-app' && (
         <p className="discreto pequeno">
           {t('settings.apps.detail.usesGithubApp')}{' '}
-          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/apps/github`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/apps/github`)}>
             {t('settings.apps.detail.manageApp')}
           </button>
         </p>

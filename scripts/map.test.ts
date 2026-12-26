@@ -39,7 +39,7 @@ test('every settings section and every agent tab is in the map', () => {
   const settings = read('apps/web/src/functions/settings/Settings.tsx')
   const block = settings.slice(0, settings.indexOf('export type Tema'))
   for (const [, k] of block.matchAll(/\['([a-z]+)', '[^']+', '[a-z]+'\]/g))
-    expect(routes).toContain(`/ajustes/${k}`)
+    expect(routes).toContain(`/settings/${k}`)
   const agent = read('apps/web/src/functions/agent/Agent.tsx')
   const tabs = agent.slice(agent.indexOf('const ABAS'), agent.indexOf(']\n\n', agent.indexOf('const ABAS')))
   for (const [, k] of tabs.matchAll(/\['([a-z]+)', '[^']+'\]/g))

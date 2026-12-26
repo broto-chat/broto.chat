@@ -171,7 +171,7 @@ export function PeopleList() {
             })}
           </span>
           <span className="tm-folga" />
-          <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/ajustes/pessoas`)}>
+          <button type="button" className="tm-link" onClick={() => go(`/w/${ws}/settings/people`)}>
             {t('team.people.settings')}
           </button>
         </div>
@@ -252,7 +252,7 @@ export function PeopleList() {
                       {
                         rotulo: t('team.people.seeUsage'),
                         icone: 'grafico',
-                        faz: () => go(`/w/${ws}/equipe/governanca`),
+                        faz: () => go(`/w/${ws}/team/governance`),
                       },
                       ...(handles.length
                         ? [
@@ -261,7 +261,7 @@ export function PeopleList() {
                                 name: m.nome.split(' ')[0] ?? m.nome,
                               }),
                               icone: 'grade',
-                              faz: () => go(`/w/${ws}/equipe/organograma/${m.id}`),
+                              faz: () => go(`/w/${ws}/team/org-chart/${m.id}`),
                             },
                           ]
                         : []),
@@ -346,7 +346,7 @@ export function PersonRoles({ membro, fecha }: { membro: Member; fecha: () => vo
       {panel.cargosTime.length === 0 ? (
         <p className="discreto">
           {t('team.roles.none')}{' '}
-          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/ajustes/cargos`)}>
+          <button type="button" className="link-botao" onClick={() => go(`/w/${ws}/settings/roles`)}>
             {t('team.roles.settingsLink')}
           </button>
           .

@@ -48,22 +48,22 @@ test('push shows title, body and icon', async () => {
   await push(ouvintes, {
     titulo: 'Approval',
     texto: 'Davi asks for your ok',
-    url: '/caixa',
+    url: '/inbox',
     etiqueta: 'a1',
   })
   expect(mostradas[0]?.titulo).toBe('Approval')
   expect(mostradas[0]?.o.body).toBe('Davi asks for your ok')
   expect(mostradas[0]?.o.icon).toBe('/icons/icon-192.png')
-  expect((mostradas[0]?.o.data as { url: string } | undefined)?.url).toBe('/caixa')
+  expect((mostradas[0]?.o.data as { url: string } | undefined)?.url).toBe('/inbox')
 })
 
 test('click opens a relative path and same origin', async () => {
   const a = load()
-  await click(a.ouvintes, '/caixa?x=1')
-  expect(a.aberturas).toEqual(['/caixa?x=1'])
+  await click(a.ouvintes, '/inbox?x=1')
+  expect(a.aberturas).toEqual(['/inbox?x=1'])
   const b = load()
-  await click(b.ouvintes, 'https://broto.exemplo/trabalho')
-  expect(b.aberturas).toEqual(['/trabalho'])
+  await click(b.ouvintes, 'https://broto.exemplo/work')
+  expect(b.aberturas).toEqual(['/work'])
 })
 
 test('click with another domain or junk opens the root', async () => {

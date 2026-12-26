@@ -12,7 +12,7 @@ const screen: FunctionRoute['tela'] = (p: RouteParams, shell) => (
 )
 
 export const appFunction: AppFunction = {
-  ids: ['conversa-direta', 'canal'],
+  ids: ['direct-conversation', 'channel'],
   paginas: [{ nome: 'conversa', prefixos: ['/c/'] }],
   rotas: [
     { padrao: '/c/:id', tela: screen },

@@ -408,7 +408,7 @@ export function Sessions() {
               <span className="item-nome">{t('settings.pairPhone.title')}</span>
               <span className="item-sub">{t('settings.account.pairHint')}</span>
             </div>
-            <Button pequeno onClick={() => go(`/w/${ws}/ajustes/onde`)}>
+            <Button pequeno onClick={() => go(`/w/${ws}/settings/where`)}>
               {t('settings.pairPhone.show')}
             </Button>
           </div>

@@ -530,7 +530,7 @@ export function PageCard({ parte }: { parte: Extract<Part, { tipo: 'page' }> }) 
     <button
       type="button"
       className="cartao-pagina"
-      onClick={() => go(`/w/${ws}/biblioteca/wiki/${parte.paginaId}`)}
+      onClick={() => go(`/w/${ws}/library/wiki/${parte.paginaId}`)}
     >
       <Icon nome="biblioteca" tamanho={15} />
       <span className="item-textos">

@@ -102,7 +102,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             <button
               type="button"
               className="tm-link sublinhado pf-pequeno"
-              onClick={() => go(`/w/${agente.workspaceId}/ajustes/maquinas`)}
+              onClick={() => go(`/w/${agente.workspaceId}/settings/machines`)}
             >
               {t('agent.access.addMachine')}
             </button>
@@ -179,7 +179,7 @@ export function AccessTab({ agente, readOnly }: { agente: Ag; readOnly: boolean 
             <button
               type="button"
               className="tm-link pf-pequeno"
-              onClick={() => go(`/w/${agente.workspaceId}/ajustes/apps`)}
+              onClick={() => go(`/w/${agente.workspaceId}/settings/apps`)}
             >
               {t('agent.access.connectApp')}
             </button>

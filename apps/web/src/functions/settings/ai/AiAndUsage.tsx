@@ -3,6 +3,7 @@ import {
   type AiAccount,
   type AiAccountUsage,
   type Effort,
+  type MovedAgent,
   PROVIDERS,
   type Provider,
 } from '@broto/types'
@@ -33,6 +34,7 @@ import { MonthSummary } from '../UsageSection'
 import { AccountUsage } from './AccountUsage'
 import { AccountBadge, accountDetail } from './accounts'
 import { ClaudeCodeVersion } from './ClaudeCodeVersion'
+import { DemoBanner } from './DemoBanner'
 import { InstallCodex } from './InstallCodex'
 import { loadState } from './loadState'
 import { arrowForFocar } from './orderFocus'
@@ -179,6 +181,7 @@ function AiAccounts({
   const [filter, setFilter] = useState<ListProvider | null>(null)
   const order = useRef<HTMLElement>(null)
   const movida = useRef<{ id: string; posicao: number; passo: -1 | 1 } | null>(null)
+  const [added, setAdded] = useState<{ moved: MovedAgent[]; account: string } | null>(null)
 
   const load = useCallback(() => {
     setFailed(false)
@@ -257,9 +260,25 @@ function AiAccounts({
     return <WhoThinks contas={visible} provedores={provider} />
   }
 
+  const showAccount = (id: string) => {
+    setFilter(null)
+    const row = document.getElementById(`conta-${id}`)
+    row?.scrollIntoView({ block: 'center' })
+    row?.querySelector<HTMLButtonElement>('[aria-haspopup]')?.focus()
+  }
+
   return (
     <>
       <MonthSummary />
+      {canAccounts && (
+        <DemoBanner
+          ws={ws}
+          added={added}
+          accounts={accounts}
+          showAccount={showAccount}
+          signIn={(id) => setAdicionando({ reentra: visible.find((c) => c.id === id) as AiAccount })}
+        />
+      )}
       <section className="grupo-apps">
         <h3>{t('settings.ai.accounts.title')}</h3>
         <p className="discreto pequeno">{t('settings.ai.accounts.hint')}</p>
@@ -294,7 +313,11 @@ function AiAccounts({
                 const thinking = whoThink(c, visible, agents)
                 const who = agents.filter((a) => thinking.includes(a) || used?.agentes.includes(a.id))
                 return (
-                  <li key={c.id} className={canUsage ? 'linha-conta com-uso' : 'linha-conta'}>
+                  <li
+                    key={c.id}
+                    id={`conta-${c.id}`}
+                    className={canUsage ? 'linha-conta com-uso' : 'linha-conta'}
+                  >
                     <LogoAi
                       provedor={c.provedor === 'ollama' && c.runtime === 'lmstudio' ? 'lmstudio' : c.provedor}
                     />
@@ -535,6 +558,8 @@ function AiAccounts({
                 ? t('settings.ai.accounts.reconnected', { apelido: c.apelido })
                 : t('settings.ai.accounts.added', { apelido: c.apelido }),
             )
+            const { agentesMovidos } = c as AiAccount & { agentesMovidos?: MovedAgent[] }
+            if (agentesMovidos?.length) setAdded({ moved: agentesMovidos, account: c.apelido })
             load()
           }}
         />

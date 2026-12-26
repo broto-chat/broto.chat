@@ -37,6 +37,7 @@ export function aiAccountsRoutes(p: RequestRecord): ResponseRecord | undefined {
         }
         return [200, aiAccounts]
       }
+      if (r3 === 'demo') return [200, { pending: null }]
       if (r3 === 'uso') return [200, demoAccountUsage()]
       if (r3 === 'reordenar') {
         const ids = b.ids as string[]

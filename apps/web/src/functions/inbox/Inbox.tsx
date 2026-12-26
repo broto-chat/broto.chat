@@ -31,6 +31,7 @@ import { SEEN_NOW, seenNow } from './now'
 import { Petals } from './Petals'
 import { createShortcut } from './shortcut'
 import { has, timeShort } from './teamPackage'
+import { usePendingAccount } from './usePendingAccount'
 import { useProblemPermissions } from './usePermissions'
 
 const DAY = 86_400_000
@@ -71,8 +72,11 @@ export function InboxStart() {
     `primeiro-uso:${ws}`,
     'novo',
   )
+  const ai = Boolean(panel?.agentes.some((a) => a.provedor !== 'demo'))
+  const pendingAccount = usePendingAccount(ws, !ai && Boolean(panel?.permissoes.includes('chaves.ia')))
   const pronto = {
-    ia: Boolean(panel?.agentes.some((a) => a.provedor !== 'demo')),
+    ia: ai,
+    pendente: pendingAccount,
     agente: (panel?.agentes.length ?? 0) > 1,
   }
   const withoutTeam = Boolean(panel?.permissoes.includes('chaves.ia')) && !pronto.ia && !pronto.agente

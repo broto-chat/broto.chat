@@ -96,6 +96,8 @@ export const inbox: Record<keyof typeof en, string> = {
   'inbox.first.keyHint': 'Paga por uso',
   'inbox.first.local': 'Modelo local',
   'inbox.first.localHint': 'Ollama, sem nuvem',
+  'inbox.first.chooseModel': 'Escolher modelo',
+  'inbox.first.seeAccount': 'Ver a conta',
   'inbox.first.connect': 'Conectar',
   'inbox.first.agent': 'Criar o primeiro agente',
   'inbox.first.agentHint': 'Dê um nome e um papel. Ele trabalha sozinho.',

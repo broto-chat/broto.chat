@@ -20,6 +20,7 @@ const database = new Db()
 let app: ReturnType<typeof createApp>
 let cookie = ''
 let ws = ''
+let localServer: string[] | null = null
 
 async function call(method: string, path: string, body?: unknown) {
   const r = await app.app.request(path, {
@@ -36,7 +37,15 @@ const add = (apelido: string, provedor: string) =>
   call('POST', `/api/w/${ws}/ai-accounts`, { provedor, apelido, credencial: 'chave-de-teste-abcd1234' })
 
 beforeAll(async () => {
-  app = createApp({ config: cfg, db: database, cifra: await createCipher('s'.repeat(32)) })
+  app = createApp({
+    config: cfg,
+    db: database,
+    cifra: await createCipher('s'.repeat(32)),
+    buscaLocal: (async () => {
+      if (!localServer) throw new Error('offline')
+      return Response.json({ data: localServer.map((id) => ({ id })) })
+    }) as unknown as typeof fetch,
+  })
   const signup = await call('POST', '/api/account/signup', {
     nome: 'Dona',
     email: 'dona@first.test',
@@ -93,5 +102,84 @@ describe('first AI account', () => {
     })
     expect(brainOfAccount({ provedor: 'ollama' })).toBeNull()
     expect(brainOfAccount({ provedor: 'openai', enderecoBase: 'https://models.test/v1' })).toBeNull()
+  })
+})
+
+describe('first local account', () => {
+  test('says what is missing and moves once there is a model', async () => {
+    const signup = await call('POST', '/api/account/signup', {
+      nome: 'Local',
+      email: 'local@first.test',
+      senha: 'senha-bem-longa-1',
+    })
+    ws = signup.data.workspaces[0].id
+    const created = await call('POST', `/api/w/${ws}/ai-accounts`, {
+      provedor: 'ollama',
+      apelido: 'Ollama',
+      enderecoBase: 'http://localhost:11434/v1',
+    })
+    expect(created.data.agentesMovidos).toEqual([])
+    const pending = async () => (await call('GET', `/api/w/${ws}/ai-accounts/demo`)).data.pending
+    expect((await pending()).missing).toBe('noModels')
+    localServer = []
+    expect((await pending()).missing).toBe('noModels')
+    localServer = ['qwen2.5', 'mistral']
+    expect(await pending()).toMatchObject({ missing: 'model', models: ['qwen2.5', 'mistral'] })
+    expect(database.agentByName(ws, 'Seiva')?.provedor).toBe('demo')
+    const used = await call('POST', `/api/w/${ws}/ai-accounts/${created.data.id}/use`, { modelo: 'mistral' })
+    expect(used.data.moved.map((a: { nome: string }) => a.nome)).toEqual(['Seiva'])
+    expect(database.agentByName(ws, 'Seiva')).toMatchObject({
+      provedor: 'ollama',
+      modelo: 'mistral',
+      contaIaId: created.data.id,
+    })
+    expect(await pending()).toBeNull()
+  })
+})
+
+describe('account that cannot be used yet', () => {
+  const fake = 'not-a-real-value'
+  const newWorkspace = async (email: string) => {
+    const signup = await call('POST', '/api/account/signup', { nome: 'P', email, senha: 'senha-bem-longa-1' })
+    ws = signup.data.workspaces[0].id
+  }
+  const add = (body: Record<string, string>) => call('POST', `/api/w/${ws}/ai-accounts`, body)
+  const addLocal = () =>
+    add({ provedor: 'ollama', apelido: 'Local', enderecoBase: 'http://localhost:11434/v1' })
+  const pending = async () => (await call('GET', `/api/w/${ws}/ai-accounts/demo`)).data.pending
+
+  test('compatible address asks for the model name and moves with it', async () => {
+    await newWorkspace('compatible@first.test')
+    const created = await add({
+      provedor: 'openai',
+      apelido: 'Gateway',
+      credencial: fake,
+      enderecoBase: 'https://models.example.com/v1',
+    })
+    expect(created.data.agentesMovidos).toEqual([])
+    expect(await pending()).toMatchObject({ missing: 'model', models: [] })
+    const used = await call('POST', `/api/w/${ws}/ai-accounts/${created.data.id}/use`, { modelo: 'big-one' })
+    expect(used.data.moved.length).toBe(1)
+    expect(database.agentByName(ws, 'Seiva')).toMatchObject({ provedor: 'openai', modelo: 'big-one' })
+  })
+
+  test('a second account moves the agents when the first one could not', async () => {
+    await newWorkspace('second@first.test')
+    localServer = null
+    await addLocal()
+    const second = await add({ provedor: 'anthropic', apelido: 'Second', credencial: fake })
+    expect(second.data.agentesMovidos.map((a: { nome: string }) => a.nome)).toEqual(['Seiva'])
+    expect(await pending()).toBeNull()
+  })
+
+  test('refused key and limit are named', async () => {
+    await newWorkspace('broken@first.test')
+    localServer = null
+    const created = await addLocal()
+    database.updateAiAccount(created.data.id, { estado: 'invalid' })
+    expect((await pending()).missing).toBe('refused')
+    const until = Date.now() + 3_600_000
+    database.updateAiAccount(created.data.id, { estado: 'limit', limiteAte: until })
+    expect(await pending()).toMatchObject({ missing: 'limit', until })
   })
 })

@@ -4,7 +4,7 @@ import type { AiAccount, Id } from '@broto/types'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { aiAccountUsage } from '../aiAccountUsage'
-import { leaveDemo } from '../firstAccount'
+import { connectFirstAccount, demoPending, leaveDemo, reconnectAccount } from '../firstAccount'
 import type { RouteContext } from '../http/context'
 import { tr } from '../http/language'
 import { body, ofWs, RequestError, type Vars } from '../http/request'
@@ -87,6 +87,7 @@ export function aiAccountsRoutes({
     }
   }
   relogios.aCada(purgeAccounts, 60_000)
+  const demo = { db, notify: avisa, search: buscaLocal }
 
   const last4Of = (credential?: string) => (credential && credential.length >= 12 ? credential.slice(-4) : '')
   const requireAccountSlot = (workspaceId: Id) => {
@@ -238,7 +239,8 @@ export function aiAccountsRoutes({
     }
     loginsClaude.close(e.id)
     checkedAt.set(account.id, Date.now())
-    const agentesMovidos = done.contaId ? [] : leaveDemo(db, avisa, account, c.get('pessoa').id)
+    const connect = done.contaId ? reconnectAccount : connectFirstAccount
+    const agentesMovidos = await connect(demo, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json({ ...account, agentesMovidos }, done.contaId ? 200 : 201)
   })
@@ -298,9 +300,25 @@ export function aiAccountsRoutes({
     if (credencial) db.saveSecret(ws.id, accountSecretName(account.id), await cifra.cifra(credencial))
     await carregaChaves(ws.id)
     accountEvent(c, 'conta_ia.criada', `Added the AI account ${account.apelido}`, account.id)
-    const agentesMovidos = leaveDemo(db, avisa, account, c.get('pessoa').id)
+    const agentesMovidos = await connectFirstAccount(demo, account, c.get('pessoa').id)
     avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
     return c.json({ ...account, agentesMovidos }, 201)
+  })
+
+  w.get('/ai-accounts/demo', async (c) => {
+    exige(c, 'chaves.ia')
+    return c.json({ pending: await demoPending(demo, c.get('workspace').id) })
+  })
+
+  w.post('/ai-accounts/:id/use', async (c) => {
+    exige(c, 'chaves.ia')
+    const ws = c.get('workspace')
+    const account = ofWs(db.aiAccount(c.req.param('id')), ws)
+    if (account.removidaEm) throw new RequestError(404, 'Not found.')
+    const b = await body(c, z.object({ modelo: accountSchema.shape.modelo }))
+    const result = await leaveDemo(demo, account, c.get('pessoa').id, b.modelo)
+    avisa(ws.id, { tipo: 'contas_ia', workspaceId: ws.id })
+    return c.json(result)
   })
 
   w.patch('/ai-accounts/reorder', async (c) => {

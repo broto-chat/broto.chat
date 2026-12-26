@@ -372,8 +372,7 @@ function addSsoRoutes<E extends Env>({ app, db, cifra, publico, seguro, avisa }:
       return c.redirect(screenError(tr(c, 'The sign-in expired. Try again.')))
     const failed = (text: string) =>
       c.redirect(p.pessoaId ? linkError(c, p.workspaceId, text) : screenError(text))
-    if (c.req.query('error'))
-      return failed(c.req.query('error_description') ?? tr(c, 'The provider refused the sign-in.'))
+    if (c.req.query('error')) return failed(tr(c, 'The provider refused the sign-in.'))
     const ws = db.workspace(p.workspaceId)
     const sso = ws?.ajustes.sso
     if (!ws || !sso?.ativo) return failed(tr(c, 'SSO is not turned on.'))

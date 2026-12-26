@@ -261,7 +261,15 @@ describe('accounts after the company login provider changes', () => {
     const state = new URL(start.data.url).searchParams.get('state')
     const refused = await session('GET', `/api/sso/${ws}/callback?error=access_denied&state=${state}`)
     expect(refused.to).toEndWith(`/w/${ws}/ajustes/conta?login=failed`)
-    expect(refused.reason).toContain('The provider refused the sign-in.')
+    expect(refused.reason).toBe('The provider refused the sign-in.')
+    const retry = await session('POST', `/api/sso/${ws}/link`)
+    const retryState = new URL(retry.data.url).searchParams.get('state')
+    const described = await session(
+      'GET',
+      `/api/sso/${ws}/callback?error=access_denied&error_description=Call+0800+to+unlock&state=${retryState}`,
+    )
+    expect(described.to).toEndWith(`/w/${ws}/ajustes/conta?login=failed`)
+    expect(described.reason).toBe('The provider refused the sign-in.')
     const again = await session('POST', `/api/sso/${ws}/link`)
     const wrong = await sendToProvider(second, session, again.data.url, 'someone@acme.com')
     expect(wrong.to).toEndWith(`/w/${ws}/ajustes/conta?login=failed`)

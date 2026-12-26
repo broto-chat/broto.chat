@@ -109,9 +109,9 @@ From any system, at the repository root:
 ```sh
 bun run app:mac            # build/broto.chat-<version>-mac-arm64.zip  (ARCH=x64 for Intel)
 bun run app:windows        # build/broto.chat-<version>-windows-x64.zip
-bun run --cwd apps/desktop scripts/instaladores.ts windows   # the -setup.exe (needs makensis)
-bun run --cwd apps/desktop scripts/instaladores.ts mac       # the .dmg files (on the Mac, after both zips)
-bun run --cwd apps/desktop scripts/instaladores.ts linux     # the .deb
+bun run --cwd apps/desktop scripts/installers.ts windows   # the -setup.exe (needs makensis)
+bun run --cwd apps/desktop scripts/installers.ts mac       # the .dmg files (on the Mac, after both zips)
+bun run --cwd apps/desktop scripts/installers.ts linux     # the .deb
 bun run app:linux          # build/broto.chat-<version>-linux-x64.zip
 bun run app:servidor       # build/broto-servidor-linux-x64.tar.gz (what instalar.sh downloads)
 ```

@@ -9,10 +9,12 @@ import { t } from './i18n'
 export const withoutSound = () => t('common.dictation.noSound')
 export const withoutSpeech = () => t('common.dictation.noSpeech')
 
-export async function prepareDictation(ws: string): Promise<{ motivo: string | null; provisorio: boolean }> {
+export async function prepareDictation(
+  ws: string,
+): Promise<{ motivo: string | null; provisorio: boolean; answered: boolean }> {
   const v = await api.voz(ws).catch(() => null)
-  if (!v) return { motivo: null, provisorio: false }
-  if (v.transcreve) return { motivo: null, provisorio: v.local }
+  if (!v) return { motivo: null, provisorio: false, answered: false }
+  if (v.transcreve) return { motivo: null, provisorio: v.local, answered: true }
   const downloading = v.locais.find((x) => x.situacao.estado === 'baixando')?.situacao
   return {
     motivo:
@@ -22,6 +24,7 @@ export async function prepareDictation(ws: string): Promise<{ motivo: string | n
           })
         : t('common.dictation.noEngine'),
     provisorio: false,
+    answered: true,
   }
 }
 

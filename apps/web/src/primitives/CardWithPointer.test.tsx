@@ -33,15 +33,15 @@ describe('agent card with pointer', () => {
 
   test('wired into the Team gallery, list, the agent panel and the conversation opening', () => {
     const read = (f: string) => readFileSync(join(import.meta.dir, f), 'utf8')
-    expect(read('../functions/team/Galeria.tsx')).toMatch(/<ButtonWithPointer\s[^>]*agente=\{a\}/)
+    expect(read('../functions/team/Galeria.tsx')).toMatch(/<ButtonWithPointer\s[^>]*agent=\{a\}/)
     expect(read('../functions/team/List.tsx')).toMatch(
-      /<CardWithPointer\s+agente=\{a\}\s+rapido=\{false\}\s+className=\{`te-linha/,
+      /<CardWithPointer\s+agent=\{a\}\s+quick=\{false\}\s+className=\{`te-linha/,
     )
     expect(read('../functions/conversation/AgentPanel.tsx')).toContain(
-      '<CardWithPointer agente={agent} className="painel-quem">',
+      '<CardWithPointer agent={agent} className="painel-quem">',
     )
     expect(read('../functions/conversation/EmptyConversation.tsx')).toContain(
-      '<CardWithPointer agente={agente} className="vazio-agente">',
+      '<CardWithPointer agent={agent} className="vazio-agente">',
     )
   })
 })

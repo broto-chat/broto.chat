@@ -10,15 +10,15 @@ describe('gate candidates from the project itself', () => {
   test('package.json scripts run with the runner of the lockfile', () => {
     const pkg = scripts({ lint: 'biome check .', typecheck: 'tsc', test: 'vitest', dev: 'vite' })
     expect(gateCandidates(files({ 'package.json': pkg, 'bun.lock': '' }))).toEqual([
-      { nome: 'lint', comando: 'bun run lint', segundos: 300 },
-      { nome: 'typecheck', comando: 'bun run typecheck', segundos: 600 },
-      { nome: 'test', comando: 'bun run test', segundos: 900 },
+      { name: 'lint', command: 'bun run lint', seconds: 300 },
+      { name: 'typecheck', command: 'bun run typecheck', seconds: 600 },
+      { name: 'test', command: 'bun run test', seconds: 900 },
     ])
-    expect(gateCandidates(files({ 'package.json': pkg, 'pnpm-lock.yaml': '' }))[0]?.comando).toBe(
+    expect(gateCandidates(files({ 'package.json': pkg, 'pnpm-lock.yaml': '' }))[0]?.command).toBe(
       'pnpm run lint',
     )
-    expect(gateCandidates(files({ 'package.json': pkg, 'yarn.lock': '' }))[0]?.comando).toBe('yarn run lint')
-    expect(gateCandidates(files({ 'package.json': pkg }))[0]?.comando).toBe('npm run lint')
+    expect(gateCandidates(files({ 'package.json': pkg, 'yarn.lock': '' }))[0]?.command).toBe('yarn run lint')
+    expect(gateCandidates(files({ 'package.json': pkg }))[0]?.command).toBe('npm run lint')
   })
 
   test('tsc and check scripts count; watchers and the npm placeholder do not', () => {
@@ -28,7 +28,7 @@ describe('gate candidates from the project itself', () => {
       test: 'echo "Error: no test specified" && exit 1',
       lint: 'eslint . --watch',
     })
-    expect(gateCandidates(files({ 'package.json': pkg })).map((g) => g.comando)).toEqual([
+    expect(gateCandidates(files({ 'package.json': pkg })).map((g) => g.command)).toEqual([
       'npm run tsc',
       'npm run check',
     ])
@@ -37,22 +37,22 @@ describe('gate candidates from the project itself', () => {
 
   test('python, go, rust and Makefile', () => {
     const py = '[tool.ruff]\nline-length = 100\n[tool.pytest.ini_options]\n'
-    expect(gateCandidates(files({ 'pyproject.toml': py, 'uv.lock': '' })).map((g) => g.comando)).toEqual([
+    expect(gateCandidates(files({ 'pyproject.toml': py, 'uv.lock': '' })).map((g) => g.command)).toEqual([
       'uv run ruff check .',
       'uv run pytest',
     ])
-    expect(gateCandidates(files({ 'pyproject.toml': py, 'poetry.lock': '' }))[1]?.comando).toBe(
+    expect(gateCandidates(files({ 'pyproject.toml': py, 'poetry.lock': '' }))[1]?.command).toBe(
       'poetry run pytest',
     )
     expect(gateCandidates(files({ 'pyproject.toml': '[project]\nname = "x"\n' }))).toEqual([])
-    expect(gateCandidates(files({ 'go.mod': '' })).map((g) => g.nome)).toEqual(['go-vet', 'go-test'])
-    expect(gateCandidates(files({ 'Cargo.toml': '' })).map((g) => g.comando)).toEqual([
+    expect(gateCandidates(files({ 'go.mod': '' })).map((g) => g.name)).toEqual(['go-vet', 'go-test'])
+    expect(gateCandidates(files({ 'Cargo.toml': '' })).map((g) => g.command)).toEqual([
       'cargo clippy',
       'cargo test',
     ])
     expect(
       gateCandidates(files({ Makefile: 'build:\n\tgo build\ntest: build\n\tgo test\nlint:\n\tx\n' })).map(
-        (g) => g.nome,
+        (g) => g.name,
       ),
     ).toEqual(['make-lint', 'make-test'])
   })
@@ -82,8 +82,8 @@ describe('only what passes today becomes a gate', () => {
       'go test ./...': { codigo: 124, estouro: 'tempo' },
     })
     const p = await proposeGates(rodar, '/repo')
-    expect(p.passing.map((g) => g.nome)).toEqual(['lint', 'test', 'go-vet'])
-    expect(p.failing.map((f) => [f.gate.nome, f.reason])).toEqual([
+    expect(p.passing.map((g) => g.name)).toEqual(['lint', 'test', 'go-vet'])
+    expect(p.failing.map((f) => [f.gate.name, f.reason])).toEqual([
       ['typecheck', 'exit 2: src/a.ts(3,1): error TS2304 | Found 1 error.'],
       ['go-test', 'took longer than 900 s'],
     ])
@@ -96,10 +96,10 @@ describe('only what passes today becomes a gate', () => {
   test('a gate the contract already has is not proposed again', async () => {
     const { rodar, ran } = fake({})
     const p = await proposeGates(rodar, '/repo', [
-      { nome: 'lint', comando: 'bun run lint' },
-      { nome: 'tests', comando: 'bun run test' },
+      { name: 'lint', command: 'bun run lint' },
+      { name: 'tests', command: 'bun run test' },
     ])
-    expect(p.passing.map((g) => g.nome)).toEqual(['typecheck', 'go-vet', 'go-test'])
+    expect(p.passing.map((g) => g.name)).toEqual(['typecheck', 'go-vet', 'go-test'])
     expect(ran.some((r) => r.comando.endsWith('bun run lint'))).toBe(false)
   })
 

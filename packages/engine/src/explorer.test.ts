@@ -58,7 +58,7 @@ describe('explorador', () => {
         portoes: [],
         regras: [],
         mapa: 'mapa.json',
-        provas: { endereco: 'web/index.html#{rota}', iniciar: 'touch rodou' },
+        proofs: { address: 'web/index.html#{route}', start: 'touch rodou' },
       }),
     )
     sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)
@@ -115,7 +115,7 @@ describe('explorador', () => {
           portoes: [],
           regras: [],
           mapa: 'mapa.json',
-          provas: { endereco: 'web/index.html#{rota}' },
+          proofs: { address: 'web/index.html#{route}' },
         }),
       )
       sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)

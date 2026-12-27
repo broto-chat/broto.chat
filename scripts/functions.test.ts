@@ -14,7 +14,7 @@ import { readContract } from './verify'
 
 const ROOT = join(import.meta.dir, '..')
 const contract = readContract(ROOT)
-const v = validateMap(JSON.parse(readFileSync(join(ROOT, contract.mapa ?? ''), 'utf8')))
+const v = validateMap(JSON.parse(readFileSync(join(ROOT, contract.map ?? ''), 'utf8')))
 const mapIds = v.ok ? v.mapa.funcoes.map((f) => f.id) : []
 
 test('the list of functions is up to date: run bun run funcoes', () => {

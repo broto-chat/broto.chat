@@ -70,7 +70,7 @@ async function verifyInAgent(ctx: Context, folder: string, withGates: boolean) {
         verificador: ctx.agente.nome,
         ok: v.ok,
         regras: v.piorou.length,
-        ...(v.contrato ? { regrasNoContrato: v.contrato.regras.length } : {}),
+        ...(v.contrato ? { regrasNoContrato: v.contrato.rules.length } : {}),
         portoesFalhos: v.portoes.filter((p) => !p.ok).map((p) => p.nome),
       },
     })
@@ -78,7 +78,7 @@ async function verifyInAgent(ctx: Context, folder: string, withGates: boolean) {
     saveProof(ctx, {
       tipo: 'saida',
       titulo: verificador.PROVA_DO_CONTRATO,
-      texto: `${v.ramo} · ${v.sha.slice(0, 7)}\n${v.contrato.regras.length} rules up to date\n${v.portoes.map((p) => `passed  ${p.nome}`).join('\n')}`,
+      texto: `${v.ramo} · ${v.sha.slice(0, 7)}\n${v.contrato.rules.length} rules up to date\n${v.portoes.map((p) => `passed  ${p.nome}`).join('\n')}`,
     })
   return { v, texto: checkText(v, Math.max(attempt, 1)) }
 }
@@ -108,7 +108,7 @@ async function canMerge(
   if (seenNot) return seenNot
   const main = remote.contrato
   if (!main) return null
-  const level = main.confianca?.nivel ?? 0
+  const level = main.confidence?.level ?? 0
   const recent = ctx.db
     .events(ctx.agente.workspaceId, 20, { tipo: 'contrato.verificado', dado: ['repositorio', repository] })
     .map((e) => (e.dados as { ok?: boolean }).ok === true)

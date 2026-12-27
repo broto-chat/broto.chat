@@ -69,7 +69,7 @@ function fromPackageJson(files: ProjectFiles): ContractGate[] {
   const runner = jsRunner(files)
   return SCRIPTS.flatMap(({ name, scripts: names, seconds }) => {
     const script = names.find((n) => scripts[n] !== undefined && !runsForever(scripts[n] as string))
-    return script ? [{ nome: name, comando: `${runner} ${script}`, segundos: seconds }] : []
+    return script ? [{ name, command: `${runner} ${script}`, seconds }] : []
   })
 }
 
@@ -78,9 +78,8 @@ function fromPyproject(files: ProjectFiles): ContractGate[] {
   if (py === undefined) return []
   const prefix = files.has('uv.lock') ? 'uv run ' : files.has('poetry.lock') ? 'poetry run ' : 'python -m '
   const out: ContractGate[] = []
-  if (/\bruff\b/.test(py))
-    out.push({ nome: 'ruff', comando: `${prefix}ruff check .`, segundos: SECONDS.lint })
-  if (/\bpytest\b/.test(py)) out.push({ nome: 'pytest', comando: `${prefix}pytest`, segundos: SECONDS.test })
+  if (/\bruff\b/.test(py)) out.push({ name: 'ruff', command: `${prefix}ruff check .`, seconds: SECONDS.lint })
+  if (/\bpytest\b/.test(py)) out.push({ name: 'pytest', command: `${prefix}pytest`, seconds: SECONDS.test })
   return out
 }
 
@@ -89,20 +88,20 @@ function fromMakefile(files: ProjectFiles): ContractGate[] {
   if (make === undefined) return []
   return (['lint', 'test'] as const)
     .filter((t) => new RegExp(`^${t}\\s*:`, 'm').test(make))
-    .map((t) => ({ nome: `make-${t}`, comando: `make ${t}`, segundos: SECONDS[t] }))
+    .map((t) => ({ name: `make-${t}`, command: `make ${t}`, seconds: SECONDS[t] }))
 }
 
 export function gateCandidates(files: ProjectFiles): ContractGate[] {
   const out = [...fromPackageJson(files), ...fromPyproject(files)]
   if (files.has('go.mod'))
     out.push(
-      { nome: 'go-vet', comando: 'go vet ./...', segundos: SECONDS.lint },
-      { nome: 'go-test', comando: 'go test ./...', segundos: SECONDS.test },
+      { name: 'go-vet', command: 'go vet ./...', seconds: SECONDS.lint },
+      { name: 'go-test', command: 'go test ./...', seconds: SECONDS.test },
     )
   if (files.has('Cargo.toml'))
     out.push(
-      { nome: 'cargo-clippy', comando: 'cargo clippy', segundos: SECONDS.typecheck },
-      { nome: 'cargo-test', comando: 'cargo test', segundos: SECONDS.test },
+      { name: 'cargo-clippy', command: 'cargo clippy', seconds: SECONDS.typecheck },
+      { name: 'cargo-test', command: 'cargo test', seconds: SECONDS.test },
     )
   return [...out, ...fromMakefile(files)]
 }
@@ -130,26 +129,26 @@ export async function proposeGates(
   root: string,
   existing: ContractGate[] = [],
 ): Promise<GateProposal> {
-  const taken = new Set(existing.flatMap((g) => [g.nome, g.comando.trim()]))
+  const taken = new Set(existing.flatMap((g) => [g.name, g.command.trim()]))
   const all = gateCandidates(await readProjectFiles(execute, root))
-  const candidates = all.filter((g) => !taken.has(g.nome) && !taken.has(g.comando))
+  const candidates = all.filter((g) => !taken.has(g.name) && !taken.has(g.command))
   const proposal: GateProposal = { passing: [], failing: [], already: all.length - candidates.length }
   for (const gate of candidates) {
-    const r = await execute(`cd ${quotes(root)} && ${gate.comando}`, gate.segundos)
+    const r = await execute(`cd ${quotes(root)} && ${gate.command}`, gate.seconds)
     if (r.codigo === 0 && !r.estouro) proposal.passing.push(gate)
     else
       proposal.failing.push({
         gate,
         reason:
           r.estouro === 'tempo'
-            ? `took longer than ${gate.segundos} s`
+            ? `took longer than ${gate.seconds} s`
             : `exit ${r.codigo}${lastLines(r.saida) ? `: ${lastLines(r.saida)}` : ''}`,
       })
   }
   return proposal
 }
 
-const listOf = (gates: ContractGate[]) => gates.map((g) => `${g.nome} (${g.comando})`).join(', ')
+const listOf = (gates: ContractGate[]) => gates.map((g) => `${g.name} (${g.command})`).join(', ')
 
 export function textGates(p: GateProposal): string {
   const parts: string[] = []
@@ -157,7 +156,7 @@ export function textGates(p: GateProposal): string {
     parts.push(`Gates from the project's own scripts, passing today: ${listOf(p.passing)}.`)
   if (p.failing.length)
     parts.push(
-      `Left out because they do not pass today: ${p.failing.map((f) => `${f.gate.nome} (${f.gate.comando}, ${f.reason})`).join('; ')}. ` +
+      `Left out because they do not pass today: ${p.failing.map((f) => `${f.gate.name} (${f.gate.command}, ${f.reason})`).join('; ')}. ` +
         'If a dependency was missing, install it and run propose_contract again; otherwise tell the person.',
     )
   if (!p.passing.length && !p.failing.length && p.already)

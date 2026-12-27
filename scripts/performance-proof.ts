@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { cpus, platform, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { measurePerformance, type PerformanceRound } from '../packages/engine/src/pilot'
-import { DEFAULT_PERFORMANCE, type ProjectContract } from '../packages/types/src/contract'
+import { firstExisting, type ProjectContract, performanceCandidates } from '../packages/types/src/contract'
 import {
   comparePerformance,
   environmentRatchet,
@@ -19,7 +19,10 @@ import {
 } from '../packages/types/src/performance'
 
 export function readPerformanceRatchet(root: string, contract: ProjectContract) {
-  const path = join(root, contract.desempenho ?? DEFAULT_PERFORMANCE)
+  const path = join(
+    root,
+    firstExisting(performanceCandidates(contract), (c) => existsSync(join(root, c))),
+  )
   const v = validatePerformanceRatchet(JSON.parse(readFileSync(path, 'utf8')))
   if (!v.ok) throw new Error(`${path} invalid:\n${v.erros.map((e) => `- ${e}`).join('\n')}`)
   return { caminho: path, catraca: v.catraca }
@@ -51,9 +54,9 @@ const ROUND_OF: Record<
   Exclude<PerformanceMetric, 'bundle-bytes' | 'bundle-gzip-bytes'>,
   keyof PerformanceRound
 > = {
-  'abertura-ms': 'aberturaMs',
-  'digitacao-ms': 'digitacaoMs',
-  'memoria-js-bytes': 'memoriaJsBytes',
+  'opening-ms': 'aberturaMs',
+  'typing-ms': 'digitacaoMs',
+  'js-memory-bytes': 'memoriaJsBytes',
 }
 
 export function resumeRounds(rounds: PerformanceRound[]) {
@@ -89,23 +92,23 @@ export async function performanceProof(o: {
 }): Promise<number> {
   const { caminho, catraca: gravada } = readPerformanceRatchet(o.raiz, o.contrato)
   const { catraca, aviso } = environmentRatchet(gravada, o.ambiente)
-  if (!o.contrato.provas) throw new Error('broto.json needs "provas" to measure performance.')
+  if (!o.contrato.proofs) throw new Error('broto.json needs "proofs" to measure performance.')
   const bundle = buildAndMeasureBundle(o.raiz, catraca)
   const rounds = await measurePerformance({
-    endereco: o.contrato.provas.endereco,
+    endereco: o.contrato.proofs.address,
     raiz: o.raiz,
-    rodadas: o.rodadas ?? catraca.rodadas,
-    abertura: catraca.abertura,
-    conversaLonga: catraca.conversaLonga,
-    ...(o.contrato.provas.antesDeAbrir ? { antesDeAbrir: o.contrato.provas.antesDeAbrir } : {}),
+    rodadas: o.rodadas ?? catraca.rounds,
+    abertura: catraca.opening,
+    conversaLonga: catraca.longConversation,
+    ...(o.contrato.proofs.beforeOpening ? { antesDeAbrir: o.contrato.proofs.beforeOpening } : {}),
     ...(o.chrome ? { chrome: o.chrome } : {}),
     semSandbox: o.semSandbox,
   })
   const summary = resumeRounds(rounds)
   const measures: Measures = {
-    'abertura-ms': summary['abertura-ms'].mediana,
-    'digitacao-ms': summary['digitacao-ms'].mediana,
-    'memoria-js-bytes': summary['memoria-js-bytes'].mediana,
+    'opening-ms': summary['opening-ms'].mediana,
+    'typing-ms': summary['typing-ms'].mediana,
+    'js-memory-bytes': summary['js-memory-bytes'].mediana,
     'bundle-bytes': bundle.bytes,
     'bundle-gzip-bytes': bundle.gzip,
   }
@@ -138,13 +141,13 @@ export async function performanceProof(o: {
 }
 
 function buildAndMeasureBundle(root: string, ratchet: PerformanceRatchet) {
-  const montou = Bun.spawnSync(['bash', '-lc', ratchet.bundle.construir], {
+  const montou = Bun.spawnSync(['bash', '-lc', ratchet.bundle.build], {
     cwd: root,
     stdout: 'ignore',
     stderr: 'inherit',
   })
-  if (montou.exitCode !== 0) throw new Error(`the bundle did not build: ${ratchet.bundle.construir}`)
-  return measureBundle(join(root, ratchet.bundle.pasta))
+  if (montou.exitCode !== 0) throw new Error(`the bundle did not build: ${ratchet.bundle.build}`)
+  return measureBundle(join(root, ratchet.bundle.folder))
 }
 
 function concludeComparison(o: {

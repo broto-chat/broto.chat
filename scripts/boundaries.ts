@@ -1,6 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
-import { type ContractChange, compareRatchet, type Ratchet } from '../packages/types/src/contract'
+import {
+  type ContractChange,
+  compareRatchet,
+  firstExisting,
+  type Ratchet,
+} from '../packages/types/src/contract'
+import { LEGACY_BOUNDARIES_FILE } from '../packages/types/src/contractLegacy'
 
 export const ALLOWED: Record<string, string[]> = {
   'packages/types': [],
@@ -288,7 +294,7 @@ export const FOLDER_RULES: FolderRule[] = [
   },
 ]
 
-const FOLDER_RATCHET_FILE = 'broto.fronteiras.json'
+const FOLDER_RATCHET_FILE = 'broto.boundaries.json'
 
 export const IMPORT_SHORTCUTS: Record<string, string> = { 'apps/mobile/': 'apps/mobile/src/' }
 
@@ -396,7 +402,11 @@ if (import.meta.main) {
     violations.push(...verify(f, text))
     inFolder.push(...verifyFolders(f, text, FOLDER_RULES, modules))
   }
-  const ratchetPath = join(import.meta.dir, '..', FOLDER_RATCHET_FILE)
+  const base = join(import.meta.dir, '..')
+  const ratchetPath = join(
+    base,
+    firstExisting([FOLDER_RATCHET_FILE, LEGACY_BOUNDARIES_FILE], (c) => existsSync(join(base, c))),
+  )
   const saved: Ratchet = existsSync(ratchetPath) ? JSON.parse(readFileSync(ratchetPath, 'utf8')) : {}
   const current = folderAccount(FOLDER_RULES, inFolder)
   const adotar = args.includes('--adotar') ? args[args.indexOf('--adotar') + 1] : undefined

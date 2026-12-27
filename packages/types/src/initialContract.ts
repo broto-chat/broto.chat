@@ -1,7 +1,7 @@
 import type { DefaultRule } from './contract'
 import moldes from './initialContract.json'
 
-export type InitialContractLanguage = 'ts' | 'js' | 'py' | 'rb' | 'go' | 'chaves'
+export type InitialContractLanguage = 'ts' | 'js' | 'py' | 'rb' | 'go' | 'braces'
 
 const EXTENSIONS: Record<InitialContractLanguage, string[]> = {
   ts: ['ts', 'tsx', 'mts', 'cts'],
@@ -9,7 +9,7 @@ const EXTENSIONS: Record<InitialContractLanguage, string[]> = {
   py: ['py'],
   rb: ['rb'],
   go: ['go'],
-  chaves: ['rs', 'java', 'kt', 'swift', 'cs', 'c', 'h', 'cc', 'cpp', 'hpp', 'scala', 'dart', 'php'],
+  braces: ['rs', 'java', 'kt', 'swift', 'cs', 'c', 'h', 'cc', 'cpp', 'hpp', 'scala', 'dart', 'php'],
 }
 
 const LANGUAGES = Object.keys(EXTENSIONS) as InitialContractLanguage[]
@@ -27,20 +27,20 @@ export const TESTS = [':!*.test.*', ':!*.spec.*', ':!*_test.*', ':!test_*.py', '
 export const globs = (ls: InitialContractLanguage[]) => ls.flatMap((l) => EXTENSIONS[l].map((e) => `*.${e}`))
 
 interface Template {
-  regra: Omit<DefaultRule, 'arquivos'>
-  linguagens: InitialContractLanguage[]
-  semTestes: boolean
-  fora?: string[]
+  rule: Omit<DefaultRule, 'files'>
+  languages: InitialContractLanguage[]
+  withoutTests: boolean
+  outside?: string[]
 }
 
 export function initialRules(languages: InitialContractLanguage[]): DefaultRule[] {
   const out: DefaultRule[] = []
   for (const m of moldes as Template[]) {
-    const fromHere = m.linguagens.filter((l) => languages.includes(l))
+    const fromHere = m.languages.filter((l) => languages.includes(l))
     if (!fromHere.length) continue
     out.push({
-      ...m.regra,
-      arquivos: [...globs(fromHere), ...(m.semTestes ? TESTS : []), ...(m.fora ?? [])],
+      ...m.rule,
+      files: [...globs(fromHere), ...(m.withoutTests ? TESTS : []), ...(m.outside ?? [])],
     })
   }
   return out

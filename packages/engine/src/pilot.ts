@@ -65,10 +65,10 @@ export const describeStep = (p: PilotStep): string => {
 }
 
 export const describeTarget = (a: PilotTarget): string => {
-  if ('papel' in a) return a.nome ? `${a.papel} "${a.nome}"` : a.papel
-  if ('rotulo' in a) return `label "${a.rotulo}"`
-  if ('acao' in a) return `data-acao "${a.acao}"`
-  return `text "${a.texto}"`
+  if ('role' in a) return a.name ? `${a.role} "${a.name}"` : a.role
+  if ('label' in a) return `label "${a.label}"`
+  if ('action' in a) return `data-acao "${a.action}"`
+  return `text "${a.text}"`
 }
 
 const FIND = `(alvo) => {
@@ -106,12 +106,12 @@ const FIND = `(alvo) => {
     return null
   }
   let el = null
-  if (alvo.papel)
-    el = melhor([...document.querySelectorAll(PAPEIS[alvo.papel] || '[role=' + alvo.papel + ']')], (x) => [...rotulos(x), limpa(x.innerText)].filter(Boolean), alvo.nome)
-  else if (alvo.acao)
-    el = [...document.querySelectorAll('[data-acao]')].filter(visivel).find((x) => x.getAttribute('data-acao') === alvo.acao) || null
-  else if (alvo.rotulo)
-    el = melhor([...document.querySelectorAll('[aria-label], [placeholder], [title], input, textarea, select')], rotulos, alvo.rotulo)
+  if (alvo.role)
+    el = melhor([...document.querySelectorAll(PAPEIS[alvo.role] || '[role=' + alvo.role + ']')], (x) => [...rotulos(x), limpa(x.innerText)].filter(Boolean), alvo.name)
+  else if (alvo.action)
+    el = [...document.querySelectorAll('[data-acao]')].filter(visivel).find((x) => x.getAttribute('data-acao') === alvo.action) || null
+  else if (alvo.label)
+    el = melhor([...document.querySelectorAll('[aria-label], [placeholder], [title], input, textarea, select')], rotulos, alvo.label)
   else {
     const pais = new Set()
     const andador = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -119,7 +119,7 @@ const FIND = `(alvo) => {
       const pai = n.parentElement
       if (pai && limpa(n.nodeValue) && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(pai.tagName)) pais.add(pai)
     }
-    el = melhor([...pais], (x) => [limpa(x.innerText)], alvo.texto)
+    el = melhor([...pais], (x) => [limpa(x.innerText)], alvo.text)
   }
   return el
 }`

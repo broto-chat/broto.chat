@@ -25,7 +25,7 @@ const file = fc.oneof(
 const byFile = fc.dictionary(file, fc.integer({ min: 1, max: 40 }), { maxKeys: 5 })
 const ratchet = fc.dictionary(ruleId, byFile, { maxKeys: 4 })
 
-const rule = (id: string): ContractRule => ({ id, padrao: 'x', arquivos: ['*.ts'], mensagem: 'm' })
+const rule = (id: string): ContractRule => ({ id, pattern: 'x', files: ['*.ts'], message: 'm' })
 
 const finding = (rules: string[]) =>
   fc.record({
@@ -188,7 +188,7 @@ describe('fuzz of reading the rules output', () => {
   test('the lines rule flags only the file above the limit, with the total', () => {
     fc.assert(
       fc.property(fc.nat(500), fc.array(fc.tuple(path, fc.nat(1000)), { maxLength: 20 }), (limit, files) => {
-        const r: ContractRule = { id: 'r', tipo: 'linhas', limite: limit, arquivos: ['*'], mensagem: 'm' }
+        const r: ContractRule = { id: 'r', type: 'lines', limit, files: ['*'], message: 'm' }
         const findings = outputFindings(r, files.map(([a, n]) => `${a}:${n}`).join('\n'))
         expect(findings.map((x) => [x.arquivo, x.ocorrencias])).toEqual(
           files.filter(([, n]) => n > limit).map(([a, n]) => [a, n]),

@@ -12,8 +12,8 @@ describe('optional rule packs by stack', () => {
     const [pack] = packsFor({ linguagens: ['py'], react: false })
     expect(pack?.id).toBe('file-size')
     expect(pack?.byDefault).toBe(true)
-    expect(pack?.rule).toMatchObject({ id: 'arquivo-grande', tipo: 'linhas', limite: 800 })
-    expect(pack?.rule.arquivos).toEqual([
+    expect(pack?.rule).toMatchObject({ id: 'large-file', type: 'lines', limit: 800 })
+    expect(pack?.rule.files).toEqual([
       '*.py',
       ':!*.test.*',
       ':!*.spec.*',
@@ -27,9 +27,9 @@ describe('optional rule packs by stack', () => {
   test('React gets sem-useeffect, offered and not on by default, only on JS and TS files', () => {
     const react = packsFor({ linguagens: ['ts', 'py'], react: true }).find((p) => p.id === 'react')
     expect(react?.byDefault).toBe(false)
-    expect(react?.rule.arquivos).toContain('*.tsx')
-    expect(react?.rule.arquivos).not.toContain('*.py')
-    expect(react?.rule.arquivos).toContain(':!*hooks/*')
+    expect(react?.rule.files).toContain('*.tsx')
+    expect(react?.rule.files).not.toContain('*.py')
+    expect(react?.rule.files).toContain(':!*hooks/*')
     expect(packsFor({ linguagens: ['py'], react: true }).map((p) => p.id)).toEqual(['file-size'])
   })
 
@@ -42,9 +42,9 @@ describe('optional rule packs by stack', () => {
 
   test('each pack is valid and proves its examples in the real git', () => {
     for (const p of packsFor({ linguagens: ['ts', 'js', 'py', 'go'], react: true })) {
-      expect(validateContract({ versao: 1, portoes: [], regras: [p.rule] }, { exigeExemplos: true }).ok).toBe(
-        true,
-      )
+      expect(
+        validateContract({ versao: 1, portoes: [], regras: [p.rule] }, { requireExamples: true }).ok,
+      ).toBe(true)
       expect(proofFailures(p.rule, run(proofCommand(p.rule)))).toEqual([])
     }
   })

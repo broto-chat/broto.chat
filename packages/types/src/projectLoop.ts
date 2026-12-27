@@ -49,8 +49,8 @@ export interface LoopData {
 
 function nextStepOf(d: LoopData, deliveries: number, miss: string[], level: ConfidenceLevel) {
   if (!d.contrato) return translate('loop.next.noContract')
-  if (!d.contrato.portoes.length) return translate('loop.next.noGates')
-  if (!d.contrato.regras.length) return translate('loop.next.noRules')
+  if (!d.contrato.gates.length) return translate('loop.next.noGates')
+  if (!d.contrato.rules.length) return translate('loop.next.noRules')
   if (d.verificacoes.length < READINESS.minVerificacoes) return translate('loop.next.fewChecks')
   if (deliveries < READINESS.minEntregas) return translate('loop.next.fewDeliveries')
   if (miss.length) return level >= 2 ? translate('loop.next.missingHigh') : translate('loop.next.missingLow')
@@ -81,7 +81,7 @@ export function buildLoop(d: LoopData): ProjectLoop {
     s.entregas++
     if (rollback) s.reversoes++
   }
-  const level = d.contrato?.confianca?.nivel ?? 0
+  const level = d.contrato?.confidence?.level ?? 0
   const r = d.contrato
     ? readiness(
         Math.max(level, 2) as ConfidenceLevel,
@@ -96,8 +96,8 @@ export function buildLoop(d: LoopData): ProjectLoop {
     temContrato: !!d.contrato,
     nivel: level,
     nomeDoNivel: LEVEL_NAMES[level],
-    portoes: d.contrato?.portoes.length ?? 0,
-    regras: d.contrato?.regras.length ?? 0,
+    portoes: d.contrato?.gates.length ?? 0,
+    regras: d.contrato?.rules.length ?? 0,
     semanas: weeks,
     entregas: deliveries,
     reversoes: reverts,

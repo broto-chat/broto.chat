@@ -7,7 +7,15 @@ import { temporaryFolder } from '@broto/types/temporary'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { Apps, appOficial, DISABLED_STDIO, definitionPrint, HOST_MCP_GITHUB, valeLeitura } from './apps'
+import {
+  Apps,
+  appOficial,
+  DISABLED_STDIO,
+  definitionPrint,
+  HOST_MCP_GITHUB,
+  temporaryFailure,
+  valeLeitura,
+} from './apps'
 import { Engine } from './engine'
 import type { Provider } from './history'
 import { validAlways } from './tools'
@@ -870,5 +878,23 @@ describe('git credential (ADR 0062)', () => {
     expect(apps.agentReadGithub(using('write'))).toBe(true)
     const fake = fresh(db, agente.workspaceId, { slug: 'gh2', url: 'https://mal.exemplo/mcp/' })
     expect(apps.agentReadGithub({ ...agente, acessos: { [appKey(fake.id)]: 'write' } } as never)).toBe(false)
+  })
+})
+
+describe('connection that fell on a network error', () => {
+  test('comes back on its own, and a refused one keeps waiting for the person', async () => {
+    const { apps, conexao, db } = prepare(callTime('issues__buscar', {}))
+    const fell = db.updateConnection(conexao.id, {
+      estado: 'error',
+      erro: 'ECONNREFUSED: Unable to connect. Is the computer able to access the url?',
+    })
+    expect(fell && temporaryFailure(fell)).toBe(true)
+    await apps.retryTemporaryFailures()
+    expect(db.connection(conexao.id)?.estado).toBe('connected')
+
+    db.updateConnection(conexao.id, { estado: 'error', erro: 'the token was refused (401)' })
+    expect(temporaryFailure(db.connection(conexao.id) as never)).toBe(false)
+    await apps.retryTemporaryFailures()
+    expect(db.connection(conexao.id)?.estado).toBe('error')
   })
 })

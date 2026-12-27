@@ -111,8 +111,8 @@ describe('piloto', () => {
       const r = await measureRound({
         endereco: join(folder, 'app.html#{route}'),
         rodadas: 1,
-        abertura: { rota: '/', pronta: { role: 'button', name: 'Pede você' } },
-        conversaLonga: { rota: '/', campo: { label: 'Mensagem para' }, teclas: 8 },
+        abertura: { route: '/', ready: { role: 'button', name: 'Pede você' } },
+        conversaLonga: { route: '/', field: { label: 'Mensagem para' }, keys: 8 },
       })
       expect(r.aberturaMs).toBeGreaterThan(0)
       expect(r.digitacaoMs).toBeGreaterThanOrEqual(0)

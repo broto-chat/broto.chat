@@ -31,8 +31,8 @@ export interface PilotingResult {
 
 export interface PerformanceOptions extends BrowserOptions {
   rodadas: number
-  abertura: { rota: string; pronta: PilotTarget }
-  conversaLonga: { rota: string; campo: PilotTarget; teclas: number }
+  abertura: { route: string; ready: PilotTarget }
+  conversaLonga: { route: string; field: PilotTarget; keys: number }
 }
 
 export interface PerformanceRound {
@@ -407,8 +407,8 @@ export async function measureRound(o: PerformanceOptions): Promise<PerformanceRo
   const base = addressBase(o)
   const { cdp, fecha } = await openChrome(findChrome(o.chrome), o.semSandbox === true)
   try {
-    const observeReady = await preparePage(cdp, o, [OBSERVE_READY(o.abertura.pronta)])
-    await navigate(cdp, routeAddress(base, o.abertura.rota))
+    const observeReady = await preparePage(cdp, o, [OBSERVE_READY(o.abertura.ready)])
+    await navigate(cdp, routeAddress(base, o.abertura.route))
     const openingMs = await evaluate<number | null>(
       cdp,
       `new Promise((ok) => {
@@ -420,22 +420,22 @@ export async function measureRound(o: PerformanceOptions): Promise<PerformanceRo
     )
     if (openingMs === null)
       throw new Error(
-        `the screen ${o.abertura.rota} did not become ready: ${describeTarget(o.abertura.pronta)}`,
+        `the screen ${o.abertura.route} did not become ready: ${describeTarget(o.abertura.ready)}`,
       )
     for (const identifier of observeReady)
       await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
-    await navigate(cdp, routeAddress(base, o.conversaLonga.rota))
-    const field = await findTarget(cdp, o.conversaLonga.campo)
-    if (!field) throw new Error(`could not find the field ${describeTarget(o.conversaLonga.campo)}`)
+    await navigate(cdp, routeAddress(base, o.conversaLonga.route))
+    const field = await findTarget(cdp, o.conversaLonga.field)
+    if (!field) throw new Error(`could not find the field ${describeTarget(o.conversaLonga.field)}`)
     await settle(cdp)
     await cdp.send('HeapProfiler.collectGarbage')
     await cdp.send('HeapProfiler.collectGarbage')
     const { usedSize } = await cdp.send<{ usedSize: number }>('Runtime.getHeapUsage')
     await click(cdp, field)
     await evaluate(cdp, MEASURE_KEYS)
-    const letters = [...PHRASE.repeat(Math.ceil(o.conversaLonga.teclas / PHRASE.length))].slice(
+    const letters = [...PHRASE.repeat(Math.ceil(o.conversaLonga.keys / PHRASE.length))].slice(
       0,
-      o.conversaLonga.teclas,
+      o.conversaLonga.keys,
     )
     for (const [i, ch] of letters.entries()) {
       await type(cdp, ch)

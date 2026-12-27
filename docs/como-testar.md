@@ -40,7 +40,7 @@ On top of the same demo, in a headless Chrome:
 - `bun run prova --funcao canal --pilotar` follows the function's steps in the map (how to get there, click,
   type, check the effect) and records screenshots and the result in `prova/pilotagem/`.
 - `bun run prova --desempenho` measures opening, typing in #geral, memory and bundle, compares with
-  `broto.desempenho.json` and fails if it got worse beyond the margin; `--descer` records what improved.
+  `broto.performance.json` and fails if it got worse beyond the margin; `--descer` records what improved.
 
 ## 3. Dev server
 

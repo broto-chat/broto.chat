@@ -3,6 +3,7 @@ import type { Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'bun'
+import { BrowserUse } from './browserUse'
 import { proxyArgs, proxyPort } from './egressProxy'
 import type { Guard } from './guard'
 import { t } from './i18n'
@@ -361,13 +362,19 @@ const driver = only === 'darwin' ? mac : only === 'win32' ? win : linux
 
 export class Computer {
   private navegadores = new Map<string, Browser>()
+  private usoDosNavegadores = new BrowserUse()
+  private fechaParados = setInterval(() => {
+    for (const agent of this.usoDosNavegadores.idle()) this.desliga(agent)
+  }, 60_000)
   private filaDoMouseETeclado: Promise<unknown> = Promise.resolve()
 
   constructor(
     private raiz: string,
     private avisaQuemUsa: (agent: string, action: string) => void = () => {},
     private guard: Guard | null = null,
-  ) {}
+  ) {
+    this.fechaParados.unref?.()
+  }
 
   private time<T>(agent: string, action: string, f: () => T | Promise<T>): Promise<T> {
     const r = this.filaDoMouseETeclado.then(() => {
@@ -415,6 +422,7 @@ export class Computer {
 
   navegador(agent: string, url: string) {
     return this.time(agent, `abriu ${url}`, async () => {
+      this.usoDosNavegadores.touch(agent)
       const bin = findBrowser()
       if (!bin) throw new Error(t('browser.noChrome'))
       const profile = this.guard?.state('perfis', agent) ?? join(this.pasta(agent), '.navegador')
@@ -438,8 +446,7 @@ export class Computer {
 
   fechaNavegador(agent: string) {
     return this.time(agent, 'fechou o navegador', async () => {
-      this.navegadores.get(agent)?.kill()
-      this.navegadores.delete(agent)
+      this.desliga(agent)
       await Bun.sleep(500)
       return { ok: true }
     })
@@ -448,6 +455,7 @@ export class Computer {
   pagina(agent: string, a: PageAction) {
     const nav = this.navegadores.get(agent)
     if (!nav?.aberto) throw new Error(t('browser.notOpen'))
+    this.usoDosNavegadores.touch(agent)
     return this.time(agent, t('page.action', { acao: a.acao }), () => inPage(nav, a))
   }
 
@@ -458,6 +466,7 @@ export class Computer {
   desliga(agent: string) {
     this.navegadores.get(agent)?.kill()
     this.navegadores.delete(agent)
+    this.usoDosNavegadores.forget(agent)
   }
 
   abertas() {
@@ -465,6 +474,7 @@ export class Computer {
   }
 
   desligaTudo() {
+    clearInterval(this.fechaParados)
     for (const a of [...this.navegadores.keys()]) this.desliga(a)
   }
 }

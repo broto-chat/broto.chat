@@ -3,7 +3,6 @@ import type { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
-import { routeAddress } from '@broto/types/contract'
 
 export interface ExploredFunction {
   id: string
@@ -196,7 +195,12 @@ export async function openChrome(binary: string, withoutSandbox: boolean) {
   }
 }
 
-export { routeAddress }
+const ROUTE_PLACEHOLDER = /\{(route|rota)\}/
+
+export const routeAddress = (address: string, route: string) =>
+  ROUTE_PLACEHOLDER.test(address)
+    ? address.replace(ROUTE_PLACEHOLDER, route)
+    : `${address.replace(/\/$/, '')}${route}`
 
 const FIND_CLICKABLE = `(() => {
   const nao = ${DO_NOT_CLICK.toString()}

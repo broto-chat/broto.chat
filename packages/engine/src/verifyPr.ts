@@ -212,7 +212,7 @@ export function ferramentaVerificarPr(d: DepsVerifyPr): Tool {
           motivo: finalReason.slice(0, 500),
           ok: v.ok,
           regras: v.piorou.length,
-          ...(v.contrato ? { regrasNoContrato: v.contrato.regras.length } : {}),
+          ...(v.contrato ? { regrasNoContrato: v.contrato.rules.length } : {}),
           portoesFalhos: failed,
         },
       })

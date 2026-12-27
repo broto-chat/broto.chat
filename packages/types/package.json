@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./command": "./src/command.ts",
     "./contract": "./src/contract.ts",
+    "./contractLegacy": "./src/contractLegacy.ts",
     "./initialContract": "./src/initialContract.ts",
     "./cron": "./src/cron.ts",
     "./code": "./src/code.ts",

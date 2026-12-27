@@ -40,31 +40,33 @@ const fn: MapFunction = {
   pilotagem: {
     comoChegar: ['Configurações', 'Nome do time'],
     passos: [
-      { clicar: { papel: 'button', nome: 'Configurações' } },
-      { esperar: { papel: 'heading', nome: 'Ajustes' } },
-      { digitar: 'Broto', em: { rotulo: 'Nome do time' } },
+      { clicar: { role: 'button', name: 'Configurações' } },
+      { esperar: { role: 'heading', name: 'Ajustes' } },
+      { digitar: 'Broto', em: { label: 'Nome do time' } },
       { retrato: 'nome' },
     ],
-    efeito: { oQue: 'O nome aparece.', rota: '/ajustes', ver: [{ texto: 'Nome: Broto' }] },
+    efeito: { oQue: 'O nome aparece.', rota: '/ajustes', ver: [{ text: 'Nome: Broto' }] },
   },
 }
 
 describe('piloto', () => {
   test('describes steps and targets for whoever reads the result', () => {
-    expect(describeStep({ clicar: { papel: 'button', nome: 'Ajustes' } })).toBe('click button "Ajustes"')
-    expect(describeStep({ digitar: 'oi', em: { rotulo: 'Mensagem' } })).toBe('type "oi" in label "Mensagem"')
+    expect(describeStep({ clicar: { role: 'button', name: 'Ajustes' } })).toBe('click button "Ajustes"')
+    expect(describeStep({ digitar: 'oi', em: { label: 'Mensagem' } })).toBe('type "oi" in label "Mensagem"')
     expect(describeStep({ tecla: 'Enter' })).toBe('press Enter')
     expect(describeStep({ retrato: 'fim' })).toBe('screenshot fim')
-    expect(describeTarget({ acao: 'enviar' })).toBe('data-acao "enviar"')
-    expect(describeTarget({ texto: 'Olá' })).toBe('text "Olá"')
+    expect(describeTarget({ action: 'enviar' })).toBe('data-acao "enviar"')
+    expect(describeTarget({ text: 'Olá' })).toBe('text "Olá"')
   })
 
   test('the route strips the workspace and prefers the one the page says', () => {
     expect(currentRoute('http://localhost:3000/w/ws1/caixa?x=1')).toBe('/caixa')
     expect(currentRoute('http://localhost:3000/w/ws1')).toBe('/')
     expect(currentRoute('file:///a/demo.html#/', '/w/ws1/ajustes/geral')).toBe('/ajustes/geral')
-    expect(addressBase({ endereco: 'web/app.html#{rota}', raiz: '/r' })).toBe('file:///r/web/app.html#{rota}')
-    expect(addressBase({ endereco: 'http://localhost:5173{rota}' })).toBe('http://localhost:5173{rota}')
+    expect(addressBase({ endereco: 'web/app.html#{route}', raiz: '/r' })).toBe(
+      'file:///r/web/app.html#{route}',
+    )
+    expect(addressBase({ endereco: 'http://localhost:5173{route}' })).toBe('http://localhost:5173{route}')
   })
 
   test.skipIf(!hasChrome)(
@@ -72,7 +74,7 @@ describe('piloto', () => {
     async () => {
       writeFileSync(join(folder, 'app.html'), APP)
       const output = join(folder, 'saida')
-      const r = await drive({ endereco: join(folder, 'app.html#{rota}'), funcao: fn, saida: output })
+      const r = await drive({ endereco: join(folder, 'app.html#{route}'), funcao: fn, saida: output })
       expect(r.passos.map((p) => [p.ok, p.erro ?? null])).toEqual([
         [true, null],
         [true, null],
@@ -88,10 +90,10 @@ describe('piloto', () => {
       for (const a of r.retratos) expect(readFileSync(a).subarray(1, 4).toString()).toBe('PNG')
 
       const wrong = await drive({
-        endereco: join(folder, 'app.html#{rota}'),
+        endereco: join(folder, 'app.html#{route}'),
         funcao: {
           ...fn,
-          pilotagem: { ...fn.pilotagem, passos: [{ clicar: { texto: 'Não existe' } }] },
+          pilotagem: { ...fn.pilotagem, passos: [{ clicar: { text: 'Não existe' } }] },
         } as MapFunction,
         saida: output,
       })
@@ -107,10 +109,10 @@ describe('piloto', () => {
     async () => {
       writeFileSync(join(folder, 'app.html'), APP)
       const r = await measureRound({
-        endereco: join(folder, 'app.html#{rota}'),
+        endereco: join(folder, 'app.html#{route}'),
         rodadas: 1,
-        abertura: { rota: '/', pronta: { papel: 'button', nome: 'Pede você' } },
-        conversaLonga: { rota: '/', campo: { rotulo: 'Mensagem para' }, teclas: 8 },
+        abertura: { route: '/', ready: { role: 'button', name: 'Pede você' } },
+        conversaLonga: { route: '/', field: { label: 'Mensagem para' }, keys: 8 },
       })
       expect(r.aberturaMs).toBeGreaterThan(0)
       expect(r.digitacaoMs).toBeGreaterThanOrEqual(0)

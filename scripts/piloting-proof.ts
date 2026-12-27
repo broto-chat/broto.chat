@@ -19,11 +19,11 @@ export async function pilotingProof(o: {
   const results: PilotingResult[] = []
   for (const fn of o.funcoes) {
     const r = await drive({
-      endereco: o.provas.endereco,
+      endereco: o.provas.address,
       raiz: o.raiz,
       funcao: fn,
       saida: join(o.saida, 'pilotagem'),
-      ...(o.provas.antesDeAbrir ? { antesDeAbrir: o.provas.antesDeAbrir } : {}),
+      ...(o.provas.beforeOpening ? { antesDeAbrir: o.provas.beforeOpening } : {}),
       ...(o.chrome ? { chrome: o.chrome } : {}),
       semSandbox: o.semSandbox,
     })

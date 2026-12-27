@@ -1,44 +1,50 @@
+import {
+  LEGACY_PERFORMANCE_FILE,
+  LEGACY_RATCHET_FILE,
+  normalizeContract,
+  normalizeMap,
+} from './contractLegacy'
 import { translate } from './i18n'
 import { environmentProblems, type ProjectEnvironment } from './projectEnvironment'
 
 export * from './projectEnvironment'
 
 export interface ContractGate {
-  nome: string
-  comando: string
-  segundos?: number
+  name: string
+  command: string
+  seconds?: number
 }
 
 interface RuleBase {
   id: string
-  arquivos: string[]
-  mensagem: string
+  files: string[]
+  message: string
 }
 
 export interface DefaultRule extends RuleBase {
-  padrao: string
-  tipo?: 'conteudo' | 'arquivo'
-  exemplos?: RuleExamples
+  pattern: string
+  type?: 'content' | 'file'
+  examples?: RuleExamples
 }
 
 export interface LineRule extends RuleBase {
-  tipo: 'linhas'
-  limite: number
-  exemplos?: LineExamples
+  type: 'lines'
+  limit: number
+  examples?: LineExamples
 }
 
 export type ContractRule = DefaultRule | LineRule
 
-export type RuleType = NonNullable<ContractRule['tipo']>
+export type RuleType = NonNullable<ContractRule['type']>
 
 export interface RuleExamples {
-  casa: string[]
-  naoCasa: string[]
+  matches: string[]
+  nonMatches: string[]
 }
 
 export interface LineExamples {
-  casa: number[]
-  naoCasa: number[]
+  matches: number[]
+  nonMatches: number[]
 }
 
 export const PROOF_LINE_MAXIMUM = 100_000
@@ -48,15 +54,15 @@ export const EXAMPLE_DEADLINE = '2027-03-31'
 export const requiredExamples = (now: number) => now > Date.parse(`${EXAMPLE_DEADLINE}T23:59:59.999-03:00`)
 
 export interface ValidationOptions {
-  exigeExemplos?: boolean
+  requireExamples?: boolean
 }
 
 export interface ContractProofs {
-  construir?: string
-  iniciar?: string
-  endereco: string
-  funcoes?: string[]
-  antesDeAbrir?: string
+  build?: string
+  start?: string
+  address: string
+  functions?: string[]
+  beforeOpening?: string
 }
 
 export interface MapFunction {
@@ -68,7 +74,7 @@ export interface MapFunction {
 }
 
 export type PilotTarget =
-  { papel: string; nome?: string } | { rotulo: string } | { acao: string } | { texto: string }
+  { role: string; name?: string } | { label: string } | { action: string } | { text: string }
 
 export type PilotStep =
   | { clicar: PilotTarget }
@@ -102,16 +108,15 @@ export interface FunctionPiloting {
 
 export function targetProblems(raw: unknown, where: string): string[] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
-    return [`${where}: target is an object with papel, rotulo, acao or texto`]
+    return [`${where}: target is an object with role, label, action or text`]
   const a = raw as Record<string, unknown>
-  const keys = ['papel', 'rotulo', 'acao', 'texto'].filter((k) => a[k] !== undefined)
-  if (keys.length !== 1) return [`${where}: target has exactly one of papel, rotulo, acao or texto`]
+  const keys = ['role', 'label', 'action', 'text'].filter((k) => a[k] !== undefined)
+  if (keys.length !== 1) return [`${where}: target has exactly one of role, label, action or text`]
   const k = keys[0] as string
   if (!isText(a[k])) return [`${where}.${k} needs text`]
-  if (k === 'papel' && !(PILOT_ROLES as readonly string[]).includes(a.papel as string))
-    return [`${where}.papel is one of ${PILOT_ROLES.join(', ')}`]
-  if (a.nome !== undefined && (k !== 'papel' || !isText(a.nome)))
-    return [`${where}.nome only works with papel`]
+  if (k === 'role' && !(PILOT_ROLES as readonly string[]).includes(a.role as string))
+    return [`${where}.role is one of ${PILOT_ROLES.join(', ')}`]
+  if (a.name !== undefined && (k !== 'role' || !isText(a.name))) return [`${where}.name only works with role`]
   return []
 }
 
@@ -166,9 +171,11 @@ export interface FunctionMap {
   funcoes: MapFunction[]
 }
 
-export function validateMap(raw: unknown): { ok: true; mapa: FunctionMap } | { ok: false; erros: string[] } {
+export function validateMap(
+  input: unknown,
+): { ok: true; mapa: FunctionMap } | { ok: false; erros: string[] } {
   const errors: string[] = []
-  const b = (raw ?? {}) as Record<string, unknown>
+  const b = (normalizeMap(input) ?? {}) as Record<string, unknown>
   if (b.versao !== 1) errors.push('versao must be 1')
   if (!Array.isArray(b.funcoes) || !b.funcoes.length) errors.push('funcoes must be a list with at least one')
   const ids = new Set<string>()
@@ -186,26 +193,40 @@ export function validateMap(raw: unknown): { ok: true; mapa: FunctionMap } | { o
   return { ok: true, mapa: b as unknown as FunctionMap }
 }
 
+const ROUTE_PLACEHOLDER = /\{(route|rota)\}/
+
 export const routeAddress = (address: string, route: string) =>
-  address.includes('{rota}') ? address.replace('{rota}', route) : `${address.replace(/\/$/, '')}${route}`
+  ROUTE_PLACEHOLDER.test(address)
+    ? address.replace(ROUTE_PLACEHOLDER, route)
+    : `${address.replace(/\/$/, '')}${route}`
 
 export type ConfidenceLevel = 0 | 1 | 2 | 3
 
 export interface ProjectContract {
-  versao: 1
-  portoes: ContractGate[]
-  regras: ContractRule[]
-  catraca?: string
-  mapa?: string
-  desempenho?: string
-  provas?: ContractProofs
-  confianca?: { nivel: ConfidenceLevel }
-  ambiente?: ProjectEnvironment
+  version: 1
+  gates: ContractGate[]
+  rules: ContractRule[]
+  ratchet?: string
+  map?: string
+  performance?: string
+  proofs?: ContractProofs
+  confidence?: { level: ConfidenceLevel }
+  environment?: ProjectEnvironment
 }
 
 export const CONTRACT_FILE = 'broto.json'
-export const DEFAULT_RATCHET = 'broto.catraca.json'
-export const DEFAULT_PERFORMANCE = 'broto.desempenho.json'
+export const DEFAULT_RATCHET = 'broto.ratchet.json'
+export const DEFAULT_PERFORMANCE = 'broto.performance.json'
+
+export const ratchetCandidates = (contract?: Pick<ProjectContract, 'ratchet'> | null): string[] =>
+  contract?.ratchet ? [contract.ratchet] : [DEFAULT_RATCHET, LEGACY_RATCHET_FILE]
+
+export const performanceCandidates = (contract?: Pick<ProjectContract, 'performance'> | null): string[] =>
+  contract?.performance ? [contract.performance] : [DEFAULT_PERFORMANCE, LEGACY_PERFORMANCE_FILE]
+
+export function firstExisting(candidates: string[], exists: (path: string) => boolean): string {
+  return candidates.find(exists) ?? (candidates[0] as string)
+}
 
 export type Ratchet = Record<string, Record<string, number>>
 
@@ -222,77 +243,77 @@ const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 export function validateContract(
-  raw: unknown,
+  input: unknown,
   options: ValidationOptions = {},
 ): { ok: true; contrato: ProjectContract } | { ok: false; erros: string[] } {
   const errors: string[] = []
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+  if (!input || typeof input !== 'object' || Array.isArray(input))
     return { ok: false, erros: ['broto.json must be an object'] }
-  const b = raw as Record<string, unknown>
-  if (b.versao !== 1) errors.push('versao must be 1')
-  const gates = Array.isArray(b.portoes) ? b.portoes : []
-  if (b.portoes !== undefined && !Array.isArray(b.portoes)) errors.push('portoes must be a list')
+  const b = normalizeContract(input) as Record<string, unknown>
+  if (b.version !== 1) errors.push('version must be 1')
+  const gates = Array.isArray(b.gates) ? b.gates : []
+  if (b.gates !== undefined && !Array.isArray(b.gates)) errors.push('gates must be a list')
   const names = new Set<string>()
   gates.forEach((p, i) => {
     const x = p as Record<string, unknown>
-    if (!isText(x?.nome)) errors.push(`portoes[${i}]: missing name`)
-    else if (names.has(x.nome)) errors.push(`portoes[${i}]: duplicate name "${x.nome}"`)
-    else names.add(x.nome)
-    if (!isText(x?.comando)) errors.push(`portoes[${i}]: missing command`)
-    if (x?.segundos !== undefined && !(typeof x.segundos === 'number' && x.segundos > 0))
-      errors.push(`portoes[${i}]: segundos must be a positive number`)
+    if (!isText(x?.name)) errors.push(`gates[${i}]: missing name`)
+    else if (names.has(x.name)) errors.push(`gates[${i}]: duplicate name "${x.name}"`)
+    else names.add(x.name)
+    if (!isText(x?.command)) errors.push(`gates[${i}]: missing command`)
+    if (x?.seconds !== undefined && !(typeof x.seconds === 'number' && x.seconds > 0))
+      errors.push(`gates[${i}]: seconds must be a positive number`)
   })
-  const rules = Array.isArray(b.regras) ? b.regras : []
-  if (b.regras !== undefined && !Array.isArray(b.regras)) errors.push('regras must be a list')
+  const rules = Array.isArray(b.rules) ? b.rules : []
+  if (b.rules !== undefined && !Array.isArray(b.rules)) errors.push('rules must be a list')
   const ids = new Set<string>()
   rules.forEach((r, i) => {
     const x = r as Record<string, unknown>
     if (!isText(x?.id) || !ID.test(x.id))
-      errors.push(`regras[${i}]: id in lowercase with hyphens, like "cor-so-por-token"`)
-    else if (ids.has(x.id)) errors.push(`regras[${i}]: duplicate id "${x.id}"`)
+      errors.push(`rules[${i}]: id in lowercase with hyphens, like "color-only-by-token"`)
+    else if (ids.has(x.id)) errors.push(`rules[${i}]: duplicate id "${x.id}"`)
     else ids.add(x.id)
-    const type = x?.tipo ?? 'conteudo'
-    if (type !== 'conteudo' && type !== 'arquivo' && type !== 'linhas')
-      errors.push(`regras[${i}]: tipo is "conteudo", "arquivo" or "linhas"`)
-    if (type === 'linhas') {
-      if (!(typeof x.limite === 'number' && Number.isInteger(x.limite) && x.limite > 0))
-        errors.push(`regras[${i}]: limite must be a whole number of lines`)
-    } else if (!isText(x?.padrao)) errors.push(`regras[${i}]: missing padrao`)
+    const type = x?.type ?? 'content'
+    if (type !== 'content' && type !== 'file' && type !== 'lines')
+      errors.push(`rules[${i}]: type is "content", "file" or "lines"`)
+    if (type === 'lines') {
+      if (!(typeof x.limit === 'number' && Number.isInteger(x.limit) && x.limit > 0))
+        errors.push(`rules[${i}]: limit must be a whole number of lines`)
+    } else if (!isText(x?.pattern)) errors.push(`rules[${i}]: missing pattern`)
     else {
       try {
-        new RegExp(x.padrao)
+        new RegExp(x.pattern)
       } catch {
-        errors.push(`regras[${i}]: invalid padrao`)
+        errors.push(`rules[${i}]: invalid pattern`)
       }
     }
-    if (!Array.isArray(x?.arquivos) || !x.arquivos.length || !x.arquivos.every(isText))
-      errors.push(`regras[${i}]: arquivos must be a list of paths`)
-    if (!isText(x?.mensagem)) errors.push(`regras[${i}]: missing the message on how to fix it`)
-    if (x?.exemplos === undefined) {
-      if (options.exigeExemplos)
-        errors.push(`regras[${i}]: missing the exemplos (casa and naoCasa) that prove the rule works`)
-    } else for (const p of exampleProblems(type as RuleType, x.exemplos)) errors.push(`regras[${i}]: ${p}`)
+    if (!Array.isArray(x?.files) || !x.files.length || !x.files.every(isText))
+      errors.push(`rules[${i}]: files must be a list of paths`)
+    if (!isText(x?.message)) errors.push(`rules[${i}]: missing the message on how to fix it`)
+    if (x?.examples === undefined) {
+      if (options.requireExamples)
+        errors.push(`rules[${i}]: missing the examples (matches and nonMatches) that prove the rule works`)
+    } else for (const p of exampleProblems(type as RuleType, x.examples)) errors.push(`rules[${i}]: ${p}`)
   })
-  const level = (b.confianca as Record<string, unknown> | undefined)?.nivel
-  if (b.confianca !== undefined && ![0, 1, 2, 3].includes(level as number))
-    errors.push('confianca.nivel goes from 0 to 3')
-  if (b.ambiente !== undefined) errors.push(...environmentProblems(b.ambiente))
-  for (const k of ['catraca', 'mapa', 'desempenho'] as const)
+  const level = (b.confidence as Record<string, unknown> | undefined)?.level
+  if (b.confidence !== undefined && ![0, 1, 2, 3].includes(level as number))
+    errors.push('confidence.level goes from 0 to 3')
+  if (b.environment !== undefined) errors.push(...environmentProblems(b.environment))
+  for (const k of ['ratchet', 'map', 'performance'] as const)
     if (b[k] !== undefined && !isText(b[k])) errors.push(`${k} must be a path`)
-  const proofs = b.provas as Record<string, unknown> | undefined
-  if (proofs !== undefined && !isText(proofs?.endereco))
-    errors.push('provas.endereco needs the address of the screens')
+  const proofs = b.proofs as Record<string, unknown> | undefined
+  if (proofs !== undefined && !isText(proofs?.address))
+    errors.push('proofs.address needs the address of the screens')
   else if (proofs !== undefined) {
-    const reason = proofAddressProblem(proofs.endereco as string)
-    if (reason) errors.push(`provas.endereco ${reason}`)
+    const reason = proofAddressProblem(proofs.address as string)
+    if (reason) errors.push(`proofs.address ${reason}`)
   }
   if (errors.length) return { ok: false, erros: errors }
   return {
     ok: true,
     contrato: {
       ...(b as unknown as ProjectContract),
-      portoes: gates as ContractGate[],
-      regras: rules as ContractRule[],
+      gates: gates as ContractGate[],
+      rules: rules as ContractRule[],
     },
   }
 }
@@ -305,7 +326,7 @@ export function proofAddressProblem(address: string): string | null {
   if (schema === 'http' || schema === 'https') {
     let url: URL
     try {
-      url = new URL(e.replace('{rota}', '/'))
+      url = new URL(e.replace(ROUTE_PLACEHOLDER, '/'))
     } catch {
       return 'is not a valid address'
     }
@@ -325,10 +346,10 @@ export const quotes = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 export const RULE_LOCALE = 'C.UTF-8'
 
 export function ruleArgv(r: ContractRule): string[] {
-  if (r.tipo === 'arquivo')
-    return ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...r.arquivos]
-  if (r.tipo === 'linhas') return ['git', 'grep', '--untracked', '-cI', '-e', '', '--', ...r.arquivos]
-  return ['git', 'grep', '--untracked', '-nIE', '-e', r.padrao, '--', ...r.arquivos]
+  if (r.type === 'file')
+    return ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '--', ...r.files]
+  if (r.type === 'lines') return ['git', 'grep', '--untracked', '-cI', '-e', '', '--', ...r.files]
+  return ['git', 'grep', '--untracked', '-nIE', '-e', r.pattern, '--', ...r.files]
 }
 
 const inRuleLocale = (argv: string[]) => `LC_ALL=${RULE_LOCALE} ${argv.map(quotes).join(' ')}`
@@ -337,13 +358,13 @@ export const ruleCommand = (r: ContractRule) => inRuleLocale(ruleArgv(r))
 
 export function outputFindings(r: ContractRule, output: string): ContractFinding[] {
   const lines = output.split('\n').filter((l) => l.length)
-  if (r.tipo === 'arquivo') {
-    const re = new RegExp(r.padrao)
+  if (r.type === 'file') {
+    const re = new RegExp(r.pattern)
     return lines
       .filter((l) => re.test(l))
       .map((file) => ({ regra: r.id, arquivo: file, linha: 0, trecho: file }))
   }
-  if (r.tipo === 'linhas') return limitAboveFiles(r, lines)
+  if (r.type === 'lines') return limitAboveFiles(r, lines)
   const out: ContractFinding[] = []
   for (const l of lines) {
     const m = /^(.+?):(\d+):(.*)$/s.exec(l)
@@ -363,12 +384,12 @@ function limitAboveFiles(r: LineRule, lines: string[]): ContractFinding[] {
   for (const l of lines) {
     const m = /^(.+):(\d+)$/.exec(l)
     const total = Number(m?.[2])
-    if (m && total > r.limite)
+    if (m && total > r.limit)
       out.push({
         regra: r.id,
         arquivo: m[1] as string,
         linha: 0,
-        trecho: `${total} lines (limit ${r.limite})`,
+        trecho: `${total} lines (limit ${r.limit})`,
         ocorrencias: total,
       })
   }
@@ -377,19 +398,19 @@ function limitAboveFiles(r: LineRule, lines: string[]): ContractFinding[] {
 
 export function exampleProblems(type: RuleType, raw: unknown): string[] {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
-    return ['exemplos must be an object with casa and naoCasa']
+    return ['examples must be an object with matches and nonMatches']
   const b = raw as Record<string, unknown>
   const errors: string[] = []
   const seen = new Set<string>()
-  for (const side of ['casa', 'naoCasa'] as const) {
+  for (const side of ['matches', 'nonMatches'] as const) {
     const list = b[side]
     if (!Array.isArray(list) || !list.length) {
-      errors.push(`exemplos.${side} needs at least one example`)
+      errors.push(`examples.${side} needs at least one example`)
       continue
     }
     for (const [i, ex] of list.entries()) {
-      const where = `exemplos.${side}[${i}]`
-      if (type === 'linhas') {
+      const where = `examples.${side}[${i}]`
+      if (type === 'lines') {
         if (!(typeof ex === 'number' && Number.isInteger(ex) && ex > 0 && ex <= PROOF_LINE_MAXIMUM))
           errors.push(`${where} must be a number of lines, from 1 to ${PROOF_LINE_MAXIMUM}`)
         continue
@@ -398,7 +419,7 @@ export function exampleProblems(type: RuleType, raw: unknown): string[] {
         errors.push(`${where} must be a one-line text`)
         continue
       }
-      if (type === 'arquivo') {
+      if (type === 'file') {
         if (
           ex.startsWith('/') ||
           ex.includes('\\') ||
@@ -426,8 +447,8 @@ interface ProofFile {
 const proofPath = (match: boolean, i: number) => `${match ? 'casa' : 'nao-casa'}/${i}`
 
 export function proofFiles(r: ContractRule): ProofFile[] {
-  if (r.tipo === 'linhas') {
-    const ex = r.exemplos ?? { casa: [], naoCasa: [] }
+  if (r.type === 'lines') {
+    const ex = r.examples ?? { matches: [], nonMatches: [] }
     const side = (list: number[], match: boolean): ProofFile[] =>
       list.map((n, i) => ({
         caminho: proofPath(match, i),
@@ -435,24 +456,24 @@ export function proofFiles(r: ContractRule): ProofFile[] {
         exemplo: `${n} lines`,
         casa: match,
       }))
-    return [...side(ex.casa, true), ...side(ex.naoCasa, false)]
+    return [...side(ex.matches, true), ...side(ex.nonMatches, false)]
   }
-  const ex = r.exemplos ?? { casa: [], naoCasa: [] }
+  const ex = r.examples ?? { matches: [], nonMatches: [] }
   const side = (list: string[], match: boolean): ProofFile[] =>
     list.map((example, i) =>
-      r.tipo === 'arquivo'
+      r.type === 'file'
         ? { caminho: example, conteudo: '', exemplo: example, casa: match }
         : { caminho: proofPath(match, i), conteudo: `${example}\n`, exemplo: example, casa: match },
     )
-  return [...side(ex.casa, true), ...side(ex.naoCasa, false)]
+  return [...side(ex.matches, true), ...side(ex.nonMatches, false)]
 }
 
 const base64 = (s: string) =>
   btoa(Array.from(new TextEncoder().encode(s), (b) => String.fromCharCode(b)).join(''))
 
 function proofEngineCommand(r: ContractRule, files: ProofFile[]): string {
-  if (r.tipo === 'arquivo') return ruleCommand(r)
-  const search = r.tipo === 'linhas' ? ['-cI', '-e', ''] : ['-nIE', '-e', r.padrao]
+  if (r.type === 'file') return ruleCommand(r)
+  const search = r.type === 'lines' ? ['-cI', '-e', ''] : ['-nIE', '-e', r.pattern]
   return inRuleLocale(['git', 'grep', '--no-index', ...search, '--', ...files.map((a) => a.caminho)])
 }
 
@@ -467,7 +488,7 @@ export function proofCommand(r: ContractRule): string {
   return [
     '(',
     'd="$(mktemp -d)" && e="$(mktemp)" && trap \'rm -rf "$d" "$e"\' EXIT && cd "$d" &&',
-    ...(r.tipo === 'arquivo' ? ['git init -q . >/dev/null 2>&1 &&'] : []),
+    ...(r.type === 'file' ? ['git init -q . >/dev/null 2>&1 &&'] : []),
     ...write.map((w) => `${w} &&`),
     `{ ${proofEngineCommand(r, files)} 2>"$e"; c=$?;`,
     `[ "$c" -le 1 ] || echo "${PROOF_ERROR_MARK} $c $(head -c 300 "$e" | tr '\\n' ' ')";`,
@@ -586,11 +607,11 @@ export function ruleReport(
   const parts: string[] = []
   for (const id of [...new Set(comp.piorou.map((m) => m.regra))]) {
     const r = byId.get(id)
-    parts.push(`Regra ${id}: ${r?.mensagem ?? ''}`)
+    parts.push(`Rule ${id}: ${r?.message ?? ''}`)
     for (const m of comp.piorou.filter((x) => x.regra === id)) {
-      parts.push(`  ${m.arquivo}: ${m.antes ? `tinha ${m.antes}, agora ${m.agora}` : `${m.agora} nova(s)`}`)
+      parts.push(`  ${m.arquivo}: ${m.antes ? `had ${m.antes}, now ${m.agora}` : `${m.agora} new`}`)
       for (const a of findings.filter((x) => x.regra === id && x.arquivo === m.arquivo).slice(0, 5))
-        parts.push(a.linha ? `    linha ${a.linha}: ${a.trecho}` : `    ${a.trecho}`)
+        parts.push(a.linha ? `    line ${a.linha}: ${a.trecho}` : `    ${a.trecho}`)
     }
   }
   return parts.join('\n')
@@ -602,8 +623,8 @@ export const ruleRequest = (fix: string) =>
   })
 
 export function contractWithRule(contract: ProjectContract | null, r: ContractRule): ProjectContract {
-  const base: ProjectContract = contract ?? { versao: 1, portoes: [], regras: [] }
-  return { ...base, regras: [...base.regras.filter((x) => x.id !== r.id), r] }
+  const base: ProjectContract = contract ?? { version: 1, gates: [], rules: [] }
+  return { ...base, rules: [...base.rules.filter((x) => x.id !== r.id), r] }
 }
 
 export interface ProjectHealth {
@@ -638,7 +659,7 @@ export function readiness(
       pode: false,
       motivos: [`in this project ${LEVEL_NAMES[level]} (level ${level}): the person is who merges`],
     }
-  if (!contract.portoes.length) reasons.push('the contract has no gates')
+  if (!contract.gates.length) reasons.push('the contract has no gates')
   if (level === 2 && !hasProof) reasons.push('level 2 requires a proof attached to the task (attach_proof)')
   if (health.entregas < READINESS.minEntregas)
     reasons.push(
@@ -658,13 +679,20 @@ export function readiness(
 
 export function confidenceFile(
   path: string,
-  contract?: Pick<ProjectContract, 'catraca' | 'mapa' | 'desempenho'> | null,
+  contract?: Pick<ProjectContract, 'ratchet' | 'map' | 'performance'> | null,
 ): boolean {
   const c = path.replace(/^\.?\//, '').replace(/\\/g, '/')
-  const fixed = [CONTRACT_FILE, DEFAULT_RATCHET, DEFAULT_PERFORMANCE, 'docs/mapa-de-funcoes.json']
-  if (contract?.catraca) fixed.push(contract.catraca.replace(/^\.?\//, ''))
-  if (contract?.mapa) fixed.push(contract.mapa.replace(/^\.?\//, ''))
-  if (contract?.desempenho) fixed.push(contract.desempenho.replace(/^\.?\//, ''))
+  const fixed = [
+    CONTRACT_FILE,
+    DEFAULT_RATCHET,
+    DEFAULT_PERFORMANCE,
+    LEGACY_RATCHET_FILE,
+    LEGACY_PERFORMANCE_FILE,
+    'docs/mapa-de-funcoes.json',
+  ]
+  if (contract?.ratchet) fixed.push(contract.ratchet.replace(/^\.?\//, ''))
+  if (contract?.map) fixed.push(contract.map.replace(/^\.?\//, ''))
+  if (contract?.performance) fixed.push(contract.performance.replace(/^\.?\//, ''))
   return (
     fixed.includes(c) ||
     c.startsWith('.github/') ||

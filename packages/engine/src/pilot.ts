@@ -31,8 +31,8 @@ export interface PilotingResult {
 
 export interface PerformanceOptions extends BrowserOptions {
   rodadas: number
-  abertura: { rota: string; pronta: PilotTarget }
-  conversaLonga: { rota: string; campo: PilotTarget; teclas: number }
+  abertura: { route: string; ready: PilotTarget }
+  conversaLonga: { route: string; field: PilotTarget; keys: number }
 }
 
 export interface PerformanceRound {
@@ -65,10 +65,10 @@ export const describeStep = (p: PilotStep): string => {
 }
 
 export const describeTarget = (a: PilotTarget): string => {
-  if ('papel' in a) return a.nome ? `${a.papel} "${a.nome}"` : a.papel
-  if ('rotulo' in a) return `label "${a.rotulo}"`
-  if ('acao' in a) return `data-acao "${a.acao}"`
-  return `text "${a.texto}"`
+  if ('role' in a) return a.name ? `${a.role} "${a.name}"` : a.role
+  if ('label' in a) return `label "${a.label}"`
+  if ('action' in a) return `data-acao "${a.action}"`
+  return `text "${a.text}"`
 }
 
 const FIND = `(alvo) => {
@@ -106,12 +106,12 @@ const FIND = `(alvo) => {
     return null
   }
   let el = null
-  if (alvo.papel)
-    el = melhor([...document.querySelectorAll(PAPEIS[alvo.papel] || '[role=' + alvo.papel + ']')], (x) => [...rotulos(x), limpa(x.innerText)].filter(Boolean), alvo.nome)
-  else if (alvo.acao)
-    el = [...document.querySelectorAll('[data-acao]')].filter(visivel).find((x) => x.getAttribute('data-acao') === alvo.acao) || null
-  else if (alvo.rotulo)
-    el = melhor([...document.querySelectorAll('[aria-label], [placeholder], [title], input, textarea, select')], rotulos, alvo.rotulo)
+  if (alvo.role)
+    el = melhor([...document.querySelectorAll(PAPEIS[alvo.role] || '[role=' + alvo.role + ']')], (x) => [...rotulos(x), limpa(x.innerText)].filter(Boolean), alvo.name)
+  else if (alvo.action)
+    el = [...document.querySelectorAll('[data-acao]')].filter(visivel).find((x) => x.getAttribute('data-acao') === alvo.action) || null
+  else if (alvo.label)
+    el = melhor([...document.querySelectorAll('[aria-label], [placeholder], [title], input, textarea, select')], rotulos, alvo.label)
   else {
     const pais = new Set()
     const andador = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -119,7 +119,7 @@ const FIND = `(alvo) => {
       const pai = n.parentElement
       if (pai && limpa(n.nodeValue) && !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(pai.tagName)) pais.add(pai)
     }
-    el = melhor([...pais], (x) => [limpa(x.innerText)], alvo.texto)
+    el = melhor([...pais], (x) => [limpa(x.innerText)], alvo.text)
   }
   return el
 }`
@@ -407,8 +407,8 @@ export async function measureRound(o: PerformanceOptions): Promise<PerformanceRo
   const base = addressBase(o)
   const { cdp, fecha } = await openChrome(findChrome(o.chrome), o.semSandbox === true)
   try {
-    const observeReady = await preparePage(cdp, o, [OBSERVE_READY(o.abertura.pronta)])
-    await navigate(cdp, routeAddress(base, o.abertura.rota))
+    const observeReady = await preparePage(cdp, o, [OBSERVE_READY(o.abertura.ready)])
+    await navigate(cdp, routeAddress(base, o.abertura.route))
     const openingMs = await evaluate<number | null>(
       cdp,
       `new Promise((ok) => {
@@ -420,22 +420,22 @@ export async function measureRound(o: PerformanceOptions): Promise<PerformanceRo
     )
     if (openingMs === null)
       throw new Error(
-        `the screen ${o.abertura.rota} did not become ready: ${describeTarget(o.abertura.pronta)}`,
+        `the screen ${o.abertura.route} did not become ready: ${describeTarget(o.abertura.ready)}`,
       )
     for (const identifier of observeReady)
       await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier })
-    await navigate(cdp, routeAddress(base, o.conversaLonga.rota))
-    const field = await findTarget(cdp, o.conversaLonga.campo)
-    if (!field) throw new Error(`could not find the field ${describeTarget(o.conversaLonga.campo)}`)
+    await navigate(cdp, routeAddress(base, o.conversaLonga.route))
+    const field = await findTarget(cdp, o.conversaLonga.field)
+    if (!field) throw new Error(`could not find the field ${describeTarget(o.conversaLonga.field)}`)
     await settle(cdp)
     await cdp.send('HeapProfiler.collectGarbage')
     await cdp.send('HeapProfiler.collectGarbage')
     const { usedSize } = await cdp.send<{ usedSize: number }>('Runtime.getHeapUsage')
     await click(cdp, field)
     await evaluate(cdp, MEASURE_KEYS)
-    const letters = [...PHRASE.repeat(Math.ceil(o.conversaLonga.teclas / PHRASE.length))].slice(
+    const letters = [...PHRASE.repeat(Math.ceil(o.conversaLonga.keys / PHRASE.length))].slice(
       0,
-      o.conversaLonga.teclas,
+      o.conversaLonga.keys,
     )
     for (const [i, ch] of letters.entries()) {
       await type(cdp, ch)

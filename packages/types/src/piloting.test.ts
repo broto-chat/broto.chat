@@ -34,13 +34,13 @@ describe('piloting in the function map', () => {
   })
 
   test('a target has only one way to be found, and a known role', () => {
-    expect(targetProblems({ papel: 'button', nome: 'Ok' }, 'a')).toEqual([])
-    expect(targetProblems({ papel: 'botao' }, 'a')[0]).toContain('a.papel is one of')
-    expect(targetProblems({ texto: 'x', acao: 'y' }, 'a')).toEqual([
-      'a: target has exactly one of papel, rotulo, acao or texto',
+    expect(targetProblems({ role: 'button', name: 'Ok' }, 'a')).toEqual([])
+    expect(targetProblems({ role: 'botao' }, 'a')[0]).toContain('a.role is one of')
+    expect(targetProblems({ text: 'x', action: 'y' }, 'a')).toEqual([
+      'a: target has exactly one of role, label, action or text',
     ])
-    expect(targetProblems({ rotulo: 'x', nome: 'y' }, 'a')).toEqual(['a.nome only works with papel'])
-    expect(targetProblems('#id', 'a')).toEqual(['a: target is an object with papel, rotulo, acao or texto'])
+    expect(targetProblems({ label: 'x', name: 'y' }, 'a')).toEqual(['a.name only works with role'])
+    expect(targetProblems('#id', 'a')).toEqual(['a: target is an object with role, label, action or text'])
   })
 
   test('says what is wrong in each part', () => {
@@ -74,11 +74,11 @@ describe('piloting in the function map', () => {
 
 describe('performance ratchet in the contract', () => {
   test('broto.json points to it, and it is a trusted file', () => {
-    const v = validateContract({ versao: 1, portoes: [], regras: [], desempenho: 'broto.desempenho.json' })
+    const v = validateContract({ version: 1, gates: [], rules: [], performance: 'broto.performance.json' })
     expect(v.ok).toBe(true)
-    expect(validateContract({ versao: 1, desempenho: '' }).ok).toBe(false)
+    expect(validateContract({ version: 1, performance: '' }).ok).toBe(false)
     expect(confidenceFile('broto.desempenho.json')).toBe(true)
-    expect(confidenceFile('medidas/rapidez.json', { desempenho: 'medidas/rapidez.json' })).toBe(true)
+    expect(confidenceFile('medidas/rapidez.json', { performance: 'medidas/rapidez.json' })).toBe(true)
     expect(confidenceFile('medidas/rapidez.json')).toBe(false)
   })
 })

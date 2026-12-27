@@ -24,71 +24,71 @@ import {
 } from './contract'
 
 const color: ContractRule = {
-  id: 'cor-so-por-token',
-  padrao: '#[0-9a-fA-F]{6}',
-  arquivos: ['src/*.tsx', ':!src/tokens/*'],
-  mensagem: 'Use a color token.',
+  id: 'color-only-by-token',
+  pattern: '#[0-9a-fA-F]{6}',
+  files: ['src/*.tsx', ':!src/tokens/*'],
+  message: 'Use a color token.',
 }
 const md: ContractRule = {
   id: 'markdown-fora',
-  padrao: '\\.md$',
-  arquivos: ['*'],
-  mensagem: 'Markdown only in docs/.',
-  tipo: 'arquivo',
+  pattern: '\\.md$',
+  files: ['*'],
+  message: 'Markdown only in docs/.',
+  type: 'file',
 }
 
 describe('validateContract', () => {
   test('accepts the minimum', () => {
     const r = validateContract({
-      versao: 1,
-      portoes: [{ nome: 'teste', comando: 'bun test' }],
-      regras: [color],
+      version: 1,
+      gates: [{ name: 'teste', command: 'bun test' }],
+      rules: [color],
     })
     expect(r.ok).toBe(true)
   })
 
   test('points out each problem', () => {
     const r = validateContract({
-      versao: 2,
-      portoes: [
-        { nome: 'a', comando: '' },
-        { nome: 'a', comando: 'x' },
+      version: 2,
+      gates: [
+        { name: 'a', command: '' },
+        { name: 'a', command: 'x' },
       ],
-      regras: [{ id: 'Sem Hifen', padrao: '(', arquivos: [], mensagem: '' }],
-      confianca: { nivel: 7 },
+      rules: [{ id: 'Sem Hifen', pattern: '(', files: [], message: '' }],
+      confidence: { level: 7 },
     })
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.erros).toContain('versao must be 1')
+    expect(r.erros).toContain('version must be 1')
     expect(r.erros.some((e) => e.includes('duplicate name'))).toBe(true)
-    expect(r.erros.some((e) => e.includes('invalid padrao'))).toBe(true)
-    expect(r.erros.some((e) => e.includes('arquivos'))).toBe(true)
+    expect(r.erros.some((e) => e.includes('invalid pattern'))).toBe(true)
+    expect(r.erros.some((e) => e.includes('files'))).toBe(true)
     expect(r.erros.some((e) => e.includes('how to fix it'))).toBe(true)
-    expect(r.erros).toContain('confianca.nivel goes from 0 to 3')
+    expect(r.erros).toContain('confidence.level goes from 0 to 3')
   })
 
   test('the address of the proofs is the machine itself or a file of the repository', () => {
     const using = (address: string) =>
-      validateContract({ versao: 1, portoes: [], regras: [], provas: { endereco: address } })
+      validateContract({ version: 1, gates: [], rules: [], proofs: { address } })
     for (const good of [
-      'http://localhost:3000{rota}',
-      'https://127.0.0.1:8443{rota}',
-      'http://[::1]:5173{rota}',
-      'apps/web/dist-demo/demo.html#{rota}',
+      'http://localhost:3000{route}',
+      'https://127.0.0.1:8443{route}',
+      'http://[::1]:5173{route}',
+      'apps/web/dist-demo/demo.html#{route}',
     ])
       expect(using(good).ok).toBe(true)
     for (const bad of [
-      'https://app.exemplo.com{rota}',
-      'http://localhost.exemplo.com{rota}',
-      'http://user:senha@localhost{rota}',
+      'https://app.exemplo.com{route}',
+      'http://localhost.exemplo.com{route}',
+      'http://user:senha@localhost{route}',
       'file:///etc/passwd',
       'javascript:alert(1)',
       '/etc/passwd',
-      '../fora/index.html#{rota}',
+      '../fora/index.html#{route}',
       'web/../../fora.html',
       'web/index html',
       'web/index\u0000.html',
-      'http://localhost\u0007:3000{rota}',
+      'http://localhost\u0007:3000{route}',
       'C:/fora/index.html',
       '\\\\servidor\\fora.html',
     ])
@@ -113,8 +113,8 @@ describe('command and output', () => {
   test('reads file, line and snippet, including a colon in the snippet', () => {
     const a = outputFindings(color, 'src/a.tsx:3:  color: #ffffff\nsrc/b.tsx:10:x: "#000000"\n')
     expect(a).toEqual([
-      { regra: 'cor-so-por-token', arquivo: 'src/a.tsx', linha: 3, trecho: 'color: #ffffff' },
-      { regra: 'cor-so-por-token', arquivo: 'src/b.tsx', linha: 10, trecho: 'x: "#000000"' },
+      { regra: 'color-only-by-token', arquivo: 'src/a.tsx', linha: 3, trecho: 'color: #ffffff' },
+      { regra: 'color-only-by-token', arquivo: 'src/b.tsx', linha: 10, trecho: 'x: "#000000"' },
     ])
   })
 
@@ -131,7 +131,10 @@ describe('command and output', () => {
 })
 
 describe('examples that prove the rule', () => {
-  const withExamples = { ...color, exemplos: { casa: ['color: #ffffff'], naoCasa: ['color: var(--x)'] } }
+  const withExamples = {
+    ...color,
+    examples: { matches: ['color: #ffffff'], nonMatches: ['color: var(--x)'] },
+  }
 
   test('on clients, they become mandatory after the deadline, on Brasilia time', () => {
     expect(requiredExamples(Date.parse('2027-03-31T23:59:00-03:00'))).toBe(false)
@@ -139,37 +142,37 @@ describe('examples that prove the rule', () => {
   })
 
   test('they are optional by default and mandatory when the project requires it', () => {
-    expect(validateContract({ versao: 1, portoes: [], regras: [color] }).ok).toBe(true)
-    const required = validateContract({ versao: 1, portoes: [], regras: [color] }, { exigeExemplos: true })
+    expect(validateContract({ version: 1, gates: [], rules: [color] }).ok).toBe(true)
+    const required = validateContract({ version: 1, gates: [], rules: [color] }, { requireExamples: true })
     expect(required.ok).toBe(false)
-    if (!required.ok) expect(required.erros[0]).toContain('missing the exemplos')
+    if (!required.ok) expect(required.erros[0]).toContain('missing the examples')
     expect(
-      validateContract({ versao: 1, portoes: [], regras: [withExamples] }, { exigeExemplos: true }).ok,
+      validateContract({ version: 1, gates: [], rules: [withExamples] }, { requireExamples: true }).ok,
     ).toBe(true)
   })
 
   test('they flag an empty example, a multi-line one or a path that leaves the folder', () => {
     const errors = (rule: object) => {
-      const v = validateContract({ versao: 1, portoes: [], regras: [rule] })
+      const v = validateContract({ version: 1, gates: [], rules: [rule] })
       return v.ok ? [] : v.erros
     }
-    expect(errors({ ...color, exemplos: { casa: [], naoCasa: ['x'] } })).toEqual([
-      'regras[0]: exemplos.casa needs at least one example',
+    expect(errors({ ...color, examples: { matches: [], nonMatches: ['x'] } })).toEqual([
+      'rules[0]: examples.matches needs at least one example',
     ])
-    expect(errors({ ...color, exemplos: { casa: ['a\nb'], naoCasa: ['x'] } })[0]).toContain('one-line')
-    expect(errors({ ...color, exemplos: ['x'] })[0]).toContain('casa and naoCasa')
-    expect(errors({ ...md, exemplos: { casa: ['../fora.md'], naoCasa: ['/raiz.md'] } })).toHaveLength(2)
-    expect(errors({ ...md, exemplos: { casa: ['a.md'], naoCasa: ['a.md'] } })[0]).toContain('repeats')
+    expect(errors({ ...color, examples: { matches: ['a\nb'], nonMatches: ['x'] } })[0]).toContain('one-line')
+    expect(errors({ ...color, examples: ['x'] })[0]).toContain('matches and nonMatches')
+    expect(errors({ ...md, examples: { matches: ['../fora.md'], nonMatches: ['/raiz.md'] } })).toHaveLength(2)
+    expect(errors({ ...md, examples: { matches: ['a.md'], nonMatches: ['a.md'] } })[0]).toContain('repeats')
   })
 
   test('the proof reads what git caught and says which example misbehaves', () => {
     const end = `\n${PROOF_END_MARK}\n`
     expect(proofFailures(withExamples, `casa/0:1:color: #ffffff${end}`)).toEqual([])
     expect(proofFailures(withExamples, end)).toEqual([
-      'rule cor-so-por-token: the example "color: #ffffff" should be caught and is not',
+      'rule color-only-by-token: the example "color: #ffffff" should be caught and is not',
     ])
     expect(proofFailures(withExamples, `casa/0:1:x\nnao-casa/0:1:y${end}`)).toEqual([
-      'rule cor-so-por-token: the example "color: var(--x)" should not be caught and is',
+      'rule color-only-by-token: the example "color: var(--x)" should not be caught and is',
     ])
     expect(proofFailures(withExamples, `${PROOF_ERROR_MARK} 128 fatal: x${end}`)[0]).toContain(
       'git rejected the pattern',
@@ -180,23 +183,23 @@ describe('examples that prove the rule', () => {
 
 describe('file size rule', () => {
   const large: LineRule = {
-    id: 'arquivo-grande',
-    tipo: 'linhas',
-    limite: 800,
-    arquivos: ['src/*.ts'],
-    mensagem: 'Quebre o arquivo.',
-    exemplos: { casa: [801], naoCasa: [800] },
+    id: 'large-file',
+    type: 'lines',
+    limit: 800,
+    files: ['src/*.ts'],
+    message: 'Quebre o arquivo.',
+    examples: { matches: [801], nonMatches: [800] },
   }
 
   test('needs a limit, not a pattern, and the examples are line numbers', () => {
     const errors = (rule: object) => {
-      const v = validateContract({ versao: 1, portoes: [], regras: [rule] }, { exigeExemplos: true })
+      const v = validateContract({ version: 1, gates: [], rules: [rule] }, { requireExamples: true })
       return v.ok ? [] : v.erros
     }
     expect(errors(large)).toEqual([])
-    expect(errors({ ...large, limite: 0 })).toEqual(['regras[0]: limite must be a whole number of lines'])
-    expect(errors({ ...large, exemplos: { casa: ['801'], naoCasa: [0] } })).toHaveLength(2)
-    expect(errors({ ...large, tipo: 'tamanho' })[0]).toContain('"linhas"')
+    expect(errors({ ...large, limit: 0 })).toEqual(['rules[0]: limit must be a whole number of lines'])
+    expect(errors({ ...large, examples: { matches: ['801'], nonMatches: [0] } })).toHaveLength(2)
+    expect(errors({ ...large, type: 'tamanho' })[0]).toContain('"lines"')
   })
 
   test('counts lines through git and only finds the file above the limit, with the lines as occurrences', () => {
@@ -207,16 +210,16 @@ describe('file size rule', () => {
       ['src/c:d.ts', 1200, '1200 lines (limit 800)'],
     ])
     expect(countFindings([large], findings)).toEqual({
-      'arquivo-grande': { 'src/a.ts': 801, 'src/c:d.ts': 1200 },
+      'large-file': { 'src/a.ts': 801, 'src/c:d.ts': 1200 },
     })
   })
 
   test('a large file that grows gets worse; one that shrinks asks to lower the ratchet', () => {
-    const saved: Ratchet = { 'arquivo-grande': { 'src/a.ts': 900 } }
+    const saved: Ratchet = { 'large-file': { 'src/a.ts': 900 } }
     const account = (n: number) => countFindings([large], outputFindings(large, `src/a.ts:${n}`))
     expect(compareRatchet(saved, account(901)).piorou).toHaveLength(1)
     expect(compareRatchet(saved, account(850)).melhorou).toHaveLength(1)
-    expect(lowerRatchet(saved, account(700), [large])).toEqual({ 'arquivo-grande': {} })
+    expect(lowerRatchet(saved, account(700), [large])).toEqual({ 'large-file': {} })
   })
 })
 
@@ -225,31 +228,31 @@ describe('ratchet', () => {
 
   test('counts per file and lists the rule with no occurrence', () => {
     expect(countFindings([color, md], findings)).toEqual({
-      'cor-so-por-token': { 'src/a.tsx': 2, 'src/b.tsx': 1 },
+      'color-only-by-token': { 'src/a.tsx': 2, 'src/b.tsx': 1 },
       'markdown-fora': {},
     })
   })
 
   test('a new file with an occurrence gets worse; a file that lost one gets better', () => {
-    const saved: Ratchet = { 'cor-so-por-token': { 'src/a.tsx': 3 } }
+    const saved: Ratchet = { 'color-only-by-token': { 'src/a.tsx': 3 } }
     const c = compareRatchet(saved, countFindings([color], findings))
-    expect(c.piorou).toEqual([{ regra: 'cor-so-por-token', arquivo: 'src/b.tsx', antes: 0, agora: 1 }])
-    expect(c.melhorou).toEqual([{ regra: 'cor-so-por-token', arquivo: 'src/a.tsx', antes: 3, agora: 2 }])
+    expect(c.piorou).toEqual([{ regra: 'color-only-by-token', arquivo: 'src/b.tsx', antes: 0, agora: 1 }])
+    expect(c.melhorou).toEqual([{ regra: 'color-only-by-token', arquivo: 'src/a.tsx', antes: 3, agora: 2 }])
   })
 
   test('the report says where and how to fix', () => {
     const c = compareRatchet({}, countFindings([color], findings))
     const r = ruleReport([color], c, findings)
-    expect(r).toContain('Regra cor-so-por-token: Use a color token.')
-    expect(r).toContain('src/b.tsx: 1 nova(s)')
-    expect(r).toContain('linha 1: #111111')
+    expect(r).toContain('Rule color-only-by-token: Use a color token.')
+    expect(r).toContain('src/b.tsx: 1 new')
+    expect(r).toContain('line 1: #111111')
     expect(ruleReport([color], { piorou: [], melhorou: [] }, findings)).toBe('')
   })
 
   test('lowering never raises and drops a rule that left', () => {
-    const saved: Ratchet = { 'cor-so-por-token': { 'src/a.tsx': 1, 'src/c.tsx': 4 }, velha: { 'x.ts': 2 } }
+    const saved: Ratchet = { 'color-only-by-token': { 'src/a.tsx': 1, 'src/c.tsx': 4 }, velha: { 'x.ts': 2 } }
     const current = countFindings([color], findings)
-    expect(lowerRatchet(saved, current, [color])).toEqual({ 'cor-so-por-token': { 'src/a.tsx': 1 } })
+    expect(lowerRatchet(saved, current, [color])).toEqual({ 'color-only-by-token': { 'src/a.tsx': 1 } })
   })
 
   test('property: after lowering, comparing reports no worsening or improvement on a stored file', () => {
@@ -286,17 +289,14 @@ describe('a fix becomes a rule', () => {
   })
 
   test('withRule creates the contract or replaces the rule with the same id', () => {
-    expect(contractWithRule(null, color)).toEqual({ versao: 1, portoes: [], regras: [color] })
-    const other = { ...color, mensagem: 'nova' }
-    expect(contractWithRule({ versao: 1, portoes: [], regras: [color, md] }, other).regras).toEqual([
-      md,
-      other,
-    ])
+    expect(contractWithRule(null, color)).toEqual({ version: 1, gates: [], rules: [color] })
+    const other = { ...color, message: 'nova' }
+    expect(contractWithRule({ version: 1, gates: [], rules: [color, md] }, other).rules).toEqual([md, other])
   })
 })
 
 describe('readiness to merge on its own', () => {
-  const contract = { versao: 1 as const, portoes: [{ nome: 't', comando: 'true' }], regras: [] }
+  const contract = { version: 1 as const, gates: [{ name: 't', command: 'true' }], rules: [] }
   const healthy = { entregas: 40, reversoes: 0, verificacoes: [true, true, true, true, true, false] }
 
   test('level 0 and 1: the person merges', () => {
@@ -315,7 +315,7 @@ describe('readiness to merge on its own', () => {
   test('a loop that has not proven itself is not automated', () => {
     const r = readiness(
       3,
-      { ...contract, portoes: [] },
+      { ...contract, gates: [] },
       { entregas: 4, reversoes: 0, verificacoes: [true] },
       true,
     )
@@ -349,16 +349,16 @@ describe('trustedFile', () => {
       'scripts/verify.ts',
     ])
       expect(confidenceFile(a)).toBe(true)
-    expect(confidenceFile('mapas/outro.json', { mapa: 'mapas/outro.json' })).toBe(true)
-    expect(confidenceFile('ci/catraca.json', { catraca: 'ci/catraca.json' })).toBe(true)
-    expect(confidenceFile('perf/d.json', { desempenho: 'perf/d.json' })).toBe(true)
+    expect(confidenceFile('mapas/outro.json', { map: 'mapas/outro.json' })).toBe(true)
+    expect(confidenceFile('ci/catraca.json', { ratchet: 'ci/catraca.json' })).toBe(true)
+    expect(confidenceFile('perf/d.json', { performance: 'perf/d.json' })).toBe(true)
     expect(confidenceFile('src/a.ts')).toBe(false)
   })
 })
 
 test('counting findings with a file named __proto__ does not touch the prototype', () => {
   const c = countFindings(
-    [{ id: 'x', padrao: 'a', arquivos: ['*'], mensagem: 'm' }],
+    [{ id: 'x', pattern: 'a', files: ['*'], message: 'm' }],
     [{ regra: 'x', arquivo: '__proto__', linha: 1, trecho: 'a' }],
   )
   expect(Object.getOwnPropertyNames(c.x ?? {})).toEqual(['__proto__'])

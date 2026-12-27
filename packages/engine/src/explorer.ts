@@ -195,8 +195,12 @@ export async function openChrome(binary: string, withoutSandbox: boolean) {
   }
 }
 
+const ROUTE_PLACEHOLDER = /\{(route|rota)\}/
+
 export const routeAddress = (address: string, route: string) =>
-  address.includes('{rota}') ? address.replace('{rota}', route) : `${address.replace(/\/$/, '')}${route}`
+  ROUTE_PLACEHOLDER.test(address)
+    ? address.replace(ROUTE_PLACEHOLDER, route)
+    : `${address.replace(/\/$/, '')}${route}`
 
 const FIND_CLICKABLE = `(() => {
   const nao = ${DO_NOT_CLICK.toString()}

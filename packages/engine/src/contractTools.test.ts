@@ -72,9 +72,9 @@ describe('the contract is born with the gates the project already has', () => {
     expect(r).toContain('test (bun run test, exit 1: ')
     expect(r).toContain('a PR with only broto.json and the ratchet')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(c.portoes).toEqual([{ nome: 'lint', comando: 'bun run lint', segundos: 300 }])
-    expect(c.regras.map((x: { id: string }) => x.id)).toContain('sem-any')
-    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-any']).toEqual({ 'src/a.ts': 1 })
+    expect(c.gates).toEqual([{ name: 'lint', command: 'bun run lint', seconds: 300 }])
+    expect(c.rules.map((x: { id: string }) => x.id)).toContain('no-any')
+    expect(JSON.parse(sh('cat broto.ratchet.json', dir).saida)['no-any']).toEqual({ 'src/a.ts': 1 })
     const v = await verifyProject(async (c) => sh(c), dir, true)
     expect(v.ok).toBe(true)
     expect(v.portoes.map((x) => x.nome)).toEqual(['lint'])
@@ -84,15 +84,15 @@ describe('the contract is born with the gates the project already has', () => {
     const dir = repo('existente', {
       'package.json': bundle({ lint: 'exit 0', typecheck: 'exit 0' }),
       'broto.json': JSON.stringify({
-        versao: 1,
-        portoes: [{ nome: 'lint', comando: 'bun run lint' }],
-        regras: [],
+        version: 1,
+        gates: [{ name: 'lint', command: 'bun run lint' }],
+        rules: [],
       }),
     })
     const r = await use('propose_contract', { pasta: 'existente' })
     expect(r).toContain('typecheck (npm run typecheck)')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(c.portoes.map((x: { nome: string }) => x.nome)).toEqual(['lint', 'typecheck'])
+    expect(c.gates.map((x: { name: string }) => x.name)).toEqual(['lint', 'typecheck'])
     expect(await use('propose_contract', { pasta: 'existente' })).toContain('already a gate')
   })
 
@@ -108,7 +108,7 @@ describe('the contract is born with the gates the project already has', () => {
     })
     expect(r).toContain('passing today: make-test (make test)')
     expect(r).toContain('make-lint (make lint, exit 2')
-    expect(JSON.parse(sh('cat broto.json', dir).saida).portoes.map((x: { nome: string }) => x.nome)).toEqual([
+    expect(JSON.parse(sh('cat broto.json', dir).saida).gates.map((x: { name: string }) => x.name)).toEqual([
       'make-test',
     ])
   })
@@ -146,25 +146,25 @@ describe('a repository without a contract gets one proposed, once', () => {
 })
 
 describe('rule packs by stack', () => {
-  test('React: file size on by default, sem-useeffect offered and added only when asked', async () => {
+  test('React: file size on by default, no-use-effect offered and added only when asked', async () => {
     const dir = repo('react', {
       'package.json': JSON.stringify({ dependencies: { react: '^19.0.0' } }),
       'src/App.tsx': 'useEffect(() => {\n  carrega()\n}, [])\n',
       'src/hooks/useCarrega.ts': 'useEffect(() => {}, [])\n',
     })
     const r = await use('propose_contract', { pasta: 'react' })
-    expect(r).toContain('arquivo-grande')
-    expect(r).toContain('react (rule sem-useeffect, 1 case(s) today that the ratchet would adopt)')
+    expect(r).toContain('large-file')
+    expect(r).toContain('react (rule no-use-effect, 1 case(s) today that the ratchet would adopt)')
     expect(r).toContain('packs ["react"]')
     const before = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(before.regras.map((x: { id: string }) => x.id)).toContain('arquivo-grande')
-    expect(before.regras.map((x: { id: string }) => x.id)).not.toContain('sem-useeffect')
-    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-useeffect']).toBeUndefined()
+    expect(before.rules.map((x: { id: string }) => x.id)).toContain('large-file')
+    expect(before.rules.map((x: { id: string }) => x.id)).not.toContain('no-use-effect')
+    expect(JSON.parse(sh('cat broto.ratchet.json', dir).saida)['no-use-effect']).toBeUndefined()
     const r2 = await use('propose_contract', { pasta: 'react', packs: ['react'] })
-    expect(r2).toContain('Rules added from the packs: sem-useeffect.')
+    expect(r2).toContain('Rules added from the packs: no-use-effect.')
     const after = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(after.regras.at(-1).id).toBe('sem-useeffect')
-    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-useeffect']).toEqual({ 'src/App.tsx': 1 })
+    expect(after.rules.at(-1).id).toBe('no-use-effect')
+    expect(JSON.parse(sh('cat broto.ratchet.json', dir).saida)['no-use-effect']).toEqual({ 'src/App.tsx': 1 })
     expect((await verifyProject(async (c) => sh(c), dir, false)).ok).toBe(true)
     writeFileSync(join(dir, 'src/Outra.tsx'), 'useEffect(() => {}, [])\n')
     expect((await verifyProject(async (c) => sh(c), dir, false)).ok).toBe(false)
@@ -174,7 +174,7 @@ describe('rule packs by stack', () => {
     repo('go', { 'go.mod': 'module x\n', 'main.go': 'package main\n' })
     const r = await use('propose_contract', { pasta: 'go' })
     expect(r).not.toContain('Optional rule pack')
-    expect(r).toContain('arquivo-grande')
+    expect(r).toContain('large-file')
     expect(r).toContain('go-vet (go vet ./...')
   })
 })

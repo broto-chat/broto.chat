@@ -36,11 +36,11 @@ describe('project environment', () => {
   test('the contract checks the Node version and the steps', () => {
     expect(environmentProblems({ node: '22' })).toEqual([])
     expect(
-      environmentProblems({ node: '22.11.0', preparar: [{ nome: 'jq', confere: 'jq -V', instala: 'x' }] }),
+      environmentProblems({ node: '22.11.0', prepare: [{ name: 'jq', check: 'jq -V', install: 'x' }] }),
     ).toEqual([])
-    expect(environmentProblems({ node: 'lts' })[0]).toContain('ambiente.node')
-    expect(environmentProblems({ node: '22; rm -rf /' })[0]).toContain('ambiente.node')
-    expect(environmentProblems({ preparar: [{ nome: 'meu jq', confere: '', instala: '' }] })).toHaveLength(3)
+    expect(environmentProblems({ node: 'lts' })[0]).toContain('environment.node')
+    expect(environmentProblems({ node: '22; rm -rf /' })[0]).toContain('environment.node')
+    expect(environmentProblems({ prepare: [{ name: 'meu jq', check: '', install: '' }] })).toHaveLength(3)
     expect(environmentProblems([])[0]).toContain('object')
   })
 
@@ -64,18 +64,18 @@ describe('project environment', () => {
   })
 
   test('a ready step does not run; what is missing installs and checks again; an install that fails stops', () => {
-    const step = { nome: 'marca', confere: 'test -f marca.txt', instala: 'touch marca.txt' }
-    const r = run(environmentScript({ preparar: [step] }), '')
+    const step = { name: 'marca', check: 'test -f marca.txt', install: 'touch marca.txt' }
+    const r = run(environmentScript({ prepare: [step] }), '')
     expect(r.codigo).toBe(0)
     expect(r.saida).toContain('preparing marca')
     expect(existsSync(join(folder, 'marca.txt'))).toBe(true)
-    expect(run(environmentScript({ preparar: [step] }), '').saida).not.toContain('preparando')
+    expect(run(environmentScript({ prepare: [step] }), '').saida).not.toContain('preparing')
     const broken = run(
-      environmentScript({ preparar: [{ nome: 'nada', confere: 'false', instala: 'true' }] }),
+      environmentScript({ prepare: [{ name: 'nada', check: 'false', install: 'true' }] }),
       '',
     )
     expect(broken.codigo).toBe(5)
-    expect(broken.saida).toContain('the confere of nada still fails')
+    expect(broken.saida).toContain('the check of nada still fails')
   })
 
   test('the PATH goes before the command, quoted', () => {

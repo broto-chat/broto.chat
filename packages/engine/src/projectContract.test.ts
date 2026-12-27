@@ -46,15 +46,15 @@ function repo(name: string, contract: object | null, files: Record<string, strin
 }
 
 const contract = (gate: string) => ({
-  versao: 1,
-  portoes: [{ nome: 'testes', comando: gate, segundos: 20 }],
-  regras: [
+  version: 1,
+  gates: [{ name: 'testes', command: gate, seconds: 20 }],
+  rules: [
     {
       id: 'sem-cor',
-      padrao: '#[0-9a-f]{6}',
-      arquivos: ['src/*'],
-      mensagem: 'Use token.',
-      exemplos: { casa: ['#a1b2c3'], naoCasa: ['var(--cor)'] },
+      pattern: '#[0-9a-f]{6}',
+      files: ['src/*'],
+      message: 'Use token.',
+      examples: { matches: ['#a1b2c3'], nonMatches: ['var(--cor)'] },
     },
   ],
 })
@@ -88,7 +88,7 @@ describe('verifyProject', () => {
     chmodSync(join(bin, 'node'), 0o755)
     const dir = repo('ambiente', {
       ...contract('node --version | grep -q v999.1.0'),
-      ambiente: { node: '999' },
+      environment: { node: '999' },
     })
     const v = await verifyProject(execute, dir, true)
     expect(v.portoes).toEqual([{ nome: 'testes', ok: true, saida: '' }])
@@ -99,12 +99,12 @@ describe('verifyProject', () => {
   test('environment that does not prepare comes before the gates', async () => {
     const dir = repo('ambiente-quebrado', {
       ...contract('touch rodou'),
-      ambiente: { preparar: [{ nome: 'jq', confere: 'false', instala: 'echo sem rede; exit 1' }] },
+      environment: { prepare: [{ name: 'jq', check: 'false', install: 'echo sem rede; exit 1' }] },
     })
     const v = await verifyProject(execute, dir, true)
     expect(v.ok).toBe(false)
-    expect(v.portoes.map((p) => [p.nome, p.ok])).toEqual([['ambiente', false]])
-    expect(checkText(v, 1)).toContain('the instala of jq failed')
+    expect(v.portoes.map((p) => [p.nome, p.ok])).toEqual([['environment', false]])
+    expect(checkText(v, 1)).toContain('the install of jq failed')
     expect(sh('test -f rodou', dir).codigo).toBe(1)
   })
 
@@ -123,7 +123,7 @@ describe('verifyProject', () => {
     expect(v.repositorio).toBe('time/app')
     expect(v.piorou).toEqual([{ regra: 'sem-cor', arquivo: 'src/a.ts', antes: 0, agora: 1 }])
     const t = checkText(v, 1)
-    expect(t).toContain('Regra sem-cor: Use token.')
+    expect(t).toContain('Rule sem-cor: Use token.')
     expect(t).toContain('Gate testes failed')
     expect(t).toContain('failed')
     expect(checkText(v, 3)).toContain('Stop here')
@@ -132,7 +132,7 @@ describe('verifyProject', () => {
   test('an old case in the ratchet passes; a new file outside the ratchet does not', async () => {
     const dir = repo('catraca', contract('true'), {
       'src/a.ts': "'#abcdef'\n",
-      'broto.catraca.json': JSON.stringify({ 'sem-cor': { 'src/a.ts': 1 } }),
+      'broto.ratchet.json': JSON.stringify({ 'sem-cor': { 'src/a.ts': 1 } }),
     })
     expect((await verifyProject(execute, dir, true)).ok).toBe(true)
     writeFileSync(join(dir, 'src/b.ts'), "'#123456'\n")
@@ -141,10 +141,54 @@ describe('verifyProject', () => {
     expect(v.portoes).toEqual([])
   })
 
+  test('a project with the old Portuguese keys, rule id and ratchet file name still passes and still blocks', async () => {
+    const legacy = {
+      versao: 1,
+      portoes: [{ nome: 'testes', comando: 'true', segundos: 20 }],
+      regras: [
+        {
+          id: 'cor-so-por-token',
+          padrao: '#[0-9a-f]{6}',
+          arquivos: ['src/*'],
+          mensagem: 'Use token.',
+          exemplos: { casa: ['#a1b2c3'], naoCasa: ['var(--cor)'] },
+        },
+      ],
+      ambiente: { node: '999' },
+    }
+    const dir = repo(
+      'legado',
+      { ...legacy, ambiente: undefined },
+      {
+        'src/a.ts': "'#abcdef'\n",
+        'broto.catraca.json': JSON.stringify({ 'cor-so-por-token': { 'src/a.ts': 1 } }),
+      },
+    )
+    const ok = await verifyProject(execute, dir, true)
+    expect(ok.ok).toBe(true)
+    expect(ok.ratchetFile).toBe('broto.catraca.json')
+    expect(ok.contrato?.rules.map((r) => r.id)).toEqual(['color-only-by-token'])
+    writeFileSync(join(dir, 'src/b.ts'), "'#123456'\n")
+    const v = await verifyProject(execute, dir, false)
+    expect(v.ok).toBe(false)
+    expect(v.piorou.map((m) => `${m.regra} ${m.arquivo}`)).toEqual(['color-only-by-token src/b.ts'])
+  })
+
+  test('the new ratchet file name wins over the old one when both exist', async () => {
+    const dir = repo('os-dois', contract('true'), {
+      'src/a.ts': "'#abcdef'\n",
+      'broto.catraca.json': JSON.stringify({}),
+      'broto.ratchet.json': JSON.stringify({ 'sem-cor': { 'src/a.ts': 1 } }),
+    })
+    const v = await verifyProject(execute, dir, false)
+    expect(v.ok).toBe(true)
+    expect(v.ratchetFile).toBe('broto.ratchet.json')
+  })
+
   test('a rule without examples passes with a warning until the deadline and fails after; an example that misbehaves blocks', async () => {
     const withoutExamples = {
       ...contract('true'),
-      regras: [{ id: 'sem-cor', padrao: '#[0-9a-f]{6}', arquivos: ['src/*'], mensagem: 'Use token.' }],
+      rules: [{ id: 'sem-cor', pattern: '#[0-9a-f]{6}', files: ['src/*'], message: 'Use token.' }],
     }
     const withoutExample = repo('sem-exemplo', withoutExamples, { 'src/a.ts': 'ok\n' })
     const before = Date.parse('2027-03-31T23:00:00-03:00')
@@ -155,17 +199,17 @@ describe('verifyProject', () => {
     expect(checkText(v1, 1)).toContain('Until 31/03/2027 it is a warning')
     const after = await verifyProject(execute, withoutExample, false, Date.parse('2027-04-01T00:00:00-03:00'))
     expect(after.ok).toBe(false)
-    expect(after.errosDoContrato[0]).toContain('missing the exemplos')
+    expect(after.errosDoContrato[0]).toContain('missing the examples')
 
     const withExample = (match: string[]) => ({
       ...contract('true'),
-      regras: [
+      rules: [
         {
           id: 'sem-espaco',
-          padrao: 'a[[:space:]]b',
-          arquivos: ['src/*'],
-          mensagem: 'Junte.',
-          exemplos: { casa: match, naoCasa: ['a:b'] },
+          pattern: 'a[[:space:]]b',
+          files: ['src/*'],
+          message: 'Junte.',
+          examples: { matches: match, nonMatches: ['a:b'] },
         },
       ],
     })
@@ -191,20 +235,20 @@ describe('verifyProject', () => {
       'tamanho',
       {
         ...contract('true'),
-        regras: [
+        rules: [
           {
-            id: 'arquivo-grande',
-            tipo: 'linhas',
-            limite: 3,
-            arquivos: ['src/*'],
-            mensagem: 'Quebre o arquivo.',
-            exemplos: { casa: [4], naoCasa: [3] },
+            id: 'large-file',
+            type: 'lines',
+            limit: 3,
+            files: ['src/*'],
+            message: 'Quebre o arquivo.',
+            examples: { matches: [4], nonMatches: [3] },
           },
         ],
       },
       {
         'src/a.ts': '1\n2\n3\n4\n5\n',
-        'broto.catraca.json': JSON.stringify({ 'arquivo-grande': { 'src/a.ts': 5 } }),
+        'broto.ratchet.json': JSON.stringify({ 'large-file': { 'src/a.ts': 5 } }),
       },
     )
     expect((await verifyProject(execute, dir, false)).ok).toBe(true)
@@ -213,14 +257,14 @@ describe('verifyProject', () => {
     const v = await verifyProject(execute, dir, false)
     expect(v.ok).toBe(false)
     expect(v.piorou).toEqual([
-      { regra: 'arquivo-grande', arquivo: 'src/a.ts', antes: 5, agora: 6 },
-      { regra: 'arquivo-grande', arquivo: 'src/b.ts', antes: 0, agora: 4 },
+      { regra: 'large-file', arquivo: 'src/a.ts', antes: 5, agora: 6 },
+      { regra: 'large-file', arquivo: 'src/b.ts', antes: 0, agora: 4 },
     ])
     expect(v.relatorioRegras).toContain('4 lines (limit 3)')
   })
 
   test('an invalid contract does not pass', async () => {
-    const dir = repo('invalido', { versao: 2 })
+    const dir = repo('invalido', { version: 2 })
     const v = await verifyProject(execute, dir, true)
     expect(v.ok).toBe(false)
     expect(checkText(v, 1)).toContain('broto.json')
@@ -236,7 +280,7 @@ describe('verification record', () => {
       sha: 'a',
       ramo: 'feat/x',
       repositorio: 'time/app',
-      contrato: { versao: 1 as const, portoes: [], regras: [] },
+      contrato: { version: 1 as const, gates: [], rules: [] },
       errosDoContrato: [],
       piorou: [],
       melhorou: [],
@@ -314,7 +358,7 @@ describe('the PR only goes out with the contract passing', () => {
       }),
     )
     expect(r).toContain('The PR was not opened')
-    expect(r).toContain('Regra sem-cor')
+    expect(r).toContain('Rule sem-cor')
   })
 
   test('with the contract passing on the commit, the gate releases', async () => {
@@ -413,26 +457,26 @@ describe('a fix becomes a rule', () => {
         exemplos: { casa: ['antigo(x)'], naoCasa: ['novo(x)'] },
       }),
     )
-    expect(r).toContain('rules for any codebase: sem-any, checagem-desligada, timer-zero')
+    expect(r).toContain('rules for any codebase: no-any, check-disabled, zero-timer')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(c.regras.map((x: { id: string }) => x.id)).toEqual([
-      'sem-any',
-      'checagem-desligada',
-      'timer-zero',
-      'console-solto',
-      'todo-sem-dono',
-      'sem-comentario',
-      'arquivo-grande',
+    expect(c.rules.map((x: { id: string }) => x.id)).toEqual([
+      'no-any',
+      'check-disabled',
+      'zero-timer',
+      'loose-console',
+      'todo-without-owner',
+      'no-comment',
+      'large-file',
       'sem-antigo',
     ])
-    const ratchet = JSON.parse(sh('cat broto.catraca.json', dir).saida)
-    expect(ratchet['sem-any']).toEqual({ 'src/a.ts': 1 })
-    expect(ratchet['checagem-desligada']).toEqual({ 'app.py': 1 })
-    expect(ratchet['sem-comentario']).toEqual({ 'src/a.ts': 1 })
+    const ratchet = JSON.parse(sh('cat broto.ratchet.json', dir).saida)
+    expect(ratchet['no-any']).toEqual({ 'src/a.ts': 1 })
+    expect(ratchet['check-disabled']).toEqual({ 'app.py': 1 })
+    expect(ratchet['no-comment']).toEqual({ 'src/a.ts': 1 })
     expect((await verifyProject(execute, dir, false)).ok).toBe(true)
     writeFileSync(join(dir, 'src/b.ts'), 'export const f = (a: any) => a\n')
     const v = await verifyProject(execute, dir, false)
-    expect(v.piorou.map((m) => `${m.regra} ${m.arquivo}`)).toEqual(['sem-any src/b.ts'])
+    expect(v.piorou.map((m) => `${m.regra} ${m.arquivo}`)).toEqual(['no-any src/b.ts'])
   })
 
   test('a rule without examples or with an example that misbehaves writes nothing', async () => {
@@ -446,7 +490,7 @@ describe('a fix becomes a rule', () => {
         mensagem: 'm',
         exemplos: examples,
       })
-    await expect(request()).rejects.toThrow('exemplos.casa')
+    await expect(request()).rejects.toThrow('examples.matches')
     await expect(request({ casa: ['x()', 'y()'], naoCasa: ['x'] })).rejects.toThrow(
       'the example "y()" should be caught and is not',
     )
@@ -459,7 +503,7 @@ describe('a fix becomes a rule', () => {
     const request = (examples: object, limit: unknown = 20) =>
       add({
         pasta: 'linhas',
-        id: 'arquivo-grande',
+        id: 'large-file',
         tipo: 'linhas',
         limite: limit,
         arquivos: ['src/*.ts'],
@@ -469,20 +513,20 @@ describe('a fix becomes a rule', () => {
     await expect(request({ casa: ['10'], naoCasa: ['20'] })).rejects.toThrow(
       'the example "10 lines" should be caught',
     )
-    await expect(request({ casa: [21], naoCasa: [20] }, 'muitas')).rejects.toThrow('limite')
+    await expect(request({ casa: [21], naoCasa: [20] }, 'muitas')).rejects.toThrow('limit')
     expect(sh('git status --porcelain', dir).saida.trim()).toBe('')
     const r = String(await request({ casa: ['21', 500], naoCasa: [20, 1] }))
     expect(r).toContain('1 file(s) above 20 lines, with 30 lines in the ratchet')
     const c = JSON.parse(sh('cat broto.json', dir).saida)
-    expect(c.regras.at(-1)).toEqual({
-      id: 'arquivo-grande',
-      arquivos: ['src/*.ts'],
-      mensagem: 'Quebre o arquivo.',
-      tipo: 'linhas',
-      limite: 20,
-      exemplos: { casa: [21, 500], naoCasa: [20, 1] },
+    expect(c.rules.at(-1)).toEqual({
+      id: 'large-file',
+      files: ['src/*.ts'],
+      message: 'Quebre o arquivo.',
+      type: 'lines',
+      limit: 20,
+      examples: { matches: [21, 500], nonMatches: [20, 1] },
     })
-    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['arquivo-grande']).toEqual({ 'src/a.ts': 30 })
+    expect(JSON.parse(sh('cat broto.ratchet.json', dir).saida)['large-file']).toEqual({ 'src/a.ts': 30 })
     expect((await verifyProject(execute, dir, false)).ok).toBe(true)
     writeFileSync(join(dir, 'src/a.ts'), `${large}\n31\n`)
     writeFileSync(join(dir, 'src/c.ts'), `${large}\n`)
@@ -491,6 +535,27 @@ describe('a fix becomes a rule', () => {
       'src/a.ts 30->31',
       'src/c.ts 0->30',
     ])
+  })
+
+  test('a rule added to a project with the old files rewrites them with the English keys, in place', async () => {
+    const dir = repo(
+      'legado-regra',
+      { versao: 1, portoes: [], regras: [] },
+      { 'src/a.ts': 'antigo(f)\n', 'broto.catraca.json': JSON.stringify({}) },
+    )
+    await add({
+      pasta: 'legado-regra',
+      id: 'sem-antigo',
+      padrao: 'antigo\\(',
+      arquivos: ['src/*.ts'],
+      mensagem: 'Use o novo.',
+      exemplos: { casa: ['antigo(x)'], naoCasa: ['novo(x)'] },
+    })
+    const c = JSON.parse(sh('cat broto.json', dir).saida)
+    expect(Object.keys(c).sort()).toEqual(['gates', 'rules', 'version'])
+    expect(c.rules[0].files).toEqual(['src/*.ts'])
+    expect(JSON.parse(sh('cat broto.catraca.json', dir).saida)['sem-antigo']).toEqual({ 'src/a.ts': 1 })
+    expect(sh('test -f broto.ratchet.json', dir).codigo).not.toBe(0)
   })
 
   test('an invalid rule writes nothing', async () => {
@@ -794,7 +859,7 @@ describe('merge on its own only with what GitHub says', () => {
 
   for (const file of [
     'broto.json',
-    'broto.catraca.json',
+    'broto.ratchet.json',
     'docs/mapa-de-funcoes.json',
     'provas/inicio.json',
     '.github/workflows/ci.yml',

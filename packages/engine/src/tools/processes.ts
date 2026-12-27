@@ -124,10 +124,12 @@ export const processesTools: Tool[] = [
         funcoes: { type: 'array', items: { type: 'string' }, description: 'map ids; default: all' },
         cliques: { type: 'number', description: 'clicks per screen; default 6, 0 only takes screenshots' },
         construir: str(
-          'the "construir" of the broto.json proofs, identical, so the person sees it in the request; empty if there is none',
+          'the "build" of the broto.json proofs, identical, so the person sees it in the request; empty if there is none',
         ),
-        iniciar: str('the "iniciar" of the broto.json proofs, identical; empty if there is none'),
-        antes_de_abrir: str('the "antesDeAbrir" of the broto.json proofs, identical; empty if there is none'),
+        iniciar: str('the "start" of the broto.json proofs, identical; empty if there is none'),
+        antes_de_abrir: str(
+          'the "beforeOpening" of the broto.json proofs, identical; empty if there is none',
+        ),
       },
       [],
     ),
@@ -143,18 +145,18 @@ export const processesTools: Tool[] = [
       const read = await readIntegerFile((c) => runInAgent(ctx, c), `cd ${quotes(root)} && `, 'broto.json')
       const v = validateContract(JSON.parse(read.codigo === 0 && read.saida.trim() ? read.saida : 'null'))
       if (!v.ok) throw new Error('the repository needs a valid broto.json, with a map and proofs')
-      const { mapa, provas } = v.contrato
+      const { map: mapa, proofs: provas } = v.contrato
       if (!mapa || !provas)
-        throw new Error('broto.json needs "mapa" and "provas" (the address of the screens)')
+        throw new Error('broto.json needs "map" and "proofs" (the address of the screens)')
       const thatRun = {
-        construir: provas.construir ?? '',
-        iniciar: provas.iniciar ?? '',
-        antes_de_abrir: provas.antesDeAbrir ?? '',
+        construir: provas.build ?? '',
+        iniciar: provas.start ?? '',
+        antes_de_abrir: provas.beforeOpening ?? '',
       }
       const checked = Object.entries(thatRun).every(([k, expected]) => text(a[k]) === expected)
       if (!checked)
         throw new Error(
-          `These broto.json commands will run on your machine. Call explore_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(thatRun)} (address: ${provas.endereco})`,
+          `These broto.json commands will run on your machine. Call explore_app again passing them, identical, so the person sees them in the request: ${JSON.stringify(thatRun)} (address: ${provas.address})`,
         )
       const readMap = await runInAgent(ctx, `cd ${quotes(root)} && cat ${quotes(mapa)}`)
       const m = validateMap(JSON.parse(readMap.codigo === 0 && readMap.saida.trim() ? readMap.saida : 'null'))
@@ -166,12 +168,12 @@ export const processesTools: Tool[] = [
       if (!functions.length) throw new Error('no function in the map with those ids')
       const output = `provas/explorador-${ctx.execucao.id.slice(0, 8)}`
       const options = {
-        endereco: provas.endereco,
+        endereco: provas.address,
         funcoes: functions,
         saida: output,
         raiz: root,
         cliques: typeof a.cliques === 'number' ? Math.max(0, Math.min(20, a.cliques)) : 6,
-        ...(provas.antesDeAbrir ? { antesDeAbrir: provas.antesDeAbrir } : {}),
+        ...(provas.beforeOpening ? { antesDeAbrir: provas.beforeOpening } : {}),
       }
       const g1 = await recordCommandByThe(ctx, '.broto/explorador.mjs', await explorerCode())
       const g2 = await recordCommandByThe(ctx, '.broto/explorador.json', JSON.stringify(options))
@@ -179,9 +181,9 @@ export const processesTools: Tool[] = [
       const runs =
         '(command -v bun >/dev/null && bun .broto/explorador.mjs .broto/explorador.json || node .broto/explorador.mjs .broto/explorador.json)'
       const steps = [
-        provas.construir ? `(cd ${quotes(root)} && ${provas.construir}) >/dev/null 2>&1` : '',
-        provas.iniciar
-          ? `(cd ${quotes(root)} && ${provas.iniciar}) >/dev/null 2>&1 & app=$!; sleep 8; ${runs}; kill $app 2>/dev/null; true`
+        provas.build ? `(cd ${quotes(root)} && ${provas.build}) >/dev/null 2>&1` : '',
+        provas.start
+          ? `(cd ${quotes(root)} && ${provas.start}) >/dev/null 2>&1 & app=$!; sleep 8; ${runs}; kill $app 2>/dev/null; true`
           : runs,
       ].filter(Boolean)
       const r = await runInAgent(ctx, steps.join(' && '), { segundos: 900 })

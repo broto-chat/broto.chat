@@ -15,11 +15,13 @@ import {
   proofFailures,
   quotes,
   type Ratchet,
+  ratchetCandidates,
   requiredExamples,
   ruleCommand,
   ruleReport,
   validateContract,
 } from '@broto/types/contract'
+import { normalizeRatchet } from '@broto/types/contractLegacy'
 import { EXTENSIONS_COMMAND, projectLanguages } from '@broto/types/initialContract'
 import { patchId } from './patchId'
 import { readIntegerFile } from './readIntegerFile'
@@ -51,6 +53,7 @@ export interface Check {
   ok: boolean
   patchId?: string | null
   ambiente?: string[]
+  ratchetFile?: string
 }
 
 export const MAX_CALL_A_PERSON_ATTEMPTS_BEFORE = 3
@@ -117,6 +120,24 @@ export const mergeGhByThe = (command: string) => /(^|[\s;&|(])gh\s+pr\s+merge\b/
 
 export const mergeAppByThe = (name: string) => /(^|__|_)merge_pull_request$/.test(name)
 
+export async function readRatchetFile(
+  execute: ProjectContractRun,
+  inRoot: string,
+  contract: Pick<ProjectContract, 'ratchet'> | null,
+): Promise<{ path: string; ratchet: Ratchet }> {
+  const candidates = ratchetCandidates(contract)
+  for (const path of candidates) {
+    const read = await readIntegerFile(execute, inRoot, quotes(path))
+    if (read.codigo !== 0 || !read.saida.trim()) continue
+    try {
+      return { path, ratchet: normalizeRatchet(JSON.parse(read.saida)) as Ratchet }
+    } catch {
+      return { path, ratchet: {} }
+    }
+  }
+  return { path: candidates[0] as string, ratchet: {} }
+}
+
 export const openPrGhByThe = (command: string) => /(^|[\s;&|(])gh\s+pr\s+(create|ready|merge)\b/.test(command)
 
 export const openPrAppByThe = (name: string) => /(^|__|_)(create_pull_request|merge_pull_request)$/.test(name)
@@ -165,12 +186,12 @@ export async function verifyProject(
   } catch {
     return { ...base, errosDoContrato: ['broto.json is not valid JSON'], ok: false }
   }
-  const v = validateContract(raw, { exigeExemplos: requiredExamples(now) })
+  const v = validateContract(raw, { requireExamples: requiredExamples(now) })
   if (!v.ok) return { ...base, errosDoContrato: v.erros, ok: false }
   const contract = v.contrato
 
-  const findings = await ruleFindings(execute, root, contract.regras)
-  const withExamples = contract.regras.filter((r) => r.exemplos)
+  const findings = await ruleFindings(execute, root, contract.rules)
+  const withExamples = contract.rules.filter((r) => r.examples)
   const proofs = withExamples.length
     ? await execute(
         withExamples.map((r) => `echo ${quotes(PROOF_MARK + r.id)}; ${proofCommand(r)}`).join('; '),
@@ -179,46 +200,41 @@ export async function verifyProject(
     : { saida: '' }
   const byProof = splitByMark(proofs.saida, PROOF_MARK)
   const exampleFailures = withExamples.flatMap((r) => proofFailures(r, byProof.get(r.id) ?? ''))
-  const readRatchet = await readIntegerFile(execute, inRoot, quotes(contract.catraca ?? DEFAULT_RATCHET))
-  let saved: Ratchet = {}
-  try {
-    if (readRatchet.codigo === 0 && readRatchet.saida.trim()) saved = JSON.parse(readRatchet.saida) as Ratchet
-  } catch {
-    saved = {}
-  }
-  const comp = compareRatchet(saved, countFindings(contract.regras, findings))
+  const { path: ratchetFile, ratchet: saved } = await readRatchetFile(execute, inRoot, contract)
+  const comp = compareRatchet(saved, countFindings(contract.rules, findings))
 
   const gates: RunGate[] = []
   let path: string[] = []
-  if (withGates && contract.ambiente) {
-    const r = await execute(`cd ${quotes(root)} || exit 1\n${environmentScript(contract.ambiente)}`, 900)
+  if (withGates && contract.environment) {
+    const r = await execute(`cd ${quotes(root)} || exit 1\n${environmentScript(contract.environment)}`, 900)
     path = environmentPath(r.saida)
     if (r.codigo !== 0 || r.estouro)
       gates.push({
-        nome: 'ambiente',
+        nome: 'environment',
         ok: false,
-        saida: `${r.estouro === 'tempo' ? 'passou do limite de 900 s\n' : ''}${r.saida.slice(-3000)}`,
+        saida: `${r.estouro === 'tempo' ? 'went over the limit of 900 s\n' : ''}${r.saida.slice(-3000)}`,
       })
   }
   if (withGates && !gates.length)
-    for (const p of contract.portoes) {
-      const r = await execute(`${inRoot}${environmentWithPath(p.comando, path)}`, p.segundos ?? 600)
+    for (const p of contract.gates) {
+      const r = await execute(`${inRoot}${environmentWithPath(p.command, path)}`, p.seconds ?? 600)
       gates.push({
-        nome: p.nome,
+        nome: p.name,
         ok: r.codigo === 0 && !r.estouro,
         saida:
-          (r.estouro === 'tempo' ? `passou do limite de ${p.segundos ?? 600} s\n` : '') +
+          (r.estouro === 'tempo' ? `went over the limit of ${p.seconds ?? 600} s\n` : '') +
           r.saida.slice(-3000),
       })
     }
   return {
     ...base,
     contrato: contract,
+    ratchetFile,
     piorou: comp.piorou,
     melhorou: comp.melhorou,
-    relatorioRegras: ruleReport(contract.regras, comp, findings),
+    relatorioRegras: ruleReport(contract.rules, comp, findings),
     falhasDosExemplos: exampleFailures,
-    semExemplos: contract.regras.filter((r) => !r.exemplos).map((r) => r.id),
+    semExemplos: contract.rules.filter((r) => !r.examples).map((r) => r.id),
     portoes: gates,
     ok: !comp.piorou.length && !exampleFailures.length && gates.every((p) => p.ok),
     ...(path.length ? { ambiente: path } : {}),
@@ -229,7 +245,7 @@ const environmentText = (path: string[]) =>
   `This project asks for the broto.json environment, which broto prepared. In your commands here, start with: ${environmentWithPath('', path).replace(/ && $/, '')}`
 
 const withoutTextExamples = (ids: string[]) =>
-  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "exemplos" with "casa" (what it catches) and "naoCasa" (what it lets through): that is how the rule proves it works. Until ${EXAMPLE_DEADLINE.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
+  `Rule(s) without examples: ${ids.join(', ')}. Add to each one "examples" with "matches" (what it catches) and "nonMatches" (what it lets through): that is how the rule proves it works. Until ${EXAMPLE_DEADLINE.split('-').reverse().join('/')} it is a warning; after that, a rule without examples makes the contract fail.`
 
 export function checkText(v: Check, attempt: number): string {
   if (v.errosDoContrato.length)
@@ -239,14 +255,14 @@ export function checkText(v: Check, attempt: number): string {
   const parts: string[] = []
   if (v.ok) {
     parts.push(
-      `Contract up to date in ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.regras.length} rules` +
+      `Contract up to date in ${v.raiz} (${v.ramo}, ${v.sha.slice(0, 7)}): ${v.contrato.rules.length} rules` +
         (v.portoes.length ? ` and ${v.portoes.length} gates passed.` : '. The gates did not run this time.'),
     )
     if (v.semExemplos.length) parts.push(withoutTextExamples(v.semExemplos))
     if (v.ambiente?.length) parts.push(environmentText(v.ambiente))
     if (v.melhorou.length)
       parts.push(
-        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.contrato.catraca ?? DEFAULT_RATCHET}).`,
+        `You cleaned old cases in ${v.melhorou.length} file(s): lower the ratchet in the same PR (bun run verificar --descer, or update ${v.ratchetFile ?? v.contrato.ratchet ?? DEFAULT_RATCHET}).`,
       )
     return parts.join('\n')
   }

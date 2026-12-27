@@ -44,6 +44,15 @@ describe('explorador', () => {
     for (const t of ['Abrir detalhe', 'Ver mais', 'Filtros']) expect(DO_NOT_CLICK.test(t)).toBe(false)
   })
 
+  test('the explorer script sent to the machine stays small, with no code of the repository bundled in', async () => {
+    const r = await Bun.build({
+      entrypoints: [join(import.meta.dir, 'explorer.ts')],
+      target: 'node',
+      format: 'esm',
+    })
+    expect((await r.outputs[0]?.text())?.length).toBeLessThan(40_000)
+  })
+
   test('broto.json commands only run after showing up, identical, in the request', async () => {
     const dir = join(folder, 'app2')
     mkdirSync(dir, { recursive: true })
@@ -58,7 +67,7 @@ describe('explorador', () => {
         portoes: [],
         regras: [],
         mapa: 'mapa.json',
-        provas: { endereco: 'web/index.html#{rota}', iniciar: 'touch rodou' },
+        proofs: { address: 'web/index.html#{route}', start: 'touch rodou' },
       }),
     )
     sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)
@@ -115,7 +124,7 @@ describe('explorador', () => {
           portoes: [],
           regras: [],
           mapa: 'mapa.json',
-          provas: { endereco: 'web/index.html#{rota}' },
+          proofs: { address: 'web/index.html#{route}' },
         }),
       )
       sh('git init -q -b main && git add -A && git -c user.email=a@b.c -c user.name=a commit -qm x', dir)

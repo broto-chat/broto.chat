@@ -3,7 +3,6 @@ import {
   type ContractRule,
   contractWithRule,
   countFindings,
-  DEFAULT_RATCHET,
   type LineExamples,
   type ProjectContract,
   proofCommand,
@@ -13,10 +12,17 @@ import {
   type RuleExamples,
   validateContract,
 } from '@broto/types/contract'
+import { normalizeRuleId } from '@broto/types/contractLegacy'
 import { initialRules } from '@broto/types/initialContract'
 import { PACK_IDS, type PackId, packsFor, type RulePack, type Stack, usesReact } from '@broto/types/rulePacks'
 import { recordProposed, whoOf } from '../contractNudge'
-import { provenRules, remoteRepository, rootLanguages, ruleFindings } from '../projectContract'
+import {
+  provenRules,
+  readRatchetFile,
+  remoteRepository,
+  rootLanguages,
+  ruleFindings,
+} from '../projectContract'
 import { type GateProposal, proposeGates, readProjectFiles, textGates } from '../projectGates'
 import { readIntegerFile } from '../readIntegerFile'
 import { type Context, obj, runInAgent, str, type Tool, text } from './common'
@@ -25,12 +31,12 @@ const textList = (v: unknown) => (Array.isArray(v) ? v.map(String) : [])
 
 const requestExamples = (v: unknown): RuleExamples => {
   const b = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
-  return { casa: textList(b.casa), naoCasa: textList(b.naoCasa) }
+  return { matches: textList(b.casa), nonMatches: textList(b.naoCasa) }
 }
 
 const lineExamples = (v: unknown): LineExamples => {
   const e = requestExamples(v)
-  return { casa: e.casa.map(Number), naoCasa: e.naoCasa.map(Number) }
+  return { matches: e.matches.map(Number), nonMatches: e.nonMatches.map(Number) }
 }
 
 function initialText(initial: ContractRule[], count: Ratchet, withoutProof: string[]) {
@@ -67,16 +73,6 @@ async function readContract(ctx: Context, folder: string) {
   const v = validateContract(raw)
   if (!v.ok) throw new Error(`broto.json is already invalid: ${v.erros.join('; ')}`)
   return { raiz: root, naRaiz: inRoot, atual: v.contrato }
-}
-
-async function readRatchet(ctx: Context, inRoot: string, path: string): Promise<Ratchet> {
-  const read = await readIntegerFile((c) => runInAgent(ctx, c), inRoot, quotes(path))
-  try {
-    if (read.codigo === 0 && read.saida.trim()) return JSON.parse(read.saida) as Ratchet
-  } catch {
-    return {}
-  }
-  return {}
 }
 
 async function record(ctx: Context, inRoot: string, files: [string, unknown][]) {
@@ -184,18 +180,18 @@ const addRule: Tool = {
   async executa(ctx, a) {
     const folder = text(a.pasta) || '.'
     const common = {
-      id: text(a.id).trim(),
-      arquivos: Array.isArray(a.arquivos) ? a.arquivos.map(String) : [],
-      mensagem: text(a.mensagem).trim(),
+      id: normalizeRuleId(text(a.id).trim()) as string,
+      files: Array.isArray(a.arquivos) ? a.arquivos.map(String) : [],
+      message: text(a.mensagem).trim(),
     }
     const rule: ContractRule =
       a.tipo === 'linhas'
-        ? { ...common, tipo: 'linhas', limite: Number(a.limite), exemplos: lineExamples(a.exemplos) }
+        ? { ...common, type: 'lines', limit: Number(a.limite), examples: lineExamples(a.exemplos) }
         : {
             ...common,
-            padrao: text(a.padrao),
-            ...(a.tipo === 'arquivo' ? { tipo: 'arquivo' as const } : {}),
-            exemplos: requestExamples(a.exemplos),
+            pattern: text(a.padrao),
+            ...(a.tipo === 'arquivo' ? { type: 'file' as const } : {}),
+            examples: requestExamples(a.exemplos),
           }
     const { raiz, naRaiz, atual } = await readContract(ctx, folder)
     const preview = validateContract(contractWithRule(atual, rule))
@@ -205,9 +201,9 @@ const addRule: Tool = {
     if (failures.length) throw new Error(`the rule does not prove what it says: ${failures.join('; ')}`)
     const spawns = atual ? null : await spawn(ctx, raiz)
     const base: ProjectContract = atual ?? {
-      versao: 1,
-      portoes: spawns?.portoes.passing ?? [],
-      regras: spawns?.regras ?? [],
+      version: 1,
+      gates: spawns?.portoes.passing ?? [],
+      rules: spawns?.regras ?? [],
     }
     const v = validateContract(contractWithRule(base, rule))
     if (!v.ok) throw new Error(v.erros.join('; '))
@@ -217,11 +213,9 @@ const addRule: Tool = {
     const findings = await ruleFindings(runIn(ctx), raiz, [rule, ...initial, ...offered])
     const count = countFindings([rule, ...initial, ...offered], findings)
     const byFile = count[rule.id] ?? {}
-    const ratchetPath = contract.catraca ?? DEFAULT_RATCHET
-    const ratchet = adoptInRatchet(
-      await readRatchet(ctx, naRaiz, ratchetPath),
-      onlyAccount([rule, ...initial], findings),
-    )
+    const saved = await readRatchetFile(runIn(ctx), naRaiz, contract)
+    const ratchetPath = saved.path
+    const ratchet = adoptInRatchet(saved.ratchet, onlyAccount([rule, ...initial], findings))
     await record(ctx, naRaiz, [
       ['broto.json', contract],
       [ratchetPath, ratchet],
@@ -232,8 +226,8 @@ const addRule: Tool = {
       `Rule ${rule.id} in the contract${atual ? '' : ' (the project got a broto.json)'}. ` +
       (!total
         ? 'No cases today: from now on, any new case blocks the PR.'
-        : rule.tipo === 'linhas'
-          ? `There were already ${total} file(s) above ${rule.limite} lines, with ${lines} lines in the ratchet: they cannot grow, and whoever shrinks them lowers the ratchet.`
+        : rule.type === 'lines'
+          ? `There were already ${total} file(s) above ${rule.limit} lines, with ${lines} lines in the ratchet: they cannot grow, and whoever shrinks them lowers the ratchet.`
           : `There were already ${total} case(s) in ${Object.keys(byFile).length} file(s); they went into the ratchet and can only go down. Fix the ones you can and lower the ratchet.`) +
       initialText(initial, count, spawns?.semProva ?? []) +
       (spawns ? gateText(spawns.portoes) + offeredText(spawns.oferecidos, count) : '') +
@@ -271,11 +265,11 @@ const proposeContract: Tool = {
     const requests = requestPackages(a.packs)
     const execute = runIn(ctx)
     if (atual) {
-      const p = await proposeGates(execute, raiz, atual.portoes)
+      const p = await proposeGates(execute, raiz, atual.gates)
       const { ligados, oferecidos } = choosePackages(
         packsFor(await stackTrace(ctx, raiz)),
         requests ?? [],
-        atual.regras.map((r) => r.id),
+        atual.rules.map((r) => r.id),
       )
       const fresh = await provenRules(
         execute,
@@ -283,26 +277,24 @@ const proposeContract: Tool = {
       )
       const findings = await ruleFindings(execute, raiz, [...fresh.regras, ...oferecidos.map((x) => x.rule)])
       const count = countFindings([...fresh.regras, ...oferecidos.map((x) => x.rule)], findings)
-      const ratchetPath = atual.catraca ?? DEFAULT_RATCHET
+      const saved = await readRatchetFile(execute, naRaiz, atual)
+      const ratchetPath = saved.path
       if (p.passing.length || fresh.regras.length)
         await record(ctx, naRaiz, [
           [
             'broto.json',
             {
               ...atual,
-              portoes: [...atual.portoes, ...p.passing],
-              regras: [...atual.regras, ...fresh.regras],
+              gates: [...atual.gates, ...p.passing],
+              rules: [...atual.rules, ...fresh.regras],
             },
           ],
           ...(fresh.regras.length
             ? [
-                [
-                  ratchetPath,
-                  adoptInRatchet(
-                    await readRatchet(ctx, naRaiz, ratchetPath),
-                    onlyAccount(fresh.regras, findings),
-                  ),
-                ] as [string, unknown],
+                [ratchetPath, adoptInRatchet(saved.ratchet, onlyAccount(fresh.regras, findings))] as [
+                  string,
+                  unknown,
+                ],
               ]
             : []),
         ])
@@ -323,16 +315,14 @@ const proposeContract: Tool = {
     const n = await spawn(ctx, raiz, requests)
     if (!n.regras.length && !n.portoes.passing.length)
       return `Nothing to propose: no rule fits the languages here and ${textGates(n.portoes)}`
-    const contract: ProjectContract = { versao: 1, portoes: n.portoes.passing, regras: n.regras }
+    const contract: ProjectContract = { version: 1, gates: n.portoes.passing, rules: n.regras }
     const all = [...n.regras, ...n.oferecidos.map((x) => x.rule)]
     const findings = await ruleFindings(execute, raiz, all)
     const count = countFindings(all, findings)
+    const savedRatchet = await readRatchetFile(execute, naRaiz, null)
     await record(ctx, naRaiz, [
       ['broto.json', contract],
-      [
-        DEFAULT_RATCHET,
-        adoptInRatchet(await readRatchet(ctx, naRaiz, DEFAULT_RATCHET), onlyAccount(n.regras, findings)),
-      ],
+      [savedRatchet.path, adoptInRatchet(savedRatchet.ratchet, onlyAccount(n.regras, findings))],
     ])
     const remote = await runInAgent(ctx, `${naRaiz}git remote get-url origin`)
     const repository = remote.codigo === 0 ? remoteRepository(remote.saida) : null

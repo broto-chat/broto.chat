@@ -6,15 +6,15 @@ const DAY = 86_400_000
 const now = 100 * DAY
 const contract = (level: 0 | 1 | 2 | 3, rules = 3): ProjectContract =>
   ({
-    versao: 1,
-    portoes: [{ nome: 'testes', comando: 'bun test' }],
-    regras: Array.from({ length: rules }, (_, i) => ({
+    version: 1,
+    gates: [{ name: 'testes', command: 'bun test' }],
+    rules: Array.from({ length: rules }, (_, i) => ({
       id: `r${i}`,
-      padrao: 'x',
-      arquivos: ['**/*.ts'],
-      mensagem: 'm',
+      pattern: 'x',
+      files: ['**/*.ts'],
+      message: 'm',
     })),
-    confianca: { nivel: level },
+    confidence: { level },
   }) as ProjectContract
 const commits = (n: number, behindDays: number, title = 'feat: algo') =>
   Array.from({ length: n }, () => ({ em: now - behindDays * DAY, titulo: title }))
@@ -64,7 +64,7 @@ describe('project loop', () => {
   test('the next step follows the order: contract, gates, rules, verification', () => {
     const base = { repositorio: 'a/b', principal: 'main', commits: [], verificacoes: [], agora: now }
     expect(buildLoop({ ...base, contrato: null }).proximoPasso).toContain('broto.json')
-    expect(buildLoop({ ...base, contrato: { versao: 1, portoes: [], regras: [] } }).proximoPasso).toContain(
+    expect(buildLoop({ ...base, contrato: { version: 1, gates: [], rules: [] } }).proximoPasso).toContain(
       'gates',
     )
     expect(buildLoop({ ...base, contrato: contract(0, 0) }).proximoPasso).toContain('Turn into project rule')

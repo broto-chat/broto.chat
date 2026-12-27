@@ -33,18 +33,18 @@ export function operationRoutes(p: RequestRecord): ResponseRecord | undefined {
               repositorio: repo,
               principal: 'main',
               contrato: {
-                versao: 1,
-                portoes: [
-                  { nome: 'testes', comando: 'bun test' },
-                  { nome: 'tipos', comando: 'bun run typecheck' },
+                version: 1,
+                gates: [
+                  { name: 'testes', command: 'bun test' },
+                  { name: 'tipos', command: 'bun run typecheck' },
                 ],
-                regras: Array.from({ length: site ? 23 : 4 }, (_, i) => ({
+                rules: Array.from({ length: site ? 23 : 4 }, (_, i) => ({
                   id: `regra-${i}`,
-                  padrao: 'x',
-                  arquivos: ['src'],
-                  mensagem: 'how to fix',
+                  pattern: 'x',
+                  files: ['src'],
+                  message: 'how to fix',
                 })),
-                confianca: { nivel: site ? 2 : 1 },
+                confidence: { level: site ? 2 : 1 },
               },
               commits,
               verificacoes: fromRepo.slice(0, 20).map((v) => v.dados.ok),

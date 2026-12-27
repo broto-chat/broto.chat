@@ -7,7 +7,7 @@ import { readContract } from './verify'
 const ROOT = join(import.meta.dir, '..')
 const read = (c: string) => readFileSync(join(ROOT, c), 'utf8')
 const contract = readContract(ROOT)
-const v = validateMap(JSON.parse(read(contract.mapa ?? '')))
+const v = validateMap(JSON.parse(read(contract.map ?? '')))
 const map = v.ok ? v.mapa : { versao: 1, funcoes: [] }
 const routes = map.funcoes.map((f) => f.rota)
 
@@ -19,7 +19,7 @@ const matches = (defaultValue: string, path: string) => {
 
 test('the function map is valid and the proofs only ask for functions in it', () => {
   expect(v.ok ? [] : v.erros).toEqual([])
-  for (const id of contract.provas?.funcoes ?? []) expect(map.funcoes.map((f) => f.id)).toContain(id)
+  for (const id of contract.proofs?.functions ?? []) expect(map.funcoes.map((f) => f.id)).toContain(id)
 })
 
 test('every route in the map opens a function screen', () => {

@@ -1,42 +1,42 @@
 {
-  "versao": 1,
-  "portoes": [
+  "version": 1,
+  "gates": [
     {
-      "nome": "lint",
-      "comando": "bun run lint",
-      "segundos": 300
+      "name": "lint",
+      "command": "bun run lint",
+      "seconds": 300
     },
     {
-      "nome": "typecheck",
-      "comando": "bun run typecheck",
-      "segundos": 600
+      "name": "typecheck",
+      "command": "bun run typecheck",
+      "seconds": 600
     },
     {
-      "nome": "testes",
-      "comando": "bun test",
-      "segundos": 900
+      "name": "tests",
+      "command": "bun test",
+      "seconds": 900
     },
     {
-      "nome": "fronteiras",
-      "comando": "bun scripts/boundaries.ts",
-      "segundos": 120
+      "name": "boundaries",
+      "command": "bun scripts/boundaries.ts",
+      "seconds": 120
     },
     {
-      "nome": "segredos",
-      "comando": "bun scripts/scan-secrets.ts",
-      "segundos": 120
+      "name": "secrets",
+      "command": "bun scripts/scan-secrets.ts",
+      "seconds": 120
     },
     {
-      "nome": "bundle",
-      "comando": "bun run prova --bundle",
-      "segundos": 180
+      "name": "bundle",
+      "command": "bun run prova --bundle",
+      "seconds": 180
     }
   ],
-  "regras": [
+  "rules": [
     {
-      "id": "mascara-segredo-so-por-funcao",
-      "padrao": "join\\('••••'\\)",
-      "arquivos": [
+      "id": "secret-mask-only-by-function",
+      "pattern": "join\\('••••'\\)",
+      "files": [
         "apps/*.ts",
         "apps/*.tsx",
         "packages/*.ts",
@@ -44,16 +44,16 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Valor do cofre escondido à mão deixa passar o segredo em base64, hex, percent-encoding ou quando um valor começa outro. Use valueMask de @broto/types, que troca o valor e as formas codificadas.",
-      "exemplos": {
-        "casa": ["texto.split(valor).join('••••')"],
-        "naoCasa": ["valueMask(texto, valores)", "partes.join(', ')"]
+      "message": "A vault value hidden by hand lets the secret through in base64, hex, percent-encoding or when one value starts another. Use valueMask from @broto/types, which swaps the value and its encoded forms.",
+      "examples": {
+        "matches": ["texto.split(valor).join('••••')"],
+        "nonMatches": ["valueMask(texto, valores)", "partes.join(', ')"]
       }
     },
     {
-      "id": "env-so-no-config",
-      "padrao": "process\\.env",
-      "arquivos": [
+      "id": "env-only-in-config",
+      "pattern": "process\\.env",
+      "files": [
         "apps/*.ts",
         "apps/*.tsx",
         "packages/*.ts",
@@ -61,46 +61,46 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Environment variables only in packages/config. Add the key to its schema and import the value from @broto/config.",
-      "exemplos": {
-        "casa": ["const porta = process.env.PORTA"],
-        "naoCasa": ["const porta = config.porta", "const processoEnv = 1"]
+      "message": "Environment variables only in packages/config. Add the key to its schema and import the value from @broto/config.",
+      "examples": {
+        "matches": ["const porta = process.env.PORTA"],
+        "nonMatches": ["const porta = config.porta", "const processoEnv = 1"]
       }
     },
     {
-      "id": "depuracao-sem-porta",
-      "padrao": "--remote-debugging-(port|address)=",
-      "arquivos": ["apps/*.ts", "packages/*.ts", "scripts/*.ts", ":!*.test.ts"],
-      "mensagem": "Chrome debugging never opens a network port: another user of the computer connects without a password and reads the page. Use --remote-debugging-pipe and talk over file descriptors 3 and 4.",
-      "exemplos": {
-        "casa": ["'--remote-debugging-port=0',", "--remote-debugging-address=0.0.0.0"],
-        "naoCasa": ["'--remote-debugging-pipe',", "a.startsWith('--remote-debugging-port')"]
+      "id": "debugging-without-port",
+      "pattern": "--remote-debugging-(port|address)=",
+      "files": ["apps/*.ts", "packages/*.ts", "scripts/*.ts", ":!*.test.ts"],
+      "message": "Chrome debugging never opens a network port: another user of the computer connects without a password and reads the page. Use --remote-debugging-pipe and talk over file descriptors 3 and 4.",
+      "examples": {
+        "matches": ["'--remote-debugging-port=0',", "--remote-debugging-address=0.0.0.0"],
+        "nonMatches": ["'--remote-debugging-pipe',", "a.startsWith('--remote-debugging-port')"]
       }
     },
     {
-      "id": "hora-no-fuso",
-      "padrao": "toLocale(Time|Date)?String\\(",
-      "arquivos": ["packages/engine/*.ts", "apps/server/*.ts", ":!*.test.ts"],
-      "mensagem": "Times shown to people or agents use the workspace time zone: use timezoneHour, dateTimeInTimezone, dateInTimezone or timezoneWhen from @broto/types. The server runs in UTC, and the agent kept repeating the wrong time.",
-      "exemplos": {
-        "casa": ["d.toLocaleTimeString('pt-BR')", "d.toLocaleDateString()", "d.toLocaleString()"],
-        "naoCasa": ["timezoneHour(d, fuso)", "d.toISOString()"]
+      "id": "time-in-timezone",
+      "pattern": "toLocale(Time|Date)?String\\(",
+      "files": ["packages/engine/*.ts", "apps/server/*.ts", ":!*.test.ts"],
+      "message": "Times shown to people or agents use the workspace time zone: use timezoneHour, dateTimeInTimezone, dateInTimezone or timezoneWhen from @broto/types. The server runs in UTC, and the agent kept repeating the wrong time.",
+      "examples": {
+        "matches": ["d.toLocaleTimeString('pt-BR')", "d.toLocaleDateString()", "d.toLocaleString()"],
+        "nonMatches": ["timezoneHour(d, fuso)", "d.toISOString()"]
       }
     },
     {
-      "id": "caminho-de-url-decodificado",
-      "padrao": "import\\.meta\\.url\\)\\.pathname",
-      "arquivos": ["*.ts", "*.tsx"],
-      "mensagem": "URL.pathname leaves the space as %20 and the file vanishes in a folder like Application Support. Use fileURLToPath(new URL(..., import.meta.url)) or import.meta.dir.",
-      "exemplos": {
-        "casa": ["const pasta = new URL('.', import.meta.url).pathname"],
-        "naoCasa": ["const pasta = fileURLToPath(new URL('.', import.meta.url))"]
+      "id": "decoded-url-path",
+      "pattern": "import\\.meta\\.url\\)\\.pathname",
+      "files": ["*.ts", "*.tsx"],
+      "message": "URL.pathname leaves the space as %20 and the file vanishes in a folder like Application Support. Use fileURLToPath(new URL(..., import.meta.url)) or import.meta.dir.",
+      "examples": {
+        "matches": ["const pasta = new URL('.', import.meta.url).pathname"],
+        "nonMatches": ["const pasta = fileURLToPath(new URL('.', import.meta.url))"]
       }
     },
     {
-      "id": "cor-so-por-token",
-      "padrao": "#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?([^0-9a-fA-F]|$)|rgba?\\(",
-      "arquivos": [
+      "id": "color-only-by-token",
+      "pattern": "#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?([^0-9a-fA-F]|$)|rgba?\\(",
+      "files": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
         "apps/web/src/*.css",
@@ -109,30 +109,30 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "Color only through tokens: use var(--...) from packages/tokens. Missing a color? It goes into the tokens, never loose on the screen.",
-      "exemplos": {
-        "casa": [
+      "message": "Color only through tokens: use var(--...) from packages/tokens. Missing a color? It goes into the tokens, never loose on the screen.",
+      "examples": {
+        "matches": [
           "color: #1f2937;",
           "fill: '#FFAA00'",
           "background: #11223344;",
           "background: rgba(0, 0, 0, 0.4);"
         ],
-        "naoCasa": ["color: var(--texto);", "commit #1234567 da main"]
+        "nonMatches": ["color: var(--texto);", "commit #1234567 da main"]
       }
     },
     {
-      "id": "movimento-so-por-token",
-      "padrao": "(^|[[:space:](,:])[0-9]*\\.?[0-9]+m?s([[:space:],;)]|$)|cubic-bezier\\(",
-      "arquivos": ["apps/web/src/*.css"],
-      "mensagem": "Motion only through tokens: use var(--duracao-...) and var(--curva-...) from packages/tokens. Missing a duration or curve? It goes into the tokens, and reduced motion comes along with it.",
-      "exemplos": {
-        "casa": [
+      "id": "motion-only-by-token",
+      "pattern": "(^|[[:space:](,:])[0-9]*\\.?[0-9]+m?s([[:space:],;)]|$)|cubic-bezier\\(",
+      "files": ["apps/web/src/*.css"],
+      "message": "Motion only through tokens: use var(--duracao-...) and var(--curva-...) from packages/tokens. Missing a duration or curve? It goes into the tokens, and reduced motion comes along with it.",
+      "examples": {
+        "matches": [
           "transition: opacity 0.12s ease-out;",
           "  border-color 0.12s,",
           "animation: gira 900ms linear infinite;",
           "transition: transform var(--duracao-sai) cubic-bezier(0.2, 0.8, 0.2, 1);"
         ],
-        "naoCasa": [
+        "nonMatches": [
           "transition: opacity var(--duracao-rapido) var(--curva-sai);",
           "animation: gira var(--duracao-giro) linear infinite;",
           "width: 12px;"
@@ -140,19 +140,19 @@
       }
     },
     {
-      "id": "controle-nativo",
-      "padrao": "<select|type=\"(checkbox|radio|date|time|range|color)\"",
-      "arquivos": ["apps/web/src/*.tsx"],
-      "mensagem": "Browser control with the default look. Use the components in apps/web/src/primitives (Choice, DateChoice, HourChoice, NumberChoice). Missing a piece? It goes into primitives/, never local to the screen.",
-      "exemplos": {
-        "casa": ["<select value={valor}>", "<input type=\"checkbox\" />", "<input type=\"date\" />"],
-        "naoCasa": ["<Choice valor={valor} />", "<input type=\"text\" />"]
+      "id": "native-control",
+      "pattern": "<select|type=\"(checkbox|radio|date|time|range|color)\"",
+      "files": ["apps/web/src/*.tsx"],
+      "message": "Browser control with the default look. Use the components in apps/web/src/primitives (Choice, DateChoice, HourChoice, NumberChoice). Missing a piece? It goes into primitives/, never local to the screen.",
+      "examples": {
+        "matches": ["<select value={valor}>", "<input type=\"checkbox\" />", "<input type=\"date\" />"],
+        "nonMatches": ["<Choice valor={valor} />", "<input type=\"text\" />"]
       }
     },
     {
-      "id": "sem-travessao",
-      "padrao": "—",
-      "arquivos": [
+      "id": "no-em-dash",
+      "pattern": "—",
+      "files": [
         "apps/web/src/*.tsx",
         "apps/web/src/*.ts",
         "apps/server/src/*.ts",
@@ -162,46 +162,46 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "No em dash in product text (docs/marca-e-escrita.md). Use a period, comma or colon instead.",
-      "exemplos": {
-        "casa": ["texto: 'Pronto — salvo'"],
-        "naoCasa": ["texto: 'Pronto, salvo'", "const resto = total - usado"]
+      "message": "No em dash in product text (docs/marca-e-escrita.md). Use a period, comma or colon instead.",
+      "examples": {
+        "matches": ["texto: 'Pronto — salvo'"],
+        "nonMatches": ["texto: 'Pronto, salvo'", "const resto = total - usado"]
       }
     },
     {
-      "id": "nome-antigo-do-repositorio",
-      "padrao": "broto-chat/broto-chat([^-A-Za-z0-9_]|$)",
-      "arquivos": ["*", ":(exclude)docs/adr/*", ":(exclude)broto.json"],
-      "mensagem": "The repository is broto-chat/broto.chat. The old name only half redirects: the API answers 301 and the image registry does not redirect.",
-      "exemplos": {
-        "casa": ["REPO=broto-chat/broto-chat", "ghcr.io/broto-chat/broto-chat:latest"],
-        "naoCasa": ["broto-chat/broto.chat", "broto-chat/broto-chat-mascot"]
+      "id": "old-repository-name",
+      "pattern": "broto-chat/broto-chat([^-A-Za-z0-9_]|$)",
+      "files": ["*", ":(exclude)docs/adr/*", ":(exclude)broto.json"],
+      "message": "The repository is broto-chat/broto.chat. The old name only half redirects: the API answers 301 and the image registry does not redirect.",
+      "examples": {
+        "matches": ["REPO=broto-chat/broto-chat", "ghcr.io/broto-chat/broto-chat:latest"],
+        "nonMatches": ["broto-chat/broto.chat", "broto-chat/broto-chat-mascot"]
       }
     },
     {
-      "id": "teste-do-banco-com-prazo",
-      "padrao": "^import \\{ ((afterAll|afterEach|beforeAll|beforeEach|describe|expect|it|test)(, )?)+ \\} from 'bun:test'",
-      "arquivos": ["packages/db/*.test.ts"],
-      "mensagem": "Database tests climb the migration list and pass the 5 s default on a loaded runner. Import setDefaultTimeout from bun:test and call setDefaultTimeout(30_000) after the imports.",
-      "exemplos": {
-        "casa": ["import { expect, test } from 'bun:test'"],
-        "naoCasa": ["import { expect, setDefaultTimeout, test } from 'bun:test'"]
+      "id": "database-test-with-timeout",
+      "pattern": "^import \\{ ((afterAll|afterEach|beforeAll|beforeEach|describe|expect|it|test)(, )?)+ \\} from 'bun:test'",
+      "files": ["packages/db/*.test.ts"],
+      "message": "Database tests climb the migration list and pass the 5 s default on a loaded runner. Import setDefaultTimeout from bun:test and call setDefaultTimeout(30_000) after the imports.",
+      "examples": {
+        "matches": ["import { expect, test } from 'bun:test'"],
+        "nonMatches": ["import { expect, setDefaultTimeout, test } from 'bun:test'"]
       }
     },
     {
-      "id": "timer-zero",
-      "padrao": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
-      "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
-      "mensagem": "setTimeout with 0 hides an ordering problem and spreads. Fix the cause: the right state in render, an event or the component queue.",
-      "exemplos": {
-        "casa": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
-        "naoCasa": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
+      "id": "zero-timer",
+      "pattern": "setTimeout\\([^;]*,[[:space:]]*0[[:space:]]*\\)",
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
+      "message": "setTimeout with 0 hides an ordering problem and spreads. Fix the cause: the right state in render, an event or the component queue.",
+      "examples": {
+        "matches": ["setTimeout(() => foca(), 0)", "setTimeout(fn,0)"],
+        "nonMatches": ["setTimeout(() => fecha(), 300)", "setTimeout(fn, 10)"]
       }
     },
     {
-      "id": "console-solto",
-      "padrao": "console\\.log\\(",
-      "arquivos": [
+      "id": "loose-console",
+      "pattern": "console\\.log\\(",
+      "files": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
         "packages/*/src/*.ts",
@@ -210,67 +210,67 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "console.log in product code. Use the server log, with a level, or remove it.",
-      "exemplos": {
-        "casa": ["console.log('chegou', x)"],
-        "naoCasa": ["console.error('falhou')", "log.info('chegou')"]
+      "message": "console.log in product code. Use the server log, with a level, or remove it.",
+      "examples": {
+        "matches": ["console.log('chegou', x)"],
+        "nonMatches": ["console.error('falhou')", "log.info('chegou')"]
       }
     },
     {
-      "id": "checagem-desligada",
-      "padrao": "@ts-ignore|@ts-expect-error|biome-ignore",
-      "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Turning off typecheck or lint hides the error for the next agent to copy. Fix the type or the code.",
-      "exemplos": {
-        "casa": ["// @ts-ignore", "// @ts-expect-error", "// biome-ignore lint/style: motivo"],
-        "naoCasa": ["const x: number = 1"]
+      "id": "check-disabled",
+      "pattern": "@ts-ignore|@ts-expect-error|biome-ignore",
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "Turning off typecheck or lint hides the error for the next agent to copy. Fix the type or the code.",
+      "examples": {
+        "matches": ["// @ts-ignore", "// @ts-expect-error", "// biome-ignore lint/style: motivo"],
+        "nonMatches": ["const x: number = 1"]
       }
     },
     {
-      "id": "sem-any",
-      "padrao": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
-      "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "No any: describe the type, or use unknown and check before using.",
-      "exemplos": {
-        "casa": ["const x = y as any", "function f(a: any) {}"],
-        "naoCasa": ["const x = y as unknown", "let x: anything"]
+      "id": "no-any",
+      "pattern": "as any([^A-Za-z0-9_]|$)|: any([^A-Za-z0-9_]|$)",
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "No any: describe the type, or use unknown and check before using.",
+      "examples": {
+        "matches": ["const x = y as any", "function f(a: any) {}"],
+        "nonMatches": ["const x = y as unknown", "let x: anything"]
       }
     },
     {
-      "id": "markdown-fora-de-docs",
-      "tipo": "arquivo",
-      "padrao": "\\.md$",
-      "arquivos": ["*", ":(exclude)docs/*", ":(exclude,glob)*.md", ":(exclude)*.LICENSE.md"],
-      "mensagem": "Markdown outside docs/ becomes a note nobody maintains. What is a rule becomes a check in broto.json; what is a decision becomes an ADR in docs/adr.",
-      "exemplos": {
-        "casa": ["apps/web/NOTAS.md", "packages/engine/src/PLANO.md"],
-        "naoCasa": ["README.md", "docs/adr/0001-x.md", "apps/web/src/a.ts", "apps/web/dist/x.LICENSE.md"]
+      "id": "markdown-outside-docs",
+      "type": "file",
+      "pattern": "\\.md$",
+      "files": ["*", ":(exclude)docs/*", ":(exclude,glob)*.md", ":(exclude)*.LICENSE.md"],
+      "message": "Markdown outside docs/ becomes a note nobody maintains. What is a rule becomes a check in broto.json; what is a decision becomes an ADR in docs/adr.",
+      "examples": {
+        "matches": ["apps/web/NOTAS.md", "packages/engine/src/PLANO.md"],
+        "nonMatches": ["README.md", "docs/adr/0001-x.md", "apps/web/src/a.ts", "apps/web/dist/x.LICENSE.md"]
       }
     },
     {
-      "id": "adr-citado-no-codigo",
-      "padrao": "ADR ?0?[0-9]{3,4}",
-      "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "Code does not cite an ADR to justify itself. The why stays in the ADR, which points to the code; in the code, a clear name or a rule in broto.json.",
-      "exemplos": {
-        "casa": ["const x = 1 // ver ADR 0087", "// ADR0123"],
-        "naoCasa": ["const adr = lerAdr(87)", "ADR 12"]
+      "id": "adr-cited-in-code",
+      "pattern": "ADR ?0?[0-9]{3,4}",
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "Code does not cite an ADR to justify itself. The why stays in the ADR, which points to the code; in the code, a clear name or a rule in broto.json.",
+      "examples": {
+        "matches": ["const x = 1 // ver ADR 0087", "// ADR0123"],
+        "nonMatches": ["const adr = lerAdr(87)", "ADR 12"]
       }
     },
     {
-      "id": "seletor-instavel",
-      "padrao": "useEstado\\([^;]*[^)] \\?\\? (\\[\\]|\\{\\})\\)",
-      "arquivos": ["apps/web/src/*.ts", "apps/web/src/*.tsx"],
-      "mensagem": "The useEstado selector returns a new list or object on every read, and the screen falls into an infinite loop. Return the state value and put the ?? outside: useEstado((e) => e.x) ?? [].",
-      "exemplos": {
-        "casa": ["const xs = useEstado((e) => e.lista ?? [])", "const o = useEstado((e) => e.mapa ?? {})"],
-        "naoCasa": ["const xs = useEstado((e) => e.lista) ?? []"]
+      "id": "unstable-selector",
+      "pattern": "useEstado\\([^;]*[^)] \\?\\? (\\[\\]|\\{\\})\\)",
+      "files": ["apps/web/src/*.ts", "apps/web/src/*.tsx"],
+      "message": "The useEstado selector returns a new list or object on every read, and the screen falls into an infinite loop. Return the state value and put the ?? outside: useEstado((e) => e.x) ?? [].",
+      "examples": {
+        "matches": ["const xs = useEstado((e) => e.lista ?? [])", "const o = useEstado((e) => e.mapa ?? {})"],
+        "nonMatches": ["const xs = useEstado((e) => e.lista) ?? []"]
       }
     },
     {
-      "id": "sem-useeffect",
-      "padrao": "use(Layout)?Effect\\(",
-      "arquivos": [
+      "id": "no-use-effect",
+      "pattern": "use(Layout)?Effect\\(",
+      "files": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
         "apps/mobile/src/*.ts",
@@ -280,16 +280,16 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "exemplos": {
-        "casa": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
-        "naoCasa": ["useLoad(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
+      "examples": {
+        "matches": ["useEffect(() => {", "React.useLayoutEffect(() => {"],
+        "nonMatches": ["useLoad(() => api.tarefas(ws), [ws])", "import { useEffect } from 'react'"]
       },
-      "mensagem": "Effects only in the named hooks of apps/web/src/hooks. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in hooks/. Missing a hook? It goes into hooks/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/hooks: server data, useLoad; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
+      "message": "Effects only in the named hooks of apps/web/src/hooks. API data: useLoad (with notice, aCada and wait). DOM event: useEvent. Workspace notices: useNotices. Time: useAfter, useUntil, useInterval, useClock. Focus, scroll and measure: useFocus, useScrollUntil, useAttribute, useTextHeight, useFollowEnd, useOnResize, useVisible, useMedia. State that copies a prop: useWhenChange, a computation in render or key. Address, app bridge, mascot, remote screen, balloon, draft: see the files in hooks/. Missing a hook? It goes into hooks/ named for what it does and with a test, never as a generic effect nor loose on the screen. In the mobile app, the hooks live in apps/mobile/src/hooks: server data, useLoad; time, useIntervalo and useDepois; animation, usePulso, useMolaAte and useTransicaoAte; app root, conversation and mascot, see the files there."
     },
     {
       "id": "generic-hook-only-in-hooks",
-      "padrao": "(hooks/internal)",
-      "arquivos": [
+      "pattern": "(hooks/internal)",
+      "files": [
         "apps/web/src/*.ts",
         "apps/web/src/*.tsx",
         "apps/mobile/src/*.ts",
@@ -297,32 +297,32 @@
         ":!apps/web/src/hooks/*",
         ":!apps/mobile/src/hooks/*"
       ],
-      "exemplos": {
-        "casa": [
+      "examples": {
+        "matches": [
           "import { useSync } from '../hooks/internal'",
           "import { useOnMount } from '@/hooks/internal'"
         ],
-        "naoCasa": [
+        "nonMatches": [
           "import { useSync } from './internal'",
           "import { useLoad } from '../hooks/load'",
           "import { useLoad } from '@/hooks/load'"
         ]
       },
-      "mensagem": "useSync, useOnMount, useOnUnmount and the like are useEffect under another name and live only inside apps/web/src/hooks and apps/mobile/src/hooks. Use a hook named for what it does, or create one in hooks/ (with a test) that uses the internal one inside."
+      "message": "useSync, useOnMount, useOnUnmount and the like are useEffect under another name and live only inside apps/web/src/hooks and apps/mobile/src/hooks. Use a hook named for what it does, or create one in hooks/ (with a test) that uses the internal one inside."
     },
     {
-      "id": "rota-fora-da-pasta",
-      "padrao": "(^|[^A-Za-z0-9_])(app|w)\\.(get|post|put|patch|delete|all|on)\\(([^']|'[^'*]*'|$)",
-      "arquivos": ["apps/server/src/*.ts", ":!apps/server/src/routes/*", ":!*.test.ts"],
-      "mensagem": "A new server route goes in its own file at apps/server/src/routes/<area>.ts, which exports <area>Routes(ctx), and then bun run rotas. Do not edit app.ts for this.",
-      "exemplos": {
-        "casa": [
+      "id": "route-outside-folder",
+      "pattern": "(^|[^A-Za-z0-9_])(app|w)\\.(get|post|put|patch|delete|all|on)\\(([^']|'[^'*]*'|$)",
+      "files": ["apps/server/src/*.ts", ":!apps/server/src/routes/*", ":!*.test.ts"],
+      "message": "A new server route goes in its own file at apps/server/src/routes/<area>.ts, which exports <area>Routes(ctx), and then bun run rotas. Do not edit app.ts for this.",
+      "examples": {
+        "matches": [
           "app.get('/x', (c) => c.json({ ok: true }))",
           "  w.post('/:ws/cofre', async (c) => {",
           "app.on(['GET', 'POST'], '/api/saude', responde)",
           "  w.delete(caminho, apaga)"
         ],
-        "naoCasa": [
+        "nonMatches": [
           "app.use('*', cabecalhos)",
           "  w.use('*', async (c, next) => {",
           "app.route('/api/w/:ws', w)",
@@ -334,19 +334,19 @@
       }
     },
     {
-      "id": "todo-sem-dono",
-      "padrao": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
-      "arquivos": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
-      "mensagem": "A TODO in code has no owner and gets stale. Open an issue and remove the comment, or fix it now.",
-      "exemplos": {
-        "casa": ["// TODO: tirar isso", "// FIXME", "// XXX"],
-        "naoCasa": ["const TODOS = []", "const todo = 1"]
+      "id": "todo-without-owner",
+      "pattern": "(TODO|FIXME|XXX)([^A-Za-z]|$)",
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts"],
+      "message": "A TODO in code has no owner and gets stale. Open an issue and remove the comment, or fix it now.",
+      "examples": {
+        "matches": ["// TODO: tirar isso", "// FIXME", "// XXX"],
+        "nonMatches": ["const TODOS = []", "const todo = 1"]
       }
     },
     {
-      "id": "sem-comentario",
-      "padrao": "^[[:space:]]*(//|/\\*)|[[:space:]]//[[:space:]]|\\{/\\*",
-      "arquivos": [
+      "id": "no-comment",
+      "pattern": "^[[:space:]]*(//|/\\*)|[[:space:]]//[[:space:]]|\\{/\\*",
+      "files": [
         "apps/*.ts",
         "apps/*.tsx",
         "apps/*.css",
@@ -357,22 +357,26 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "No comments in code: they age and become an excuse for a patch. What the name does not say goes to a better name; business rules, to docs/; the decision, to an ADR; what must not break, to a test or a rule in broto.json.",
-      "exemplos": {
-        "casa": [
+      "message": "No comments in code: they age and become an excuse for a patch. What the name does not say goes to a better name; business rules, to docs/; the decision, to an ADR; what must not break, to a test or a rule in broto.json.",
+      "examples": {
+        "matches": [
           "// line comment",
           "  /** JSDoc */",
           "/* bloco */",
           "const x = 1 // no fim da linha",
           "{/* em JSX */}"
         ],
-        "naoCasa": ["const url = 'https://broto.chat'", "const metade = total / 2", "const caminho = 'a//b'"]
+        "nonMatches": [
+          "const url = 'https://broto.chat'",
+          "const metade = total / 2",
+          "const caminho = 'a//b'"
+        ]
       }
     },
     {
-      "id": "remendo-de-ordem",
-      "padrao": "requestAnimationFrame\\(|requestIdleCallback\\(",
-      "arquivos": [
+      "id": "order-patch",
+      "pattern": "requestAnimationFrame\\(|requestIdleCallback\\(",
+      "files": [
         "apps/*.ts",
         "apps/*.tsx",
         "packages/*.ts",
@@ -383,19 +387,19 @@
         ":!*.test.ts",
         ":!*.test.tsx"
       ],
-      "mensagem": "requestAnimationFrame and requestIdleCallback outside animation push the code to the next frame and hide an ordering problem, like setTimeout with 0. Fix the cause: the right state in render, an event, useLayoutEffect to measure or a callback ref to focus. Real animation stays in the mascot.",
-      "exemplos": {
-        "casa": ["requestAnimationFrame(() => foca())", "window.requestIdleCallback(carrega)"],
-        "naoCasa": ["cancelAnimationFrame(quadro)", "el.addEventListener('transitionend', fecha)"]
+      "message": "requestAnimationFrame and requestIdleCallback outside animation push the code to the next frame and hide an ordering problem, like setTimeout with 0. Fix the cause: the right state in render, an event, useLayoutEffect to measure or a callback ref to focus. Real animation stays in the mascot.",
+      "examples": {
+        "matches": ["requestAnimationFrame(() => foca())", "window.requestIdleCallback(carrega)"],
+        "nonMatches": ["cancelAnimationFrame(quadro)", "el.addEventListener('transitionend', fecha)"]
       }
     },
     {
-      "id": "alocacao-no-quadro",
-      "padrao": "^[[:space:]]+.*(new [A-Z]|\\.\\.\\.|\\.(map|filter|reduce|flatMap|concat|slice|splice|split|join|keys|values|entries|from|fromEntries|assign)\\(|[^=!<>]=[[:space:]]*[[{]|return[[:space:]]+[[{]|=>[[:space:]]*\\(?[[]|=>[[:space:]]*\\(\\{|\\([[:space:]]*[[{])",
-      "arquivos": ["*.quente.ts", "*.quente.tsx", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "A .quente.ts file runs every frame: no allocating inside functions (new, spread, map, filter, slice, object or list literal). What must exist is born once at the top of the module or comes from the caller, and the frame only writes into it. What does not run every frame moves to a file without the suffix.",
-      "exemplos": {
-        "casa": [
+      "id": "frame-allocation",
+      "pattern": "^[[:space:]]+.*(new [A-Z]|\\.\\.\\.|\\.(map|filter|reduce|flatMap|concat|slice|splice|split|join|keys|values|entries|from|fromEntries|assign)\\(|[^=!<>]=[[:space:]]*[[{]|return[[:space:]]+[[{]|=>[[:space:]]*\\(?[[]|=>[[:space:]]*\\(\\{|\\([[:space:]]*[[{])",
+      "files": ["*.quente.ts", "*.quente.tsx", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "A .quente.ts file runs every frame: no allocating inside functions (new, spread, map, filter, slice, object or list literal). What must exist is born once at the top of the module or comes from the caller, and the frame only writes into it. What does not run every frame moves to a file without the suffix.",
+      "examples": {
+        "matches": [
           "  const v = new Vetor(1, 2)",
           "  const xs = [...ys, y]",
           "  const pares = lista.map((x) => x * 2)",
@@ -406,7 +410,7 @@
           "  const par = () => [a, b]",
           "  const ponto = () => ({ x, y })"
         ],
-        "naoCasa": [
+        "nonMatches": [
           "  q.x = alvo.x * fator",
           "  return motor.amostra(t)",
           "export const TABELA = { a: 1 }",
@@ -420,44 +424,37 @@
       }
     },
     {
-      "id": "arquivo-grande",
-      "tipo": "linhas",
-      "limite": 800,
-      "arquivos": [
-        "apps/*.ts",
-        "apps/*.tsx",
-        "packages/*.ts",
-        "packages/*.tsx",
-        ":!*.test.ts",
-        ":!*.test.tsx"
-      ],
-      "mensagem": "A file over 800 lines becomes a collision between agents and wasted context. Do not let it grow: new work goes to its own file, in its own domain. An old big file only shrinks; a new file is born under the limit.",
-      "exemplos": {
-        "casa": [801, 1500],
-        "naoCasa": [800, 12]
+      "id": "large-file",
+      "type": "lines",
+      "limit": 800,
+      "files": ["apps/*.ts", "apps/*.tsx", "packages/*.ts", "packages/*.tsx", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "A file over 800 lines becomes a collision between agents and wasted context. Do not let it grow: new work goes to its own file, in its own domain. An old big file only shrinks; a new file is born under the limit.",
+      "examples": {
+        "matches": [801, 1500],
+        "nonMatches": [800, 12]
       }
     },
     {
-      "id": "temporaria-de-teste",
-      "padrao": "mkdtemp(Sync)?\\(",
-      "arquivos": ["*.test.ts", "*.test.tsx"],
-      "mensagem": "A temporary folder in a test only through temporaryFolder('prefixo-') from @broto/types/temporary. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
-      "exemplos": {
-        "casa": [
+      "id": "test-temporary",
+      "pattern": "mkdtemp(Sync)?\\(",
+      "files": ["*.test.ts", "*.test.tsx"],
+      "message": "A temporary folder in a test only through temporaryFolder('prefixo-') from @broto/types/temporary. It is born in the run folder, which the test preload deletes at the end; a loose mkdtemp left hundreds of folders in the system temp on every bun test and filled the disk.",
+      "examples": {
+        "matches": [
           "const dir = mkdtempSync(join(tmpdir(), 'broto-x-'))",
           "const dir = await mkdtemp(join(tmpdir(), 'x-'))"
         ],
-        "naoCasa": ["const dir = temporaryFolder('broto-x-')", "import { mkdtempSync } from 'node:fs'"]
+        "nonMatches": ["const dir = temporaryFolder('broto-x-')", "import { mkdtempSync } from 'node:fs'"]
       }
     },
     {
-      "id": "fora-da-estrutura",
-      "tipo": "arquivo",
-      "padrao": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(main|preload)/)|^apps/mobile/src/(?!(app|shell|client|common|functions|hooks|primitives)/)",
-      "arquivos": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
-      "mensagem": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, main/<responsibility> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in functions/<function>, client, primitives, common, hooks or shell. A new layer folder needs an ADR and a boundary rule.",
-      "exemplos": {
-        "casa": [
+      "id": "outside-structure",
+      "type": "file",
+      "pattern": "^apps/web/src/(?!(shell|client|common|demo|functions|hooks|primitives)/|[^/]+\\.css$|[^/]+\\.d\\.ts$|main\\.tsx$)|^apps/desktop/src/(?!(main|preload)/)|^apps/mobile/src/(?!(app|shell|client|common|functions|hooks|primitives)/)",
+      "files": ["apps/web/src", "apps/desktop/src", "apps/mobile/src"],
+      "message": "File outside the structure (ADR 0157 and 0167). On the web, each thing lives in a folder that says what it may do: functions/<function>, client, primitives, common, hooks, shell or demo; at the root only main.tsx, .css and .d.ts. In the desktop app, main/<responsibility> or preload. In the mobile app, app/ only with the thin routes expo-router asks for, and the rest in functions/<function>, client, primitives, common, hooks or shell. A new layer folder needs an ADR and a boundary rule.",
+      "examples": {
+        "matches": [
           "apps/web/src/telas/Caixa.tsx",
           "apps/web/src/ui/Botao.tsx",
           "apps/web/src/util.ts",
@@ -467,7 +464,7 @@
           "apps/mobile/src/ui/Botao.tsx",
           "apps/mobile/src/util.ts"
         ],
-        "naoCasa": [
+        "nonMatches": [
           "apps/web/src/functions/inbox/Inbox.tsx",
           "apps/web/src/primitives/Botao.tsx",
           "apps/web/src/main.tsx",
@@ -484,28 +481,28 @@
       }
     },
     {
-      "id": "erro-vira-lista-vazia",
-      "padrao": "catch\\(\\(\\) => set[A-Za-z]*\\(\\[\\]\\)",
-      "arquivos": ["apps/web/src/*.ts", "apps/web/src/*.tsx", ":!*.test.ts", ":!*.test.tsx"],
-      "mensagem": "A failed load turned into an empty list shows the empty text and a zero count. Read with useFetched and render with Loaded from primitives, which shows loading, then the failure with a retry.",
-      "exemplos": {
-        "casa": [".catch(() => setList([]))", ".catch(() => setItems([]))"],
-        "naoCasa": [".catch(() => setFailed(true))", "setList([])"]
+      "id": "error-becomes-empty-list",
+      "pattern": "catch\\(\\(\\) => set[A-Za-z]*\\(\\[\\]\\)",
+      "files": ["apps/web/src/*.ts", "apps/web/src/*.tsx", ":!*.test.ts", ":!*.test.tsx"],
+      "message": "A failed load turned into an empty list shows the empty text and a zero count. Read with useFetched and render with Loaded from primitives, which shows loading, then the failure with a retry.",
+      "examples": {
+        "matches": [".catch(() => setList([]))", ".catch(() => setItems([]))"],
+        "nonMatches": [".catch(() => setFailed(true))", "setList([])"]
       }
     },
     {
-      "id": "texto-solto",
-      "padrao": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
-      "arquivos": [
+      "id": "loose-text",
+      "pattern": "[^=]>[[:space:]]*([A-Za-z]|[^ -~])[^<>{}=;()]*([a-z]|[^ -~])[[:space:]]*<|^[[:space:]]+([A-Z]|[^ -~])[^<>{}=;()\"'`$]*([a-z.!?]|[^ -~])$|(titulo|texto|rotulo|title|placeholder|aria-label|alt|dica|legenda)=[\"'][^\"']*([A-Za-z]|[^ -~]){3}",
+      "files": [
         "apps/web/src/*.tsx",
         ":!apps/web/src/common/i18n/*",
         ":!apps/web/src/demo/*",
         ":!*.test.tsx"
       ],
-      "mensagem": "Screen text only through the catalog: add the key in apps/web/src/common/i18n/catalogs/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
-      "exemplos": {
-        "casa": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
-        "naoCasa": [
+      "message": "Screen text only through the catalog: add the key in apps/web/src/common/i18n/catalogs/en/<area>.ts and in pt-BR/<area>.ts and use t('key') from useT(). No text directly in JSX.",
+      "examples": {
+        "matches": ["<h3>Appearance</h3>", "        Save", "<Linha titulo=\"Theme\" texto=\"x\">"],
+        "nonMatches": [
           "        ·",
           "<h3>{t('settings.appearance.title')}</h3>",
           "useState<Theme>(savedTheme())",
@@ -514,13 +511,13 @@
       }
     }
   ],
-  "mapa": "docs/mapa-de-funcoes.json",
-  "desempenho": "broto.desempenho.json",
-  "provas": {
-    "construir": "bun run --filter @broto/web demo",
-    "endereco": "apps/web/dist-demo/demo.html#{rota}",
-    "antesDeAbrir": "try { localStorage.setItem('broto-tema', 'sistema') } catch {}",
-    "funcoes": [
+  "map": "docs/mapa-de-funcoes.json",
+  "performance": "broto.performance.json",
+  "proofs": {
+    "build": "bun run --filter @broto/web demo",
+    "address": "apps/web/dist-demo/demo.html#{route}",
+    "beforeOpening": "try { localStorage.setItem('broto-tema', 'sistema') } catch {}",
+    "functions": [
       "home",
       "inbox",
       "direct-conversation",
@@ -531,7 +528,7 @@
       "settings-workspace"
     ]
   },
-  "confianca": {
-    "nivel": 1
+  "confidence": {
+    "level": 1
   }
 }

@@ -9,7 +9,7 @@ const ROOT = join(import.meta.dir, '..')
 
 test('the repository broto.json is valid and has gates and rules', () => {
   const c = readContract(ROOT)
-  expect(c.gates.map((p) => p.name)).toEqual(expect.arrayContaining(['lint', 'typecheck', 'testes']))
+  expect(c.gates.map((p) => p.name)).toEqual(expect.arrayContaining(['lint', 'typecheck', 'tests']))
   expect(c.rules.length).toBeGreaterThan(0)
 })
 

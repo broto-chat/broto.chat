@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "rounds": 5,
+  "opening": {
+    "route": "/",
+    "ready": {
+      "text": "Needs you"
+    }
+  },
+  "longConversation": {
+    "route": "/c/cv-geral",
+    "field": {
+      "label": "Message #"
+    },
+    "keys": 40
+  },
+  "bundle": {
+    "build": "bun run --filter @broto/web build",
+    "folder": "apps/web/dist/assets"
+  },
+  "measures": {
+    "opening-ms": {
+      "reference": 996.6,
+      "slack": 0.35
+    },
+    "typing-ms": {
+      "reference": 14.6,
+      "slack": 0.3
+    },
+    "js-memory-bytes": {
+      "reference": 13945016,
+      "slack": 0.15
+    },
+    "bundle-bytes": {
+      "reference": 2449259,
+      "slack": 0.02
+    },
+    "bundle-gzip-bytes": {
+      "reference": 665705,
+      "slack": 0.02
+    }
+  },
+  "environments": {
+    "ci": {
+      "warning": true,
+      "measures": {
+        "opening-ms": {
+          "reference": 815,
+          "slack": 0.5
+        },
+        "typing-ms": {
+          "reference": 16.2,
+          "slack": 0.25
+        },
+        "js-memory-bytes": {
+          "reference": 14600000,
+          "slack": 0.15
+        }
+      }
+    }
+  }
+}

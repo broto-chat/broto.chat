@@ -10,7 +10,7 @@ on:
       - "scripts/*proof*.ts"
       - "packages/engine/src/pilot.ts"
       - "packages/engine/src/explorer.ts"
-      - "broto.desempenho.json"
+      - "broto.performance.json"
       - ".github/workflows/provas.yml"
   # Nightly explorer: every screen in the map, light and dark, desktop and phone.
   schedule:
@@ -67,7 +67,7 @@ jobs:
           n=$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body "$corpo"; else gh issue create --title "$titulo" --body "$corpo"; fi
 
-  # Performance against the runner reference (ambientes.ci in broto.desempenho.json) and the piloting of
+  # Performance against the runner reference (environments.ci in broto.performance.json) and the piloting of
   # the proof functions of every PR. Performance only warns while ambientes.ci.aviso is true.
   desempenho:
     name: performance and piloting

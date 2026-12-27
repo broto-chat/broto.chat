@@ -127,7 +127,7 @@ jobs:
           bun-version: 1.4.5
       - run: bun scripts/pr-rules.ts
 
-  # Web bundle size against broto.desempenho.json. It has no noise, so it fails the PR that
+  # Web bundle size against broto.performance.json. It has no noise, so it fails the PR that
   # goes over the margin without raising the reference.
   bundle:
     name: bundle size

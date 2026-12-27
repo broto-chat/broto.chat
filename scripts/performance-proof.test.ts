@@ -11,7 +11,7 @@ const contract = readContract(ROOT)
 
 test('the broto.chat performance ratchet is valid and points to what exists in the map', () => {
   const { catraca } = readPerformanceRatchet(ROOT, contract)
-  expect(contract.performance).toBe('broto.desempenho.json')
+  expect(contract.performance).toBe('broto.performance.json')
   expect(catraca.rounds).toBeGreaterThanOrEqual(3)
   for (const m of Object.values(catraca.measures)) expect(m.slack).toBeLessThanOrEqual(0.5)
 })

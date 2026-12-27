@@ -246,6 +246,11 @@ interface Open {
   ate: number
 }
 
+const NETWORK_FAILURE =
+  /ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|Unable to connect|fetch failed|socket hang up|timed out/i
+
+export const temporaryFailure = (c: Connection) => c.estado === 'error' && NETWORK_FAILURE.test(c.erro ?? '')
+
 export class Apps {
   private readonly abertas = new Map<Id, Open>()
   private readonly abrindo = new Map<Id, Promise<Client>>()
@@ -407,6 +412,11 @@ export class Apps {
             if (fresh) this.o.avisa(ws.id, { tipo: 'conexao', conexao: fresh })
           }
         }
+  }
+
+  async retryTemporaryFailures() {
+    for (const ws of this.o.db.allWorkspaces())
+      for (const c of this.o.db.connections(ws.id)) if (temporaryFailure(c)) await this.test(c)
   }
 
   async test(connection: Connection): Promise<Connection> {

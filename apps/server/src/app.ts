@@ -318,6 +318,10 @@ export function createApp(d: Dependencias) {
   const clouds = d.nuvens ?? createClouds()
 
   clocks.aCada(() => db.expireRecordings(), 60_000)
+  clocks.aCada(
+    () => void apps.retryTemporaryFailures().catch((e) => log.error('app', { erro: describeError(e) })),
+    5 * 60_000,
+  )
   const enable = createBindings({ db, apps, avisa: notify })
 
   const { entregaGithub, vigiaGithub, avisoRotinaGithub, ligaFerramentasGithub } = createGithub({
